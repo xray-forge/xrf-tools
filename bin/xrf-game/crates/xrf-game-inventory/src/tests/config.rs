@@ -1,4 +1,5 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_objects::ObjectVisual;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_slot::InventorySlot;
@@ -20,6 +21,7 @@ inv_max_weight = 1000
 
 [wpn_ak74]
 class = WP_AK74
+visual = dynamics\\weapons\\wpn_ak74\\wpn_ak74.ogf
 inv_weight = 3.2
 cost = 9000
 slot = 2
@@ -97,6 +99,7 @@ fn items_read_by_their_class() {
   assert_eq!(
     items.get("wpn_ak74"),
     Some(&ItemConfig {
+      visual: ObjectVisual::of_name("dynamics\\weapons\\wpn_ak74\\wpn_ak74"),
       weight: 3.2,
       cost: 9000,
       slot: Some(3),
@@ -105,6 +108,11 @@ fn items_read_by_their_class() {
     })
   );
   assert_eq!(items.get("ammo_5.45x39_fmj").and_then(|it| it.box_size), Some(30));
+  assert_eq!(
+    items.get("ammo_5.45x39_fmj").and_then(|it| it.visual.clone()),
+    None,
+    "it names no visual"
+  );
   assert_eq!(
     items.get("stalker_outfit").map(|it| (
       it.slot,

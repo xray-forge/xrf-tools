@@ -1,12 +1,16 @@
+use std::sync::Arc;
+
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectPlace, ObjectRegistry};
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
 use crate::inventory::inventory_config::InventoryConfig;
 use crate::inventory::inventory_refusal::InventoryRefusal;
+use crate::item::item_configs::ItemConfigs;
 use crate::item::item_place::ItemPlace;
 use crate::tests::fixtures::{
-  AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, SECOND_RIFLE, STATUE, TestInventory, actor,
-  inventory, item, stalker,
+  AMMO, ARTEFACT, BACKPACK, CLOSED_OUTFIT, HELMET, OUTFIT, PDA, RIFLE, RIFLE_VISUAL, SECOND_RIFLE, STATUE,
+  TestInventory, actor, create, inventory, item, items, stalker,
 };
 
 const RIFLE_PLACE: ItemPlace = ItemPlace::Slot(InventoryConfig::RIFLE_SLOT);
@@ -324,7 +328,7 @@ fn drop_lets_the_item_go_where_asked() {
 }
 
 #[test]
-fn give_makes_a_held_online_item_and_a_full_ammo_box() {
+fn give_makes_a_held_online_item_in_its_sections_visual_and_a_full_ammo_box() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let mut inventory: TestInventory = inventory();
   let owner: ObjectId = actor(&mut registry);
@@ -335,6 +339,12 @@ fn give_makes_a_held_online_item_and_a_full_ammo_box() {
   assert!(registry.is_online(rifle));
   assert_eq!(inventory.get().get_place(rifle), Some(RIFLE_PLACE));
   assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
+  // In its section's visual, as `CSE_ALifeItem`'s constructor sets it; the ammo box's section names none.
+  assert_eq!(
+    registry.get_visuals().get(rifle).map(|it| &*it.name),
+    Some(RIFLE_VISUAL)
+  );
+  assert!(registry.get_visuals().get(ammo).is_none());
   // New and empty, as `CSE_ALifeItemWeapon`'s constructor makes a weapon: a magazine only for the weapon.
   assert_eq!(
     registry.get_items().get(rifle).map(|it| it.condition),
@@ -346,6 +356,32 @@ fn give_makes_a_held_online_item_and_a_full_ammo_box() {
     inventory.edit().give(&mut registry, (owner, "esc_lamp")),
     Err(InventoryRefusal::NoItem)
   );
+}
+
+#[test]
+fn a_made_item_is_filled_as_its_class_constructs_one_and_anything_else_left_alone() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let items: Arc<ItemConfigs> = items();
+  let rifle: ObjectId = item(&mut registry, RIFLE);
+  let ammo: ObjectId = item(&mut registry, AMMO);
+  let lamp: ObjectId = create(&mut registry, "esc_lamp", ClsId::OPhysS);
+
+  assert!(items.fill_made(&mut registry, rifle));
+  assert!(items.fill_made(&mut registry, ammo));
+  assert!(!items.fill_made(&mut registry, lamp), "no item section makes it");
+
+  assert_eq!(
+    registry.get_items().get(rifle).map(|it| it.condition),
+    Some(ObjectItem::NEW_CONDITION)
+  );
+  assert_eq!(
+    registry.get_visuals().get(rifle).map(|it| &*it.name),
+    Some(RIFLE_VISUAL)
+  );
+  assert_eq!(registry.get_weapons().get(rifle).map(|it| it.rounds), Some(0));
+  assert_eq!(registry.get_ammo().get(ammo).map(|it| it.rounds), Some(30));
+  assert!(registry.get_weapons().get(ammo).is_none());
+  assert!(registry.get_items().get(lamp).is_none());
 }
 
 #[test]

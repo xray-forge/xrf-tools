@@ -7,7 +7,8 @@ use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
-use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
+use xrf_renderer_contract::RenderSpawnGroup;
+use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
 use crate::host::game_configs::GameConfigs;
@@ -17,9 +18,9 @@ use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::spawn_id_index::SpawnIdIndex;
 
 /// Presentation's object visuals of online objects. Spawn-placed objects keep the ones their packets give at a new
-/// game, level viewer group, mobility and idle cycle, which never change afterwards; a creature is drawn in the visual
-/// its frame pose wears (`ObjectRegistry::get_visuals`), over its packet's object visual or, created in play, alone.
-/// Nothing here reaches game state; an object with neither is drawn as nothing.
+/// game, level viewer group, mobility and idle cycle, which never change afterwards; an object is drawn in the visual
+/// its frame pose wears (`ObjectRegistry::get_visuals`), over its packet's object visual or, made in play, alone: a
+/// creature walking, an item where it lies. Nothing here reaches game state; an object with neither is drawn as nothing.
 #[derive(Debug, Default)]
 pub struct GameObjectVisuals {
   /// Spawn-placed objects' object visuals by id slot, each keeping its id.
@@ -109,8 +110,8 @@ impl GameObjectVisuals {
   }
 
   /// Returns the object visual `pose` is drawn with; `None` when held, for `player`, seen in first person, or drawn as
-  /// nothing. A creature wears its pose's visual over its packet's object visual, and one with none, created in play,
-  /// stands movable in its kind's idle.
+  /// nothing. An object wears its pose's visual over its packet's object visual, and one with none, made in play, is
+  /// drawn as [`Self::get_made`] says.
   pub(crate) fn get_drawn(&self, pose: &GamePose, player: ObjectId) -> Option<Cow<'_, GameObjectVisual>> {
     if pose.holder.is_some() || pose.id == player {
       return None;
@@ -122,15 +123,40 @@ impl GameObjectVisuals {
         ..placed.clone()
       })),
       (Some(placed), _) => Some(Cow::Borrowed(placed)),
-      (None, Some(worn)) => Some(Cow::Owned(GameObjectVisual {
-        id: pose.id,
-        visual: Arc::clone(worn),
-        pose: pose.kind.map(|kind| self.idle_poses.get(kind)),
-        group: None,
-        mobility: WorldObjectMobility::Movable,
-      })),
+      (None, Some(worn)) => self.get_made(pose, worn).map(Cow::Owned),
       (None, None) => None,
     }
+  }
+
+  /// Returns the object visual of `pose`, made in play and wearing `worn`: a creature stands movable in its kind's
+  /// idle, in no group; anything else stands static in its class's level viewer group, neither released nor hidden
+  /// until detected, those being marks of the spawn. `None` for a class the viewer does not draw.
+  fn get_made(&self, pose: &GamePose, worn: &Arc<str>) -> Option<GameObjectVisual> {
+    let made =
+      |group: Option<RenderSpawnGroup>, mobility: WorldObjectMobility, idle: Option<Arc<str>>| GameObjectVisual {
+        id: pose.id,
+        visual: Arc::clone(worn),
+        pose: idle,
+        group,
+        mobility,
+      };
+
+    if let Some(kind) = CreatureKind::of_class(&pose.class) {
+      return Some(made(
+        None,
+        WorldObjectMobility::Movable,
+        Some(self.idle_poses.get(kind)),
+      ));
+    }
+
+    let category: LevelSpawnCategory = LevelSpawnCategory::of_class(&AlifeClass::from_cls_id(&pose.class))?;
+    let group: RenderSpawnGroup = RenderSpawnGroup {
+      category: category.into(),
+      is_released: false,
+      is_detector_hidden: false,
+    };
+
+    Some(made(Some(group), WorldObjectMobility::Static, None))
   }
 
   /// Returns the number of spawn-placed objects' object visuals.

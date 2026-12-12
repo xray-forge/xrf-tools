@@ -1,6 +1,5 @@
 use xrf_game_objects::{
-  ObjectAmmo, ObjectId, ObjectItem, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
-  ObjectWeapon,
+  ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
 };
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
@@ -191,8 +190,9 @@ impl<'a> InventoryMut<'a> {
   }
 
   /// Makes a new item of `section` in `owner`'s hands, as `alife():create` with a parent spawns one: made where its
-  /// owner stands, an ammo box full, held, and with an online owner online and placed by `Take`'s rules; an offline
-  /// owner's item stands nowhere until its owner comes online. Answers the new item.
+  /// owner stands and filled as every made item is ([`ItemConfigs::fill_made`]), held, and with an online owner online
+  /// and placed by `Take`'s rules; an offline owner's item stands nowhere until its owner comes online. Answers the new
+  /// item.
   ///
   /// # Errors
   ///
@@ -204,7 +204,6 @@ impl<'a> InventoryMut<'a> {
   ) -> Result<ObjectId, InventoryRefusal> {
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
     let class: ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?.clone();
-    let box_size: Option<u16> = self.items.get(section).and_then(|config| config.box_size);
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let item: ObjectId = registry
       .create(
@@ -225,30 +224,7 @@ impl<'a> InventoryMut<'a> {
       .ok_or(InventoryRefusal::NoItem)?;
 
     registry.set_name(item, ObjectRecord::name_created(section, item));
-
-    registry.set_item(
-      item,
-      ObjectItem {
-        condition: ObjectItem::NEW_CONDITION,
-      },
-    );
-
-    if let Some(rounds) = box_size {
-      registry.set_ammo(item, ObjectAmmo { rounds });
-    }
-
-    // `CSE_ALifeItemWeapon`'s constructor loads nothing and attaches nothing.
-    if AlifeClass::from_cls_id(&class).is_weapon() {
-      registry.set_weapon(
-        item,
-        ObjectWeapon {
-          rounds: 0,
-          ammo_type: 0,
-          addon_flags: 0,
-        },
-      );
-    }
-
+    self.items.fill_made(registry, item);
     registry.transfer(item, Some(owner), self.tick);
 
     if registry.is_online(item) {

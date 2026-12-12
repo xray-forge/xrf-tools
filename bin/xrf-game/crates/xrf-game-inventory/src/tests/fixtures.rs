@@ -1,6 +1,6 @@
 use std::sync::{Arc, LazyLock};
 
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectVisual};
 use xrf_spawn::ClsId;
 
 use crate::hooks::inventory_hooks::InventoryHooks;
@@ -41,6 +41,9 @@ pub(crate) const BREAD: &str = "bread";
 /// A flask of one use, kept once drunk.
 pub(crate) const FLASK: &str = "flask";
 
+/// The model `RIFLE`'s section names.
+pub(crate) const RIFLE_VISUAL: &str = "dynamics\\weapons\\wpn_ak74\\wpn_ak74";
+
 pub(crate) fn items() -> Arc<ItemConfigs> {
   let slotted = |slot: u8, weight: f32| ItemConfig {
     weight,
@@ -54,6 +57,7 @@ pub(crate) fn items() -> Arc<ItemConfigs> {
       String::from(RIFLE),
       ClsId::WpAk74,
       ItemConfig {
+        visual: ObjectVisual::of_name(RIFLE_VISUAL),
         ammo_classes: vec![String::from(AMMO), String::from(SECOND_AMMO)],
         ..slotted(InventoryConfig::RIFLE_SLOT, 3.0)
       },

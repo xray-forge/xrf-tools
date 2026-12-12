@@ -1,11 +1,16 @@
+use xrf_game_objects::ObjectVisual;
+
 use crate::item::item_usage::ItemUsage;
 
 /// What an inventory item's section says of how it is held, as `CInventoryItem::Load` and the equipment classes' loads
-/// read it: weight and cost, the slot it fits, whether it goes on the belt or to the ruck first, whether it can be taken, and
-/// the carrying room an outfit, backpack or artefact adds,
-/// and the share of stamina worn gear leaves.
+/// read it: weight and cost, the slot it fits, whether it goes on the belt or to the ruck first, whether it can be
+/// taken, the carrying room an outfit, backpack or artefact adds, and the share of stamina worn gear leaves; and the
+/// model an item made in play stands in.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ItemConfig {
+  /// The model an item made in play stands in (`visual`, as `CSE_ALifeItem`'s constructor sets it); `None` for a
+  /// section naming none.
+  pub visual: Option<ObjectVisual>,
   /// Kilograms (`inv_weight`); an ammo box's at full, scaled by the rounds left.
   pub weight: f32,
   pub cost: u32,
@@ -42,9 +47,10 @@ pub struct ItemConfig {
 }
 
 impl Default for ItemConfig {
-  /// `CInventoryItem`'s defaults: no weight, no slot, to the ruck, takeable and tradeable.
+  /// `CInventoryItem`'s defaults: no visual, no weight, no slot, to the ruck, takeable and tradeable.
   fn default() -> Self {
     Self {
+      visual: None,
       weight: 0.0,
       cost: 0,
       slot: None,

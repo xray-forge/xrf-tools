@@ -11,6 +11,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, 
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 use xrf_world::{
   WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
@@ -66,7 +67,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>) -> LoopFrame<GameFrame> {
         teleports: 0,
         motion,
         visual: None,
-        kind: None,
+        class: ClsId::SmDogS,
       }],
       level_entered: 0,
       graph_level: None,

@@ -1,10 +1,11 @@
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
-use xrf_game_animation::{CreatureKind, CreatureMotion};
+use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::LoopBlend;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
 /// Online object pose after a tick, which presentation draws blended between two ticks.
 #[derive(Clone, Debug, PartialEq)]
@@ -21,11 +22,12 @@ pub struct GamePose {
   pub teleports: u64,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
-  /// The model a creature wears (`ObjectRegistry::get_visuals`), the one its body is hit in, so it is drawn as it is
-  /// hit; `None` for anything but a creature.
+  /// The model a creature or an object made in play stands in (`ObjectRegistry::get_visuals`), a creature's the one its
+  /// body is hit in, so it is drawn as it is hit; `None` for one wearing none and for any other spawn-placed object,
+  /// drawn from its packet.
   pub visual: Option<Arc<str>>,
-  /// Which body a stalker or monster animates, by its server class; `None` for anything else.
-  pub kind: Option<CreatureKind>,
+  /// The record's class, which says which body a creature animates and in which group an object made in play is drawn.
+  pub class: ClsId,
 }
 
 impl GamePose {

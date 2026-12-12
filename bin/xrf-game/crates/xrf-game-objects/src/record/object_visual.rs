@@ -3,9 +3,9 @@ use std::sync::Arc;
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
-/// Visual row of creatures (`CSE_Visual::visual_name`): the model a creature's body and look are read from. The spawn
-/// names it, a created creature's section does (`visual`), and a picked specific character replaces it with its own
-/// (`CSE_ALifeTraderAbstract::set_specific_character`).
+/// Visual row (`CSE_Visual::visual_name`): the model an object stands in, a creature's the one its body and look are read
+/// from. The spawn names it, a created creature's or item's section does (`visual`), and a picked specific character
+/// replaces a stalker's with its own (`CSE_ALifeTraderAbstract::set_specific_character`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObjectVisual {
   /// Model name in the meshes directory, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the

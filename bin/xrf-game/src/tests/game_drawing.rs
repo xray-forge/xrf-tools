@@ -88,7 +88,7 @@ fn frame() -> LoopFrame<GameFrame> {
     teleports: 0,
     motion: None,
     visual: None,
-    kind: None,
+    class: ClsId::OPhysS,
   };
 
   LoopFrame {

@@ -1,4 +1,5 @@
 use xrf_game_config::ConfigReader;
+use xrf_game_objects::ObjectVisual;
 use xrf_spawn::AlifeClass;
 
 use crate::inventory::inventory_config::InventoryConfig;
@@ -8,10 +9,10 @@ impl ItemConfig {
   /// The least share of stamina worn gear leaves, `EPS` in `CCustomOutfit::Load`.
   const LEAST_POWER_LOSS: f32 = 0.0001;
 
-  /// Reads an item of `class` from its section as `CInventoryItem::Load` does, then what its class adds: an ammo box's
-  /// size (`CWeaponAmmo`), an outfit's belt and room (`CCustomOutfit`), a backpack's room (`CBackpack`), an artefact's
-  /// room (`CArtefact`), and worn gear's stamina share. Keys X-Ray reads unconditionally are issues when missing and
-  /// keep the default.
+  /// Reads an item of `class` from its section as `CInventoryItem::Load` does, with the visual `CSE_ALifeItem` takes
+  /// from it, then what its class adds: an ammo box's size (`CWeaponAmmo`), an outfit's belt and room
+  /// (`CCustomOutfit`), a backpack's room (`CBackpack`), an artefact's room (`CArtefact`), and worn gear's stamina
+  /// share. Keys X-Ray reads unconditionally are issues when missing and keep the default.
   pub fn read(section: &mut ConfigReader<'_, '_>, class: AlifeClass) -> Self {
     let defaults: Self = Self::default();
     let slot: Option<u8> = match section.require::<i32>("slot") {
@@ -27,6 +28,9 @@ impl ItemConfig {
     };
     let is_belt: bool = section.read_or("belt", false);
     let mut config: Self = Self {
+      visual: section
+        .read::<String>("visual")
+        .and_then(|visual| ObjectVisual::of_name(&visual)),
       weight: section.require_or("inv_weight", defaults.weight),
       cost: section.require_or("cost", defaults.cost),
       slot,

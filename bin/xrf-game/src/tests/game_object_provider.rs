@@ -6,13 +6,13 @@ use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_animation::CreatureKind;
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_objects::{ObjectId, ObjectPlace};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
+use xrf_spawn::ClsId;
 use xrf_world::{
   WorldHostObject, WorldHostTransform, WorldObjectFrame, WorldObjectKey, WorldObjectMobility, WorldObjectProvider,
   WorldObjectRead,
@@ -75,7 +75,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     teleports: 0,
     motion: None,
     visual: None,
-    kind: None,
+    class: ClsId::OPhysS,
   }
 }
 
@@ -235,7 +235,7 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
   let revision: u64 = read(&provider, None).get_revision();
   let created: GamePose = GamePose {
     visual: Some(Arc::from("monsters\\dog\\dog_weak")),
-    kind: Some(CreatureKind::Monster),
+    class: ClsId::SmDogS,
     ..pose(5, 2.0, None)
   };
 
@@ -249,6 +249,49 @@ fn draws_a_creature_created_in_play_in_the_visual_its_pose_wears() {
   assert_eq!(&*after.objects[1].visual, "monsters\\dog\\dog_weak");
   assert_eq!(after.objects[1].pose.as_deref(), Some("stand_idle_0"));
   assert_eq!(after.objects[1].mobility, WorldObjectMobility::Movable);
+}
+
+#[test]
+fn draws_an_item_made_in_play_static_where_it_lies_in_its_classs_group() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let dropped: GamePose = GamePose {
+    visual: Some(Arc::from("dynamics\\weapons\\wpn_ak74\\wpn_ak74")),
+    class: ClsId::WpAk74,
+    ..pose(5, 2.0, None)
+  };
+
+  // Given in play and dropped: no packet names it, the frame's pose alone does.
+  frames.publish(Instant::now(), frame(1, vec![dropped.clone()]));
+
+  let lying: ProviderRead = read(&provider, None);
+
+  assert_eq!(lying.list_keys(), [WorldObjectKey::new(5)]);
+  assert_eq!(&*lying.objects[0].visual, "dynamics\\weapons\\wpn_ak74\\wpn_ak74");
+  assert_eq!(lying.objects[0].pose, None);
+  assert_eq!(lying.objects[0].mobility, WorldObjectMobility::Static);
+  assert_eq!(
+    lying.objects[0].group.map(|group| group.category),
+    Some(RenderSpawnCategory::Weapons)
+  );
+  assert_eq!(lying.objects[0].transform.w_axis.truncate(), Vec3::new(2.0, 0.0, 0.0));
+
+  // Taken up again, it is drawn as nothing.
+  frames.publish(
+    Instant::now(),
+    frame(
+      2,
+      vec![
+        pose(0, 0.0, None),
+        GamePose {
+          holder: Some(ObjectId::of_index(0)),
+          ..dropped
+        },
+      ],
+    ),
+  );
+
+  assert_eq!(read(&provider, None).list_keys(), [WorldObjectKey::new(0)]);
 }
 
 #[test]
@@ -349,6 +392,45 @@ fn frames_each_online_object_with_what_holds_it() {
 
   assert_eq!(holder_of(held), Some(Some(holder)));
   assert_eq!(holder_of(holder), Some(None));
+}
+
+#[test]
+fn frames_an_object_made_in_play_in_its_visual_and_a_spawn_placed_one_by_its_packet() {
+  let mut state: GameState = fixtures::state();
+  let rifle: ObjectVisual = ObjectVisual::of_name("dynamics\\weapons\\wpn_ak74\\wpn_ak74").expect("a visual");
+  // A spawn-placed object that is no creature, wearing a visual its packet also draws it in.
+  let placed: ObjectId = ObjectId::of_index(1);
+  let objects: &mut ObjectRegistry = &mut state.world.objects;
+  let made: ObjectId = objects
+    .create(
+      fixtures::record(
+        String::from("wpn_ak74_made"),
+        ClsId::WpAk74,
+        Vec3::new(0.0, 0.0, 10.0),
+        ObjectRecord::NO_SPAWN_ID,
+      ),
+      Some(fixtures::LEVEL),
+    )
+    .expect("an id");
+
+  assert!(objects.get_creatures().get(placed).is_none());
+  assert!(objects.set_visual(placed, rifle.clone()));
+  assert!(objects.set_visual(made, rifle));
+  objects.bring_online(made, 0);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+
+  stepper.step([]).expect("a step");
+
+  let poses: Vec<GamePose> = stepper.get_state().get_frame().poses;
+  let framed = |id: ObjectId| poses.iter().find(|pose| pose.id == id).expect("online");
+
+  assert_eq!(
+    framed(made).visual.as_deref(),
+    Some("dynamics\\weapons\\wpn_ak74\\wpn_ak74")
+  );
+  assert_eq!(framed(made).class, ClsId::WpAk74);
+  assert_eq!(framed(placed).visual, None, "its packet draws it");
 }
 
 /// Publishes `previous` at `start` and `latest` a tick later on `frames`.

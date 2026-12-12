@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use xrf_game_inventory::ItemConfigs;
-use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectItem, ObjectWeapon};
+use xrf_game_objects::ObjectId;
 use xrf_game_script::CallbackKind;
 use xrf_game_world::GameWorld;
 use xrf_random::{RandomAddress, RandomStream};
-use xrf_spawn::AlifeClass;
 
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::{ScriptCallback, ScriptCallbacks};
@@ -98,8 +97,8 @@ impl<'w> GameObjectApi<'w> {
     }
   }
 
-  /// Ends the yield: every object created in it gets the rows of its kind, new and full, and comes online, as a spawn
-  /// queued during a script is spawned once the script returns.
+  /// Ends the yield: every item created in it is filled as every made item is ([`ItemConfigs::fill_made`]: new, in its
+  /// visual, full) and comes online, as a spawn queued during a script is spawned once the script returns.
   pub fn close(self) {
     let Self {
       world,
@@ -110,38 +109,9 @@ impl<'w> GameObjectApi<'w> {
     } = self;
 
     for id in created {
-      let Some((section, class)): Option<(String, AlifeClass)> = world
-        .objects
-        .get_records()
-        .get(id)
-        .map(|record| (record.section.clone(), AlifeClass::from_cls_id(&record.class)))
-      else {
-        continue;
-      };
-
-      world.objects.set_item(
-        id,
-        ObjectItem {
-          condition: ObjectItem::NEW_CONDITION,
-        },
-      );
-
-      if let Some(rounds) = items.get(&section).and_then(|config| config.box_size) {
-        world.objects.set_ammo(id, ObjectAmmo { rounds });
+      if items.fill_made(&mut world.objects, id) {
+        world.objects.bring_online(id, tick);
       }
-
-      if class.is_weapon() {
-        world.objects.set_weapon(
-          id,
-          ObjectWeapon {
-            rounds: 0,
-            ammo_type: 0,
-            addon_flags: 0,
-          },
-        );
-      }
-
-      world.objects.bring_online(id, tick);
     }
   }
 }

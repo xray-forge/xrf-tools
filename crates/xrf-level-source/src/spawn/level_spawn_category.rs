@@ -1,7 +1,7 @@
 use serde::Serialize;
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
-use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
+use xrf_spawn::{AlifeClass, AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact};
 
 use crate::spawn::LevelSpawnRelease;
 
@@ -21,59 +21,70 @@ pub enum LevelSpawnCategory {
 }
 
 impl LevelSpawnCategory {
-  /// Returns an object's draw category; `None` for classes the viewer does not draw.
+  /// Returns an object's draw category; `None` for classes the viewer does not draw. A hanging lamp is drawn when its
+  /// packet spawns it on R2.
   pub fn of(inherited: &AlifeObjectInherited) -> Option<Self> {
     match inherited {
-      AlifeObjectInherited::CseAlifeObjectPhysic(_)
-      | AlifeObjectInherited::CseAlifeObjectBreakable(_)
-      | AlifeObjectInherited::CseAlifeInventoryBox(_)
-      | AlifeObjectInherited::CseAlifeCar(_)
-      | AlifeObjectInherited::CseAlifeHelicopter(_)
-      | AlifeObjectInherited::CseAlifeZoneVisual(_)
-      | AlifeObjectInherited::CseAlifeDynamicObjectVisual(_)
-      | AlifeObjectInherited::CseAlifeObjectProjector(_)
-      | AlifeObjectInherited::CseAlifePhSkeletonObject(_)
-      | AlifeObjectInherited::CseAlifeStationaryMGun(_) => Some(Self::Props),
-      AlifeObjectInherited::CseAlifeItem(_)
-      | AlifeObjectInherited::CseAlifeItemBolt(_)
-      | AlifeObjectInherited::CseAlifeItemTorch(_)
-      | AlifeObjectInherited::CseAlifeItemDocument(_)
-      | AlifeObjectInherited::CseAlifeItemExplosive(_)
-      | AlifeObjectInherited::CseAlifeItemPda(_)
-      | AlifeObjectInherited::CseAlifeItemAmmo(_)
-      | AlifeObjectInherited::CseAlifeItemArtefact(_)
-      | AlifeObjectInherited::CseAlifeItemDetector(_)
-      | AlifeObjectInherited::CseAlifeItemHelmet(_)
-      | AlifeObjectInherited::CseAlifeItemCustomOutfit(_) => Some(Self::Items),
-      AlifeObjectInherited::CseAlifeItemWeapon(_)
-      | AlifeObjectInherited::CseAlifeItemWeaponShotgun(_)
-      | AlifeObjectInherited::CseAlifeItemWeaponMagazined(_)
-      | AlifeObjectInherited::CseAlifeItemWeaponMagazinedWGl(_)
-      | AlifeObjectInherited::CseAlifeItemGrenade(_) => Some(Self::Weapons),
       AlifeObjectInherited::CseAlifeObjectHangingLamp(lamp) => lamp.is_spawned_on_r2().then_some(Self::Lamps),
-      // Characters and squads, which are not in a level's spawn but for the actor and stand animated or nowhere, and
-      // the logic volumes.
-      AlifeObjectInherited::SeActor(_)
-      | AlifeObjectInherited::SeStalker(_)
-      | AlifeObjectInherited::SeMonster(_)
-      | AlifeObjectInherited::CseAlifeCreatureCrow(_)
-      | AlifeObjectInherited::CseAlifeCreaturePhantom(_)
-      | AlifeObjectInherited::SimSquadScripted(_)
-      | AlifeObjectInherited::CseAlifeTrader(_)
-      | AlifeObjectInherited::CseAlifeObjectClimable(_)
-      | AlifeObjectInherited::CseAlifeGraphPoint(_)
-      | AlifeObjectInherited::CseAlifeSpaceRestrictor(_)
-      | AlifeObjectInherited::CseAlifeTeamBaseZone(_)
-      | AlifeObjectInherited::SeSmartCover(_)
-      | AlifeObjectInherited::CseAlifeAnomalousZone(_)
-      | AlifeObjectInherited::CseAlifeTorridZone(_)
-      | AlifeObjectInherited::SeSmartTerrain(_)
-      | AlifeObjectInherited::SeLevelChanger(_)
-      | AlifeObjectInherited::ClearSkySeActor(_)
-      | AlifeObjectInherited::ClearSkySeStalker(_)
-      | AlifeObjectInherited::ClearSkySeMonster(_)
-      | AlifeObjectInherited::ClearSkySeSmartTerrain(_)
-      | AlifeObjectInherited::ClearSkySeSimFaction(_) => None,
+      _ => Self::of_class(&inherited.get_class()),
+    }
+  }
+
+  /// Returns the draw category of an object of `class`, as an object made in play without a packet is drawn; `None` for
+  /// classes the viewer does not draw and a hanging lamp, whose packet says whether it is.
+  pub fn of_class(class: &AlifeClass) -> Option<Self> {
+    match class {
+      AlifeClass::CseAlifeObjectPhysic
+      | AlifeClass::CseAlifeObjectBreakable
+      | AlifeClass::CseAlifeInventoryBox
+      | AlifeClass::CseAlifeCar
+      | AlifeClass::CseAlifeHelicopter
+      | AlifeClass::CseAlifeZoneVisual
+      | AlifeClass::CseAlifeDynamicObjectVisual
+      | AlifeClass::CseAlifeObjectProjector
+      | AlifeClass::CseAlifePhSkeletonObject
+      | AlifeClass::CseAlifeStationaryMGun => Some(Self::Props),
+      AlifeClass::CseAlifeItem
+      | AlifeClass::CseAlifeItemBolt
+      | AlifeClass::CseAlifeItemTorch
+      | AlifeClass::CseAlifeItemDocument
+      | AlifeClass::CseAlifeItemExplosive
+      | AlifeClass::CseAlifeItemPda
+      | AlifeClass::CseAlifeItemAmmo
+      | AlifeClass::CseAlifeItemArtefact
+      | AlifeClass::CseAlifeItemDetector
+      | AlifeClass::CseAlifeItemHelmet
+      | AlifeClass::CseAlifeItemCustomOutfit => Some(Self::Items),
+      AlifeClass::CseAlifeItemWeapon
+      | AlifeClass::CseAlifeItemWeaponShotgun
+      | AlifeClass::CseAlifeItemWeaponMagazined
+      | AlifeClass::CseAlifeItemWeaponMagazinedWGl
+      | AlifeClass::CseAlifeItemGrenade => Some(Self::Weapons),
+      // Characters and squads, which are not in a level's spawn but for the actor and stand animated or nowhere, the
+      // logic volumes, and lamps, drawn by their packets.
+      AlifeClass::CseAlifeObjectHangingLamp
+      | AlifeClass::SeActor
+      | AlifeClass::SeStalker
+      | AlifeClass::SeMonster
+      | AlifeClass::CseAlifeCreatureCrow
+      | AlifeClass::CseAlifeCreaturePhantom
+      | AlifeClass::SimSquadScripted
+      | AlifeClass::CseAlifeTrader
+      | AlifeClass::CseAlifeObjectClimable
+      | AlifeClass::CseAlifeGraphPoint
+      | AlifeClass::CseAlifeSpaceRestrictor
+      | AlifeClass::CseAlifeTeamBaseZone
+      | AlifeClass::SeSmartCover
+      | AlifeClass::CseAlifeAnomalousZone
+      | AlifeClass::CseAlifeTorridZone
+      | AlifeClass::SeSmartTerrain
+      | AlifeClass::SeLevelChanger
+      | AlifeClass::ClearSkySeActor
+      | AlifeClass::ClearSkySeStalker
+      | AlifeClass::ClearSkySeMonster
+      | AlifeClass::ClearSkySeSmartTerrain
+      | AlifeClass::ClearSkySeSimFaction
+      | AlifeClass::Unknown => None,
     }
   }
 

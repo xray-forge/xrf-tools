@@ -37,7 +37,9 @@ the stores at a tick, as a phase or a command lends them.
 - **Configs:** `InventoryConfig` reads `[inventory]` (slots while `slot_persistent_N` and `slot_active_N` exist, as
   Anomaly builds them, and `max_weight`); `ItemConfigs` reads every section whose `class` is an inventory item's, by
   `CInventoryItem::Load` and the outfit's, backpack's, artefact's and ammo box's own keys, with worn gear's
-  `power_loss` (outfit, helmet, backpack), which stamina reads.
+  `power_loss` (outfit, helmet, backpack), which stamina reads, and the `visual`. `ItemConfigs::fill_made` gives every
+  item made in play (a give, a script's `create`) the rows its class's constructor would: new, in that visual, an ammo
+  box full, a weapon empty; so it is drawn and stands solid like a spawned one.
 - **Use** (`check_use`, `use_item`, `CInventory::Eat`): a living owner uses an eatable item it holds (`ItemUsage`, read
   for the `S_FOOD` classes: `max_uses`, else `eat_portions_num`, else one, 255 unlimited; `remove_after_use`;
   `use_sound`). Uses left are the item's condition by its uses, a part counting whole; each use takes one, and a spent

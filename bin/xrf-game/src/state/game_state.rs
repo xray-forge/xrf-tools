@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_animation::CreatureKind;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
 use xrf_game_combat::{Hit, HitKind, ViewState};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
@@ -622,12 +621,13 @@ impl LoopState for GameState {
             holder: objects.get_parent(id),
             teleports: objects.get_teleports(id),
             motion: self.world.stores.animation.motions.get(id).cloned(),
-            visual: objects
-              .get_creatures()
-              .get(id)
-              .and(objects.get_visuals().get(id))
+            // A spawn-placed prop or item is drawn from its packet: only a creature, whose looks may change, and an
+            // object made in play, which has no packet, name theirs.
+            visual: (objects.get_creatures().contains(id) || record.spawn_id == ObjectRecord::NO_SPAWN_ID)
+              .then(|| objects.get_visuals().get(id))
+              .flatten()
               .map(|visual| Arc::clone(&visual.name)),
-            kind: CreatureKind::of_class(&record.class),
+            class: record.class.clone(),
           })
         })
         .collect(),
