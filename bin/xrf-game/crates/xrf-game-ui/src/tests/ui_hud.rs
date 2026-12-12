@@ -1,4 +1,5 @@
-//! The player's HUD as painted: its crosshair at the view's centre and its condition bottom left.
+//! The player's HUD as painted: its crosshair at the view's centre, its condition bottom left and its quick slots
+//! bottom centre.
 
 use egui::epaint::Vertex;
 
@@ -51,4 +52,24 @@ fn paints_the_condition_bars_bottom_left_filled_by_their_share() {
   assert!(blue.iter().all(|point| point.x < 640.0 && point.y > 600.0), "{blue:?}");
   // Half of the 160-point bar from 8 points in, and a pixel's feathering past it.
   assert!((87.0..90.0).contains(&right), "{right}");
+}
+
+#[test]
+fn paints_the_quick_slot_cells_in_a_row_bottom_centre() {
+  let hud: UiHud = UiHud {
+    quick: vec![String::from("1 medkit x2"), String::from("2 bread x0")],
+    ..UiHud::default()
+  };
+  let vertices: Vec<Vertex> = paint(&hud);
+  let cells: Vec<egui::Pos2> = find(&vertices, |color| {
+    color.r() == 0 && color.g() == 0 && color.b() == 0 && color.a() > 0
+  });
+
+  assert!(!cells.is_empty(), "the cells are painted");
+  assert!(
+    cells
+      .iter()
+      .all(|point| (VIEW.x * 0.25..VIEW.x * 0.75).contains(&point.x) && point.y > VIEW.y * 0.8),
+    "{cells:?}"
+  );
 }

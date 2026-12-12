@@ -76,6 +76,8 @@ or Call of Pripyat defaults when absent:
   the trigger (`wpn_fire`), the right one the sights (`wpn_zoom`), R reloads (`wpn_reload`), Y reloads with the next
   ammo type (`wpn_next`), and 0 and 9 turn the fire mode forward and back (`wpn_firemode_next`, `wpn_firemode_prev`).
   A binding names a mouse button as `mouse1` to `mouse5` (left, right, middle, back, forward).
+- F1 to F4 use what quick slots 1 to 4 name (`quick_use_1` to `quick_use_4`): the first item of the section with a
+  use left on the belt, then in the ruck. Console `quick <1-4> <section|none>` names a slot, `quick_use <1-4>` uses it.
 - N switches between walking and flight, like noclip.
 - F12 takes a screenshot (`bind screenshot kF12`).
 - Grave opens the console drawer; F10 toggles tools mode.
@@ -95,9 +97,10 @@ X-Ray's wire crosshair at the centre from `[hud_cursor]` (`GameCrosshairConfig`;
 by the player's dispersion as the world lens shows it), and bottom right the rounds loaded and carried, the fire mode
 (`A` or the shots a pull fires) and the ammo section. Always, bottom left, the player's condition from the frame
 (`GameConditionFrame`) as `CUIHudStatesWnd` reads the actor: bars of health (marked while it bleeds past X-Ray's 0.01),
-stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left. It shows on the
-actor's own view only, never over the menu or a load. Console `weapon` prints the same weapon with its state, motion and dispersion, and `weapon <action>`
-works it as its keys do.
+stamina, satiety and radiation, under the lasting effects with their stacks and whole seconds left. Bottom centre, the
+quick slots naming a section (`GameQuickFrame`), each its number, section and how many of it the player holds. It
+shows on the actor's own view only, never over the menu or a load. Console `weapon` prints the same weapon with its
+state, motion and dispersion, and `weapon <action>` works it as its keys do.
 
 ## Profiling
 

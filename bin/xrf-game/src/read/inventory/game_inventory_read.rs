@@ -56,9 +56,14 @@ impl GameRead for GameInventoryRead {
             .unwrap_or_default(),
           place,
           weight_kg: inventory.get_item_weight(objects, item),
+          uses_left: inventory
+            .find_config(objects, item)
+            .and_then(|config| config.usage.as_ref())
+            .map(|_| inventory.get_uses_left(objects, item)),
         })
         .collect(),
       active_slot: inventory.get_active_slot(owner),
+      quick: state.get_quick_frames(owner),
       weight_kg: inventory.get_weight(objects, owner),
       max_weight_kg: load.max_carry,
       max_walk_kg: (owner == player).then_some(state.static_data.stamina.max_walk_weight + load.extra),

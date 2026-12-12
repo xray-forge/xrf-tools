@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal};
+use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, ItemUseAsk};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::{GameWorld, Store};
@@ -20,21 +20,16 @@ impl GameState {
   }
 
   /// Applies an inventory `command` at the current tick, owners' eyes their movers' cameras and the ground the level's
-  /// AI map. A use the inventory finds usable now, so a refusal is told at once, is queued on its owner's intent for the
-  /// next tick to make (`queue_use`).
+  /// AI map. A use the inventory finds usable now, a quick slot's resolved to its item, so a refusal is told at once,
+  /// is queued on its owner's intent for the next tick to make (`queue_use`).
   pub(crate) fn apply_inventory(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
-    let used: Option<(u64, u64)> = match command {
-      InventoryCommand::Use { owner, item } => Some((owner, item)),
-      _ => None,
-    };
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores { movers, inventory, .. } = stores;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
       movers,
       grid: self.level.navigation_grid.as_ref(),
     };
-
-    InventoryMut {
+    let asked: Option<ItemUseAsk> = InventoryMut {
       config: &self.static_data.inventory,
       items: &self.static_data.items,
       stores: inventory,
@@ -42,9 +37,7 @@ impl GameState {
     }
     .apply(command, (objects, &world))?;
 
-    if let Some((owner, item)) = used
-      && let (Some(owner), Some(item)) = (ObjectId::of_raw(owner), ObjectId::of_raw(item))
-    {
+    if let Some(ItemUseAsk { owner, item }) = asked {
       self.queue_use((owner, item));
     }
 

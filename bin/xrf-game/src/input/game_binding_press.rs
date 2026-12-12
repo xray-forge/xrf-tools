@@ -13,6 +13,8 @@ pub(crate) enum GameBindingPress {
   Drop,
   /// Take the slot's item in hand or put it away, on key down.
   Slot(u8),
+  /// Use what the quick slot, numbered from 1, names, on key down.
+  QuickUse(u8),
   /// Ask of the firearm in hand: the trigger and the sights on key down and up, the rest on key down.
   Weapon(WeaponCommand),
   /// Screenshot on key down.
@@ -24,7 +26,7 @@ impl GameBindingPress {
   pub(crate) fn into_movement(self) -> Option<MovementCommand> {
     match self {
       Self::Movement(command) => Some(command),
-      Self::Use | Self::Drop | Self::Slot(_) | Self::Weapon(_) | Self::Screenshot => None,
+      Self::Use | Self::Drop | Self::Slot(_) | Self::QuickUse(_) | Self::Weapon(_) | Self::Screenshot => None,
     }
   }
 
@@ -32,7 +34,7 @@ impl GameBindingPress {
   pub(crate) fn into_weapon(self) -> Option<WeaponCommand> {
     match self {
       Self::Weapon(command) => Some(command),
-      Self::Movement(_) | Self::Use | Self::Drop | Self::Slot(_) | Self::Screenshot => None,
+      Self::Movement(_) | Self::Use | Self::Drop | Self::Slot(_) | Self::QuickUse(_) | Self::Screenshot => None,
     }
   }
 }

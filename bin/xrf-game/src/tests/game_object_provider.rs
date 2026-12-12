@@ -105,6 +105,7 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
+      quick: Vec::new(),
     },
   }
 }

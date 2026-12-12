@@ -21,4 +21,14 @@ pub enum InventoryCommand {
   /// `owner` uses `item` it holds, eats or drinks it (`GEG_PLAYER_ITEM_EAT`). The inventory only checks it: the game
   /// makes it at its next tick, applying the item's effects as it takes a use.
   Use { owner: u64, item: u64 },
+  /// `owner`'s quick slot `slot`, numbered from 1 as its key, names `section`, or nothing with `None`, as the actor
+  /// menu sets it.
+  SetQuick {
+    owner: u64,
+    slot: u8,
+    section: Option<String>,
+  },
+  /// `owner` uses an item its quick slot `slot` names (`kQUICK_USE_1` to `kQUICK_USE_4`), the one the slot resolves
+  /// to as the tick takes it; then as `Use`.
+  UseQuick { owner: u64, slot: u8 },
 }

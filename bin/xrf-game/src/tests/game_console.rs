@@ -590,6 +590,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "patrol_list",
       "pause",
       "pose",
+      "quick",
+      "quick_use",
       "quit",
       "save",
       "screenshot",
@@ -1840,9 +1842,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 32, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 26
+  // draw's 6 kinds by 2, debug_view's 32, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 30
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 32 + 10 + 2 + 5 * 2 + 2 * 26 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 32 + 10 + 2 + 5 * 2 + 2 * 30 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

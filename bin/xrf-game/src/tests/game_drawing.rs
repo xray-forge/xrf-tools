@@ -115,6 +115,7 @@ fn frame() -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
+      quick: Vec::new(),
     },
   }
 }

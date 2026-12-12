@@ -29,6 +29,12 @@ pub enum InventoryRefusal {
   CannotUse,
   /// The `inventory.use` guard refused the use.
   UseRefused,
+  /// No quick slot has that number: they run from 1 to 4.
+  NoQuickSlot,
+  /// The quick slot names no section.
+  QuickSlotEmpty,
+  /// None of the quick slot's section is carried on the belt or in the ruck with a use left.
+  NoneCarried,
 }
 
 impl Display for InventoryRefusal {
@@ -47,6 +53,9 @@ impl Display for InventoryRefusal {
       Self::CannotActivate => "the slot holds nothing to take in hand",
       Self::CannotUse => "it cannot be used, none of it is left, or its owner is dead",
       Self::UseRefused => "the use guard refused it",
+      Self::NoQuickSlot => "there is no such quick slot",
+      Self::QuickSlotEmpty => "the quick slot names nothing",
+      Self::NoneCarried => "none of it is carried with a use left",
     })
   }
 }

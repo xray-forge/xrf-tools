@@ -9,6 +9,7 @@ use crate::inventory::inventory_refusal::InventoryRefusal;
 use crate::item::item_configs::ItemConfigs;
 use crate::item::item_usage::ItemUsage;
 use crate::item::item_use::ItemUse;
+use crate::item::item_use_ask::ItemUseAsk;
 use crate::tests::fixture_world::FixtureWorld;
 use crate::tests::fixtures::{BREAD, FLASK, RIFLE, TestInventory, actor, inventory, item};
 
@@ -184,7 +185,10 @@ fn a_use_command_is_only_checked() {
     item: bread.get_raw(),
   };
 
-  assert_eq!(inventory.edit().apply(command, (&mut registry, &world)), Ok(()));
+  assert_eq!(
+    inventory.edit().apply(command, (&mut registry, &world)),
+    Ok(Some(ItemUseAsk { owner, item: bread }))
+  );
   assert_eq!(
     inventory.get().get_uses_left(&registry, bread),
     2,

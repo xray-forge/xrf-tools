@@ -68,7 +68,7 @@ fn skips_held_untakeable_and_far_off_ray_items() {
 }
 
 #[test]
-fn turns_use_and_drop_into_the_player_commands() {
+fn turns_use_drop_and_quick_use_into_the_player_commands() {
   let player: u64 = ObjectId::of_index(0).get_raw();
   let looked: GameFrame = GameFrame {
     active_item: Some(ObjectId::of_index(5)),
@@ -93,6 +93,10 @@ fn turns_use_and_drop_into_the_player_commands() {
     GameInventoryInput::read(GameBindingPress::Drop, &frame(Vec::new())),
     None,
     "empty hands drop nothing"
+  );
+  assert_eq!(
+    GameInventoryInput::read(GameBindingPress::QuickUse(2), &looked),
+    Some(InventoryCommand::UseQuick { owner: player, slot: 2 })
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Movement(MovementCommand::ToggleMode), &looked),

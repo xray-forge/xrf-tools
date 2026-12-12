@@ -191,6 +191,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       active_item: None,
       weapon: None,
       condition: None,
+      quick: Vec::new(),
     },
   }
 }

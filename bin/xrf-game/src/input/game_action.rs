@@ -45,11 +45,16 @@ pub enum GameAction {
   Slot4,
   Slot5,
   Slot6,
+  /// Use what a quick slot names, X-Ray's `kQUICK_USE_1` to `kQUICK_USE_4` for quick slots 1 to 4.
+  QuickUse1,
+  QuickUse2,
+  QuickUse3,
+  QuickUse4,
 }
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 26] = [
+  pub const ALL: [Self; 30] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -76,6 +81,10 @@ impl GameAction {
     Self::Slot4,
     Self::Slot5,
     Self::Slot6,
+    Self::QuickUse1,
+    Self::QuickUse2,
+    Self::QuickUse3,
+    Self::QuickUse4,
   ];
 
   /// Returns the X-Ray name.
@@ -107,6 +116,10 @@ impl GameAction {
       Self::Slot4 => "wpn_4",
       Self::Slot5 => "wpn_5",
       Self::Slot6 => "wpn_6",
+      Self::QuickUse1 => "quick_use_1",
+      Self::QuickUse2 => "quick_use_2",
+      Self::QuickUse3 => "quick_use_3",
+      Self::QuickUse4 => "quick_use_4",
     }
   }
 
@@ -139,6 +152,10 @@ impl GameAction {
       Self::Slot4 => "takes slot 4's item in hand or puts it away",
       Self::Slot5 => "takes slot 5's item in hand or puts it away",
       Self::Slot6 => "takes slot 6's item in hand or puts it away",
+      Self::QuickUse1 => "uses what quick slot 1 names",
+      Self::QuickUse2 => "uses what quick slot 2 names",
+      Self::QuickUse3 => "uses what quick slot 3 names",
+      Self::QuickUse4 => "uses what quick slot 4 names",
     }
   }
 
@@ -196,6 +213,10 @@ impl GameAction {
       Self::Slot4 => Some(GameBindingPress::Slot(4)),
       Self::Slot5 => Some(GameBindingPress::Slot(5)),
       Self::Slot6 => Some(GameBindingPress::Slot(6)),
+      Self::QuickUse1 => Some(GameBindingPress::QuickUse(1)),
+      Self::QuickUse2 => Some(GameBindingPress::QuickUse(2)),
+      Self::QuickUse3 => Some(GameBindingPress::QuickUse(3)),
+      Self::QuickUse4 => Some(GameBindingPress::QuickUse(4)),
       _ => None,
     }
   }
@@ -229,6 +250,10 @@ impl GameAction {
       Self::Slot4 => &bindings.wpn_4,
       Self::Slot5 => &bindings.wpn_5,
       Self::Slot6 => &bindings.wpn_6,
+      Self::QuickUse1 => &bindings.quick_use_1,
+      Self::QuickUse2 => &bindings.quick_use_2,
+      Self::QuickUse3 => &bindings.quick_use_3,
+      Self::QuickUse4 => &bindings.quick_use_4,
     };
 
     setting.as_deref()
