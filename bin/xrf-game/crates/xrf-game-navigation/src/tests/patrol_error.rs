@@ -59,7 +59,7 @@ fn refuses_each_follow_or_stop_it_cannot_take_in_one_line_changing_nothing() {
   assert!(world.objects.form_group(squad, None));
   world.objects.take_offline(offline);
   world.objects.set_creature(dead, ObjectCreature { health: 0.0 });
-  assert!(world.objects.set_parent(held, Some(stalker)));
+  assert!(world.objects.transfer(held, Some(stalker), 0));
   world.apply_deferred();
 
   let raw = |id: ObjectId| id.get_raw();

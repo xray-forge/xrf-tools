@@ -262,7 +262,7 @@ fn gives_a_squads_commander_the_route_and_each_member_that_can_follow_a_slot_in_
   // The first follower walked a route of its own before the squad's follow.
   assert_eq!(follow(&mut world, first, "loop"), Ok(()));
   world.objects.set_creature(dead, ObjectCreature { health: 0.0 });
-  assert!(world.objects.set_parent(held, Some(commander)));
+  assert!(world.objects.transfer(held, Some(commander), 0));
   world.objects.take_offline(offline);
   world.apply_deferred();
 
