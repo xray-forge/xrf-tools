@@ -110,6 +110,52 @@ fn exports_the_tool_as_the_editor_writes_build_aimap() {
   assert_eq!((exported.bounds.min.y, exported.bounds.max.y), (-5.0, 5.0));
 }
 
+// Every plane a level holds, as xrAI saves it from each one exported. Zaton holds 34923, saved from 35052; exported
+// as it is, xrAI would save 34794.
+#[test]
+fn exports_the_planes_xrai_saves_into_the_level() {
+  let stored: Vec<u16> = (0..=u16::MAX).map(LevelAiMapConversion::save_plane).collect();
+  let tool: EditableAiMapTool = LevelAiMapConversion::decompile(
+    &header(stored.len() as u32, -5.0, 5.0),
+    stored.iter().enumerate().map(|(index, &plane)| LevelAiNode {
+      plane,
+      ..node((0, index as u32 % 21), 0, [u32::MAX; 4])
+    }),
+  );
+  let exported: BuildAimapFile = LevelAiMapConversion::export(&tool);
+
+  assert_eq!(
+    exported
+      .nodes
+      .iter()
+      .zip(&stored)
+      .filter(|(node, stored)| LevelAiMapConversion::save_plane(node.plane) != **stored)
+      .count(),
+    0,
+    "xrAI saves the level's planes again"
+  );
+  assert!(
+    stored
+      .iter()
+      .filter(|&&plane| LevelAiMapConversion::save_plane(plane) != plane)
+      .count()
+      > 1000,
+    "many saved planes move once more, so keeping them would move the map's"
+  );
+  assert_eq!(
+    (
+      LevelAiMapConversion::save_plane(34923),
+      LevelAiMapConversion::decompile(&header(1, -5.0, 5.0), [LevelAiNode {
+        plane: 34923,
+        ..node((0, 0), 0, [u32::MAX; 4])
+      }])
+      .nodes[0]
+        .plane
+    ),
+    (34794, 35052)
+  );
+}
+
 // Jupiter's floor and top, over a sweep of heights.
 #[test]
 fn exports_the_heights_xrai_saves_into_the_level() {

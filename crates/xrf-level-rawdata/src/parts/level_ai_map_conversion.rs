@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use xrf_editable_level::{EditableAiMapNode, EditableAiMapParams, EditableAiMapTool};
 use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams, LevelAiHeader, LevelAiNode};
 use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
@@ -8,8 +10,8 @@ use xrf_math::{Aabb, AiNodePosition, EPS_L, Vector3d};
 /// The nodes' cells, heights, planes and links come back in the level's order, and the patch size as the cell size.
 /// The generator's other settings and the editor's own take a new tool's; covers are dropped, as xrAI recomputes them.
 ///
-/// The heights come back as the `build.aimap` held them, so that xrAI packs them into the level's again
-/// ([`Self::get_tool_height`]).
+/// The heights and planes come back as the `build.aimap` held them, so that xrAI packs them into the level's again
+/// ([`Self::get_tool_height`], [`Self::get_tool_plane`]).
 pub(crate) struct LevelAiMapConversion;
 
 impl LevelAiMapConversion {
@@ -33,7 +35,7 @@ impl LevelAiMapConversion {
             links: node
               .links
               .map(|link| if link < count { link } else { EditableAiMapNode::NO_LINK }),
-            plane: node.plane,
+            plane: Self::get_tool_plane(node.plane),
             position: AiNodePosition {
               x: Self::get_cell(position.x, header.size),
               y: Self::get_tool_height(node.packed_y, header),
@@ -118,6 +120,37 @@ impl LevelAiMapConversion {
       .filter_map(|height| u16::try_from(height).ok())
       .find(|&height| save(height) == level_height)
       .unwrap_or_else(|| estimate.clamp(0, i32::from(u16::MAX)) as u16)
+  }
+
+  /// The tool plane whose export xrAI saves as a node's `level_plane`.
+  ///
+  /// xrAI decompresses an exported plane normal, normalises it (`Fplane::build`) and compresses it again, all in
+  /// single precision ([`Self::save_plane`]). The round trip moves about one plane in thirty a step, so a level's plane
+  /// exported as it is would move again. The inverse keeps a plane xrAI saves as itself, else takes the lowest that it
+  /// saves as the level's. Where another xrAI build's rounding stored a plane none saves as, the plane is kept.
+  fn get_tool_plane(level_plane: u16) -> u16 {
+    static TOOL_PLANES: LazyLock<Vec<u16>> = LazyLock::new(|| {
+      let saved: Vec<u16> = (0..=u16::MAX).map(LevelAiMapConversion::save_plane).collect();
+      let mut planes: Vec<u16> = (0..=u16::MAX).collect();
+
+      // Descending, so the lowest plane saving as a level's is the last written.
+      for plane in (0..=u16::MAX).rev() {
+        let level: u16 = saved[usize::from(plane)];
+
+        if saved[usize::from(level)] != level {
+          planes[usize::from(level)] = plane;
+        }
+      }
+
+      planes
+    });
+
+    TOOL_PLANES[usize::from(level_plane)]
+  }
+
+  /// The plane xrAI saves from an exported `plane` (`xrLoad`, then `xrSaveNodes`).
+  pub(crate) fn save_plane(plane: u16) -> u16 {
+    Vector3d::from_compressed_normal(plane).normalize().to_compressed_normal()
   }
 
   /// A height of the tool's box `from` repacked across the export's box `to`, as `PackPosition` does but in double

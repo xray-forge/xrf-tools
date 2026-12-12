@@ -477,10 +477,13 @@ With the SDK's objects as the library, all 14 of `mp_darkvalley`'s models come b
 ### AI map
 
 `LevelAiMapConversion` gives `level.ai` back as `ai_map.part`, in the level's order: each node's cell, counted from the
-world origin, its height packed over a box of the map's floor and height, its plane, and its links. The covers are left
-for xrAI to compute again, and the generator's settings but the patch size take the editor's defaults (inference
-`aiMapSettings`). Vanilla `labx8` against GSC's own part: all 6,781 nodes at the same cells, heights within a
-millimetre, every link the same, 6,353 planes the same.
+world origin, its height packed over a box of the map's floor and height, its plane, and its links. Heights and planes
+come back as xrAI's inputs, each the one it saves as the level's: xrAI repacks heights a step down on most nodes, and
+its single-precision unpack, normalise and pack moves about one plane in thirty a step, so the level's own values would
+move again. Every vanilla CoP plane is one it saves, and its maps compile back with every plane alike. The covers are
+left for xrAI to compute again, and the generator's settings but the patch size take the editor's defaults (inference
+`aiMapSettings`). Vanilla `labx8` against GSC's own part, measured before planes came back as inputs: all 6,781 nodes at
+the same cells, heights within a millimetre, every link the same, 6,353 planes the same.
 
 ### Write the decompile
 
