@@ -6,6 +6,7 @@ mod directory_form;
 mod fixtures;
 mod game_spawn;
 mod level;
+mod light_spread;
 mod model_form;
 mod record;
 mod rule;

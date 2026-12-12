@@ -8114,6 +8114,7 @@ dependencies = [
  "uuid",
  "xrf-chunk",
  "xrf-collections",
+ "xrf-dds",
  "xrf-editable-level",
  "xrf-editable-object",
  "xrf-error",

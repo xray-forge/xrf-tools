@@ -1,7 +1,9 @@
+use std::collections::BTreeMap;
+
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_job::JobScope;
 use xrf_job::parallel::prelude::*;
+use xrf_job::{JobHandle, JobScope};
 use xrf_vfs::{XrayAsset, XrayLogicalPath, XraySearch};
 
 use crate::compare::engine_comparer::EngineComparer;
@@ -9,6 +11,7 @@ use crate::compare::gamedata_compare_options::GamedataCompareOptions;
 use crate::compare::gamedata_comparison::GamedataComparison;
 use crate::compare::gamedata_difference::GamedataDifference;
 use crate::compare::gamedata_match::GamedataMatch;
+use crate::compare::level_light_comparer::LevelLightComparer;
 use crate::form::SourceMatch;
 use crate::tree::AssetListing;
 
@@ -99,7 +102,79 @@ impl GamedataComparer {
       }
     }
 
+    Self::measure_light(gamedata, reference, &options.job, &mut result.different)?;
+
     Ok(result)
+  }
+
+  /// Names how far apart the light lies of each level whose render geometry or lightmaps differ
+  /// ([`LevelLightComparer`]), as the reason the first of those files differs; the others name that one. They stay
+  /// differences: no bar is yet set for how far apart two bakes may lie.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a level's directory is not a logical path, or the job is cancelled.
+  fn measure_light(
+    gamedata: &XraySearch,
+    reference: &XraySearch,
+    job: &JobHandle,
+    different: &mut [GamedataDifference],
+  ) -> XrfResult {
+    // Each level's light files that differ and were not compared otherwise, by their indices, in path order.
+    let mut levels: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+
+    for (index, difference) in different.iter().enumerate() {
+      if let Some((directory, name)) = difference.path.as_str().rsplit_once('\\')
+        && difference.reason.is_none()
+        && LevelLightComparer::is_light_file(name)
+      {
+        levels.entry(directory).or_default().push(index);
+      }
+    }
+
+    let measured: Vec<(Vec<usize>, String)> = levels
+      .into_iter()
+      .map(|(directory, mut files)| {
+        files.sort_unstable_by(|one, other| different[*one].path.cmp(&different[*other].path));
+
+        Ok((XrayLogicalPath::new(directory)?, files))
+      })
+      .collect::<XrfResult<Vec<_>>>()?
+      .into_par_iter()
+      .map(|(level, files)| {
+        job.check_cancelled()?;
+
+        let read = |search: &XraySearch, name: &str| -> XrfResult<Option<Vec<u8>>> {
+          search
+            .find(level.join(name)?.as_str())?
+            .map(|asset| search.read_asset(&asset))
+            .transpose()
+        };
+        let reason: String =
+          match LevelLightComparer::compare(|name| read(gamedata, name), |name| read(reference, name)) {
+            Ok(Some(comparison)) => comparison.to_string(),
+            Ok(None) => {
+              String::from("its level's geometry or a surface's kind of light differs, so its light is not compared")
+            }
+            // A level whose files do not read is no match for one that does, nor for another that does not.
+            Err(error) => error.to_string(),
+          };
+
+        Ok((files, reason))
+      })
+      .collect::<XrfResult<_>>()?;
+
+    for (files, reason) in measured {
+      let first: XrayLogicalPath = different[files[0]].path.clone();
+
+      different[files[0]].reason = Some(reason);
+
+      for index in &files[1..] {
+        different[*index].reason = Some(format!("its level's light is measured on {first}"));
+      }
+    }
+
+    Ok(())
   }
 
   /// How the bytes `ours` of the file at `path` stand to `theirs`.

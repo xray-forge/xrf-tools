@@ -1,0 +1,301 @@
+use std::fmt::{Display, Formatter, Result as FmtResult};
+
+use xrf_chunk::InMemoryChunkDataSource;
+use xrf_collections::HashMap;
+use xrf_dds::{DdsFile, RgbaImage};
+use xrf_error::{XrfError, XrfResult};
+use xrf_level::{LevelFile, LevelGeomSource, LevelShaderEntry, LevelVertex, LevelVisual};
+
+use crate::compare::light_spread::LightSpread;
+
+/// Compares two compiles of one level by the light they give its surfaces, wherever each placed its lightmaps. A bake
+/// shrinks a chart whose light is even enough, so one step of light elsewhere moves every chart packed after it: two
+/// bakes alike to the eye differ in most of their lightmaps' bytes, and in the lightmap coordinates of `level.geom`.
+pub(super) struct LevelLightComparer;
+
+impl LevelLightComparer {
+  const LEVEL: &'static str = "level";
+  const GEOMETRY: &'static str = "level.geom";
+  const LIGHTMAP_PREFIX: &'static str = "lmap#";
+
+  /// Where a lightmapped face is sampled, by its corners' weights: its middle, and halfway from there to each corner.
+  const SAMPLES: [[f32; 3]; 4] = [
+    [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0],
+    [2.0 / 3.0, 1.0 / 6.0, 1.0 / 6.0],
+    [1.0 / 6.0, 2.0 / 3.0, 1.0 / 6.0],
+    [1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0],
+  ];
+
+  /// Whether the file `name` of a level's directory carries its light: its render geometry, or a lightmap page.
+  pub(super) fn is_light_file(name: &str) -> bool {
+    name == Self::GEOMETRY
+      || (name.starts_with(Self::LIGHTMAP_PREFIX)
+        && std::path::Path::new(name)
+          .extension()
+          .is_some_and(|extension| extension.eq_ignore_ascii_case("dds")))
+  }
+
+  /// How the light of the level whose files `read` gives by name lies from the one `reference` gives: each lightmapped
+  /// face's at [`Self::SAMPLES`], through its own lightmap coordinates on its own pages, filtered as the game samples
+  /// them; and each other vertex's own colour, sun and sky. None where either holds no render geometry, the two are
+  /// not one geometry, as a surface of one is then not found in the other, or a surface is lit otherwise in each.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file of either does not read, or a lightmap one names is not there.
+  pub(super) fn compare(
+    read: impl Fn(&str) -> XrfResult<Option<Vec<u8>>>,
+    reference: impl Fn(&str) -> XrfResult<Option<Vec<u8>>>,
+  ) -> XrfResult<Option<LevelLightComparison>> {
+    let (Some(ours), Some(theirs)) = (LitLevel::read(&read)?, LitLevel::read(&reference)?) else {
+      return Ok(None);
+    };
+
+    if ours.visuals.len() != theirs.visuals.len() {
+      return Ok(None);
+    }
+
+    let mut comparison: LevelLightComparison = LevelLightComparison::default();
+
+    for (visual, other) in ours.visuals.iter().zip(&theirs.visuals) {
+      let (Some(container), Some(other_container)) = (&visual.geometry, &other.geometry) else {
+        if visual.geometry.is_some() != other.geometry.is_some() {
+          return Ok(None);
+        }
+
+        continue;
+      };
+      let read_vertices = |level: &LitLevel, container: &xrf_ogf::OgfGeometryContainerChunk| {
+        level.geometry.read_vertices(
+          container.vertex_buffer_id,
+          container.vertex_base,
+          container.vertex_count,
+        )
+      };
+      let (vertices, other_vertices) = (
+        read_vertices(&ours, container)?,
+        read_vertices(&theirs, other_container)?,
+      );
+      let indices: Vec<u16> =
+        ours
+          .geometry
+          .read_indices(container.index_buffer_id, container.index_base, container.index_count)?;
+
+      if vertices.len() != other_vertices.len()
+        || vertices
+          .iter()
+          .zip(&other_vertices)
+          .any(|(vertex, other)| vertex.position != other.position)
+        || indices
+          != theirs.geometry.read_indices(
+            other_container.index_buffer_id,
+            other_container.index_base,
+            other_container.index_count,
+          )?
+      {
+        return Ok(None);
+      }
+
+      let (pages, other_pages) = (ours.get_pages(visual)?, theirs.get_pages(other)?);
+
+      // A surface lit by its vertices in one and by lightmaps in the other, or by other pages, is lit otherwise.
+      if pages.len() != other_pages.len() {
+        return Ok(None);
+      }
+
+      match pages.is_empty() {
+        false => {
+          for face in indices.as_chunks::<3>().0 {
+            let corners: [usize; 3] = [face[0], face[1], face[2]].map(usize::from);
+
+            for weights in Self::SAMPLES {
+              let (Some(here), Some(there)) = (
+                Self::sample(&pages, &vertices, corners, weights),
+                Self::sample(&other_pages, &other_vertices, corners, weights),
+              ) else {
+                continue;
+              };
+
+              comparison.texels.add(Self::get_steps(&here, &there));
+            }
+          }
+        }
+        true => {
+          for (vertex, other) in vertices.iter().zip(&other_vertices) {
+            if let (Some(color), Some(other_color)) = (vertex.color, other.color) {
+              let channels = |color: xrf_level::LevelVertexColor, hemi: u8| {
+                [color.r, color.g, color.b, color.sun, hemi].map(f32::from)
+              };
+
+              comparison.vertices.add(Self::get_steps(
+                &channels(color, vertex.hemi),
+                &channels(other_color, other.hemi),
+              ));
+            }
+          }
+        }
+      }
+    }
+
+    Ok(Some(comparison))
+  }
+
+  /// The light of the face with `corners` at `weights` on `pages`, each of its channels as the game filters it; none
+  /// where a corner has no lightmap coordinate.
+  fn sample(
+    pages: &[&RgbaImage],
+    vertices: &[LevelVertex],
+    corners: [usize; 3],
+    weights: [f32; 3],
+  ) -> Option<Vec<f32>> {
+    let mut u: f32 = 0.0;
+    let mut v: f32 = 0.0;
+
+    for (corner, weight) in corners.into_iter().zip(weights) {
+      let coordinate = vertices.get(corner)?.lightmap_coordinate?;
+
+      u += coordinate.x * weight;
+      v += coordinate.y * weight;
+    }
+
+    Some(pages.iter().flat_map(|page| Self::filter(page, u, v)).collect())
+  }
+
+  /// `page` at `u`, `v` filtered bilinearly between its four nearest texels, as a sampler clamped to the page does.
+  fn filter(page: &RgbaImage, u: f32, v: f32) -> [f32; 4] {
+    let (width, height) = (page.width(), page.height());
+    let x: f32 = (u * width as f32 - 0.5).clamp(0.0, (width - 1) as f32);
+    let y: f32 = (v * height as f32 - 0.5).clamp(0.0, (height - 1) as f32);
+    let (left, top) = (x.floor() as u32, y.floor() as u32);
+    let (right, bottom) = ((left + 1).min(width - 1), (top + 1).min(height - 1));
+    let (across, down) = (x - left as f32, y - top as f32);
+    let texel = |x: u32, y: u32| page.get_pixel(x, y).0.map(f32::from);
+    let (a, b, c, d) = (
+      texel(left, top),
+      texel(right, top),
+      texel(left, bottom),
+      texel(right, bottom),
+    );
+
+    std::array::from_fn(|channel| {
+      let upper: f32 = a[channel] + (b[channel] - a[channel]) * across;
+      let lower: f32 = c[channel] + (d[channel] - c[channel]) * across;
+
+      upper + (lower - upper) * down
+    })
+  }
+
+  /// How far apart the farthest channel of `here` and `there` lies, in whole steps of 255.
+  fn get_steps(here: &[f32], there: &[f32]) -> u8 {
+    here
+      .iter()
+      .zip(there)
+      .map(|(here, there)| (here - there).abs().round() as u8)
+      .max()
+      .unwrap_or(0)
+  }
+}
+
+/// How far one compile's light on a level lies from another's.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct LevelLightComparison {
+  /// At points on its lightmapped faces, every channel of every page they sample.
+  pub(super) texels: LightSpread,
+  /// At the vertices of the faces lit by their vertices, colour, sun and sky.
+  pub(super) vertices: LightSpread,
+}
+
+impl Display for LevelLightComparison {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
+    let spreads = [
+      ("its lightmapped surfaces' light", &self.texels),
+      ("its vertices' light", &self.vertices),
+    ];
+    let mut measured = spreads.iter().filter(|(_, spread)| spread.get_count() > 0).peekable();
+
+    if measured.peek().is_none() {
+      return write!(formatter, "no surface of its level carries light to measure");
+    }
+
+    for (index, (name, spread)) in measured.enumerate() {
+      let separator: &str = if index == 0 { "" } else { "; " };
+
+      write!(formatter, "{separator}{name} is {spread}")?;
+    }
+
+    Ok(())
+  }
+}
+
+/// One compiled level's visuals, their shaders, render geometry and lightmap pages.
+struct LitLevel {
+  shaders: Vec<LevelShaderEntry>,
+  visuals: Vec<LevelVisual>,
+  geometry: LevelGeomSource<InMemoryChunkDataSource>,
+  /// By the name its shaders give, without the extension.
+  pages: HashMap<String, RgbaImage>,
+}
+
+impl LitLevel {
+  /// The level whose files `read` gives by name; none where it holds no `level` or `level.geom`.
+  fn read(read: &impl Fn(&str) -> XrfResult<Option<Vec<u8>>>) -> XrfResult<Option<Self>> {
+    let (Some(level), Some(geometry)) = (read(LevelLightComparer::LEVEL)?, read(LevelLightComparer::GEOMETRY)?) else {
+      return Ok(None);
+    };
+    let shaders: Vec<LevelShaderEntry> = LevelFile::read_from_bytes(level.clone())?
+      .shaders
+      .map(|shaders| shaders.entries)
+      .unwrap_or_default();
+    let mut pages: HashMap<String, RgbaImage> = HashMap::default();
+
+    for name in shaders.iter().flat_map(Self::get_page_names) {
+      if !pages.contains_key(name)
+        && let Some(bytes) = read(&format!("{name}.dds"))?
+      {
+        pages.insert(name.to_owned(), DdsFile::read_from_vec(bytes)?.decode_rgba(0)?);
+      }
+    }
+
+    Ok(Some(Self {
+      shaders,
+      visuals: LevelFile::read_visuals_from_bytes(level)?
+        .map(|visuals| visuals.visuals)
+        .unwrap_or_default(),
+      geometry: LevelGeomSource::open_from_bytes(geometry)?,
+      pages,
+    }))
+  }
+
+  /// The lightmap pages `visual`'s shader samples, in the order it names them: none for a surface lit by its vertices,
+  /// or by a shader the level does not list.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the level does not hold a page the shader names.
+  fn get_pages(&self, visual: &LevelVisual) -> XrfResult<Vec<&RgbaImage>> {
+    let Some(shader) = self.shaders.get(usize::from(visual.header.shader_id)) else {
+      return Ok(Vec::new());
+    };
+
+    Self::get_page_names(shader)
+      .map(|name| {
+        self
+          .pages
+          .get(name)
+          .ok_or_else(|| XrfError::not_found(format!("lightmap {name}.dds, which a shader of the level names")))
+      })
+      .collect()
+  }
+
+  fn get_page_names(entry: &LevelShaderEntry) -> impl Iterator<Item = &str> {
+    let textures: &[String] = match entry {
+      LevelShaderEntry::Reference(reference) => &reference.textures,
+      LevelShaderEntry::Empty | LevelShaderEntry::Malformed(_) => &[],
+    };
+
+    textures
+      .iter()
+      .map(String::as_str)
+      .filter(|texture| texture.starts_with(LevelLightComparer::LIGHTMAP_PREFIX))
+  }
+}

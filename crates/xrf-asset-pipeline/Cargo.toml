@@ -14,6 +14,7 @@ specta = { workspace = true, optional = true }
 serde_json = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
 xrf-editable-level = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-error = { workspace = true }

@@ -113,7 +113,14 @@ start = zaton
 | `level.details`           | It plants alike, and at most 1% of the planted slots are lit more than a step otherwise      |
 | `level.ltx`               | Its fields hold the same values, whatever the layout                                         |
 
-A level's render geometry and light maps are compared byte for byte: no measure says of two bakes that they look alike.
+A level's render geometry and light maps are compared byte for byte, and where they differ the level's light is
+measured on its surfaces (`LevelLightComparer`): each lightmapped face sampled at four points through its own lightmap
+coordinates, filtered as the game samples them, and each vertex-lit vertex's colour, sun and sky. A bake shrinks a
+chart whose light is even enough, so one step of light moves every chart packed after it; the measure finds each
+surface wherever its chart lies. The first of the level's differing light files names how many points lie within 2, 8
+and 32 steps of 255 and the worst; the others name that file. They stay differences: no bar is set for how far apart
+two bakes may lie. Two levels are not measured where their geometry differs, or a surface is lit by its vertices in one
+and by lightmaps in the other.
 
 Names starting with `.git`, a readme or licence at the root, `.idea` and `.DS_Store` belong to the repository, the
 editor or the host a tree is kept with. They are neither listed nor compared, and neither is a gamedata's store,
