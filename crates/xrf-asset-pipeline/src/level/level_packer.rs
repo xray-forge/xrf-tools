@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use xrf_editable_level::EditableLevelScene;
@@ -37,6 +37,15 @@ pub(crate) struct LevelPacker<'a> {
 }
 
 impl LevelPacker<'_> {
+  /// What traces the levels' rays: the GPU where one traces them, the CPU otherwise.
+  pub(crate) fn get_tracing(&self) -> RayTracing<'_> {
+    RayTracing {
+      backend: RayBackend::Auto,
+      dxc: self.dxc,
+      gpu: None,
+    }
+  }
+
   /// What the build writes for the compile alone.
   const INTERMEDIATES: [&'static str; 4] = [
     BuildPrjFile::FILE_NAME,
@@ -128,11 +137,7 @@ impl LevelPacker<'_> {
       },
       &LevelCompileSettings {
         steps: part.get_steps(),
-        tracing: RayTracing {
-          backend: RayBackend::Auto,
-          dxc: self.dxc,
-          gpu: None,
-        },
+        tracing: self.get_tracing(),
         ai_covers: LevelPart::AI_COVERS,
         // Only the AI map is placed by it, so only that part reads the sidecar telling it.
         ai_identity: match part {
@@ -155,7 +160,7 @@ impl LevelPacker<'_> {
     let mut packed: PackedLevel = PackedLevel {
       outputs: Vec::new(),
       handed: BTreeMap::new(),
-      reads: BTreeSet::new(),
+      reads: BTreeMap::new(),
       incomplete: Vec::new(),
     };
 

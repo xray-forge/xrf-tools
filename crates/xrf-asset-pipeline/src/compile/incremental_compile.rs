@@ -26,8 +26,8 @@ pub(crate) struct IncrementalCompile<'a> {
 }
 
 impl IncrementalCompile<'_> {
-  /// What becomes of `recorded`, which `build` builds where it is to be. `known` names the digests of rawdata files
-  /// already taken, and `given` those of the files this compile gives: gamedata files, and those handed on.
+  /// What becomes of `recorded`, which `build` builds where it is to be. `given` names the digests of the files this
+  /// compile gives: gamedata files, and those handed on.
   ///
   /// # Errors
   ///
@@ -35,7 +35,6 @@ impl IncrementalCompile<'_> {
   pub(crate) fn settle(
     &self,
     recorded: &RecordedUnit<'_>,
-    known: &HashMap<RecordPath, FileDigest>,
     given: &HashMap<RecordPath, FileDigest>,
     build: impl FnOnce() -> XrfResult<CompiledUnit>,
   ) -> XrfResult<CompiledUnit> {
@@ -45,19 +44,14 @@ impl IncrementalCompile<'_> {
       return build();
     }
 
-    match self.check(recorded, known, given)? {
+    match self.check(recorded, given)? {
       CompiledUnit::Stale { .. } if selected => build(),
       settled => Ok(settled),
     }
   }
 
   /// `recorded` as the earlier compile left it: up to date, or stale naming the first thing that changed.
-  fn check(
-    &self,
-    recorded: &RecordedUnit<'_>,
-    known: &HashMap<RecordPath, FileDigest>,
-    given: &HashMap<RecordPath, FileDigest>,
-  ) -> XrfResult<CompiledUnit> {
+  fn check(&self, recorded: &RecordedUnit<'_>, given: &HashMap<RecordPath, FileDigest>) -> XrfResult<CompiledUnit> {
     let Some(unit) = self.record.and_then(|record| record.units.get(&recorded.key)) else {
       return Ok(Self::stale(recorded, "it was never compiled", None));
     };
@@ -81,12 +75,7 @@ impl IncrementalCompile<'_> {
     }
 
     for file in &unit.reads {
-      let current: Option<FileDigest> = match known.get(&file.path) {
-        Some(digest) => Some(*digest),
-        None => Self::digest(self.source, file)?,
-      };
-
-      match current {
+      match Self::digest(self.source, file)? {
         Some(digest) if digest == file.sha256 => {}
         Some(_) => return stale(format!("{} changed", file.path)),
         None => return stale(format!("{} is gone", file.path)),

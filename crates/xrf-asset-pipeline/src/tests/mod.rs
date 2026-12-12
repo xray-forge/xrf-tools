@@ -1,5 +1,6 @@
 mod compare;
 mod compile;
+mod compile_lanes;
 mod decompile;
 mod directory_form;
 mod fixtures;

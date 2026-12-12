@@ -38,6 +38,7 @@ xrf-vfs = { workspace = true }
 
 [dev-dependencies]
 uuid = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-math = { workspace = true }
 xrf-spawn = { workspace = true, features = ["mocks"] }
 xrf-testing = { workspace = true }
