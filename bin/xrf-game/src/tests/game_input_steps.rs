@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer, DevtoolsView};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_overlay::OverlayView;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
@@ -12,6 +12,9 @@ use crate::control::scheduled_input::ScheduledInput;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
+use crate::overlay::game_overlay_build::GameOverlayBuild;
+use crate::overlay::game_overlay_host::GameOverlayHost;
+use crate::overlay::game_overlay_taken::GameOverlayTaken;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
@@ -423,7 +426,7 @@ fn holds_a_pressed_key_past_a_tick_and_plays_what_follows_once_it_is_let_go() {
 
 #[test]
 fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
-  let view: DevtoolsView = DevtoolsView {
+  let view: OverlayView = OverlayView {
     width: 1280,
     height: 720,
     scale: 1.0,
@@ -444,31 +447,34 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
       },
     ],
   );
-  let mut layer: DevtoolsLayer = DevtoolsLayer::default();
+  let mut host: GameOverlayHost = GameOverlayHost::default();
 
-  // A frame for each instant the events fall due, each taken in order, then the layer built.
+  // A frame for each instant the events fall due, each taken in order, then the overlay built.
   for kinds in group_by_due(scheduled) {
     for kind in kinds {
-      assert!(
-        layer.take(
-          &PlatformEvent {
-            at: Duration::ZERO,
-            kind
-          },
-          view
-        ),
+      let event: PlatformEvent = PlatformEvent {
+        at: Duration::ZERO,
+        kind,
+      };
+
+      assert_ne!(
+        host.take(&event, view, Default::default()),
+        GameOverlayTaken::Passed,
         "the open drawer keeps it"
       );
     }
 
-    layer.build(DevtoolsBuild::over(view));
+    host.build(GameOverlayBuild::over(view));
   }
 
   assert!(
-    layer.is_open(),
+    host.is_drawer_open(),
     "the console key opened the drawer once, its release toggling nothing"
   );
-  assert_eq!(layer.get_console_mut().take_entered(), [String::from("status")]);
+  assert_eq!(
+    host.get_devtools_mut().get_console_mut().take_entered(),
+    [String::from("status")]
+  );
 }
 
 #[test]

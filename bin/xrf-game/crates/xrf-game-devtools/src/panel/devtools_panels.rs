@@ -7,7 +7,7 @@ use crate::panel::devtools_panel_place::DevtoolsPanelPlace;
 use crate::panel::devtools_panel_row::DevtoolsPanelRow;
 use crate::panel::devtools_panel_width::DevtoolsPanelWidth;
 
-/// Panel windows in the layer's egui context, laid out each build in a row from the right edge of the given panel area
+/// Panel windows in the host's egui context, laid out each build in a row from the right edge of the given panel area
 /// in opening order. Each is anchored by its top right corner with the next to its left by real width, so widening
 /// pushes others left and none overlap; widths never shrink until closed. When the row overflows, panels wider than an
 /// equal share are capped and scroll sideways. Dragging a title floats a panel until closed, reopened panels join the
@@ -32,7 +32,7 @@ impl DevtoolsPanels {
 
   /// Maximum egui passes per build: width changes request another pass, and an opening panel measures itself, caps
   /// neighbours and corrects their overshoot across passes.
-  pub(crate) const PASSES: std::num::NonZeroUsize = std::num::NonZeroUsize::new(4).unwrap();
+  pub const PASSES: std::num::NonZeroUsize = std::num::NonZeroUsize::new(4).unwrap();
 
   /// Takes the panels closed by close buttons since the last take.
   pub fn take_closed(&mut self) -> Vec<DevtoolsPanelKind> {

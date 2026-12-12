@@ -1,23 +1,11 @@
-use std::time::Duration;
-
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer};
-
 use crate::console::devtools_console::DevtoolsConsole;
-use crate::input::devtools_keys::DevtoolsKeys;
 use crate::layer::devtools_build::DevtoolsBuild;
 use crate::layer::devtools_layer::DevtoolsLayer;
-use crate::layer::devtools_view::DevtoolsView;
 use crate::menu_bar::devtools_menu::DevtoolsMenu;
 use crate::menu_bar::devtools_menu_bar::DevtoolsMenuBar;
 use crate::menu_bar::devtools_menu_bar_view::DevtoolsMenuBarView;
 use crate::menu_bar::devtools_menu_item::DevtoolsMenuItem;
-
-const VIEW: DevtoolsView = DevtoolsView {
-  width: 1280,
-  height: 720,
-  scale: 1.0,
-  pixel_density: 1.0,
-};
+use crate::tests::fixtures::{DevtoolsHost, VIEW};
 
 /// Index of the general menu, leftmost.
 const GENERAL: usize = 0;
@@ -79,10 +67,7 @@ impl Drawer {
       console,
     } = self;
     let input: egui::RawInput = egui::RawInput {
-      screen_rect: Some(egui::Rect::from_min_size(
-        egui::Pos2::ZERO,
-        egui::vec2(VIEW.width as f32, VIEW.height as f32),
-      )),
+      screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, VIEW)),
       events,
       focused: true,
       ..egui::RawInput::default()
@@ -237,117 +222,91 @@ fn gives_the_console_line_the_keyboard_back_once_a_menu_closes() {
   assert_eq!(drawer.console.take_typed().as_deref(), Some("status"));
 }
 
-fn create_key(scancode: xrf_game_platform::PlatformScancode, is_down: bool) -> PlatformEvent {
-  PlatformEvent {
-    at: Duration::ZERO,
-    kind: PlatformEventKind::Key {
-      scancode,
-      is_down,
-      is_repeat: false,
-    },
-  }
-}
-
-/// Counts the vertices `layer` builds with `menu_bar` lent, building twice because egui lays out new areas unseen in
-/// their first frame.
-fn count_vertices(layer: &mut DevtoolsLayer, menu_bar: &mut DevtoolsMenuBar) -> usize {
-  let mut count: usize = 0;
-
-  for _ in 0..2 {
-    count = layer
-      .build(DevtoolsBuild {
-        menu_bar: Some(&mut *menu_bar),
-        ..DevtoolsBuild::over(VIEW)
-      })
-      .ui_overlay
-      .meshes
-      .iter()
-      .map(|mesh| mesh.vertices.len())
-      .sum();
-  }
-
-  count
+/// Counts the vertices `layer` builds with `menu_bar` lent, in tools mode when `is_tools`, building twice because egui
+/// lays out new areas unseen in their first frame.
+fn count_vertices(
+  host: &DevtoolsHost,
+  layer: &mut DevtoolsLayer,
+  menu_bar: &mut DevtoolsMenuBar,
+  is_tools: bool,
+) -> usize {
+  host
+    .draw(&mut DevtoolsBuild {
+      menu_bar: Some(menu_bar),
+      is_tools,
+      ..DevtoolsBuild::of(layer)
+    })
+    .vertices
+    .len()
 }
 
 #[test]
 fn builds_the_bar_in_tools_mode_alone_not_with_the_drawer_alone() {
+  let host: DevtoolsHost = DevtoolsHost::new();
   let mut layer: DevtoolsLayer = DevtoolsLayer::default();
   let mut menu_bar: DevtoolsMenuBar = create_menu_bar(&[]);
   let mut empty: DevtoolsMenuBar = DevtoolsMenuBar::default();
 
   assert_eq!(
-    count_vertices(&mut layer, &mut menu_bar),
-    count_vertices(&mut layer, &mut empty)
+    count_vertices(&host, &mut layer, &mut menu_bar, false),
+    count_vertices(&host, &mut layer, &mut empty, false)
   );
 
-  layer.take(&create_key(DevtoolsKeys::CONSOLE, true), VIEW);
+  layer.set_open(true);
 
   assert!(
-    count_vertices(&mut layer, &mut menu_bar).abs_diff(count_vertices(&mut layer, &mut empty)) <= CURSOR,
+    count_vertices(&host, &mut layer, &mut menu_bar, false)
+      .abs_diff(count_vertices(&host, &mut layer, &mut empty, false))
+      <= CURSOR,
     "the drawer alone shows no menu bar"
   );
 
-  layer.take(&create_key(DevtoolsKeys::CLOSE, true), VIEW);
-  layer.set_tools(true);
+  layer.set_open(false);
 
-  assert!(count_vertices(&mut layer, &mut menu_bar) > count_vertices(&mut layer, &mut empty));
+  assert!(count_vertices(&host, &mut layer, &mut menu_bar, true) > count_vertices(&host, &mut layer, &mut empty, true));
   assert!(
-    layer.get_work_area().menu_bar.is_some_and(|strip| strip.top() == 0.0),
+    layer.get_layout().menu_bar.is_some_and(|strip| strip.top() == 0.0),
     "a strip at the top"
   );
 }
 
 #[test]
-fn escape_leaves_tools_mode_with_a_menu_open_and_the_menu_with_it() {
+fn closes_a_menu_open_in_the_bar_once_tools_mode_goes_off() {
+  let host: DevtoolsHost = DevtoolsHost::new();
   let mut layer: DevtoolsLayer = DevtoolsLayer::default();
   let mut menu_bar: DevtoolsMenuBar = create_menu_bar(&[]);
+  let open: usize = count_vertices(&host, &mut layer, &mut menu_bar, true);
 
-  layer.set_tools(true);
-
-  let open: usize = count_vertices(&mut layer, &mut menu_bar);
   // The menu bar's first menu button, in the strip's top left corner, inside its margin.
-  let menu = |is_down: bool| PlatformEvent {
-    at: Duration::ZERO,
-    kind: PlatformEventKind::MouseButton {
-      button: PlatformMouseButton::Left,
-      is_down,
-      x: 20.0,
-      y: 12.0,
+  host.click(
+    &mut DevtoolsBuild {
+      menu_bar: Some(&mut menu_bar),
+      is_tools: true,
+      ..DevtoolsBuild::of(&mut layer)
     },
-  };
+    egui::pos2(20.0, 12.0),
+  );
 
-  layer.take(&menu(true), VIEW);
-  layer.take(&menu(false), VIEW);
-
-  let with_menu: usize = count_vertices(&mut layer, &mut menu_bar);
+  let with_menu: usize = count_vertices(&host, &mut layer, &mut menu_bar, true);
 
   assert!(with_menu > open, "the menu opened under the strip");
-  assert!(layer.take(&create_key(DevtoolsKeys::CLOSE, true), VIEW));
-  assert_eq!(
-    layer.take_tools_asked(),
-    Some(false),
-    "a menu open keeps no key from the layer"
-  );
 
-  // The game turns it off as asked, and on again later: no menu shows.
-  layer.set_tools(false);
-  count_vertices(&mut layer, &mut menu_bar);
-  layer.set_tools(true);
-  layer.take(
-    &PlatformEvent {
-      at: Duration::ZERO,
-      kind: PlatformEventKind::MouseMoved {
-        position: Some(PlatformPointer { x: 900.0, y: 600.0 }),
-        dx: 0.0,
-        dy: 0.0,
-      },
+  // The game turns it off, as Escape asks, and on again later with the pointer away: no menu shows.
+  count_vertices(&host, &mut layer, &mut menu_bar, false);
+  host.build(
+    &mut DevtoolsBuild {
+      menu_bar: Some(&mut menu_bar),
+      is_tools: true,
+      ..DevtoolsBuild::of(&mut layer)
     },
-    VIEW,
+    vec![egui::Event::PointerMoved(egui::pos2(900.0, 600.0))],
   );
 
-  let reopened: usize = count_vertices(&mut layer, &mut menu_bar);
-
-  assert_eq!(reopened, open, "on again, no menu shows");
+  assert_eq!(
+    count_vertices(&host, &mut layer, &mut menu_bar, true),
+    open,
+    "on again, no menu shows"
+  );
 }
 
 /// Vertices the blinking cursor adds or removes between builds.

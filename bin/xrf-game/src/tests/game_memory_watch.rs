@@ -23,7 +23,7 @@ fn reads_the_processs_memory_at_most_once_a_second_however_often_it_is_asked() {
     Ok(committed(reads.get() * 1_000))
   };
 
-  // Three seconds of builds every 33 ms, as the developer layer builds.
+  // Three seconds of builds every 33 ms, as the overlay builds.
   for build in 0..=90_u32 {
     watch.read_if_due(start + Duration::from_millis(33) * build, read);
   }

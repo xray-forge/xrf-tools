@@ -1,6 +1,6 @@
 # xrf-game-console
 
-The game console: commands and variables run by typed lines, as in X-Ray's console. The developer layer's drawer and
+The game console: commands and variables run by typed lines, as in X-Ray's console. The overlay's console drawer and
 the bridge's `game_console` tool use the same registry, so an agent does exactly what a player types.
 
 ## Registry

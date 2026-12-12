@@ -4,19 +4,12 @@ use xrf_renderer_contract::{RenderFramePhases, RenderFrameReport};
 
 use crate::layer::devtools_build::DevtoolsBuild;
 use crate::layer::devtools_layer::DevtoolsLayer;
-use crate::layer::devtools_view::DevtoolsView;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_panels::DevtoolsPanels;
 use crate::panel::graphics::devtools_frame_strip::DevtoolsFrameStrip;
 use crate::panel::graphics::devtools_graphics_panel::DevtoolsGraphicsPanel;
-
-const VIEW: DevtoolsView = DevtoolsView {
-  width: 1280,
-  height: 720,
-  scale: 1.0,
-  pixel_density: 1.0,
-};
+use crate::tests::fixtures::DevtoolsHost;
 
 #[test]
 fn names_each_panel_as_the_console_opens_it() {
@@ -52,29 +45,19 @@ fn names_each_panel_as_the_console_opens_it() {
 
 /// Counts the vertices `layer` builds over the view with `graphics` open, or no panel, building twice because egui lays
 /// out new windows unseen at first.
-fn count_vertices(layer: &mut DevtoolsLayer, mut graphics: Option<&mut DevtoolsGraphicsPanel>) -> usize {
-  let mut count: usize = 0;
+fn count_vertices(layer: &mut DevtoolsLayer, graphics: Option<&mut DevtoolsGraphicsPanel>) -> usize {
+  let panels: Vec<&mut dyn DevtoolsPanel> = graphics
+    .map(|panel| panel as &mut dyn DevtoolsPanel)
+    .into_iter()
+    .collect();
 
-  for _ in 0..2 {
-    let panels: Vec<&mut dyn DevtoolsPanel> = graphics
-      .as_deref_mut()
-      .map(|panel| panel as &mut dyn DevtoolsPanel)
-      .into_iter()
-      .collect();
-
-    count = layer
-      .build(DevtoolsBuild {
-        panels,
-        ..DevtoolsBuild::over(VIEW)
-      })
-      .ui_overlay
-      .meshes
-      .iter()
-      .map(|mesh| mesh.vertices.len())
-      .sum();
-  }
-
-  count
+  DevtoolsHost::new()
+    .draw(&mut DevtoolsBuild {
+      panels,
+      ..DevtoolsBuild::of(layer)
+    })
+    .vertices
+    .len()
 }
 
 #[test]
@@ -140,7 +123,7 @@ impl DevtoolsPanel for SizedPanel {
   }
 }
 
-/// One 300-point panel per kind with the layer's panel windows in their own context.
+/// One 300-point panel per kind with the panel windows in their own context.
 struct Room {
   context: egui::Context,
   windows: DevtoolsPanels,

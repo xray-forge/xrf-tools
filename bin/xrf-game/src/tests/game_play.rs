@@ -19,6 +19,6 @@ fn takes_escape_no_layer_kept_as_the_menu_once_however_long_it_is_held() {
     "a repeat opens nothing"
   );
   assert!(!GamePlay::is_escape_menu(&key("Escape", false, false)));
-  // The Pause key is the developer layer's pause, kept before the game sees it, and opens no menu.
+  // The Pause key is the overlay's pause, kept before the game sees it, and opens no menu.
   assert!(!GamePlay::is_escape_menu(&key("Pause", true, false)));
 }

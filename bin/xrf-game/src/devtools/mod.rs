@@ -1,9 +1,7 @@
 pub(crate) mod game_alife_panel;
 pub(crate) mod game_audio_panel;
-pub(crate) mod game_devtools;
 pub(crate) mod game_graphics_panel;
 pub(crate) mod game_inspector_panel;
-pub(crate) mod game_main_menu;
 pub(crate) mod game_menu_bar;
 pub(crate) mod game_menu_bar_context;
 pub(crate) mod game_panel_ask;

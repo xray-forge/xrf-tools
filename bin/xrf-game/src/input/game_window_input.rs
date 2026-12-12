@@ -25,7 +25,7 @@ impl Default for GameWindowInput {
 }
 
 impl GameWindowInput {
-  /// Notice the developer layer shows while window input is off, saying why and how to restore it.
+  /// Notice the overlay shows while window input is off, saying why and how to restore it.
   pub(crate) const NOTICE: &'static str = "Window input is off: this window's keyboard and mouse play nothing while \
     an agent drives the game. Press Ctrl+Shift+F10 to take them back (the agent's console line window_input on does \
     too); closing the window quits the game.";

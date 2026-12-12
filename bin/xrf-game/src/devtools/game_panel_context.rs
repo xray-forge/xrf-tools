@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use xrf_game_devtools::DevtoolsViewClick;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
+use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
@@ -55,7 +55,7 @@ pub(crate) struct GamePanelContext<'a> {
   /// GPU the view is drawn on; `None` while no GPU is started.
   pub device: Option<RenderDeviceReport>,
   /// Last left click on the view since the previous build.
-  pub click: Option<DevtoolsViewClick>,
+  pub click: Option<OverlayViewClick>,
   /// Object last asked to inspect; `None` before the first.
   pub inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.

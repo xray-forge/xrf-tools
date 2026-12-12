@@ -43,9 +43,9 @@ pub(crate) struct GameLayerContext<'a> {
   pub settings: GameSettingsStore,
   /// Running load and played game.
   pub flow: GameFlow,
-  /// Open developer panels, lent to console lines and drawn by the developer layer.
+  /// Open developer panels, lent to console lines and drawn by the overlay.
   pub panels: GamePanels,
-  /// Window input state, lent to console lines, read where play takes window events, and noticed by the developer layer
+  /// Window input state, lent to console lines, read where play takes window events, and noticed by the overlay
   /// while off.
   pub window_input: GameWindowInput,
   /// Process memory, read at most once a second by the developer build and lent to panels and control reads.

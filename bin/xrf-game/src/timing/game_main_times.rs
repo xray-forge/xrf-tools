@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_devtools::{DevtoolsBuildTimes, DevtoolsTable, DevtoolsTableColumn};
+use xrf_game_devtools::{DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::LoopTiming;
+use xrf_game_overlay::OverlayBuildTimes;
 
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
@@ -9,7 +10,7 @@ use crate::timing::game_main_window::GameMainWindow;
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// Main thread work costs, always timed and kept on the main thread only: iteration work without the event wait and its
-/// parts, wakeups per second, and developer layer builds split into game side, egui run and tessellation with builds
+/// parts, wakeups per second, and overlay builds split into game side, egui run and tessellation with builds
 /// per second. Each keeps the latest and the mean and worst over about a second (`GameMainWindow`), and every main
 /// times view (readout, graphics panel, `main_times`, status `main`) is formatted here like `GameTickTimes`.
 #[derive(Clone, Debug, PartialEq)]
@@ -31,7 +32,7 @@ impl GameMainTimes {
   /// Iteration work from start to end, excluding the event wait.
   pub(crate) const ITERATION: &'static str = "iteration";
 
-  /// Developer layer build, from start to handing the layer to the view.
+  /// Overlay build, from start to handing the frame to the view.
   pub(crate) const BUILD: &'static str = "build";
 
   /// Iteration name, then part names.
@@ -60,8 +61,8 @@ impl GameMainTimes {
     );
   }
 
-  /// Records a developer layer build begun at `began` and ending now, with `game_side` and `layer` build times.
-  pub(crate) fn record_build(&mut self, began: Instant, game_side: Duration, layer: DevtoolsBuildTimes) {
+  /// Records an overlay build begun at `began` and ending now, with `game_side` and `layer` build times.
+  pub(crate) fn record_build(&mut self, began: Instant, game_side: Duration, layer: OverlayBuildTimes) {
     let now: Instant = Instant::now();
 
     self.builds.record(
@@ -90,7 +91,7 @@ impl GameMainTimes {
     self.builds.get_timings()
   }
 
-  /// Returns developer layer builds per second over the last whole window; `None` before one ended.
+  /// Returns overlay builds per second over the last whole window; `None` before one ended.
   pub(crate) fn get_builds_per_second(&self) -> Option<f64> {
     self.builds.get_per_second()
   }

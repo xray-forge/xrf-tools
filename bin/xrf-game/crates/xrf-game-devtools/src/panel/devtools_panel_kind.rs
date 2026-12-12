@@ -1,4 +1,4 @@
-/// Developer layer panel, opened with the console's `panel` command.
+/// Developer panel, opened with the console's `panel` command.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum DevtoolsPanelKind {
   /// Frame costs and rendering: recent frame times, phases, pass GPU times, sizes, counts, memory, render graph and

@@ -1,6 +1,6 @@
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 
-/// Developer layer panel: a window drawing a game-filled model. The game owns each panel and lends it to builds while
+/// Developer panel: a window drawing a game-filled model. The game owns each panel and lends it to builds while
 /// open. It takes the mouse only while the drawer or tools mode is on, otherwise only displays.
 pub trait DevtoolsPanel {
   fn get_kind(&self) -> DevtoolsPanelKind;

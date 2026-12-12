@@ -2,7 +2,7 @@
 name = "xrf-game-ui"
 version = "0.1.0"
 publish = false
-description = "XRF game: the player's own screens, the HUD first, painted in egui by whichever layer hosts them"
+description = "XRF game: the player's own screens, HUD, main menu and inventory, painted in egui by the host lending them"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

@@ -45,6 +45,7 @@ mod game_menu_bar;
 mod game_music_commands;
 mod game_object_provider;
 mod game_object_visuals;
+mod game_overlay_host;
 mod game_panel_read;
 mod game_panel_sources;
 mod game_patrol;

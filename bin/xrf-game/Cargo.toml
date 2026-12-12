@@ -72,6 +72,7 @@ xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
+xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-script = { workspace = true }
 xrf-game-settings = { workspace = true }

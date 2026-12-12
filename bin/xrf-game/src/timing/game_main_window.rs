@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::{LoopTiming, LoopTimingSums};
 
-/// Timing window for repeated main thread work (iterations, developer layer builds), like loop tick timings: the latest
+/// Timing window for repeated main thread work (iterations, overlay builds), like loop tick timings: the latest
 /// time, and mean, worst and rate over about a second. Unlike the loop, a window ends by the clock at the first record
 /// a second or more after it began. Windows follow one another and recording does not allocate (`LoopTimingSums`).
 #[derive(Clone, Debug, PartialEq)]

@@ -18,6 +18,7 @@ pub(crate) mod level;
 pub(crate) mod load;
 pub(crate) mod logging;
 pub(crate) mod memory;
+pub(crate) mod overlay;
 pub(crate) mod phase;
 pub(crate) mod read;
 pub(crate) mod record;

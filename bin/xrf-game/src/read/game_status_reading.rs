@@ -71,7 +71,7 @@ pub(crate) struct GameStatusReading<'a> {
   /// Loop tick cost by span and start lateness, in microseconds, at the read.
   #[serde(rename = "loop")]
   pub tick_times: GameTickTimesReading,
-  /// Main thread iteration and developer layer build costs by span in microseconds, with their rates per second, at the
+  /// Main thread iteration and overlay build costs by span in microseconds, with their rates per second, at the
   /// read.
   pub main: GameMainTimesReading,
 }

@@ -4,7 +4,7 @@ use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_span_reading::GameTickSpanReading;
 
 /// Main thread costs as agents read them in status `main`, from `GameMainTimes`: iteration (without the event wait) and
-/// parts, and developer layer build and parts, in microseconds over the last second with rates per second. Unknown
+/// parts, and overlay build and parts, in microseconds over the last second with rates per second. Unknown
 /// figures are null; spans are always listed.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,7 +13,7 @@ pub(crate) struct GameMainTimesReading {
   pub wakeups_per_s: Option<f64>,
   /// Iteration, then events, flow, console, layers update and draw.
   pub spans: Vec<GameTickSpanReading>,
-  /// Developer layer builds per second over the last second; null before one ran.
+  /// Overlay builds per second over the last second; null before one ran.
   pub builds_per_s: Option<f64>,
   /// Build, then game side, egui run and tessellation.
   pub builds: Vec<GameTickSpanReading>,

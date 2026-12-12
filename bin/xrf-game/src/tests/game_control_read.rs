@@ -13,10 +13,11 @@ use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_console::Pending;
-use xrf_game_devtools::{DevtoolsBuildTimes, DevtoolsPanelKind};
+use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopPauseReason, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_overlay::OverlayBuildTimes;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
@@ -161,7 +162,7 @@ fn time_the_main_thread() -> GameMainTimes {
   }
 
   times.record_iteration(&lap);
-  times.record_build(Instant::now(), Duration::from_micros(40), DevtoolsBuildTimes::default());
+  times.record_build(Instant::now(), Duration::from_micros(40), OverlayBuildTimes::default());
   times
 }
 

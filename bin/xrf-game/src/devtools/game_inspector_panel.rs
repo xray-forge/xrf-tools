@@ -3,10 +3,9 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_console::Pending;
-use xrf_game_devtools::{
-  DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel, DevtoolsViewClick,
-};
+use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
+use xrf_game_overlay::OverlayViewClick;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -69,7 +68,7 @@ impl GameInspectorPanel {
   }
 
   /// Asks the view what it draws under `click`, when a game runs to resolve it.
-  fn pick_at(&mut self, context: &GamePanelContext<'_>, click: DevtoolsViewClick) {
+  fn pick_at(&mut self, context: &GamePanelContext<'_>, click: OverlayViewClick) {
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
     if context.game_loop.is_none() {

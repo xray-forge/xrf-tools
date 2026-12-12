@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_loop::LoopTiming;
 
-/// Timed span of a loop tick, main thread iteration or developer layer build as agents read it, in microseconds:
+/// Timed span of a loop tick, main thread iteration or overlay build as agents read it, in microseconds:
 /// latest, and mean and worst over the last second, each null when unknown.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

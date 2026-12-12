@@ -35,9 +35,9 @@ pub(crate) struct GamePlay<'a> {
 }
 
 impl<'a> GamePlay<'a> {
-  /// Menu key when no layer kept it: Escape, after the developer layer uses it to close the drawer, leave tools mode or
+  /// Menu key when no layer kept it: Escape, after the overlay uses it to close the drawer, leave tools mode or
   /// close the menu, and the player layer uses it to end a free camera flight. The Pause key belongs to the developer
-  /// layer (`DevtoolsKeys::PAUSE`).
+  /// tools (`DevtoolsKeys::PAUSE`).
   const ESCAPE_MENU: PlatformScancode = PlatformScancode::ESCAPE;
 
   /// Poll interval for showing the hidden window, since drawn frames wake nobody and only the first few matter.

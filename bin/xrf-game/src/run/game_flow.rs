@@ -5,9 +5,9 @@ use std::task::Waker;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_devtools::{DevtoolsImage, DevtoolsLoading};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
+use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_settings::GameSettings;
 
 use crate::host::game_host::GameHost;
@@ -58,10 +58,10 @@ pub(crate) struct GameFlow {
   /// Camera manager: view target and actor control rotation, whichever game runs.
   camera_manager: Arc<GameCameraManager>,
   /// Loading view at the last flow advance; `None` once the load gave way.
-  loading_view: Option<DevtoolsLoading>,
+  loading_view: Option<OverlayLoading>,
   /// Load picture from its arrival until the loading view layer takes it.
-  loading_picture: Option<DevtoolsImage>,
-  /// Why the last game did not open, until the developer layer takes it to show.
+  loading_picture: Option<OverlayImage>,
+  /// Why the last game did not open, until the overlay takes it to show.
   failure: Option<String>,
   /// Waker the load thread and game loop use to wake the main thread.
   waker: Waker,
@@ -332,12 +332,12 @@ impl GameFlow {
   }
 
   /// Returns the loading view to draw this frame; `None` while no load covers the level.
-  pub(crate) fn get_loading_view(&self) -> Option<&DevtoolsLoading> {
+  pub(crate) fn get_loading_view(&self) -> Option<&OverlayLoading> {
     self.loading_view.as_ref()
   }
 
   /// Takes the loading view picture once after it arrived.
-  pub(crate) fn take_loading_picture(&mut self) -> Option<DevtoolsImage> {
+  pub(crate) fn take_loading_picture(&mut self) -> Option<OverlayImage> {
     self.loading_picture.take()
   }
 

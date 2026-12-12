@@ -51,7 +51,7 @@ pub(crate) struct GameScreenshotMetadata {
   pub view: &'static str,
   /// Camera the picture was drawn through, actor eyes or free camera.
   pub camera: Option<GameCameraReading>,
-  /// Whether the picture includes the developer layer: readouts, panels, menu bar, toast and notice.
+  /// Whether the picture includes the overlay: readouts, panels, menu bar, toast and notice.
   pub is_developer_layer_shown: bool,
   /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
   pub drawn: Vec<&'static str>,

@@ -1,10 +1,4 @@
 pub(crate) mod devtools_build;
-pub(crate) mod devtools_build_times;
-pub(crate) mod devtools_frame;
-pub(crate) mod devtools_image;
 pub(crate) mod devtools_layer;
-pub(crate) mod devtools_loading;
-pub(crate) mod devtools_toast;
-pub(crate) mod devtools_view;
-pub(crate) mod devtools_view_click;
-pub(crate) mod devtools_work_area;
+pub(crate) mod devtools_layout;
+pub(crate) mod devtools_readouts;
