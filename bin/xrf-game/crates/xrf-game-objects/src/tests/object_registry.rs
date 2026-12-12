@@ -4,6 +4,7 @@ use xrf_spawn::SpawnPlacedObjects;
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
+use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_item::ObjectItem;
@@ -349,6 +350,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
       addon_flags: ObjectWeapon::ADDON_SILENCER,
     },
   );
+  registry.set_box(id(0), ObjectBox::default());
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
   registry.teleport_to(id(1), moved(&registry, 1, Vec3::X));
@@ -364,6 +366,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_creatures().is_empty());
   assert!(registry.get_items().is_empty());
   assert!(registry.get_weapons().is_empty());
+  assert!(registry.get_boxes().is_empty());
   assert!(registry.get_group_members(id(3)).is_empty());
   assert!(registry.get_members().is_empty());
   assert_eq!(registry.get_online().len(), 1);

@@ -9,6 +9,7 @@ use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
 use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
+use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_group::ObjectGroup;
@@ -38,6 +39,7 @@ pub struct ObjectRegistry {
   ammo: IdMap<ObjectAmmo>,
   items: IdMap<ObjectItem>,
   weapons: IdMap<ObjectWeapon>,
+  boxes: IdMap<ObjectBox>,
   schedules: IdMap<ObjectSchedule>,
   groups: IdMap<ObjectGroup>,
   members: IdMap<ObjectMember>,
@@ -73,6 +75,7 @@ impl StateDigest for ObjectRegistry {
       ammo,
       items,
       weapons,
+      boxes,
       schedules,
       groups,
       members,
@@ -95,6 +98,7 @@ impl StateDigest for ObjectRegistry {
     ammo.digest(hasher);
     items.digest(hasher);
     weapons.digest(hasher);
+    boxes.digest(hasher);
     schedules.digest(hasher);
     groups.digest(hasher);
     members.digest(hasher);
@@ -237,6 +241,22 @@ impl ObjectRegistry {
     }
 
     self.items.insert(id, item);
+
+    true
+  }
+
+  /// Returns the inventory boxes table: whether each opens and takes items in.
+  pub fn get_boxes(&self) -> &IdMap<ObjectBox> {
+    &self.boxes
+  }
+
+  /// Sets `id`'s box row; `false` when it does not exist.
+  pub fn set_box(&mut self, id: ObjectId, row: ObjectBox) -> bool {
+    if !self.records.contains(id) {
+      return false;
+    }
+
+    self.boxes.insert(id, row);
 
     true
   }
@@ -707,6 +727,7 @@ impl ObjectRegistry {
       ammo,
       items,
       weapons,
+      boxes,
       schedules,
       groups,
       members,
@@ -738,6 +759,7 @@ impl ObjectRegistry {
     ammo.remove(id);
     items.remove(id);
     weapons.remove(id);
+    boxes.remove(id);
     traders.remove(id);
     visuals.remove(id);
     schedules.remove(id);
@@ -806,6 +828,16 @@ impl ObjectRegistry {
           rounds: weapon.update_ammo_elapsed,
           ammo_type: weapon.update_ammo_type,
           addon_flags: weapon.update_addon_flags,
+        },
+      );
+    }
+
+    if let AlifeObjectInherited::CseAlifeInventoryBox(inventory_box) = inherited {
+      self.boxes.insert(
+        id,
+        ObjectBox {
+          can_take: inventory_box.can_take != 0,
+          is_closed: inventory_box.is_closed != 0,
         },
       );
     }
