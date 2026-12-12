@@ -1,0 +1,41 @@
+//! How a run's end reads on the exit line: a quit exits 0 saying why, from where a `quit` line came; a replay says it
+//! ended with its verdict's code.
+
+use crate::console::flight::game_console_source::GameConsoleSource;
+use crate::record::game_replay_verdict::GameReplayVerdict;
+use crate::run::game_quit_reason::GameQuitReason;
+use crate::run::game_run_end::GameRunEnd;
+
+#[test]
+fn says_why_a_quit_ended_the_run_exiting_zero() {
+  let window: GameRunEnd = GameRunEnd::Quit(GameQuitReason::Window);
+  let menu: GameRunEnd = GameRunEnd::Quit(GameQuitReason::Console(GameConsoleSource::Menu));
+
+  assert_eq!(window.get_exit_code(), 0);
+  assert_eq!(
+    window.describe(),
+    "the window was closed or the system asked the game to quit"
+  );
+  assert_eq!(menu.get_exit_code(), 0);
+  assert_eq!(menu.describe(), "`quit` from the menu");
+  assert_eq!(
+    GameRunEnd::Quit(GameQuitReason::BridgeEnded).describe(),
+    "the bridge's input ended, by its `game_quit` or its exit"
+  );
+}
+
+#[test]
+fn says_a_replay_ended_the_run_with_its_verdicts_code() {
+  let verdict: GameReplayVerdict = GameReplayVerdict {
+    end: 600,
+    matched: 4,
+    recorded: 10,
+    parted_at: Some(300),
+    is_recorded_again: false,
+  };
+  let parted: GameRunEnd = GameRunEnd::Replayed(verdict);
+
+  assert_ne!(parted.get_exit_code(), 0);
+  assert_eq!(parted.get_exit_code(), verdict.get_exit_code());
+  assert_eq!(parted.describe(), "the replay reached its recording's end");
+}

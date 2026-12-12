@@ -495,7 +495,9 @@ most). While the loop stands still the view provider holds the level's sound (`W
 ambience and what plays fall silent and go on where they stood.
 
 A faulted or stopped loop ends the run with its reason. On quit the game stops the loop, detaches and stops the view,
-then drops the window.
+then drops the window. The exit line says why it ended (`GameQuitReason`): the window closed or the system asked, a
+`quit` line and where it came from, the bridge's `game_quit` (an attached game) or its ended input (a game it
+started, quit or left), or a shader export.
 
 ## Recording and replaying
 

@@ -53,6 +53,7 @@ mod game_player_hud;
 mod game_player_input;
 mod game_readout_lines;
 mod game_recording;
+mod game_run_end;
 mod game_screenshot;
 mod game_scripts;
 mod game_sound_cues;

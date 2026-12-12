@@ -2,7 +2,7 @@
 /// while it is shut; key lines (F10, Escape, Pause) and main menu lines toast only on failure; screenshot and takeover
 /// lines always toast; agent lines are also handed their answer at once.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum GameConsoleSource {
+pub enum GameConsoleSource {
   Drawer,
   Tools,
   Key,
@@ -14,7 +14,7 @@ pub(crate) enum GameConsoleSource {
 
 impl GameConsoleSource {
   /// Returns the name the log uses.
-  pub(crate) fn get_name(self) -> &'static str {
+  pub fn get_name(self) -> &'static str {
     match self {
       Self::Drawer => "the drawer",
       Self::Tools => "the tools",

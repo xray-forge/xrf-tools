@@ -26,6 +26,7 @@ use crate::logging::game_log::GameLog;
 use crate::run::game_app::GameApp;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_play::GamePlay;
+use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_startup::GameStartup;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
@@ -55,7 +56,7 @@ impl GameRun {
     if let Some(directory) = arguments.read_shader_export()? {
       Self::export_shaders(&directory)?;
 
-      return Ok(GameRunEnd::Quit);
+      return Ok(GameRunEnd::Quit(GameQuitReason::ShadersExported));
     }
 
     let start: Option<GameLoadRequest> = arguments.read_start()?;
