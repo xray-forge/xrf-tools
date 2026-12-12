@@ -12,11 +12,11 @@ path = "src/lib.rs"
 
 [dependencies]
 log = { workspace = true }
-rayon = "1.12.0"
 xrf-error = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-world = { workspace = true }
+xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true, optional = true }
 xrf-skeleton = { workspace = true }

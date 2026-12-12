@@ -1,19 +1,20 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use rayon::iter::{IntoParallelIterator, ParallelIterator};
+use xrf_job::ReadAhead;
+use xrf_job::parallel::ThreadPool;
 
 use crate::hit_box::hit_box_set::HitBoxSet;
 use crate::hit_box::skeleton_source::SkeletonSource;
 
-/// The hitbox set of every visual a creature has worn, read through its source the first time one is asked for and
-/// kept for the game, and the game material id each bone's material name has. A visual whose skeleton does not read
-/// keeps its error, which each creature wearing it reports, so it is not read again. What it holds follows from the
-/// game's files alone, never from a step, so it is never digested: any run reads the same.
+/// The hitbox set of every visual a creature has worn, read through its source once, ahead on the game's pool when
+/// asked or the first time one is needed, and kept for the game, and the game material id each bone's material name
+/// has. A visual whose skeleton does not read keeps its error, which each creature wearing it reports, so it is not
+/// read again. What it holds follows from the game's files alone, never from a step or when a read ran, so it is never
+/// digested: any run reads the same.
 pub struct HitBoxCache {
-  source: Arc<dyn SkeletonSource>,
-  sets: BTreeMap<String, Result<Arc<HitBoxSet>, String>>,
+  sets: ReadAhead<Result<Arc<HitBoxSet>, String>>,
   materials: BTreeMap<String, u16>,
 }
 
@@ -23,45 +24,42 @@ impl HitBoxCache {
   pub const NO_MATERIAL: u16 = u16::MAX;
 
   /// An empty cache reading skeletons through `source`, naming bone materials by the game material ids `materials`
-  /// gives.
+  /// gives, reading nothing ahead until given a pool.
   pub fn new(source: Arc<dyn SkeletonSource>, materials: BTreeMap<String, u16>) -> Self {
     Self {
-      source,
-      sets: BTreeMap::new(),
+      sets: ReadAhead::new(move |visual: &str| Self::read(&*source, visual)),
       materials,
     }
   }
 
-  /// Returns the hitbox set of `visual`, read now when it was not yet; the error its skeleton gave when it does not
-  /// read.
+  /// The same cache reading ahead on `pool`.
+  #[must_use]
+  pub fn with_pool(self, pool: Arc<ThreadPool>) -> Self {
+    Self {
+      sets: self.sets.with_pool(pool),
+      ..self
+    }
+  }
+
+  /// Returns the hitbox set of `visual`, its read ahead's when that ended, else read now; the error its skeleton gave
+  /// when it does not read.
   ///
   /// # Errors
   ///
   /// Returns why the visual's skeleton does not read.
   pub fn find_or_read(&mut self, visual: &str) -> Result<Arc<HitBoxSet>, String> {
-    if !self.sets.contains_key(visual) {
-      let read: Result<Arc<HitBoxSet>, String> = Self::read(&*self.source, visual);
-
-      self.sets.insert(String::from(visual), read);
-    }
-
-    self.sets[visual].clone()
+    self.sets.find_or_read(visual).clone()
   }
 
   /// Reads every one of `visuals` not yet read, each once on the current thread pool, as a game opens with its online
   /// creatures' visuals known.
   pub fn prefetch<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
-    let unread: BTreeSet<&str> = visuals
-      .into_iter()
-      .filter(|visual| !self.sets.contains_key(*visual))
-      .collect();
-    let source: &dyn SkeletonSource = &*self.source;
-    let read: Vec<(String, Result<Arc<HitBoxSet>, String>)> = unread
-      .into_par_iter()
-      .map(|visual| (String::from(visual), Self::read(source, visual)))
-      .collect();
+    self.sets.read_all(visuals);
+  }
 
-    self.sets.extend(read);
+  /// Starts reading each of `visuals` not yet read on the cache's pool, for creatures soon to come online.
+  pub fn read_ahead<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
+    self.sets.read_ahead(visuals);
   }
 
   /// Returns the id of the game material named `name`, [`Self::NO_MATERIAL`] for one the library lacks.
@@ -87,7 +85,7 @@ impl Debug for HitBoxCache {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("HitBoxCache")
-      .field("sets", &self.sets.len())
+      .field("sets", &self.sets)
       .field("materials", &self.materials.len())
       .finish()
   }

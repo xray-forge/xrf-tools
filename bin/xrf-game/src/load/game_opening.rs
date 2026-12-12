@@ -89,7 +89,7 @@ impl GameOpening {
   fn open(
     request: &GameLoadRequest,
     host: Option<Arc<GameHost>>,
-    pool: &ThreadPool,
+    pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
   ) {

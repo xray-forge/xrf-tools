@@ -129,8 +129,8 @@ Connect Tracy 0.14, then run. Switching features rebuilds in the same directory.
 (`xrf-game-loop`, `xrf-game-open`, renderer and pool threads), and scopes are coarse, none per object:
 
 - loop thread: `loop tick` (without sleep), `loop step`, `obstacles`, `movement`, `physics step`, `game time`, `alife`
-  with `alife switch`, `alife schedule` and `alife hooks`, `game frame`, and `loop observer` and `state digest` while
-  recording or replaying;
+  with `alife switch`, `alife schedule` and `alife hooks`, `read ahead`, `game frame`, and `loop observer` and `state
+  digest` while recording or replaying;
 - main thread: `main iteration` with `main wait`, `main events`, `main flow`, `main console`, `main layers update`
   (with `main snapshot read`) and `main draw` (with `overlay draw`, `devtools panels` and `overlay build`);
 - load: `load tree`, `load level`, `load new game`, `load physics`, `load audio` and `load level source`.
@@ -233,7 +233,7 @@ shows `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 The loop times every tick and publishes the figures beside its pace (`LoopSnapshots::get_timings`,
 [xrf-game-loop](crates/xrf-game-loop/README.md)): the whole tick without sleep, the step, each system span
-(`GameState::SYSTEMS`: `obstacles`, `movement`, `patrol`, `navigation`, `locomotion`, `physics step`, `game time`, `alife`) and frame assembly, with
+(`GameState::SYSTEMS`: `obstacles`, `movement`, `patrol`, `navigation`, `locomotion`, `physics step`, `game time`, `alife`, `read ahead`) and frame assembly, with
 latest, mean and worst over the last second, plus how late ticks began. `GameTickTimes` (`timing/`) formats all views of it: the readout line
 (`Loop  0.42 ms · worst  1.30 ms · late  0.90 ms`, then `· 2 late` when any tick was late), the graphics panel Loop
 ticks table, console `tick_times`, and status `loop`. Timing never reaches the state, a recording or a digest
@@ -448,7 +448,10 @@ Playing once the level has streamed. `GameSession` opens the level, sound (`Game
   opens in about 1.9 s with 157,722 of 2.5 million faces passable and 393 squads of 937 members (seed 7);
 - obstacles (`xrf-game-collision`): each step before movement, online props stand still in their visuals' shells and
   living creatures in their sections' capsules, so the player stops at boxes, items and stalkers; the shells of the
-  online props' visuals are read as the game opens, and every object keeps its visual in the registry.
+  online props' visuals are read as the game opens, and every object keeps its visual in the registry;
+- read ahead (`GameState::read_ahead`, after A-Life): every half second, the hitbox sets and shells of objects within
+  A-Life's online distance and 60 m of the player start reading on the run's pool, so an object coming online waits
+  on no file; one needed before its read ends is read at once, so no result depends on the read's timing.
 
 `GameRun` starts the load, then the app through `xrf-game-platform`, the view (`GameView`: render queue with the
 pipeline cache, world, full-window viewport) and the game loop.

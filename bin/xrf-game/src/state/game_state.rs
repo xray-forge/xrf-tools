@@ -111,6 +111,9 @@ impl GameState {
   /// A-Life switch, schedule and hooks span.
   pub(crate) const ALIFE: LoopSpan = LoopSpan::new("alife");
 
+  /// Read-ahead span.
+  pub(crate) const READ_AHEAD: LoopSpan = LoopSpan::new("read ahead");
+
   /// Creature motions span.
   pub(crate) const ANIMATION: LoopSpan = LoopSpan::new("animation");
 
@@ -397,8 +400,9 @@ impl LoopState for GameState {
   /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved and stamina pays for
   /// the moves and hits; then the sounds
   /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
-  /// and creatures after this tick's moves, the creatures' motions, by every move of the tick and with those A-Life
-  /// brought online, and the bodies of creatures come online; last the channels handed out as events.
+  /// and creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
+  /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; last the
+  /// channels handed out as events.
   const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
     (GameSystem::Intake, Self::INTAKE),
     (GameSystem::Think, Self::THINK),
@@ -418,6 +422,7 @@ impl LoopState for GameState {
     (GameSystem::Simulate(SimulateSystem::Physics), Self::PHYSICS),
     (GameSystem::Simulate(SimulateSystem::Time), Self::TIME),
     (GameSystem::Simulate(SimulateSystem::Alife), Self::ALIFE),
+    (GameSystem::Simulate(SimulateSystem::ReadAhead), Self::READ_AHEAD),
     (GameSystem::Simulate(SimulateSystem::Animation), Self::ANIMATION),
     (GameSystem::Simulate(SimulateSystem::Body), Self::BODY),
     (GameSystem::ScriptUpdate, Self::SCRIPT_UPDATE),

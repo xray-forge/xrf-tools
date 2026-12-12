@@ -15,9 +15,10 @@ saved one did although no save holds a body.
   spawn angles. Inventory boxes stand too, although X-Ray gives them no shell. The player, the dead, held items, zones,
   restrictors and objects whose visual gives no shell stand as nothing. `prefetch` reads the shells of every online
   prop's visual as a game opens.
-- **`ShellCache`** reads a visual's shell through a `ShellSource` the first time a prop wears it and keeps the
-  `ObstacleShape`, or why it gave none (said once at warning level), for the game. The game keeps it with its other
-  static data, never digested.
+- **`ShellCache`** reads a visual's shell through a `ShellSource` once (`xrf-job`'s `ReadAhead`) and keeps the
+  `ObstacleShape`, or why it gave none (said once at warning level), for the game: `prefetch` as a game opens,
+  `read_ahead` on the game's pool for props soon online, else at once when a prop first stands in it. The game keeps it
+  with its other static data, never digested.
 - **`ShellParts`** is X-Ray's shell rule for a physics object: a boned visual's bone shapes stood in its bind pose
   (`build_FromKinematics`), leaving out bones without a shape or marked `sfNoPhysics`, else the box its header declares
   (`P_build_SimpleShell`), never flatter than a 1 cm sheet.

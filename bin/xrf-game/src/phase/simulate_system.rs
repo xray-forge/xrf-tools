@@ -17,6 +17,8 @@ pub enum SimulateSystem {
   Time,
   /// A-Life's switch, schedule and hooks.
   Alife,
+  /// The visuals objects near the player will need online, read ahead on the game's pool.
+  ReadAhead,
   /// The cycle each walking creature plays.
   Animation,
   /// The bodies of creatures come online.

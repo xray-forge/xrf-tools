@@ -9449,11 +9449,11 @@ name = "xrf-game-body"
 version = "0.1.0"
 dependencies = [
  "log",
- "rayon",
  "xrf-error",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
+ "xrf-job",
  "xrf-math",
  "xrf-ogf",
  "xrf-skeleton",

@@ -28,6 +28,7 @@ pub(crate) mod game_state_condition;
 pub(crate) mod game_state_inventory;
 pub(crate) mod game_state_inventory_frame;
 pub(crate) mod game_state_look;
+pub(crate) mod game_state_read_ahead;
 pub(crate) mod game_state_release;
 pub(crate) mod game_state_search_frame;
 pub(crate) mod game_state_spawn;

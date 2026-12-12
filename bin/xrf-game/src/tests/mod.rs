@@ -54,6 +54,7 @@ mod game_patrol;
 mod game_play;
 mod game_player_hud;
 mod game_player_input;
+mod game_read_ahead;
 mod game_readout_lines;
 mod game_recording;
 mod game_run_end;

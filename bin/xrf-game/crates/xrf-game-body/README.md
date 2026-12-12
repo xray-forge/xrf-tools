@@ -10,8 +10,10 @@ run, whether it was placed at the start or spawned in play.
   naming no visual, or whose visual's skeleton does not read, has its reason kept in `get_missing` and said at warning
   level instead. Rows of creatures released or taken offline go in `apply_deferred`. Only visual names and reasons are
   digested.
-- **`HitBoxCache`** reads a visual's skeleton through a `SkeletonSource` the first time any creature wears it and
-  keeps the set, or the error, for the game; `prefetch` reads many at once on the thread pool as a game opens. It also
+- **`HitBoxCache`** reads a visual's skeleton through a `SkeletonSource` once (`xrf-job`'s `ReadAhead`) and keeps
+  the set, or the error, for the game: `prefetch` reads many at once on the thread pool as a game opens, `read_ahead`
+  starts reads on the game's pool for creatures soon online, and a creature needing one not yet ended reads it at
+  once. It also
   names bone materials by game material id (`NO_MATERIAL` for one the library lacks). The game keeps it with its other
   static data, never digested.
 - **`HitBoxSet`** is one visual's `CCF_Skeleton`: its `HitBox`es (a bone, its `SkeletonBoneShape`, its game material),

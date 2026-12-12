@@ -115,6 +115,7 @@ windows = { workspace = true, features = [
 [dev-dependencies]
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 
 [lints]

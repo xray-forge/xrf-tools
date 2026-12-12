@@ -1,59 +1,55 @@
-use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
-use xrf_job::parallel::prelude::{IntoParallelIterator, ParallelIterator};
+use xrf_job::ReadAhead;
+use xrf_job::parallel::ThreadPool;
 use xrf_physics::{ObstaclePart, ObstacleShape};
 
 use crate::shell::shell_parts::ShellParts;
 use crate::shell::shell_source::ShellSource;
 
-/// The shell of every visual a prop has stood in, read through its source the first time one is asked for and kept for
-/// the game. A visual whose shell does not read keeps its error, said once at warning level, so it is not read again.
-/// What it holds follows from the game's files alone, never from a step, so it is never digested.
+/// The shell of every visual a prop has stood in, read through its source once, ahead on the game's pool when asked or
+/// the first time one is needed, and kept for the game. A visual whose shell does not read keeps its error, said once
+/// at warning level, so it is not read again. What it holds follows from the game's files alone, never from a step or
+/// when a read ran, so it is never digested.
 pub struct ShellCache {
-  source: Arc<dyn ShellSource>,
-  shells: BTreeMap<String, Result<ObstacleShape, String>>,
+  shells: ReadAhead<Result<ObstacleShape, String>>,
 }
 
 impl ShellCache {
-  /// An empty cache reading shells through `source`.
+  /// An empty cache reading shells through `source`, reading nothing ahead until given a pool.
   pub fn new(source: Arc<dyn ShellSource>) -> Self {
     Self {
-      source,
-      shells: BTreeMap::new(),
+      shells: ReadAhead::new(move |visual: &str| Self::read(&*source, visual)),
     }
   }
 
-  /// Returns the shell of `visual`, read now when it was not yet.
+  /// The same cache reading ahead on `pool`.
+  #[must_use]
+  pub fn with_pool(self, pool: Arc<ThreadPool>) -> Self {
+    Self {
+      shells: self.shells.with_pool(pool),
+    }
+  }
+
+  /// Returns the shell of `visual`, its read ahead's when that ended, else read now.
   ///
   /// # Errors
   ///
   /// Returns why the visual's shell does not read, as it was said when first read.
   pub fn find_or_read(&mut self, visual: &str) -> Result<&ObstacleShape, &str> {
-    if !self.shells.contains_key(visual) {
-      let read: Result<ObstacleShape, String> = Self::read(&*self.source, visual);
-
-      self.shells.insert(String::from(visual), read);
-    }
-
-    self.shells[visual].as_ref().map_err(String::as_str)
+    self.shells.find_or_read(visual).as_ref().map_err(String::as_str)
   }
 
   /// Reads every one of `visuals` not yet read, each once on the current thread pool, as a game opens with its online
   /// props known.
   pub fn prefetch<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
-    let unread: BTreeSet<&str> = visuals
-      .into_iter()
-      .filter(|visual| !self.shells.contains_key(*visual))
-      .collect();
-    let source: &dyn ShellSource = &*self.source;
-    let read: Vec<(String, Result<ObstacleShape, String>)> = unread
-      .into_par_iter()
-      .map(|visual| (String::from(visual), Self::read(source, visual)))
-      .collect();
+    self.shells.read_all(visuals);
+  }
 
-    self.shells.extend(read);
+  /// Starts reading each of `visuals` not yet read on the cache's pool, for props soon to come online.
+  pub fn read_ahead<'a>(&mut self, visuals: impl IntoIterator<Item = &'a str>) {
+    self.shells.read_ahead(visuals);
   }
 
   /// Returns how many visuals were read, a shell or not.
@@ -100,7 +96,7 @@ impl Debug for ShellCache {
   fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
     formatter
       .debug_struct("ShellCache")
-      .field("shells", &self.shells.len())
-      .finish_non_exhaustive()
+      .field("shells", &self.shells)
+      .finish()
   }
 }

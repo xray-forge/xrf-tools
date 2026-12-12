@@ -157,6 +157,11 @@ impl GameState {
           },
         );
       }
+      SimulateSystem::ReadAhead => {
+        xrf_profiler::scope!("read ahead");
+
+        self.read_ahead(time.tick);
+      }
       SimulateSystem::Body => {
         xrf_profiler::scope!("body");
 

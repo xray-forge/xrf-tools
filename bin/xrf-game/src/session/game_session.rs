@@ -123,7 +123,7 @@ impl GameSession {
     request: &GameLoadRequest,
     host: Arc<GameHost>,
     spawn: GameSpawnStart,
-    pool: &ThreadPool,
+    pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
     let GameLoadSource::New { seed } = request.game;
@@ -366,11 +366,12 @@ impl GameSession {
   }
 
   /// The hitbox cache over the level `source`'s skeletons, its bone materials named by `materials`' ids, with the
-  /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none.
+  /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none, and later
+  /// ones read ahead there.
   fn read_hit_boxes(
     objects: &ObjectRegistry,
     (source, materials): (&Arc<dyn WorldLevelSource>, &GameMtlFile),
-    pool: &ThreadPool,
+    pool: &Arc<ThreadPool>,
   ) -> HitBoxCache {
     let started: Instant = Instant::now();
     let mut hit_boxes: HitBoxCache = HitBoxCache::new(
@@ -382,7 +383,8 @@ impl GameSession {
         .iter()
         .filter_map(|material| Some((material.name.clone(), u16::try_from(material.id).ok()?)))
         .collect(),
-    );
+    )
+    .with_pool(Arc::clone(pool));
     let visuals: Vec<&str> = objects
       .get_online()
       .iter()
@@ -406,12 +408,13 @@ impl GameSession {
   }
 
   /// The shell cache over the level `source`'s visuals, with the visual of every prop `objects` holds online read at once
-  /// on `pool`, so the first steps read none.
-  fn read_shells(objects: &ObjectRegistry, source: &Arc<dyn WorldLevelSource>, pool: &ThreadPool) -> ShellCache {
+  /// on `pool`, so the first steps read none, and later ones read ahead there.
+  fn read_shells(objects: &ObjectRegistry, source: &Arc<dyn WorldLevelSource>, pool: &Arc<ThreadPool>) -> ShellCache {
     let started: Instant = Instant::now();
     let mut shells: ShellCache = ShellCache::new(Arc::new(GameShellSource {
       source: Arc::clone(source),
-    }));
+    }))
+    .with_pool(Arc::clone(pool));
 
     pool.install(|| {
       xrf_profiler::scope!("load shells");

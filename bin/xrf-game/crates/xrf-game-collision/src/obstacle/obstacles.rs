@@ -161,9 +161,9 @@ impl Obstacles {
     })
   }
 
-  /// The visual object `id` stands in as a prop: an item or an object of a shell-holding class, held by none, wearing
-  /// one; `None` for any other.
-  fn find_prop_visual((id, objects): (ObjectId, &ObjectRegistry)) -> Option<&Arc<str>> {
+  /// The visual object `id` stands in as a prop, online or not: an item or an object of a shell-holding class, held by
+  /// none, wearing one; `None` for any other.
+  pub fn find_prop_visual((id, objects): (ObjectId, &ObjectRegistry)) -> Option<&Arc<str>> {
     if objects.get_parent(id).is_some() || objects.get_creatures().get(id).is_some() {
       return None;
     }

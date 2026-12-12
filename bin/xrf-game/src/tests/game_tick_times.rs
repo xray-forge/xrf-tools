@@ -111,6 +111,7 @@ fn names_each_of_the_games_spans_in_step_order() {
       "physics step",
       "game time",
       "alife",
+      "read ahead",
       "animation",
       "body",
       "script update",
