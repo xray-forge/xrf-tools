@@ -29,7 +29,7 @@ impl QuickSaves {
           .find(|listing| listing.name == *name)
           .map(|listing| {
             listing
-              .get_written_unix_s()
+              .get_written_unix_ms()
               .map_or(1, |written| written.saturating_add(2))
           })
           .unwrap_or(0)
@@ -44,7 +44,7 @@ impl QuickSaves {
     listings
       .iter()
       .filter(|listing| names.contains(&listing.name))
-      .filter_map(|listing| listing.get_written_unix_s().map(|written| (written, &listing.name)))
+      .filter_map(|listing| listing.get_written_unix_ms().map(|written| (written, &listing.name)))
       .max_by_key(|(written, _)| *written)
       .map(|(_, name)| name.clone())
   }

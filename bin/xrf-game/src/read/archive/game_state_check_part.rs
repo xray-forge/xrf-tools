@@ -65,9 +65,10 @@ impl GameStateCheckPart {
     }
   }
 
-  /// Returns whether the check found the save broken: not written, not read back, or read back writing other bytes.
+  /// Returns whether the check found the save broken: not written, not read back, or read back writing other bytes or
+  /// digesting apart, which a load would then prove nothing by.
   pub(crate) fn is_failed(&self) -> bool {
-    self.error.is_some() || !self.is_save_kept
+    self.error.is_some() || !self.is_save_kept || !self.is_digest_kept
   }
 
   fn encode<T: Archived>(value: &T, keys: &StateKeys<'_>) -> XrfResult<Vec<u8>> {

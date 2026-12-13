@@ -16,6 +16,8 @@ pub struct GameLevelState {
   pub graph_level: Option<u8>,
   /// The level's AI map, read-only; `None` for a level without one, whose creatures' heights follow their targets'.
   pub navigation_grid: Option<NavigationGrid>,
+  /// The level's identity, the hash of its AI map, which a save names its level by.
+  pub identity: u64,
   /// The level's ladders from its climbable objects, read-only.
   pub ladders: Arc<[MovementLadder]>,
   /// Levels the game entered before this one, 0 on the level it started on; set as the level is entered, so a frame

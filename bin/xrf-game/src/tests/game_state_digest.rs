@@ -218,6 +218,7 @@ fn moves_with_each_part_of_the_state() {
         obstacles: _,
         graph_level: _,
         navigation_grid: _,
+        identity: _,
         ladders: _,
         entered: _,
       },

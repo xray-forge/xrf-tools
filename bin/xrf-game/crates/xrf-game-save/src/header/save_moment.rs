@@ -9,6 +9,7 @@ pub struct SaveMoment {
   pub game_ms: u64,
   /// The game's time of day, in seconds since midnight.
   pub time_of_day_s: f32,
-  /// When it was written, in seconds since the Unix epoch, which orders saves and finds the newest quick-save.
-  pub written_unix_s: u64,
+  /// When it was written, in milliseconds since the Unix epoch, which orders saves and finds the newest quick-save:
+  /// quick-saves made within a second stay apart.
+  pub written_unix_ms: u64,
 }

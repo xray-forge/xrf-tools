@@ -15,6 +15,7 @@ name = "xrf-game"
 path = "src/main.rs"
 
 [build-dependencies]
+xrf-build-info = { workspace = true }
 # Embeds the Windows icon resource. Already in the tree by way of `tauri-build`, and a no-op off Windows.
 embed-resource = "3.0.11"
 
@@ -47,6 +48,7 @@ xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
+xrf-build-info = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-environment = { workspace = true }
@@ -76,6 +78,7 @@ xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
+xrf-game-save = { workspace = true }
 xrf-game-script = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-simulation = { workspace = true }

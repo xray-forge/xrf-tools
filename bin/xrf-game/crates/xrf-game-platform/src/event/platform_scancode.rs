@@ -19,6 +19,10 @@ impl PlatformScancode {
   pub const F3: Self = Self(60);
   pub const F4: Self = Self(61);
 
+  /// F5 and F9, the quick save and quick load keys, as in X-Ray's trees.
+  pub const F5: Self = Self(62);
+  pub const F9: Self = Self(66);
+
   /// F10, which toggles tools mode, and with Control and Shift reclaims window input.
   pub const F10: Self = Self(67);
 

@@ -18,7 +18,6 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
 use crate::session::game_spawn_start::GameSpawnStart;
 use crate::sound::game_sound::GameSound;
@@ -95,7 +94,7 @@ impl GameOpening {
   ) {
     let session: XrfResult<GameSession> =
       Self::open_host(request, host, pool, progress, tell).and_then(|(host, start)| {
-        let GameLoadSource::New { seed } = request.game;
+        let seed: u64 = request.game.get_picture_seed();
         let image: Option<OverlayImage> = host
           .get_file_system()
           .search()

@@ -20,8 +20,9 @@ use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
-use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
+use xrf_game_navigation::{LocomotionConfig, NavigationConfig};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_save::{SaveHeader, SaveRead};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -49,12 +50,15 @@ use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdictSlot;
+use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_load::GameSaveLoad;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::script::script_module::ScriptModule;
 use crate::session::game_custom_data::GameCustomData;
 use crate::session::game_ladders::GameLadders;
 use crate::session::game_level_loader::GameLevelLoader;
+use crate::session::game_level_map::GameLevelMap;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -108,6 +112,10 @@ pub struct GameSession {
   pub level: String,
   /// Reads the levels the game moves to.
   pub levels: GameLevelLoader,
+  /// What the session's saves name the game by.
+  pub(crate) save_context: Arc<GameSaveContext>,
+  /// The tick the loop steps on from: 0 for a new game, a save's own tick for a saved one.
+  pub tick: u64,
 }
 
 impl GameSession {
@@ -128,7 +136,18 @@ impl GameSession {
     pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
-    let GameLoadSource::New { seed } = request.game;
+    let (seed, saved): (u64, Option<Arc<SaveRead>>) = match &request.game {
+      GameLoadSource::New { seed } => (*seed, None),
+      GameLoadSource::Saved { name: _, read } => {
+        if request.recording.is_some() {
+          return Err(XrfError::unsupported(
+            "a recording or replay starts from a new game, not from a save",
+          ));
+        }
+
+        (read.file.header.seed, Some(Arc::clone(read)))
+      }
+    };
     // Kept apart from the spawn, which the new game's read takes.
     let level_name: &str = &spawn.level.name.clone();
     let started: Instant = Instant::now();
@@ -145,10 +164,12 @@ impl GameSession {
     }
 
     let recorder: Option<GameRecorder> = record
-      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request, spawn.spawn.guid)))
+      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request, seed, spawn.spawn.guid)))
       .transpose()?;
 
-    log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
+    if saved.is_none() {
+      log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
+    }
 
     let tree: &GameFileSystem = host.get_file_system();
     // The level's physics and the player's material sounds both read the game materials.
@@ -159,7 +180,7 @@ impl GameSession {
     let mut level: Option<XrfResult<GameLevel>> = None;
     let mut start: Option<XrfResult<GameStart>> = None;
     let mut physics: Option<XrfResult<PhysicsWorld>> = None;
-    let mut navigation_grid: Option<XrfResult<Option<NavigationGrid>>> = None;
+    let mut map: Option<XrfResult<GameLevelMap>> = None;
 
     pool.scope(|scope| {
       scope.spawn(|_| {
@@ -183,7 +204,7 @@ impl GameSession {
       // Read well inside the collision's time, so it reports under no stage of its own.
       scope.spawn(|_| {
         xrf_profiler::scope!("load navigation grid");
-        navigation_grid = Some(GameLevelLoader::read_navigation_grid(tree, level_name));
+        map = Some(GameLevelLoader::read_map(tree, level_name));
       });
     });
 
@@ -191,7 +212,7 @@ impl GameSession {
     let level: GameLevel = level.ok_or_else(unread)??;
     let start: GameStart = start.ok_or_else(unread)??;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
-    let navigation_grid: Option<NavigationGrid> = navigation_grid.ok_or_else(unread)??;
+    let map: GameLevelMap = map.ok_or_else(unread)??;
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
       xrf_profiler::scope!("load level source");
       LevelRenderSource::new(
@@ -273,7 +294,8 @@ impl GameSession {
         physics,
         obstacles: Obstacles::default(),
         graph_level: start.graph_level,
-        navigation_grid,
+        navigation_grid: map.grid,
+        identity: map.identity,
         ladders,
         entered: 0,
       },
@@ -291,6 +313,11 @@ impl GameSession {
       )));
     }
 
+    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(request.spawn.clone(), &state.static_data));
+    let tick: u64 = match saved {
+      None => 0,
+      Some(read) => Self::load_saved(&mut state, &read, &save_context, level_name)?,
+    };
     let (loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels)?;
 
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
@@ -311,7 +338,37 @@ impl GameSession {
       replay_verdict,
       level: level_name.to_owned(),
       levels,
+      save_context,
+      tick,
     })
+  }
+
+  /// Loads the save `read` into the new game's `state` on level `level_name`, logging what the load says of it, and
+  /// returns the tick it was saved at, which the loop steps on from.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the save does not load: its body does not read or prove, or it stands on another level
+  /// than the one its spawn starts on, which loads only once saves travel between levels.
+  fn load_saved(state: &mut GameState, read: &SaveRead, context: &GameSaveContext, level_name: &str) -> XrfResult<u64> {
+    let header: &SaveHeader = &read.file.header;
+    let load: GameSaveLoad = GameSaveLoad::apply(state, header, &read.file.body, context, level_name)?;
+
+    for difference in &load.differences {
+      log::warn!("{difference}");
+    }
+
+    for note in &load.notes {
+      log::warn!("{note}");
+    }
+
+    log::info!(
+      "Save loaded at tick {}, its digest {:?}",
+      header.moment.tick,
+      load.proof
+    );
+
+    Ok(header.moment.tick)
   }
 
   /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests with

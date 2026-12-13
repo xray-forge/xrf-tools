@@ -8,6 +8,7 @@ pub enum GameConsoleSource {
   Key,
   Menu,
   Screenshot,
+  Save,
   Takeover,
   Agent,
 }
@@ -21,6 +22,7 @@ impl GameConsoleSource {
       Self::Key => "a key",
       Self::Menu => "the menu",
       Self::Screenshot => "the screenshot key",
+      Self::Save => "the quick save and load keys",
       Self::Takeover => "the takeover keys",
       Self::Agent => "the bridge",
     }

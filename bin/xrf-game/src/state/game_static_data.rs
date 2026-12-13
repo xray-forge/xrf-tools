@@ -87,6 +87,15 @@ impl GameStaticData {
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default().with(&self.effects).with(&self.attributes)
   }
+
+  /// What a load reads a save's body with: the key spaces, and the hitbox sets its creatures' bodies wear, read as
+  /// they are found.
+  pub fn get_state_reading(&mut self) -> (StateKeys<'_>, &mut HitBoxCache) {
+    (
+      StateKeys::default().with(&self.effects).with(&self.attributes),
+      &mut self.hit_boxes,
+    )
+  }
 }
 
 impl Debug for GameStaticData {

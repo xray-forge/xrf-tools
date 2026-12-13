@@ -133,6 +133,7 @@ impl<'a> GamePlay<'a> {
       {
         xrf_profiler::scope!("main console");
         self.context.settle_console();
+        self.context.settle_saves();
       }
 
       lap.end(GameMainPart::Console);

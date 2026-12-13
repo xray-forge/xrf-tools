@@ -22,6 +22,7 @@ impl GameDirectories {
 
   /// Player screenshot directory, apart from captures.
   pub const SCREENSHOTS_DIRECTORY: &'static str = "screenshots";
+  pub const SAVES_DIRECTORY: &'static str = "saves";
 
   /// Crash report directory, one directory of its own per crash.
   pub const CRASHES_DIRECTORY: &'static str = "crashes";
@@ -81,6 +82,15 @@ impl GameDirectories {
       .into_iter()
       .next()
       .map(|directory| directory.join(Self::SCREENSHOTS_DIRECTORY))
+  }
+
+  /// Returns the saves directory in the best own directory, if any.
+  pub fn get_saves_directory(&self) -> Option<PathBuf> {
+    self
+      .get_own_directories()
+      .into_iter()
+      .next()
+      .map(|directory| directory.join(Self::SAVES_DIRECTORY))
   }
 
   /// Returns the crash report directory in the best own directory, if any.

@@ -121,7 +121,7 @@ impl GameRead for GameStateCheckRead {
         (Some(error), _, _) => format!("does not read back: {error}"),
         (None, false, _) => String::from("reads back writing another save"),
         (None, true, true) => String::from("reads back the same"),
-        (None, true, false) => String::from("reads back the same save, its handles left for a load to make again"),
+        (None, true, false) => String::from("reads back the same save but digests apart"),
       };
 
       is_failed |= part.is_failed();

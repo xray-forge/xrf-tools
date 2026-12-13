@@ -397,6 +397,15 @@ impl GameFlow {
     self.running.as_mut()
   }
 
+  /// Returns the game played when it is settled on its level: no load running and no level change on its way, so a
+  /// save names the level it stands on and a load in place finds the level it expects.
+  pub(crate) fn get_settled_mut(&mut self) -> Option<&mut GameRunning> {
+    let is_settled: bool =
+      self.get_stage() == GameFlowStage::Playing && self.travel.is_none() && self.arrival.is_none();
+
+    self.running.as_mut().filter(|_| is_settled)
+  }
+
   /// Advances the load by a frame: takes opening news (keeping the host and the picture, starting the game in `view`
   /// with current `settings`), follows renderer stages and keeps the loading view. Once every stage ended, the game is
   /// played. A game that does not open leaves no game, logged and kept to show (`take_failure`), unless its start made

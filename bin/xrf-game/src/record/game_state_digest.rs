@@ -1,7 +1,8 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_objects::{DigestWriter, StateHasher};
+use xrf_game_objects::{Archived, DigestWriter, StateHasher};
 
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
 /// Hash of the game state between two ticks, so a replay is compared with its recording one number at a time. It covers
@@ -29,6 +30,22 @@ impl GameStateDigest {
     state.write_saved(&mut DigestWriter::new(&mut hasher));
 
     Self(hasher.get_hash())
+  }
+
+  /// Computes the digest at `tick` of the parts a save copied, the digest of the state they were copied from, as a save
+  /// off the loop's thread records it.
+  pub fn of_saved(tick: u64, saved: &GameSaved) -> Self {
+    let mut hasher: StateHasher = StateHasher::default();
+
+    hasher.write_value(&tick);
+    saved.write(&mut DigestWriter::new(&mut hasher));
+
+    Self(hasher.get_hash())
+  }
+
+  /// The digest as a number, as a save's header keeps it.
+  pub fn get_value(self) -> u64 {
+    self.0
   }
 }
 

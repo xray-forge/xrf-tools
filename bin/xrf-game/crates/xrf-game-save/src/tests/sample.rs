@@ -20,8 +20,8 @@ pub(crate) fn origin() -> SaveOrigin {
   }
 }
 
-/// A save written at `written_unix_s` with a body of `body` bytes, compressible as state is.
-pub(crate) fn file(written_unix_s: u64, body: usize) -> SaveFile {
+/// A save written at `written_unix_ms` with a body of `body` bytes, compressible as state is.
+pub(crate) fn file(written_unix_ms: u64, body: usize) -> SaveFile {
   SaveFile {
     header: SaveHeader {
       origin: origin(),
@@ -29,7 +29,7 @@ pub(crate) fn file(written_unix_s: u64, body: usize) -> SaveFile {
         tick: 10_725,
         game_ms: 3_600_000,
         time_of_day_s: 43_200.0,
-        written_unix_s,
+        written_unix_ms,
       },
       player: SavePlayer {
         name: "Marked One".to_owned(),

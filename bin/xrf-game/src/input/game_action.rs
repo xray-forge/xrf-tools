@@ -27,6 +27,9 @@ pub enum GameAction {
   Noclip,
   /// Screenshot, X-Ray's `kSCREENSHOT`, bound to F12 in its trees.
   Screenshot,
+  /// Quick save and quick load, X-Ray's `kQUICK_SAVE` and `kQUICK_LOAD`, bound to F5 and F9 in its trees.
+  QuickSave,
+  QuickLoad,
   /// The firearm's trigger while held, X-Ray's `kWPN_FIRE`.
   Fire,
   /// The sights raised while held, X-Ray's `kWPN_ZOOM`.
@@ -56,7 +59,7 @@ pub enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 31] = [
+  pub const ALL: [Self; 33] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -71,6 +74,8 @@ impl GameAction {
     Self::Drop,
     Self::Noclip,
     Self::Screenshot,
+    Self::QuickSave,
+    Self::QuickLoad,
     Self::Fire,
     Self::Aim,
     Self::Reload,
@@ -107,6 +112,8 @@ impl GameAction {
       Self::Drop => "drop",
       Self::Noclip => "noclip",
       Self::Screenshot => "screenshot",
+      Self::QuickSave => "quick_save",
+      Self::QuickLoad => "quick_load",
       Self::Fire => "wpn_fire",
       Self::Aim => "wpn_zoom",
       Self::Reload => "wpn_reload",
@@ -144,6 +151,8 @@ impl GameAction {
       Self::Drop => "drops the item in hand",
       Self::Noclip => "switches between walking and flight",
       Self::Screenshot => "takes a screenshot",
+      Self::QuickSave => "saves the game as the next quick save",
+      Self::QuickLoad => "loads the newest quick save",
       Self::Fire => "pulls the trigger while held",
       Self::Aim => "raises the sights while held",
       Self::Reload => "reloads the weapon in hand",
@@ -208,6 +217,8 @@ impl GameAction {
       Self::Drop => Some(GameBindingPress::Drop),
       Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
       Self::Screenshot => Some(GameBindingPress::Screenshot),
+      Self::QuickSave => Some(GameBindingPress::QuickSave),
+      Self::QuickLoad => Some(GameBindingPress::QuickLoad),
       Self::Reload => weapon(WeaponCommand::Reload),
       Self::NextAmmoType => weapon(WeaponCommand::NextAmmoType),
       Self::NextFireMode => weapon(WeaponCommand::FireMode { is_next: true }),
@@ -244,6 +255,8 @@ impl GameAction {
       Self::Drop => &bindings.drop,
       Self::Noclip => &bindings.noclip,
       Self::Screenshot => &bindings.screenshot,
+      Self::QuickSave => &bindings.quick_save,
+      Self::QuickLoad => &bindings.quick_load,
       Self::Fire => &bindings.wpn_fire,
       Self::Aim => &bindings.wpn_zoom,
       Self::Reload => &bindings.wpn_reload,

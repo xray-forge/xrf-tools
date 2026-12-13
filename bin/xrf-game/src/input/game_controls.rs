@@ -38,6 +38,8 @@ impl Default for GameControls {
         key(GameAction::Use, PlatformScancode::F),
         key(GameAction::Drop, PlatformScancode::G),
         key(GameAction::Screenshot, PlatformScancode::F12),
+        key(GameAction::QuickSave, PlatformScancode::F5),
+        key(GameAction::QuickLoad, PlatformScancode::F9),
         key(GameAction::Noclip, Self::NOCLIP),
         (GameAction::Fire, GameInputKey::Mouse(PlatformMouseButton::Left)),
         (GameAction::Aim, GameInputKey::Mouse(PlatformMouseButton::Right)),

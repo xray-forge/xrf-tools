@@ -68,6 +68,7 @@ missing.
 | F1 to F4                  | Use quick slots 1 to 4.                                                                                  |
 | I                         | Open or close the inventory. The game keeps running under it, as in X-Ray.                               |
 | N                         | Switch between walking and flying (noclip).                                                              |
+| F5, F9                    | Quick save, quick load.                                                                                  |
 | F12                       | Take a screenshot.                                                                                       |
 | Grave (`` ` ``)           | Open the console drawer.                                                                                 |
 | F10                       | Toggle tools mode.                                                                                       |
@@ -119,6 +120,7 @@ Commands worth knowing:
 | ------------------------------------------------ | ------------------------------------------------------------------------- |
 | `start <spawn> [seed]`, `stop`                   | Start a new game (stopping the current one), or return to no game.        |
 | `jump_to_level <level>`                          | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
+| `save [name]`, `load [name]`                     | Save the game, or load a save; without a name, the quick saves.           |
 | `status`, `alife_status`, `hooks`                | Show the game, A-Life or the script hooks.                                |
 | `find <text> [count]`                            | Find objects by name, section, class, story id or id.                     |
 | `inspect <id>`                                   | Open the inspector on an object.                                          |
@@ -127,7 +129,7 @@ Commands worth knowing:
 | `patrol_list [count]`                            | List the level's patrols, nearest first.                                  |
 | `alife_events [count]`                           | Show recent A-Life switches.                                              |
 | `log_level [target] [level\|default]`            | Show or set the log level for all targets or a prefix.                    |
-| `save`                                           | Save the settings.                                                        |
+| `cfg_save`                                       | Save the settings.                                                        |
 
 ## Developer tools
 
@@ -236,6 +238,23 @@ Console `screenshot [clean|tools]`, F12, the General menu and the bridge's `game
 
 Screenshots work while paused, from a free camera and during a replay. They are never recorded.
 
+## Saves
+
+Console `save [name]` and `load [name]`, F5 and F9, and the menu's Load quick save save and load the game.
+
+- Saves are kept as `appdata/saves/<name>.xrfsave`, each with the previous write beside it as `<name>.xrfsave.bak`,
+  which a load reads when the save is damaged. Without a name, a save takes the oldest of `quick-1` to `quick-3` and a
+  load takes the newest.
+- A save copies the state between two ticks, then encodes, compresses and writes it on a thread of its own, so the
+  game holds only for the copy. The frame shown becomes its thumbnail.
+- A load reads the save off the main thread. On the spawn and level the game plays, it replaces the state between two
+  ticks and the game steps on from the save's tick; otherwise it opens the save from its spawn as a new game, on the
+  level the spawn starts on.
+- A save written by this build with the same game data proves its load: the state reads back to the digest the save
+  recorded, or the load is refused. A save of another build, spawn, level or game data loads with a warning for each
+  difference, and entries naming game data this game no longer has are dropped and listed.
+- Saves work while paused. A recording or replay loads only a save of the tick it stands at; neither starts from one.
+
 ## Weather, music and grass
 
 None of these affect the game state; they are never recorded or saved.
@@ -290,7 +309,7 @@ the user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 | Path                            | Contents                                                           |
 | ------------------------------- | ------------------------------------------------------------------ |
-| `settings.ltx`                  | Settings that differ from the preset. Saved on quit and by `save`. |
+| `settings.ltx`                  | Settings that differ from the preset. Saved on quit and by `cfg_save`. |
 | `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.      |
 | `screenshots/`, `captures/`     | Screenshots and bridge captures.                                   |
 | `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                             |

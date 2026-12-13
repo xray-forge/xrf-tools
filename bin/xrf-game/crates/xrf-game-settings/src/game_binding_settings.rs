@@ -24,6 +24,9 @@ pub struct GameBindingSettings {
   pub noclip: Option<String>,
   /// Screenshot, bound to F12 in X-Ray's trees.
   pub screenshot: Option<String>,
+  /// Quick save and quick load, bound to F5 and F9 in X-Ray's trees.
+  pub quick_save: Option<String>,
+  pub quick_load: Option<String>,
   /// The trigger and the sights, bound to the left and right mouse buttons in X-Ray's trees.
   pub wpn_fire: Option<String>,
   pub wpn_zoom: Option<String>,

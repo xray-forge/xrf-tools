@@ -274,7 +274,7 @@ impl GameState {
   }
 
   /// Turns the player's view back to the presented heading, as a pose or a level entered faces it anew.
-  fn reset_view(&mut self) {
+  pub(crate) fn reset_view(&mut self) {
     let tick: u64 = self.progress.time.get_tick();
 
     if let Some(mut view) = self.world.stores.views.get_mut(self.world.player, tick)
@@ -536,6 +536,7 @@ impl LoopState for GameState {
           obstacles: _,
           graph_level: _,
           navigation_grid: _,
+          identity: _,
           ladders: _,
           entered: _,
         },
@@ -603,6 +604,7 @@ impl LoopState for GameState {
       // Read, never stepped: a frame is presentation's copy and changes nothing it reads.
       ground: walk
         .character
+        .get()
         .and_then(|character| self.level.physics.get_character(character).ok())
         .map(|character| character.ground),
       time_of_day: self.progress.time.get_time_of_day(),

@@ -16,6 +16,7 @@ pub(crate) mod game_panel_commands;
 pub(crate) mod game_patrol_commands;
 pub(crate) mod game_play_commands;
 pub(crate) mod game_render_commands;
+pub(crate) mod game_save_commands;
 pub(crate) mod game_screenshot_commands;
 pub(crate) mod game_settings_commands;
 pub(crate) mod game_state_commands;

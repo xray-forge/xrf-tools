@@ -7,7 +7,7 @@ use crate::session::game_recording_request::GameRecordingRequest;
 
 /// Load request: game tree, spawn, game source and player movement mode. Any asker, such as the command line or the
 /// console's `start`, builds one; the load reads nothing else. The level is the one the spawn's actor stands on.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct GameLoadRequest {
   /// Tree root directory: an installation, unpacked `gamedata` or packed archives, as the tools mount it.
   pub tree: PathBuf,

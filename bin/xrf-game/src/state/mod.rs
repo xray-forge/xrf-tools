@@ -18,6 +18,8 @@ pub(crate) mod game_pause_reason;
 pub(crate) mod game_pose;
 pub(crate) mod game_progress;
 pub(crate) mod game_quick_frame;
+pub(crate) mod game_saved;
+pub(crate) mod game_saved_level;
 pub(crate) mod game_search_frame;
 pub(crate) mod game_spawn_command;
 pub(crate) mod game_spawn_error;

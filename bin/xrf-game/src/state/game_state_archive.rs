@@ -1,7 +1,14 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_movement::Movement;
 use xrf_game_objects::{Archived, StateWriter};
+use xrf_game_world::GameWorld;
 
+use crate::phase::game_channels::GameChannels;
 use crate::state::game_level_state::GameLevelState;
+use crate::state::game_saved::GameSaved;
+use crate::state::game_saved_level::GameSavedLevel;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Writes the parts of the game's state a save keeps and the digest covers, in order: the world, the game's progress,
@@ -24,6 +31,7 @@ impl GameState {
           graph_level,
           // Read from the level's files at its open and never written: compared through the creatures it stands.
           navigation_grid: _,
+          identity: _,
           // The spawn's, fixed for the level: compared through the player climbing them.
           ladders: _,
           entered,
@@ -50,5 +58,71 @@ impl GameState {
     entered.write(writer);
     writer.end_struct();
     writer.end_struct();
+  }
+
+  /// Copies the parts a save keeps, as the loop does between ticks for a save written off its thread.
+  pub fn take_saved(&self) -> GameSaved {
+    GameSaved {
+      world: self.world.clone(),
+      progress: self.progress.clone(),
+      level: GameSavedLevel {
+        graph_level: self.level.graph_level,
+        entered: self.level.entered,
+      },
+    }
+  }
+
+  /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers
+  /// stand in the level's physics again where and as they stood, the walking actors and obstacles of the state replaced
+  /// leave it, and the next sync stands the obstacles anew. What one tick hands the next starts empty, and the view
+  /// looks where the player faces.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error, with the state and the physics world as they were, when the save stands on another level of the
+  /// game graph or the physics world refuses a saved walker.
+  pub fn load_saved(&mut self, saved: GameSaved) -> XrfResult<()> {
+    if saved.level.graph_level != self.level.graph_level {
+      return Err(XrfError::invalid(format!(
+        "The save stands on graph level {:?}, the game on {:?}: it loads only by opening its level",
+        saved.level.graph_level, self.level.graph_level
+      )));
+    }
+
+    let GameSaved {
+      mut world,
+      progress,
+      level: GameSavedLevel {
+        graph_level: _,
+        entered,
+      },
+    } = saved;
+
+    // The saved walkers stand first, so a refused one leaves the replaced state whole.
+    if let Err(error) = Movement::rebind(
+      &mut self.level.physics,
+      &mut world.stores.movers,
+      &self.static_data.movement,
+    ) {
+      Movement::release(&mut self.level.physics, &mut world.stores.movers)?;
+
+      return Err(error);
+    }
+
+    let mut replaced: GameWorld<GameStores> = std::mem::replace(&mut self.world, world);
+
+    self.level.obstacles.release(&mut self.level.physics);
+    self.progress = progress;
+    self.level.entered = entered;
+    self.channels = GameChannels::default();
+    self.reset_view();
+
+    // The state is the save's from here: a walker of the replaced one the physics world no longer holds is a fault,
+    // logged, that refuses nothing.
+    if let Err(error) = Movement::release(&mut self.level.physics, &mut replaced.stores.movers) {
+      log::error!("A walking actor of the state a load replaced did not leave the physics world: {error}");
+    }
+
+    Ok(())
   }
 }

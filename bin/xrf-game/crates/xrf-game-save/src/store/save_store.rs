@@ -18,7 +18,7 @@ use crate::store::save_read::SaveRead;
 /// its backup by a hard link, and one rename puts the new one in place. At every instant the name holds the old save or
 /// the new one, and once a second save is written the first stays as the backup. A save that does not read falls back
 /// to its backup; a deleted save does not come back from it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveStore {
   directory: PathBuf,
 }
@@ -157,8 +157,8 @@ impl SaveStore {
 
     listings.sort_by(|left, right| {
       right
-        .get_written_unix_s()
-        .cmp(&left.get_written_unix_s())
+        .get_written_unix_ms()
+        .cmp(&left.get_written_unix_ms())
         .then_with(|| left.name.cmp(&right.name))
     });
 

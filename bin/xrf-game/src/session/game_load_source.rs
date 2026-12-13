@@ -1,11 +1,16 @@
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use xrf_game_save::{SaveName, SaveRead};
+
 /// Game a load opens on its level.
-// todo: a saved game, once saves are written and read.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum GameLoadSource {
   /// New game with every random draw keyed by `seed`, so the same seed starts the same game.
   New { seed: u64 },
+  /// Save `name`, already `read` from its store, opened from the spawn it names and loaded on the level the spawn
+  /// starts on.
+  Saved { name: SaveName, read: Arc<SaveRead> },
 }
 
 impl GameLoadSource {
@@ -16,8 +21,16 @@ impl GameLoadSource {
     }
   }
 
+  /// Returns the seed a loading picture is picked by: the new game's, 0 for a save, whose seed its file holds.
+  pub fn get_picture_seed(&self) -> u64 {
+    match self {
+      Self::New { seed } => *seed,
+      Self::Saved { .. } => 0,
+    }
+  }
+
   /// Creates a seed from wall clock nanoseconds, the only clock read for a new game.
-  fn create_seed() -> u64 {
+  pub(crate) fn create_seed() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .map_or(0, |since| since.as_nanos() as u64)

@@ -1,3 +1,5 @@
+use crate::save::game_load_ask::GameLoadAsk;
+use crate::save::game_save_ask::GameSaveAsk;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::session::game_load_source::GameLoadSource;
 
@@ -14,4 +16,8 @@ pub(crate) enum GameConsoleEffect {
   JumpToLevel { level: String },
   /// Screenshot of the drawn view, handed to the writer; the line answers once saved.
   Screenshot(GameScreenshotAsk),
+  /// Save of the running game, written off the loop's thread; the line answers once written.
+  Save(GameSaveAsk),
+  /// Load of a save, in place of the running game or as a new session; the line answers once loaded or opening.
+  Load(GameLoadAsk),
 }

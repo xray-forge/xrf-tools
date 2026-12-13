@@ -14,6 +14,7 @@ use xrf_game_loop::{
 use xrf_game_movement::{MovementCommand, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayToast;
+use xrf_game_save::SaveName;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_math::glam::Vec3;
 
@@ -49,6 +50,10 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::save::game_load_ask::GameLoadAsk;
+use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_proof::GameSaveProof;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -167,9 +172,9 @@ impl Played {
     )
   }
 
-  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and returns the kinds and
-  /// places asked.
-  fn answer_screenshots(
+  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and every load as loaded,
+  /// and returns the screenshot kinds and places asked.
+  fn answer_asks(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
   ) -> Vec<GameScreenshotAskedFixture> {
@@ -186,7 +191,24 @@ impl Played {
         GameConsoleEffect::Quit
         | GameConsoleEffect::Start { .. }
         | GameConsoleEffect::Stop
-        | GameConsoleEffect::JumpToLevel { .. } => None,
+        | GameConsoleEffect::JumpToLevel { .. }
+        | GameConsoleEffect::Save(_) => None,
+        GameConsoleEffect::Load(GameLoadAsk { name, reply }) => {
+          let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
+
+          reply
+            .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
+              name,
+              tick: 0,
+              differences: Vec::new(),
+              notes: Vec::new(),
+              proof: GameSaveProof::Proven,
+              backup_reason: None,
+            })))
+            .expect("the line awaits it");
+
+          None
+        }
       })
       .collect()
   }
@@ -328,13 +350,16 @@ fn saves_the_settings_changed_here_once_and_says_so() {
   let _ = fs::remove_dir_all(&directory);
   let mut played: Played = Played::new(GamePreset::High.get_settings(), vec![file.clone()]);
 
-  assert_eq!(played.run("save").lines, vec!["No setting changed since the last save"]);
+  assert_eq!(
+    played.run("cfg_save").lines,
+    vec!["No setting changed since the last save"]
+  );
 
   played.run("view.shadows.resolution 1024");
 
   assert_eq!(played.store.count_unsaved(), 1);
   assert_eq!(
-    played.run("save").lines,
+    played.run("cfg_save").lines,
     vec![format!("Saved 1 setting to '{}'", file.display())]
   );
   assert_eq!(
@@ -344,7 +369,10 @@ fn saves_the_settings_changed_here_once_and_says_so() {
       .resolution,
     1024
   );
-  assert_eq!(played.run("save").lines, vec!["No setting changed since the last save"]);
+  assert_eq!(
+    played.run("cfg_save").lines,
+    vec!["No setting changed since the last save"]
+  );
 
   let _ = fs::remove_dir_all(&directory);
 }
@@ -583,6 +611,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "attack",
       "bind",
       "bind_sec",
+      "cfg_save",
       "debug_view",
       "draw",
       "drop",
@@ -596,6 +625,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inspect",
       "inventory",
       "jump_to_level",
+      "load",
       "log_level",
       "main_times",
       "menu",
@@ -1823,7 +1853,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     let mut reply: ConsoleReply = played.ask(&line);
 
     // A screenshot's line answers once the writer saved it, as it does here.
-    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
     let answer: ConsoleAnswer = wait_answer(&mut reply);
 
@@ -1864,14 +1894,14 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 32, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 31
+  // draw's 6 kinds by 2, debug_view's 32, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 33
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 32 + 10 + 2 + 5 * 2 + 2 * 31 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 32 + 10 + 2 + 5 * 2 + 2 * 33 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
 
-    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
     let answer: ConsoleAnswer = wait_answer(&mut reply);
 
@@ -2213,7 +2243,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
       "'{line}' answers once saved"
     );
     assert_eq!(
-      played.answer_screenshots(|kind| Ok(screenshot_saved(kind))),
+      played.answer_asks(|kind| Ok(screenshot_saved(kind))),
       asked(kind),
       "{line}"
     );
@@ -2231,7 +2261,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
 
   let mut failed: ConsoleReply = played.ask("screenshot");
 
-  played.answer_screenshots(|_| Err(String::from("the window drew no frame to take in 10 s")));
+  played.answer_asks(|_| Err(String::from("the window drew no frame to take in 10 s")));
 
   assert_eq!(
     wait_answer(&mut failed),
@@ -2253,7 +2283,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
   }
 
   assert!(
-    played.answer_screenshots(|kind| Ok(screenshot_saved(kind))).is_empty(),
+    played.answer_asks(|kind| Ok(screenshot_saved(kind))).is_empty(),
     "a refused line asks play nothing"
   );
 }
@@ -2266,7 +2296,7 @@ fn screenshot_while_the_level_opens_says_no_game_runs() {
     played.run("screenshot"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
-  assert!(played.answer_screenshots(|kind| Ok(screenshot_saved(kind))).is_empty());
+  assert!(played.answer_asks(|kind| Ok(screenshot_saved(kind))).is_empty());
 }
 
 #[test]
@@ -2284,7 +2314,7 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   let shoot = |played: &mut Played| {
     let mut reply: ConsoleReply = played.ask("screenshot tools");
 
-    played.answer_screenshots(|kind| Ok(screenshot_saved(kind)));
+    played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
     assert!(!wait_answer(&mut reply).is_failed);
   };
@@ -2311,4 +2341,23 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   wait_frame(&replaying);
   assert!(replaying.run("noclip").is_failed, "a live command is let go");
   shoot(&mut replaying);
+}
+
+/// `save` and `load` take one name a save can have, or none for the quick saves; `save` asks for a game running.
+#[test]
+fn takes_one_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(played.run("save").lines, vec![GameConsoleState::NO_GAME]);
+  assert!(played.run("save a b").lines[0].starts_with("'b' is past what save takes"));
+  assert!(played.run("load ../outside").lines[0].starts_with("No save can be named so"));
+
+  let mut reply: ConsoleReply = played.ask("load first");
+
+  played.answer_asks(|kind| Ok(screenshot_saved(kind)));
+
+  assert_eq!(
+    wait_answer(&mut reply).lines,
+    vec!["Loaded 'first' at tick 0, its digest proven"]
+  );
 }

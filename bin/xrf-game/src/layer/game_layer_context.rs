@@ -1,9 +1,11 @@
-use std::sync::mpsc::Receiver;
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
+use xrf_game_save::{SaveName, SaveRead};
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer_contract::RenderCapture;
 
@@ -22,6 +24,14 @@ use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
+use crate::save::game_load_answer::GameLoadAnswer;
+use crate::save::game_load_ask::GameLoadAsk;
+use crate::save::game_load_flight::GameLoadFlight;
+use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_ask::GameSaveAsk;
+use crate::save::game_save_job::GameSaveJob;
+use crate::save::game_save_restored::GameSaveRestored;
+use crate::save::game_saves::GameSaves;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
@@ -55,6 +65,8 @@ pub(crate) struct GameLayerContext<'a> {
   pub main_times: GameMainTimes,
   /// Screenshot writer thread for console and bridge shots, ended with play.
   screenshots: GameScreenshotWriter,
+  /// Saves written and loads on their way.
+  saves: GameSaves,
   console: GameConsole,
   /// Console lines kept until answered and shown in entry order.
   console_flights: GameConsoleFlights,
@@ -64,7 +76,7 @@ pub(crate) struct GameLayerContext<'a> {
 
 impl<'a> GameLayerContext<'a> {
   /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and
-  /// `screenshots`.
+  /// `screenshots`, keeping no saves until given a store (`with_saves`).
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
@@ -84,10 +96,17 @@ impl<'a> GameLayerContext<'a> {
       memory: GameMemoryWatch::default(),
       main_times: GameMainTimes::default(),
       screenshots,
+      saves: GameSaves::new(None),
       console,
       console_flights: GameConsoleFlights::default(),
       quitting: None,
     }
+  }
+
+  /// Keeps the run's saves in `saves`.
+  pub(crate) fn with_saves(mut self, saves: GameSaves) -> Self {
+    self.saves = saves;
+    self
   }
 
   /// Runs console line `text` from `source` against settings and the running game, keeping it until answered and
@@ -121,6 +140,8 @@ impl<'a> GameLayerContext<'a> {
           }
         }
         GameConsoleEffect::Screenshot(ask) => self.take_screenshot(ask),
+        GameConsoleEffect::Save(ask) => self.save_game(ask),
+        GameConsoleEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
       }
     }
 
@@ -172,6 +193,107 @@ impl<'a> GameLayerContext<'a> {
       asked,
       reply,
     });
+  }
+
+  /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the frame
+  /// shown becomes the thumbnail, and the save's thread writes. Refused with no store, no game settled on its level, or
+  /// a save still being written.
+  fn save_game(&mut self, ask: GameSaveAsk) {
+    let GameSaveAsk { name, reply } = ask;
+    let Some(store) = self.saves.get_store().cloned() else {
+      let _ = reply.send(Err(String::from(GameSaves::NO_STORE)));
+
+      return;
+    };
+    let frame: Receiver<XrfResult<RenderCapture>> = self.view.screenshot();
+    let Some(running) = self.flow.get_settled_mut() else {
+      let _ = reply.send(Err(String::from(
+        "a save waits for a game played, with no load running",
+      )));
+
+      return;
+    };
+    let job: GameSaveJob = GameSaveJob {
+      snapshot: running.snapshot_save(),
+      frame,
+      context: Arc::clone(running.get_save_context()),
+      level: running.get_level().to_owned(),
+      store,
+      name,
+      asked: Instant::now(),
+    };
+
+    self.saves.write(job, reply);
+  }
+
+  /// Settles the loads on their way: a save read is put in place of the game settled on its spawn and level, or opened
+  /// from its spawn otherwise; a save put in place is taken over by the running game. Each answers its asker once
+  /// done. Play calls it once per frame.
+  pub(crate) fn settle_saves(&mut self) {
+    for flight in self.saves.take_flights() {
+      match flight {
+        GameLoadFlight::Reading { reply, read } => match read.try_recv() {
+          Err(TryRecvError::Empty) => self.saves.keep(GameLoadFlight::Reading { reply, read }),
+          Err(TryRecvError::Disconnected) => {
+            let _ = reply.send(Err(String::from("the save's read stopped")));
+          }
+          Ok(Err(reason)) => {
+            let _ = reply.send(Err(reason));
+          }
+          Ok(Ok((name, read))) => self.load_read(name, read, reply),
+        },
+        GameLoadFlight::Restoring { reply, restored } => match restored.try_recv() {
+          Err(TryRecvError::Empty) => self.saves.keep(GameLoadFlight::Restoring { reply, restored }),
+          Err(TryRecvError::Disconnected) => {
+            let _ = reply.send(Err(String::from("the game stopped before the save was loaded")));
+          }
+          Ok(Err(error)) => {
+            let _ = reply.send(Err(error.to_string()));
+          }
+          Ok(Ok(restored)) => {
+            if let Some(running) = self.flow.get_running_mut() {
+              running.finish_restore(&restored);
+            }
+
+            let _ = reply.send(Ok(GameLoadOutcome::Loaded(restored.loaded)));
+          }
+        },
+      }
+    }
+  }
+
+  /// Loads save `name`, `read` from the store: in place of the game settled on the save's spawn and level, else as a new
+  /// session from the save's spawn, which opens on after the answer.
+  fn load_read(&mut self, name: SaveName, read: SaveRead, reply: Sender<GameLoadAnswer>) {
+    let spawn: String = read.file.header.origin.spawn.clone();
+    let level: &str = &read.file.header.origin.level.name;
+    let in_place: Option<&mut GameRunning> = self
+      .flow
+      .get_settled_mut()
+      .filter(|running| running.get_save_context().get_spawn() == spawn && running.get_level() == level);
+
+    if let Some(running) = in_place {
+      let restored: Receiver<XrfResult<GameSaveRestored>> = running.restore_saved(name, read);
+
+      self.saves.keep(GameLoadFlight::Restoring { reply, restored });
+
+      return;
+    }
+
+    let opening: GameLoadOutcome = GameLoadOutcome::Opening {
+      name: name.clone(),
+      backup_reason: read.backup_reason.clone(),
+    };
+
+    self.start_game(
+      &spawn,
+      GameLoadSource::Saved {
+        name,
+        read: Arc::new(read),
+      },
+    );
+
+    let _ = reply.send(Ok(opening));
   }
 
   /// Polls pending console lines: hands over agent answers, readies drawer lines in order, and answers expired ones as

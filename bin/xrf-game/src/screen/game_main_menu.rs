@@ -1,10 +1,12 @@
 use xrf_game_ui::{UiMainMenu, UiMainMenuItem};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_save_commands::GameSaveCommands;
 use crate::console::game_console_switch::GameConsoleSwitch;
 
 /// Game side of the main menu: fills its buttons for the flow, handing them over only when changed, and returns clicks
-/// as console lines. With no game: Start and Quit. Over a game: Resume, New game, Stop game and Quit.
+/// as console lines. With no game: Start, Load quick save and Quit. Over a game: Resume, New game, Load quick save,
+/// Stop game and Quit.
 #[derive(Debug, Default)]
 pub(crate) struct GameMainMenu {
   main_menu: UiMainMenu,
@@ -34,6 +36,7 @@ impl GameMainMenu {
   pub(crate) fn create_items(is_over_game: bool) -> Vec<UiMainMenuItem> {
     let start: String = GamePlayCommands::create_start_line(GamePlayCommands::MENU_SPAWN);
     let quit: UiMainMenuItem = UiMainMenuItem::new("Quit", GamePlayCommands::QUIT);
+    let load: UiMainMenuItem = UiMainMenuItem::new("Load quick save", GameSaveCommands::LOAD);
 
     if is_over_game {
       vec![
@@ -42,11 +45,12 @@ impl GameMainMenu {
           GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::Off)),
         ),
         UiMainMenuItem::new("New game", start),
+        load,
         UiMainMenuItem::new("Stop game", GamePlayCommands::STOP),
         quit,
       ]
     } else {
-      vec![UiMainMenuItem::new("Start", start), quit]
+      vec![UiMainMenuItem::new("Start", start), load, quit]
     }
   }
 }

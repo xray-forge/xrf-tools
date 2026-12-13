@@ -32,7 +32,11 @@ impl GameInventoryInput {
       GameBindingPress::Slot(slot) => InventoryCommand::Activate { owner, slot },
       GameBindingPress::QuickUse(slot) => InventoryCommand::UseQuick { owner, slot },
       GameBindingPress::Inventory => return Some(GameInventoryAsk::Open(GameScreen::Inventory)),
-      GameBindingPress::Movement(_) | GameBindingPress::Weapon(_) | GameBindingPress::Screenshot => return None,
+      GameBindingPress::Movement(_)
+      | GameBindingPress::Weapon(_)
+      | GameBindingPress::Screenshot
+      | GameBindingPress::QuickSave
+      | GameBindingPress::QuickLoad => return None,
     };
 
     Some(GameInventoryAsk::Command(command))

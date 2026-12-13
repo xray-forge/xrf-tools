@@ -11,8 +11,8 @@ fn create_store(name: &str) -> SaveStore {
   SaveStore::new(GeneratedResources::create_dir(&format!("game-save/{name}")).expect("temporary directory"))
 }
 
-fn write(store: &SaveStore, name: &SaveName, written_unix_s: u64) -> SaveFile {
-  let file: SaveFile = sample::file(written_unix_s, 2048);
+fn write(store: &SaveStore, name: &SaveName, written_unix_ms: u64) -> SaveFile {
+  let file: SaveFile = sample::file(written_unix_ms, 2048);
 
   store
     .write(name, &file.encode(SaveCompression::DEFAULT).expect("encoded"))
@@ -132,7 +132,7 @@ fn lists_saves_newest_first() {
   let names: Vec<&str> = listings.iter().map(|listing| listing.name.as_str()).collect();
 
   assert_eq!(names, ["new", "middle", "old", "broken"]);
-  assert_eq!(listings[1].get_written_unix_s(), Some(25));
+  assert_eq!(listings[1].get_written_unix_ms(), Some(25));
   assert!(listings[3].summary.is_err());
 }
 
@@ -150,7 +150,7 @@ fn reads_the_listings_of_named_saves_alone() {
     .expect("listed");
   let read: Vec<(&str, Option<u64>)> = listings
     .iter()
-    .map(|listing| (listing.name.as_str(), listing.get_written_unix_s()))
+    .map(|listing| (listing.name.as_str(), listing.get_written_unix_ms()))
     .collect();
 
   assert_eq!(read, [("quicksave_1", Some(10)), ("quicksave_3", Some(30))]);

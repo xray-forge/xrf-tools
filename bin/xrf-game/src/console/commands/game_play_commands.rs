@@ -182,8 +182,8 @@ impl GamePlayCommands {
       return ConsoleAnswer::fail(format!("'{extra}' is past what start takes: a spawn and a seed"));
     }
 
-    let game: GameLoadSource = GameLoadSource::new_game(seed);
-    let GameLoadSource::New { seed } = game;
+    let seed: u64 = seed.unwrap_or_else(GameLoadSource::create_seed);
+    let game: GameLoadSource = GameLoadSource::New { seed };
 
     state.effects.push(GameConsoleEffect::Start {
       spawn: spawn.to_owned(),

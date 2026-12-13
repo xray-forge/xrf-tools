@@ -20,6 +20,7 @@ use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_render_commands::GameRenderCommands;
+use crate::console::commands::game_save_commands::GameSaveCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -185,6 +186,24 @@ impl GameOverlay {
     GameScreenshotKind::of_key(press, is_drawer_open, context.panels.is_tools())
   }
 
+  /// Returns the line the quick save or quick load key runs, `None` for another key, while the drawer has the keyboard
+  /// or while the menu is open, as X-Ray takes neither from its menu.
+  fn find_quick_line(
+    event: &PlatformEvent,
+    context: &GameLayerContext<'_>,
+    is_drawer_open: bool,
+  ) -> Option<&'static str> {
+    if is_drawer_open || context.flow.is_menu_open() {
+      return None;
+    }
+
+    match context.flow.get_running()?.read_input(event)? {
+      GameBindingPress::QuickSave => Some(GameSaveCommands::SAVE),
+      GameBindingPress::QuickLoad => Some(GameSaveCommands::LOAD),
+      _ => None,
+    }
+  }
+
   /// Reads what holds input from each owner: the drawer here, tools mode from the panels, the screen from the game
   /// running and the main menu from the flow.
   fn read_holds(&self, context: &GameLayerContext<'_>) -> OverlayHolds {
@@ -295,6 +314,12 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         &GameScreenshotCommands::create_line(kind),
         GameConsoleSource::Screenshot,
       );
+
+      return GameInputReply::Handled;
+    }
+
+    if let Some(line) = Self::find_quick_line(event, context, self.host.is_drawer_open()) {
+      context.run_console(line, GameConsoleSource::Save);
 
       return GameInputReply::Handled;
     }

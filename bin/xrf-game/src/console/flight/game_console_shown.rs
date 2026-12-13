@@ -18,7 +18,10 @@ impl GameConsoleShown {
   /// lines: the answer's first line, else the line. `None` for drawer and agent lines.
   pub(crate) fn create_toast(&self, now: Instant) -> Option<OverlayToast> {
     let is_toasted: bool = match self.source {
-      GameConsoleSource::Tools | GameConsoleSource::Screenshot | GameConsoleSource::Takeover => true,
+      GameConsoleSource::Tools
+      | GameConsoleSource::Screenshot
+      | GameConsoleSource::Save
+      | GameConsoleSource::Takeover => true,
       GameConsoleSource::Key | GameConsoleSource::Menu => self.answer.is_failed,
       GameConsoleSource::Drawer | GameConsoleSource::Agent => false,
     };

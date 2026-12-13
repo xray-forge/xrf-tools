@@ -8,8 +8,8 @@ use crate::input::game_action::GameAction;
 pub(crate) struct GameSettingsCommands;
 
 impl GameSettingsCommands {
-  /// Line saving changed settings.
-  pub(crate) const SAVE: &'static str = "save";
+  /// Line saving changed settings, X-Ray's `cfg_save`; `save` saves the game.
+  pub(crate) const SAVE: &'static str = "cfg_save";
 
   /// Registers settings commands.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {

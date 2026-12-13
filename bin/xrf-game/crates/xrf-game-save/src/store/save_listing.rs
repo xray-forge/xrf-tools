@@ -11,12 +11,12 @@ pub struct SaveListing {
 }
 
 impl SaveListing {
-  /// When it was written, in seconds since the Unix epoch; `None` for a save whose front did not read.
-  pub fn get_written_unix_s(&self) -> Option<u64> {
+  /// When it was written, in milliseconds since the Unix epoch; `None` for a save whose front did not read.
+  pub fn get_written_unix_ms(&self) -> Option<u64> {
     self
       .summary
       .as_ref()
       .ok()
-      .map(|summary| summary.header.moment.written_unix_s)
+      .map(|summary| summary.header.moment.written_unix_ms)
   }
 }

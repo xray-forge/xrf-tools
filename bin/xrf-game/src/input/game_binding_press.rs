@@ -2,7 +2,7 @@ use xrf_game_movement::MovementCommand;
 use xrf_game_weapons::WeaponCommand;
 
 /// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, a weapon command, or a
-/// screenshot the overlay takes first so it works in tools mode.
+/// screenshot, quick save or quick load the overlay takes first so it works in tools mode and paused.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GameBindingPress {
   /// Actor movement held, released or switched.
@@ -21,6 +21,9 @@ pub(crate) enum GameBindingPress {
   Weapon(WeaponCommand),
   /// Screenshot on key down.
   Screenshot,
+  /// Quick save and quick load on key down.
+  QuickSave,
+  QuickLoad,
 }
 
 impl GameBindingPress {
@@ -34,7 +37,9 @@ impl GameBindingPress {
       | Self::QuickUse(_)
       | Self::Inventory
       | Self::Weapon(_)
-      | Self::Screenshot => None,
+      | Self::Screenshot
+      | Self::QuickSave
+      | Self::QuickLoad => None,
     }
   }
 
@@ -48,7 +53,9 @@ impl GameBindingPress {
       | Self::Slot(_)
       | Self::QuickUse(_)
       | Self::Inventory
-      | Self::Screenshot => None,
+      | Self::Screenshot
+      | Self::QuickSave
+      | Self::QuickLoad => None,
     }
   }
 }

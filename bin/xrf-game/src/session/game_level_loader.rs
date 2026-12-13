@@ -5,6 +5,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
+use xrf_game_objects::StateHasher;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
 use xrf_level_source::LevelSource;
@@ -13,6 +14,7 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::session::game_ladders::GameLadders;
+use crate::session::game_level_map::GameLevelMap;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 
@@ -71,10 +73,11 @@ impl GameLevelLoader {
 
     let level: &GameGraphLevel = self.find_level(name)?;
     let tree: &GameFileSystem = self.host.get_file_system();
-    let (physics, navigation_grid): (XrfResult<PhysicsWorld>, XrfResult<Option<NavigationGrid>>) = rayon::join(
+    let (physics, map): (XrfResult<PhysicsWorld>, XrfResult<GameLevelMap>) = rayon::join(
       || Self::read_physics(tree, &level.name, self.host.get_materials()),
-      || Self::read_navigation_grid(tree, &level.name),
+      || Self::read_map(tree, &level.name),
     );
+    let map: GameLevelMap = map?;
 
     Ok(GameLevelEntry {
       name: level.name.clone(),
@@ -82,7 +85,8 @@ impl GameLevelLoader {
         physics: physics?,
         obstacles: Obstacles::default(),
         graph_level: Some(level.id),
-        navigation_grid: navigation_grid?,
+        navigation_grid: map.grid,
+        identity: map.identity,
         ladders: self.ladders.get(Some(level.id)),
         entered: 0,
       },
@@ -116,13 +120,14 @@ impl GameLevelLoader {
     Ok(world)
   }
 
-  /// Reads the navigation grid of `level_name` from its AI map (`levels\<name>\level.ai`), as the level viewer reads
-  /// it for drawing; `None` for a level without one.
+  /// Reads the AI map of `level_name` (`levels\<name>\level.ai`): its navigation grid, as the level viewer reads it
+  /// for drawing, and the level's identity, the hash of the map's bytes; no grid and identity 0 for a level without
+  /// one.
   ///
   /// # Errors
   ///
   /// Returns an error when the map is present but unreadable.
-  pub(crate) fn read_navigation_grid(tree: &GameFileSystem, level_name: &str) -> XrfResult<Option<NavigationGrid>> {
+  pub(crate) fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
     let started: Instant = Instant::now();
     let source: LevelSource = LevelSource::Asset {
       logical_path: format!("{}\\{level_name}", LevelSource::LEVELS_DIRECTORY),
@@ -130,7 +135,16 @@ impl GameLevelLoader {
     let Some(bytes) = source.read_optional_file(&tree.search()?, LevelAiFile::FILE_NAME)? else {
       log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");
 
-      return Ok(None);
+      return Ok(GameLevelMap {
+        grid: None,
+        identity: 0,
+      });
+    };
+    let identity: u64 = {
+      let mut hasher: StateHasher = StateHasher::default();
+
+      hasher.write_bytes(&bytes);
+      hasher.get_hash()
     };
     let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes)
       .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
@@ -144,6 +158,9 @@ impl GameLevelLoader {
       started.elapsed()
     );
 
-    Ok(Some(grid))
+    Ok(GameLevelMap {
+      grid: Some(grid),
+      identity,
+    })
   }
 }

@@ -1,13 +1,17 @@
 //! Links Steam Audio weakly on macOS, so the game starts without it and plays dry. Only links depending on Steam Audio
 //! get the flag, since only they carry its search path. Embeds the application icon on Windows. Stages the native
 //! libraries the game loads from its install's `bin/` into `target/<profile>/bin/`, so a development build finds them
-//! where a packaged one does.
+//! where a packaged one does. Records the build, which a save names its game by.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use xrf_build_info::BuildInfoEmitter;
+
 fn main() {
+  BuildInfoEmitter::emit();
+
   println!("cargo::rerun-if-changed=build.rs");
 
   if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {

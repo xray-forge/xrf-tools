@@ -5,7 +5,6 @@ use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
 
 use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 
 /// First recording line: what the session started from, which a replay starts from again, and the spawn it was read
 /// from, so a replay on another tree is refused before it starts rather than parting at its first digest.
@@ -30,10 +29,9 @@ impl GameRecordingHeader {
   /// release the format stays at 1 and makes no compatibility promise, so a recording may not replay on later builds.
   pub const VERSION: u32 = 1;
 
-  /// Creates the header of the session `request` opens from the spawn of `spawn_guid`, at the default loop rate.
-  pub fn of(request: &GameLoadRequest, spawn_guid: Uuid) -> Self {
-    let GameLoadSource::New { seed } = request.game;
-
+  /// Creates the header of the session `request` opens as a new game of `seed` from the spawn of `spawn_guid`, at the
+  /// default loop rate.
+  pub fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
     Self {
       version: Self::VERSION,
       spawn: request.spawn.clone(),

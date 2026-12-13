@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 use xrf_audio::{AudioServer, AudioVolumes};
@@ -7,6 +8,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopSta
 use xrf_game_movement::{MovementEvent, MovementHeading, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
+use xrf_game_save::{SaveFile, SaveName, SaveRead};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
@@ -24,6 +26,11 @@ use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::render::game_view::GameView;
+use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_load::GameSaveLoad;
+use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_restored::GameSaveRestored;
+use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::screen::game_screen::GameScreen;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -85,6 +92,8 @@ pub(crate) struct GameRunning {
   /// The player's screen open over the game, such as the inventory window; presentation's, never the loop's, and
   /// closed with the running game.
   screen: Option<GameScreen>,
+  /// What the session's saves name the game by.
+  save_context: Arc<GameSaveContext>,
 }
 
 impl GameRunning {
@@ -117,17 +126,22 @@ impl GameRunning {
       replay_verdict,
       level,
       levels,
+      save_context,
+      tick,
     } = session;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
     let entered: u32 = state.level.entered;
-    let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+    let mut clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
+
+    // A saved game steps on from its own tick, due now.
+    clock.slip(tick, Instant::now());
 
     camera_manager.get_control_rotation().face(state.get_player_heading());
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
     let game_loop: GameLoop<GameState> =
-      GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, loop_session)?;
+      GameLoop::start(LoopStepper::at(clock.get_step(), tick, state), clock, loop_session)?;
     let mut running: Self = Self {
       game_loop,
       weather: GameWeather::new(GameWeatherNames::default()),
@@ -149,6 +163,7 @@ impl GameRunning {
       replay_verdict,
       alife_history: GameAlifeHistory::default(),
       screen: None,
+      save_context,
     };
 
     running.show(view, source, environment.as_deref());
@@ -227,6 +242,57 @@ impl GameRunning {
     // The level's weather from its first frame on, so the game's day is seen; a request made now plays once the world
     // has read the level's weather.
     self.weather.start(view);
+  }
+
+  /// Returns what the session's saves name the game by.
+  pub(crate) fn get_save_context(&self) -> &Arc<GameSaveContext> {
+    &self.save_context
+  }
+
+  /// Asks the loop for what a save copies, taken between ticks.
+  pub(crate) fn snapshot_save(&self) -> Receiver<GameSaveSnapshot> {
+    self.game_loop.snapshot(GameSaveSnapshot::take)
+  }
+
+  /// Asks the loop to put save `name`, `read` from its store, in place of its state between ticks and step on from the
+  /// tick it was saved at, answering what the load says of it.
+  pub(crate) fn restore_saved(&self, name: SaveName, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
+    let SaveRead {
+      file: SaveFile {
+        header,
+        thumbnail: _,
+        body,
+      },
+      backup_reason,
+    } = read;
+    let context: Arc<GameSaveContext> = Arc::clone(&self.save_context);
+    let level: String = self.level.clone();
+    let tick: u64 = header.moment.tick;
+
+    self.game_loop.restore(tick, move |state: &mut GameState| {
+      let load: GameSaveLoad = GameSaveLoad::apply(state, &header, &body, &context, &level)?;
+
+      Ok(GameSaveRestored {
+        loaded: GameSaveLoaded {
+          name,
+          tick,
+          differences: load.differences.iter().map(ToString::to_string).collect(),
+          notes: load.notes.iter().map(ToString::to_string).collect(),
+          proof: load.proof,
+          backup_reason,
+        },
+        heading: state.get_player_heading(),
+        entered: state.level.entered,
+      })
+    })
+  }
+
+  /// Takes over from a save the loop put in place: the control rotation faces where the loaded player faces, the levels
+  /// entered are the save's, so its level is not shown again, and shots of the replaced state are forgotten.
+  pub(crate) fn finish_restore(&mut self, restored: &GameSaveRestored) {
+    self.camera_manager.get_control_rotation().face(restored.heading);
+    self.entered = restored.entered;
+    self.player_hud.forget_shots();
   }
 
   /// Returns how many levels the shown one came after.

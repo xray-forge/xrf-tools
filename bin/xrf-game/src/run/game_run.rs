@@ -29,6 +29,7 @@ use crate::run::game_play::GamePlay;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_startup::GameStartup;
+use crate::save::game_saves::GameSaves;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::session::game_load_request::GameLoadRequest;
@@ -115,7 +116,8 @@ impl GameRun {
           GameConsole::new(log.levels),
           // Ends with play, before the app stops the renderer its jobs wait on.
           screenshots,
-        ),
+        )
+        .with_saves(GameSaves::new(directories.get_saves_directory())),
         layers,
         GameStartup::new(&app.hosted),
       );
