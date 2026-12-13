@@ -246,10 +246,12 @@ Saves window lists every save with its thumbnail, level, time of day and age, sc
 (asking first), and saves the game played under a name typed; console `saves` and `delete_save <name>` do the same.
 The listing reads each save's front and decodes its thumbnail off the main thread.
 
-- Saves are kept as `appdata/saves/<name>.xrfsave`, each with the previous write beside it as `<name>.xrfsave.bak`,
-  which a load reads when the save is damaged. A name is the rest of the line, spaces and all. Without a name, a save
-  takes the oldest of `quicksave_1` to `quicksave_3`, and a load takes the last save written of any kind, as X-Ray's
-  `load_last_save` does.
+- A save's name is the rest of the line, spaces and all, up to 64 characters, and is the same name whatever its case.
+  It is kept in the save's header. The file is `appdata/saves/<slot>.xrfgs`, with the previous write beside it as
+  `<slot>.xrfgs.bak`, which a load reads when the save is damaged. The slot is made from the name in characters every
+  host keeps (`Before the Bridge` is `before_the_bridge`), and a save under a name already used replaces that save.
+  Without a name, a save takes the oldest of `Quick save 1` to `Quick save 3` (slots `quicksave_1` and on), and a
+  load takes the last save written of any kind, as X-Ray's `load_last_save` does.
 - A save copies the state between two ticks, then encodes, compresses and writes it on a thread of its own, so the
   game holds only for the copy. The frame shown becomes its thumbnail.
 - A load reads the save off the main thread. On the spawn and level the game plays, it replaces the state between two

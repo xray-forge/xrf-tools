@@ -1,5 +1,3 @@
-use xrf_game_save::SaveName;
-
 use crate::save::game_save_proof::GameSaveProof;
 
 /// A save put in place of the game played: its name, the tick the game went back to, and what the load says of it: how
@@ -7,7 +5,8 @@ use crate::save::game_save_proof::GameSaveProof;
 /// why its backup was read.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameSaveLoaded {
-  pub name: SaveName,
+  /// The name it is shown by.
+  pub name: String,
   pub tick: u64,
   pub differences: Vec<String>,
   pub notes: Vec<String>,
@@ -30,15 +29,11 @@ impl GameSaveLoaded {
       GameSaveProof::Parted => format!("its digest parted, as {unproven}"),
     };
 
-    std::iter::once(format!(
-      "Loaded '{}' at tick {}, {digest}",
-      self.name.as_str(),
-      self.tick
-    ))
-    .chain(Self::describe_backup(self.backup_reason.as_deref()))
-    .chain(self.differences.iter().cloned())
-    .chain(self.notes.iter().cloned())
-    .collect()
+    std::iter::once(format!("Loaded '{}' at tick {}, {digest}", self.name, self.tick))
+      .chain(Self::describe_backup(self.backup_reason.as_deref()))
+      .chain(self.differences.iter().cloned())
+      .chain(self.notes.iter().cloned())
+      .collect()
   }
 
   /// Describes why a save's backup was read in place of it, when it was.

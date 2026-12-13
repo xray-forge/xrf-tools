@@ -5,7 +5,7 @@ use std::time::Instant;
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
-use xrf_game_save::{SaveName, SaveRead};
+use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
 use xrf_renderer_contract::RenderCapture;
 
@@ -203,9 +203,9 @@ impl<'a> GameLayerContext<'a> {
     });
   }
 
-  /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the frame
-  /// shown becomes the thumbnail, and the save's thread writes. Refused with no store, no game settled on its level, or
-  /// a save still being written.
+  /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the
+  /// frame shown becomes the thumbnail, and the save's thread writes. Refused with no store, no game settled on its
+  /// level, or a save still being written.
   fn save_game(&mut self, ask: GameSaveAsk) {
     let GameSaveAsk { name, reply } = ask;
     let Some(store) = self.saves.get_store().cloned() else {
@@ -270,9 +270,9 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Loads save `name`, `read` from the store: in place of the game settled on the save's spawn and level, else as a new
-  /// session from the save's spawn, which opens on after the answer.
-  fn load_read(&mut self, name: SaveName, read: SaveRead, reply: Sender<GameLoadAnswer>) {
+  /// Loads the save shown by `name`, `read` from the store: in place of the game settled on the save's spawn and level,
+  /// else as a new session from the save's spawn, which opens on after the answer.
+  fn load_read(&mut self, name: String, read: SaveRead, reply: Sender<GameLoadAnswer>) {
     let spawn: String = read.file.header.origin.spawn.clone();
     let level: &str = &read.file.header.origin.level.name;
     let in_place: Option<&mut GameRunning> = self

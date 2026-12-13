@@ -1,5 +1,3 @@
-use xrf_game_save::SaveName;
-
 use crate::save::game_save_loaded::GameSaveLoaded;
 
 /// What a load did with the save it read: put it in place of the game played, or opened it from its spawn as a new
@@ -8,7 +6,7 @@ use crate::save::game_save_loaded::GameSaveLoaded;
 pub(crate) enum GameLoadOutcome {
   Loaded(GameSaveLoaded),
   Opening {
-    name: SaveName,
+    name: String,
     backup_reason: Option<String>,
   },
 }
@@ -19,7 +17,7 @@ impl GameLoadOutcome {
   pub(crate) fn describe(&self) -> Vec<String> {
     match self {
       Self::Loaded(loaded) => loaded.describe(),
-      Self::Opening { name, backup_reason } => std::iter::once(format!("Opening '{}' from its spawn", name.as_str()))
+      Self::Opening { name, backup_reason } => std::iter::once(format!("Opening '{name}' from its spawn"))
         .chain(GameSaveLoaded::describe_backup(backup_reason.as_deref()))
         .collect(),
     }

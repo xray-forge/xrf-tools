@@ -1,16 +1,16 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use xrf_game_save::{SaveName, SaveRead};
+use xrf_game_save::SaveRead;
 
 /// Game a load opens on its level.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GameLoadSource {
   /// New game with every random draw keyed by `seed`, so the same seed starts the same game.
   New { seed: u64 },
-  /// Save `name`, already `read` from its store, opened from the spawn it names and loaded on the level the spawn
-  /// starts on.
-  Saved { name: SaveName, read: Arc<SaveRead> },
+  /// The save shown by `name`, already `read` from its store, opened from the spawn it names and loaded on the level
+  /// the spawn starts on.
+  Saved { name: String, read: Arc<SaveRead> },
 }
 
 impl GameLoadSource {

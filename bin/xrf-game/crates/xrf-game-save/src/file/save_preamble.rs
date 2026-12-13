@@ -20,8 +20,9 @@ pub(crate) struct SavePreamble {
 }
 
 impl SavePreamble {
-  /// Names the file; the last byte stops a console's `type` before binary follows, as PNG's does.
-  pub(crate) const MAGIC: [u8; 8] = *b"XRFSAVE\x1a";
+  /// Names the file, an xrf game save: the line break shows a copy that turned line endings, and the last byte stops a
+  /// console's `type` before binary follows, as PNG's do.
+  pub(crate) const MAGIC: [u8; 8] = *b"XRFGS\r\n\x1a";
   /// The layout this build writes. Raised only when the preamble's own layout changes: what the header and body hold
   /// changes by name, with no format.
   pub(crate) const FORMAT: u32 = 1;

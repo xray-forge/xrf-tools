@@ -24,6 +24,7 @@ pub(crate) fn origin() -> SaveOrigin {
 pub(crate) fn file(written_unix_ms: u64, body: usize) -> SaveFile {
   SaveFile {
     header: SaveHeader {
+      name: String::from("Before the bridge"),
       origin: origin(),
       moment: SaveMoment {
         tick: 10_725,

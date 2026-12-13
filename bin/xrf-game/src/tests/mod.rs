@@ -62,6 +62,7 @@ mod game_read_ahead;
 mod game_readout_lines;
 mod game_recording;
 mod game_run_end;
+mod game_save_job;
 mod game_save_thumbnail;
 mod game_saved;
 mod game_saves_window;

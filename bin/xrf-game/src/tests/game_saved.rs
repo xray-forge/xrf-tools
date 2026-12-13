@@ -124,6 +124,7 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
   let saved: GameSaved = game.take_saved();
   let body: Vec<u8> = saved.encode(&context.get_keys()).expect("a save");
   let header = |digest: u64| SaveHeader {
+    name: String::from("Proof"),
     origin: context.create_origin(SaveLevel {
       name: String::from("level"),
       identity: game.level.identity,

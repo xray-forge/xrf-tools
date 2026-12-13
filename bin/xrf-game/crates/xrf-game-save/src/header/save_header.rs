@@ -5,11 +5,13 @@ use crate::header::save_part::SavePart;
 use crate::header::save_player::SavePlayer;
 use crate::origin::save_origin::SaveOrigin;
 
-/// What a save says of itself before its body is read: what made it, when, the player's summary for a list of saves,
-/// the parts its body holds and the state digest at the snapshot. Archived by name like the state, so a later build
+/// What a save says of itself before its body is read: the name the player gave it, what made it, when, the player's
+/// summary for a list of saves, the parts its body holds and the state digest at the snapshot. Archived by name like the state, so a later build
 /// reads an older header and skips fields it no longer knows.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct SaveHeader {
+  /// The name the player gave it, which lists and finds it; empty in a save that has none, listed by its slot.
+  pub name: String,
   /// The build, spawn, level and game data the save was made with, compared at a load.
   #[archived(required)]
   pub origin: SaveOrigin,

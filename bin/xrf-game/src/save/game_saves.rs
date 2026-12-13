@@ -76,8 +76,8 @@ impl GameSaves {
     });
   }
 
-  /// Reads save `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its own,
-  /// keeping the load until play puts it in place.
+  /// Reads the save named `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its
+  /// own, keeping the load until play puts it in place.
   pub(crate) fn read(&mut self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
@@ -119,7 +119,8 @@ impl GameSaves {
     });
   }
 
-  /// Deletes save `name` and its backup on a thread of its own, answering through `reply`.
+  /// Deletes the save named `name` and its backup on a thread of its own, answering through `reply` with the name it
+  /// was shown by.
   pub(crate) fn delete(&self, name: SaveName, reply: Sender<GameSaveDeleteAnswer>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
@@ -129,10 +130,7 @@ impl GameSaves {
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
 
     Self::spawn("game save delete", move || {
-      let deleted: GameSaveDeleteAnswer = store
-        .delete(&name)
-        .map(|()| name.clone())
-        .map_err(|error| format!("save '{}' did not delete: {error}", name.as_str()));
+      let deleted: GameSaveDeleteAnswer = Self::delete_save(&store, &name);
 
       revision.fetch_add(1, Ordering::AcqRel);
 
@@ -155,7 +153,7 @@ impl GameSaves {
   fn create_entry(listing: SaveListing, is_pictured: bool) -> GameSaveEntry {
     let thumbnail: Option<OverlayImage> = match &listing.summary {
       Ok(summary) if is_pictured && !summary.thumbnail.is_empty() => GameSaveThumbnail::decode(&summary.thumbnail)
-        .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.name.as_str()))
+        .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.get_name()))
         .ok(),
       _ => None,
     };
@@ -176,19 +174,38 @@ impl GameSaves {
     }
   }
 
-  /// Reads save `name` of `store`, or its last save written with none.
+  /// Reads the save named `name` of `store`, or its last save written with none, with the name it is shown by.
   fn read_save(store: &SaveStore, name: Option<SaveName>) -> GameSaveReadAnswer {
-    let name: SaveName = match name {
-      Some(name) => name,
+    let listing: SaveListing = match &name {
+      Some(name) => store
+        .find(name)
+        .map_err(|error| format!("the saves did not list: {error}"))?
+        .ok_or_else(|| format!("there is no save named '{name}'"))?,
       None => store
         .find_last()
         .map_err(|error| format!("the saves did not list: {error}"))?
         .ok_or_else(|| String::from("there is no save to load"))?,
     };
+    let shown: String = listing.get_name().to_owned();
     let read: SaveRead = store
-      .read(&name)
-      .map_err(|error| format!("save '{}' did not read: {error}", name.as_str()))?;
+      .read(&listing.slot)
+      .map_err(|error| format!("save '{shown}' did not read: {error}"))?;
 
-    Ok((name, read))
+    Ok((shown, read))
+  }
+
+  /// Deletes the save named `name` of `store` and its backup, answering the name it was shown by.
+  fn delete_save(store: &SaveStore, name: &SaveName) -> GameSaveDeleteAnswer {
+    let listing: SaveListing = store
+      .find(name)
+      .map_err(|error| format!("the saves did not list: {error}"))?
+      .ok_or_else(|| format!("there is no save named '{name}'"))?;
+    let shown: String = listing.get_name().to_owned();
+
+    store
+      .delete(&listing.slot)
+      .map_err(|error| format!("save '{shown}' did not delete: {error}"))?;
+
+    Ok(shown)
   }
 }

@@ -127,7 +127,7 @@ impl GameSaveCommands {
             .map(|entry: &GameSaveEntry| {
               format!(
                 "{}: {}",
-                entry.listing.name.as_str(),
+                entry.listing.get_name(),
                 GameSaveListing::describe(&entry.listing, now)
               )
             })
@@ -152,7 +152,7 @@ impl GameSaveCommands {
       .push(GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }));
 
     ConsoleReply::later(answer, |answer: GameSaveDeleteAnswer| match answer {
-      Ok(name) => ConsoleAnswer::succeed(vec![format!("Deleted '{}'", name.as_str())]),
+      Ok(name) => ConsoleAnswer::succeed(vec![format!("Deleted '{name}'")]),
       Err(reason) => ConsoleAnswer::fail(format!("No save was deleted: {reason}")),
     })
   }

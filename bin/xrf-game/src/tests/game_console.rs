@@ -220,7 +220,7 @@ impl Played {
           None
         }
         GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => {
-          reply.send(Ok(name)).expect("the line awaits it");
+          reply.send(Ok(name.to_string())).expect("the line awaits it");
 
           None
         }
@@ -229,7 +229,7 @@ impl Played {
 
           reply
             .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
-              name,
+              name: name.to_string(),
               tick: 0,
               differences: Vec::new(),
               notes: Vec::new(),
@@ -2394,7 +2394,9 @@ fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
 
   assert_eq!(played.run("save").lines, vec![GameConsoleState::NO_GAME]);
   assert_eq!(played.run("save a b").lines, vec![GameConsoleState::NO_GAME]);
-  assert!(played.run("load ../outside").lines[0].starts_with("No save can be named so"));
+  // A name is text kept in the save, never a path: one only too long is refused.
+  assert_eq!(played.run("save ../a/b?").lines, vec![GameConsoleState::NO_GAME]);
+  assert!(played.run(&format!("load {}", "x".repeat(65))).lines[0].starts_with("No save can be named so"));
   assert_eq!(played.run("delete_save").lines, vec!["Name the save to delete"]);
 
   let mut reply: ConsoleReply = played.ask("load  first light ");

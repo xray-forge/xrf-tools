@@ -100,14 +100,14 @@ impl GameSavesWindow {
           .into_iter()
           .map(|entry: GameSaveEntry| {
             let row: UiSavesRow = UiSavesRow::new(
-              entry.listing.name.as_str(),
+              entry.listing.get_name(),
               GameSaveListing::describe(&entry.listing, now),
               entry.listing.summary.is_ok(),
             );
 
             match entry
               .thumbnail
-              .and_then(|thumbnail| images.lease(entry.listing.name.as_str(), &thumbnail))
+              .and_then(|thumbnail| images.lease(entry.listing.slot.as_str(), &thumbnail))
             {
               Some(lease) => {
                 let row: UiSavesRow = row.with_thumbnail(lease.get_uri());

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_save::{
-  QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SaveStore,
+  QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SaveSlot, SaveStore,
 };
 use xrf_renderer_contract::RenderCapture;
 
@@ -54,7 +54,9 @@ impl GameSaveJob {
       .map_err(|error| format!("the game's state did not encode: {error}"))?;
     let encoded: Duration = self.asked.elapsed();
     let raw_bytes: usize = body.len();
+    let (slot, name): (SaveSlot, SaveName) = self.find_slot()?;
     let header: SaveHeader = SaveHeader {
+      name: name.to_string(),
       origin: self.context.create_origin(SaveLevel {
         name: self.level.clone(),
         identity: snapshot.level_identity,
@@ -86,28 +88,15 @@ impl GameSaveJob {
     .encode(SaveCompression::default())
     .map_err(|error| format!("the save did not encode: {error}"))?;
     let framed: Duration = self.asked.elapsed();
-    let name: SaveName = match self.name {
-      Some(name) => name,
-      None => {
-        let quick: QuickSaves = QuickSaves::DEFAULT;
-
-        quick.find_next(
-          &self
-            .store
-            .read_listings(&quick.get_names())
-            .map_err(|error| format!("the quick saves did not list: {error}"))?,
-        )
-      }
-    };
     let path: PathBuf = self
       .store
-      .write(&name, &bytes)
+      .write(&slot, &bytes)
       .map_err(|error| format!("the save was not written: {error}"))?;
     let elapsed: Duration = self.asked.elapsed();
 
     log::info!(
-      "Saved '{}' at tick {}: {} bytes, {raw_bytes} before compression; snapshot {snapped:.1?}, encoded {encoded:.1?}, \
-       thumbnail and file {framed:.1?}, written {elapsed:.1?} from the ask",
+      "Saved '{}' in slot '{slot}' at tick {}: {} bytes, {raw_bytes} before compression; snapshot {snapped:.1?}, \
+       encoded {encoded:.1?}, thumbnail and file {framed:.1?}, written {elapsed:.1?} from the ask",
       name.as_str(),
       snapshot.tick,
       bytes.len()
@@ -121,6 +110,29 @@ impl GameSaveJob {
       tick: snapshot.tick,
       elapsed,
     })
+  }
+
+  /// Returns the slot the save is written in and the name it keeps: the slot of the save named so or one of its own, or
+  /// with no name the next quick-save's.
+  fn find_slot(&self) -> Result<(SaveSlot, SaveName), String> {
+    match &self.name {
+      Some(name) => self
+        .store
+        .find_slot(name)
+        .map(|slot| (slot, name.clone()))
+        .map_err(|error| format!("the saves did not list: {error}")),
+      None => {
+        let quick: QuickSaves = QuickSaves::DEFAULT;
+        let number: usize = quick.find_next(
+          &self
+            .store
+            .read_listings(&quick.get_slots())
+            .map_err(|error| format!("the quick saves did not list: {error}"))?,
+        );
+
+        Ok((SaveSlot::quick(number), SaveName::quick(number)))
+      }
+    }
   }
 
   /// Returns the thumbnail of the frame shown at the ask, empty when none came in time or it did not encode.

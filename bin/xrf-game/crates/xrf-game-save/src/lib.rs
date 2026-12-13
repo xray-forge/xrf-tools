@@ -24,4 +24,5 @@ pub use crate::store::quick_saves::QuickSaves;
 pub use crate::store::save_listing::SaveListing;
 pub use crate::store::save_name::SaveName;
 pub use crate::store::save_read::SaveRead;
+pub use crate::store::save_slot::SaveSlot;
 pub use crate::store::save_store::SaveStore;

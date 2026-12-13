@@ -7,7 +7,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use xrf_game_overlay::OverlayImages;
-use xrf_game_save::{SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveStore};
+use xrf_game_save::{
+  SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveSlot, SaveStore,
+};
 use xrf_game_ui::{UiSavesAction, UiSavesRow};
 
 use crate::save::game_save_context::GameSaveContext;
@@ -18,12 +20,14 @@ use crate::screen::game_saves_window::GameSavesWindow;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{screenshot_frame, squad_state, temporary_directory};
 
-/// Writes save `name` of an empty body into `store`, with the thumbnail of a 640 x 400 frame.
+/// Writes the save named `name` of an empty body into `store`, in the slot the store gives it, with the thumbnail of a
+/// 640 x 400 frame.
 fn write_save(store: &SaveStore, name: &str) {
   let game: GameState = squad_state();
   let context: GameSaveContext = GameSaveContext::new(String::from("all"), &game.static_data);
   let file: SaveFile = SaveFile {
     header: SaveHeader {
+      name: String::from(name),
       origin: context.create_origin(SaveLevel {
         name: String::from("zaton"),
         identity: game.level.identity,
@@ -47,11 +51,10 @@ fn write_save(store: &SaveStore, name: &str) {
     body: Vec::new(),
   };
 
+  let slot: SaveSlot = store.find_slot(&SaveName::new(name).expect("a name")).expect("a slot");
+
   store
-    .write(
-      &SaveName::new(name).expect("a name"),
-      &file.encode(SaveCompression::DEFAULT).expect("a file"),
-    )
+    .write(&slot, &file.encode(SaveCompression::DEFAULT).expect("a file"))
     .expect("written");
 }
 

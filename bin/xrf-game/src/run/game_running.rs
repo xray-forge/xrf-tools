@@ -8,7 +8,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopSta
 use xrf_game_movement::{MovementEvent, MovementHeading, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_save::{SaveFile, SaveName, SaveRead};
+use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
@@ -254,9 +254,9 @@ impl GameRunning {
     self.game_loop.snapshot(GameSaveSnapshot::take)
   }
 
-  /// Asks the loop to put save `name`, `read` from its store, in place of its state between ticks and step on from the
-  /// tick it was saved at, answering what the load says of it.
-  pub(crate) fn restore_saved(&self, name: SaveName, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
+  /// Asks the loop to put the save shown by `name`, `read` from its store, in place of its state between ticks and step
+  /// on from the tick it was saved at, answering what the load says of it.
+  pub(crate) fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
     let SaveRead {
       file: SaveFile {
         header,
