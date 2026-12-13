@@ -276,7 +276,9 @@ fn cull_shadows(
     view.prepare(device, scene, &mut encoder);
 
     let camera: CameraUniform = CameraUniform::new(&view.camera, rect, Vec4::ONE);
-    let slot: u32 = culls.add(&mut encoder, &scene.cull, &camera.planes, kind);
+    let slot: u32 = culls
+      .add(&mut encoder, &scene.cull, &camera.planes, kind)
+      .expect("a slot of the frame's few views");
 
     culls.set_received(slot, is_received);
   }

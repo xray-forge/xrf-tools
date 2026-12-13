@@ -137,6 +137,14 @@ impl ShadowCascadeView {
     self.sway_sweep = None;
   }
 
+  /// Forgets everything it drew, its camera having cut away: its map, its layers and the layer drawn ahead are drawn
+  /// afresh, at once as a cascade never drawn is, so none shows what was about the camera before.
+  pub(crate) fn cut(&mut self) {
+    self.abandon();
+    self.prefetch = None;
+    self.is_swapped = false;
+  }
+
   /// Forgets its static layer: drawn again before it is read, from the cascade's own layer.
   pub(crate) fn forget_static(&mut self, index: usize) {
     self.static_layer = index as u32;

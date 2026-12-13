@@ -10,7 +10,9 @@ use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawPara
 use crate::feature::scene::statics::draw::static_draws::StaticDraws;
 use crate::feature::scene::statics::gbuffer::static_gbuffer_draw::{StaticGBufferDraw, StaticGBufferPart};
 use crate::feature::tracing::reflection_probe::reflection_probe_band::ReflectionProbeBand;
-use crate::feature::tracing::reflection_probe::reflection_probe_cube::{BAND_PASSES, DRAW_PASSES, ReflectionProbeCube};
+use crate::feature::tracing::reflection_probe::reflection_probe_cube::{
+  BAND_PASSES, DRAW_PASSES, FaceDue, ReflectionProbeCube,
+};
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
 use crate::feature::tracing::reflection_probe::reflection_probe_parameters::ReflectionProbeParameters;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
@@ -23,9 +25,9 @@ use crate::pass::build::indirect_args::IndirectArgs;
 use crate::pass::view::view_binding::ViewBinding;
 
 impl ReflectionProbeCube {
-  /// Declares this frame's band of the face drawn again, into the spare G-buffer; then the face's cull and its draw
-  /// into the G-buffer it keeps where it is drawn whole, and its resolve into `faces`, the prefiltered cube's first
-  /// mip, where this frame lights one.
+  /// Declares this frame's band of the face drawn again, into the spare G-buffer; then for each face this frame lights,
+  /// its draw into the G-buffer it keeps where it is drawn whole, and its resolve into `faces`, the prefiltered cube's
+  /// first mip.
   pub(crate) fn add_passes<'a>(
     &'a self,
     GraphDeclaration {
@@ -40,11 +42,7 @@ impl ReflectionProbeCube {
     let Some(kept) = &self.faces else {
       return;
     };
-    let ViewRecord { passes, lit, .. } = record;
-    let size: u32 = self.size;
-    let drawn: u32 = kept.drawn;
-
-    if self.band_due.is_none() && !self.is_due {
+    if self.band_due.is_none() && self.due.is_empty() {
       return;
     }
 
@@ -56,40 +54,56 @@ impl ReflectionProbeCube {
       )
     });
 
-    if let (Some(band), Some(redraw)) = (self.band_due, self.redraw) {
+    if let (Some(band), Some(redraw), Some(slot)) = (self.band_due, self.redraw, self.band_slot) {
       self.add_draw_passes(
         GraphDeclaration::new(graph, bindings, runtime),
         record,
-        &self.band_view,
+        (&self.band_view, slot),
         BAND_PASSES[redraw.face as usize][0],
         (Some(band), kept.get_spare_layer()),
         targets,
       );
     }
 
-    if !self.is_due {
-      return;
-    }
+    for FaceDue { face, slot } in &self.due {
+      let view: &ViewBinding = &self.face_views[*face as usize];
+      let layer: u32 = kept.get_face_layer(*face);
 
-    let layer: u32 = kept.get_face_layer(self.face);
+      if let Some(slot) = slot {
+        self.add_draw_passes(
+          GraphDeclaration::new(graph, bindings, runtime),
+          record,
+          (view, *slot),
+          DRAW_PASSES[0],
+          (None, layer),
+          targets,
+        );
+      }
 
-    if self.is_redrawn {
-      self.add_draw_passes(
+      self.add_resolve_pass(
         GraphDeclaration::new(graph, bindings, runtime),
         record,
-        &self.face_view,
-        DRAW_PASSES[0],
-        (None, layer),
-        targets,
+        sky,
+        (view, *face, layer),
+        (targets, faces),
       );
     }
+  }
 
+  /// Declares the resolve of `face`, kept in `layer` of the G-buffer `targets` and seen by `view`, lit into `faces`.
+  fn add_resolve_pass<'a>(
+    &'a self,
+    GraphDeclaration { graph, runtime, .. }: GraphDeclaration<'_, 'a>,
+    ViewRecord { passes, lit, .. }: ViewRecord<'a>,
+    sky: &SkyParameters<'a>,
+    (view, face, layer): (&'a ViewBinding, u32, u32),
+    (targets, faces): ([GraphTexture; 4], GraphTexture),
+  ) {
+    let size: u32 = self.size;
+    let drawn: u32 = self.faces.as_ref().map_or(0, |kept| kept.drawn);
     let [albedo, normal, material, depth]: [GraphTexture; 4] = targets;
-    let settings: UniformBinding<ReflectionProbeUniform> = runtime.push_uniform(&ReflectionProbeUniform::new(
-      self.to_sun,
-      (self.face, layer),
-      (size, drawn),
-    ));
+    let settings: UniformBinding<ReflectionProbeUniform> =
+      runtime.push_uniform(&ReflectionProbeUniform::new(self.to_sun, (face, layer), (size, drawn)));
     let parameters: ReflectionProbeParameters<'_> = ReflectionProbeParameters {
       depth_target: depth,
       albedo_target: albedo,
@@ -115,14 +129,11 @@ impl ReflectionProbeCube {
       .add_compute_pass(ReflectionProbePass::RESOLVE_PASS)
       .parameters(&parameters)
       .record(move |context| {
-        passes
-          .tracing
-          .reflection_probe
-          .record(context, &self.face_view, size, &parameters);
+        passes.tracing.reflection_probe.record(context, view, size, &parameters);
       });
   }
 
-  /// Declares this frame's draw by `view` into `layer` of the faces' G-buffer `targets`, from its slot of the view's
+  /// Declares this frame's draw by `view` into `layer` of the faces' G-buffer `targets`, from its `slot` of the view's
   /// shadow culls: the whole face, cleared, or a `band` of it, the first clearing the rest.
   fn add_draw_passes<'a>(
     &'a self,
@@ -134,14 +145,11 @@ impl ReflectionProbeCube {
       shadow_culls: culled,
       ..
     }: ViewRecord<'a>,
-    view: &'a ViewBinding,
+    (view, slot): (&'a ViewBinding, u32),
     draw_pass: &'static str,
     (band, layer): (Option<ReflectionProbeBand>, u32),
     [albedo, normal, material, depth]: [GraphTexture; 4],
   ) {
-    let Some(slot) = self.slot else {
-      return;
-    };
     let scene: &StaticSceneHandles = &statics;
     // Culled as a shadow is: every tree row as a mesh whatever its level of detail, no water, nothing hidden early.
     // todo: draw the movable objects into the faces, which the shadow's cull leaves out since a face is kept until what

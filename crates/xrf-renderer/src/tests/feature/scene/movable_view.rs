@@ -215,7 +215,7 @@ fn culls_again_once_its_lists_were_laid_out_anew_while_the_cascade_was_not_drawn
   assert!(!frames.commit_third(view(true))[2], "its lists stood");
 
   frames.culls.begin(frames.scene.scene.cull.get_list_bytes() * 1024);
-  frames.culls.add_slot();
+  frames.culls.claim_slot();
   frames.culls.reserve(&frames.context.device);
   frames.commit(&settings, &params, &UNDRAWN);
 

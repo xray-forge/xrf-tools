@@ -57,3 +57,26 @@ fn counts_no_wait_for_an_offer_its_view_left_undrawn() {
   assert_eq!(turn.take(&scheduler), 0);
   assert_eq!(turn.get_waited(), 0);
 }
+
+// A grant its owner could not draw, the frame having no room left, is owed: the next offer is granted at once on a
+// frame with no time to spare, where one not owed waits.
+#[test]
+fn draws_at_once_the_next_frame_a_grant_it_deferred() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let mut turn: TimeSliceTurn = TimeSliceTurn::default();
+  let mut frame = |turn: &mut TimeSliceTurn, budget: f32| {
+    scheduler.begin(budget, &[], &[]);
+    turn.offer(&mut scheduler, TimeSliceJob::new_waiting(&PASSES, 1.0, 1.0, 4));
+    scheduler.grant();
+
+    turn.take(&scheduler)
+  };
+
+  assert_eq!(frame(&mut turn, 0.0), 0, "it waits");
+  assert_eq!(frame(&mut turn, 100.0), 1);
+
+  turn.defer();
+
+  assert_eq!(frame(&mut turn, 0.0), 1, "owed");
+  assert_eq!(frame(&mut turn, 0.0), 0, "paid");
+}

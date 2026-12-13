@@ -6,6 +6,7 @@ mod grass_puddles;
 mod grass_spacing;
 mod movable_cull_key;
 mod movable_view;
+mod shadow_cull_budget;
 mod static_culls;
 mod static_draw_permutation;
 mod tiled_pyramid;

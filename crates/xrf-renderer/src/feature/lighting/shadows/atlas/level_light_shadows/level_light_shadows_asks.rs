@@ -152,6 +152,7 @@ impl LevelLightShadows {
       eye,
       is_in_view,
       is_driving,
+      is_cut,
       statics,
       sway,
       casters,
@@ -219,9 +220,10 @@ impl LevelLightShadows {
             state.drawn_static = None;
           }
 
-          // Out of view, nothing it holds shows: it waits as long as a swaying face.
+          // Out of view, nothing it holds shows: it waits as long as a swaying face. In view of a camera that just cut
+          // away, it waits none.
           let (is_away, stale_wait, moved_wait): (bool, u32, u32) = if is_in_view {
-            (false, STALE_WAIT_MOST, 0)
+            (false, if is_cut { 0 } else { STALE_WAIT_MOST }, 0)
           } else {
             (true, SWAY_WAIT_MOST, SWAY_WAIT_MOST)
           };
@@ -234,6 +236,7 @@ impl LevelLightShadows {
             },
             key,
             wait_most,
+            is_cut: is_cut && is_in_view && !is_current,
           };
 
           if state.drawn.is_none_or(|drawn| statics.is_changed_since(drawn, touches)) || state.casting != casting {

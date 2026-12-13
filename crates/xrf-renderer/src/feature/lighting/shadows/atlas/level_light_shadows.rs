@@ -11,6 +11,7 @@ use crate::feature::lighting::shadows::atlas::shadow_tile::ShadowTile;
 use crate::feature::lighting::shadows::atlas::shadow_tile_allocator::ShadowTileAllocator;
 use crate::feature::scene::drawable::drawable_kinds::DrawableKinds;
 use crate::feature::scene::statics::cull::shadow_cull_uniform::SHADOW_CULL_VIEWS;
+use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::scene::statics::draw::static_draw_parameters::StaticDrawParameters;
 use crate::lighting::lamp::light_shadow_size::LIGHT_SHADOW_MIN_SIZE;
 use crate::pass::view::view_binding::ViewBinding;
@@ -20,7 +21,8 @@ mod level_light_shadows_faces;
 mod level_light_shadows_record;
 mod level_light_shadows_settle;
 
-/// Shadow faces offered at most in one frame, each a view of its own of the recording view's shadow culls.
+/// Shadow faces offered at most in one frame, each a view of its own of the recording view's shadow culls; past it
+/// only the faces a view that cut away sees, as many as the culls have slots (`ShadowCulls::MOST_SLOTS`).
 const FACE_BUDGET: usize = SHADOW_CULL_VIEWS;
 
 /// The passes that draw a frame's faces, as the timer names them; the view's shadow cull culls them with its other
@@ -51,12 +53,14 @@ struct FaceOrder {
   by: LightFaceRank,
 }
 
-/// A face wanting a draw: what orders it, which face, and the frames it may wait, none where it draws at once.
+/// A face wanting a draw: what orders it, which face, the frames it may wait, none where it draws at once, and whether
+/// a view that cut away sees it stale, which offers it past `FACE_BUDGET`.
 #[derive(Clone, Copy, Debug)]
 struct FaceCandidate {
   order: FaceOrder,
   key: FaceKey,
   wait_most: u32,
+  is_cut: bool,
 }
 
 /// A face this frame draws: its camera of `views`, its slot of the view's shadow culls, its square, how it is drawn and
@@ -140,7 +144,7 @@ pub(crate) struct LevelLightShadows {
   due: Vec<FaceDue>,
   /// The lights whose faces this frame draws, by their light and square.
   drawn: Vec<FaceDrawn>,
-  /// A face's camera, one for each face this frame draws.
+  /// A face's camera, one for each face a frame may draw.
   views: Vec<ViewBinding>,
 }
 
@@ -170,7 +174,7 @@ impl LevelLightShadows {
       queue: Vec::new(),
       due: Vec::new(),
       drawn: Vec::new(),
-      views: (0..FACE_BUDGET)
+      views: (0..ShadowCulls::MOST_SLOTS)
         .map(|_| ViewBinding::new(device, view_layout))
         .collect(),
     }

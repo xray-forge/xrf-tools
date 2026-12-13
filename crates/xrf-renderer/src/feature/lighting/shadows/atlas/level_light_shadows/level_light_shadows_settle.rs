@@ -66,6 +66,7 @@ impl LevelLightShadows {
           forward: asks.forward,
           is_in_view,
           is_driving: index == 0,
+          is_cut: frame.is_cut,
           statics,
           sway: &sway,
           casters: frame.casters.as_slice(),

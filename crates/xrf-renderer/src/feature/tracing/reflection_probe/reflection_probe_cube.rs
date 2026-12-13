@@ -7,6 +7,7 @@ use crate::feature::tracing::reflection_probe::reflection_probe_band::Reflection
 use crate::feature::tracing::reflection_probe::reflection_probe_faces::ReflectionProbeFaces;
 use crate::feature::tracing::reflection_probe::reflection_probe_pass::ReflectionProbePass;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::pass::view::view_binding::ViewBinding;
@@ -14,24 +15,28 @@ use crate::pass::view::view_binding::ViewBinding;
 mod reflection_probe_cube_frame;
 mod reflection_probe_cube_passes;
 
-/// The level around the camera as a cube, a face a frame, lit into the prefiltered sky cube's first mip, so a
-/// reflection that meets nothing on the screen reads the trees and the hills around it rather than the sky alone.
+/// The level around the camera as a cube, kept a face or a band a frame, lit into the prefiltered sky cube's first
+/// mip, so a reflection that meets nothing on the screen reads the trees and the hills around it rather than the sky
+/// alone. Every face it holds none of, as after a cut, is drawn whole in one frame.
 pub(crate) struct ReflectionProbeCube {
-  /// The camera a face is drawn whole and lit by, and the one a band is drawn by.
-  face_view: ViewBinding,
+  /// The camera each face is drawn whole and lit by, and the one a band is drawn by.
+  face_views: [ViewBinding; 6],
   band_view: ViewBinding,
-  /// The slot of the view's shadow culls this frame's draw is culled into, a face whole or a band, where one is.
-  slot: Option<u32>,
+  /// The slot of the view's shadow culls this frame's band is culled into, where one is.
+  band_slot: Option<u32>,
   /// The faces' G-buffers, while the cube is in use.
   faces: Option<ReflectionProbeFaces>,
-  /// The face this frame lights, or last lit, and the sun's direction for it.
+  /// The faces this frame lights, and the face lit last, which the faces' turn goes on from; the sun's direction they
+  /// are lit by.
+  due: Vec<FaceDue>,
   face: u32,
   to_sun: Vec3,
   /// Texels a side the cube's faces are, as the settings ask.
   size: u32,
-  /// Whether this frame lights a face, and whether it draws its geometry whole first.
-  is_due: bool,
+  /// Whether this frame's faces draw their geometry whole before they are lit.
   is_redrawn: bool,
+  /// Whether this frame's offer draws every face the cube holds none of, so it holds all six once drawn.
+  is_completing: bool,
   /// The band this frame draws of the face drawn again, as `commit` took it.
   band_due: Option<ReflectionProbeBand>,
   /// Whether it stands in the prefiltered cube's first mip this frame, drawn or kept: none while it rests, when the
@@ -45,6 +50,8 @@ pub(crate) struct ReflectionProbeCube {
   frame: u32,
   /// What this frame offered.
   offer: Option<CubeOffer>,
+  /// Whether its camera cut away since it last offered, which forgets every face.
+  is_cut: bool,
 }
 
 /// The passes that draw a face whole, a band of each face, and that light one again, as the timer names them; the view's
@@ -90,13 +97,21 @@ struct FaceRedraw {
   turn: TimeSliceTurn,
 }
 
-/// What a frame offers: a face drawn whole or lit again at once, from where; or the next band of the face drawn again,
-/// on its turn.
+/// A face this frame lights, and the slot of the view's shadow culls its geometry is culled into where it is drawn
+/// whole first.
+#[derive(Clone, Copy)]
+struct FaceDue {
+  face: u32,
+  slot: Option<u32>,
+}
+
+/// What a frame offers: faces drawn whole or lit again at once, together, from where; or the next band of the face
+/// drawn again, on its turn.
 #[derive(Clone, Copy)]
 enum CubeOffer {
-  Face {
+  Faces {
     ticket: TimeSliceTicket,
-    face: u32,
+    faces: [bool; 6],
     is_redrawn: bool,
     position: Vec3,
   },
@@ -130,27 +145,41 @@ impl ReflectionProbeCube {
 
   pub(crate) fn new(device: &wgpu::Device, view_layout: &wgpu::BindGroupLayout) -> Self {
     Self {
-      face_view: ViewBinding::new(device, view_layout),
+      face_views: std::array::from_fn(|_| ViewBinding::new(device, view_layout)),
       band_view: ViewBinding::new(device, view_layout),
-      slot: None,
+      band_slot: None,
       faces: None,
+      due: Vec::new(),
       face: 5,
       to_sun: Vec3::Y,
       size: RenderReflectionProbeResolution::R512.get_size(),
-      is_due: false,
       is_redrawn: false,
+      is_completing: false,
       band_due: None,
       is_active: false,
       drawn: [None; 6],
       redraw: None,
       frame: 0,
       offer: None,
+      is_cut: false,
     }
   }
 
   /// Whether it stands in the prefiltered cube's first mip this frame, a face drawn or all kept as they were.
   pub(crate) fn is_active(&self) -> bool {
     self.is_active
+  }
+
+  /// Whether this frame's offer draws every face the cube held none of, so the sky's refill blurs the whole cube from
+  /// them in the same frame (`SkyRefill::offer`).
+  pub(crate) fn is_completing(&self) -> bool {
+    self.is_completing
+  }
+
+  /// Where each face was last drawn from, none for one not drawn since it was forgotten.
+  #[cfg(test)]
+  pub(crate) fn list_drawn_from(&self) -> [Option<Vec3>; 6] {
+    self.drawn.map(|drawn| drawn.map(|it| it.position))
   }
 
   /// Texels a side a face is drawn at for a cube `size` texels a side.
@@ -161,11 +190,12 @@ impl ReflectionProbeCube {
   /// Draws no face this frame: nothing reads the cube. Its faces and their G-buffers go, since the prefilter fills their
   /// mip with the sky meanwhile.
   pub(crate) fn rest(&mut self) {
-    self.is_due = false;
+    self.due.clear();
     self.band_due = None;
-    self.slot = None;
+    self.band_slot = None;
     self.offer = None;
     self.is_redrawn = false;
+    self.is_completing = false;
     self.is_active = false;
     self.drawn = [None; 6];
     self.redraw = None;
@@ -189,15 +219,22 @@ impl ReflectionProbeCube {
 }
 
 impl ViewFeature for ReflectionProbeCube {
-  /// Forgets that the frame drew its face: it draws again, and a cube made again band by band starts again.
+  /// Forgets that the frame drew its faces: they draw again, and a cube made again band by band starts again.
   fn abandon_frame(&mut self) {
-    if self.is_due {
-      self.is_due = false;
-      self.drawn[self.face as usize] = None;
+    for FaceDue { face, .. } in self.due.drain(..) {
+      self.drawn[face as usize] = None;
     }
 
     if self.band_due.take().is_some() {
       self.redraw = None;
+    }
+  }
+
+  /// Forgets every face after a cut, held about where the camera stood: each is drawn whole again from where it
+  /// stands, a face a frame and at once, rather than band by band each in its turn.
+  fn restart(&mut self, restart: ViewRestart) {
+    if restart == ViewRestart::Cut {
+      self.is_cut = true;
     }
   }
 }

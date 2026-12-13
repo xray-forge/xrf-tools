@@ -7,6 +7,7 @@ use crate::feature::lighting::shadows::top_down::top_down_shape::TopDownShape;
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::feature::weather::water::water_uniform::WaterUniform;
 use crate::feature::weather::wet::puddles::grass_puddles_uniform::GrassPuddlesUniform;
 use crate::feature::weather::wet::puddles::level_surface_textures::LevelSurfaceTextures;
@@ -298,5 +299,13 @@ impl ViewFeature for LevelSurface {
     self.map.abandon_frame();
     self.water.abandon_frame();
     self.fires.abandon_frame();
+  }
+
+  /// Draws the surface and the water again at once after a cut, about where the camera stands now.
+  fn restart(&mut self, restart: ViewRestart) {
+    if restart == ViewRestart::Cut {
+      self.map.cut();
+      self.water.cut();
+    }
   }
 }

@@ -10,9 +10,19 @@ fn frame(
   budget: f32,
   is_probed: bool,
 ) -> Option<SkyRefillParts> {
+  frame_completing(refill, scheduler, budget, (is_probed, false))
+}
+
+/// A frame as `frame`, the probe drawing the faces it held none of where `is_probe_completing`.
+fn frame_completing(
+  refill: &mut SkyRefill,
+  scheduler: &mut TimeSliceScheduler,
+  budget: f32,
+  (is_probed, is_probe_completing): (bool, bool),
+) -> Option<SkyRefillParts> {
   scheduler.begin(budget, &[], &[]);
   refill.begin_frame();
-  refill.offer(scheduler, is_probed);
+  refill.offer(scheduler, is_probed, is_probe_completing);
   scheduler.grant();
   refill.commit(scheduler);
 
@@ -83,4 +93,30 @@ fn fills_whole_again_at_once_after_a_fill_that_was_never_submitted() {
   refill.abandon_frame();
 
   assert_eq!(frame(&mut refill, &mut scheduler, 0.0, false), None);
+}
+
+// Partway through a refill in parts, the probe draws every face a cut left it none of: the refill starts over and fills
+// every part that frame, so no rougher mip blurs a face of where the camera was; then it goes on a part a frame.
+#[test]
+fn fills_every_part_at_once_the_frame_the_probe_completes_its_faces() {
+  let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+  let mut refill: SkyRefill = SkyRefill::default();
+  let parts = |first: u32, count: u32| {
+    Some(SkyRefillParts {
+      first,
+      count,
+      is_cut: true,
+    })
+  };
+
+  frame(&mut refill, &mut scheduler, 0.0, true);
+  frame(&mut refill, &mut scheduler, 0.0, true);
+  frame(&mut refill, &mut scheduler, 0.0, true);
+
+  assert_eq!(
+    frame_completing(&mut refill, &mut scheduler, 0.0, (true, true)),
+    parts(0, SkyRefillParts::PARTS),
+    "whatever the budget"
+  );
+  assert_eq!(frame(&mut refill, &mut scheduler, 0.0, true), parts(0, 1));
 }

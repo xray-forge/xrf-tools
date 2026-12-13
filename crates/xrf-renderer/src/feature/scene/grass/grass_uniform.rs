@@ -47,5 +47,6 @@ pub(crate) struct GrassUniform {
   pub card_slots: i32,
   /// Metres from the eye past which only a share of the tufts stand as cards (`GrassCards::get_thin_from`).
   pub card_thin_from: f32,
-  pub _pad: u32,
+  /// Stale slots this frame plants at most, the nearest first (`GrassView::get_budget`).
+  pub budget: u32,
 }

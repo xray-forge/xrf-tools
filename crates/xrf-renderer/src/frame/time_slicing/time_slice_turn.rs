@@ -13,13 +13,27 @@ pub(crate) struct TimeSliceTurn {
   parts_least: u32,
   /// Frames it has waited for them.
   waited: u32,
+  /// Whether its last grant went undrawn, which its next offer draws at once.
+  is_owed: bool,
 }
 
 impl TimeSliceTurn {
   /// Offers `scheduler` the job wanted this frame, as long waited for as the turn has.
   pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler, job: TimeSliceJob) {
+    let job: TimeSliceJob = if std::mem::take(&mut self.is_owed) {
+      TimeSliceJob { wait_most: 0, ..job }
+    } else {
+      job
+    };
+
     self.ticket = Some(scheduler.offer_waited(job, self.waited));
     self.parts_least = job.parts_least;
+  }
+
+  /// Draws none of what it took this frame, the frame having no room left for it (`ShadowCulls::claim_slot`): its next
+  /// offer is drawn at once, whatever the budget, as owed.
+  pub(crate) fn defer(&mut self) {
+    self.is_owed = true;
   }
 
   /// Wants nothing this frame: what it wants next starts its wait afresh.

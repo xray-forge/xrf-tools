@@ -293,12 +293,15 @@ impl TopDownMap {
       ShadowCull::Cascade
     };
 
-    for (index, region) in draw
-      .get_regions(self.shape.resolution)
-      .into_iter()
-      .flatten()
-      .enumerate()
-    {
+    let regions: Vec<[u32; 4]> = draw.get_regions(self.shape.resolution).into_iter().flatten().collect();
+    // Drawn whole or not at all: with too few of the frame's slots left, it is owed the next.
+    let Some(slots) = culls.claim_slots(regions.len() as u32) else {
+      self.turn.defer();
+
+      return;
+    };
+
+    for ((index, region), slot) in regions.into_iter().enumerate().zip(slots) {
       let [x, y, width, height] = region;
       let camera: CameraUniform = CameraUniform::new(
         &Self::create_view(self.shape, center, region),
@@ -310,7 +313,8 @@ impl TopDownMap {
         },
         Vec4::ZERO,
       );
-      self.slots[index] = culls.add(encoder, &scene.cull, &camera.planes, kind);
+      culls.cull(encoder, &scene.cull, slot, &camera.planes, kind);
+      self.slots[index] = slot;
       self.views[index].write(encoder, &camera);
     }
 
@@ -318,6 +322,12 @@ impl TopDownMap {
     self.draw = draw;
     self.drawn = Some((center, contents));
     self.since = 0;
+  }
+
+  /// Forgets what it holds, its camera having cut away: drawn again whole at once over where the camera stands, its
+  /// window unmade until then, rather than shown about the old place for the frames its draw could wait.
+  pub(crate) fn cut(&mut self) {
+    self.drawn = None;
   }
 
   /// Forgets that this frame drew it, where its frame was not submitted: it draws again.

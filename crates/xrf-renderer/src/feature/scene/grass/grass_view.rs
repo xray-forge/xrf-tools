@@ -27,6 +27,14 @@ use crate::lighting::wind::grass_wind::GrassWind;
 /// Metres a detail slot spans, `dm_slot_size`.
 const SLOT_METERS: f32 = 2.0;
 
+/// Slots a frame plants at most: `dm_max_decompress`, the engine's own seven on the CPU, grown for a GPU that plants
+/// them side by side. A step of the camera stales a row of the ring, well within it.
+const PLANT_BUDGET: u32 = 2048;
+
+/// Slots a frame plants under a lens of parallel rays: a level map's tile plants its whole ground anew, tens of
+/// thousands of slots, within the frames it settles for.
+const FLAT_PLANT_BUDGET: u32 = 32768;
+
 /// A level's grass as one view plants it: every frame in a ring around its camera, the ring caching what it planted,
 /// and drawn into the G-buffer swaying in the view's wind. The ring and lists are built again when the settings outgrow
 /// them, or need less than half; a density changed plants every slot again.
@@ -62,6 +70,10 @@ pub(crate) struct GrassView {
   card_demand: StatsReadback,
   /// What the slots' light view reads this frame, none while the view shows none.
   slot_light: Option<GrassSlotLightUniform>,
+  /// Whether its camera cut away since it last planted, which plants the whole ring at once; and whether this frame
+  /// plants it so, owed again if the frame is abandoned.
+  is_cut: bool,
+  is_planting_cut: bool,
 }
 
 impl GrassView {
@@ -86,6 +98,30 @@ impl GrassView {
       stats: StatsReadback::new(device),
       card_demand: StatsReadback::new(device),
       slot_light: None,
+      is_cut: false,
+      is_planting_cut: false,
+    }
+  }
+
+  /// Takes the stale slots this frame plants at most (`get_budget`), the cut that planting the whole ring answers
+  /// taken with it.
+  pub(crate) fn take_budget(&mut self, is_orthographic: bool) -> u32 {
+    let budget: u32 = self.get_budget(is_orthographic);
+
+    self.is_planting_cut = std::mem::take(&mut self.is_cut);
+
+    budget
+  }
+
+  /// The stale slots its next frame plants at most: within a budget a frame, which fills the ring a jump staled over
+  /// some frames, nearest first; but every one after a cut, so the new place is never shown with its grass missing.
+  pub(crate) fn get_budget(&self, is_orthographic: bool) -> u32 {
+    if self.is_cut {
+      u32::MAX
+    } else if is_orthographic {
+      FLAT_PLANT_BUDGET
+    } else {
+      PLANT_BUDGET
     }
   }
 
@@ -128,6 +164,7 @@ impl GrassView {
     self.bent = Some(wind);
 
     self.is_drawn = false;
+    self.is_planting_cut = false;
     self.trace = TraceGrassUniform::default();
 
     // Off, it holds nothing: its ring and lists are made again, and every slot planted, once it is back.
@@ -209,6 +246,7 @@ impl GrassView {
       card_fade,
       card_slots: GrassCards::get_slots(card_reach).cast_signed(),
       card_thin_from: GrassCards::get_thin_from(self.is_card_traced),
+      budget: self.take_budget(camera.is_orthographic()),
       ..self.values
     };
     self.sway = wind;
@@ -318,14 +356,17 @@ impl ViewFeature for GrassView {
   fn abandon_frame(&mut self) {
     self.stats.abandon();
     self.card_demand.abandon();
+    // A cut's frame that was not submitted planted nothing: the next plants the whole ring.
+    self.is_cut |= std::mem::take(&mut self.is_planting_cut);
   }
 
   /// Its motion restarted, the engine's sway starts again from nothing, as at a view's first frame; a cut leaves it,
   /// which follows the time and not the camera. Either forgets last frame's benders, the camera's among them, so a
-  /// bent tuft is not moved from where it stood before the jump.
+  /// bent tuft is not moved from where it stood before the jump. A cut plants the whole ring next frame.
   fn restart(&mut self, restart: ViewRestart) {
-    if restart == ViewRestart::Motion {
-      self.wind = GrassWind::default();
+    match restart {
+      ViewRestart::Motion => self.wind = GrassWind::default(),
+      ViewRestart::Cut => self.is_cut = true,
     }
 
     self.bent = None;

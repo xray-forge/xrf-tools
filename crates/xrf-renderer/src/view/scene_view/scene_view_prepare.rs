@@ -209,6 +209,7 @@ impl SceneView {
         * lighting_frame.light_units.light_gain
         * lighting_frame.exposure.pre_exposure.current,
       time: time.now,
+      is_cut: self.features.resolve.is_camera_cut(),
     };
     let lights: LightAsks = LightAsks::pick(
       &scene.lights,

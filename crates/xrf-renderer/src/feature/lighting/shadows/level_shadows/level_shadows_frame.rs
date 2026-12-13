@@ -112,7 +112,8 @@ impl LevelShadows {
   }
 
   /// Readies the cascades and bands `scheduler` granted to be culled and drawn, each a view of the view's shadow
-  /// `culls`, marking each drawn; one not granted waits a frame more. `encoder` takes what readying them writes.
+  /// `culls`, marking each drawn; one not granted waits a frame more, and one the culls had no slot left for is owed
+  /// the next. `encoder` takes what readying them writes.
   pub(crate) fn commit_cascades(
     &mut self,
     encoder: &mut FrameEncoder,
@@ -163,7 +164,11 @@ impl LevelShadows {
       // A band's view sees its rows alone, so the dynamic casters drawn over the whole map take a view of their own.
       CascadeDraw::Banded(first, last) => {
         let rows: [u32; 4] = Self::get_slices_region((first, last), SWEEP_SLICES, resolution);
-        let slot: u32 = Self::ready_rows(encoder, frame, &mut *culls, &cascade.view, &fit, rows, resolution);
+        let Some(slot) = Self::ready_rows(encoder, frame, &mut *culls, &cascade.view, &fit, rows, resolution) else {
+          cascade.turn.defer();
+
+          return;
+        };
 
         if has_moving {
           cascade
@@ -173,13 +178,21 @@ impl LevelShadows {
 
         Some(slot)
       }
-      CascadeDraw::Full | CascadeDraw::Static | CascadeDraw::Swaying => Some(Self::ready(
-        encoder,
-        frame,
-        &mut *culls,
-        &cascade.view,
-        &Self::create_camera(&fit.view, whole),
-      )),
+      CascadeDraw::Full | CascadeDraw::Static | CascadeDraw::Swaying => {
+        let Some(slot) = Self::ready(
+          encoder,
+          frame,
+          &mut *culls,
+          &cascade.view,
+          &Self::create_camera(&fit.view, whole),
+        ) else {
+          cascade.turn.defer();
+
+          return;
+        };
+
+        Some(slot)
+      }
     };
 
     self.due.push(CascadeDue {
@@ -228,12 +241,17 @@ impl LevelShadows {
 
     let band: u32 = prefetch.bands;
     let rows: [u32; 4] = Self::get_slices_region((band, band + 1), BANDS, resolution);
+    let Some(slot) = Self::ready_rows(encoder, frame, culls, view, &prefetch.fit, rows, resolution) else {
+      prefetch.turn.defer();
+
+      return;
+    };
 
     self.bands.push(BandDue {
       index,
       band,
       layer: Self::get_hidden_layer(index, cascade.static_layer),
-      slot: Self::ready_rows(encoder, frame, culls, view, &prefetch.fit, rows, resolution),
+      slot,
     });
     prefetch.bands += 1;
   }
@@ -247,7 +265,7 @@ impl LevelShadows {
     fit: &SunCascade,
     rows: [u32; 4],
     resolution: u32,
-  ) -> u32 {
+  ) -> Option<u32> {
     let [_, top, _, height] = rows;
     let camera: CameraUniform = Self::create_camera(&fit.get_rows_view((top, top + height), resolution), rows);
 
@@ -255,17 +273,19 @@ impl LevelShadows {
   }
 
   /// Readies a cut to be culled with the frame's others and drawn, both by `camera`, written into `view`: answers its
-  /// slot of the `culls`.
+  /// slot of the `culls`, none where they have none left.
   fn ready(
     encoder: &mut FrameEncoder,
     frame: &ShadowFrame<'_>,
     culls: &mut ShadowCulls,
     view: &ViewBinding,
     camera: &CameraUniform,
-  ) -> u32 {
+  ) -> Option<u32> {
+    let slot: u32 = culls.add(encoder, &frame.scene.cull, &camera.planes, ShadowCull::Cascade)?;
+
     view.write(encoder, camera);
 
-    culls.add(encoder, &frame.scene.cull, &camera.planes, ShadowCull::Cascade)
+    Some(slot)
   }
 
   /// The camera a `region` of a map is drawn by as `view` sees it.

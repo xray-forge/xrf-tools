@@ -29,15 +29,6 @@ fn pack_ground_normal(normal: vec3<f32>) -> u32 {
   return steps.x * GROUND_NORMAL_STEPS + steps.y;
 }
 
-// Slots a frame plants at most: `dm_max_decompress`, the engine's own seven on the CPU, grown for a GPU that plants
-// them side by side. A step of the camera stales a row of the ring, well within it; a jump stales the whole ring, which
-// then fills over some frames, the nearest first.
-const DECOMPRESS_BUDGET: u32 = 2048u;
-
-// Slots a frame plants under a lens of parallel rays (`eye.w` nought): a level map's tile plants its whole ground anew,
-// tens of thousands of slots, within the frames it settles for.
-const FLAT_DECOMPRESS_BUDGET: u32 = 32768u;
-
 const STOP_WORD: u32 = 0u;
 const LEFT_WORD: u32 = 1u;
 const TICKET_WORD: u32 = 2u;
@@ -112,7 +103,8 @@ fn cs_select_band() {
   // Past every band: all that is stale is planted.
   var stop: u32 = params.bands;
   var left: u32 = 0u;
-  let budget: u32 = select(DECOMPRESS_BUDGET, FLAT_DECOMPRESS_BUDGET, params.eye.w < 0.5);
+  // Slots a frame plants at most, as the view sets it (`GrassView::get_budget`): all of them after a cut.
+  let budget: u32 = params.budget;
 
   for (var band: u32 = 0u; band < params.bands; band++) {
     let count: u32 = atomicLoad(&band_counts[band]);

@@ -1,7 +1,11 @@
 use crate::feature::scene::grass::build::grass_build_size::GrassBuildSize;
+use crate::feature::scene::grass::grass_view::GrassView;
 use crate::feature::scene::grass::level::grass_level::GrassLevel;
+use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::lighting::wind::foliage_motion::FoliageMotion;
 use crate::lighting::wind::grass_wind::GrassWind;
+use crate::tests::support::test_context::create_test_context;
 use crate::tests::support::test_time::frame_at;
 
 /// What one storage binding holds at least on every adapter the renderer starts on: 128 MiB.
@@ -102,4 +106,37 @@ fn carries_the_last_frames_sway_for_the_tufts_motion() {
   assert_eq!(second.previous_wind_2, first.wind_2);
   assert_eq!(second.previous_wave_1, first.wave_1);
   assert_ne!(second.wind_1, first.wind_1);
+}
+
+// A view plants the ring a jump staled within a budget a frame, nearest first; after a cut it plants all of it at once,
+// so the new place never shows with its grass missing, and again where that frame was abandoned, but not where a frame
+// after it was. A restart of its motion alone keeps the budget.
+#[test]
+fn plants_the_whole_ring_at_once_after_a_cut() {
+  let Some(context) = create_test_context("to hold the grass's readbacks") else {
+    return;
+  };
+  let mut grass: GrassView = GrassView::new(&context.device);
+
+  assert_eq!(grass.get_budget(false), 2048);
+  assert_eq!(grass.get_budget(true), 32768);
+
+  grass.restart(ViewRestart::Motion);
+
+  assert_eq!(grass.get_budget(false), 2048);
+
+  grass.restart(ViewRestart::Cut);
+
+  assert_eq!(grass.get_budget(false), u32::MAX);
+  assert_eq!(grass.get_budget(true), u32::MAX);
+
+  // The cut's frame plants the whole ring, but is abandoned: the next plants it whole again.
+  assert_eq!(grass.take_budget(false), u32::MAX);
+  grass.abandon_frame();
+  assert_eq!(grass.take_budget(false), u32::MAX);
+
+  // Submitted, the cut is spent: a later frame abandoned plants within the budget again.
+  assert_eq!(grass.take_budget(false), 2048);
+  grass.abandon_frame();
+  assert_eq!(grass.get_budget(false), 2048);
 }

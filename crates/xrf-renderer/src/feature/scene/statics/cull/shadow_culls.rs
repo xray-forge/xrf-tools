@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use xrf_math::glam::Vec4;
 use xrf_renderer_core::{FrameGraph, GraphBindings, GraphBuffer, GraphDeclaration, StorageArrayMut};
 
@@ -23,6 +25,15 @@ use crate::scene::static_scene::draw::static_cull_scratch::StaticCullScratch;
 /// Every shadow view is culled this way, so the rules a shadow keeps casters by live once, in `static/cull`'s
 /// `cs_cull_shadow_*`, and a view's kind is data (`ShadowCull`), not a variant of the shader. A slot no view culls into
 /// this frame keeps what an earlier frame's cull left in it while its group's lists stand (`get_generation`).
+///
+/// A frame's slots are a budget of `MOST_SLOTS`, claimed in the order the frame readies its views, and a claim past it
+/// is refused (`claim_slot`): its owner draws none of that work this frame and owes it at once the next
+/// (`TimeSliceTurn::defer`). The order: the movable rows first, so their lists keep their slots from frame to frame;
+/// the sun's cascades, the nearest first, then their bands drawn ahead; the reflection probe's faces or band; the rain
+/// shadow map's, the level surface's and the level water's regions; last the scene's light faces, the nearest stale
+/// lights in view first. Each owner before the faces claims a bounded few (four rows, six cascade draws, six probe
+/// faces, six map regions), so the faces always find ten slots, and only a cut's, which ask for every face in view at
+/// once, meet the end: the rest of them draw the next frame.
 pub(crate) struct ShadowCulls {
   groups: [ShadowCullGroup; Self::GROUPS],
   /// Bytes a slot's visible list takes: the scene's visible list, aligned.
@@ -85,23 +96,32 @@ impl ShadowCulls {
     }
   }
 
-  /// Adds a slot no view culls into unless `cull` is asked to; answers it. The first slots of a frame keep their place
-  /// from frame to frame, so an owner adding its slots first finds what its last cull left in them (`get_generation`).
-  ///
-  /// # Panics
-  ///
-  /// Past `MOST_SLOTS` slots a frame.
-  pub(crate) fn add_slot(&mut self) -> u32 {
+  /// Claims the frame's next slot, which no view culls into unless `cull` is asked to; none once the frame's
+  /// `MOST_SLOTS` are claimed. The first slots of a frame keep their place from frame to frame, so an owner claiming
+  /// its slots first finds what its last cull left in them (`get_generation`).
+  pub(crate) fn claim_slot(&mut self) -> Option<u32> {
     let slot: u32 = self.slots;
 
-    assert!(
-      (slot as usize) < Self::MOST_SLOTS,
-      "a view culls at most {} shadow views a frame",
-      Self::MOST_SLOTS
-    );
+    if slot as usize >= Self::MOST_SLOTS {
+      return None;
+    }
+
     self.slots += 1;
 
-    slot
+    Some(slot)
+  }
+
+  /// Claims the frame's next `count` slots together, for work drawn whole from several or not at all; none where fewer
+  /// are left.
+  pub(crate) fn claim_slots(&mut self, count: u32) -> Option<Range<u32>> {
+    let first: u32 = self.slots;
+    let end: u32 = first
+      .checked_add(count)
+      .filter(|end| *end as usize <= Self::MOST_SLOTS)?;
+
+    self.slots = end;
+
+    Some(first..end)
   }
 
   /// Culls a view by the frustum `planes` into `slot`, keeping what `kind` keeps, its draw arguments started from those
@@ -121,19 +141,20 @@ impl ShadowCulls {
     scratch.reset_args_at(encoder, &self.args, args);
   }
 
-  /// Adds a slot and culls a view by the frustum `planes` into it (`add_slot`, `cull`); answers the slot.
+  /// Claims a slot and culls a view by the frustum `planes` into it (`claim_slot`, `cull`); answers the slot, none
+  /// where the frame has none left.
   pub(crate) fn add(
     &mut self,
     encoder: &mut FrameEncoder,
     scratch: &StaticCullScratch,
     planes: &[Vec4; 6],
     kind: ShadowCull,
-  ) -> u32 {
-    let slot: u32 = self.add_slot();
+  ) -> Option<u32> {
+    let slot: u32 = self.claim_slot()?;
 
     self.cull(encoder, scratch, slot, planes, kind);
 
-    slot
+    Some(slot)
   }
 
   /// Has the sun cascade's view culled into `slot` keep only the trees whose shadows can fall in the camera's view, or

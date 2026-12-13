@@ -57,12 +57,12 @@ impl MovableView {
     self.is_culled[cascade]
   }
 
-  /// Adds a slot of `culls` for each cascade in `settings` they reach, its index, before any other view of the frame
-  /// takes one: so a slot stands where the lists its last cull left are.
+  /// Claims a slot of `culls` for each cascade in `settings` they reach, its index, before any other view of the frame
+  /// claims one: so a slot stands where the lists its last cull left are.
   ///
   /// # Panics
   ///
-  /// Where `culls` was given a slot this frame before.
+  /// Where `culls` gave a slot this frame before: the frame's order claims theirs first.
   pub(crate) fn add_slots(&mut self, culls: &mut ShadowCulls, settings: &RenderShadowSettings) {
     self.count = self
       .reach
@@ -75,9 +75,9 @@ impl MovableView {
 
     for index in 0..self.count {
       assert_eq!(
-        culls.add_slot() as usize,
-        index,
-        "the movable objects take the shadow culls' first slots"
+        culls.claim_slot(),
+        Some(index as u32),
+        "the movable objects claim the shadow culls' first slots"
       );
     }
   }

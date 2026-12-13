@@ -338,12 +338,7 @@ impl LevelShadows {
       is_cached_while_waiting,
     }: CascadeRequest,
   ) -> CascadeOffer {
-    // The nearest is seen closest, and a cascade never drawn or strayed past its map shows wrong until drawn.
-    let is_now: bool = index == 0
-      || is_urgent
-      || cascade.drawn.is_none()
-      || !frame.settings.is_staggered
-      || !cascade.cascade.is_held_by(&cascade.drawn_fit);
+    let is_now: bool = Self::is_drawn_now(index, cascade, frame.settings.is_staggered, is_urgent);
 
     cascade
       .turn
@@ -357,6 +352,17 @@ impl LevelShadows {
       cached: (!is_now && is_cached_while_waiting)
         .then(|| scheduler.offer(Self::get_cascade_job(index, CascadeDraw::Cached, true))),
     }
+  }
+
+  /// Whether a cascade's draw is offered at once rather than within its stagger: the nearest, seen closest; and one
+  /// never drawn (or forgotten, as by a cut) or strayed past its map, which shows wrong until drawn; and any while
+  /// staggering is off or its draw is urgent.
+  pub(crate) fn is_drawn_now(index: usize, cascade: &ShadowCascadeView, is_staggered: bool, is_urgent: bool) -> bool {
+    index == 0
+      || is_urgent
+      || cascade.drawn.is_none()
+      || !is_staggered
+      || !cascade.cascade.is_held_by(&cascade.drawn_fit)
   }
 
   /// The job a cascade's `draw` is offered as: at once where `is_now`, else within its stagger of `2^index` frames; a

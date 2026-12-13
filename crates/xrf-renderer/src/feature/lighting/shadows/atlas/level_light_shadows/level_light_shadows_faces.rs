@@ -20,20 +20,29 @@ use crate::pass::view::camera_uniform::CameraUniform;
 impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views
   /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, one
-  /// swaying within `SWAY_WAIT_MOST`, one its light carried at once.
+  /// swaying within `SWAY_WAIT_MOST`, one its light carried at once. `FACE_BUDGET` of them, and past it every face a
+  /// view that cut away sees stale, as many as the culls have slots.
   pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.candidates.sort_by(|a, b| {
       (a.order.is_away, a.order.is_current)
         .cmp(&(b.order.is_away, b.order.is_current))
         .then(a.order.by.compare(b.order.by))
     });
+    let cut: HashSet<FaceKey> = self
+      .candidates
+      .iter()
+      .filter(|candidate| candidate.is_cut)
+      .map(|candidate| candidate.key)
+      .collect();
     let mut queued: HashSet<FaceKey> = HashSet::new();
     let faces: Vec<FaceCandidate> = self
       .candidates
       .iter()
       .filter(|candidate| queued.insert(candidate.key))
-      .take(FACE_BUDGET)
-      .copied()
+      .enumerate()
+      .filter(|(index, candidate)| *index < FACE_BUDGET || cut.contains(&candidate.key))
+      .map(|(_, candidate)| *candidate)
+      .take(ShadowCulls::MOST_SLOTS)
       .collect();
 
     self.queue.clear();
@@ -120,7 +129,12 @@ impl LevelLightShadows {
         Vec4::ZERO,
       );
       let view: usize = self.due.len();
-      let slot: u32 = culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::LightFace);
+      // With the frame's slots spent, as a cut's faces may spend them, it is owed the next frame.
+      let Some(slot) = culls.add(encoder, &scene.cull, &camera.planes, ShadowCull::LightFace) else {
+        state.turn.defer();
+
+        continue;
+      };
 
       self.views[view].write(encoder, &camera);
       let draw: FaceDraw = match (is_split, state.drawn_static) {

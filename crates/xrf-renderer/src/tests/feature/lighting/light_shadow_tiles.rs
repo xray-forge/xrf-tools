@@ -84,6 +84,7 @@ fn grows_a_light_given_smaller_squares_back_once_room_is_made() {
       forward: Vec3::Z,
       is_in_view: true,
       is_driving: true,
+      is_cut: false,
       statics: &statics,
       sway: &sway,
       casters: &[],
@@ -185,6 +186,7 @@ fn gives_back_every_square_through_frames_of_lights_coming_and_going() {
           forward: Vec3::Z,
           is_in_view,
           is_driving: true,
+          is_cut: false,
           statics: &statics,
           sway: &sway,
           casters: &[],
@@ -273,6 +275,7 @@ fn lets_every_face_go_once_the_levels_lights_are_read_again() {
       anchor: None,
       is_falloff_inverse_square: false,
       light_scale: 1.0,
+      is_cut: false,
       time: at(1.0),
     },
     LightGates {
@@ -318,4 +321,83 @@ fn takes_the_face_drawn_longest_ago_first_a_year_into_the_level() {
     Ordering::Less,
     "a stale face by its light's distance, nearest first"
   );
+}
+
+// On a frame with no time to spare a face in view holding nothing yet waits its turn, its light unlit; in view of a
+// camera that just cut away it is drawn that frame, its light lit.
+#[test]
+fn draws_the_faces_in_view_at_once_after_a_cut() {
+  let Some(context) = create_test_context("to hold the lights' shadow atlas") else {
+    return;
+  };
+  let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&context.device, &context.queue);
+  let statics: StaticScene = StaticScene::new(device, queue);
+  let mut culls: ShadowCulls = ShadowCulls::new(device);
+  let settings: RenderShadowSettings = RenderShadowSettings::default();
+  let camera: CameraView = CameraView::new(
+    Vec3::ZERO,
+    glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::Z, Vec3::Y),
+    60.0,
+    1.0,
+    0.1,
+    1000.0,
+  );
+  let sway: ShadowSway<'_> = ShadowSway {
+    amplitude: 0.0,
+    reach: 0.0,
+    time: at(1.0),
+    places: &[],
+  };
+  let mut handles: ProxyAllocator<LightDescription> = ProxyAllocator::new();
+  let spot: (ProxyHandle<LightDescription>, LightDescription) = (handles.allocate(), light(LightKind::Spot, 0.0));
+
+  for is_cut in [false, true] {
+    let mut shadows: LevelLightShadows = LevelLightShadows::new(device, &ViewBinding::create_layout(device));
+    let mut scheduler: TimeSliceScheduler = TimeSliceScheduler::new();
+    let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
+    let basis: LightBasis = LightBasis::of(&spot.1);
+
+    shadows.begin();
+    shadows.cast();
+    shadows.see(spot.0);
+    shadows.ask(&LightShadowAsk {
+      handle: spot.0,
+      light: &spot.1,
+      basis: &basis,
+      eye: Vec3::ZERO,
+      forward: Vec3::Z,
+      is_in_view: true,
+      is_driving: true,
+      is_cut,
+      statics: &statics,
+      sway: &sway,
+      casters: &[],
+    });
+    scheduler.begin(0.0, &[], &[]);
+    shadows.offer(&mut scheduler);
+    scheduler.grant();
+    culls.begin(statics.cull.get_list_bytes());
+    shadows.prepare(
+      device,
+      &mut encoder,
+      &ShadowFrame {
+        scene: &statics,
+        camera: &camera,
+        settings: &settings,
+        sun_direction: Vec3::NEG_Y,
+        is_sunlit: true,
+        switches: Vec4::ONE,
+        sway,
+        casters: &[],
+      },
+      (&scheduler, &mut culls),
+    );
+
+    // A light shows its faces once every one is drawn.
+    assert_eq!(
+      shadows.get_set(spot.0).is_some(),
+      is_cut,
+      "lit by its shadow this frame only after a cut"
+    );
+  }
 }

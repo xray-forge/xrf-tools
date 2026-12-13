@@ -12,6 +12,7 @@ use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
 use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMode;
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::lighting::sun::sun_cascade::SunCascade;
 
@@ -320,6 +321,16 @@ impl ViewFeature for LevelShadows {
 
     for band in std::mem::take(&mut self.bands) {
       self.cascades[band.index].prefetch = None;
+    }
+  }
+
+  /// Draws every cascade afresh at once after a cut, since what each holds was drawn about the camera before it: the
+  /// trees only where that camera saw their shadows, the layers ahead for where it was heading.
+  fn restart(&mut self, restart: ViewRestart) {
+    if restart == ViewRestart::Cut {
+      for cascade in &mut self.cascades {
+        cascade.cut();
+      }
     }
   }
 }

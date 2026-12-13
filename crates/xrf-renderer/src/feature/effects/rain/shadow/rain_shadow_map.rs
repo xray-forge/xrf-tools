@@ -12,6 +12,7 @@ use crate::feature::scene::pyramid::cover_pyramid_level_parameters::CoverPyramid
 use crate::feature::scene::statics::cull::shadow_culls::ShadowCulls;
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_restart::ViewRestart;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 
@@ -134,5 +135,12 @@ impl ViewFeature for RainShadowMap {
   /// Forgets that the frame drew it.
   fn abandon_frame(&mut self) {
     self.map.abandon_frame();
+  }
+
+  /// Draws the cover again at once after a cut, about where the camera stands now.
+  fn restart(&mut self, restart: ViewRestart) {
+    if restart == ViewRestart::Cut {
+      self.map.cut();
+    }
   }
 }

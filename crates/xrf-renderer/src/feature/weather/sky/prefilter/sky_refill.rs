@@ -5,8 +5,8 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 
 /// When a prefiltered sky cube is filled again: at once when it holds nothing; in parts, one a frame, while the
-/// reflection probe fills its first mip; else whole after `WAIT_LEAST` frames and within `WAIT_MOST` more, as the sky
-/// and its light move slowly.
+/// reflection probe fills its first mip, but every part at once the frame the probe draws the faces it held none of;
+/// else whole after `WAIT_LEAST` frames and within `WAIT_MOST` more, as the sky and its light move slowly.
 #[derive(Default)]
 pub(crate) struct SkyRefill {
   turn: TimeSliceTurn,
@@ -39,10 +39,12 @@ impl SkyRefill {
   }
 
   /// Offers `scheduler` a refill: whole at once when the cube holds nothing. Where the reflection probe fills the first
-  /// mip (`is_probed`) a refill is cut in `SkyRefillParts::PARTS`, offered `PACE` a frame, one refill after another;
-  /// else drawn whole after its rest. A refill begun the other way starts again.
-  pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool) {
-    if self.is_cut != is_probed {
+  /// mip (`is_probed`) a refill is cut in `SkyRefillParts::PARTS`, offered `PACE` a frame, one refill after another,
+  /// but started over and offered whole at once where the probe this frame draws every face it held none of
+  /// (`is_probe_completing`), as after a cut, so the rougher mips never blur faces of where the camera was; else drawn
+  /// whole after its rest. A refill begun the other way starts again.
+  pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool, is_probe_completing: bool) {
+    if self.is_cut != is_probed || is_probed && is_probe_completing {
       self.is_cut = is_probed;
       self.parts_filled = 0;
     }
@@ -55,7 +57,7 @@ impl SkyRefill {
 
     let parts: u32 = self.count_parts();
     let left: u32 = parts - self.parts_filled;
-    let offered: u32 = if self.is_filled && self.is_cut {
+    let offered: u32 = if self.is_filled && self.is_cut && !is_probe_completing {
       Self::PACE.min(left)
     } else {
       left

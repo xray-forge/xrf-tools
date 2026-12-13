@@ -135,9 +135,14 @@ impl SkyFeature {
 
   /// Offers `scheduler` a refill of the prefiltered cube, while one is kept (`SkyRefill::offer`), the reflection probe
   /// filling its first mip where `is_probed`.
-  pub(crate) fn offer_refill(&mut self, scheduler: &mut TimeSliceScheduler, is_probed: bool) {
+  pub(crate) fn offer_refill(
+    &mut self,
+    scheduler: &mut TimeSliceScheduler,
+    is_probed: bool,
+    is_probe_completing: bool,
+  ) {
     if let Some(prefilter) = &mut self.prefilter {
-      prefilter.refill.offer(scheduler, is_probed);
+      prefilter.refill.offer(scheduler, is_probed, is_probe_completing);
     }
   }
 

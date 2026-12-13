@@ -33,6 +33,8 @@ pub(crate) struct LightsFrame {
   pub light_scale: f32,
   /// The level's clock for the lights' animations, shaft noise and face draw times.
   pub time: LevelTime,
+  /// Whether the view's camera cut away this frame, which draws the faces it sees at once.
+  pub is_cut: bool,
 }
 
 impl LightsFrame {

@@ -72,7 +72,11 @@ impl SceneView {
       *level_surface = None;
     }
 
-    sky.offer_refill(scheduler, reflection_probe.is_active());
+    sky.offer_refill(
+      scheduler,
+      reflection_probe.is_active(),
+      reflection_probe.is_completing(),
+    );
   }
 
   /// Readies what `scheduler` granted of the time-slice offers, each view it culls added to the view's shadow culls,

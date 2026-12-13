@@ -5,6 +5,7 @@ use xrf_renderer_contract::{CameraFrustum, CameraView, RENDER_MAX_SHADOW_CASCADE
 use crate::feature::lighting::shadows::cascades::cascade_draw::CascadeDraw;
 use crate::feature::lighting::shadows::cascades::cascade_split_state::CascadeSplitState;
 use crate::feature::lighting::shadows::cascades::shadow_cascade_view::ShadowCascadeView;
+use crate::feature::lighting::shadows::cascades::shadow_prefetch::ShadowPrefetch;
 use crate::feature::lighting::shadows::level_shadows::{LevelShadows, SWEEP_MOST, SWEEP_SLICES};
 use crate::feature::lighting::shadows::shadow_sway::ShadowSway;
 use crate::feature::scene::drawable::casters::dynamic_casters::DynamicCasters;
@@ -13,6 +14,7 @@ use crate::feature::scene::drawable::casters::shadow_update_mode::ShadowUpdateMo
 use crate::feature::scene::drawable::drawable_kind::DrawableKind;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
+use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::lighting::sun::sun_cascade::SunCascade;
 use crate::lighting::sun::sun_view_rays::SunViewRays;
 use crate::pass::view::view_binding::ViewBinding;
@@ -1059,4 +1061,55 @@ fn lands_no_caster_in_a_cascade_its_map_cannot_show() {
     LevelShadows::is_cast_into(&[nearest, seeing], [caster.extend(0.5)]),
     "drawn at another fit too, it lands where any of them shows it"
   );
+}
+
+// A far cascade whose map still holds its fit waits its stagger; after its camera cut away it is drawn at once, its
+// layers and the layer drawn ahead forgotten, so none shows where the camera was.
+#[test]
+fn draws_every_cascade_at_once_after_a_cut() {
+  let Some(context) = create_test_context("to hold a cascade") else {
+    return;
+  };
+  let device: &wgpu::Device = &context.device;
+  let layout: wgpu::BindGroupLayout = ViewBinding::create_layout(device);
+
+  for index in 1..RENDER_MAX_SHADOW_CASCADES {
+    let mut cascade: ShadowCascadeView = ShadowCascadeView::new(device, &layout, index);
+    let mut fit: SunCascade = SunCascade::default();
+    let view: CameraView = camera(Vec3::ZERO, (0.0, 10.0), 60.0);
+
+    fit.fit(
+      &view,
+      &mut SunViewRays::new(&view),
+      Vec3::new(0.3, -1.0, 0.2),
+      40.0 * (1_u32 << index) as f32,
+      2048,
+      Some((-200.0, 200.0)),
+    );
+
+    cascade.cascade = fit;
+    cascade.drawn = Some((fit.version, 0));
+    cascade.drawn_fit = fit;
+    cascade.drawn_static = Some(0);
+    cascade.is_kept = true;
+    cascade.prefetch = Some(ShadowPrefetch {
+      fit,
+      contents: 0,
+      bands: 2,
+      turn: TimeSliceTurn::default(),
+    });
+
+    assert!(
+      !LevelShadows::is_drawn_now(index, &cascade, true, false),
+      "cascade {index} waits"
+    );
+
+    cascade.cut();
+
+    assert!(
+      LevelShadows::is_drawn_now(index, &cascade, true, false),
+      "cascade {index} after a cut"
+    );
+    assert!(cascade.drawn_static.is_none() && !cascade.is_kept && cascade.prefetch.is_none());
+  }
 }
