@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
@@ -9,25 +9,8 @@ use crate::host::world_host_camera::WorldHostCamera;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_view_provider::WorldViewProvider;
+use crate::tests::fixtures::HeldViewProvider;
 use crate::weather::weather_player::WeatherPlayer;
-
-/// Host provider returning the last view it was given.
-#[derive(Default)]
-struct HeldViewProvider {
-  view: Mutex<WorldHostView>,
-}
-
-impl HeldViewProvider {
-  fn set(&self, view: WorldHostView) {
-    *self.view.lock().unwrap_or_else(PoisonError::into_inner) = view;
-  }
-}
-
-impl WorldViewProvider for HeldViewProvider {
-  fn read(&self, _: Instant) -> WorldHostView {
-    *self.view.lock().unwrap_or_else(PoisonError::into_inner)
-  }
-}
 
 fn assert_near(actual: Vec3, expected: Vec3) {
   assert!(actual.abs_diff_eq(expected, 1e-4), "{actual} is not {expected}");

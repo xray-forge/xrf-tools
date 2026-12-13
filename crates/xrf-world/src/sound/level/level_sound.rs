@@ -24,6 +24,7 @@ use crate::sound::emitters::sound_outlet::SoundOutlet;
 use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
+use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::level_music::LevelMusic;
 use crate::sound::schedule::static_sounds::StaticSounds;
@@ -39,8 +40,8 @@ use crate::sound::weather::rain_sound::RainSound;
 /// start every schedule afresh, so sequences from one time play alike.
 ///
 /// While its host holds it, as a paused game does, the level's clock stands still: schedules wait, and what plays falls
-/// silent at the point it reached, going on from there once let go (`pause_emitters`). The audio hears the host's
-/// clock, every emitter's times moved on by how long the sound was held.
+/// silent at the point it reached, going on from there once let go (`pause_emitters`). The audio hears the frames'
+/// clock ([`SoundClock`]), every emitter's times moved on by how far the level's stands behind it.
 pub(crate) struct LevelSound {
   pending: LoaderOnce<WorldLevelSounds>,
   /// The level's own sounds as read, which a schedule starting afresh plays from again.
@@ -55,12 +56,8 @@ pub(crate) struct LevelSound {
   effects: HashMap<String, u64>,
   emitters: SoundEmitters,
   outlet: Option<SoundOutlet>,
-  /// The level's clock, and the listener, as of the last frame.
-  now: Duration,
-  /// The host's clock as of the last frame, which the audio follows: the level's, plus how long it was `held`.
-  clock: Duration,
-  held: Duration,
-  is_held: bool,
+  /// The level's and the audio's clocks, and the listener, as of the last frame.
+  clock: SoundClock,
   listener: AudioListener,
   is_audible: bool,
   game_time: u32,
@@ -103,10 +100,7 @@ impl LevelSound {
       effects: HashMap::new(),
       emitters: SoundEmitters::default(),
       outlet: source.open_sound().map(SoundOutlet::new),
-      now: Duration::ZERO,
-      clock: Duration::ZERO,
-      held: Duration::ZERO,
-      is_held: false,
+      clock: SoundClock::default(),
       listener: AudioListener::default(),
       is_audible: false,
       game_time: 0,
@@ -128,25 +122,18 @@ impl LevelSound {
     self.pending = Self::read_sounds(source, workers);
   }
 
-  /// Plays on to `clock`, the host's, as `context` gives the frame, starting `effect`'s sound if any, and sends the
-  /// scene's frame when one is due; a held frame moves the level's clock nowhere.
+  /// Plays on to `clock` as `context` gives the frame, starting `effect`'s sound if any, and sends the scene's frame
+  /// when one is due on the audio's clock, which runs on while its host holds the level's.
   pub(crate) fn advance(
     &mut self,
-    clock: Duration,
+    clock: SoundClock,
     weather: Option<&WorldLevelWeather>,
     context: &SoundUpdateContext<'_>,
     effect: Option<EffectSound<'_>>,
     zones: &mut dyn ZoneStates,
   ) {
-    if context.is_held && self.is_held {
-      self.held += clock.saturating_sub(self.clock);
-    }
-
-    self.clock = clock;
-    self.is_held = context.is_held;
-
-    let now: Duration = clock.saturating_sub(self.held);
-    let delta: Duration = now.saturating_sub(self.now);
+    let now: Duration = clock.level;
+    let delta: Duration = now.saturating_sub(self.clock.level);
 
     self.take_read(now);
 
@@ -158,7 +145,7 @@ impl LevelSound {
 
     self.is_capturing_sequence = context.sequence.is_some();
     self.follow_listener(context, delta);
-    self.now = now;
+    self.clock = clock;
     // Held, nothing is heard, as the report tells.
     self.is_audible = context.is_audible && !context.is_held;
     self.game_time = context.game_time;
@@ -219,7 +206,7 @@ impl LevelSound {
       game_time: self.game_time,
       voices: self
         .emitters
-        .iter_playing(self.now)
+        .iter_playing(self.clock.level)
         .map(|live| WorldSoundVoiceReport {
           id: live.emitter.id,
           sound: live.emitter.sound.to_string(),
@@ -242,9 +229,9 @@ impl LevelSound {
       music: self
         .level
         .as_ref()
-        .map(|level| level.music.report(&self.emitters, self.now)),
+        .map(|level| level.music.report(&self.emitters, self.clock.level)),
       ambient: self.channels.get_ambient().map(str::to_owned),
-      channels: self.channels.report(weather, self.now),
+      channels: self.channels.report(weather, self.clock.level),
       findings: self.list_missing(weather),
       ..WorldSoundReport::default()
     }
@@ -256,14 +243,14 @@ impl LevelSound {
     self
       .level
       .as_mut()
-      .is_some_and(|level| level.music.command(&mut self.emitters, command, self.now))
+      .is_some_and(|level| level.music.command(&mut self.emitters, command, self.clock.level))
   }
 
   /// The level objects whose sounds play at the last frame, by the ids their helpers carry, ascending, each once.
   pub(crate) fn list_sounding(&self) -> Vec<u32> {
     let mut objects: Vec<u32> = self
       .emitters
-      .iter_playing(self.now)
+      .iter_playing(self.clock.level)
       .filter_map(|live| live.object)
       .collect();
 
@@ -337,7 +324,7 @@ impl LevelSound {
   fn follow_listener(&mut self, context: &SoundUpdateContext<'_>, delta: Duration) {
     let before: Vec3 = Vec3::from(self.listener.position);
     let seconds: f32 = delta.as_secs_f32();
-    let velocity: Vec3 = if seconds > 0.0 && self.now > Duration::ZERO {
+    let velocity: Vec3 = if seconds > 0.0 && self.clock.level > Duration::ZERO {
       (context.eye - before) / seconds
     } else {
       Vec3::ZERO
@@ -413,12 +400,12 @@ impl LevelSound {
     }
   }
 
-  /// Sends the audio the scene's frame when one is due on the host's clock, under the voice rules of `engine`: silent
-  /// while held, every emitter's times on the host's clock.
+  /// Sends the audio the scene's frame when one is due on the audio's clock, under the voice rules of `engine`: silent
+  /// while held, every emitter's times on the audio's clock.
   fn send(&mut self, context: &SoundUpdateContext<'_>, engine: XrayEngine) {
-    let now: Duration = self.now;
-    let clock: Duration = self.clock;
-    let held: Duration = self.held;
+    let now: Duration = self.clock.level;
+    let behind: Duration = self.clock.behind;
+    let clock: Duration = self.clock.get_audio();
     let is_audible: bool = self.is_audible;
     let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(clock)) else {
       return;
@@ -442,8 +429,8 @@ impl LevelSound {
       emitters.fill(&mut sound.emitters, now);
 
       for emitter in &mut sound.emitters {
-        emitter.start += held;
-        emitter.stop = emitter.stop.map(|stop| stop + held);
+        emitter.start += behind;
+        emitter.stop = emitter.stop.map(|stop| stop + behind);
       }
 
       frame.is_sequence = context.sequence.is_some();

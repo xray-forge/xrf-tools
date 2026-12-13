@@ -6,8 +6,8 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
-  RenderWorld,
+  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSky, RenderSkyTextures, RenderViewInput,
+  RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorkers, RenderWorld, WeatherTextureKind,
 };
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -15,16 +15,20 @@ use crate::host::sound::level::world_music_track::WorldMusicTrack;
 use crate::host::sound::level::world_static_sound::WorldStaticSound;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
+use crate::host::world_host_pause::WorldHostPause;
+use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::level::level_sound::LevelSound;
+use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
 use crate::sound::weather::thunder_sound::ThunderSound;
-use crate::tests::fixtures::{SilentSink, TestLevelSource};
+use crate::tests::fixtures::{HeldViewProvider, SilentSink, TestLevelSource};
 use crate::tests::sound::found;
 use crate::tests::test_workers::create_workers;
 use crate::world::World;
@@ -195,7 +199,16 @@ impl Heard {
       sequence,
     };
 
-    self.sound.advance(now, None, &context, None, &mut self.zones);
+    self.sound.advance(
+      SoundClock {
+        level: now,
+        behind: Duration::ZERO,
+      },
+      None,
+      &context,
+      None,
+      &mut self.zones,
+    );
   }
 
   fn play(&mut self, from: f64, seconds: f64) {
@@ -288,6 +301,131 @@ fn starts_the_level_sound_once_its_scene_stands_ready_on_the_scenes_clock() {
       .flat_map(|frame| &frame.sound.emitters)
       .all(|emitter| emitter.start >= Duration::from_secs(2))
   );
+}
+
+/// Skies asked for by a viewport whose frames no GPU draws.
+struct NoSkies;
+
+impl RenderSkyTextures for NoSkies {
+  fn request_sky(&mut self, _: &RenderSky) -> bool {
+    true
+  }
+
+  fn prefetch(&mut self, _: &str, _: WeatherTextureKind) {}
+}
+
+// A host pausing for two seconds over a level whose sound plays: the audio is told at once that nothing is heard, its
+// clock running on with the frames, and once the pause ends every sound goes on from where it stood, two seconds
+// later on the audio's clock.
+#[test]
+fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held() {
+  let sink: KeepingSink = KeepingSink::default();
+  let sent: Arc<Mutex<Vec<WorldSoundFrame>>> = Arc::clone(&sink.sent);
+  let source: Arc<dyn WorldLevelSource> = Arc::new(TestLevelSource {
+    sounds: sounds(),
+    sound_sink: Mutex::new(Some(Box::new(sink))),
+    ..TestLevelSource::default()
+  });
+  let host: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
+  let mut world: World = World::new(create_workers());
+  let viewport: RenderViewportId = RenderViewportId(1);
+
+  world.attach(viewport, Box::new(SilentSink));
+  world.set_listener(viewport);
+
+  let scene: RenderSceneId = world.show_level(viewport, Some(source)).expect("the level is shown");
+
+  world.set_view_provider(viewport, Arc::clone(&host) as Arc<dyn WorldViewProvider>);
+
+  let start: Instant = Instant::now();
+  let options: RenderViewOptions = RenderViewOptions::default();
+  let mut frame: u32 = 0;
+  let mut play = |world: &mut World, seconds: u32| {
+    for _ in 0..seconds * 60 {
+      let now: Instant = start + Duration::from_secs(1) * frame / 60;
+
+      world.advance_view(
+        viewport,
+        RenderViewInput {
+          now,
+          delta: Duration::from_secs(1) / 60,
+          height: 600.0,
+          options: &options,
+          skies: &mut NoSkies,
+          sequence: None,
+        },
+      );
+      world.advance_scenes(
+        now,
+        HashMap::from([(
+          scene,
+          RenderSceneFeedback {
+            has_stood_ready: true,
+            ..RenderSceneFeedback::default()
+          },
+        )]),
+      );
+      frame += 1;
+    }
+  };
+  let deadline: Instant = Instant::now() + Duration::from_secs(5);
+
+  // Its sounds are read on a worker first, then the wind, which never pauses, plays from then on.
+  while sent.lock().unwrap().iter().all(|frame| frame.sound.emitters.is_empty()) {
+    assert!(Instant::now() < deadline, "the level's sounds were never read");
+    play(&mut world, 1);
+  }
+
+  play(&mut world, 1);
+
+  let wind = |frame: &WorldSoundFrame| -> (u64, Duration) {
+    let emitter = frame
+      .sound
+      .emitters
+      .iter()
+      .find(|emitter| &*emitter.sound == "ambient\\wind")
+      .expect("the wind plays");
+
+    (emitter.id, emitter.start)
+  };
+  let before: WorldSoundFrame = sent.lock().unwrap().last().cloned().expect("a frame was sent");
+
+  assert!(before.sound.is_audible);
+
+  let held_from: usize = sent.lock().unwrap().len();
+
+  host.set(WorldHostView {
+    pause: Some(WorldHostPause {
+      at: Duration::from_secs(60),
+    }),
+    ..WorldHostView::default()
+  });
+  play(&mut world, 2);
+
+  let held: Vec<WorldSoundFrame> = sent.lock().unwrap()[held_from..].to_vec();
+
+  assert!(held.len() >= 100, "{} frames sent while held", held.len());
+  assert!(held.iter().all(|frame| !frame.sound.is_audible), "heard while held");
+
+  let last_held: &WorldSoundFrame = held.last().expect("frames were sent while held");
+
+  assert!(
+    last_held.sound.time >= before.sound.time + Duration::from_millis(1950),
+    "the audio's clock stood still at {:?} from {:?}",
+    last_held.sound.time,
+    before.sound.time
+  );
+  assert_eq!(wind(last_held).0, wind(&before).0, "the same wind holds");
+
+  host.set(WorldHostView::default());
+  play(&mut world, 1);
+
+  let after: WorldSoundFrame = sent.lock().unwrap().last().cloned().expect("a frame was sent");
+
+  assert!(after.sound.is_audible);
+  assert_eq!(wind(&after).0, wind(&before).0, "the same wind plays on");
+  // The wind started where it did, two seconds of pause later on the audio's clock, so it plays on from where it held.
+  assert_eq!(wind(&after).1, wind(&before).1 + Duration::from_secs(2));
 }
 
 #[test]
@@ -397,9 +535,16 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     sequence: None,
   };
 
-  heard
-    .sound
-    .advance(now, Some(&weather), &context, None, &mut heard.zones);
+  heard.sound.advance(
+    SoundClock {
+      level: now,
+      behind: Duration::ZERO,
+    },
+    Some(&weather),
+    &context,
+    None,
+    &mut heard.zones,
+  );
 
   let frame: WorldSoundFrame = heard.sent.lock().unwrap().last().cloned().expect("a frame was sent");
   let thunder = frame

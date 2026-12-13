@@ -5,12 +5,12 @@ use xrf_audio_scene::AudioSceneFrame;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 
-/// How often a scene's sound is sent at most: the audio follows the level's clock between frames, so a faster frame
-/// rate gains nothing.
+/// How often a scene's sound is sent at most: the audio follows its own clock between frames, so a faster frame rate
+/// gains nothing.
 const INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
 
-/// Where a scene's sound frames leave the world for its sink, at most every [`INTERVAL`] of the level's clock, reusing
-/// the frames the sink hands back.
+/// Where a scene's sound frames leave the world for its sink, at most every [`INTERVAL`] of the audio's clock, which
+/// runs on while the level's is held, reusing the frames the sink hands back.
 pub(crate) struct SoundOutlet {
   sink: Box<dyn WorldSoundSink>,
   /// Frames to fill before the sink has handed any back.
@@ -31,7 +31,7 @@ impl SoundOutlet {
     }
   }
 
-  /// Whether a frame is due at `now`, the level's clock.
+  /// Whether a frame is due at `now`, the audio's clock.
   pub(crate) fn is_due(&self, now: Duration) -> bool {
     self.sent_at.is_none_or(|at| now < at || now - at >= INTERVAL)
   }

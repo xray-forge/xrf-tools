@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use xrf_anm::AnmFile;
 use xrf_collections::HashMap;
@@ -19,8 +19,10 @@ use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
 use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_event_sink::WorldEventSink;
+use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_source::WorldLevelSource;
 use crate::host::world_level_weather::WorldLevelWeather;
+use crate::host::world_view_provider::WorldViewProvider;
 use crate::host::zone::world_level_zones::WorldLevelZones;
 
 /// How a test level packs a sector.
@@ -255,4 +257,22 @@ pub(crate) struct SilentSink;
 
 impl WorldEventSink for SilentSink {
   fn send(&self, _: WorldViewportEvent) {}
+}
+
+/// Host provider returning the last view it was given.
+#[derive(Default)]
+pub(crate) struct HeldViewProvider {
+  view: Mutex<WorldHostView>,
+}
+
+impl HeldViewProvider {
+  pub(crate) fn set(&self, view: WorldHostView) {
+    *self.view.lock().unwrap_or_else(PoisonError::into_inner) = view;
+  }
+}
+
+impl WorldViewProvider for HeldViewProvider {
+  fn read(&self, _: Instant) -> WorldHostView {
+    *self.view.lock().unwrap_or_else(PoisonError::into_inner)
+  }
 }

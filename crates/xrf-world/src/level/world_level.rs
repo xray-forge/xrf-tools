@@ -30,6 +30,7 @@ use crate::level::loading::loader_slot::LoaderSlot;
 use crate::level::streaming::level_streaming::LevelStreaming;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
+use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::weather::rain_frame::RainFrame;
 
@@ -171,7 +172,8 @@ impl WorldLevel {
 
   /// The level's scene frame at `now` on the frames' clock, as its driving viewport gives it: its host's objects are
   /// read at `now`, and everything living in it runs by `played`, the time its driver's world plays at, which its
-  /// host's pause holds. Its sound plays on as `sound` gives it, once the scene stands ready or a sequence draws it.
+  /// host's pause holds. Its sound plays on as `sound` gives it, once the scene stands ready or a sequence draws it,
+  /// its schedules by `played` and its audio by `now`.
   pub(crate) fn advance(
     &mut self,
     now: Instant,
@@ -253,10 +255,20 @@ impl WorldLevel {
       ..*sound
     };
 
+    // The audio's mixer runs on through a pause, so the sound hears how far the frames have run past the level's clock.
+    let sound_clock: SoundClock = SoundClock {
+      level: clock,
+      behind: now.saturating_duration_since(played),
+    };
+
     if self.has_stood_ready || sound_context.sequence.is_some() {
-      self
-        .sound
-        .advance(clock, weather.as_deref(), &sound_context, effect, &mut self.effects);
+      self.sound.advance(
+        sound_clock,
+        weather.as_deref(),
+        &sound_context,
+        effect,
+        &mut self.effects,
+      );
     }
 
     RenderSceneFrame {

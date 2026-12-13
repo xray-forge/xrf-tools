@@ -14,6 +14,7 @@ use crate::host::world_level_source::WorldLevelSource;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
 use crate::sound::level::level_sound::LevelSound;
+use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::rain_frame::RainFrame;
@@ -52,18 +53,29 @@ impl ZoneStates for NoZones {
   }
 }
 
+/// Advances `sound` to `now`, never paused.
 fn advance(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
-  sound.advance(now, None, &context(opened, now), None, zones);
-}
-
-/// Advances `sound` to `now` held by its host, as a paused game holds it.
-fn advance_held(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, now: Duration) {
-  let held: SoundUpdateContext<'_> = SoundUpdateContext {
-    is_held: true,
-    ..context(opened, now)
+  let clock: SoundClock = SoundClock {
+    level: now,
+    behind: Duration::ZERO,
   };
 
-  sound.advance(now, None, &held, None, zones);
+  advance_at(sound, zones, opened, clock);
+}
+
+/// Advances `sound` to `clock`, playing.
+fn advance_at(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, clock: SoundClock) {
+  sound.advance(clock, None, &context(opened, clock.level), None, zones);
+}
+
+/// Advances `sound` to `clock` held by its host, as a paused game holds it.
+fn advance_held(sound: &mut LevelSound, zones: &mut NoZones, opened: Instant, clock: SoundClock) {
+  let held: SoundUpdateContext<'_> = SoundUpdateContext {
+    is_held: true,
+    ..context(opened, clock.level)
+  };
+
+  sound.advance(clock, None, &held, None, zones);
 }
 
 fn context(opened: Instant, now: Duration) -> SoundUpdateContext<'static> {
@@ -200,19 +212,38 @@ fn holds_a_sound_silent_where_it_stands_while_the_host_holds_it_and_plays_on_fro
     (Duration::from_millis(100), true, Some(Duration::from_millis(100)))
   );
 
-  // Held from 200 ms to 300 ms: silent, its start moving on with the host's clock so its point stands.
-  advance_held(&mut sound, &mut zones, opened, Duration::from_millis(200));
-  advance_held(&mut sound, &mut zones, opened, Duration::from_millis(300));
+  // Held at 100 ms of the level's clock while the frames run on to 300 ms: silent, sent on the frames' clock, its start
+  // moving on with the pause so its point stands.
+  for frames in [200, 300] {
+    advance_held(
+      &mut sound,
+      &mut zones,
+      opened,
+      SoundClock {
+        level: Duration::from_millis(100),
+        behind: Duration::from_millis(frames - 100),
+      },
+    );
+  }
 
   assert_eq!(
     last(&sent),
-    (Duration::from_millis(300), false, Some(Duration::from_millis(200)))
+    (Duration::from_millis(300), false, Some(Duration::from_millis(300)))
   );
 
-  advance(&mut sound, &mut zones, opened, Duration::from_millis(400));
+  // Let go, the level's clock goes on from where it stood, 200 ms behind the frames'.
+  advance_at(
+    &mut sound,
+    &mut zones,
+    opened,
+    SoundClock {
+      level: Duration::from_millis(200),
+      behind: Duration::from_millis(200),
+    },
+  );
 
   assert_eq!(
     last(&sent),
-    (Duration::from_millis(400), true, Some(Duration::from_millis(200)))
+    (Duration::from_millis(400), true, Some(Duration::from_millis(300)))
   );
 }
