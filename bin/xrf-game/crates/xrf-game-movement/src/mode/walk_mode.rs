@@ -1,7 +1,6 @@
 use std::f32::consts::FRAC_PI_4;
 
 use xrf_error::XrfResult;
-use xrf_game_objects::{StateDigest, StateHasher};
 use xrf_game_vitals::{Stamina, StaminaActivity};
 use xrf_math::glam::Vec3;
 use xrf_physics::{
@@ -99,66 +98,6 @@ impl Default for WalkMode {
       crash_speed_max: 41.0,
       character: CharacterControllerSettings::default(),
     }
-  }
-}
-
-impl StateDigest for WalkMode {
-  /// Digests its values, then the actor shape, which the physics crate cannot digest.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      walk_accel,
-      run,
-      run_back,
-      walk_back,
-      sprint,
-      crouch,
-      climb,
-      walk_strafe,
-      run_strafe,
-      sprint_strafe,
-      air_control,
-      jump_speed,
-      crouch_height,
-      low_height,
-      eye_factor,
-      eye_speed,
-      lean_angle,
-      crash_speed_min,
-      crash_speed_max,
-      character:
-        CharacterControllerSettings {
-          height,
-          radius,
-          mass,
-          max_slope_degrees,
-          step_up,
-        },
-    } = self;
-
-    walk_accel.digest(hasher);
-    run.digest(hasher);
-    run_back.digest(hasher);
-    walk_back.digest(hasher);
-    sprint.digest(hasher);
-    crouch.digest(hasher);
-    climb.digest(hasher);
-    walk_strafe.digest(hasher);
-    run_strafe.digest(hasher);
-    sprint_strafe.digest(hasher);
-    air_control.digest(hasher);
-    jump_speed.digest(hasher);
-    crouch_height.digest(hasher);
-    low_height.digest(hasher);
-    eye_factor.digest(hasher);
-    eye_speed.digest(hasher);
-    lean_angle.digest(hasher);
-    crash_speed_min.digest(hasher);
-    crash_speed_max.digest(hasher);
-    height.digest(hasher);
-    radius.digest(hasher);
-    mass.digest(hasher);
-    max_slope_degrees.digest(hasher);
-    step_up.digest(hasher);
   }
 }
 

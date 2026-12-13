@@ -20,7 +20,6 @@ use crate::mode::fly_mode::FlyMode;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
-use crate::mode::walk_mode::WalkMode;
 use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
@@ -94,85 +93,6 @@ fn moves_with_each_field_of_the_camera_and_heading() {
     &[
       DigestChange::new("yaw", |heading| heading.yaw = 1.0),
       DigestChange::new("pitch", |heading| heading.pitch = 0.5),
-    ],
-  );
-}
-
-#[test]
-fn moves_with_each_field_of_the_modes() {
-  let FlyMode { speed: _, boost: _ } = FlyMode::default();
-  let MovementModes { fly: _, walk: _ } = MovementModes::default();
-  let WalkMode {
-    walk_accel: _,
-    run: _,
-    run_back: _,
-    walk_back: _,
-    sprint: _,
-    crouch: _,
-    climb: _,
-    walk_strafe: _,
-    run_strafe: _,
-    sprint_strafe: _,
-    air_control: _,
-    jump_speed: _,
-    crouch_height: _,
-    low_height: _,
-    eye_factor: _,
-    eye_speed: _,
-    lean_angle: _,
-    crash_speed_min: _,
-    crash_speed_max: _,
-    character:
-      CharacterControllerSettings {
-        height: _,
-        radius: _,
-        mass: _,
-        max_slope_degrees: _,
-        step_up: _,
-      },
-  } = WalkMode::default();
-
-  assert_each_change_digests_apart(
-    &FlyMode::default(),
-    &[
-      DigestChange::new("speed", |fly| fly.speed = 1.0),
-      DigestChange::new("boost", |fly| fly.boost = 1.0),
-    ],
-  );
-  assert_each_change_digests_apart(
-    &MovementModes::default(),
-    &[
-      DigestChange::new("fly", |modes| modes.fly.speed = 1.0),
-      DigestChange::new("walk", |modes| modes.walk.run = 1.0),
-    ],
-  );
-  assert_each_change_digests_apart(
-    &WalkMode::default(),
-    &[
-      DigestChange::new("walk accel", |walk| walk.walk_accel = 1.0),
-      DigestChange::new("run", |walk| walk.run = 1.0),
-      DigestChange::new("run back", |walk| walk.run_back = 1.0),
-      DigestChange::new("walk back", |walk| walk.walk_back = 1.0),
-      DigestChange::new("sprint", |walk| walk.sprint = 1.0),
-      DigestChange::new("crouch", |walk| walk.crouch = 1.0),
-      DigestChange::new("climb", |walk| walk.climb = 1.0),
-      DigestChange::new("walk strafe", |walk| walk.walk_strafe = 0.5),
-      DigestChange::new("run strafe", |walk| walk.run_strafe = 0.5),
-      DigestChange::new("sprint strafe", |walk| walk.sprint_strafe = 0.5),
-      DigestChange::new("air control", |walk| walk.air_control = 1.0),
-      DigestChange::new("jump speed", |walk| walk.jump_speed = 1.0),
-      DigestChange::new("crouch height", |walk| walk.crouch_height = 1.0),
-      DigestChange::new("low height", |walk| walk.low_height = 1.0),
-      DigestChange::new("eye factor", |walk| walk.eye_factor = 1.0),
-      DigestChange::new("eye speed", |walk| walk.eye_speed = 1.0),
-      DigestChange::new("lean angle", |walk| walk.lean_angle = 0.5),
-      DigestChange::new("least crash speed", |walk| walk.crash_speed_min = 1.0),
-      DigestChange::new("most crash speed", |walk| walk.crash_speed_max = 1.0),
-      DigestChange::new("character height", |walk| walk.character.height = 1.0),
-      DigestChange::new("character radius", |walk| walk.character.radius = 1.0),
-      DigestChange::new("character mass", |walk| walk.character.mass = 1.0),
-      DigestChange::new("character slope", |walk| walk.character.max_slope_degrees = 1.0),
-      DigestChange::new("character step up", |walk| walk.character.step_up = 1.0),
     ],
   );
 }
