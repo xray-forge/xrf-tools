@@ -17,6 +17,8 @@ pub(crate) struct ArchivedField {
   missing: ArchivedMissing,
   /// Whether it is a byte blob, `#[archived(bytes)]`, written whole as bytes rather than a list of numbers.
   is_bytes: bool,
+  /// Names it had in older saves, `#[archived(renamed_from = "old")]`, read as its own.
+  renamed_from: Vec<String>,
 }
 
 impl ArchivedField {
@@ -28,6 +30,7 @@ impl ArchivedField {
     let mut kind: Option<ArchivedFieldKind> = None;
     let mut missing: ArchivedMissing = ArchivedMissing::Default;
     let mut is_bytes: bool = false;
+    let mut renamed_from: Vec<String> = Vec::new();
 
     for attribute in field
       .attrs
@@ -57,8 +60,16 @@ impl ArchivedField {
           is_bytes = true;
 
           return Ok(());
+        } else if meta.path.is_ident("renamed_from") {
+          let name: LitStr = meta.value()?.parse()?;
+
+          renamed_from.push(name.value());
+
+          return Ok(());
         } else {
-          return Err(meta.error("expected `transient`, `derived`, `handle`, `default`, `required` or `bytes`"));
+          return Err(
+            meta.error("expected `transient`, `derived`, `handle`, `default`, `required`, `bytes` or `renamed_from`"),
+          );
         };
 
         match kind.replace(read) {
@@ -78,6 +89,13 @@ impl ArchivedField {
       return Err(Error::new_spanned(&ident, "only a written field can be bytes"));
     }
 
+    if !renamed_from.is_empty() && kind != ArchivedFieldKind::Saved {
+      return Err(Error::new_spanned(
+        &ident,
+        "only a saved field is read back under an old name",
+      ));
+    }
+
     Ok(Self {
       name: ident.unraw().to_string(),
       ident,
@@ -85,6 +103,7 @@ impl ArchivedField {
       kind,
       missing,
       is_bytes,
+      renamed_from,
     })
   }
 
@@ -148,6 +167,7 @@ impl ArchivedField {
   pub(crate) fn expand_arm(&self, owner: &str) -> Option<TokenStream> {
     let slot: Ident = self.get_slot();
     let name: &str = &self.name;
+    let renamed_from: &[String] = &self.renamed_from;
     let value: TokenStream = match self.is_bytes {
       true => quote! { reader.read_bytes()? },
       false => quote! { ::xrf_game_objects::Archived::read(reader)? },
@@ -155,7 +175,7 @@ impl ArchivedField {
 
     self.is_saved().then(|| {
       quote! {
-          #name => {
+          #name #(| #renamed_from)* => {
               if #slot.is_some() {
                   return ::core::result::Result::Err(reader.refuse_repeated(#owner, #name));
               }

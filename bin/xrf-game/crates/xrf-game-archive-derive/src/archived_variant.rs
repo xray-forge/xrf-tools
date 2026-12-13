@@ -1,7 +1,7 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use syn::ext::IdentExt;
-use syn::{Error, LitInt, Variant};
+use syn::{Error, LitInt, LitStr, Variant};
 
 use crate::archived_payload::ArchivedPayload;
 
@@ -12,12 +12,15 @@ pub(crate) struct ArchivedVariant {
   name: String,
   pub(crate) tag: u8,
   payload: ArchivedPayload,
+  /// Names it had in older saves, `#[archived(renamed_from = "old")]`, read as its own.
+  renamed_from: Vec<String>,
 }
 
 impl ArchivedVariant {
   /// Reads `variant`, whose `#[archived(tag = N)]` is required: the digest never depends on declaration order.
   pub(crate) fn read(variant: &Variant) -> syn::Result<Self> {
     let mut tag: Option<u8> = None;
+    let mut renamed_from: Vec<String> = Vec::new();
 
     for attribute in variant
       .attrs
@@ -25,8 +28,16 @@ impl ArchivedVariant {
       .filter(|attribute| attribute.path().is_ident("archived"))
     {
       attribute.parse_nested_meta(|meta| {
+        if meta.path.is_ident("renamed_from") {
+          let name: LitStr = meta.value()?.parse()?;
+
+          renamed_from.push(name.value());
+
+          return Ok(());
+        }
+
         if !meta.path.is_ident("tag") {
-          return Err(meta.error("expected `tag = N`"));
+          return Err(meta.error("expected `tag = N` or `renamed_from = \"old\"`"));
         }
 
         let number: LitInt = meta.value()?.parse()?;
@@ -51,6 +62,7 @@ impl ArchivedVariant {
       ident: variant.ident.clone(),
       tag,
       payload,
+      renamed_from,
     })
   }
 
@@ -79,8 +91,9 @@ impl ArchivedVariant {
   pub(crate) fn expand_read(&self, owner: &str) -> TokenStream {
     let ident: &Ident = &self.ident;
     let name: &str = &self.name;
+    let renamed_from: &[String] = &self.renamed_from;
     let read: TokenStream = self.payload.expand_read(owner, &quote! { Self::#ident });
 
-    quote! { #name => #read, }
+    quote! { #name #(| #renamed_from)* => #read, }
   }
 }

@@ -13,6 +13,7 @@ writing.
 | `#[archived(default = "path")]`               | field   | What a field missing from a save, or never saved, reads as                 |
 | `#[archived(required)]`                       | field   | A saved field a save must hold: no default stands for it                   |
 | `#[archived(bytes)]`                          | field   | A byte blob written whole, its digest its length then its bytes            |
+| `#[archived(renamed_from = "old")]`           | either  | A name older saves gave it, read as its own; repeatable                    |
 | `#[archived(tag = N)]`                        | variant | Required: the variant's number in the digest, never its declaration order  |
 | `#[archived(rebuild = "method")]`             | struct  | Calls `Self::method(&mut value)` after reading, to rebuild derived fields  |
 

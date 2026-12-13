@@ -423,3 +423,50 @@ fn writes_tuple_variants_in_order_and_byte_blobs_whole() {
       .len()
   );
 }
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+enum OldKind {
+  #[archived(tag = 0)]
+  Walker,
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+struct OldShape {
+  count: u32,
+  #[archived(required)]
+  kind: OldKind,
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+enum NewKind {
+  #[archived(tag = 0, renamed_from = "Walker", renamed_from = "Stroller")]
+  Wanderer,
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+struct NewShape {
+  #[archived(renamed_from = "count")]
+  total: u32,
+  #[archived(required)]
+  kind: NewKind,
+}
+
+/// A field or variant renamed since a save was written reads back from its old name, strictly, so a rename needs no
+/// migration.
+#[test]
+fn reads_a_renamed_field_and_variant_from_their_old_names() {
+  let bytes: Vec<u8> = encode(&OldShape {
+    count: 7,
+    kind: OldKind::Walker,
+  });
+  let (read, notes): (NewShape, Vec<String>) = decode(&bytes, StateReadMode::Strict);
+
+  assert!(notes.is_empty());
+  assert_eq!(
+    read,
+    NewShape {
+      total: 7,
+      kind: NewKind::Wanderer,
+    }
+  );
+}
