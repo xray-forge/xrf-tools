@@ -15,9 +15,9 @@ The tools own no egui context. They are painted inside the game's single egui ho
 ([xrf-game-overlay](../xrf-game-overlay/README.md)), and the game connects the two, so neither crate depends on the
 other.
 
-`DevtoolsLayer` keeps the tools' state: the console, whether the drawer is open, the panels' windows, and where the
-last build placed the strips (`DevtoolsLayout`). Each build lends a `DevtoolsBuild` with the readout lines, the open
-panels, the menu bar and whether tools mode is on. The host calls it in stages as it lays out the screen:
+`DevtoolsLayer` keeps the tools' state: the console, whether the drawer is open, the panels' windows, and where the last
+build placed the strips (`DevtoolsLayout`). Each build lends a `DevtoolsBuild` with the readout lines, the open panels,
+the menu bar and whether tools mode is on. The host calls it in stages as it lays out the screen:
 
 1. `show_top`: the menu bar in tools mode, then the drawer under it at 40% of the window height.
 2. `show_readouts`: the readouts in the screen corners.
@@ -31,7 +31,7 @@ Models (`DevtoolsMenuBar`, `DevtoolsLog`, the panel models) name no egui type; s
 the tools hold it, and Escape closes the drawer first.
 
 | Key                       | Action                                                                  |
-| ------------------------- | ----------------------------------------------------------------------- |
+|---------------------------|-------------------------------------------------------------------------|
 | Console key (scancode 53) | Open or close the drawer. Its character is never typed.                 |
 | F10 (scancode 67)         | Ask the game to toggle tools mode.                                      |
 | Pause/Break (scancode 72) | Ask the game to toggle pause, whatever holds input.                     |
@@ -55,8 +55,8 @@ With the drawer closed, only a panel's field can take typing.
   - Copying with nothing selected copies every shown row.
 - **Panels** (`DevtoolsPanels`): the game owns each panel's view, lends open panels to each build and takes back closed
   ones (`take_closed`).
-  - Open panels form a row from the right, in opening order. Each is as wide as its content has been since it opened;
-    a row wider than the screen squeezes its widest panels, which then scroll sideways.
+  - Open panels form a row from the right, in opening order. Each is as wide as its content has been since it opened; a
+    row wider than the screen squeezes its widest panels, which then scroll sideways.
   - A panel dragged by its title floats until closed.
   - Sections fold under headers, and a read of the running game shows its age.
   - A control that cannot be used now is drawn disabled, with the reason.
@@ -66,7 +66,7 @@ choice), `DevtoolsDrag` (a drag value answered on release or Enter) and `Devtool
 clickable rows). Panels report requests through `take_asked`, and the game applies them as console lines.
 
 | Panel                    | Shows                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
+|--------------------------|---------------------------------------------------------------------------------------------|
 | `DevtoolsGraphicsPanel`  | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
 | `DevtoolsWeatherPanel`   | Day and weather, cycles, effects, pause and step, time of day and time factor.              |
 | `DevtoolsAlifePanel`     | A-Life state, nearest online objects and squads, the last update and events.                |
