@@ -89,6 +89,7 @@ fn create_field() -> (GameState, Added) {
       character: Some(String::from("zat_stalker_character")),
       rank: Some(250),
       reputation: None,
+      is_infinite_ammo: false,
     }
   ));
 

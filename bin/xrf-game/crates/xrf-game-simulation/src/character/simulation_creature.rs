@@ -37,7 +37,8 @@ impl SimulationCreature {
 
   /// Makes created object `id` a creature of this section: at full health, in its visual, and for a stalker or trader a
   /// trader of its profile with a specific character picked by `characters`, as X-Ray's `STATE_Read` picks one on the
-  /// new object. The error names why no character was picked; the creature is made all the same.
+  /// new object; a stalker's trader row reloads from nothing (`ObjectTrader::is_made_infinite_ammo`). The error names
+  /// why no character was picked; the creature is made all the same.
   pub fn make(
     &self,
     objects: &mut ObjectRegistry,
@@ -55,14 +56,14 @@ impl SimulationCreature {
       objects.set_visual(id, visual.clone());
     }
 
-    let is_trader: bool = objects
+    let Some(class) = objects
       .get_records()
       .get(id)
-      .is_some_and(|record| ObjectTrader::is_of_class(&AlifeClass::from_cls_id(&record.class)));
-
-    if !is_trader {
+      .map(|record| AlifeClass::from_cls_id(&record.class))
+      .filter(ObjectTrader::is_of_class)
+    else {
       return Ok(());
-    }
+    };
 
     objects.set_trader(
       id,
@@ -71,6 +72,7 @@ impl SimulationCreature {
         character: None,
         rank: None,
         reputation: None,
+        is_infinite_ammo: ObjectTrader::is_made_infinite_ammo(&class),
       },
     );
 

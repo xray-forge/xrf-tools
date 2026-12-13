@@ -247,7 +247,7 @@ impl Weapons<'_> {
   fn enter_tri_state(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
-    if rounds >= config.magazine_size || !Self::has_cartridges(hand, (config, context), 1) {
+    if rounds >= config.magazine_size || !self.has_cartridges(hand, (config, context), 1) {
       self.close_action(hand, (config, context));
       hand.reload_stage = WeaponReloadStage::Close;
 

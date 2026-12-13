@@ -159,6 +159,7 @@ impl Scene {
         character: None,
         rank: Some(rank),
         reputation: None,
+        is_infinite_ammo: true,
       },
     );
 

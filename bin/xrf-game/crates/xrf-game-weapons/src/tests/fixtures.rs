@@ -112,6 +112,7 @@ impair = 2
 [ammo_12x70_buck]
 buck_shot = 8
 allow_ricochet = false
+can_be_unlimited = false
 impair = 1.5
 
 [actor]

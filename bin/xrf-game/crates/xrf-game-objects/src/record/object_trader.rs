@@ -14,6 +14,8 @@ pub struct ObjectTrader {
   pub rank: Option<i32>,
   /// Reputation; `None` until spawn or character sets one (`NO_REPUTATION`).
   pub reputation: Option<i32>,
+  /// Whether its weapons reload from nothing while it lives (`eTraderFlagInfiniteAmmo`).
+  pub is_infinite_ammo: bool,
 }
 
 impl StateDigest for ObjectTrader {
@@ -23,12 +25,14 @@ impl StateDigest for ObjectTrader {
       character,
       rank,
       reputation,
+      is_infinite_ammo,
     } = self;
 
     profile.digest(hasher);
     character.digest(hasher);
     rank.digest(hasher);
     reputation.digest(hasher);
+    is_infinite_ammo.digest(hasher);
   }
 }
 
@@ -36,9 +40,18 @@ impl ObjectTrader {
   /// Packet value meaning unset rank or reputation (`-type_max(int)`).
   pub const NO_VALUE: i32 = -i32::MAX;
 
+  /// Packet trader flag of infinite ammo (`eTraderFlagInfiniteAmmo`).
+  pub const INFINITE_AMMO_FLAG: u32 = 1;
+
   /// Reads a packet rank or reputation; `None` for `NO_VALUE`.
   pub fn read_value(value: i32) -> Option<i32> {
     (value != Self::NO_VALUE).then_some(value)
+  }
+
+  /// Returns whether a new trader of `class` reloads from nothing: a stalker, as `CSE_ALifeHumanStalker`'s constructor
+  /// sets, and not a trader or the actor (`CSE_ALifeTraderAbstract`'s).
+  pub fn is_made_infinite_ammo(class: &AlifeClass) -> bool {
+    matches!(class, AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker)
   }
 
   /// Returns whether `class` has a trader part and row: stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).

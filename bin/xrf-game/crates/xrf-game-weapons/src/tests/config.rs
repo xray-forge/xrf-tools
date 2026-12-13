@@ -262,10 +262,12 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
       pellets: 1,
       impair: 2.0,
       is_ricochet_allowed: true,
+      can_be_unlimited: true,
     }
   );
   assert_eq!(configs.get_ammo(BUCK).pellets, 8);
   assert!(!configs.get_ammo(BUCK).is_ricochet_allowed);
+  assert!(!configs.get_ammo(BUCK).can_be_unlimited);
   assert!((configs.get_accuracy().aim - 0.1_f32.to_radians()).abs() < 1e-6);
   assert_eq!(configs.get_accuracy().crouch_still_factor, -0.5);
 }

@@ -184,7 +184,7 @@ impl Weapons<'_> {
       let ammo_type: u8 = Self::get_ammo_type(context.objects, hand.item);
       let is_same_type: bool = hand.next_ammo_type.is_none_or(|next| next == ammo_type);
 
-      if (rounds == 1 || !Self::has_cartridges(hand, (config, context), 2)) && is_same_type {
+      if (rounds == 1 || !self.has_cartridges(hand, (config, context), 2)) && is_same_type {
         "anm_reload_1"
       } else {
         "anm_reload_2"

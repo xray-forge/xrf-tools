@@ -875,6 +875,7 @@ impl ObjectRegistry {
           character: Some(trader.specific_character.clone()).filter(|character| !character.is_empty()),
           rank: ObjectTrader::read_value(trader.rank.cast_signed()),
           reputation: ObjectTrader::read_value(trader.reputation.cast_signed()),
+          is_infinite_ammo: trader.trader_flags & ObjectTrader::INFINITE_AMMO_FLAG != 0,
         },
       );
     }

@@ -51,9 +51,9 @@ impl<'a> Health<'a> {
   /// Takes each hit's loss, in order, wearing the outfit and helmet it met before the next hit, takes each instant change
   /// to health and wounds (health a regain or loss, wounds closing at once), opens each hit's wound, adds
   /// what each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums
-  /// in id order, closes wounds by that time and changes radiation by it and the hits, then tells what each hit took
-  /// and opened and the health its creature stands at, and each creature set to no health since the last step, then
-  /// each the step took from alive to dead. Spans that ended are forgotten.
+  /// in id order to the living alone, closes wounds by that time and changes radiation by it and the hits, then tells
+  /// what each hit took and opened and the health its creature stands at, and each creature set to no health since the
+  /// last step, then each the step took from alive to dead. Spans that ended are forgotten.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
@@ -120,6 +120,12 @@ impl<'a> Health<'a> {
       ) else {
         continue;
       };
+
+      // The dead take no loss, as `UpdateCondition` returns at no health; their hits still land and are told.
+      if creature.health <= 0.0 {
+        continue;
+      }
+
       let health: f32 = Self::apply_loss(
         (&mut stores.spared, id, loss),
         (creature, &config.condition),

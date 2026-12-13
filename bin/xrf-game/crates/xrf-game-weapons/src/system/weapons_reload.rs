@@ -15,7 +15,7 @@ impl Weapons<'_> {
     if config.is_tri_state_reload {
       let rounds: u16 = Self::get_rounds(context.objects, hand.item);
 
-      if rounds >= config.magazine_size || !Self::has_cartridges(hand, (config, context), 1) {
+      if rounds >= config.magazine_size || !self.has_cartridges(hand, (config, context), 1) {
         return;
       }
 
@@ -51,15 +51,16 @@ impl Weapons<'_> {
     self.reload(hand, (config, context));
   }
 
-  /// `TryReload`: reloads to clear a jam over loaded rounds, or with a box of the type the reload loads, or, on an
-  /// empty magazine, with the first type a box is carried of; else the weapon idles.
+  /// `TryReload`: reloads to clear a jam over loaded rounds, with a box of the type the reload loads or from nothing
+  /// for an unlimited holder, or, on an empty magazine, with the first type a box is carried of; else the weapon idles.
   fn try_reload(&mut self, hand: &mut WeaponHand, (config, context): (&WeaponConfig, &mut HolderContext<'_>)) {
     let row: ObjectWeapon = Self::get_row(context, hand.item);
     let ammo_type: u8 = hand.next_ammo_type.unwrap_or(row.ammo_type);
     let is_misfired: bool = self.is_misfired(hand.item);
-    let has_box: bool = Self::find_box(context, (config, ammo_type)).is_some();
+    let can_load: bool =
+      Self::find_box(context, (config, ammo_type)).is_some() || self.is_unlimited(context, (config, hand.item));
 
-    if (is_misfired && row.rounds > 0) || has_box {
+    if (is_misfired && row.rounds > 0) || can_load {
       hand.is_pending = true;
       self.switch_state(hand, WeaponState::Reload, context);
 
@@ -109,7 +110,8 @@ impl Weapons<'_> {
 
   /// `ReloadMagazine`: clears a jam (only that, for the jam's motion), takes the type asked for, else on an empty
   /// magazine the first type carried, unloads rounds of another type into the boxes, then fills from boxes of the type
-  /// until full or none is left, an emptied box thrown away.
+  /// until full or none is left, an emptied box thrown away. An unlimited holder seeks no box: the rounds loaded go
+  /// back to the boxes it carries, and the magazine fills full of the type asked for, taking nothing.
   pub(crate) fn reload_magazine(
     &mut self,
     hand: &mut WeaponHand,
@@ -133,6 +135,25 @@ impl Weapons<'_> {
     let loaded: u8 = row.ammo_type;
     let mut ammo_type: u8 = hand.next_ammo_type.take().unwrap_or(row.ammo_type);
 
+    if self.is_unlimited(context, (config, hand.item)) {
+      if row.rounds > 0
+        && let Some(section) = config.ammo_classes.get(usize::from(loaded))
+      {
+        self.unload(context, (section, row.rounds), true);
+      }
+
+      context.objects.set_weapon(
+        hand.item,
+        ObjectWeapon {
+          rounds: config.magazine_size,
+          ammo_type,
+          ..row
+        },
+      );
+
+      return;
+    }
+
     if Self::find_box(context, (config, ammo_type)).is_none() && row.rounds == 0 {
       match (0..config.ammo_classes.len())
         .filter_map(|index| u8::try_from(index).ok())
@@ -149,7 +170,7 @@ impl Weapons<'_> {
 
     if row.rounds > 0 && ammo_type != loaded {
       if let Some(section) = config.ammo_classes.get(usize::from(loaded)) {
-        self.unload(context, (section, row.rounds));
+        self.unload(context, (section, row.rounds), false);
       }
 
       row.rounds = 0;
@@ -169,8 +190,8 @@ impl Weapons<'_> {
   }
 
   /// `CWeaponShotgun::AddCartridge(1)`: clears a jam, takes the type asked for, then loads one round of the type
-  /// carried. Answers whether one went in. The tube here holds one type, so a type asked for unloads the other first
-  /// where X-Ray would stack both.
+  /// carried, or from nothing for an unlimited holder. Answers whether one went in. The tube here holds one type, so a
+  /// type asked for unloads the other first where X-Ray would stack both.
   pub(crate) fn add_cartridge(
     &mut self,
     hand: &mut WeaponHand,
@@ -181,13 +202,14 @@ impl Weapons<'_> {
     }
 
     if let Some(next) = hand.next_ammo_type.take() {
+      let is_unlimited: bool = self.is_unlimited(context, (config, hand.item));
       let mut row: ObjectWeapon = Self::get_row(context, hand.item);
 
       if row.rounds > 0
         && next != row.ammo_type
         && let Some(section) = config.ammo_classes.get(usize::from(row.ammo_type))
       {
-        self.unload(context, (section, row.rounds));
+        self.unload(context, (section, row.rounds), is_unlimited);
         row.rounds = 0;
       }
 
@@ -195,7 +217,7 @@ impl Weapons<'_> {
       context.objects.set_weapon(hand.item, row);
     }
 
-    if !Self::has_cartridges(hand, (config, context), 1) {
+    if !self.has_cartridges(hand, (config, context), 1) {
       return false;
     }
 
@@ -205,8 +227,14 @@ impl Weapons<'_> {
       return false;
     }
 
-    let Some(taken) = Self::take_rounds(context, (config, row.ammo_type), 1) else {
-      return false;
+    let taken: u16 = if self.is_unlimited(context, (config, hand.item)) {
+      1
+    } else {
+      let Some(taken) = Self::take_rounds(context, (config, row.ammo_type), 1) else {
+        return false;
+      };
+
+      taken
     };
 
     row.rounds += taken;
@@ -215,14 +243,19 @@ impl Weapons<'_> {
     true
   }
 
-  /// `HaveCartridgeInInventory`: whether `count` rounds of the loaded type are carried. An empty weapon also counts the
-  /// other types in order and takes the one that makes the count, as X-Ray does; a loaded one keeps its type, as the
-  /// magazine here holds one type.
+  /// `HaveCartridgeInInventory`: always for an unlimited holder, else whether `count` rounds of the loaded type are
+  /// carried. An empty weapon also counts the other types in order and takes the one that makes the count, as X-Ray
+  /// does; a loaded one keeps its type, as the magazine here holds one type.
   pub(crate) fn has_cartridges(
+    &self,
     hand: &WeaponHand,
     (config, context): (&WeaponConfig, &mut HolderContext<'_>),
     count: u32,
   ) -> bool {
+    if self.is_unlimited(context, (config, hand.item)) {
+      return true;
+    }
+
     let mut row: ObjectWeapon = Self::get_row(context, hand.item);
     let mut carried: u32 = Self::count_rounds(context, (config, row.ammo_type));
 

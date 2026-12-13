@@ -44,8 +44,10 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   `weapons.recoil` by shot and tick.
 - **Ammo** is the registry's weapon row (rounds and one ammo type); a reload draws from the player's ammo boxes of that
   type by `ReloadMagazine`'s rules, an emptied box thrown away, and unloads rounds of another type into boxes first.
-  Shotguns load a cartridge at a time when `tri_state_reload` says so, the tube holding one type where X-Ray would
-  stack both; the BM16 plays its own sound reloading a single barrel.
+  A living holder whose trader row has infinite ammo (every stalker) loads a round that `can_be_unlimited` from
+  nothing (`CWeapon::unlimited_ammo`): the magazine fills full, the rounds it held go back to the boxes carried and no
+  new box is made. Shotguns load a cartridge at a time when `tri_state_reload` says so, the tube holding one type
+  where X-Ray would stack both; the BM16 plays its own sound reloading a single barrel.
 - **Draws** (motion variants, misfires) come from `RandomStream` domain `weapons`, one address each.
 - **Sounds** are chosen in the step as monolith's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
   `snd_shoot_actor`, then `snd_shoot`; misfire, empty, reload, draw, holster, mode switch and the shotgun's open, add and

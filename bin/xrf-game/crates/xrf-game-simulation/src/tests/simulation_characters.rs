@@ -81,6 +81,7 @@ fn create_trader(objects: &mut ObjectRegistry, profile: &str, rank: Option<i32>)
       character: None,
       rank,
       reputation: None,
+      is_infinite_ammo: false,
     },
   );
 
@@ -241,6 +242,7 @@ fn keeps_a_character_the_spawn_names_without_counting_it() {
       character: some("novice_b"),
       rank: None,
       reputation: None,
+      is_infinite_ammo: false,
     },
   );
 

@@ -75,11 +75,13 @@ fn makes_a_stalker_a_trader_of_its_profile_in_its_characters_visual_holding_its_
     Some(1.0)
   );
   assert_eq!(
-    objects
-      .get_traders()
-      .get(stalker)
-      .map(|trader| (trader.profile.as_str(), trader.character.as_deref())),
-    Some(("stalker_novice", Some("sim_novice")))
+    objects.get_traders().get(stalker).map(|trader| (
+      trader.profile.as_str(),
+      trader.character.as_deref(),
+      trader.is_infinite_ammo
+    )),
+    Some(("stalker_novice", Some("sim_novice"), true)),
+    "a stalker reloads from nothing"
   );
   // The character dresses it over its section's visual.
   assert_eq!(

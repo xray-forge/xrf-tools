@@ -5,6 +5,7 @@ use xrf_spawn::ClsId;
 use crate::hit::creature_damage::CreatureDamage;
 use crate::system::health::Health;
 use crate::tests::scene::{Scene, bullet};
+use crate::wound::creature_wounds::CreatureWounds;
 
 fn assert_near(actual: f32, expected: f32) {
   assert!((actual - expected).abs() < 1e-5, "{actual} is not {expected}");
@@ -105,7 +106,7 @@ fn sums_a_tick_of_hits_before_applying_them() {
 }
 
 #[test]
-fn leaves_a_killed_creature_at_its_last_chance_then_holds_health_at_its_least() {
+fn leaves_a_killed_creature_at_its_last_chance_and_takes_nothing_more_from_the_dead() {
   let mut scene: Scene = Scene::new();
   let stalker: ObjectId = scene.add_stalker(50);
   let killing: Hit = bullet(stalker, Some("bip01_head"), (10.0, 0.5));
@@ -114,8 +115,15 @@ fn leaves_a_killed_creature_at_its_last_chance_then_holds_health_at_its_least() 
   scene.step(std::slice::from_ref(&killing));
   assert_near(scene.get_health(stalker), 0.0);
 
-  scene.step(std::slice::from_ref(&killing));
-  assert_near(scene.get_health(stalker), Health::MIN_HEALTH);
+  // The body still takes the hit, told with what it would take, but its health stays where it fell.
+  let wounds: Option<CreatureWounds> = scene.get_wounds(stalker).cloned();
+  let damages: Vec<CreatureDamage> = scene.step(std::slice::from_ref(&killing));
+
+  assert_eq!(damages.len(), 1);
+  assert!(damages[0].lost > 0.0);
+  assert_near(damages[0].health, 0.0);
+  assert_near(scene.get_health(stalker), 0.0);
+  assert_eq!(scene.get_wounds(stalker).cloned(), wounds, "the dead open no wound");
 }
 
 #[test]

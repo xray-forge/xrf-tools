@@ -39,6 +39,7 @@ fn trader() -> ObjectTrader {
     character: Some(String::from("sim_default_stalker_1")),
     rank: Some(1),
     reputation: Some(2),
+    is_infinite_ammo: false,
   }
 }
 
@@ -104,6 +105,7 @@ fn moves_with_each_field_of_a_concern_row() {
     character: _,
     rank: _,
     reputation: _,
+    is_infinite_ammo: _,
   } = trader();
   let ObjectGroup { members: _, smart: _ } = ObjectGroup::default();
 
@@ -157,6 +159,7 @@ fn moves_with_each_field_of_a_concern_row() {
       DigestChange::new("character", |trader| trader.character = None),
       DigestChange::new("rank", |trader| trader.rank = None),
       DigestChange::new("reputation", |trader| trader.reputation = Some(-2)),
+      DigestChange::new("infinite ammo", |trader| trader.is_infinite_ammo = true),
     ],
   );
   assert_each_change_digests_apart(

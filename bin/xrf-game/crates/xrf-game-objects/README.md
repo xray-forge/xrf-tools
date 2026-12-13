@@ -26,9 +26,9 @@ system: the game state owns it and lends each system what it needs as context (`
   its update packet over its spawn packet's), weapons (`ObjectWeapon`: rounds in the magazine, its one ammo type and
   the addon flags, kept offline as `CSE_ALifeItemWeapon` keeps them; `create` makes an empty one), inventory boxes
   (`ObjectBox`: whether it is closed and whether it takes items in, from `CSE_ALifeInventoryBox`; what it holds is
-  its children), traders (`ObjectTrader`: profile, specific character, rank
-  and reputation of stalkers, traders and the actor), and the schedule (`ObjectSchedule`: what A-Life may update
-  offline, whether it steers it, and the last update tick).
+  its children), traders (`ObjectTrader`: profile, specific character, rank, reputation and the infinite-ammo flag of
+  stalkers, traders and the actor, a packet's `trader_flags` bit or set for every new stalker), and the schedule
+  (`ObjectSchedule`: what A-Life may update offline, whether it steers it, and the last update tick).
 - `get_used_characters` lists the specific characters picks have handed out (A-Life's `CSpecificCharacterRegistry`) in
   id order. A character stays used when its trader is released, as in X-Ray, and is freed only when the trader gets
   another.

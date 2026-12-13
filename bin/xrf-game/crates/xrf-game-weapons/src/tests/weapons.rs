@@ -1,5 +1,5 @@
 use xrf_game_inventory::InventoryConfig;
-use xrf_game_objects::{ObjectAmmo, ObjectId};
+use xrf_game_objects::{ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
 
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::state::weapon_command::WeaponCommand;
@@ -144,6 +144,65 @@ fn a_full_magazine_or_no_box_of_its_type_does_not_reload() {
     "rounds loaded keep their type"
   );
   assert_eq!(other.get_rounds(rifle), (12, 0));
+}
+
+/// Makes the actor a holder whose trader row loads from nothing, as a stalker's does, at `health`.
+fn make_unlimited(scene: &mut Scene, health: f32) {
+  let player: ObjectId = scene.player;
+
+  scene.objects.set_creature(player, ObjectCreature { health });
+  scene.objects.set_trader(
+    player,
+    ObjectTrader {
+      profile: String::from("stalker"),
+      character: None,
+      rank: None,
+      reputation: None,
+      is_infinite_ammo: true,
+    },
+  );
+}
+
+#[test]
+fn an_unlimited_holder_reloads_full_from_nothing_and_its_box_takes_back_what_was_loaded() {
+  let (mut scene, rifle) = drawn_rifle(12);
+  let carried: ObjectId = scene.give(FMJ);
+
+  make_unlimited(&mut scene, 1.0);
+  scene.objects.set_ammo(carried, ObjectAmmo { rounds: 25 });
+  scene.command(WeaponCommand::Reload);
+  scene.run(1.6);
+
+  assert_eq!(scene.get_hand().state, WeaponState::Idle);
+  assert_eq!(scene.get_rounds(rifle), (30, 0));
+  // The box fills with what was loaded, the rest gone rather than boxed, as `UnloadMagazine` spawns none.
+  assert_eq!(scene.list_boxes(FMJ), [30]);
+
+  let (mut empty, rifle) = drawn_rifle(0);
+
+  make_unlimited(&mut empty, 1.0);
+  empty.command(WeaponCommand::Reload);
+  empty.run(1.6);
+  assert_eq!(empty.get_rounds(rifle), (30, 0), "no box carried at all");
+}
+
+#[test]
+fn a_dead_holder_or_a_round_that_may_not_be_unlimited_loads_only_from_boxes() {
+  let (mut dead, rifle) = drawn_rifle(12);
+
+  make_unlimited(&mut dead, 0.0);
+  dead.command(WeaponCommand::Reload);
+  dead.run(1.6);
+  assert_eq!(dead.get_rounds(rifle), (12, 0), "the dead are not unlimited");
+
+  let mut scene: Scene = Scene::new();
+  let pump: ObjectId = scene.give(PUMP);
+
+  make_unlimited(&mut scene, 1.0);
+  scene.run(0.6);
+  scene.command(WeaponCommand::Reload);
+  scene.run(3.0);
+  assert_eq!(scene.get_rounds(pump), (0, 0), "buckshot says it can not be unlimited");
 }
 
 #[test]

@@ -40,6 +40,7 @@ fn takes_a_picked_character_visual_and_forgets_the_row_on_release() {
       character: None,
       rank: None,
       reputation: None,
+      is_infinite_ammo: false,
     }
   ));
 

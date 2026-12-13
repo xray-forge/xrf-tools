@@ -20,6 +20,27 @@ impl Weapons<'_> {
       })
   }
 
+  /// `CWeapon::unlimited_ammo`: whether `weapon` in the holder's hands loads from nothing, a living holder whose trader
+  /// row says so (`CAI_Stalker::unlimited_ammo`) and a loaded round that may be (`can_be_unlimited`).
+  pub(crate) fn is_unlimited(&self, context: &HolderContext<'_>, (config, weapon): (&WeaponConfig, ObjectId)) -> bool {
+    let is_holder_unlimited: bool = context
+      .objects
+      .get_traders()
+      .get(context.holder)
+      .is_some_and(|trader| trader.is_infinite_ammo)
+      && context
+        .objects
+        .get_creatures()
+        .get(context.holder)
+        .is_some_and(|creature| creature.health > 0.0);
+
+    is_holder_unlimited
+      && config
+        .ammo_classes
+        .get(usize::from(Self::get_row(context, weapon).ammo_type))
+        .is_some_and(|section| self.share_configs().get_ammo(section).can_be_unlimited)
+  }
+
   /// The first box of ammo type `ammo_type` the holder carries with rounds left, in the inventory's order
   /// (`CInventory::GetAny`).
   pub(crate) fn find_box(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
@@ -69,8 +90,8 @@ impl Weapons<'_> {
   }
 
   /// `UnloadMagazine` into the boxes: `rounds` of `section` go to the first box of it with room, then to new boxes made
-  /// in the holder's hands as `SpawnAmmo` makes them.
-  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16)) {
+  /// in the holder's hands as `SpawnAmmo` makes them, or, for an unlimited holder, nowhere.
+  pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16), is_unlimited: bool) {
     let size: u16 = context
       .inventory
       .items
@@ -95,7 +116,7 @@ impl Weapons<'_> {
       left -= added;
     }
 
-    while left > 0 {
+    while left > 0 && !is_unlimited {
       let Ok(ammo) = context.inventory.give(context.objects, (context.holder, section)) else {
         log::warn!("Weapon unload could not make a box of '{section}'");
 

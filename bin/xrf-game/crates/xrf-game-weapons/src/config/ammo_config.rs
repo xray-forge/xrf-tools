@@ -2,7 +2,7 @@ use xrf_game_config::ConfigReader;
 
 /// What a round of an ammo section does to a shot, `CCartridge::Load`'s `param_s`: the factors on the weapon's
 /// distance, dispersion, view climb, hit, impulse and bullet speed, its armour piercing, the pellets it fires, the wear
-/// it adds, and whether it may ricochet.
+/// it adds, whether it may ricochet, and whether an unlimited holder loads it from nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AmmoConfig {
   /// On the weapon's `fire_distance` (`k_dist`).
@@ -25,10 +25,12 @@ pub struct AmmoConfig {
   pub impair: f32,
   /// Whether its bullets may ricochet (`allow_ricochet`, else yes).
   pub is_ricochet_allowed: bool,
+  /// Whether a holder with unlimited ammo loads it from nothing (`can_be_unlimited`, else yes).
+  pub can_be_unlimited: bool,
 }
 
 impl Default for AmmoConfig {
-  /// A round changing nothing: every factor 1, one bullet, no piercing, ricochets allowed.
+  /// A round changing nothing: every factor 1, one bullet, no piercing, ricochets allowed, loadable from nothing.
   fn default() -> Self {
     Self {
       distance_factor: 1.0,
@@ -41,6 +43,7 @@ impl Default for AmmoConfig {
       pellets: 1,
       impair: 1.0,
       is_ricochet_allowed: true,
+      can_be_unlimited: true,
     }
   }
 }
@@ -61,6 +64,7 @@ impl AmmoConfig {
       pellets: u32::try_from(section.require_or::<i32>("buck_shot", 1)).unwrap_or(0),
       impair: section.require_or("impair", fallback.impair),
       is_ricochet_allowed: section.read_or("allow_ricochet", true),
+      can_be_unlimited: section.read_or("can_be_unlimited", true),
     }
   }
 }

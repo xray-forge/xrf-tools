@@ -93,6 +93,7 @@ impl Body {
         character: Some(String::from(CHARACTER)),
         rank: None,
         reputation: None,
+        is_infinite_ammo: false,
       },
     );
 

@@ -536,6 +536,7 @@ fn trader(profile: &str) -> ObjectTrader {
     character: None,
     rank: None,
     reputation: None,
+    is_infinite_ammo: false,
   }
 }
 
