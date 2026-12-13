@@ -120,7 +120,11 @@ impl DevtoolsLog {
         // Writing to a string cannot fail.
         let _ = write!(text, "{level:<5} {}", entry.text);
       }
-      DevtoolsEntryKind::Echo => {
+      DevtoolsEntryKind::Echo { by } => {
+        if let Some(by) = by {
+          text.push_str(by);
+        }
+
         text.push_str("> ");
         text.push_str(&entry.text);
       }

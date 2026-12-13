@@ -4,7 +4,7 @@ use crate::console::devtools_entry::DevtoolsEntry;
 use crate::console::devtools_entry_kind::DevtoolsEntryKind;
 
 /// Console entry filter: records at `level` or above, all kinds or only entered lines and answers, and entries whose
-/// text or target contains `text`, ignoring case. Defaults to info and up, all kinds, any text.
+/// text, target or echoed line's runner contains `text`, ignoring case. Defaults to info and up, all kinds, any text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DevtoolsFilter {
   pub level: Level,
@@ -37,7 +37,8 @@ impl DevtoolsFilter {
 
         target
       }
-      DevtoolsEntryKind::Echo | DevtoolsEntryKind::Answer | DevtoolsEntryKind::Failure => "",
+      DevtoolsEntryKind::Echo { by } => by.as_deref().unwrap_or_default(),
+      DevtoolsEntryKind::Answer | DevtoolsEntryKind::Failure => "",
     };
 
     text.is_empty() || entry.text.to_lowercase().contains(text) || target.to_lowercase().contains(text)

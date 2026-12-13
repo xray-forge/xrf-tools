@@ -1,3 +1,4 @@
+use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
@@ -92,6 +93,13 @@ impl GameWindowInput {
 
       false
     });
+
+    if is_taken_back {
+      log::info!(
+        target: GameEndpoint::LOG_TARGET,
+        "Ctrl+Shift+F10 takes the window's keyboard and mouse back from the bridge"
+      );
+    }
 
     is_taken_back
   }

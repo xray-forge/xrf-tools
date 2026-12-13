@@ -12,13 +12,17 @@ opens no port.
 `GameEndpoint` runs a thread that reads request lines into a channel and wakes the game for each, so the game takes
 messages between frames without polling. `answer` writes a response and `announce` writes an event, each as one line.
 
+Every request taken and every answer sent is logged under `GameEndpoint::LOG_TARGET` (`xrf_game::control`), with the
+time each answer took. Requests that change the game are logged at info, reads and plain waits at debug, and failures
+at warn.
+
 ```rust,no_run
 use std::task::Waker;
 
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::GameResponse;
 
-let endpoint: GameEndpoint = GameEndpoint::start(Waker::noop().clone())?;
+let mut endpoint: GameEndpoint = GameEndpoint::start(Waker::noop().clone())?;
 
 while let Some(message) = endpoint.take_message() {
   if let GameEndpointMessage::Request(request) = message {

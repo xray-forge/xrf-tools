@@ -163,7 +163,10 @@ impl GameRun {
     let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.window_input);
 
     if !window_input.is_playing() {
-      log::info!("The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays");
+      log::info!(
+        target: GameEndpoint::LOG_TARGET,
+        "The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays"
+      );
     }
 
     window_input

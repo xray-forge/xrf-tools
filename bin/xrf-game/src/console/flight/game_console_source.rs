@@ -27,4 +27,18 @@ impl GameConsoleSource {
       Self::Agent => "the bridge",
     }
   }
+
+  /// Returns the word the drawer puts before a line this source ran (`bridge> pause on`); `None` for the drawer's own.
+  pub fn get_tag(self) -> Option<&'static str> {
+    match self {
+      Self::Drawer => None,
+      Self::Tools => Some("tools"),
+      Self::Key => Some("key"),
+      Self::Menu => Some("menu"),
+      Self::Screenshot => Some("screenshot"),
+      Self::Save => Some("save"),
+      Self::Takeover => Some("takeover"),
+      Self::Agent => Some("bridge"),
+    }
+  }
 }

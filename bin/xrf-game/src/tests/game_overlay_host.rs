@@ -161,7 +161,7 @@ fn create_open_console() -> GameOverlayHost {
     text: String::from("a key is missing"),
   });
   console.push(DevtoolsEntry {
-    kind: DevtoolsEntryKind::Echo,
+    kind: DevtoolsEntryKind::Echo { by: None },
     text: String::from("status"),
   });
   console.push(DevtoolsEntry {

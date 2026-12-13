@@ -152,7 +152,7 @@ impl DevtoolsLogView {
         level: Level::Debug | Level::Trace,
         ..
       } => visuals.weak_text_color(),
-      DevtoolsEntryKind::Echo => visuals.strong_text_color(),
+      DevtoolsEntryKind::Echo { .. } => visuals.strong_text_color(),
       DevtoolsEntryKind::Log { .. } | DevtoolsEntryKind::Answer => visuals.text_color(),
     }
   }

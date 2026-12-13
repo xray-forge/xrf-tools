@@ -14,6 +14,7 @@ use xrf_game_wire::{GameAttach, GameEvent, GameRequest, GameResponse};
 use crate::game_endpoint_inbox::GameEndpointInbox;
 use crate::game_endpoint_message::GameEndpointMessage;
 use crate::game_endpoint_output::GameEndpointOutput;
+use crate::game_endpoint_report::GameEndpointReport;
 
 /// Game side of the control endpoint: a thread reads request lines into a channel the game drains between frames, and
 /// answers go to the driver's stream a line each. Started by the bridge (`start`), it uses standard input and output,
@@ -25,9 +26,15 @@ pub struct GameEndpoint {
   output: GameEndpointOutput,
   /// Attach file this endpoint wrote, removed on drop.
   attach_file: Option<PathBuf>,
+  /// The session as the log records it: every request taken and answer sent passes through it.
+  report: GameEndpointReport,
 }
 
 impl GameEndpoint {
+  /// Log target of a bridge's whole session: the endpoint's requests, answers, attaches and leaves, and the game's
+  /// window input switched, so one filter (`log_level xrf_game::control debug`) shows it.
+  pub const LOG_TARGET: &'static str = "xrf_game::control";
+
   /// Time a connection gets to send its whole token line, however slowly.
   pub(crate) const TOKEN_WAIT: Duration = Duration::from_secs(5);
 
@@ -47,12 +54,13 @@ impl GameEndpoint {
       .name(String::from("xrf-game-endpoint"))
       .spawn(move || Self::read_requests(io::stdin().lock(), &inbox))?;
 
-    log::info!("Control endpoint reads the game's standard input");
+    log::info!(target: Self::LOG_TARGET, "Control endpoint reads the game's standard input");
 
     Ok(Self {
       messages,
       output: Arc::new(Mutex::new(Some(Box::new(io::stdout())))),
       attach_file: None,
+      report: GameEndpointReport::default(),
     })
   }
 
@@ -88,6 +96,7 @@ impl GameEndpoint {
       .spawn(move || Self::serve_attached(&listener, &token, &inbox, &driven))?;
 
     log::info!(
+      target: Self::LOG_TARGET,
       "Control endpoint listens on 127.0.0.1:{}; a bridge attaches by '{}'",
       attach.port,
       attach_file.display()
@@ -97,16 +106,27 @@ impl GameEndpoint {
       messages,
       output,
       attach_file: Some(attach_file),
+      report: GameEndpointReport::default(),
     })
   }
 
-  /// Takes the next waiting message, if any.
-  pub fn take_message(&self) -> Option<GameEndpointMessage> {
-    self.messages.try_recv().ok()
+  /// Takes the next waiting message, if any, logging a request or a leave.
+  pub fn take_message(&mut self) -> Option<GameEndpointMessage> {
+    let message: GameEndpointMessage = self.messages.try_recv().ok()?;
+
+    match &message {
+      GameEndpointMessage::Request(GameRequest { id, kind }) => self.report.take(id, kind, Instant::now()),
+      GameEndpointMessage::Left => self.report.leave(),
+      // Play ends, logging why as it quits.
+      GameEndpointMessage::Ended => {}
+    }
+
+    Some(message)
   }
 
-  /// Writes `response` to the current driver; dropped when nobody drives.
-  pub fn answer(&self, response: &GameResponse) {
+  /// Writes `response` to the current driver, logging it against its request; dropped when nobody drives.
+  pub fn answer(&mut self, response: &GameResponse) {
+    self.report.answer(response, Instant::now());
     self.write_line(response);
   }
 
@@ -129,7 +149,7 @@ impl GameEndpoint {
       let line: String = match line {
         Ok(line) => line,
         Err(error) => {
-          log::warn!("Control endpoint cannot read its input: {error}");
+          log::warn!(target: Self::LOG_TARGET, "Control endpoint cannot read its input: {error}");
 
           break;
         }
@@ -142,7 +162,7 @@ impl GameEndpoint {
           }
         }
         None if line.trim().is_empty() => {}
-        None => log::warn!("Control endpoint skips a line that is no request: {line}"),
+        None => log::warn!(target: Self::LOG_TARGET, "Control endpoint skips a line that is no request: {line}"),
       }
     }
 
@@ -187,14 +207,14 @@ impl GameEndpoint {
       let mut stream: TcpStream = match stream {
         Ok(stream) => stream,
         Err(error) => {
-          log::warn!("Control endpoint cannot take a connection: {error}");
+          log::warn!(target: Self::LOG_TARGET, "Control endpoint cannot take a connection: {error}");
 
           continue;
         }
       };
 
       if Self::read_token(&mut stream, Self::TOKEN_WAIT).as_deref() != Some(token) {
-        log::warn!("Control endpoint turned away a connection without this run's token");
+        log::warn!(target: Self::LOG_TARGET, "Control endpoint turned away a connection without this run's token");
 
         continue;
       }
@@ -207,13 +227,13 @@ impl GameEndpoint {
         continue;
       }
 
-      log::info!("A bridge attached to the control endpoint");
+      log::info!(target: Self::LOG_TARGET, "A bridge attached to the control endpoint");
       *output.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(writer));
 
       let is_open: bool = Self::forward_requests(BufReader::new(stream), inbox);
 
+      // The leave is logged as the game takes it (`take_message`), with what it dropped.
       *output.lock().unwrap_or_else(PoisonError::into_inner) = None;
-      log::info!("The bridge left the control endpoint");
 
       if !is_open || !inbox.deliver(GameEndpointMessage::Left) {
         return;
@@ -225,7 +245,7 @@ impl GameEndpoint {
     let line: String = match serde_json::to_string(message) {
       Ok(line) => line,
       Err(error) => {
-        log::error!("Control endpoint cannot write an answer: {error}");
+        log::error!(target: Self::LOG_TARGET, "Control endpoint cannot write an answer: {error}");
 
         return;
       }
@@ -236,7 +256,7 @@ impl GameEndpoint {
     };
 
     if let Err(error) = writeln!(writer, "{line}").and_then(|()| writer.flush()) {
-      log::warn!("Control endpoint's output is closed: {error}");
+      log::warn!(target: Self::LOG_TARGET, "Control endpoint's output is closed: {error}");
     }
   }
 }
@@ -246,7 +266,7 @@ impl Drop for GameEndpoint {
     if let Some(file) = &self.attach_file
       && let Err(error) = fs::remove_file(file)
     {
-      log::warn!("The attach file '{}' was not removed: {error}", file.display());
+      log::warn!(target: Self::LOG_TARGET, "The attach file '{}' was not removed: {error}", file.display());
     }
   }
 }

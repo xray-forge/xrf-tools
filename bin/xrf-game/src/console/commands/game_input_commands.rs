@@ -1,4 +1,5 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
+use xrf_game_endpoint::GameEndpoint;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -47,6 +48,7 @@ impl GameInputCommands {
 
     if window_input.set_playing(is_playing) {
       log::info!(
+        target: GameEndpoint::LOG_TARGET,
         "The window's keyboard, mouse and gamepads {}",
         if is_playing {
           "play again"

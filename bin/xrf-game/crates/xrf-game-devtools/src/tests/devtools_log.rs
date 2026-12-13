@@ -38,7 +38,7 @@ fn create_mixed() -> DevtoolsLog {
   log.push(record(Level::Info, "xrf_game::session", "New game starts"));
   log.push(record(Level::Warn, "xrf_game::config", "a key is missing"));
   log.push(record(Level::Error, "xrf_renderer::pass", "a pass failed"));
-  log.push(line(DevtoolsEntryKind::Echo, "status"));
+  log.push(line(DevtoolsEntryKind::Echo { by: None }, "status"));
   log.push(line(DevtoolsEntryKind::Answer, "Tick 980"));
   log.push(line(DevtoolsEntryKind::Failure, "Unknown command 'stauts'"));
 
@@ -220,10 +220,39 @@ fn writes_a_row_as_the_drawer_shows_it() {
     "ERROR a pass failed"
   );
   assert_eq!(
-    DevtoolsLog::format_row(&line(DevtoolsEntryKind::Echo, "status")),
+    DevtoolsLog::format_row(&line(DevtoolsEntryKind::Echo { by: None }, "status")),
     "> status"
   );
   assert_eq!(DevtoolsLog::format_row(&line(DevtoolsEntryKind::Failure, "no")), "no");
+  assert_eq!(
+    DevtoolsLog::format_row(&line(
+      DevtoolsEntryKind::Echo {
+        by: Some(String::from("bridge"))
+      },
+      "pause on"
+    )),
+    "bridge> pause on"
+  );
+}
+
+#[test]
+fn finds_a_line_by_who_ran_it() {
+  let filter: DevtoolsFilter = DevtoolsFilter {
+    text: String::from("bridge"),
+    ..DevtoolsFilter::default()
+  };
+  let by_bridge: DevtoolsEntry = line(
+    DevtoolsEntryKind::Echo {
+      by: Some(String::from("bridge")),
+    },
+    "pause on",
+  );
+
+  assert!(filter.shows(&by_bridge, &filter.get_lower_text()));
+  assert!(!filter.shows(
+    &line(DevtoolsEntryKind::Echo { by: None }, "pause on"),
+    &filter.get_lower_text()
+  ));
 }
 
 #[test]

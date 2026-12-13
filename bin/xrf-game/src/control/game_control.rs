@@ -235,12 +235,11 @@ impl GameControl {
     }
 
     self.input.leave(Instant::now());
-    log::info!("The bridge left: its unanswered requests are dropped and its held input let go");
   }
 
   /// Answers waiting requests whose answer came or deadline passed, keeping the rest.
   fn answer_waits(&mut self, context: &mut GameLayerContext<'_>) {
-    let endpoint: &GameEndpoint = &self.endpoint;
+    let endpoint: &mut GameEndpoint = &mut self.endpoint;
     let now: Instant = Instant::now();
 
     self

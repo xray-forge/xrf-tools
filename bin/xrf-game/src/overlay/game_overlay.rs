@@ -131,9 +131,9 @@ impl GameOverlay {
     }
   }
 
-  /// Creates drawer entries for an answered line: the echo, then each answer line.
+  /// Creates drawer entries for an answered line: the echo, tagged with who ran it, then each answer line.
   fn create_line_entries(shown: GameConsoleShown) -> impl Iterator<Item = DevtoolsEntry> {
-    let GameConsoleShown { text, answer, .. } = shown;
+    let GameConsoleShown { text, source, answer } = shown;
     let kind: DevtoolsEntryKind = if answer.is_failed {
       DevtoolsEntryKind::Failure
     } else {
@@ -141,7 +141,9 @@ impl GameOverlay {
     };
 
     std::iter::once(DevtoolsEntry {
-      kind: DevtoolsEntryKind::Echo,
+      kind: DevtoolsEntryKind::Echo {
+        by: source.get_tag().map(str::to_owned),
+      },
       text,
     })
     .chain(answer.lines.into_iter().map(move |text| DevtoolsEntry {
