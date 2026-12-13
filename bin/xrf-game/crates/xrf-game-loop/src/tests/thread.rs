@@ -4,6 +4,8 @@ use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
+use xrf_error::{XrfError, XrfResult};
+
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
@@ -778,4 +780,97 @@ fn letting_go_the_hold_a_step_was_asked_by_ends_the_step_and_runs() {
   );
   wait_past(&thread, taken.from + 2);
   assert!(thread.get_snapshots().get_pace().is_running());
+}
+
+/// A restore replaces the state between ticks and moves the loop to the tick it names, the loop stepping on from there;
+/// a refused load leaves the state and the tick as they were.
+#[test]
+fn restores_a_state_at_the_tick_it_was_saved_at() {
+  let thread: GameLoop<TestState> = start();
+  pause_at(&thread, DEVELOPER);
+
+  let restored: Receiver<XrfResult<()>> = thread.restore(3, |state: &mut TestState| {
+    state.counter.value = 42.0;
+
+    Ok(())
+  });
+
+  restored.recv_timeout(WAIT).expect("an answer").expect("restored");
+
+  let read = |thread: &GameLoop<TestState>| {
+    thread
+      .snapshot(|stepper| (stepper.get_time().tick, stepper.get_state().counter.value))
+      .recv_timeout(WAIT)
+      .expect("a snapshot")
+  };
+
+  assert_eq!(read(&thread), (3, 42.0));
+
+  let refused: XrfResult<()> = thread
+    .restore(9, |_: &mut TestState| Err(XrfError::invalid("not this one")))
+    .recv_timeout(WAIT)
+    .expect("an answer");
+
+  assert!(refused.is_err());
+  assert_eq!(read(&thread), (3, 42.0));
+
+  resume(&thread, DEVELOPER);
+  wait_past(&thread, 5);
+}
+
+/// A restore during a step ends it, as the tick it ran to was counted on the state replaced, and publishes the loop
+/// held at the tick restored.
+#[test]
+fn ends_a_step_a_restore_moved_away_from() {
+  let thread: GameLoop<TestState> = start();
+  let tick: u64 = pause_at(&thread, DEVELOPER);
+
+  step(&thread, DEVELOPER, 1_000_000);
+
+  let restored: Receiver<XrfResult<()>> = thread.restore(tick + 1000, |_: &mut TestState| Ok(()));
+
+  restored.recv_timeout(WAIT).expect("an answer").expect("restored");
+
+  let to: u64 = tick + 1000;
+  let still: u64 = wait_still(&thread);
+
+  assert_eq!(still, to);
+  assert_eq!(
+    thread
+      .snapshot(|stepper| stepper.get_time().tick)
+      .recv_timeout(WAIT)
+      .expect("a snapshot"),
+    to
+  );
+}
+
+/// A recorded session takes a load only at the tick it stands at, as its commands are logged by tick.
+#[test]
+fn refuses_a_recorded_session_a_load_that_moves_its_tick() {
+  let watched: Watched = Watched::start(None, None);
+  let tick: u64 = pause_at(&watched.thread, DEVELOPER);
+  let moved: XrfResult<()> = watched
+    .thread
+    .restore(tick + 5, |_: &mut TestState| Ok(()))
+    .recv_timeout(WAIT)
+    .expect("an answer");
+
+  assert!(
+    moved
+      .expect_err("refused")
+      .to_string()
+      .contains("loads nothing that moves its tick")
+  );
+
+  let kept: XrfResult<()> = watched
+    .thread
+    .restore(tick, |state: &mut TestState| {
+      state.counter.value = 7.0;
+
+      Ok(())
+    })
+    .recv_timeout(WAIT)
+    .expect("an answer");
+
+  assert!(kept.is_ok());
 }

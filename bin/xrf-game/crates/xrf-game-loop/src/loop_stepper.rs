@@ -19,8 +19,14 @@ pub struct LoopStepper<S> {
 impl<S: LoopState> LoopStepper<S> {
   /// Creates the stepper with `state` at tick 0 and step `step`.
   pub fn new(step: Duration, state: S) -> Self {
+    Self::at(step, 0, state)
+  }
+
+  /// Creates the stepper with `state` at `tick` and step `step`, as a loaded game steps on from the tick it was saved
+  /// at.
+  pub fn at(step: Duration, tick: u64, state: S) -> Self {
     Self {
-      time: LoopTime::new(step),
+      time: LoopTime { tick, step },
       state,
     }
   }
@@ -91,6 +97,24 @@ impl<S: LoopState> LoopStepper<S> {
     self.time = self.time.next();
 
     Ok(events)
+  }
+
+  /// Replaces the state between two ticks with what `load` makes of it, then moves the loop to `tick`, the tick the
+  /// state was saved at, so it steps on as it did then, and returns what `load` made. A refused load leaves the tick
+  /// where it was.
+  ///
+  /// # Errors
+  ///
+  /// Returns `load`'s error.
+  pub fn restore<R>(&mut self, tick: u64, load: impl FnOnce(&mut S) -> XrfResult<R>) -> XrfResult<R> {
+    let loaded: R = load(&mut self.state)?;
+
+    self.time = LoopTime {
+      tick,
+      step: self.time.step,
+    };
+
+    Ok(loaded)
   }
 
   /// Returns the frame presentation reads of the current state.

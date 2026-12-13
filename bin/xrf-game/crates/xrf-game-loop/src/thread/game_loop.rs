@@ -5,7 +5,7 @@ use std::task::Waker;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_job::ThreadPriority;
 
 use crate::clock::loop_clock::LoopClock;
@@ -248,6 +248,33 @@ impl<S: LoopState> GameLoop<S> {
     self.send_control(LoopControl::Snapshot(Box::new(move |stepper: &LoopStepper<S>| {
       let _ = reply.send(read(stepper));
     })));
+
+    answer
+  }
+
+  /// Replaces the state between ticks with what `load` makes of it and moves the loop to `tick`, the tick it was saved
+  /// at, publishing its frame and pace, and replies with what `load` made. The loop's holds stay as they were, but a
+  /// step running ends, as the tick it ran to was counted on the state replaced. A recorded or replayed session refuses
+  /// a load that moves its tick, as its commands are logged by tick; one at the tick it stands at is taken. No reply
+  /// comes after the thread stopped.
+  pub fn restore<R: Send + 'static>(
+    &self,
+    tick: u64,
+    load: impl FnOnce(&mut S) -> XrfResult<R> + Send + 'static,
+  ) -> Receiver<XrfResult<R>> {
+    let (reply, answer) = mpsc::channel::<XrfResult<R>>();
+
+    self.send_control(LoopControl::Restore {
+      tick,
+      load: Box::new(move |stepper: Result<&mut LoopStepper<S>, XrfError>| {
+        let restored: XrfResult<R> = stepper.and_then(|stepper| stepper.restore(tick, load));
+        let is_restored: bool = restored.is_ok();
+
+        let _ = reply.send(restored);
+
+        is_restored
+      }),
+    });
 
     answer
   }
@@ -589,6 +616,33 @@ impl<S: LoopState> LoopThread<S> {
         let _ = reply.send(LoopStepTaken { from: tick, until });
       }
       LoopControl::Snapshot(read) => read(&self.stepper),
+      LoopControl::Restore { tick: to, load } => {
+        let is_logged: bool = self.replay.is_some() || self.observer.is_some();
+        let is_restored: bool = if is_logged && to != tick {
+          load(Err(XrfError::invalid(format!(
+            "A recorded or replayed session loads nothing that moves its tick, {tick}, to another, {to}"
+          ))))
+        } else {
+          load(Ok(&mut self.stepper))
+        };
+
+        if is_restored {
+          match self.step.take() {
+            Some(step) => log::info!(
+              "Game loop restored at tick {to}, from tick {tick}, its step to tick {} stopped",
+              step.until
+            ),
+            None => log::info!("Game loop restored at tick {to}, from tick {tick}"),
+          }
+
+          // The next tick falls due a step from now, from the tick restored.
+          self.clock.slip(to, Instant::now());
+          outlets.snapshots.set_pace(self.find_pace());
+          outlets
+            .snapshots
+            .publish(self.clock.get_instant(to), self.stepper.get_frame());
+        }
+      }
     }
 
     outlets.wake();
