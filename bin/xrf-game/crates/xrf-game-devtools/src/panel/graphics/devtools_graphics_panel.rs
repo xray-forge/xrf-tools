@@ -21,8 +21,8 @@ use crate::panel::table::devtools_table_view::DevtoolsTableView;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
 /// Graphics panel: collapsible sections for recent frame times and phases (open initially), loop tick and main thread
-/// timings, GPU pass times behind a timing toggle, and render, view and upscaling settings: a switch, a bounded slider
-/// or a list where the renderer describes the setting, else text applied on Enter. It draws a game-filled
+/// timings, GPU pass times behind a timing toggle, and render, view, upscaling and world settings: a switch, a bounded
+/// slider or a list where a schema describes the setting, else text applied on Enter. It draws a game-filled
 /// `DevtoolsGraphics` and holds only the setting being typed or dragged.
 #[derive(Debug, Default)]
 pub struct DevtoolsGraphicsPanel {

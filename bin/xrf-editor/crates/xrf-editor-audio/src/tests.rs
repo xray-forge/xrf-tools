@@ -64,7 +64,11 @@ fn holds_every_volume_in_range() {
 
   assert_eq!(settings.volumes.master, 1.0);
   assert_eq!(settings.volumes.get_bus(AudioBus::Music), 0.0);
-  assert_eq!(settings.volumes.get_bus(AudioBus::Ambience), 1.0);
+  assert_eq!(
+    settings.volumes.get_bus(AudioBus::Ambience),
+    0.0,
+    "not a number is silence"
+  );
   assert_eq!(settings.volumes.get_bus(AudioBus::World), 0.25);
 }
 

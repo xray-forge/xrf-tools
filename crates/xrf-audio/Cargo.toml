@@ -16,6 +16,7 @@ xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-math = { workspace = true }
+xrf-setting-schema = { workspace = true }
 xrf-sound = { workspace = true }
 xrf-units = { workspace = true }
 

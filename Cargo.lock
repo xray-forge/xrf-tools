@@ -8157,6 +8157,7 @@ dependencies = [
  "xrf-directories",
  "xrf-error",
  "xrf-math",
+ "xrf-setting-schema",
  "xrf-sound",
  "xrf-testing",
  "xrf-units",
@@ -8816,6 +8817,7 @@ dependencies = [
  "xrf-collections",
  "xrf-directories",
  "xrf-editor-core",
+ "xrf-setting-schema",
 ]
 
 [[package]]
@@ -10853,6 +10855,7 @@ dependencies = [
  "xrf-particles",
  "xrf-renderer-contract",
  "xrf-renderer-core",
+ "xrf-setting-schema",
  "xrf-skeleton",
  "xrf-units",
  "xrf-visual",

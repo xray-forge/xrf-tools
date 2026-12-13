@@ -7,6 +7,7 @@ use xrf_renderer_contract::{
   LevelParts, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewportId,
   RenderWorkers, RenderWorld,
 };
+use xrf_setting_schema::SettingSchema;
 
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;

@@ -17,8 +17,8 @@ use crate::timing::game_tick_times::GameTickTimes;
 
 /// Game side of the graphics panel: fills it while open with frame times, the frame report, the device and process
 /// memory, the renderer's GPU memory walked by section while its section shows, tick and main thread times, and
-/// editable settings drawn as the renderer describes each. Its asks become console lines, so settings are bounded and
-/// refused as the console does.
+/// editable settings drawn as their groups' schemas describe each. Its asks become console lines, so settings are
+/// bounded and refused as the console does.
 #[derive(Debug, Default)]
 pub(crate) struct GameGraphicsPanel {
   view: DevtoolsGraphicsPanel,
@@ -94,7 +94,7 @@ impl GameGraphicsPanel {
     }
   }
 
-  /// Lists `store` settings in the panel groups, by path, each with what the renderer says it takes.
+  /// Lists `store` settings in the panel groups, by path, each with what its group's schema says it takes.
   fn list_settings(store: &GameSettingsStore) -> Vec<DevtoolsSetting> {
     store
       .get_entries()

@@ -73,8 +73,8 @@ clickable rows). Panels report requests through `take_asked`, and the game appli
 | `DevtoolsInspectorPanel` | The picked object's details, and a creature's health.                                       |
 | `DevtoolsAudioPanel`     | Volumes, level sound, voices, music track, ambient channels, mixer and acoustics.           |
 
-In the graphics panel, a setting the renderer describes is a switch, a slider within its bounds, or a list of choices;
-other settings are text fields.
+In the graphics panel, a setting its group's schema describes is a switch, a slider within its bounds, or a list of
+choices; other settings are text fields.
 
 ## Checks
 

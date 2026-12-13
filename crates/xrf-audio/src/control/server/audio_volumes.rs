@@ -1,22 +1,28 @@
 use serde::{Deserialize, Serialize};
 use xrf_audio_scene::AudioBus;
+use xrf_setting_schema::SettingSchema;
 
 use crate::control::server::audio_gains::AudioGains;
 
-/// Linear volume per category under the master, from 0 (silent) to 1 (as recorded). Hosts persist it and turn it into
-/// mixer gains.
+/// Linear volume per category under the master, from 0 (silent) to 1 (as recorded), held there by its schema (NaN as
+/// silence). Hosts persist it and turn it into mixer gains.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct AudioVolumes {
+  #[setting(min = 0, max = 1)]
   pub master: f32,
   /// A level's music tracks.
+  #[setting(min = 0, max = 1)]
   pub music: f32,
   /// Static sounds, weather ambience, rain, thunder and ambient effects.
+  #[setting(min = 0, max = 1)]
   pub ambience: f32,
   /// Sounds of world objects, such as anomalies and campfires.
+  #[setting(min = 0, max = 1)]
   pub world: f32,
   /// Tool previews, such as an archived sound.
+  #[setting(min = 0, max = 1)]
   pub previews: f32,
 }
 
@@ -39,38 +45,15 @@ impl AudioVolumes {
   }
 
   /// Returns the gains heard while the host is in the background: these, the master at `share` of its volume, from 0
-  /// (silent) to 1 (as in the foreground), as Unreal's unfocused volume multiplier scales it; the share held as
-  /// `hold_background_share` holds it.
+  /// (silent) to 1 (as in the foreground), as Unreal's unfocused volume multiplier scales it; a share outside them held
+  /// to them and one that is not a number silent, the rule the volumes' schema holds them by.
   pub fn get_background_gains(&self, share: f32) -> AudioGains {
     let gains: AudioGains = self.get_gains();
+    let share: f32 = if share.is_nan() { 0.0 } else { share.clamp(0.0, 1.0) };
 
     AudioGains {
-      master: gains.master * Self::hold_background_share(share),
+      master: gains.master * share,
       ..gains
-    }
-  }
-
-  /// Returns a background share held to `[0, 1]`, NaN as silence, which a host keeping one holds it by too.
-  pub fn hold_background_share(share: f32) -> f32 {
-    if share.is_nan() { 0.0 } else { share.clamp(0.0, 1.0) }
-  }
-
-  /// Returns the volumes clamped to `[0, 1]`, with NaN as full volume.
-  pub fn clamp(&self) -> Self {
-    let clamp = |volume: f32| {
-      if volume.is_finite() {
-        volume.clamp(0.0, 1.0)
-      } else {
-        1.0
-      }
-    };
-
-    Self {
-      master: clamp(self.master),
-      music: clamp(self.music),
-      ambience: clamp(self.ambience),
-      world: clamp(self.world),
-      previews: clamp(self.previews),
     }
   }
 }

@@ -1,4 +1,5 @@
 use xrf_renderer_contract::{RenderFrameRate, RenderSettings, RenderViewOptions, RenderViewOutput};
+use xrf_setting_schema::SettingSchema;
 
 use crate::game_settings::GameSettings;
 
@@ -34,8 +35,8 @@ impl GameSettings {
     }
   }
 
-  /// Clamps renderer and world settings to their bounds, so they read as played, plus sensitivity and volumes. Window
-  /// settings are unchanged.
+  /// Holds every group to the bounds its schema describes, so the settings read as played; the view and upscaling
+  /// together, as the renderer holds its view options. The window's size is never held.
   pub fn hold_to_bounds(&mut self) {
     let mut options: RenderViewOptions = self.get_view_options();
 
@@ -44,6 +45,7 @@ impl GameSettings {
     self.view = options.features;
     self.upscaling = options.output.upscaling;
     self.world.hold_to_bounds();
+    self.window.hold_to_bounds();
     self.input.hold_to_bounds();
     self.audio.hold_to_bounds();
   }

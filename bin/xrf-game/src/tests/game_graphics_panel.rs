@@ -159,7 +159,7 @@ fn walks_the_gpu_memory_only_while_its_section_shows_and_at_most_twice_a_second(
 }
 
 #[test]
-fn lists_each_setting_with_what_the_renderer_says_it_takes() {
+fn lists_each_setting_with_what_its_schema_says_it_takes() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
@@ -189,8 +189,8 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
       .get_settings()
       .iter()
       .filter(|setting| setting.path.starts_with("world."))
-      .all(|setting| setting.field.is_none()),
-    "the world's settings, which the renderer does not describe, are typed as text"
+      .all(|setting| matches!(setting.field, Some(SettingField::Number(_)))),
+    "the world's settings are numbers its schema bounds, drawn as sliders"
   );
   assert_eq!(find_field("render.is_gpu_timed"), Some(SettingField::Flag));
   assert!(matches!(

@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_audio::{AudioGains, AudioOutputChoice, AudioSpatialization, AudioVolumes};
 use xrf_editor_core::preferences::PreferenceKey;
+use xrf_setting_schema::SettingSchema;
 
 /// How the application plays sound, kept by the backend between runs so it holds before any page loads; stored
 /// settings that no longer read fall back to the defaults.
@@ -22,10 +23,14 @@ pub struct AudioSettings {
 impl AudioSettings {
   pub(crate) const PREFERENCE_KEY: PreferenceKey = PreferenceKey::new("audio.settings");
 
-  /// The settings with every volume in range.
+  /// The settings with every volume held to its schema's range.
   pub fn clamp(&self) -> Self {
+    let mut volumes: AudioVolumes = self.volumes.clone();
+
+    volumes.hold_to_bounds();
+
     Self {
-      volumes: self.volumes.clamp(),
+      volumes,
       ..self.clone()
     }
   }
