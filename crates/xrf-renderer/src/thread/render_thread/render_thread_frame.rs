@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderViewFrame,
-  RenderViewInput, RenderViewSequenceCapture, RenderWorld,
+  RenderAssetSource, RenderFrameRate, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
+  RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderWorld,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
@@ -32,7 +32,7 @@ impl RenderThread {
 
     let pacing: FramePacing = self.get_pacing();
 
-    let interval: Option<Duration> = self.settings.frame_rate.get_interval();
+    let interval: Option<Duration> = self.get_frame_rate().get_interval();
 
     self.drive_reflex(pacing);
     self.latency_frame += 1;
@@ -216,6 +216,7 @@ impl RenderThread {
   /// one budget, the streaming's rounds first, from the timers read back since; answers the encoder and the latest
   /// frame's span read back. None without a GPU.
   fn begin_frame_work(&mut self, delta: Duration, now: Instant) -> Option<(FrameEncoder, Option<FrameSpan>)> {
+    let frame_rate: RenderFrameRate = self.get_frame_rate();
     let running: &mut RunningGpu = self.running.as_mut()?;
     let mut encoder: FrameEncoder = running.begin_encoder();
     let times: Vec<GraphTaggedTime> = running.runtime.timer.take_tagged();
@@ -224,7 +225,7 @@ impl RenderThread {
     let budget: f32 = self.time_slice_budget.update(
       delta,
       span.map(|span| span.gpu),
-      self.settings.frame_rate,
+      frame_rate,
       self.settings.time_slice_budget,
     );
 

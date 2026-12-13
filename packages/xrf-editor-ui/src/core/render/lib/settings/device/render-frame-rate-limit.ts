@@ -24,8 +24,9 @@ export function toFrameRateLimit(stored: unknown): TFrameRateLimit {
 /**
  * @param limit - The budget chosen.
  * @param isVsync - Whether a frame waits for the display's refresh.
- * @returns The rate the renderer draws every viewport at.
+ * @returns The rate the renderer draws every viewport at, with no background limit: the editor never says it is in
+ *   the background.
  */
 export function toRenderFrameRate(limit: TFrameRateLimit, isVsync: boolean): RenderFrameRate {
-  return { isVsync, limit: limit === "none" ? null : Number(limit) };
+  return { backgroundLimit: null, isVsync, limit: limit === "none" ? null : Number(limit) };
 }

@@ -97,13 +97,14 @@ describe("RenderSettingsService", () => {
   it("draws every viewport at the display's refresh until told otherwise, and keeps what it was told", () => {
     const { service } = mockInjectedService(RenderSettingsService);
 
-    expect(service.renderSettings.frameRate).toEqual({ isVsync: true, limit: null });
+    expect(service.renderSettings.frameRate).toEqual({ backgroundLimit: null, isVsync: true, limit: null });
 
     service.setFrameRateLimit("120");
     service.setVsync(false);
 
     expect(getLocalStorageValue("xrf.preference.vsync")).toBe("false");
     expect(mockInjectedService(RenderSettingsService).service.renderSettings.frameRate).toEqual({
+      backgroundLimit: null,
       isVsync: false,
       limit: 120,
     });

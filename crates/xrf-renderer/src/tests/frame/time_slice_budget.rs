@@ -9,6 +9,7 @@ const FLOOR: f32 = 0.5;
 fn capped(limit: u32) -> RenderFrameRate {
   RenderFrameRate {
     limit: Some(limit),
+    background_limit: None,
     is_vsync: false,
   }
 }
@@ -27,6 +28,7 @@ fn settle(budget: &mut TimeSliceBudget, frame_rate: RenderFrameRate, interval: f
 fn gives_the_floor_alone_to_uncapped_frames() {
   let uncapped: RenderFrameRate = RenderFrameRate {
     limit: None,
+    background_limit: None,
     is_vsync: false,
   };
 

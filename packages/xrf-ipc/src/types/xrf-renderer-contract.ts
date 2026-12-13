@@ -11,7 +11,7 @@ export const RENDER_CUBE_MOST_SUPERSAMPLING: number = 4;
 /** What every viewport draws with until the settings set it. */
 export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   backend: null,
-  frameRate: { isVsync: true, limit: null },
+  frameRate: { backgroundLimit: null, isVsync: true, limit: null },
   gpu: null,
   graph: { isCulling: true, isGrouping: true, isMerging: true, isPooling: true },
   isGpuTimed: false,
@@ -1388,6 +1388,11 @@ export type RenderFrameRate = {
    * fast as a frame is drawn otherwise.
    */
   limit: number | null;
+  /**
+   * Frames a second drawn at most while the application is in the background, never more than `limit`; none, or
+   * zero, draws by `limit` there too. Settings stored before it read as none.
+   */
+  backgroundLimit?: number | null;
   /** Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at. */
   isVsync: boolean;
 };

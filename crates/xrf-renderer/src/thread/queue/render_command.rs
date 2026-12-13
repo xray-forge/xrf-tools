@@ -40,6 +40,11 @@ pub enum RenderCommand {
   Settings {
     settings: RenderSettings,
   },
+  /// Says whether the application is in the background, where frames are paced by the frame rate's background limit
+  /// (`RenderFrameRate::get_applied`); kept for threads started later, as settings are.
+  Background {
+    is_background: bool,
+  },
   Options {
     id: RenderViewportId,
     options: Box<RenderViewOptions>,

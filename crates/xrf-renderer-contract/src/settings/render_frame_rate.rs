@@ -10,6 +10,10 @@ pub struct RenderFrameRate {
   /// Frames a second drawn at most, or none for no cap: presented at the display's refresh while `is_vsync`, and as
   /// fast as a frame is drawn otherwise.
   pub limit: Option<u32>,
+  /// Frames a second drawn at most while the application is in the background, never more than `limit`; none, or
+  /// zero, draws by `limit` there too. Settings stored before it read as none.
+  #[serde(default)]
+  pub background_limit: Option<u32>,
   /// Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at.
   pub is_vsync: bool,
 }
@@ -22,13 +26,31 @@ impl RenderFrameRate {
       .filter(|limit| *limit > 0)
       .map(|limit| Duration::from_secs_f64(1.0 / f64::from(limit)))
   }
+
+  /// The frame rate in force: in the background, its background limit where it has one, held beneath `limit`;
+  /// otherwise this one.
+  pub fn get_applied(self, is_background: bool) -> Self {
+    let Some(background) = self.background_limit.filter(|limit| is_background && *limit > 0) else {
+      return self;
+    };
+    let limit: u32 = self
+      .limit
+      .filter(|limit| *limit > 0)
+      .map_or(background, |limit| limit.min(background));
+
+    Self {
+      limit: Some(limit),
+      ..self
+    }
+  }
 }
 
 impl Default for RenderFrameRate {
-  /// The display's own refresh rate: no cap, presented at each refresh.
+  /// The display's own refresh rate: no cap, presented at each refresh, in the background as well.
   fn default() -> Self {
     Self {
       limit: None,
+      background_limit: None,
       is_vsync: true,
     }
   }

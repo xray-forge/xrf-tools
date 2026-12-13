@@ -69,7 +69,7 @@ describe("LevelRenderService", () => {
       {
         settings: {
           backend: null,
-          frameRate: { isVsync: true, limit: null },
+          frameRate: { backgroundLimit: null, isVsync: true, limit: null },
           gpu: null,
           graph: DEFAULT_RENDER_GRAPH_SETTINGS,
           isGpuTimed: false,

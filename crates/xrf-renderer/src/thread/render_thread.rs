@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_renderer_contract::{
-  LibraryLocator, RenderCacheStore, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId, RenderWindowHost,
-  RenderWorkers, RenderWorld,
+  LibraryLocator, RenderCacheStore, RenderFrameRate, RenderRetainId, RenderSceneId, RenderSettings, RenderViewportId,
+  RenderWindowHost, RenderWorkers, RenderWorld,
 };
 use xrf_renderer_core::GraphReport;
 
@@ -63,6 +63,8 @@ pub(crate) struct RenderThread {
   /// stops as its channel disconnects.
   link: Weak<Mutex<RenderLink>>,
   settings: RenderSettings,
+  /// Whether the application is in the background, which paces frames by the frame rate's background limit.
+  is_background: bool,
   workers: RenderWorkers,
   /// Where this thread runs and the pool its frame's parallel work runs on, as `settings.thread_affinity` asks.
   frame_threads: FrameThreads,
@@ -150,6 +152,7 @@ impl RenderThread {
       receiver,
       link,
       settings,
+      is_background: false,
       frame_threads: FrameThreads::new(&workers),
       workers,
       libraries,
@@ -209,7 +212,7 @@ impl RenderThread {
 
           let left: Duration = self
             .pacer
-            .get_start(self.settings.frame_rate.get_interval())
+            .get_start(self.get_frame_rate().get_interval())
             .map_or(Duration::ZERO, |start| start.saturating_duration_since(Instant::now()));
 
           if left.is_zero() {
@@ -275,6 +278,11 @@ impl RenderThread {
     if let Some(reply) = reply {
       let _ = reply.send(());
     }
+  }
+
+  /// The frame rate frames are paced by now: the background limit's while the application is in the background.
+  fn get_frame_rate(&self) -> RenderFrameRate {
+    self.settings.frame_rate.get_applied(self.is_background)
   }
 
   /// Whether any viewport has somewhere to be drawn now, or captures, which draws into textures of its own whether or

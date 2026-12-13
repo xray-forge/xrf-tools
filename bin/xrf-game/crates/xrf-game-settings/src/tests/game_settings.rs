@@ -36,7 +36,11 @@ fn draws_at_the_most_frames_a_second_the_game_allows_a_lower_limit_beneath_it() 
   let limited = |limit: Option<u32>, is_vsync: bool| {
     let mut settings: GameSettings = high();
 
-    settings.render.frame_rate = RenderFrameRate { limit, is_vsync };
+    settings.render.frame_rate = RenderFrameRate {
+      limit,
+      background_limit: None,
+      is_vsync,
+    };
 
     settings.get_render_settings().frame_rate
   };
