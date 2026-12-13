@@ -1,0 +1,27 @@
+[package]
+name = "xrf-game-save"
+version = "0.1.0"
+publish = false
+description = "XRF game: save files, their header, thumbnail and compressed body, written durably with a backup"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-game-objects = { workspace = true }
+# The body's compression: one zstd frame carrying its size and checksum.
+zstd = { version = "0.13.3", default-features = false }
+
+[dev-dependencies]
+xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-testing = { workspace = true }
+
+[lints]
+workspace = true
