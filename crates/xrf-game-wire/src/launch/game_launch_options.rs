@@ -18,12 +18,15 @@ pub struct GameLaunchOptions<'a> {
   pub is_fast_forward: bool,
   /// Whether the game exits at the replay's end.
   pub is_exit_at_end: bool,
+  /// Ticks between two saves loaded back in memory while replaying.
+  pub save_every: Option<u64>,
 }
 
 impl GameLaunchOptions<'_> {
   /// Returns why these options cannot go together, if so: a replay recorded again into its own file, a spawn, mode or
-  /// seed beside a replay, which takes them from its recording; a replay's option with no replay; or a seed, record or
-  /// pause with no game started.
+  /// seed beside a replay, which takes them from its recording; saves loaded back every no tick, or beside a replay
+  /// recorded again, whose partings are expected; a replay's option with no replay; or a seed, record or pause with no
+  /// game started.
   pub fn check(&self) -> Option<String> {
     match self.replay {
       Some(replay) => self.check_replay(replay),
@@ -36,6 +39,17 @@ impl GameLaunchOptions<'_> {
     if self.record == Some(replay) {
       return Some(String::from(
         "'replay' and 'record' name the same file: a replay is recorded again into a new file",
+      ));
+    }
+
+    if self.save_every == Some(0) {
+      return Some(String::from("'save_every' counts ticks from 1"));
+    }
+
+    if self.save_every.is_some() && self.record.is_some() {
+      return Some(String::from(
+        "'save_every' cannot go with 'record': a replay recorded again takes any digest, so its saves would prove \
+         nothing",
       ));
     }
 
@@ -56,6 +70,7 @@ impl GameLaunchOptions<'_> {
     let replays: Option<String> = [
       ("fast_forward", self.is_fast_forward),
       ("exit_at_end", self.is_exit_at_end),
+      ("save_every", self.save_every.is_some()),
     ]
     .into_iter()
     .find(|(_, is_named)| *is_named)

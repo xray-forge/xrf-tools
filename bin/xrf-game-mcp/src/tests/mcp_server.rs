@@ -783,6 +783,18 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       GameWaitRequest::MOST_TIMEOUT_MS as f64,
     ),
     (
+      "game_start",
+      "/properties/save_every",
+      "maximum",
+      GameLaunch::MOST_SAVE_EVERY as f64,
+    ),
+    (
+      "game_verify_replay",
+      "/properties/save_every",
+      "maximum",
+      GameLaunch::MOST_SAVE_EVERY as f64,
+    ),
+    (
       "game_log",
       "/properties/lines",
       "maximum",

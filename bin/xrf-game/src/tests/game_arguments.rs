@@ -42,6 +42,19 @@ fn names_each_start_option_to_the_rules_the_bridge_applies() {
       vec!["--replay", "a.jsonl", "--fast-forward", "--exit-at-end", "--paused"],
       json!({ "replay": "a.jsonl", "fast_forward": true, "exit_at_end": true, "paused": true }),
     ),
+    (
+      vec!["--replay", "a.jsonl", "--save-every", "100"],
+      json!({ "replay": "a.jsonl", "save_every": 100 }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--save-every", "0"],
+      json!({ "replay": "a.jsonl", "save_every": 0 }),
+    ),
+    (
+      vec!["--replay", "a.jsonl", "--record", "b.jsonl", "--save-every", "100"],
+      json!({ "replay": "a.jsonl", "record": "b.jsonl", "save_every": 100 }),
+    ),
+    (vec!["--save-every", "100"], json!({ "save_every": 100 })),
     (vec!["--fast-forward"], json!({ "fast_forward": true })),
     (vec!["--exit-at-end"], json!({ "exit_at_end": true })),
     (vec!["--seed", "7"], json!({ "seed": 7 })),

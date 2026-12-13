@@ -116,6 +116,17 @@ fn fast_forwards_a_replay_and_exits_at_its_end() {
 }
 
 #[test]
+fn saves_and_loads_a_replays_state_back_every_so_many_ticks() {
+  let heavy: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "save_every": 100 }));
+
+  assert_eq!(heavy.check(), None);
+  assert_eq!(
+    heavy.create_command_line(),
+    ["--root=r", "--replay=a.jsonl", "--save-every=100"]
+  );
+}
+
+#[test]
 fn records_a_replay_again_into_a_new_file() {
   let again: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }));
 
@@ -171,6 +182,18 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
     (
       json!({ "root": "r", "replay": "a.jsonl", "record": "a.jsonl" }),
       "'replay' and 'record' name the same file",
+    ),
+    (
+      json!({ "root": "r", "spawn": "l", "save_every": 100 }),
+      "'save_every' is of a replay: name its 'replay' too",
+    ),
+    (
+      json!({ "root": "r", "replay": "a.jsonl", "save_every": 0 }),
+      "'save_every' counts ticks from 1",
+    ),
+    (
+      json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl", "save_every": 100 }),
+      "'save_every' cannot go with 'record'",
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "spawn": "all" }),
@@ -230,6 +253,10 @@ fn refuses_each_value_past_its_bound() {
       "'spawn' is 129 characters long, past the 128".to_owned(),
     ),
     (json!({ "root": "r", "spawn": "" }), "'spawn' is empty".to_owned()),
+    (
+      json!({ "root": "r", "replay": "a.jsonl", "save_every": GameLaunch::MOST_SAVE_EVERY + 1 }),
+      "'save_every' 1000001 is past 1000000".to_owned(),
+    ),
     (
       json!({ "root": "r", "replay": long_path }),
       "'replay' is 1025 characters long".to_owned(),

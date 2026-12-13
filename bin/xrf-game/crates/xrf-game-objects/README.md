@@ -92,6 +92,9 @@ declaration, so a new field is saved and digested unless marked otherwise, and n
   `u64`, floats are hashed by their bits (so `-0.0` and `0.0` differ and every NaN is one value), and enum variants use
   explicit numbers, never declaration order. Only ordered collections can be hashed. Any change to the encoding breaks
   kept recordings.
+- **`FieldDigests`** keeps a digest per field path (`world.stores.movers.value.camera.position`), list items folded
+  into their field's, so two states that digest apart tell which fields differ. It is slower than the digest and used
+  only once a check has failed.
 - **`StateEncoder`** writes a save: a name table, then each field under its name's index, framed by length, so a reader
   can skip what it does not know.
 - **`StateReader`** reads a save strictly, refusing any difference (as tests do), or tolerantly, defaulting missing

@@ -1,7 +1,10 @@
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
-use xrf_game_save::SavePlayer;
+use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SavePlayer};
 
+use crate::record::game_state_digest::GameStateDigest;
+use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_listing::GameSaveListing;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
@@ -25,11 +28,15 @@ pub(crate) struct GameSaveSnapshot {
 impl GameSaveSnapshot {
   /// Copies what a save keeps from `stepper`, between two ticks.
   pub(crate) fn take(stepper: &LoopStepper<GameState>) -> Self {
-    let state: &GameState = stepper.get_state();
+    Self::of(stepper.get_time().tick, stepper.get_state())
+  }
+
+  /// Copies what a save keeps from `state`, standing at `tick` between two ticks.
+  pub(crate) fn of(tick: u64, state: &GameState) -> Self {
     let player: ObjectId = state.world.player;
 
     Self {
-      tick: stepper.get_time().tick,
+      tick,
       saved: state.take_saved(),
       game_ms: state.progress.time.get_elapsed(),
       time_of_day_s: state.progress.time.get_time_of_day(),
@@ -50,6 +57,35 @@ impl GameSaveSnapshot {
       },
       seed: state.world.random.get_seed(),
       level_identity: state.level.identity,
+    }
+  }
+
+  /// Returns the header of a save of this snapshot named `name`, made by a session of `context` on level `level`, with
+  /// the digest of the state it keeps.
+  pub(crate) fn create_header(&self, context: &GameSaveContext, level: &str, name: &SaveName) -> SaveHeader {
+    SaveHeader {
+      name: name.to_string(),
+      origin: context.create_origin(SaveLevel {
+        name: level.to_owned(),
+        identity: self.level_identity,
+      }),
+      moment: SaveMoment {
+        tick: self.tick,
+        game_ms: self.game_ms,
+        time_of_day_s: self.time_of_day_s,
+        written_unix_ms: GameSaveListing::get_now_unix_ms(),
+      },
+      player: self.player.clone(),
+      seed: self.seed,
+      parts: GameSaved::PARTS
+        .iter()
+        .map(|(name, version)| SavePart {
+          name: (*name).to_owned(),
+          version: *version,
+        })
+        .collect(),
+      migrations: Vec::new(),
+      digest: GameStateDigest::of_saved(self.tick, &self.saved).get_value(),
     }
   }
 }

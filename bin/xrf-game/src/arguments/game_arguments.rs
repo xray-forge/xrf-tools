@@ -65,6 +65,11 @@ pub struct GameArguments {
   /// recorded again, 2 when it parted from its recording; a check that ends itself.
   #[arg(long)]
   pub exit_at_end: bool,
+  /// Saves the `--replay`'s state and loads it back in place, in memory, every TICKS ticks to its end: a load that does
+  /// not put back the state saved stops the game, its save kept beside the recording, and the replay's digests after
+  /// each load tell whether the loaded game steps on as the saved one would. Not with `--record`.
+  #[arg(long, value_name = "TICKS")]
+  pub save_every: Option<u64>,
   /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
   /// `step`; a replay is then stepped from its start.
   #[arg(long)]
@@ -154,6 +159,7 @@ impl GameArguments {
           record: self.record.clone(),
           is_fast_forward: self.fast_forward,
           is_exit_at_end: self.exit_at_end,
+          save_every: self.save_every,
         }),
         is_paused: self.paused,
       }));
@@ -192,6 +198,7 @@ impl GameArguments {
       is_paused: self.paused,
       is_fast_forward: self.fast_forward,
       is_exit_at_end: self.exit_at_end,
+      save_every: self.save_every,
     }
     .check()
   }

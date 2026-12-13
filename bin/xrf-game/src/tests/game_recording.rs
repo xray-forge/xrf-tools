@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
@@ -23,6 +24,8 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::run::game_run_end::GameRunEnd;
+use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
@@ -228,6 +231,43 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
   assert!(player.with_y(0.0).length() > 10.0, "{player}");
   assert!(first.strides > 10, "{} strides", first.strides);
   assert!(first.digests.windows(2).all(|pair| pair[0] != pair[1]));
+}
+
+/// Heavy tripwire, after Factorio's save-load tests: the walk with its state saved as a file and loaded back in place
+/// every 70 ticks, walking, sprinting, at the jump's start and in flight, steps to the same digests and progress as the
+/// walk never loaded, so a save keeps whatever the steps after it read.
+#[test]
+fn walks_to_the_same_digests_with_its_state_saved_and_loaded_back_every_70_ticks() {
+  let walked: Walked = walk();
+  let state: GameState = walking_state();
+  let mut round_trip: GameSaveRoundTrip = GameSaveRoundTrip {
+    every: 70,
+    until: TICKS,
+    context: Arc::new(GameSaveContext::new(String::from("all"), &state.static_data)),
+    level: String::from("floor"),
+    recording: recording_file("round-trip"),
+  };
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+  let mut digests: Vec<GameStateDigest> = Vec::new();
+
+  for tick in 0..TICKS {
+    stepper.step(commands_at(tick)).expect("a step");
+    stepper
+      .round_trip(&mut round_trip)
+      .expect("each load puts back the state saved");
+
+    if stepper.get_time().tick.is_multiple_of(GameStateDigest::INTERVAL) {
+      digests.push(GameStateDigest::of(stepper.get_time().tick, stepper.get_state()));
+    }
+  }
+
+  assert_eq!(round_trip.count(), 21);
+  assert_eq!(digests, walked.digests);
+  assert!(stepper.get_state().progress == walked.progress);
+  assert!(
+    !round_trip.get_kept_path(70).exists(),
+    "no save is kept when every load passed"
+  );
 }
 
 /// Timed tripwire: the walk stepped with clock-read system spans, as the loop thread steps it, reaches the same digests

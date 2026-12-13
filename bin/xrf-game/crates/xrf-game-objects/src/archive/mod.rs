@@ -5,6 +5,7 @@ pub(crate) mod archived_collections;
 pub(crate) mod archived_foreign;
 pub(crate) mod archived_numbers;
 pub(crate) mod digest_writer;
+pub(crate) mod field_digests;
 pub(crate) mod state_encoder;
 pub(crate) mod state_handle;
 pub(crate) mod state_key_space;

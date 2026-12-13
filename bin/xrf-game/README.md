@@ -30,6 +30,7 @@ cargo make run-game --root C:\Games\anomaly --start all
 | `--replay <file>`              | Replays a recording on the same tree, taking its spawn, seed and mode from the file.                                                            |
 | `--fast-forward`               | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
 | `--exit-at-end`                | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
+| `--save-every <ticks>`         | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
 | `--paused`                     | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it.                                               |
 | `--mcp`                        | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
 | `--listen`                     | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
@@ -43,7 +44,11 @@ The game refuses contradictory options, by the same rules as the bridge's `game_
 
 - `--replay` together with `--start`, `--mode`, `--seed`, or a `--record` naming the replayed file;
 - `--seed`, `--record` or `--paused` when no game starts;
-- `--fast-forward` or `--exit-at-end` without `--replay`.
+- `--fast-forward`, `--exit-at-end` or `--save-every` without `--replay`;
+- `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing.
+
+A run no one watches (`--mcp` or `--exit-at-end`) whose game fails to start exits with code 1 rather than wait at the
+menu.
 
 ## Controls
 
@@ -290,6 +295,12 @@ cargo make run-game --root <tree> --replay session.jsonl
 - `--replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.
+- `--save-every <ticks>` checks saving, as Factorio's save-load tests do. Every so many ticks to the replay's end, the
+  state is written as a whole save file in memory, read back and loaded in its own place between two ticks; the
+  replay's digests after each load then tell whether the loaded game steps on as the saved one would. A load must
+  come back whole: the file reads, the reader skips, defaults and drops nothing, and the loaded state digests as the
+  saved one. A load that does not stops the game (exit code 1), naming the fields it parts in and keeping its save
+  beside the recording as `<recording>.tick-<n>.xrfgs`. A replay that ends before its first load is refused.
 
 A recording only replays on the machine and build that made it, since math functions such as `sin` and `exp` differ
 between platforms. The format stays at version 1, with no compatibility promise until the first release. A recording

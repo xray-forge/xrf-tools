@@ -98,6 +98,17 @@ impl McpTools {
         "description": "A preset of the game's own in place of the settings file's, as `high`"
       })
     };
+    let save_every = || {
+      json!({
+        "type": "integer",
+        "minimum": 1,
+        "maximum": GameLaunch::MOST_SAVE_EVERY,
+        "description": "Every so many ticks of the replay, save its state in memory and load it back in place, as a \
+          heavy check of saving: a load that does not put back the state saved stops the game (exit code 1), its \
+          save kept beside the recording, and the replay's digests after each load tell whether the loaded game \
+          steps on as the saved one; not with `record`. None unless given"
+      })
+    };
     let sets = || {
       json!({
         "type": "array",
@@ -170,6 +181,7 @@ impl McpTools {
                 recorded moment in seconds; the game then plays on at its rate. Its ticks play no sound and flash \
                 no shot, since many pass in one frame. False unless given"
             },
+            "save_every": save_every(),
             "preset": preset(),
             "set": sets(),
             "window_input": {
@@ -190,7 +202,8 @@ impl McpTools {
           and the log's lines about the replay: passed (every state digest matched, exit code 0), or a failed call \
           opening `The replay parted from its recording` (exit code 2), the tick it parted by among the lines. With \
           `record`, the replay is recorded again to that file with this build's digests and passes however they \
-          moved: how a recording is kept once a change moved the state on purpose. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
+          moved: how a recording is kept once a change moved the state on purpose. With `save_every`, the replay saves \
+          and loads its state back every so many ticks and must still pass. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
           errors. Refused while a game is driven; no game is left driven after.",
         "inputSchema": {
           "type": "object",
@@ -199,6 +212,7 @@ impl McpTools {
             "replay": path("The recording to verify, its spawn, seed and mode its own"),
             "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
               the replayed file"),
+            "save_every": save_every(),
             "preset": preset(),
             "set": sets(),
             "timeout_s": {

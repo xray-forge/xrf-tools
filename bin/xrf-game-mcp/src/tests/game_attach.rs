@@ -22,7 +22,7 @@ const WAIT: Duration = Duration::from_secs(20);
 
 /// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
 /// with its level, and forwards every message to `taken` in order. The endpoint drops afterwards, as on game exit.
-fn play(endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
+fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
     match endpoint.take_message() {
       Some(message) => {

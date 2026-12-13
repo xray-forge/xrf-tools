@@ -17,6 +17,7 @@ pub use crate::loop_stepper::LoopStepper;
 pub use crate::record::loop_command_log::LoopCommandLog;
 pub use crate::record::loop_logged_command::LoopLoggedCommand;
 pub use crate::record::loop_observer::LoopObserver;
+pub use crate::record::loop_round_trip::LoopRoundTrip;
 pub use crate::record::loop_session::LoopSession;
 pub use crate::snapshot::loop_event::LoopEvent;
 pub use crate::snapshot::loop_events::LoopEvents;

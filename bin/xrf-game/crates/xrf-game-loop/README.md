@@ -58,6 +58,10 @@ its tick, plus the end tick) is enough to reproduce it. `GameLoop::start` takes 
 - **`observer`** is a `LoopObserver` called on the loop thread after each step, with the tick's commands. It observes
   without steering. The game writes its recorder and replay check as observers, since only it can serialise commands
   and compare state.
+- **`round_trip`** is a `LoopRoundTrip` called on the loop thread after each step, before the frame is published and
+  the observer sees the state. It may take the state out and put what it makes of it back, as a save written and
+  loaded again does, but is handed the tick and cannot move it. Its error faults the loop at that tick. The game's
+  `--save-every` check is one.
 - **`waker`** is woken after each frame, each snapshot reply, and on stop, so presentation can sleep between its own
   work.
 

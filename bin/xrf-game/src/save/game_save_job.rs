@@ -4,19 +4,14 @@ use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_save::{
-  QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SaveSlot, SaveStore,
-};
+use xrf_game_save::{QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveName, SaveSlot, SaveStore};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_written::GameSaveWritten;
-use crate::state::game_saved::GameSaved;
 
 /// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame shown for its thumbnail,
 /// the session's context, the level it stands on, and the store and name it is written under, the next quick save
@@ -47,7 +42,6 @@ impl GameSaveJob {
       .recv_timeout(Self::SNAPSHOT_WAIT)
       .map_err(|_| String::from("the game's loop gave no snapshot of its state"))?;
     let snapped: Duration = self.asked.elapsed();
-    let digest: GameStateDigest = GameStateDigest::of_saved(snapshot.tick, &snapshot.saved);
     let body: Vec<u8> = snapshot
       .saved
       .encode(&self.context.get_keys())
@@ -55,30 +49,7 @@ impl GameSaveJob {
     let encoded: Duration = self.asked.elapsed();
     let raw_bytes: usize = body.len();
     let (slot, name): (SaveSlot, SaveName) = self.find_slot()?;
-    let header: SaveHeader = SaveHeader {
-      name: name.to_string(),
-      origin: self.context.create_origin(SaveLevel {
-        name: self.level.clone(),
-        identity: snapshot.level_identity,
-      }),
-      moment: SaveMoment {
-        tick: snapshot.tick,
-        game_ms: snapshot.game_ms,
-        time_of_day_s: snapshot.time_of_day_s,
-        written_unix_ms: GameSaveListing::get_now_unix_ms(),
-      },
-      player: snapshot.player,
-      seed: snapshot.seed,
-      parts: GameSaved::PARTS
-        .iter()
-        .map(|(name, version)| SavePart {
-          name: (*name).to_owned(),
-          version: *version,
-        })
-        .collect(),
-      migrations: Vec::new(),
-      digest: digest.get_value(),
-    };
+    let header: SaveHeader = snapshot.create_header(&self.context, &self.level, &name);
     let thumbnail: Vec<u8> = self.read_thumbnail();
     let bytes: Vec<u8> = SaveFile {
       header,

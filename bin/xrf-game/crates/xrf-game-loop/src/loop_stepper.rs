@@ -3,6 +3,7 @@ use std::time::Duration;
 use xrf_error::XrfResult;
 
 use crate::clock::loop_time::LoopTime;
+use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::snapshot::loop_frame::LoopFrame;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
@@ -115,6 +116,15 @@ impl<S: LoopState> LoopStepper<S> {
     };
 
     Ok(loaded)
+  }
+
+  /// Runs `round_trip` on the state at the tick it stands at, which stays where it is whatever comes back.
+  ///
+  /// # Errors
+  ///
+  /// Returns `round_trip`'s error.
+  pub fn round_trip(&mut self, round_trip: &mut dyn LoopRoundTrip<S>) -> XrfResult<()> {
+    round_trip.round_trip(self.time.tick, &mut self.state)
   }
 
   /// Returns the frame presentation reads of the current state.

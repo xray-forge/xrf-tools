@@ -10,6 +10,7 @@ use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
 use crate::record::loop_observer::LoopObserver;
+use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::record::loop_session::LoopSession;
 use crate::snapshot::loop_pace::LoopPace;
 use crate::snapshot::loop_status::LoopStatus;
@@ -67,6 +68,33 @@ impl LoopObserver<TestState> for TestObserver {
   }
 }
 
+/// Round trip putting back a clone of the state, setting the counter to 42 at tick 3 and failing at `failing_at`, which
+/// keeps every tick it was handed.
+struct TestRoundTrip {
+  ticks: Arc<Mutex<Vec<u64>>>,
+  failing_at: Option<u64>,
+}
+
+impl LoopRoundTrip<TestState> for TestRoundTrip {
+  fn round_trip(&mut self, tick: u64, state: &mut TestState) -> XrfResult<()> {
+    self.ticks.lock().expect("the round trip's lock").push(tick);
+
+    if self.failing_at == Some(tick) {
+      return Err(XrfError::invalid("the state did not come back"));
+    }
+
+    let mut back: TestState = state.clone();
+
+    if tick == 3 {
+      back.counter.value = 42.0;
+    }
+
+    *state = back;
+
+    Ok(())
+  }
+}
+
 /// Witnessed session and its record.
 struct Watched {
   thread: GameLoop<TestState>,
@@ -80,6 +108,7 @@ impl Watched {
     let thread: GameLoop<TestState> = start_session(LoopSession {
       replay,
       observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
+      round_trip: None,
       waker: None,
       paused_by,
       is_fast_forward: false,
@@ -873,4 +902,65 @@ fn refuses_a_recorded_session_a_load_that_moves_its_tick() {
     .expect("an answer");
 
   assert!(kept.is_ok());
+}
+
+#[test]
+fn round_trips_after_every_step_before_its_frame_and_observer_see_the_state() {
+  let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
+  let ticks: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
+    round_trip: Some(Box::new(TestRoundTrip {
+      ticks: Arc::clone(&ticks),
+      failing_at: None,
+    })),
+    paused_by: Some(DEVELOPER),
+    ..LoopSession::default()
+  });
+
+  step(&thread, DEVELOPER, 5);
+  wait_still(&thread);
+
+  // Handed each tick a step reached, once, the tick left where it stood.
+  assert_eq!(*ticks.lock().expect("the round trip's lock"), vec![1, 2, 3, 4, 5]);
+  assert_eq!(read_tick(&thread), 5);
+  // What came back at tick 3 is what the observer saw there and what stepped on.
+  assert_eq!(witnessed.lock().expect("the observer's lock").values[2], 42.0);
+  assert_eq!(
+    thread
+      .snapshot(|stepper| stepper.get_state().counter.value)
+      .recv_timeout(WAIT)
+      .expect("the loop answers a snapshot"),
+    42.0
+  );
+}
+
+#[test]
+fn faults_at_the_tick_a_round_trip_fails_and_steps_no_further() {
+  let ticks: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    round_trip: Some(Box::new(TestRoundTrip {
+      ticks: Arc::clone(&ticks),
+      failing_at: Some(4),
+    })),
+    ..LoopSession::default()
+  });
+  let deadline: Instant = Instant::now() + WAIT;
+
+  let status: LoopStatus = loop {
+    let status: LoopStatus = thread.get_snapshots().get_status();
+
+    if status != LoopStatus::Running {
+      break status;
+    }
+
+    assert!(Instant::now() < deadline, "the loop never faulted");
+    std::thread::sleep(Duration::from_millis(1));
+  };
+
+  assert!(
+    matches!(&status, LoopStatus::Faulted { tick: 4, message } if message.contains("the state did not come back")),
+    "{status:?}"
+  );
+  assert_eq!(*ticks.lock().expect("the round trip's lock"), vec![1, 2, 3, 4]);
 }

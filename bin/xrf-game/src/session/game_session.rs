@@ -18,7 +18,7 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
-use xrf_game_loop::LoopSession;
+use xrf_game_loop::{LoopCommandLog, LoopRoundTrip, LoopSession};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -52,6 +52,7 @@ use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdictSlot;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
+use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::script::script_module::ScriptModule;
@@ -68,6 +69,7 @@ use crate::session::game_start::GameStart;
 use crate::session::game_supplies::GameSupplies;
 use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::sound::game_sound_cues::GameSoundCues;
+use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -318,7 +320,10 @@ impl GameSession {
       None => 0,
       Some(read) => Self::load_saved(&mut state, &read, &save_context, level_name)?,
     };
-    let (loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels)?;
+    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels)?;
+
+    loop_session.round_trip =
+      Self::create_round_trip(request, loop_session.replay.as_ref(), &save_context, level_name)?;
 
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
 
@@ -414,6 +419,53 @@ impl GameSession {
       },
       verdict,
     ))
+  }
+
+  /// Creates the save-load round trip of a replay `request` saving every so many ticks (`--save-every`) over `replay`'s
+  /// log, saving as the session of `context` on level `level` does; `None` for any other session.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a replay that ends before its first round trip, which would check nothing.
+  fn create_round_trip(
+    request: &GameLoadRequest,
+    replay: Option<&LoopCommandLog<GameCommand>>,
+    context: &Arc<GameSaveContext>,
+    level: &str,
+  ) -> XrfResult<Option<Box<dyn LoopRoundTrip<GameState>>>> {
+    let (
+      Some(GameRecordingRequest::Replay {
+        file,
+        save_every: Some(every),
+        ..
+      }),
+      Some(replay),
+    ) = (&request.recording, replay)
+    else {
+      return Ok(None);
+    };
+    let round_trip: GameSaveRoundTrip = GameSaveRoundTrip {
+      every: *every,
+      until: replay.get_end(),
+      context: Arc::clone(context),
+      level: level.to_owned(),
+      recording: file.clone(),
+    };
+
+    if round_trip.count() == 0 {
+      return Err(XrfError::invalid(format!(
+        "the replay ends at tick {}, before its first save loaded back at tick {every}: it would check nothing",
+        round_trip.until
+      )));
+    }
+
+    log::info!(
+      "The replay saves and loads its state back every {every} ticks to its end at tick {}, {} times",
+      round_trip.until,
+      round_trip.count()
+    );
+
+    Ok(Some(Box::new(round_trip)))
   }
 
   /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and the count of the rest.

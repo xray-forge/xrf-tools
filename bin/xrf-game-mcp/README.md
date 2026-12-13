@@ -64,6 +64,8 @@ to `timeout_s` (600 by default) for it to exit, and answers by the exit code: 0 
 (`GameLaunch::PARTED_EXIT_CODE`) a failed call saying it parted from the recording, either with the seconds taken and
 the log's lines about the replay.
 Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
+With `save_every` the replay saves and loads its state back in memory every so many ticks (`--save-every`); a load
+that does not put back the state saved ends the game with code 1, which fails the call with the log's errors.
 
 `game_attach` finds `attach.json` beside the game executable or in its local data. A file whose process no longer runs
 the game is reported as left over from a crash and kept.

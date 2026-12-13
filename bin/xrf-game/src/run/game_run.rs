@@ -73,9 +73,10 @@ impl GameRun {
     let is_starting: bool = start.is_some();
 
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
-    // does not wait for the level's. A bridge's own start that fails ends the run, so the bridge tells why.
+    // does not wait for the level's. A start no one watches that fails ends the run, so a bridge tells why and a check
+    // exiting at its replay's end fails rather than wait at the menu.
     if let Some(request) = start {
-      flow.start(request, true, arguments.mcp)?;
+      flow.start(request, true, !arguments.is_attended())?;
     }
 
     let control: Option<GameControl> = Self::start_control(

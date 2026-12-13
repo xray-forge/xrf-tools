@@ -6,8 +6,8 @@ use crate::launch::game_launch_options::GameLaunchOptions;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
-/// once, movement mode, seed, replay or record file, start paused, a replay fast-forwarded or ending the game, preset,
-/// run settings and window input. Unset fields keep the game's defaults: no game started, flying, a clock seed,
+/// once, movement mode, seed, replay or record file, start paused, a replay fast-forwarded, ending the game or saved and
+/// loaded back every so many ticks, preset, run settings and window input. Unset fields keep the game's defaults: no game started, flying, a clock seed,
 /// running, a replay at the game's rate played on past its end, the settings file, and window input on. Values are
 /// bounded and contradictions refused before any process starts (`check`, the game's own rules in
 /// [`GameLaunchOptions`]); the game starts with an argument list, never a shell (`create_command_line`).
@@ -36,6 +36,9 @@ pub struct GameLaunch {
   /// Whether the game exits at the replay's end, its exit code the verdict (`--exit-at-end`).
   #[serde(default, rename = "exit_at_end")]
   pub is_exit_at_end: bool,
+  /// Ticks between two saves of the replay's state loaded back in memory (`--save-every`), checking that a loaded game
+  /// steps on as the saved one; none unless given.
+  pub save_every: Option<u64>,
   /// Game preset replacing the settings file's.
   pub preset: Option<String>,
   /// Run settings as `path=value`, applied in order over the settings file.
@@ -57,6 +60,9 @@ impl GameLaunch {
 
   /// Maximum length of one setting in characters.
   pub const LONGEST_SET: usize = 512;
+
+  /// Maximum ticks between two saves loaded back while replaying: about three hours of play.
+  pub const MOST_SAVE_EVERY: u64 = 1_000_000;
 
   /// Maximum seed: the largest integer JSON clients write exactly, so the game plays the seed the agent passed.
   pub const MOST_SEED: u64 = (1 << 53) - 1;
@@ -104,6 +110,17 @@ impl GameLaunch {
           .filter(|seed| *seed > Self::MOST_SEED)
           .map(|seed| format!("'seed' {seed} is past {}, the largest seed taken", Self::MOST_SEED))
       })
+      .or_else(|| {
+        self
+          .save_every
+          .filter(|every| *every > Self::MOST_SAVE_EVERY)
+          .map(|every| {
+            format!(
+              "'save_every' {every} is past {}, the most ticks taken",
+              Self::MOST_SAVE_EVERY
+            )
+          })
+      })
       .or_else(|| self.check_sets())
   }
 
@@ -122,6 +139,7 @@ impl GameLaunch {
     line.extend(self.is_paused.then(|| String::from("--paused")));
     line.extend(self.is_fast_forward.then(|| String::from("--fast-forward")));
     line.extend(self.is_exit_at_end.then(|| String::from("--exit-at-end")));
+    line.extend(self.save_every.map(|every| format!("--save-every={every}")));
     line.extend(
       self
         .window_input
@@ -142,6 +160,7 @@ impl GameLaunch {
       is_paused: self.is_paused,
       is_fast_forward: self.is_fast_forward,
       is_exit_at_end: self.is_exit_at_end,
+      save_every: self.save_every,
     }
   }
 

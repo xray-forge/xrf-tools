@@ -12,6 +12,7 @@ use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
 use crate::record::loop_observer::LoopObserver;
+use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::record::loop_session::LoopSession;
 use crate::snapshot::loop_events::LoopEvents;
 use crate::snapshot::loop_frame::LoopFrame;
@@ -68,6 +69,7 @@ impl<S: LoopState> GameLoop<S> {
     let LoopSession {
       replay,
       observer,
+      round_trip,
       waker,
       paused_by,
       is_fast_forward,
@@ -105,6 +107,7 @@ impl<S: LoopState> GameLoop<S> {
         replay,
         is_fast_forward,
         observer,
+        round_trip,
         times: LoopTickTimes::new(S::SYSTEMS.len()),
         window,
       };
@@ -347,6 +350,8 @@ struct LoopThread<S: LoopState> {
   /// Whether the replay's ticks step back to back, each due as the last ends.
   is_fast_forward: bool,
   observer: Option<Box<dyn LoopObserver<S>>>,
+  /// Check taking the state out and putting it back after each step.
+  round_trip: Option<Box<dyn LoopRoundTrip<S>>>,
   /// Current tick's times, overwritten each tick.
   times: LoopTickTimes,
   /// Tick time aggregates, published each tick beside the pace.
@@ -453,6 +458,19 @@ impl<S: LoopState> LoopThread<S> {
       let tick: u64 = self.stepper.get_time().tick;
 
       ending.tick = tick;
+
+      // Before the frame and the observer, so both see what came back; on what did not come back whole no step runs.
+      if let Some(round_trip) = &mut self.round_trip
+        && let Err(error) = self.stepper.round_trip(round_trip.as_mut())
+      {
+        log::error!("Game loop's round trip at tick {tick} failed and it steps no further: {error}");
+        outlets.snapshots.end(LoopStatus::Faulted {
+          tick,
+          message: error.to_string(),
+        });
+
+        break;
+      }
 
       // A fast-forwarded tick is due as it ends, so its frame stands at the moment it is drawn and the loop's clock runs
       // on from there once the replay ends.

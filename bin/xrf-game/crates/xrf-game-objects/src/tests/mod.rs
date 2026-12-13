@@ -1,3 +1,4 @@
+mod field_digests;
 mod fixtures;
 mod id_map;
 mod object_digest;

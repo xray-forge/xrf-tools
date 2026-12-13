@@ -18,6 +18,7 @@ pub(crate) mod game_save_loaded;
 pub(crate) mod game_save_proof;
 pub(crate) mod game_save_read_answer;
 pub(crate) mod game_save_restored;
+pub(crate) mod game_save_round_trip;
 pub(crate) mod game_save_snapshot;
 pub(crate) mod game_save_thumbnail;
 pub(crate) mod game_save_writing;

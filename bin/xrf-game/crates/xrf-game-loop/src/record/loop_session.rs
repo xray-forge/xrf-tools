@@ -2,16 +2,21 @@ use std::task::Waker;
 
 use crate::record::loop_command_log::LoopCommandLog;
 use crate::record::loop_observer::LoopObserver;
+use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 
-/// Loop session setup: command source, observer, waker, whether it starts held and whether its replay fast-forwards. By
-/// default it takes live commands, has no observer or waker, and ticks from the start at its clock's rate.
+/// Loop session setup: command source, observer, round trip, waker, whether it starts held and whether its replay
+/// fast-forwards. By default it takes live commands, has no observer, round trip or waker, and ticks from the start at
+/// its clock's rate.
 pub struct LoopSession<S: LoopState> {
   /// Recorded session to replay: until the log ends each tick takes the logged commands and drops live ones; afterwards
   /// live commands play on.
   pub replay: Option<LoopCommandLog<S::Command>>,
   pub observer: Option<Box<dyn LoopObserver<S>>>,
+  /// Check that takes the state out and puts it back after each step, before its frame is published and the observer
+  /// sees it, so the observer's view of the state is of what came back.
+  pub round_trip: Option<Box<dyn LoopRoundTrip<S>>>,
   /// Waker the loop thread wakes after each frame (with its events queued first) and on stop, so presentation can rest
   /// between its own work.
   pub waker: Option<Waker>,
@@ -28,6 +33,7 @@ impl<S: LoopState> Default for LoopSession<S> {
     Self {
       replay: None,
       observer: None,
+      round_trip: None,
       waker: None,
       paused_by: None,
       is_fast_forward: false,
