@@ -63,9 +63,42 @@ fn names(list: &[&str]) -> Vec<String> {
 fn create_weather() -> GameWeather {
   GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_clear2"]),
+    start: Some(String::from("w_clear1")),
     cycles: names(&["w_clear1", "w_clear2", "w_rain1", "w_indoor_default"]),
     effects: names(&["fx_surge_day_3"]),
   })
+}
+
+/// Creates a level whose `weathers` names no cycle the game has, starting in the game's own.
+fn create_unfollowed_weather() -> GameWeather {
+  GameWeather::new(GameWeatherNames {
+    offered: Vec::new(),
+    start: Some(String::from("[default]")),
+    cycles: names(&["[default]", "af3_clear"]),
+    effects: Vec::new(),
+  })
+}
+
+#[test]
+fn starts_in_the_games_own_cycle_and_says_so_where_the_level_offers_none() {
+  let view: TestView = TestView::default();
+  let mut weather: GameWeather = create_unfollowed_weather();
+
+  weather.start(&view);
+
+  assert_eq!(view.take(), vec![play("[default]", WorldWeatherTransition::Cut)]);
+  assert_eq!(
+    GameConsoleWeather {
+      weather: &mut weather,
+      view: &view,
+    }
+    .list(None)
+    .lines,
+    vec![
+      "The level offers no cycle the game has, so it starts in [default]",
+      "2 more cycles the game has: weather_list all lists every one"
+    ]
+  );
 }
 
 #[test]
@@ -80,7 +113,7 @@ fn starts_in_the_levels_first_offered_cycle_at_once() {
 }
 
 #[test]
-fn plays_none_where_the_level_offers_no_cycle_the_game_has() {
+fn plays_none_where_the_game_has_no_cycle() {
   let view: TestView = TestView::default();
   let mut weather: GameWeather = GameWeather::new(GameWeatherNames::default());
 
@@ -181,7 +214,7 @@ fn shows_the_cycle_asked_and_that_no_report_came_yet_without_waiting() {
     }
     .show()
     .lines,
-    vec!["No weather plays: the level offers no cycle the game has; set_weather plays one"]
+    vec!["No weather plays: the game has no cycle; set_weather plays one"]
   );
 
   weather.start(&view);

@@ -1797,6 +1797,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
 
   played.weather = GameWeather::new(GameWeatherNames {
     offered: vec![String::from("w_clear1")],
+    start: Some(String::from("w_clear1")),
     cycles: vec![String::from("w_clear1")],
     effects: vec![String::from("fx_surge_day_3")],
   });

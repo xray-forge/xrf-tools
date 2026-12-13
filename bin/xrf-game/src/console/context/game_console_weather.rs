@@ -24,7 +24,7 @@ impl GameConsoleWeather<'_> {
   pub(crate) fn show(&self) -> ConsoleAnswer {
     let Some(cycle) = self.weather.get_cycle() else {
       return ConsoleAnswer::succeed(vec![String::from(
-        "No weather plays: the level offers no cycle the game has; set_weather plays one",
+        "No weather plays: the game has no cycle; set_weather plays one",
       )]);
     };
     let mut lines: Vec<String> = vec![format!("Cycle {cycle}")];
@@ -58,9 +58,8 @@ impl GameConsoleWeather<'_> {
     let mut lines: Vec<String> = names
       .offered
       .iter()
-      .enumerate()
-      .map(|(index, cycle)| {
-        if index == 0 {
+      .map(|cycle| {
+        if names.start.as_ref() == Some(cycle) {
           format!("{cycle} (the level starts in it)")
         } else {
           cycle.clone()
@@ -69,7 +68,10 @@ impl GameConsoleWeather<'_> {
       .collect();
 
     if lines.is_empty() {
-      lines.push(String::from("The level offers no cycle the game has"));
+      lines.push(match &names.start {
+        Some(start) => format!("The level offers no cycle the game has, so it starts in {start}"),
+        None => String::from("The game has no cycle"),
+      });
     }
 
     lines.push(format!(

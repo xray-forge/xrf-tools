@@ -20,7 +20,7 @@ pub(crate) struct GameWeatherReading<'a> {
   pub time_of_day_s: Option<f32>,
   /// Game seconds per real second; null before the first frame.
   pub time_factor: Option<f32>,
-  /// Cycle last asked to play; null where the level offers none the game has.
+  /// Cycle last asked to play; null where the game has no cycle.
   pub cycle: Option<&'a str>,
   /// Effect last asked to play; null when none was, it was stopped or the cycle changed.
   pub effect: Option<&'a str>,

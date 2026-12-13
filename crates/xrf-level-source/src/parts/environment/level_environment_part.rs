@@ -8,6 +8,7 @@ use xrf_vfs::XraySearch;
 
 use crate::level::{LevelConfigs, SelectedLevel};
 use crate::parts::LevelEnvironment;
+use crate::report::LevelReport;
 
 /// Change event name of the environment part.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -41,10 +42,18 @@ impl LevelEnvironmentPart {
       let weather: LevelWeather = EnvironmentReader::read_level_weather(&project, &catalog, &level)
         .map_err(|error| XrfError::invalid(format!("Failed to read which weathers level '{level}' plays: {error}")))?;
 
-      Ok(Arc::new(LevelEnvironment {
+      let environment: LevelEnvironment = LevelEnvironment {
         catalog: Arc::new(catalog),
         weather,
-      }))
+      };
+
+      if environment.list_offered().is_empty()
+        && let Some(start) = environment.get_start_cycle()
+      {
+        LevelReport::unfollowed_weathers(&current.source, &environment.weather.key, &start.name);
+      }
+
+      Ok(Arc::new(environment))
     })
   }
 }

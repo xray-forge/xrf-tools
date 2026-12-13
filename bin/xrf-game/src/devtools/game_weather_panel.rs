@@ -16,6 +16,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
+use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_report_text::GameWeatherReportText;
 use crate::weather::game_weather_shown::GameWeatherShown;
 
@@ -40,9 +41,18 @@ impl GameWeatherPanel {
     &mut self.view
   }
 
-  /// Shows `weather`'s offered cycles, effects and requested cycle.
+  /// Shows `weather`'s offered cycles, or every game cycle where the level offers none, its effects and requested
+  /// cycle.
   fn show_names(view: &mut DevtoolsWeather, weather: Option<&GameWeather>) {
-    view.cycles = weather.map_or_else(Vec::new, |weather| weather.get_names().offered.clone());
+    view.cycles = weather.map_or_else(Vec::new, |weather| {
+      let names: &GameWeatherNames = weather.get_names();
+
+      if names.offered.is_empty() {
+        names.cycles.clone()
+      } else {
+        names.offered.clone()
+      }
+    });
     view.effects = weather.map_or_else(Vec::new, |weather| weather.get_names().effects.clone());
     view.cycle = weather.and_then(GameWeather::get_cycle).map(str::to_owned);
   }
@@ -74,7 +84,7 @@ impl GameWeatherPanel {
     }
 
     lines.push(weather.get_cycle().map_or_else(
-      || String::from("No cycle plays: the level offers none the game has"),
+      || String::from("No cycle plays: the game has none"),
       |cycle| format!("Cycle {cycle}"),
     ));
 

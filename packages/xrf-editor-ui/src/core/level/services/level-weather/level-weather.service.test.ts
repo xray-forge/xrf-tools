@@ -59,7 +59,9 @@ describe("LevelWeatherService", () => {
 
   it("plays the keyframe set by hand, without failing, where neither the level nor its game offers a cycle", async () => {
     mockIpcCommands({
-      [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(mockLevelWeatherDescription({ offered: [] })),
+      [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(
+        mockLevelWeatherDescription({ offered: [], startCycle: null })
+      ),
     });
 
     const service: LevelWeatherService = createLevelWeatherService();
@@ -95,6 +97,7 @@ describe("LevelWeatherService", () => {
             },
           ],
           offered: [],
+          startCycle: "w_clear",
           weather: { key: "dynamic", level: "zaton", options: [{ cycle: "dynamic", graph: null, state: null }] },
         })
       ),
@@ -124,7 +127,9 @@ describe("LevelWeatherService", () => {
       time: 600,
     });
     mockIpcCommands({
-      [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(mockLevelWeatherDescription({ offered: [] })),
+      [ELevelsCommand.DESCRIBE_WEATHER]: mockSessionResponse(
+        mockLevelWeatherDescription({ offered: [], startCycle: null })
+      ),
       [ELevelsCommand.READ_LEVEL_CYCLE]: mockSessionResponse(({ cycle }: { cycle: WeatherCycleId }) =>
         mockLevelWeatherCycle({ name: cycle.name })
       ),

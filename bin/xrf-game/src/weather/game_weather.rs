@@ -24,17 +24,18 @@ impl GameWeather {
     }
   }
 
-  /// Plays the first offered level cycle in `view` at once when the level is shown, the first state cycle when a graph
-  /// or Atmosfear resolves `weathers`. When the level offers none the game has, it plays none and logs it.
+  /// Plays the level's start cycle in `view` at once when the level is shown: its first offered, the first state cycle
+  /// when a graph or Atmosfear resolves `weathers`, or the game's own where it offers none. When the game has no cycle,
+  /// it plays none and logs it.
   pub(crate) fn start(&mut self, view: &dyn GameWeatherView) {
-    let Some(first) = self.names.offered.first().cloned() else {
-      log::warn!("The level offers no weather cycle the game has, so it plays none");
+    let Some(start) = self.names.start.clone() else {
+      log::warn!("The game has no weather cycle, so the level plays none");
 
       return;
     };
 
-    log::info!("Weather plays the level's first offered cycle, '{first}'");
-    self.play(view, &first, WorldWeatherTransition::Cut);
+    log::info!("Weather plays the level's start cycle, '{start}'");
+    self.play(view, &start, WorldWeatherTransition::Cut);
   }
 
   /// Plays cycle `name` in `view` with `transition`. The caller checks the name (`has_cycle`); the world reads the

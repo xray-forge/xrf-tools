@@ -91,6 +91,7 @@ export function mockLevelWeatherDescription(overrides: Partial<LevelWeatherDescr
     engine: EXrayEngine.VANILLA,
     modifiers: [],
     offered: [mockLevelWeatherCycle()],
+    startCycle: "default_clear",
     suns: ["gradient1", "moon_halo_full"],
     skies: [
       { texture: { logicalPath: "textures\\sky\\sky_night.dds", reference: "sky\\sky_night" }, uses: 1 },

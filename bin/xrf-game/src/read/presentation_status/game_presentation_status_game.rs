@@ -18,7 +18,7 @@ pub(crate) struct GamePresentationStatusGame {
   pub seed: u64,
   /// Simulation state last published by the loop snapshots: running, paused with its reasons, or stepping to a tick.
   pub sim_state: LoopPace,
-  /// Weather cycle last asked to play; `None` where the level offers none the game has.
+  /// Weather cycle last asked to play; `None` where the game has no cycle.
   pub weather_cycle: Option<String>,
   /// Latest loop frame; `None` before the first. Its tick, day and elapsed time may lag a direct loop read by one tick.
   pub latest: Option<Arc<LoopFrame<GameFrame>>>,

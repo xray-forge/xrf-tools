@@ -8,7 +8,6 @@ import { SessionPartResource } from "@xrf/ipc/session";
 import { EXrayEngine, XrayEngine } from "@xrf/ipc/types/xrf-engine-target";
 import { EWeatherCycleKind, WeatherDescriptor } from "@xrf/ipc/types/xrf-environment";
 import {
-  EnvironmentCycleEntry,
   LEVEL_ENVIRONMENT_PART,
   LEVEL_WEATHER_PART,
   LevelWeatherCycle,
@@ -468,8 +467,8 @@ export class LevelWeatherService {
   }
 
   /**
-   * Reads the level's weather and plays the cycle it was last played with, or the first it offers, or the game's first
-   * where it offers none; or the keyframe set by hand, where that is what it was lit by, or where no cycle plays.
+   * Reads the level's weather and plays the cycle it was last played with, or its start cycle, the game's own where it
+   * offers none; or the keyframe set by hand, where that is what it was lit by, or where no cycle plays.
    *
    * On the cycle lane, as every play is: a cycle picked meanwhile is the last word, and another level opened meanwhile
    * cancels it with the rest of the level's work.
@@ -497,18 +496,14 @@ export class LevelWeatherService {
         this.playManual(EWorldWeatherTransition.CUT);
       }
 
-      // A level whose `weathers` its game's scripts read their own way offers nothing; the game's own cycles stand in.
-      const first: Maybe<string> =
-        description.offered[0]?.name ??
-        description.cycles.find((it: EnvironmentCycleEntry) => it.kind === EWeatherCycleKind.CYCLE)?.name;
-
       // A remembered cycle the game no longer has gives way to the level's own.
       if (remembered && (yield* this.playRemembered(selected.sessionId, remembered))) {
         return;
       }
 
-      if (first) {
-        yield* this.play(selected.sessionId, first);
+      // The game's own stands in for a level whose `weathers` its game's scripts read their own way.
+      if (description.startCycle) {
+        yield* this.play(selected.sessionId, description.startCycle);
       } else if (this.source !== ELevelWeatherSource.MANUAL) {
         this.playManual(EWorldWeatherTransition.CUT);
       }

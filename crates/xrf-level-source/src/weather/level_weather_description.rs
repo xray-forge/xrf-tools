@@ -15,6 +15,9 @@ pub struct LevelWeatherDescription {
   pub weather: LevelWeather,
   /// Resolved cycles the game has, in offer order.
   pub offered: Vec<LevelWeatherCycle>,
+  /// The cycle a viewer starts in, the game's own where the level offers none (`LevelEnvironment::get_start_cycle`);
+  /// `None` only where the game has no cycle.
+  pub start_cycle: Option<String>,
   /// Every game cycle, offered after the level's own.
   pub cycles: Vec<EnvironmentCycleEntry>,
   /// Every weather effect, played over a cycle.

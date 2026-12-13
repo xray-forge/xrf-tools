@@ -53,7 +53,7 @@ pub(crate) struct GameStatusReading<'a> {
   pub sim_state: GameSimStateReading,
   /// Seed the game was created with.
   pub seed: u64,
-  /// Weather cycle last asked to play; null where the level offers none the game has.
+  /// Weather cycle last asked to play; null where the game has no cycle.
   pub weather_cycle: Option<&'a str>,
   /// Game milliseconds since the game began, as of the latest loop frame, which may lag `tick` by one; null before the
   /// first frame.

@@ -64,6 +64,7 @@ fn names(list: &[&str]) -> Vec<String> {
 fn create_weather() -> GameWeather {
   let mut weather: GameWeather = GameWeather::new(GameWeatherNames {
     offered: names(&["w_clear1", "w_rain1"]),
+    start: Some(String::from("w_clear1")),
     cycles: names(&["w_clear1", "w_rain1", "w_storm1"]),
     effects: names(&["fx_rain"]),
   });

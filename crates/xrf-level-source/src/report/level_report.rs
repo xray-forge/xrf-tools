@@ -498,6 +498,14 @@ impl LevelReport {
     log::warn!("Level {} weather modifiers were not read: {error}", source.get_label());
   }
 
+  /// Logs that the level's `weathers` names no cycle the game has, so it starts in the game's own `start`.
+  pub(crate) fn unfollowed_weathers(source: &LevelSource, key: &str, start: &str) {
+    log::warn!(
+      "Level {} weathers '{key}' names no cycle the game has, so it starts in '{start}'",
+      source.get_label()
+    );
+  }
+
   /// Logs that `level.ltx` is unreadable, so no map is placed.
   pub(crate) fn unreadable_map(source: &LevelSource, error: &impl Display) {
     log::warn!("Level {} places no map: {error}", source.get_label());

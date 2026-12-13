@@ -803,6 +803,11 @@ export type LevelWeatherDescription = {
   weather: LevelWeather;
   /** Resolved cycles the game has, in offer order. */
   offered: Array<LevelWeatherCycle>;
+  /**
+   * The cycle a viewer starts in, the game's own where the level offers none (`LevelEnvironment::get_start_cycle`);
+   * `None` only where the game has no cycle.
+   */
+  startCycle: string | null;
   /** Every game cycle, offered after the level's own. */
   cycles: Array<EnvironmentCycleEntry>;
   /** Every weather effect, played over a cycle. */

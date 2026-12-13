@@ -53,6 +53,7 @@ impl LevelEnvironment {
         .iter()
         .map(|cycle| LevelWeatherCycle::of(cycle, catalog))
         .collect(),
+      start_cycle: self.get_start_cycle().map(|cycle| cycle.name.clone()),
       sun_table: catalog.sun_table.as_ref().map(SunTable::list_positions),
       thunderbolt_collections: catalog.thunderbolt_collections.clone(),
       weather: self.weather.clone(),
@@ -100,8 +101,20 @@ impl LevelEnvironment {
       .collect()
   }
 
-  /// Lists the offered cycles the game has, each once, in offer order.
-  fn list_offered(&self) -> Vec<&WeatherCycle> {
+  /// Returns the cycle a viewer starts the level in: the first it offers, else, where its `weathers` resolves to no
+  /// cycle the game has (a key its game's own scripts compose cycle names from), the game's `[default]`, which a level
+  /// writing no `weathers` plays, or its first cycle by name. `None` only where the game has no cycle.
+  pub fn get_start_cycle(&self) -> Option<&WeatherCycle> {
+    self
+      .list_offered()
+      .first()
+      .copied()
+      .or_else(|| self.catalog.find_cycle(LevelWeather::DEFAULT_KEY))
+      .or_else(|| self.catalog.cycles.first())
+  }
+
+  /// Lists the cycles the level's `weathers` resolves to that the game has, each once, in offer order.
+  pub fn list_offered(&self) -> Vec<&WeatherCycle> {
     let mut offered: Vec<&WeatherCycle> = Vec::new();
 
     for option in &self.weather.options {

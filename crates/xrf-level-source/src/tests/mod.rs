@@ -13,6 +13,7 @@ mod level_spawn_zones;
 mod level_start;
 mod music_tracks;
 mod new_game;
+mod offered_cycles;
 mod particles;
 mod render_reload;
 mod sound_emitters;

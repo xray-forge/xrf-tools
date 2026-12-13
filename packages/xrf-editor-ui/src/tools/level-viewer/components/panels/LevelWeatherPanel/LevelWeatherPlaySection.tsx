@@ -70,7 +70,7 @@ export function LevelWeatherPlaySection({
 
         {unfollowed ? (
           <EditorPopoverNote>
-            {`The level's weathers = ${unfollowed} names no cycle here, so the game's scripts choose. Its first cycle plays.`}
+            {`The level's weathers = ${unfollowed} names no cycle here, so the game's scripts choose. The game's own cycle plays.`}
           </EditorPopoverNote>
         ) : null}
 
