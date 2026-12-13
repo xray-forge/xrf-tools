@@ -1,65 +1,64 @@
 # xrf-game-platform
 
-The game's window and input over [SDL 3](https://libsdl.org/). It is the only crate that names SDL: the rest of the
+The game's window and input, over [SDL 3](https://libsdl.org/). It is the only crate that names SDL: the rest of the
 game reads `PlatformEvent`s and controls the window with `PlatformWindowCommand`s.
 
-## Start
+## Starting
 
-`Platform::start()` loads SDL, starts its video and gamepad subsystems, and must run on the main thread, which SDL
-claims. `open_window(&PlatformWindowRequest)` opens a resizable, centred window, windowed or fullscreen. Both stay on
-that thread.
+`Platform::start()` loads SDL and starts its video and gamepad subsystems. It must run on the main thread, which SDL
+claims. `open_window(&PlatformWindowRequest)` opens a resizable, centred window, windowed or fullscreen, on the same
+thread.
 
-On Windows every binary delay-loads `SDL3.dll` (`.cargo/config.toml`), so binaries that never start the platform run
-without it. `start` loads it by full path from the install's `bin/`, where packaged games ship it and the game's
-build script stages the `cargo make fetch-sdks` copy for a development build. The build script adds `SDL3_LIB_DIR` to
-the linker path for `SDL3.lib`. SDL is fetched only for Windows, so the Linux CI job skips the `xrf-game` crates.
+On Windows, every binary delay-loads `SDL3.dll` (configured in `.cargo/config.toml`), so binaries that never start the
+platform run without it. `start` loads the DLL by full path from the install's `bin/` directory. Packaged games ship it
+there, and for development builds the game's build script copies the one `cargo make fetch-sdks` downloads. SDL is
+only fetched for Windows, so the Linux CI job skips the `xrf-game` crates.
 
 ## Events
 
 `Platform::wait(timeout, &mut events)` waits until an event arrives or the timeout passes, then appends every waiting
-event; a zero timeout only polls. The main thread thus sleeps until input or its own next work. SDL waits whole
-milliseconds and returns one short, so the platform asks for one more: waits end up to about a millisecond late, never
-early (asked 4 ms, 4.4 ms median and 5.5 ms at p99 on Windows).
+event. A zero timeout only polls. The main thread therefore sleeps until there is input or work of its own. SDL waits
+in whole milliseconds and can return early, so the platform asks for one more: waits end up to about 1 ms late, never
+early (a 4 ms wait takes 4.4 ms at the median and 5.5 ms at p99 on Windows).
 
-Other threads end the wait with a `PlatformWaker`, which pushes a user event that appends nothing.
+Other threads end a wait with a `PlatformWaker`:
 
-- It can be created before the platform starts; `Platform::attach` takes it, and earlier wakes end the first wait.
-- Wakes while a wake event is queued count as that one. The waker is settled as each such event is taken, so no wake
-  is lost.
-- `to_waker` returns a standard `Waker` for crates that know nothing of the platform.
+- it can be created before the platform starts and handed over with `Platform::attach`; earlier wakes end the first
+  wait;
+- several wakes while one is queued count as one, and no wake is lost;
+- `to_waker` returns a standard `Waker` for crates that know nothing about the platform.
 
-Each event carries its SDL clock time (`PlatformEvent::at`):
+Each event carries its SDL timestamp (`PlatformEvent::at`):
 
-| Kind                        | Carries                                                                            |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| `Quit`                      | Close button or system quit request                                                |
-| `Resized`                   | New drawable size in device pixels                                                 |
-| `Shown`, `Focused`          | Minimised or shown again; focus gained or lost                                     |
-| `Key`                       | Physical key as a `PlatformScancode` (SDL and USB HID numbers), down state, repeat |
-| `Text`                      | Typed text while text input is on                                                  |
-| `MouseMoved`, `MouseButton` | Position in logical units (`None` for agent motion without a position), motion     |
-| `MouseWheel`                | Notches, up and right positive, flipped wheels corrected                           |
-| `Gamepad*`                  | Pad connected or removed, buttons and axes by SDL numbers, axes from -1 to 1       |
+| Event                       | Carries                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `Quit`                      | The close button or a system quit request.                                        |
+| `Resized`                   | The new drawable size in device pixels.                                           |
+| `Shown`, `Focused`          | Minimised or shown again; focus gained or lost.                                   |
+| `Key`                       | The physical key as a `PlatformScancode` (SDL and USB HID numbers), down, repeat. |
+| `Text`                      | Typed text, while text input is on.                                               |
+| `MouseMoved`, `MouseButton` | Position in logical units (`None` for agent motion without one) and motion.       |
+| `MouseWheel`                | Notches, up and right positive, with flipped wheels corrected.                    |
+| `Gamepad*`                  | Pad connected or removed, buttons and axes by SDL number, axes from -1 to 1.      |
 
-Gamepads are opened on connect, which makes SDL report their buttons. Events the game ignores are dropped.
+Gamepads are opened when connected. Events the game does not use are dropped.
 
 ## Window
 
-- `PlatformWindow::create_hosted()` returns the window for renderer viewports: an `xrf-renderer-host` `HostedWindow`
-  over an SDL window clone. Drop it on the main thread after its viewports' detach is handled.
-- `get_size()` returns the drawable size in device pixels, and `get_scale()` the display scale.
-- `apply(PlatformWindowCommand)` sets the mode or windowed size, grabs the cursor (hidden, confined, raw motion), and
+- `PlatformWindow::create_hosted()` returns the window for renderer viewports (an `xrf-renderer-host` `HostedWindow`).
+  Drop it on the main thread after its viewports are detached.
+- `get_size()` returns the drawable size in device pixels; `get_scale()` returns the display scale.
+- `apply(PlatformWindowCommand)` sets the window mode or size, grabs the cursor (hidden, confined, raw motion), or
   toggles text input.
-- `get_clipboard_mut()` returns the system clipboard as text (`PlatformClipboard`) on the main thread. `read` returns
-  its text, or `None` when empty or unreadable; `write` drops NULs, which SDL text cannot carry and the `sdl3` crate
-  panics on. Read and write failures are each logged once until the clipboard works again. Access goes through
-  `PlatformClipboardAccess`, so tests use a double without SDL.
+- `get_clipboard_mut()` returns the system clipboard as text. `read` returns `None` when it is empty or unreadable;
+  `write` drops NUL characters, which SDL cannot carry. Failures are logged once until the clipboard works again. Tests
+  use a double through `PlatformClipboardAccess`.
 
-`Platform::show_error(title, message)` shows a modal system error dialog and waits until it is closed. It loads SDL but
-needs neither a started platform nor a window, so it works after the window is gone, as a crash report needs it.
+`Platform::show_error(title, message)` shows a modal system error dialog and waits for it to close. It needs neither a
+started platform nor a window, so crash reports can use it after the window is gone.
 
-Windows does not give foreground focus to a window started from a background process, such as an agent bridge, so it
-has no keyboard focus until clicked.
+Windows does not give keyboard focus to a window started from a background process, such as an agent bridge, until it
+is clicked.
 
 ## Checks
 

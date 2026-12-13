@@ -1,19 +1,22 @@
 # xrf-game-hooks
 
-Game hooks: systems call their own behaviour through typed hooks, so mod scripts can replace or wrap it. Rust builds the
-core and scripts may override it; no script engine runs yet.
+Typed hooks through which game systems call their own behaviour, so mod scripts can replace or wrap it. Rust provides
+the default behaviour; scripts may override it. No script engine runs yet.
 
-- `Hook<H>` is one hook as a typed field of a system's hooks (`WeaponHooks`, `HealthHooks` and the others, each in its
-  system's crate): the name scripts know it by, its `HookKind`, the function it holds (`H`, a `dyn Fn`) and whether that
-  is still the system's default. The game resolves every hook once at its start, so a step calls the function it holds
-  with no lookup by name and no type check. `replace` swaps the function and returns the old one for wrapping.
-- `get_listing` gives a `HookListing`: name, kind, and whether the hook still holds its default (replacement, even by a
-  wrapper, clears this for good). The game console's `hooks` command lists them. The flag never steers a step, so it
-  stays out of the state digest.
-- Kinds: events (notified afterwards in id order), guards (may refuse), modifiers (may change a value), and condlist
-  conditions and effects named after X-Ray's script tables (`xr_conditions.<name>`, `xr_effects.<name>`).
-- `EventBuffer` holds a system's events (`ObjectEvent`) during a step. The game state drains it afterwards in id order,
-  keeping each object's order, first to event hooks, then to the loop's presentation queue.
+- **`Hook<H>`** is one hook, a typed field of a system's hooks struct (`WeaponHooks`, `HealthHooks` and so on, each in
+  its system's crate). It holds the name scripts know it by, its `HookKind`, the function (`H`, a `dyn Fn`) and whether
+  that is still the default. The game resolves every hook once at start, so a step calls the function directly, with
+  no lookup by name. `replace` swaps the function and returns the old one, for wrapping.
+- **`get_listing`** returns a `HookListing`: name, kind, and whether the default is still in place. Any replacement,
+  even a wrapper, clears that flag for good. The console's `hooks` command lists them. The flag never affects a step,
+  so it is not part of the saved state.
+- **Kinds:**
+  - events: notified afterwards, in id order;
+  - guards: may refuse;
+  - modifiers: may change a value;
+  - condlist conditions and effects, named after X-Ray's script tables (`xr_conditions.<name>`, `xr_effects.<name>`).
+- **`EventBuffer`** collects a system's events during a step. Afterwards the game drains it in id order, keeping each
+  object's own order, first to the event hooks and then to presentation.
 
 ## Checks
 

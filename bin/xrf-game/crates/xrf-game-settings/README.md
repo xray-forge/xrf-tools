@@ -1,31 +1,40 @@
 # xrf-game-settings
 
-Game settings for rendering, window, input and audio: presets, the settings file, a run's overrides, and the store
-holding them while the game runs. The game binary loads them; its console, and the bridge through it, change them in
-the store.
+Game settings for rendering, the window, input and audio: presets, the settings file, a run's overrides, and the store
+that holds them while the game runs. The game loads them at start; the console, and the bridge through it, change them
+in the store.
 
 ## Settings
 
-`GameSettings` reuses the renderer's contracts where they exist and adds the game's own groups:
+`GameSettings` reuses the renderer's settings types where they exist and adds the game's own groups:
 
-- `render`, `view` (view features) and `upscaling`: renderer settings.
-- `window`: how the game window opens.
-- `input` (`GameInputSettings`): mouse `sensitivity` (0.0025 rad per count), `lookout_toggle` (off: the lean keys
-  lean while held; on: a press toggles, as X-Ray's `g_lookout_toggle`) and key overrides, `bindings` and
-  `bindings_secondary`, one optional SDL key name per X-Ray action. Unset actions keep the tree's binding.
-- `audio` (`GameAudioSettings`): `volumes`, `xrf-audio`'s `AudioVolumes` as the desktop app uses them. Master, music,
-  ambience, world and previews range from 0 to 1, all 1 by default, in place of X-Ray's `snd_volume_eff` and
-  `snd_volume_music`.
+| Group                         | Contents                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `render`, `view`, `upscaling` | Renderer settings.                                                                          |
+| `window`                      | How the game window opens.                                                                  |
+| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.            |
+| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default. |
 
-A `GamePreset`, parsed by name in any case, sets every value over the renderer defaults; the settings file changes
-what differs, and a run's overrides change that again. `GameSettings::load(files, preset, sets)` uses the first
-existing file in `files`, starts from `preset` if given, else the file's preset, else the default, then applies the
-file's values and each `<path>=<value>` in `sets`.
+- `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
+- `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action. Unset actions keep the tree's
+  binding.
+- The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
+
+## Loading order
+
+Settings build up in layers:
+
+1. a `GamePreset` (named in any case) sets every value over the renderer defaults;
+2. the settings file changes what differs from its preset;
+3. the run's `--set` overrides change that again.
+
+`GameSettings::load(files, preset, sets)` uses the first existing file in `files`, starts from `preset` if given, else
+the file's preset, else the default, then applies the file's values and each `<path>=<value>` in `sets`.
 
 ## Settings file
 
-The file names the preset in `[settings]`; other sections are group paths and their keys are settings, written as
-X-Ray writes keys:
+The file names its preset in `[settings]`. Other sections are group paths, and their keys are settings, written as X-Ray
+writes keys:
 
 ```ini
 [settings]
@@ -43,35 +52,34 @@ width = 1600
 height = 900
 ```
 
-- Values parse as the type the preset holds at that key: a flag (`true`, `on`, `yes`, `1` and opposites), a number, a
-  variant (`pbr_neutral` or `pbrNeutral`), or a comma-separated list replacing the preset's whole list.
+- A value parses as the type the preset holds for that key: a flag (`true`, `on`, `yes`, `1` and their opposites), a
+  number, a variant (`pbr_neutral` or `pbrNeutral`), or a comma-separated list that replaces the whole list.
 - `none` leaves an optional setting unset, including text settings such as bindings.
-- A change is kept only if the whole settings still read back with it. Unknown keys and rejected values are logged and
+- A change is kept only if all settings still read back with it. Unknown keys and rejected values are logged and
   skipped; the rest still apply.
-- After merging, values are clamped as the renderer clamps them (`hold_to_bounds`), so they read as drawn:
-  `view.grass.radius = 120.5` becomes a whole number and a volume of 2 becomes 1.0. `get_view_options` returns the
-  resulting view options.
+- After merging, values are clamped as the renderer clamps them, so they read as they are drawn. For example,
+  `view.grass.radius = 120.5` becomes a whole number and a volume of 2 becomes 1.0.
 
 ## Store
 
-`GameSettingsStore` holds the running settings and is the single place they change. The game owns it and lends it to
-each client in turn; `set` changes a setting and returns it as it now reads. Changes are kept by `GameSettingsGroup`
-(render, view, upscaling, window, input, audio) until `take_changes`, so each game part applies only its groups.
-Unsaved changes are kept for `save`.
+`GameSettingsStore` holds the running settings and is the only place they change. The game owns it and lends it to each
+client in turn. `set` changes a setting and returns its new value. Changes are grouped by `GameSettingsGroup` until
+`take_changes`, so each part of the game applies only its own groups.
 
 ## Saving
 
-`GameSettings::save_changes(files, changes)` writes runtime changes to the first existing file in `files`, else the
-first, creating it. Changes apply over the file's own settings, so run-only `--preset` and `--set` values are never
-saved. The file is rewritten atomically with `[settings] preset` and every setting differing from that preset
-(`create_settings_ltx`), so bindings are written only when the player set them. The store saves when the console's
-`save` runs and when the game quits.
+The store saves when the console's `save` runs and when the game quits. `GameSettings::save_changes(files, changes)`
+writes to the first existing file in `files`, else creates the first.
+
+- Changes apply over the file's own settings, so run-only `--preset` and `--set` values are never saved.
+- The file is rewritten atomically with the preset and every setting that differs from it. Bindings are therefore
+  written only when the player set them.
 
 ## Paths
 
-`GameSettings::get_entries` lists every setting as the file writes it (`GameSettingEntry`: dotted snake-case path and
-text value). `with_setting(path, value)` sets one the same way, clamped, or returns why it cannot. Every listed value
-sets back unchanged. The console's variables are these entries.
+`GameSettings::get_entries` lists every setting as the file writes it: a dotted snake-case path and a text value.
+`with_setting(path, value)` sets one the same way, clamped, or says why it cannot. Every listed value sets back
+unchanged. The console's variables are these entries.
 
 ## Checks
 

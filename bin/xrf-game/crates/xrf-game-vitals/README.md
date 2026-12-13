@@ -1,30 +1,43 @@
 # xrf-game-vitals
 
-Creatures' condition beyond health as monolith's `CActorCondition` keeps it, stamina first. `Vitals` is a stateless
-rule stepped over the game's `Store<Stamina>` and `Store<CreatureAttributes>` rows with the game's `StaminaConfig`,
-`MetabolismConfig` and `AttributeRegistry`; the game owns the rows and the configs.
+Creature condition beyond health, as monolith's `CActorCondition` keeps it: stamina, hunger and alcohol. `Vitals` keeps
+no state; it steps the game's `Stamina` and `CreatureAttributes` rows using `StaminaConfig`, `MetabolismConfig` and the
+`AttributeRegistry`.
 
-- `Stamina` is a row: the power value from 0 to 1, with three latches that switch on below a threshold and off only
-  above a higher one: unable to sprint (which also refuses a jump), unable to walk, and limping (which refuses a run).
-  `StaminaConfig` is read from the section `[actor] condition_sect` names.
-- **Metabolism** (`MetabolismConfig`, `satiety_v` and `alcohol_v` from the same section): each step, before any
-  exertion, every creature with a stamina row hungers over the tick's game time while fed and its alcohol changes by
-  its rate, each held from 0 to 1 in its attribute row (`UpdateSatiety`, `m_fV_Alcohol`). A starved, sober creature's
-  row is left alone.
-- `Vitals::step` takes the tick's `StaminaExertion`s, what each mover's step did (`StaminaActivity` over game seconds,
-  and whether it jumped), then its `StaminaLoss`es, each hit's cost, then its instant changes to stamina
-  (`CreatureAttributeChange` of `power`, `ChangePower`). A walking step spends by activity
-  (`ConditionWalk`, `ConditionStand`), a jump spends once (`ConditionJump`), and satiety restores by
-  `satiety_power_v` as the power restore modifiers change it, times the satiety the tick's hunger left
-  (`UpdateSatiety`). A hit costs its power by the condition's `power_hit_part` (`ConditionHit`,
-  radiation excepted), which health reports on each damage.
-- **Worn gear:** walking and jumping costs pass monolith's power-loss factor (`HitPowerEffect`): the mean of the worn
-  outfit's, helmet's and backpack's `power_loss` (`WornPowerLoss`, nearly zero for gear not worn), halved and raised by
-  a quarter, so bare skin pays a quarter and Anomaly's 0.1 outfits pay less again. Standing restores in full.
-- **Load:** the game sets each row's `StaminaLoad` before its mover steps: carried weight, `max_weight` and the
-  outfit's, backpack's and artefacts' additions, and the worn gear. Walking and jumping cost more by the share of
-  `MaxCarryWeight` carried, times `overweight_walk_k` or `overweight_jump_k` past it, and more than `max_walk_weight`
-  plus the additions refuses a walk (`IsCantWalkWeight`). The maximum power's drain under load is not modelled.
+## Stamina
+
+A `Stamina` row holds power from 0 to 1 and three latches. Each latch turns on below one threshold and off only above a
+higher one:
+
+- **cannot sprint**, which also blocks jumping;
+- **cannot walk**;
+- **limping**, which blocks running.
+
+`StaminaConfig` is read from the section that `[actor] condition_sect` names.
+
+## Each step
+
+1. **Metabolism** (`satiety_v`, `alcohol_v`): before any exertion, every creature with a stamina row grows hungrier
+   over the tick's game time while fed, and its alcohol level changes by its rate. Both stay between 0 and 1 in the
+   attribute row. A starved, sober creature is left alone.
+2. **Exertion:** `Vitals::step` takes the tick's `StaminaExertion`s (what each mover did over game time, and whether it
+   jumped). Walking spends by activity, standing restores, and a jump spends once. Satiety restores power by
+   `satiety_power_v`, as modifiers change it, times the satiety left after hunger.
+3. **Hits:** each `StaminaLoss` costs the hit's power times the condition's `power_hit_part` (radiation excepted), as
+   health reports it.
+4. **Instant changes** to stamina (`CreatureAttributeChange` of `power`) apply last.
+
+## Worn gear and load
+
+- **Gear:** walking and jumping costs are scaled by monolith's power-loss factor: the mean `power_loss` of the worn
+  outfit, helmet and backpack (nearly zero for slots not worn), halved and raised by a quarter. Bare skin pays a
+  quarter, and Anomaly's 0.1 outfits pay less. Standing restores in full.
+- **Load:** the game sets each row's `StaminaLoad` before its mover steps: carried weight, `max_weight`, the outfit's,
+  backpack's and artefacts' additions, and the worn gear. Walking and jumping cost more by the share of the carry limit
+  used, times `overweight_walk_k` or `overweight_jump_k` beyond it. Carrying more than `max_walk_weight` plus the
+  additions stops walking.
+
+Not modelled: the drain on maximum power under load.
 
 ## Checks
 

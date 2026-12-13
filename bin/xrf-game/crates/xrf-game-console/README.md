@@ -1,49 +1,48 @@
 # xrf-game-console
 
-The game console: commands and variables run by typed lines, as in X-Ray's console. The overlay's console drawer and
-the bridge's `game_console` tool use the same registry, so an agent does exactly what a player types.
+The game console: commands and variables run from typed lines, as in X-Ray. The console drawer and the bridge's
+`game_console` tool use the same registry, so an agent does exactly what a player types.
 
 ## Registry
 
-`ConsoleRegistry<F>` holds commands over contexts of family `F`.
+`ConsoleRegistry<F>` holds commands that run over a context of family `F`.
 
-- `ConsoleFamily::Context<'a>` is the program state borrowed for `'a`, so the program lends its state for one line at a
-  time and the registry keeps none. A context that owns its variables is its own family: `type Context<'a> = Self`.
-- `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. Closures must name the context type
-  in full, such as `|state: &mut GameConsoleState<'_>, _|`, because they work for every borrow.
-- `register` is the hook point where systems, and later scripts, add commands. Registering an existing name, including
-  `help` and `list`, overrides it and logs once.
-- `execute(context, line)` runs a `ConsoleLine`: a command by name, a variable name to show it, or a name and value to
-  set it. `help` lists commands and `list [part]` lists variables. Unknown names fail with suggested variables.
-- `help <name>` shows a command's usage and argument values, a variable's value and description
-  (`ConsoleContext::describe_variable`), or a group's size. Unknown names get the three nearest names by edit distance.
-- `complete(context, line)` returns a `ConsoleCompletion` as Tab does: the line extended to the choices' common prefix,
-  and `ConsoleChoice`s up to their next dot with hints. For example, `view.s` offers `view.shadows.` (16 variables),
+- **Context.** `ConsoleFamily::Context<'a>` is program state borrowed for one line, so the registry keeps none. A
+  context that owns its variables can be its own family: `type Context<'a> = Self`.
+- **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
+  the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
+- **Registering.** `register` adds a command. Registering an existing name, including `help` and `list`, overrides it
+  and logs once.
+- **Running.** `execute(context, line)` runs a command by name, shows a variable by name, or sets a variable from a
+  name and value. `list [part]` lists variables. An unknown name fails with suggestions.
+- **Help.** `help` lists commands. `help <name>` shows a command's usage and argument values, a variable's value and
+  description, or a group's size. An unknown name lists the three nearest by edit distance.
+- **Completion.** `complete(context, line)` works like Tab: it extends the line to the choices' common prefix and lists
+  the choices up to their next dot, with hints. For example, `view.s` offers `view.shadows.` (16 variables),
   `view.sun_shafts.` and `view.sun_tint` (= 0.0).
-- After the name, words complete from the command's `ConsoleArgument` values at that position, added with
-  `with_argument` from the list the command parses. `help` completes names. Help, completion and parsing therefore
-  share one list.
+- **Arguments.** After the command name, words complete from the `ConsoleArgument` values added with `with_argument`.
+  Help, completion and parsing therefore share one list.
 
-## Context and answers
+## Answers
 
-- `ConsoleContext` provides the variables (`ConsoleVariable`: name and text value) and sets them. The game's variables
-  are its settings by dotted path.
-- `ConsoleAnswer` holds the shown lines and whether the line failed, which the bridge reports as an error.
-- Commands answer with a `ConsoleReply`: `Now`, or `Later` with a `Pending<ConsoleAnswer>` (`ConsoleReply::later`) that
-  the caller polls with `try_answer(now)` and never waits on. A reply that can never come answers
-  `ConsoleReply::LOST`; one past its deadline answers the deadline's reason. Commands returning a `ConsoleAnswer` count
-  as `Now`.
-- `Pending<T>` is the game's general "asked another thread, answered later": a receiver, a mapping of its single reply,
-  a lost reason, and an optional deadline (`until`), polled with `try_take(now)`. It lives here, the lowest crate the
-  game and console share. Loop reads, bridge captures and inspector picks use it too.
+- `ConsoleContext` lists and sets variables (`ConsoleVariable`: a name and a text value). The game's variables are its
+  settings by dotted path.
+- `ConsoleAnswer` holds the lines shown and whether the line failed, which the bridge reports as an error.
+- A command answers with a `ConsoleReply`: `Now`, or `Later` with a `Pending<ConsoleAnswer>` that the caller polls with
+  `try_answer(now)` and never blocks on. A reply that can never arrive answers `ConsoleReply::LOST`; one past its
+  deadline answers with the deadline's reason. A command that returns a `ConsoleAnswer` counts as `Now`.
+- `Pending<T>` is the game's general "asked another thread, answer later": a receiver, a mapping of its single reply, a
+  reason for a lost reply, and an optional deadline, polled with `try_take(now)`. Loop reads, bridge captures and
+  inspector picks use it too.
 
 ## In the game
 
 The crate depends only on the `log` facade. The game builds the registry and lends it, per line, a context with the
-settings store, the running loop and the reply targets. Each system registers its commands through one registrar in
-`game/src/console/commands/` (`GamePlayCommands`, `GameSettingsCommands`, `GameMovementCommands`, `GameAlifeCommands`,
-`GameWeatherCommands`). Commands change systems only by sending a `GameCommand` through the loop, so changes are
-recorded, and read them only through loop reads between ticks (`GameRead`, `game/src/read/`).
+settings store, the running loop and the reply targets. Each area registers its commands through one registrar in
+`src/console/commands/` of the game binary.
+
+Commands change the game only by sending a `GameCommand` through the loop, so every change is recorded, and read it only
+through loop reads between ticks.
 
 ## Checks
 

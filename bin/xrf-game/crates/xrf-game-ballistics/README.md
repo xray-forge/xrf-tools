@@ -1,25 +1,46 @@
 # xrf-game-ballistics
 
-Bullets flown in the game loop as X-Ray's single-player bullet manager flies them, so a replay flies them alike.
+Flies bullets in the game loop the way X-Ray's single-player bullet manager does, so a replay flies them the same.
 
-- **Shots** (`xrf-game-combat`'s `Shot`) are rounds leaving a barrel: where from and toward (`ShotAim`), the
-  dispersion each pellet draws from, and the speed, power, impulse, range and piercing each carries. Each pellet leaves turned off its aim by an
-  angle drawn about normally with a third of the dispersion as its deviation, cut at the dispersion (`random_dir`).
-- **Flight** (`Bullet`, `BulletTrajectory`) follows X-Ray's trajectory: air resistance (`[bullet_manager]`
-  `air_resistance_k`, not the round's own) takes the start velocity down linearly until the bullet only falls on with
-  what it has left. Each step traces the arc in straight lines that stray no more than a tenth of a metre from it and
-  stop short of the range left. A bullet falls out of the flight once slower than a metre a second, past its range,
-  out of the level's box (open above), stuck, or after its trajectory started again 32 times in a step.
-- **Hits** (`BulletHit`) are the level's faces and the bodies' bone shapes a traced line crosses, merged nearest first
-  (a face before a shape as far), each by its game material (`BulletMaterials`, from `gamemtl.xr`): a material of no
-  shoot factor lets the bullet pass; else it ricochets by a draw against how near its reflected way turned within ten
-  degrees stays to its own, once at most and unless the material or round forbids it; it sticks when its piercing
-  falls short of the material's; or it pierces, keeping the share of its piercing left, its way bent within two
-  degrees. A bullet that went in by a face's front loses speed by the material's density until it meets another face;
-  a body leaves that alone. Its trajectory starts again where it met the surface. The hit strikes with its power by the
-  speed it kept and the impulse of the speed it lost.
-- **Bodies** come from the caller as `BulletTargets` (`()` for none), each meeting a `BodyRayHit`: the object and bone
-  (`BulletTarget`, which the hit names), its distance along the line, the bone's material and the shape's centre, from
-  which the hit's normal runs to the point. The shooter's body is left out while the bullet has flown under 3 m
-  (`parent_ignore_distance`).
-- The draws come from one stream a tick keyed by the game seed.
+## Shots
+
+A `Shot` (from [xrf-game-combat](../xrf-game-combat/README.md)) is a round leaving a barrel: its aim, the dispersion
+its pellets draw from, and each pellet's speed, power, impulse, range and piercing. Each pellet leaves at an angle off
+the aim drawn roughly normally, with a third of the dispersion as its deviation and the dispersion as its limit.
+
+## Flight
+
+`Bullet` and `BulletTrajectory` follow X-Ray's trajectory:
+
+- Air resistance (`[bullet_manager]` `air_resistance_k`, not the round's own) lowers the starting velocity linearly
+  until the bullet only falls.
+- Each step traces the arc as straight segments that stray at most 0.1 m from it.
+- A bullet stops when it is slower than 1 m/s, past its range, outside the level's bounds (open above), stuck, or after
+  32 trajectory restarts in one step.
+
+## Hits
+
+`BulletHit` lists the level faces and body bone shapes a segment crosses, nearest first (a face before a shape at the
+same distance). The game material of each (from `gamemtl.xr`) decides what happens:
+
+- A material with no shoot factor lets the bullet pass.
+- Otherwise the bullet may **ricochet**, at most once, by a draw weighted by how close its reflected direction stays to
+  its path, unless the material or round forbids it.
+- It **sticks** when its piercing is below the material's.
+- Otherwise it **pierces**, keeping the share of its piercing left, its direction bent by up to two degrees.
+
+A bullet that enters a face from the front loses speed by the material's density until it meets another face; bodies do
+not slow it. The trajectory restarts where it met the surface. A hit strikes with power scaled by the speed kept and an
+impulse from the speed lost.
+
+## Bodies
+
+The caller passes the bodies a bullet can hit as `BulletTargets` (`()` for none). Each hit names the object, the bone,
+the distance, the bone's material and the shape's centre. The shooter's own body is ignored for the first 3 m of flight
+(`parent_ignore_distance`).
+
+Random draws come from one stream per tick, keyed by the game seed.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-ballistics` from the repository root.

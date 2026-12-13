@@ -1,42 +1,50 @@
 # xrf-game-death
 
-What death leaves: the loot a dead stalker keeps and when its body is released. The rules follow xrf-engine's
-`DropManager` over the tree's `managers\drop_manager.ltx` (and the files it includes) and `ReleaseBodyManager` over
-`managers\release_body_manager.ltx`, as Rust behind hooks rather than script.
+What death leaves behind: the loot a dead stalker keeps, and when its body is released. The rules follow xrf-engine's
+`DropManager` (over `managers\drop_manager.ltx` and its includes) and `ReleaseBodyManager` (over
+`managers\release_body_manager.ltx`), written in Rust behind hooks instead of script.
 
-- `DeathLootConfig::read` reads the kept items (`[keep_items]`), the ammo sections (`[ammo_sections]`), the items a held
-  weapon lets drop (`[item_dependence]`), and the count bounds of each difficulty (`item_count_<n>`). Every other
-  section of numbers is a community's drops or a level's multipliers, by the name it is asked under; a level naming none
-  takes `[default]`'s, and an item its level leaves out counts 0. A tree without the file keeps every inventory as it
-  was and drops nothing.
-- `DeathLoot::plan` decides a body's `DeathLootPlan` from a `DeathLootScene` before anything changes:
-  - each held item is kept or released by kind, from its class rather than xrf-engine's section lists: binoculars go
-    though their class is a weapon's; a bolt, a kept item, an artefact, a weapon, a detector, an outfit, a helmet and
-    an eatable stay; anything else goes, ammo included. Every weapon that stays but an RGD-5 or F-1 wears to 40-80%
-    condition, a kept one too, as `isWeapon && !isGrenade` decides. `[keep_items]` in the body's custom data keeps the
-    whole inventory;
-  - then the body's community drops: each item whose dependency the body still holds draws a count between its level's
-    bounds (LuaJIT's `floor(d * (max - min + 1)) + min`, ceiled), then ammo makes all its rounds on one chance and
-    other items each on a chance of their own. `[dont_spawn_loot]` in the custom data drops nothing.
-- Draws come from the stream the caller hands in, in held-item and key order, so a death's loot is stable per seed;
-  `DropManager` follows Lua's table order, which no run repeats.
-- `DeathHooks.loot` (`death.loot`, a modifier) is handed the plan before it applies and returns the loot the body gets.
+## Loot
 
-Not modelled: a logic section's `dont_spawn_loot` line (no scripts run) and the dropped mark on items a dying stalker
-lets fall (none falls yet). The caller applies a plan: it releases the items, sets the conditions and makes the items,
-ammo boxed by its section's `box_size`.
+`DeathLootConfig::read` reads the kept items (`[keep_items]`), the ammo sections (`[ammo_sections]`), the items a held
+weapon allows to drop (`[item_dependence]`), and the item count bounds per difficulty (`item_count_<n>`). Every other
+section of numbers is a community's drops or a level's multipliers. A level without its own section uses `[default]`,
+and an item missing from the level's section counts 0. A tree without the file leaves inventories alone and drops
+nothing.
+
+`DeathLoot::plan` decides a body's loot before anything changes:
+
+1. **Held items** are kept or released by class:
+   - kept: bolts, `[keep_items]` items, artefacts, weapons, detectors, outfits, helmets and eatables;
+   - released: everything else, including ammo and binoculars.
+
+   Every kept weapon except the RGD-5 and F-1 grenades wears down to 40–80% condition. `[keep_items]` in the body's
+   custom data keeps the whole inventory.
+
+2. **Community drops:** each item whose required weapon the body still holds draws a count between the level's
+   bounds. Ammo makes all its rounds on a single chance; other items roll a chance each. `[dont_spawn_loot]` in the
+   custom data drops nothing.
+
+Draws come from a stream the caller passes in, in held-item and key order, so a death's loot is stable for a seed.
+Scripts can change the result through the `death.loot` modifier hook, which receives the plan before it applies.
+
+The caller applies the plan: it releases items, sets conditions, and creates the new items, boxing ammo by its section's
+`box_size`.
+
+Not modelled: a logic section's `dont_spawn_loot` line (no scripts run yet) and marking items a dying stalker drops
+(nothing drops yet).
 
 ## Body release
 
 - `BodyReleaseConfig::read` reads `[config]`: `min_distance` (70 m), `idle_after_death` (60,000 ms) and
-  `max_body_count` (15), a missing or mistyped key keeping xrf-engine's default.
-- `Corpses` holds the bodies waiting, each with the tick it died at, in death order; the caller saves and digests it,
-  where xrf-engine keeps ids alone and loses the death time.
-- `BodyRelease::can_release` lets a body go with no story id and no `[keep_items]` item held; info portions are not
-  modelled. `DeathHooks.can_release` (`death.can_release`, a guard) may refuse any body on top.
-- `BodyRelease::pick` forgets bodies no longer creatures, then for each corpse over the cap takes the farthest that is
-  dead, lay `idle_after_death` and stands beyond `min_distance` of the player, the first of equals in death order, and
-  stops when none may go. The caller releases what it picks.
+  `max_body_count` (15). A missing or invalid key keeps xrf-engine's default.
+- `Corpses` lists the bodies waiting for release with the tick each died, in death order. The game saves it; xrf-engine
+  keeps only ids and loses the time of death.
+- `BodyRelease::can_release` allows a body with no story id and no `[keep_items]` item. The `death.can_release` guard
+  hook can refuse any body. Info portions are not modelled.
+- `BodyRelease::pick` drops entries that are no longer creatures, then, while there are more corpses than the cap, picks
+  the farthest one that has been dead for `idle_after_death` and lies beyond `min_distance` from the player. It stops
+  when none qualifies. The caller releases what it picks.
 
 ## Checks
 

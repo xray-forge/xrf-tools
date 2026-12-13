@@ -1,28 +1,33 @@
 # xrf-game-ui
 
-The player's own screens, X-Ray's game UI (`CurrentGameUI`) as opposed to the developer tools: the heads-up display, the
-main menu, the inventory window and the search window. Each is a plain model the game fills and a view painting it into
-an `egui::Ui` it is lent; the crate owns no egui context and knows nothing of who hosts it.
+The player's own screens, as opposed to the developer tools: the HUD, the main menu, the inventory window and the search
+window. Each screen is a plain model the game fills and a view that paints it into an `egui::Ui` it is lent. The crate
+owns no egui context and does not know who hosts it.
 
 ## How it works
 
-- **Hosted, never hosting.** The renderer takes one UI overlay a viewport, and two egui contexts cannot share it (both
-  claim egui's font texture), so these screens are painted inside the one host's build (`xrf-game-overlay`). The host
-  offers a seam (`OverlayContent`) and the game adapts these views to it: no domain crate depends on another.
+- **Hosted, never hosting.** The renderer takes one UI overlay per viewport, and two egui contexts cannot share it, so
+  these screens are painted inside the one host's build ([xrf-game-overlay](../xrf-game-overlay/README.md)). The game
+  adapts these views to the host's `OverlayContent`, so neither crate depends on the other.
 - **Models name no egui type.** `UiHud`, `UiHudBar` and `UiCrosshair` are data; `UiHudView` paints them.
-- **The HUD** (`UiHudView::show`): X-Ray's wire crosshair at the centre (`CHUDCrosshair`), the readout bottom right
-  above the room the host keeps there, and the condition bottom left, lasting effects over bars of health, stamina,
-  satiety and radiation (`CUIHudStatesWnd`), each with an optional mark such as bleeding, and the quick slot cells in a
-  row bottom centre. Clicks pass through it.
-- **The inventory window** (`UiInventoryView::show`): `UiInventory` lists the weight, the quick slots and each item,
-  and the view answers the `UiInventoryAction`s clicked (use, drop, set or empty a quick slot, close). The host may run
-  a build more than once while egui settles a layout, with input in the first pass alone, so it adds every call's
-  answers. `tests/fixtures.rs` clicks a button by its accesskit label after three builds, as a new window moves once.
-- **The search window** (`UiSearchView::show`): `UiSearch` lists what the player carries on the left, with its weight,
-  and what the searched box or body keeps on the right, as the actor menu's search mode; the view answers the
-  `UiSearchAction`s clicked (take, put, take all, close) under the same rule of every call's answers.
-- **The main menu** (`UiMainMenuView::show`): `UiMainMenu` holds a centred column of buttons, each with the
-  console line a click asks for as its hint, kept for the game (`take_asked`). Over a game, `UiMainMenuView::dim`
-  darkens the whole window under everything the host draws; the game hides the menu in tools mode and while a
-  level loads.
-- **Trap:** a new `egui::Area` paints nothing in its first build while egui sizes it, so a test of one builds twice.
+- **Answers from every pass.** The host may run a build more than once while egui settles a layout, with input only in
+  the first pass, so each view adds up the actions from every call.
+
+## Screens
+
+| Screen           | View                    | Contents                                                                                                                                      |
+| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| HUD              | `UiHudView::show`       | Crosshair at the centre, weapon readout bottom right, condition bars and effects bottom left, quick slots bottom centre. Clicks pass through. |
+| Inventory window | `UiInventoryView::show` | Weight, quick slots and items. Answers use, drop, set or clear a quick slot, and close.                                                       |
+| Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's or body's on the right. Answers take, put, take all, close.                                      |
+| Main menu        | `UiMainMenuView::show`  | A centred column of buttons, each hinting the console line it runs (`take_asked`).                                                            |
+
+Over a running game, `UiMainMenuView::dim` darkens the whole window under the menu. The game hides the menu in tools
+mode and while a level loads.
+
+**Trap:** a new `egui::Area` paints nothing in its first build while egui sizes it, so a test of one must build twice.
+`tests/fixtures.rs` clicks a button by its accessibility label after three builds, since a new window moves once.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-ui` from the repository root.

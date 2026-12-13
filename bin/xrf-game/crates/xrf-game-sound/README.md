@@ -1,25 +1,29 @@
 # xrf-game-sound
 
-The sounds game objects make, chosen in the game loop so a replay chooses alike and scripts may change them.
+Chooses the sounds game objects make, in the game loop, so a replay chooses the same and scripts can change them.
 Presentation only plays what the loop chose.
 
-`MaterialSounds::step` keeps no state of its own. Each tick it takes the contacts objects made with materials, a step, a jump or a
-landing, and chooses cues from the sounds of the owner material and the ground's pair in `gamemtl.xr`
-(`MaterialSoundTable`, the actor's `creatures\actor` pairs):
+`MaterialSounds::step` keeps no state of its own. Each tick it takes the contacts objects made with materials (a step, a
+jump or a landing) and picks cues from the material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor`
+pairs (`MaterialSoundTable`):
 
-- A step plays one of the pair's step sounds at its power, never the last one again on the same ground, as X-Ray's
-  `material_sound::play_next` does.
-- X-Ray plays no jump or landing sound of its own and leaves both to scripts (`CActor_on_jump`, `CActor_on_land`). The
-  defaults sound a jump as a running step and a landing as a step: a soft one as a running step, one faster than 4 m/s
-  as a sprinting step with one of the pair's collide sounds, its volume by X-Ray's character impact scale between
-  `[sound] snd_collide_min_volume` and `snd_collide_max_volume` (`MaterialSoundsConfig`).
-- Wading needs nothing here: the contact names the passable material the body stands in, such as water or bushes,
-  before the ground under it, as X-Ray's character takes its last material.
+- **Steps** play one of the pair's step sounds at the step's power, never the same one twice in a row on the same
+  ground, as X-Ray's `material_sound::play_next` does.
+- **Jumps and landings:** X-Ray plays no sound of its own for them and leaves both to scripts. The defaults sound a
+  jump as a running step and a soft landing as a running step. A landing faster than 4 m/s sounds as a sprinting step
+  plus one of the pair's collide sounds, with volume scaled between `[sound] snd_collide_min_volume` and
+  `snd_collide_max_volume`.
+- **Wading** needs nothing extra: the contact names the passable material the body stands in, such as water or bushes,
+  before the ground.
 
-Every cue plays 0.5 m above the feet, where X-Ray's step manager plays a third-person step. The draws use the game seed
-at the tick. Each object's last step sound is a `LastStepSound` row in the game world's stores, the only state
-saved and digested; the table and volumes live in the game's static data.
+Every cue plays 0.5 m above the feet, where X-Ray plays a third-person step. Random draws use the game seed and tick.
+Each object's last step sound is a `LastStepSound` row in the world's stores, the only saved state; the sound table and
+volumes are static data.
 
-`SoundHooks` holds a modifier hook for each contact kind: `sound.footstep`, `sound.jump` and `sound.landing`. Each gets
-the contact and the default cues and returns the cues to play, so a script may keep, swap, re-scale or silence them; an
-empty list is silence. The defaults keep the cues.
+`SoundHooks` has a modifier hook per contact kind: `sound.footstep`, `sound.jump` and `sound.landing`. Each receives the
+contact and the default cues and returns the cues to play, so a script can keep, swap, rescale or silence them. An empty
+list is silence.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-sound` from the repository root.

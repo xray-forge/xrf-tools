@@ -1,88 +1,74 @@
 # xrf-game-alife
 
-A-Life: which objects are online near the actor, and which offline objects get their turn to update. The rules keep
-no state of their own: `Alife` is a unit struct whose `Alife::step` reads and writes only what its `AlifeContext`
-lends it:
+A-Life decides which objects are online near the actor and which offline objects get their turn to update. It follows
+what players see of X-Ray's A-Life rather than its code: rules that shape play are kept, stalls and faults are not.
 
-- `AlifeConfig`, kept by the game in its static data and never written by a step: the `AlifeSettings` read from the
-  configs, and read-only `AlifeData` (the game graph and patrols from `xrf-game-graph`, simulation configs from
-  `xrf-game-simulation`), read once at start and shared.
-- `AlifeState`, owned and saved by the game world: the time to the next update, the schedule's position and the last
-  update's reports. `AlifeState::forget` takes the world's object lifecycle and forgets nothing, as A-Life keeps no row
-  per object.
-- The object registry (`xrf-game-objects`), its hooks (`AlifeHooks`, on `xrf-game-hooks`), the current graph level,
-  the actor's position and the event destination, so a new level is swept from the next step.
+`Alife::step` keeps no state of its own. Its `AlifeContext` lends it:
 
-The game owns the draw seed.
-
-It matches what players see of X-Ray's A-Life rather than its code: rules that shape play are kept, stalls and faults
-are not. Each part is its own module, measured and replaceable alone.
+- `AlifeConfig`: the `[alife]` settings, the game graph and patrols, and the simulation configs. Read once at game start
+  and never written.
+- `AlifeState`: the time to the next update, the schedule's position and the last update's reports. The game world
+  owns and saves it.
+- The object registry, the A-Life hooks, the current graph level, the actor's position and the event destination.
 
 ## Settings
 
-`AlifeSettings::read` reads `[alife]` (`gamedata/configs/alife.ltx`) through `xrf-game-config`. X-Ray reads every key
-unconditionally, so missing or invalid keys are issues and take Call of Pripyat's values:
+`AlifeSettings::read` reads `[alife]` from `configs/alife.ltx`. X-Ray requires every key, so a missing or invalid key
+is logged as an issue and takes Call of Pripyat's value:
 
-- `switch_distance` 150 m and `switch_factor` 0.1 give the online distance (135 m) and offline distance (165 m).
-- `schedule_min` and `schedule_max` give the update interval as X-Ray's scheduler spaces it (`CSheduler::ProcessStep`):
-  265 ms in Call of Pripyat.
-- `process_time` is not read: X-Ray compares its microseconds with seconds, so it never limits anything.
+| Key                            | Meaning                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `switch_distance`              | Base switch distance, 150 m.                                                       |
+| `switch_factor`                | 0.1, giving an online distance of 135 m and an offline distance of 165 m.          |
+| `schedule_min`, `schedule_max` | The update interval, spaced as X-Ray's scheduler does (265 ms in Call of Pripyat). |
+| `process_time`                 | Not read. X-Ray compares microseconds with seconds, so it never limits anything.   |
 
-## Switch
+## Switching
 
-`AlifeSwitch::sweep` (`CALifeSwitchManager`) weighs every unheld object on the current level once per update, in id
-order:
+Once per update, `AlifeSwitch::sweep` checks every object on the current level that nothing holds, in id order:
 
-- Offline objects within the online distance go online, and online objects beyond the offline distance go offline;
-  between the two nothing changes, so objects at the edge do not flap.
-- Objects that may only go online do so anywhere: restrictors (zones, smart terrains, level changers), breakables,
-  climables, smart covers, dead creatures and empty ammo boxes. Objects that may only go offline do so, and objects
-  that may do neither stay (`switch_object`).
-- Held objects follow their holder (`ObjectRegistry::bring_online`, `take_offline`).
-- Squads go by their nearest member: online when any member is within the online distance, offline when all are
-  beyond the offline distance, members with them. Members are never weighed alone, and empty squads stay
-  (`CSE_ALifeOnlineOfflineGroup`).
+- An offline object within the online distance goes online; an online object beyond the offline distance goes offline.
+  Between the two nothing changes, so objects at the edge do not flicker.
+- Some objects only ever go online, wherever they are: zones, smart terrains, level changers, breakables, climbables,
+  smart covers, dead creatures and empty ammo boxes. Others only go offline, and some never switch.
+- Held objects follow their holder.
+- A squad switches by its nearest member: online when any member is within the online distance, offline when all are
+  beyond the offline distance. Its members switch with it and are never checked alone. Empty squads stay as they are.
 
-Guards are `AlifeHooks`' typed hooks: `alife.can_switch_online` (defaulting to `ObjectSwitching`) and
-`alife.can_switch_offline` (`ObjectSwitching` and `ObjectRegistry::may_go_offline`), which a script can replace or
-wrap. Each switch is an `AlifeEvent` held in an `EventBuffer` and sent after the update's writes, in id order,
-to `alife.on_switched` (no-op by default) and then to the game. The game keeps recent events with their ticks for
-presentation only (the A-Life panel's Events, the bridge's `events` read, `alife_events`).
+Scripts can replace or wrap the `alife.can_switch_online` and `alife.can_switch_offline` guards. Each switch is an
+event, sent after the update to `alife.on_switched` and then to the game, which keeps recent ones for the A-Life panel
+and the bridge.
 
-Unlike X-Ray, which builds the whole client object on the main thread when switching online (`Process_spawn`) and
-stalls when many arrive, going online here is only an online table row; other systems build what online objects need.
+Going online only adds a row to the online table; other systems build what online objects need. This avoids X-Ray's
+stall when many objects come online at once.
 
-Not yet implemented: objects on other levels going offline on a level change.
+Not implemented yet: objects on other levels going offline on a level change.
 
 ## Schedule
 
-`AlifeSchedule::update` (`CALifeScheduleRegistry`) updates a fixed number of offline objects across all levels per
-update (`objects_per_update`: 10 in Call of Pripyat, 20 in Anomaly):
+Each update, `AlifeSchedule::update` updates a fixed number of offline objects across all levels: `objects_per_update`,
+10 in Call of Pripyat and 20 in Anomaly.
 
-- Updatable objects have a schedule row set by class (`ObjectScheduleKind`): stalkers and monsters, smart terrains
-  (and Clear Sky factions), and squads.
-- An object needs an update while offline and not a squad member: creatures when directly controlled and alive, smart
-  terrains when directly controlled, squads always (`ObjectRegistry::needs_update`, X-Ray's `need_update`).
-- The walk runs in id order from the last stop, wraps at most once, never takes an object twice per update, and stamps
-  each taken object with the tick.
+- Stalkers, monsters, smart terrains and squads can be scheduled.
+- An object needs an update while it is offline and not a squad member: a creature when alive and under A-Life
+  control, a smart terrain when under A-Life control, a squad always.
+- The walk continues in id order from where the last one stopped, wraps at most once, and never takes an object twice
+  in one update.
 
-With many objects each waits its turn, so offline squads move at X-Ray's cadence. Unlike X-Ray, which keeps a separate
-due list that drifts from the objects and runs it on its own thread, the due state is read from the tables during the
-walk on the loop thread, with no wall-time budget.
+With many objects, each waits its turn, so offline squads move at X-Ray's pace. The walk runs on the loop thread with
+no wall-time budget.
 
-Not yet implemented: any work on an update, such as graph movement or squad and smart terrain decisions.
+Not implemented yet: any work during an update, such as graph movement or squad and smart terrain decisions.
 
-## Update
+## Update order
 
-`Alife::step` updates a new game's `AlifeState` on its first step, then once per update interval of simulated time:
-the switch sweeps the current level, then the schedule runs, as `CALifeUpdateManager::update` orders them. Off the
-graph, the switch rests and the schedule still runs.
+`Alife::step` sets up a new game's state on its first step, then runs once per update interval of game time: first the
+switch sweeps the current level, then the schedule runs, in X-Ray's order. Off the graph, the switch rests and the
+schedule still runs.
 
-`AlifeState::get_status` copies counts, the config's switch distances, time to the next update, and the last sweep and
-schedule reports with their ticks into an `AlifeStatus` in constant time, for the console, developer panels and
-control endpoint to read between ticks. It formats itself (`describe_state`, `describe_update`, the reports'
-`describe`), so every reader shows the same text. `AlifeState`'s digest covers the time to the next update and the
-schedule's position; reports are never read back by a step, so it skips them, and the config is not state at all.
+`AlifeState::get_status` copies counts, switch distances, the time to the next update and the last reports into an
+`AlifeStatus` for the console, panels and the bridge. It formats itself, so every reader shows the same text. The last
+reports are not saved, since no step reads them back.
 
 ## Checks
 

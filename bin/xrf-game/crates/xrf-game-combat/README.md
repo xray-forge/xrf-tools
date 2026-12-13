@@ -1,18 +1,19 @@
 # xrf-game-combat
 
-The words weapons, ballistics and health share, so none depends on another: the shots a weapon fires and the hits a
-creature takes. Game crates under `bin/xrf-game` may depend on it beside `xrf-game-loop`, `xrf-game-objects` and
-`xrf-game-world`. It holds data only, no system.
+The types weapons, ballistics and health share, so none of them depends on another. The crate holds data only, with no
+system. Game crates may depend on it alongside `xrf-game-loop`, `xrf-game-objects` and `xrf-game-world`.
 
-- **Shots** (`Shot`): a round leaving a barrel, as `CShootingObject::FireBullet` gets it: its weapon and shooter, its
-  ammo section, its aim (`ShotAim`, the engine-space origin and unit direction the holder fires along), the dispersion
-  each of its pellets draws from, and the speed, power, impulse, range and piercing of each, the round's factors
-  applied. The weapon fills the aim from its holder's eye, so a shot needs nothing else to fly.
-- **Hits** (`Hit`): what a creature takes, `SHit` as `CEntityAlive::Hit` receives it: the target, the object whose shot
-  or blow it is, the weapon when one struck, the struck bone's name (none for a hit on no bone, `BI_NONE`), the kind,
-  the power and the armour piercing.
-- **Views** (`ViewState`): a creature's look beyond where its controller faces it, the turn recoil gave its eye, as
-  `CActor::update_camera` turns the camera. Game state, so a kick changes aim with no presentation; presentation only
-  draws it between ticks (`lerp`).
-- **Hit kinds** (`HitKind`): `ALife::EHitType` in its order, each naming the immunity that weakens it, the outfit
-  protection against it, and whether it scales by the bone, wounds and harms at all.
+- **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,
+  shooter and ammo section, the aim (`ShotAim`: origin and direction in engine space, filled from the holder's eye),
+  the dispersion its pellets draw from, and each pellet's speed, power, impulse, range and piercing with the round's
+  factors applied. A shot needs nothing else to fly.
+- **`Hit`**: what a creature takes, as X-Ray's `SHit`. It names the target, the object that caused it, the weapon if
+  any, the bone hit (none when no bone), the hit kind, the power and the armour piercing.
+- **`ViewState`**: the extra turn recoil gives a creature's view, beyond where its controller faces it. It is game
+  state, so a kick changes aim without presentation; presentation only interpolates it between ticks.
+- **`HitKind`**: X-Ray's hit types in their order. Each names the immunity that weakens it and the outfit protection
+  against it, and says whether it scales by bone, opens wounds and does harm at all.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-combat` from the repository root.

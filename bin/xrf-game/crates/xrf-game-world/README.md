@@ -1,46 +1,50 @@
 # xrf-game-world
 
-The game world: the state the game's steps read and write, reachable by one borrow, with typed per-object stores,
-keyed random streams, archived whole for saves and the digest. Game crates under `bin/xrf-game` may depend on
-it beside `xrf-game-loop` and `xrf-game-objects`.
+The game world: all the state the game's steps read and write, reachable through one borrow. It holds typed per-object
+stores and keyed random streams, and is archived whole for saves and the replay digest. Game crates may depend on it
+alongside `xrf-game-loop` and `xrf-game-objects`.
 
 ## The world
 
-`GameWorld` is a plain struct of public parts, as Bevy's `World` holds a game's state: the object registry
-(`xrf-game-objects`), the player's id and the game's random streams. Per-object data joins it as stores grouped by
-domain, each group a struct of `Store`s. The composing game state lends each system the parts its context names; no
-part is looked up by type.
+`GameWorld` is a plain struct of public parts, like Bevy's `World`: the object registry
+([xrf-game-objects](../xrf-game-objects/README.md)), the player's id and the game's random streams. Per-object data
+joins it as stores grouped by domain, each group a struct of `Store`s. The game state lends each system the parts its
+context names; nothing is looked up by type.
 
 ## Stores
 
-`Store<T>` is one kind of per-object data, a component store as EnTT and Bevy keep one. Rows are dense by object slot,
-so a lookup indexes directly and a walk runs in id order, the same every run. Each row keeps its object's full id, so a
-stale id finds nothing, and the tick it last changed on:
+`Store<T>` holds one kind of per-object data, like a component store in EnTT or Bevy. Rows are dense by object slot, so
+a lookup indexes directly and a walk runs in id order, the same every run. Each row keeps its object's full id, so an
+old id finds nothing, and the tick it last changed on.
 
-- `insert` stamps the row at the tick it is given; `get_mut` and `iter_mut` lend rows as `RowMut`, which, like Bevy's
-  `Mut`, stamps a row only when its value is borrowed mutably.
+- `insert` stamps the row with the given tick. `get_mut` and `iter_mut` lend rows as `RowMut`, which, like Bevy's
+  `Mut`, stamps a row only when it is actually written.
 - `get_changed_tick` and `iter_changed_since` read the stamps.
-- `forget` drops released objects' rows by the registry's `ObjectLifecycle`, `forget_offline` those taken offline for
-  stores of online objects alone.
+- `forget` drops the rows of released objects; `forget_offline` drops rows of objects taken offline, for stores of
+  online objects only.
 
 A store digests its row count, then each row with its id and change tick in id order, so stores with the same rows
-digest alike whatever their empty slots.
+digest the same regardless of empty slots.
 
 ## Random streams
 
-Every draw of the game is keyed by `RandomKey`: its domain (a `RandomAddress::domain` hash naming the decision), the
-object deciding, the tick and an ordinal, the object's stream number for that decision at that tick. The ordinal keys
-Philox's second key word (`xrf-random`), so ordinal 0 is the stream a key without one had. `RandomStreams::get`
-creates the stream at a whole key; `RandomStreams::next` numbers an object's streams within a tick from 0 in the order
-that object asks, starting over at each tick. One object's draws therefore never shift another's, whatever order
-systems, objects or later threads run in. The digest covers the seed; the ordinals count within one tick only.
+Every random draw in the game is keyed by a `RandomKey`:
+
+- a domain, the hash of a name for the decision (`RandomAddress::domain`);
+- the object deciding;
+- the tick;
+- an ordinal: the object's stream number for that decision in that tick.
+
+`RandomStreams::get` creates the stream for a full key. `RandomStreams::next` numbers an object's streams within a tick
+from 0, in the order that object asks, starting over each tick. One object's draws therefore never shift another's,
+whatever order systems or objects run in. The ordinal is Philox's second key word (`xrf-random`), so ordinal 0 matches
+a key without one. The digest covers only the seed, since ordinals count within one tick.
 
 ## The archive
 
-`GameWorld` derives `Archived` (`xrf-game-objects`), so its declaration is what a save keeps and the digest covers, in
-its order: the registry, the player, the seed, then the stores. A store a save lacks reads as its default, empty, as one
-a later build adds does; the registry, the player and the seed are required. The composing game state writes the world
-beside the rest it saves, naming every part it leaves out.
+`GameWorld` derives `Archived`, so its declaration defines what a save keeps and the digest covers, in order: the
+registry, the player, the seed, then the stores. A store missing from a save reads as empty, which also covers stores a
+later build adds; the registry, player and seed are required. The game state writes the world beside the rest it saves.
 
 ## Checks
 
