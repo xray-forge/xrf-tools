@@ -345,10 +345,10 @@ impl LevelScene {
     self.load.is_ready(self.list_texture_slots(), textures)
   }
 
-  /// Whether the level has yet to stand ready once. What it asks for after that, as a spawned model's textures, comes
-  /// into a level being played, however unready it makes it.
+  /// Whether the level has yet to first stand ready, within the bound `LevelLoad::is_opening` sets. What it asks for
+  /// after that, as a spawned model's textures, comes into a level being played, however unready it makes it.
   pub(crate) fn is_opening(&self) -> bool {
-    !self.load.has_stood_ready()
+    self.load.is_opening()
   }
 
   /// What the level still waits for before it is ready, said for a log.

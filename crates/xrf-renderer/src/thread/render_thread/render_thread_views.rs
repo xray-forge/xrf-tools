@@ -88,7 +88,9 @@ impl RenderThread {
   }
 
   /// The viewports `windows` draw, those driving their scene first, so each scene's first view is its driver where the
-  /// frame draws it.
+  /// frame draws it. A viewport with `RenderShowFlags::is_opening_drawn` off lists no scene while its level opens
+  /// (`LevelScene::is_opening`), so it draws its page alone. Its view keeps its jumps by number meanwhile, so the first
+  /// frame it draws of the level is a cut.
   fn list_drawn_views(&self, windows: &[WindowFrame]) -> Vec<DrawnView> {
     let mut drawn: Vec<DrawnView> = windows
       .iter()
@@ -96,7 +98,14 @@ impl RenderThread {
       .map(|drawn| DrawnView {
         id: drawn.id,
         rect: drawn.rect,
-        scene: self.viewports.get(&drawn.id).and_then(RenderViewport::get_shown_scene),
+        scene: self.viewports.get(&drawn.id).and_then(|viewport| {
+          viewport.get_shown_scene().filter(|scene| {
+            self
+              .scenes
+              .get(scene)
+              .is_none_or(|scene| viewport.get_options().show.is_level_drawn(scene.is_opening()))
+          })
+        }),
       })
       .collect();
 

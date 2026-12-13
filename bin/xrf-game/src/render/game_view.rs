@@ -223,6 +223,8 @@ impl GameView {
     let mut options: RenderViewOptions = settings.get_view_options();
 
     options.mode.debug_view = *self.debug_view.lock().unwrap_or_else(PoisonError::into_inner);
+    // The loading view covers a level while it opens, so nothing of it is drawn until it is ready.
+    options.show.is_opening_drawn = false;
 
     if self.is_volumes_shown.load(Ordering::Acquire) {
       options.helpers = RenderHelperOptions {

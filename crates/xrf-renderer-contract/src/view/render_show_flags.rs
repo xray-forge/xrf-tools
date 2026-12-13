@@ -29,6 +29,11 @@ pub struct RenderShowFlags {
   /// Whether calibration props stand ahead of where the camera stood when they were first shown: a grey sphere of a
   /// grey card's albedo, a white one, a metal mirror and a colour chart, lit as the level's surfaces are.
   pub is_calibration_visible: bool,
+  /// Whether a level is drawn while it opens, before it first stands ready. On, as an editor wants, the level is drawn
+  /// as it streams in. Off, as a game under its loading view wants, the viewport draws its page alone until the level
+  /// is ready, and its first frame of the level is a cut. A level that has not stood ready 30 s after its scene was
+  /// made is drawn either way.
+  pub is_opening_drawn: bool,
 }
 
 impl Default for RenderShowFlags {
@@ -44,6 +49,14 @@ impl Default for RenderShowFlags {
       is_particled: true,
       is_alpha_visible: true,
       is_calibration_visible: false,
+      is_opening_drawn: true,
     }
+  }
+}
+
+impl RenderShowFlags {
+  /// Whether a level is drawn this frame. `is_opening` says whether the level has yet to first stand ready.
+  pub fn is_level_drawn(&self, is_opening: bool) -> bool {
+    self.is_opening_drawn || !is_opening
   }
 }

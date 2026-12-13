@@ -7,6 +7,7 @@ mod render_helper_icon;
 mod render_overlay;
 mod render_rect;
 mod render_scale;
+mod render_show_flags;
 mod render_view_options;
 mod render_view_output;
 mod setting_schema;

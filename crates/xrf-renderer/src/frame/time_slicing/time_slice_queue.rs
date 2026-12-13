@@ -1,4 +1,5 @@
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 use crate::frame::time_slicing::time_slice_job::TimeSliceJob;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -20,10 +21,6 @@ impl<T> TimeSliceQueue<T> {
     }
   }
 
-  pub(crate) fn len(&self) -> usize {
-    self.items.len()
-  }
-
   pub(crate) fn iter(&self) -> impl Iterator<Item = &T> {
     self.items.iter()
   }
@@ -42,6 +39,22 @@ impl<T> TimeSliceQueue<T> {
     self.waited = 0;
 
     self.items.pop_front()
+  }
+
+  /// Hands items to `take` from the first until `slice` has passed since the call began. It takes at least one,
+  /// whatever it costs, which ends the wait of those behind it. It stops after the item that passes the slice, so a
+  /// call runs past the slice by one item at most. It bounds work by the render thread's time, for work the scheduler
+  /// cannot weigh by the GPU's.
+  pub(crate) fn take_within(&mut self, slice: Duration, mut take: impl FnMut(T)) {
+    let started: Instant = Instant::now();
+
+    while let Some(item) = self.pop() {
+      take(item);
+
+      if started.elapsed() >= slice {
+        break;
+      }
+    }
   }
 
   /// Offers `scheduler` the first `most` items, each as `describe` says, and decides them in a round of their own:

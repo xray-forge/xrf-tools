@@ -4055,6 +4055,13 @@ export type RenderShowFlags = {
    * grey card's albedo, a white one, a metal mirror and a colour chart, lit as the level's surfaces are.
    */
   isCalibrationVisible: boolean;
+  /**
+   * Whether a level is drawn while it opens, before it first stands ready. On, as an editor wants, the level is drawn
+   * as it streams in. Off, as a game under its loading view wants, the viewport draws its page alone until the level
+   * is ready, and its first frame of the level is a cut. A level that has not stood ready 30 s after its scene was
+   * made is drawn either way.
+   */
+  isOpeningDrawn: boolean;
 };
 
 /** How full a level's static draws' pools are, and what the camera's cull kept and occlusion hid. */

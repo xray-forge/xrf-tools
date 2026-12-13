@@ -17,6 +17,11 @@ pub(crate) struct LevelLoad {
 }
 
 impl LevelLoad {
+  /// How long after its scene was made a level that has not stood ready still counts as opening. After it, viewports
+  /// that wait for the level draw it as it is, and its sectors go in at the standing pace. The game's loading view
+  /// gives way later, so a load that never settles still leaves a level to play.
+  const OPENING_MOST: Duration = Duration::from_secs(30);
+
   pub(crate) fn new(started: Instant) -> Self {
     Self {
       started,
@@ -105,6 +110,11 @@ impl LevelLoad {
     self.durations.ready.is_some()
   }
 
+  /// Whether the level is still opening: not yet ready once, within `OPENING_MOST` of its scene being made.
+  pub(crate) fn is_opening(&self) -> bool {
+    !self.has_stood_ready() && self.started.elapsed() < Self::OPENING_MOST
+  }
+
   /// Whether everything the level opens with is resident, so it draws as it will.
   pub(crate) fn is_ready(&self, slots: impl IntoIterator<Item = impl Borrow<u32>>, textures: &TextureCache) -> bool {
     textures.is_settled(slots) && self.are_parts_done()
@@ -126,9 +136,10 @@ impl LevelLoad {
     pending.join(", ")
   }
 
-  /// Whether every part the load waits for has finished (`LevelPart::LOADED`): done once every texture settles too.
+  /// Whether every part the load waits for has finished (`LevelPart::LOADED`) and no posted sector still waits to be
+  /// taken in. The load is done once every texture settles too.
   fn are_parts_done(&self) -> bool {
-    self.progress.done.contains_all(&LevelPart::LOADED)
+    self.progress.done.contains_all(&LevelPart::LOADED) && self.waiting.0 == 0
   }
 }
 
