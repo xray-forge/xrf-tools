@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
-use xrf_game_settings::{GameSettingDescription, GameSettingEntry, GameSettingsStore};
+use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::context::game_console_camera::GameConsoleCamera;
@@ -293,10 +293,9 @@ impl ConsoleContext for GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Describes setting `name` (`GameSettingDescription`): kind, words or bounds, and for window settings when they
-  /// apply.
+  /// Describes setting `name` (`GameSettingHelp`): kind, words or bounds, and for window settings when they apply.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
-    let mut lines: Vec<String> = GameSettingDescription::of(self.settings.get(), name)?.get_lines();
+    let mut lines: Vec<String> = GameSettingHelp::list_lines(name)?;
 
     if name.starts_with(Self::WINDOW_GROUP) {
       lines.push(String::from(Self::WINDOW_NEXT_START));

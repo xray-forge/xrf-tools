@@ -1,8 +1,7 @@
 use xrf_setting_schema::SettingField;
 
 /// Game setting as the graphics and audio panels show and edit it: dotted path and value as the console writes them
-/// (`view.shadows.resolution`, `2048`), and what its group's schema says it takes. A setting no schema describes is
-/// not one a panel lists.
+/// (`view.shadows.resolution`, `2048`), and what its group's schema says it takes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DevtoolsSetting {
   pub path: String,

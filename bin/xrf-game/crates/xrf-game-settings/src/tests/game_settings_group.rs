@@ -1,6 +1,8 @@
 use xrf_renderer_contract::RenderGrassBender;
 use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
 
+use crate::game_preset::GamePreset;
+use crate::game_settings::GameSettings;
 use crate::game_settings_group::GameSettingsGroup;
 
 #[test]
@@ -60,15 +62,27 @@ fn describes_the_game_own_groups_as_their_settings_types_do() {
 }
 
 #[test]
-fn describes_nothing_a_schema_does_not_describe_as_one_setting() {
-  for path in [
-    "view.grass",
-    "render.unknown",
-    "window.width",
-    "input.bindings.forward",
-    "audio.volumes",
-    "",
-  ] {
+fn describes_every_setting_the_paths_list_its_value_one_it_takes() {
+  for entry in GamePreset::High.get_settings().get_entries() {
+    let field: SettingField = GameSettingsGroup::describe_setting(&entry.path).expect("described");
+    let is_unset: bool = entry.value == GameSettings::UNSET && field.none.is_some();
+
+    match field.kind {
+      SettingKind::Flag => assert!(matches!(entry.value.as_str(), "true" | "false"), "{}", entry.path),
+      SettingKind::Choice { values } => assert!(
+        values.contains(&entry.value) || is_unset,
+        "{} = {}",
+        entry.path,
+        entry.value
+      ),
+      _ => {}
+    }
+  }
+}
+
+#[test]
+fn describes_no_group_or_unknown_path_as_one_setting() {
+  for path in ["view.grass", "render.unknown", "input.bindings", "audio.volumes", ""] {
     assert_eq!(GameSettingsGroup::describe_setting(path), None, "{path}");
   }
 }

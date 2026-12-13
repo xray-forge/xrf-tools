@@ -214,9 +214,7 @@ impl GpuContext {
       }) {
         Some(adapter) => return Ok((instance, adapter)),
         None => log::warn!(
-          "The chosen GPU ({:04x}:{:04x}) cannot draw on {}; drawing on the automatic one",
-          asked.vendor,
-          asked.device,
+          "The chosen GPU ({asked}) cannot draw on {}; drawing on the automatic one",
           backend.get_label()
         ),
       }

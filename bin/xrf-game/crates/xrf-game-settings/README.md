@@ -11,13 +11,15 @@ in the store.
 | Group                         | Contents                                                                                    |
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
 | `render`, `view`, `upscaling` | Renderer settings.                                                                          |
-| `window`                      | How the game window opens.                                                                  |
+| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                        |
 | `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.            |
 | `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default. |
 
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
-- `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action. Unset actions keep the tree's
-  binding.
+- `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
+  game supplies (`keys`). Unset actions keep the tree's binding.
+- `render.gpu` is a choice of the machine's GPUs (`gpus`), typed as the word its PCI vendor and device IDs make
+  (`10de:2684`); the file and the console still hold its two IDs (`render.gpu.vendor` and `render.gpu.device`).
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 
 ## Loading order
@@ -54,7 +56,7 @@ height = 900
 
 - A value parses as the type the preset holds for that key: a flag (`true`, `on`, `yes`, `1` and their opposites), a
   number, a variant (`pbr_neutral` or `pbrNeutral`), or a comma-separated list that replaces the whole list.
-- `none` leaves an optional setting unset, including text settings such as bindings.
+- `none` leaves an optional setting unset, including supplied choices such as bindings.
 - A change is kept only if all settings still read back with it. Unknown keys and rejected values are logged and
   skipped; the rest still apply.
 - After merging, values are clamped as the renderer clamps them, so they read as they are drawn. For example,

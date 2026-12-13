@@ -13,10 +13,7 @@ pub struct GameInputSettings {
   pub sensitivity: f32,
   /// Whether a lean key leans until pressed again instead of while held (`g_lookout_toggle`, off by default).
   pub lookout_toggle: bool,
-  /// Undescribed, as are the second keys: a key's name is text, which no kind of the schema holds.
-  #[setting(skip)]
   pub bindings: GameBindingSettings,
-  #[setting(skip)]
   pub bindings_secondary: GameBindingSettings,
 }
 

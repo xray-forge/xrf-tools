@@ -36,10 +36,9 @@ pub struct RenderSettings {
   /// does, and `XRF_RENDER_BACKEND` overrides it.
   #[setting(none = "the first that starts")]
   pub backend: Option<RenderBackend>,
-  /// The GPU to draw on, none for the one the backend picks automatically (its high-performance adapter); one the
-  /// backend does not have falls back to automatic. Undescribed, as it is an adapter the machine names, chosen from the
-  /// device report.
-  #[setting(skip)]
+  /// The GPU to draw on, one of the machine's adapters its host lists (`RenderGpu::LIST`), none for the one the backend
+  /// picks automatically (its high-performance adapter); one the backend does not have falls back to automatic.
+  #[setting(supplied = RenderGpu::LIST, none = "the one the backend picks")]
   pub gpu: Option<RenderGpu>,
   /// Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
   /// shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a

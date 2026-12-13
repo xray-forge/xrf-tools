@@ -62,15 +62,8 @@ fn format_json(value: Option<&SettingValue>) -> Value {
   }
 }
 
-/// Whether `path` names a setting no schema describes: the adapter, a key binding, the window's size.
-fn is_undescribed(path: &str) -> bool {
-  path.starts_with("render.gpu")
-    || path.starts_with("input.bindings")
-    || matches!(path, "window.width" | "window.height")
-}
-
 #[test]
-fn lists_every_described_setting_the_paths_list_holding_what_the_settings_serialize() {
+fn lists_every_setting_the_paths_list_holding_what_the_settings_serialize() {
   let settings: GameSettings = GamePreset::Ultra.get_settings();
   let tree: Value = serde_json::to_value(&settings).unwrap();
   let mut listed: Vec<String> = Vec::new();
@@ -84,12 +77,7 @@ fn lists_every_described_setting_the_paths_list_holding_what_the_settings_serial
     }
   }
 
-  let paths: Vec<String> = settings
-    .get_entries()
-    .into_iter()
-    .map(|entry| entry.path)
-    .filter(|path| !is_undescribed(path))
-    .collect();
+  let paths: Vec<String> = settings.get_entries().into_iter().map(|entry| entry.path).collect();
 
   listed.sort();
 
@@ -97,9 +85,14 @@ fn lists_every_described_setting_the_paths_list_holding_what_the_settings_serial
 }
 
 #[test]
-fn sets_every_described_setting_typed_as_the_paths_set_its_text() {
+fn sets_every_setting_typed_as_the_paths_set_its_text() {
   let start: GameSettings = GamePreset::High.get_settings();
-  let target: GameSettings = GamePreset::Ultra.get_settings();
+  let mut target: GameSettings = GamePreset::Ultra.get_settings();
+
+  target.input.bindings.forward = Some(String::from("Up"));
+  target.window.width = 1280;
+
+  let target: GameSettings = target;
   let texts: Vec<GameSettingEntry> = target.get_entries();
   let mut every: GameSettings = start.clone();
 
@@ -121,11 +114,26 @@ fn sets_every_described_setting_typed_as_the_paths_set_its_text() {
     }
   }
 
-  every.render.gpu = target.render.gpu;
-  every.window.width = target.window.width;
-  every.window.height = target.window.height;
-  every.input.bindings = target.input.bindings.clone();
-  every.input.bindings_secondary = target.input.bindings_secondary.clone();
+  assert_eq!(every, target, "every setting written");
+}
 
-  assert_eq!(every, target, "every setting written, the undescribed copied");
+#[test]
+fn sets_the_adapter_as_the_one_word_its_vendor_and_device_make() {
+  let mut settings: GameSettings = GameSettings::default();
+  let word: SettingValue = SettingValue::Choice(String::from("10de:2684"));
+
+  settings.render.write_setting(&["gpu"], Some(word.clone())).unwrap();
+
+  assert_eq!(
+    settings.render.gpu.map(|gpu| [gpu.vendor, gpu.device]),
+    Some([0x10de, 0x2684])
+  );
+  assert_eq!(settings.render.read_setting(&["gpu"]), Ok(Some(word)));
+  assert_eq!(
+    settings.render.write_setting(&["gpu", "vendor"], None),
+    Err(SettingRefusal::PastValue {
+      key: String::from("vendor"),
+    }),
+    "no longer two settings"
+  );
 }

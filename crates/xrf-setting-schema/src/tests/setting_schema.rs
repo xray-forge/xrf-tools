@@ -38,6 +38,8 @@ struct Settings {
   widths: Vec<f32>,
   #[setting(list, min = 0, max = 1)]
   tint: [f32; 3],
+  #[setting(supplied = "keys", none = "the default")]
+  key: Option<String>,
   #[setting(tuning)]
   look: Look,
   /// Set some other way than by the settings.
@@ -82,6 +84,7 @@ fn create_settings() -> Settings {
     limit: Some(60),
     widths: vec![1.0, 1.5],
     tint: [0.25, 0.5, 1.0],
+    key: Some(String::from("W")),
     look: Look {
       is_bloomed: false,
       scale: 2.0,
@@ -122,6 +125,15 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
         least: 3,
         most: 3,
       }),
+    ),
+    (
+      String::from("key"),
+      optional(
+        SettingKind::Supplied {
+          list: String::from("keys"),
+        },
+        "the default",
+      ),
     ),
     (
       String::from("look"),
@@ -169,6 +181,7 @@ fn holds_numbers_lists_arrays_and_set_optional_numbers_to_their_bounds() {
     limit: Some(1000),
     widths: vec![0.1, 3.0, 1.0],
     tint: [-1.0, 0.5, f32::NAN],
+    key: None,
     look: Look {
       is_bloomed: true,
       scale: 9.0,
@@ -214,6 +227,7 @@ fn lists_each_setting_by_its_keys_and_value_in_declared_order_leaving_one_skippe
       entry(&["limit"], Some(SettingValue::Whole(60))),
       entry(&["widths"], Some(SettingValue::List(vec![1.0, 1.5]))),
       entry(&["tint"], Some(SettingValue::List(vec![0.25, 0.5, 1.0]))),
+      entry(&["key"], Some(choice("W"))),
       entry(&["look", "isBloomed"], Some(SettingValue::Flag(false))),
       entry(&["look", "scale"], Some(SettingValue::Fraction(2.0))),
     ]
@@ -253,6 +267,7 @@ fn writes_a_typed_value_into_each_kind_and_unsets_an_optional_one() {
   settings
     .write_setting(&["tint"], Some(SettingValue::List(vec![1.0, 1.0, 1.0])))
     .unwrap();
+  settings.write_setting(&["key"], Some(choice("Left Shift"))).unwrap();
   settings
     .write_setting(&["look", "scale"], Some(SettingValue::Fraction(0.5)))
     .unwrap();
@@ -267,6 +282,7 @@ fn writes_a_typed_value_into_each_kind_and_unsets_an_optional_one() {
       limit: None,
       widths: vec![0.5],
       tint: [1.0; 3],
+      key: Some(String::from("Left Shift")),
       look: Look {
         is_bloomed: false,
         scale: 0.5,

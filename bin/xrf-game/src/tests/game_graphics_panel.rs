@@ -237,7 +237,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
 }
 
 #[test]
-fn lists_every_setting_of_its_groups_but_the_adapter_no_schema_describes() {
+fn lists_every_setting_of_its_groups() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
@@ -257,7 +257,7 @@ fn lists_every_setting_of_its_groups_but_the_adapter_no_schema_describes() {
     .filter(|path| !graphics.get_settings().iter().any(|setting| &setting.path == path))
     .collect();
 
-  assert_eq!(left_out, ["render.gpu"], "the console's alone");
+  assert_eq!(left_out, Vec::<String>::new());
 }
 
 #[test]

@@ -143,6 +143,8 @@ enum Described {
   Number(Box<NumberBounds>),
   /// A list of numbers between bounds, from the least to the most given, or an array's length.
   List(Box<ListBounds>),
+  /// One of the values a host lists at run time under the name the expression gives.
+  Supplied(Box<Expr>),
   /// By its type's own description: a flag, a choice or a group.
   ByType,
 }
@@ -309,14 +311,17 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     _ => {}
   }
 
-  // One value converts through its type's `SettingScalar`: a number, a list, or an `Option` of a flag or a choice, a
-  // group never being optional. Anything else is a flag, a choice or a group reached through its type's schema.
+  // One value converts through its type's `SettingScalar`: a number, a list, a supplied choice, or an `Option` of a flag
+  // or a choice, a group never being optional. Anything else is a flag, a choice or a group reached through its type's
+  // schema.
   let access: FieldAccess = match (&described, inner) {
-    (Described::Number(_) | Described::List(_), _) | (Described::ByType, Some(_)) => FieldAccess {
-      visit: quote!(visit(keys, #schema::SettingScalar::to_setting_value(&self.#ident));),
-      read: quote!(#schema::SettingAccess::read_scalar(&self.#ident, rest)),
-      write: quote!(#schema::SettingAccess::write_scalar(&mut self.#ident, rest, value)),
-    },
+    (Described::Number(_) | Described::List(_) | Described::Supplied(_), _) | (Described::ByType, Some(_)) => {
+      FieldAccess {
+        visit: quote!(visit(keys, #schema::SettingScalar::to_setting_value(&self.#ident));),
+        read: quote!(#schema::SettingAccess::read_scalar(&self.#ident, rest)),
+        write: quote!(#schema::SettingAccess::write_scalar(&mut self.#ident, rest, value)),
+      }
+    }
     (Described::ByType, None) => FieldAccess {
       visit: quote!(#schema::SettingSchema::visit_settings(&self.#ident, keys, visit);),
       read: quote!(#schema::SettingSchema::read_setting(&self.#ident, rest)),
@@ -421,6 +426,15 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
         hold,
       )
     }
+    // Its host holds it to the values it lists, which the description cannot know.
+    Described::Supplied(list) => (
+      quote! {
+        #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Supplied {
+          list: ::std::string::String::from(#list),
+        }))
+      },
+      TokenStream::new(),
+    ),
     Described::ByType => match inner {
       Some(inner) => (
         quote!(<#inner as #schema::SettingSchema>::describe()),
@@ -460,10 +474,10 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..` for a number; or `list, min = .., max = ..` with `most = ..` and `least = ..` for a `Vec`, an
-/// array holding its length; a field with no bounds is described by its type. Beside any of those but `skip`,
-/// `none = ".."` says what none means for an `Option`, and `tuning` marks a tunable (every field of a group so marked).
-/// None for a field skipped.
+/// `wasted_above = ..` for a number; `list, min = .., max = ..` with `most = ..` and `least = ..` for a `Vec`, an
+/// array holding its length; or `supplied = ..` for a choice a host lists at run time; a field with none of them is
+/// described by its type. Beside any of those but `skip`, `none = ".."` says what none means for an `Option`, and
+/// `tuning` marks a tunable (every field of a group so marked). None for a field skipped.
 fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -489,10 +503,13 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   let mut wasted_above: Option<Expr> = None;
   let mut recommended: Option<(Expr, Expr)> = None;
   let mut none: Option<LitStr> = None;
+  let mut supplied: Option<Expr> = None;
 
   attr.parse_nested_meta(|meta| {
     if meta.path.is_ident("skip") {
       is_skipped = true;
+    } else if meta.path.is_ident("supplied") {
+      supplied = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("list") {
       is_list = true;
     } else if meta.path.is_ident("integer") {
@@ -526,8 +543,8 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
       recommended = Some((low, high));
     } else {
       return Err(meta.error(
-        "expected `skip`, `list`, `integer`, `tuning`, `none = \"..\"`, `min = ..`, `max = ..`, `least = ..`, \
-         `most = ..`, `recommended = [.., ..]` or `wasted_above = ..`",
+        "expected `skip`, `list`, `integer`, `tuning`, `none = \"..\"`, `supplied = ..`, `min = ..`, `max = ..`, \
+         `least = ..`, `most = ..`, `recommended = [.., ..]` or `wasted_above = ..`",
       ));
     }
 
@@ -544,11 +561,26 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
     || wasted_above.is_some();
 
   if is_skipped {
-    if is_bounded || is_tuning || none.is_some() {
+    if is_bounded || is_tuning || none.is_some() || supplied.is_some() {
       return Err(Error::new_spanned(attr, "`skip` takes nothing beside it"));
     }
 
     return Ok(None);
+  }
+
+  if let Some(list) = supplied {
+    if is_bounded {
+      return Err(Error::new_spanned(
+        attr,
+        "a supplied choice takes no bounds: its host lists its values",
+      ));
+    }
+
+    return Ok(Some(FieldSetting {
+      described: Described::Supplied(Box::new(list)),
+      none,
+      is_tuning,
+    }));
   }
 
   if !is_bounded {
@@ -769,6 +801,19 @@ mod tests {
         }
       }),
       "`skip` takes nothing beside it"
+    );
+  }
+
+  #[test]
+  fn refuses_bounds_on_a_supplied_choice() {
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(supplied = "gpus", min = 0, max = 1, none = "automatic")]
+          gpu: Option<Gpu>,
+        }
+      }),
+      "a supplied choice takes no bounds: its host lists its values"
     );
   }
 

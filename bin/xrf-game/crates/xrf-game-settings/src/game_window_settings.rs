@@ -8,11 +8,10 @@ use crate::game_window_mode::GameWindowMode;
 #[serde(rename_all = "camelCase")]
 pub struct GameWindowSettings {
   pub mode: GameWindowMode,
-  /// Windowed size in display logical units, undescribed and never held: the display bounds it, which the settings do
-  /// not know.
-  #[setting(skip)]
+  /// Windowed size in display logical units, from 640 by 360 to 16384 a side.
+  #[setting(min = 640, max = 16384)]
   pub width: u32,
-  #[setting(skip)]
+  #[setting(min = 360, max = 16384)]
   pub height: u32,
 }
 

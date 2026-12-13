@@ -30,6 +30,21 @@ impl SettingScalar for bool {
   }
 }
 
+/// A supplied choice's value held as the word it is (a key's name).
+impl SettingScalar for String {
+  fn to_setting_value(&self) -> Option<SettingValue> {
+    Some(SettingValue::Choice(self.clone()))
+  }
+
+  fn from_setting_value(value: Option<SettingValue>) -> Result<Self, SettingRefusal> {
+    match value {
+      Some(SettingValue::Choice(word)) => Ok(word),
+      Some(_) => Err(SettingRefusal::Kind { expected: "a choice" }),
+      None => Err(SettingRefusal::NotOptional),
+    }
+  }
+}
+
 impl SettingScalar for f32 {
   fn to_setting_value(&self) -> Option<SettingValue> {
     Some(SettingValue::Fraction(*self))

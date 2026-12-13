@@ -60,11 +60,7 @@ impl RayQueryDevice {
         adapter.features().contains(Self::FEATURES)
       }) {
         Some(adapter) => return Ok(adapter),
-        None => log::warn!(
-          "The chosen GPU ({:04x}:{:04x}) does not trace rays on {label}; tracing on the automatic one",
-          gpu.vendor,
-          gpu.device
-        ),
+        None => log::warn!("The chosen GPU ({gpu}) does not trace rays on {label}; tracing on the automatic one"),
       }
     }
 

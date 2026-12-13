@@ -32,7 +32,8 @@ export function isRenderSettingField(node: object): node is TRenderSettingField 
  * @param field - What a setting takes.
  * @param stored - What was stored for it.
  * @returns The value it takes from that, clamped where it is a number out of bounds; undefined for none it takes, a
- *   list taken only whole: as many as it holds, each a positive number.
+ *   list taken only whole: as many as it holds, each a positive number. A supplied choice takes any word, as only its
+ *   host knows the values it lists.
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
@@ -44,6 +45,9 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
 
     case ESettingKind.CHOICE:
       return field.values.find((value: string) => value === stored);
+
+    case ESettingKind.SUPPLIED:
+      return typeof stored === "string" ? stored : undefined;
 
     case ESettingKind.LIST:
       return Array.isArray(stored) &&

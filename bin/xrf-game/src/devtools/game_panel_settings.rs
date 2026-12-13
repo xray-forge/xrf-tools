@@ -7,9 +7,8 @@ use xrf_setting_schema::SettingField;
 pub(crate) struct GamePanelSettings;
 
 impl GamePanelSettings {
-  /// Lists `store`'s settings in `groups` that their schema describes, in the store's order, one its schema says may be
-  /// unset holding no value while it is. One no schema describes, as the adapter the machine names, is the console's
-  /// alone.
+  /// Lists `store`'s settings in `groups`, in the store's order, each as its schema describes it, one its schema says
+  /// may be unset holding no value while it is.
   pub(crate) fn list(store: &GameSettingsStore, groups: &[GameSettingsGroup]) -> Vec<DevtoolsSetting> {
     store
       .get_entries()

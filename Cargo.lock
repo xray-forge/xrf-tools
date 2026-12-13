@@ -10493,6 +10493,7 @@ dependencies = [
  "xrf-math",
  "xrf-profiler",
  "xrf-renderer-derive",
+ "xrf-setting-schema",
  "xrf-testing",
 ]
 

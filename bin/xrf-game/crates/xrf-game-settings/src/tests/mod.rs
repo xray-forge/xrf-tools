@@ -1,4 +1,4 @@
-mod game_setting_description;
+mod game_setting_help;
 mod game_settings;
 mod game_settings_access;
 mod game_settings_group;

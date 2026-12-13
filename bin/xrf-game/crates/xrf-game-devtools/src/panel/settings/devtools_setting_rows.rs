@@ -93,8 +93,9 @@ impl DevtoolsSettingRows {
 
   /// Draws `setting`'s value as what it takes: a switch for a flag, a slider for a number, a list for a choice and a
   /// value per entry for a list, one that may be unset offering its none word as well. A value its kind cannot read,
-  /// which no console line writes, shows as it stands. `last` holds the previous build's dragged value, `next` receives
-  /// this build's. Returns the value set, or `Some(None)` where it is unset.
+  /// which no console line writes, and a supplied choice, whose values its host lists and the rows are not given, show
+  /// as they stand. `last` holds the previous build's dragged value, `next` receives this build's. Returns the value
+  /// set, or `Some(None)` where it is unset.
   fn show_value(
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,

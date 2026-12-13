@@ -3937,9 +3937,8 @@ export type RenderSettings = {
    */
   backend: RenderBackend | null;
   /**
-   * The GPU to draw on, none for the one the backend picks automatically (its high-performance adapter); one the
-   * backend does not have falls back to automatic. Undescribed, as it is an adapter the machine names, chosen from the
-   * device report.
+   * The GPU to draw on, one of the machine's adapters its host lists (`RenderGpu::LIST`), none for the one the backend
+   * picks automatically (its high-performance adapter); one the backend does not have falls back to automatic.
    */
   gpu: RenderGpu | null;
   /**

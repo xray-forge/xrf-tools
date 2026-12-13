@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use xrf_renderer_core::RenderGpu;
 use xrf_setting_schema::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
 
 use crate::feature::image::display::render_image_corrections::RenderImageCorrections;
@@ -188,7 +189,16 @@ fn describes_every_device_setting_a_kind_holds_and_offers_a_preset_only_its_own(
     assert!(settings.contains_key(described), "{described} is a setting");
   }
 
-  assert!(!settings.contains_key("gpu"), "an adapter the machine names");
+  assert_eq!(
+    settings["gpu"],
+    SettingNode::Field(SettingField {
+      none: Some(String::from("the one the backend picks")),
+      ..SettingField::from(SettingKind::Supplied {
+        list: String::from(RenderGpu::LIST),
+      })
+    }),
+    "an adapter of the list the machine supplies"
+  );
 
   let SettingNode::Field(SettingField {
     kind: SettingKind::Choice { values },

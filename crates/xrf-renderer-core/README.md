@@ -337,7 +337,8 @@ an allocator, never both.
 ## Choosing a GPU
 
 A GPU is named by its PCI vendor and device IDs (`RenderGpu`), which D3D12 and Vulkan report alike; the renderer's
-settings store one. `GpuAdapters` chooses an adapter the same way for every device started from such a choice:
+settings store one, a setting's word being the two in hexadecimal as PCI lists them (`10de:2684`), a choice of the
+list a host supplies under `RenderGpu::LIST`. `GpuAdapters` chooses an adapter the same way for every device started from such a choice:
 `find` takes the hardware adapter running on the named GPU that the caller accepts (the renderer's required features,
 or ray queries), and `request_automatic` the one the instance picks itself, the high-performance one or a software one.
 A caller warns, then takes the automatic one, where the named GPU cannot do its work.
