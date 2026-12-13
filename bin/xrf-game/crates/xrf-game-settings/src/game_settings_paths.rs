@@ -52,14 +52,25 @@ impl GameSettings {
     })
   }
 
+  /// Writes `value` of the setting at dotted `path` in its words, as `set_entry` reads them back; `None` for a path
+  /// that names no setting.
+  pub fn format_entry(path: &str, value: Option<&SettingValue>) -> Option<String> {
+    let keys: Vec<String> = Self::list_keys(path);
+    let described: SettingNode = Self::describe();
+    let field: &SettingField = described.find_field(keys.iter().map(String::as_str))?;
+
+    Some(GameSettingWords::format(&field.kind, value))
+  }
+
   /// Splits dotted `path`, snake or camel case, into the keys the schema names its setting by (`frame_rate` as
   /// `frameRate`).
   pub(crate) fn list_keys(path: &str) -> Vec<String> {
     path.split('.').map(Self::format_camel_case).collect()
   }
 
-  /// Joins `keys` into the dotted snake-case path the console and the file name a setting by.
-  pub(crate) fn format_path(keys: &[&str]) -> String {
+  /// Joins `keys`, as typed access lists them, into the dotted snake-case path the console and the file name a setting
+  /// by.
+  pub fn format_path(keys: &[&str]) -> String {
     keys
       .iter()
       .map(|key| Self::format_snake_case(key))

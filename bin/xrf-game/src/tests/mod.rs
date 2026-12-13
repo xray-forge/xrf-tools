@@ -32,6 +32,7 @@ mod game_flow;
 mod game_frame_report;
 mod game_frame_times;
 mod game_free_flight;
+mod game_gpu_choices;
 mod game_graphics_panel;
 mod game_hud;
 mod game_input_steps;

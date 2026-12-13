@@ -98,7 +98,7 @@ impl GameAudioPanel {
 
   /// Lists `store`'s audio settings, the volumes and the background share, but the previews volume.
   fn list_settings(store: &GameSettingsStore) -> Vec<DevtoolsSetting> {
-    GamePanelSettings::list(store, &[GameSettingsGroup::Audio])
+    GamePanelSettings::list(store, &[GameSettingsGroup::Audio], |_| Vec::new())
       .into_iter()
       .filter(|setting| setting.path != Self::PREVIEWS)
       .collect()
@@ -329,14 +329,11 @@ impl GamePanelSource for GameAudioPanel {
       .get_audio_mut()
       .take_asked()
       .into_iter()
-      .map(|ask| match ask {
-        DevtoolsAudioRequest::Setting { path, value } => {
-          GamePanelAsk::Console(GamePanelSettings::create_line(&path, value.as_deref()))
-        }
-        DevtoolsAudioRequest::Track(track) => {
-          GamePanelAsk::Console(GameMusicCommands::create_set_music_line(track.as_deref()))
-        }
+      .filter_map(|ask| match ask {
+        DevtoolsAudioRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_ref()),
+        DevtoolsAudioRequest::Track(track) => Some(GameMusicCommands::create_set_music_line(track.as_deref())),
       })
+      .map(GamePanelAsk::Console)
       .collect()
   }
 }

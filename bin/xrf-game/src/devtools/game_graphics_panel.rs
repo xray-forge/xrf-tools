@@ -9,6 +9,7 @@ use xrf_game_devtools::{
 use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::RenderMemoryReport;
 
+use crate::devtools::game_gpu_choices::GameGpuChoices;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
@@ -25,6 +26,8 @@ pub(crate) struct GameGraphicsPanel {
   view: DevtoolsGraphicsPanel,
   /// Settings last handed over, so the list rebuilds only on change.
   shown: Option<GameSettings>,
+  /// The machine's GPUs `render.gpu` offers, listed the first time the panel fills with a GPU started.
+  gpus: GameGpuChoices,
   /// The renderer's answer to the last memory ask, while it is awaited.
   memory: Option<Pending<Option<RenderMemoryReport>>>,
   /// When memory was last asked for, so the walk runs once a `MEMORY_EVERY` while its section shows.
@@ -102,7 +105,7 @@ impl GamePanelSource for GameGraphicsPanel {
   }
 
   /// Fills the panel: frame times copied under lock and sorted after, the latest report and memory, tick and main
-  /// thread times, and settings relisted only when changed.
+  /// thread times, and settings relisted only when changed or once the machine's GPUs are listed.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let store: &GameSettingsStore = context.settings;
     let times: Vec<f32> = context
@@ -126,8 +129,10 @@ impl GamePanelSource for GameGraphicsPanel {
     }));
     graphics.set_main(context.main_times.create_table());
 
-    if self.shown.as_ref() != Some(store.get()) {
-      graphics.set_settings(GamePanelSettings::list(store, &Self::GROUPS));
+    if self.gpus.follow(context.device.as_ref(), context.now) || self.shown.as_ref() != Some(store.get()) {
+      graphics.set_settings(GamePanelSettings::list(store, &Self::GROUPS, |list| {
+        self.gpus.list(list)
+      }));
       graphics.set_gpu_timed(store.get().render.is_gpu_timed);
       self.shown = Some(store.get().clone());
     }
@@ -142,9 +147,9 @@ impl GamePanelSource for GameGraphicsPanel {
       .get_graphics_mut()
       .take_asked()
       .into_iter()
-      .map(|ask| match ask {
-        DevtoolsGraphicsRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_deref()),
-        DevtoolsGraphicsRequest::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
+      .filter_map(|ask| match ask {
+        DevtoolsGraphicsRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_ref()),
+        DevtoolsGraphicsRequest::GpuTimed { is_timed } => Some(format!("{} {is_timed}", Self::GPU_TIMED_PATH)),
       })
       .map(GamePanelAsk::Console)
       .collect()

@@ -28,7 +28,7 @@ pub use crate::capture::record::record_frame::RecordFrame;
 pub use crate::capture::sequence::sequence_event::SequenceEvent;
 pub use crate::capture::sequence::sequence_gbuffer_flags::SequenceGBufferFlags;
 pub use crate::capture::sequence::sequence_job::SequenceJob;
-pub use crate::context::backend_probe::probe_render_backends;
+pub use crate::context::backend_probe::{probe_render_backend, probe_render_backends};
 pub use crate::shader::embedded_shaders::EmbeddedShaders;
 pub use crate::thread::queue::render_command::RenderCommand;
 pub use crate::thread::queue::render_queue::RenderQueue;

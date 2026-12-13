@@ -7,7 +7,7 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
-use xrf_setting_schema::SettingKind;
+use xrf_setting_schema::{SettingKind, SettingValue};
 use xrf_world::{
   WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundFinding,
   WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -191,13 +191,13 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
     Instant::now(),
     settings,
   );
-  let listed: Vec<(&str, &str)> = shown
+  let listed: Vec<(&str, &SettingValue)> = shown
     .settings
     .iter()
     .map(|setting| {
       (
         setting.path.as_str(),
-        setting.value.as_deref().expect("every audio setting is set"),
+        setting.value.as_ref().expect("every audio setting is set"),
       )
     })
     .collect();
@@ -211,13 +211,13 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
   assert_eq!(
     listed,
     [
-      ("audio.background", "0.0"),
-      ("audio.volumes.ambience", "1.0"),
-      ("audio.volumes.master", "1.0"),
-      ("audio.volumes.music", "0.5"),
-      ("audio.volumes.world", "1.0"),
+      ("audio.volumes.master", &SettingValue::Fraction(1.0)),
+      ("audio.volumes.music", &SettingValue::Fraction(0.5)),
+      ("audio.volumes.ambience", &SettingValue::Fraction(1.0)),
+      ("audio.volumes.world", &SettingValue::Fraction(1.0)),
+      ("audio.background", &SettingValue::Fraction(0.0)),
     ],
-    "as the settings hold them, by path, the previews bus left out"
+    "as the settings hold them, in declared order, the previews bus left out"
   );
   assert!(
     shown
@@ -286,10 +286,10 @@ fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes
   let mut panels: GamePanels = GamePanels::default();
   let mut console: GameConsole = console();
 
-  for (path, value) in [("audio.volumes.music", "0.25"), ("audio.background", "0.33")] {
+  for (path, value) in [("audio.volumes.music", 0.25), ("audio.background", 0.33)] {
     panel.get_view_mut().get_audio_mut().ask(DevtoolsAudioRequest::Setting {
       path: String::from(path),
-      value: Some(String::from(value)),
+      value: Some(SettingValue::Fraction(value)),
     });
   }
 

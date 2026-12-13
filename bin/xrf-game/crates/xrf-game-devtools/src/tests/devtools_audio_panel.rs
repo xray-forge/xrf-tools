@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::audio::devtools_audio::DevtoolsAudio;
 use crate::panel::audio::devtools_audio_panel::DevtoolsAudioPanel;
@@ -211,10 +211,11 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
 }
 
 /// Returns the audio setting at `path` holding `value`, a fraction between 0 and 1.
-fn create_share(path: &str, value: &str) -> DevtoolsSetting {
+fn create_share(path: &str, value: f32) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
-    value: Some(value.to_owned()),
+    value: Some(SettingValue::Fraction(value)),
+    choices: Vec::new(),
     field: SettingField::from(SettingKind::Number(SettingNumber {
       min: 0.0,
       max: 1.0,
@@ -228,8 +229,8 @@ fn create_share(path: &str, value: &str) -> DevtoolsSetting {
 #[test]
 fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
   let mut panel: DevtoolsAudioPanel = create_panel(create_absent(vec![
-    create_share("audio.volumes.master", "1.0"),
-    create_share("audio.background", "0.5"),
+    create_share("audio.volumes.master", 1.0),
+    create_share("audio.background", 0.5),
   ]));
   let context: egui::Context = egui::Context::default();
 
@@ -279,7 +280,7 @@ fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
     panel.get_audio_mut().take_asked(),
     [DevtoolsAudioRequest::Setting {
       path: String::from("audio.background"),
-      value: Some(String::from("0")),
+      value: Some(SettingValue::Fraction(0.0)),
     }]
   );
 }

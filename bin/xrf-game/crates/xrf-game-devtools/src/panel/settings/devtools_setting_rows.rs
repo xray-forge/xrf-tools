@@ -1,4 +1,4 @@
-use xrf_setting_schema::{SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
@@ -9,6 +9,7 @@ use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_slider::DevtoolsSlider;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
+use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 
 /// A panel's settings drawn as rows of a path and a control for what each takes, as its schema describes it: a switch,
 /// a bounded slider, a list of choices or a bounded value per entry of a list, one that may be unset offering its none
@@ -51,7 +52,7 @@ impl DevtoolsSettingRows {
     let longest: usize = settings
       .iter()
       .filter(|setting| !matches!(setting.field.kind, SettingKind::List { .. }))
-      .map(|setting| Self::get_shown(setting).chars().count())
+      .map(|setting| Self::format_shown(setting).chars().count())
       .max()
       .unwrap_or(0);
     let width: f32 = DevtoolsMonospace::measure(ui, longest + Self::VALUE_ROOM);
@@ -82,74 +83,103 @@ impl DevtoolsSettingRows {
     changes
   }
 
-  /// Returns the text `setting` shows: its value, or its none word while unset.
-  fn get_shown(setting: &DevtoolsSetting) -> &str {
-    setting
-      .value
-      .as_deref()
-      .or(setting.field.none.as_deref())
-      .unwrap_or_default()
+  /// Returns the text `setting` shows: its value, a choice by its label, or its none word while unset.
+  fn format_shown(setting: &DevtoolsSetting) -> String {
+    match &setting.value {
+      None => setting.field.none.clone().unwrap_or_default(),
+      Some(SettingValue::Flag(is_on)) => is_on.to_string(),
+      Some(SettingValue::Whole(value)) => value.to_string(),
+      Some(SettingValue::Fraction(value)) => value.to_string(),
+      Some(SettingValue::Choice(word)) => setting
+        .choices
+        .iter()
+        .find(|choice| choice.word == *word)
+        .map_or_else(|| word.clone(), |choice| choice.label.clone()),
+      Some(SettingValue::List(entries)) => entries.iter().map(f32::to_string).collect::<Vec<String>>().join(", "),
+    }
   }
 
   /// Draws `setting`'s value as what it takes: a switch for a flag, a slider for a number, a list for a choice and a
-  /// value per entry for a list, one that may be unset offering its none word as well. A value its kind cannot read,
-  /// which no console line writes, and a supplied choice, whose values its host lists and the rows are not given, show
-  /// as they stand. `last` holds the previous build's dragged value, `next` receives this build's. Returns the value
-  /// set, or `Some(None)` where it is unset.
+  /// value per entry for a list, one that may be unset offering its none word as well. A value of another kind than its
+  /// schema's, which typed access never gives, and a supplied choice its host lists no words for show as text. `last`
+  /// holds the previous build's dragged value, `next` receives this build's. Returns the value set, or `Some(None)`
+  /// where it is unset.
   fn show_value(
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,
     width: f32,
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
-  ) -> Option<Option<String>> {
+  ) -> Option<Option<SettingValue>> {
     let key: &str = &setting.path;
-    let value: Option<&str> = setting.value.as_deref();
+    let none: Option<&str> = setting.field.none.as_deref();
 
-    match (&setting.field.kind, setting.field.none.as_deref()) {
-      (SettingKind::Number(number), Some(none)) if let Ok(value) = value.map(str::parse::<f32>).transpose() => {
-        Self::show_optional_number(ui, key, number, (value, none), width, last, next)
-      }
-      (SettingKind::Flag, Some(none)) => {
-        let values: [String; 2] = [true.to_string(), false.to_string()];
+    match (&setting.field.kind, &setting.value) {
+      (SettingKind::Flag, Some(SettingValue::Flag(is_on))) if none.is_none() => {
+        let label: String = is_on.to_string();
+        let mut is_on: bool = *is_on;
 
-        Self::show_optional_choice(ui, key, &values, (value, none), width)
+        ui.checkbox(&mut is_on, label)
+          .changed()
+          .then_some(Some(SettingValue::Flag(is_on)))
       }
-      (SettingKind::Choice { values }, Some(none)) => Self::show_optional_choice(ui, key, values, (value, none), width),
-      (SettingKind::Flag, None) if let Some(Ok(mut is_on)) = value.map(str::parse::<bool>) => ui
-        .checkbox(&mut is_on, Self::get_shown(setting))
-        .changed()
-        .then(|| Some(is_on.to_string())),
-      (SettingKind::Number(number), None) if let Some(Ok(value)) = value.map(str::parse::<f32>) => {
-        Self::show_number(ui, key, number, value, width, last, next).map(Some)
+      (SettingKind::Flag, Some(SettingValue::Flag(_)) | None) if let Some(none) = none => {
+        let choices: [DevtoolsSettingChoice; 2] = [true, false].map(|is_on| DevtoolsSettingChoice {
+          word: is_on.to_string(),
+          label: is_on.to_string(),
+        });
+        let word: Option<String> = match setting.value {
+          Some(SettingValue::Flag(is_on)) => Some(is_on.to_string()),
+          _ => None,
+        };
+        let picked: Option<Option<String>> = Self::show_choice(ui, key, &choices, (word.as_deref(), Some(none)), width);
+
+        picked.map(|word| word.map(|word| SettingValue::Flag(word == true.to_string())))
       }
-      (SettingKind::Choice { values }, None) if let Some(value) = value => {
-        let list: DevtoolsCombo<'_> = DevtoolsCombo {
-          key,
-          names: values,
-          picked: values.iter().find(|name| *name == value),
-          empty: DevtoolsComboEmpty::Shown(value),
-          width,
+      (SettingKind::Number(number), Some(SettingValue::Whole(_) | SettingValue::Fraction(_)) | None) => {
+        let value: Option<f32> = match setting.value {
+          Some(SettingValue::Whole(value)) => Some(value as f32),
+          Some(SettingValue::Fraction(value)) => Some(value),
+          _ => None,
         };
 
-        match list.show(ui) {
-          Some(DevtoolsComboPick::Name(name)) if name != value => Some(Some(name)),
-          _ => None,
+        match (value, none) {
+          (value, Some(none)) => Self::show_optional_number(ui, key, number, (value, none), width, last, next),
+          (Some(value), None) => Self::show_number(ui, key, number, value, width, last, next).map(Some),
+          (None, None) => Self::show_text(ui, setting),
         }
       }
-      (&SettingKind::List { min, max, least, most }, None) if let Some(Ok(entries)) = value.map(Self::parse_list) => {
-        Self::show_list(ui, key, &entries, (min, max), (least, most), last, next).map(Some)
-      }
-      _ => {
-        ui.label(Self::get_shown(setting));
+      (SettingKind::Choice { .. } | SettingKind::Supplied { .. }, Some(SettingValue::Choice(_)) | None)
+        if !setting.choices.is_empty() =>
+      {
+        let word: Option<&str> = match &setting.value {
+          Some(SettingValue::Choice(word)) => Some(word),
+          _ => None,
+        };
 
-        None
+        if word.is_none() && none.is_none() {
+          return Self::show_text(ui, setting);
+        }
+
+        Self::show_choice(ui, key, &setting.choices, (word, none), width).map(|word| word.map(SettingValue::Choice))
       }
+      (&SettingKind::List { min, max, least, most }, Some(SettingValue::List(entries))) if none.is_none() => {
+        Self::show_list(ui, key, entries, (min, max), (least, most), last, next)
+          .map(|list| Some(SettingValue::List(list)))
+      }
+      _ => Self::show_text(ui, setting),
     }
   }
 
+  /// Draws `setting`'s value as text, which sets nothing.
+  fn show_text(ui: &mut egui::Ui, setting: &DevtoolsSetting) -> Option<Option<SettingValue>> {
+    ui.label(Self::format_shown(setting));
+
+    None
+  }
+
   /// Draws `number` at `value` as a slider `width` wide keyed by `key`, `last` holding the previous build's dragged
-  /// value and `next` receiving this build's. Returns the value released, as the console line writes it.
+  /// value and `next` receiving this build's. Returns the value released, whole for a whole number.
   fn show_number(
     ui: &mut egui::Ui,
     key: &str,
@@ -158,7 +188,7 @@ impl DevtoolsSettingRows {
     width: f32,
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
-  ) -> Option<String> {
+  ) -> Option<SettingValue> {
     let slider: DevtoolsSlider<'_> = DevtoolsSlider {
       key,
       value,
@@ -169,7 +199,7 @@ impl DevtoolsSettingRows {
 
     slider
       .show(ui, last, next)
-      .map(|value| Self::format_number(number, value))
+      .map(|value| Self::create_number(number, value))
   }
 
   /// Draws a number that may be unset, `value` or `none` while unset, as its slider and a box named `none` beside it,
@@ -183,11 +213,11 @@ impl DevtoolsSettingRows {
     width: f32,
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
-  ) -> Option<Option<String>> {
+  ) -> Option<Option<SettingValue>> {
     let loosest: f32 = number.recommended.map_or(number.max, |[_, top]| top);
 
     ui.horizontal(|ui| {
-      let slid: Option<String> = ui
+      let slid: Option<SettingValue> = ui
         .add_enabled_ui(value.is_some(), |ui| {
           Self::show_number(ui, key, number, value.unwrap_or(loosest), width, last, next)
         })
@@ -195,7 +225,7 @@ impl DevtoolsSettingRows {
       let mut is_unset: bool = value.is_none();
 
       if ui.checkbox(&mut is_unset, none).changed() {
-        return Some((!is_unset).then(|| Self::format_number(number, loosest)));
+        return Some((!is_unset).then(|| Self::create_number(number, loosest)));
       }
 
       slid.map(Some)
@@ -203,34 +233,43 @@ impl DevtoolsSettingRows {
     .inner
   }
 
-  /// Draws a choice that may be unset, `value` or `none` while unset, as a list `width` wide keyed by `key` offering
-  /// `none` first. Returns the value picked, or `Some(None)` where it is unset; a value the list does not hold shows as
-  /// `none` and any pick sets it.
-  fn show_optional_choice(
+  /// Draws a choice of `choices`, picked as `word`, as a list `width` wide keyed by `key` showing each by its label;
+  /// one that may be unset offers its `none` word first, a word the list does not hold showing as `none` and any pick
+  /// setting it. Returns the word picked, or `Some(None)` where it is unset.
+  fn show_choice(
     ui: &mut egui::Ui,
     key: &str,
-    values: &[String],
-    (value, none): (Option<&str>, &str),
+    choices: &[DevtoolsSettingChoice],
+    (word, none): (Option<&str>, Option<&str>),
     width: f32,
   ) -> Option<Option<String>> {
+    let labels: Vec<String> = choices.iter().map(|choice| choice.label.clone()).collect();
+    let picked: Option<usize> = word.and_then(|word| choices.iter().position(|choice| choice.word == word));
     let list: DevtoolsCombo<'_> = DevtoolsCombo {
       key,
-      names: values,
-      picked: value.and_then(|value| values.iter().find(|name| *name == value)),
-      empty: DevtoolsComboEmpty::Offered(none),
+      names: &labels,
+      picked: picked.map(|index| &labels[index]),
+      empty: match none {
+        Some(none) => DevtoolsComboEmpty::Offered(none),
+        None => DevtoolsComboEmpty::Shown(word.unwrap_or_default()),
+      },
       width,
     };
 
     match list.show(ui)? {
-      DevtoolsComboPick::Name(name) => (value != Some(name.as_str())).then_some(Some(name)),
-      DevtoolsComboPick::Empty => value.is_some().then_some(None),
+      DevtoolsComboPick::Name(label) => {
+        let index: usize = labels.iter().position(|it| *it == label)?;
+
+        (picked != Some(index)).then(|| Some(choices[index].word.clone()))
+      }
+      DevtoolsComboPick::Empty => word.is_some().then_some(None),
     }
   }
 
   /// Draws a list as a value per entry, each dragged within `min` to `max` and keyed by `key` and its place, then a
   /// button adding one like the last while it holds fewer than `most`, and one taking the last away while it holds more
   /// than `least`: none for one that holds its count, as a colour's channels do. `last` holds the previous build's
-  /// dragged value, `next` receives this build's. Returns the list changed, as the console line writes it.
+  /// dragged value, `next` receives this build's. Returns the list changed.
   fn show_list(
     ui: &mut egui::Ui,
     key: &str,
@@ -239,7 +278,7 @@ impl DevtoolsSettingRows {
     (least, most): (u32, u32),
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
-  ) -> Option<String> {
+  ) -> Option<Vec<f32>> {
     ui.horizontal(|ui| {
       let mut changed: Option<Vec<f32>> = None;
 
@@ -271,32 +310,17 @@ impl DevtoolsSettingRows {
         changed = Some(kept.to_vec());
       }
 
-      changed.map(|list| Self::format_list(&list))
+      changed
     })
     .inner
   }
 
-  /// Parses a list as the console writes it, its entries separated by commas.
-  fn parse_list(text: &str) -> Result<Vec<f32>, std::num::ParseFloatError> {
-    text
-      .split(',')
-      .map(str::trim)
-      .filter(|entry| !entry.is_empty())
-      .map(str::parse::<f32>)
-      .collect()
-  }
-
-  /// Formats a list as the console line writes it.
-  fn format_list(entries: &[f32]) -> String {
-    entries.iter().map(f32::to_string).collect::<Vec<String>>().join(", ")
-  }
-
-  /// Formats `value` as the console line writes `number`: whole for a whole number.
-  fn format_number(number: &SettingNumber, value: f32) -> String {
+  /// Returns `value` as `number` takes it: whole for a whole number.
+  fn create_number(number: &SettingNumber, value: f32) -> SettingValue {
     if number.is_integer {
-      format!("{value:.0}")
+      SettingValue::Whole(value.round() as i64)
     } else {
-      value.to_string()
+      SettingValue::Fraction(value)
     }
   }
 }

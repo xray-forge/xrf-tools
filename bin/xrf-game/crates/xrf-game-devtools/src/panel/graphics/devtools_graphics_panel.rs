@@ -69,8 +69,7 @@ impl DevtoolsGraphicsPanel {
     });
   }
 
-  /// Draws the settings as rows, `dragged` being the value the last build dragged, requesting each value set as a
-  /// console line.
+  /// Draws the settings as rows, `dragged` being the value the last build dragged, requesting each value set, typed.
   fn show_settings(&mut self, ui: &mut egui::Ui, dragged: Option<&DevtoolsDragged>) {
     let changes: Vec<DevtoolsSettingChange> =
       self

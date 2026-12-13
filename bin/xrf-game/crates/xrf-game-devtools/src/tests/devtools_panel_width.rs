@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::alife::devtools_alife::DevtoolsAlife;
 use crate::panel::alife::devtools_alife_panel::DevtoolsAlifePanel;
@@ -126,7 +126,8 @@ pub(super) fn create_audio() -> DevtoolsAudio {
     .into_iter()
     .map(|name| DevtoolsSetting {
       path: format!("audio.volumes.{name}"),
-      value: Some(String::from("0.5")),
+      value: Some(SettingValue::Fraction(0.5)),
+      choices: Vec::new(),
       field: SettingField::from(SettingKind::Number(SettingNumber {
         min: 0.0,
         max: 1.0,

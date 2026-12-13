@@ -1,13 +1,14 @@
 use std::sync::Arc;
 
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost};
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingValue};
 
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
 use crate::panel::graphics::devtools_graphics_panel::DevtoolsGraphicsPanel;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
+use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);
@@ -55,8 +56,12 @@ impl Drawn {
       ..RenderFrameReport::default()
     })));
     graphics.set_settings(vec![
-      create_setting("render.texture_lod", "0", create_whole(0.0, 4.0)),
-      create_setting("view.shadows.resolution", "2048", create_whole(256.0, 8192.0)),
+      create_setting("render.texture_lod", SettingValue::Whole(0), create_whole(0.0, 4.0)),
+      create_setting(
+        "view.shadows.resolution",
+        SettingValue::Whole(2048),
+        create_whole(256.0, 8192.0),
+      ),
     ]);
 
     let context: egui::Context = egui::Context::default();
@@ -230,10 +235,10 @@ fn shows_the_longest_setting_whole_in_its_control() {
   // In its window, which offers no more width than its other content took.
   drawn.windows = Some(DevtoolsPanels::default());
   drawn.panel.get_graphics_mut().set_settings(vec![
-    create_setting("render.texture_lod", "0", create_whole(0.0, 4.0)),
+    create_setting("render.texture_lod", SettingValue::Whole(0), create_whole(0.0, 4.0)),
     create_setting(
       "render.texture_filtering",
-      long,
+      SettingValue::Choice(long.to_owned()),
       SettingKind::Choice {
         values: vec![String::from("bilinear"), long.to_owned()],
       },
@@ -253,12 +258,12 @@ fn shows_the_longest_setting_whole_in_its_control() {
 }
 
 #[test]
-fn shows_a_value_its_kind_cannot_read_as_it_stands_and_asks_nothing_for_it() {
+fn shows_a_value_of_another_kind_than_its_schema_s_as_it_stands_and_asks_nothing_for_it() {
   let mut drawn: Drawn = Drawn::new();
 
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
     "render.texture_lod",
-    "fast",
+    SettingValue::Choice(String::from("fast")),
     create_whole(0.0, 4.0),
   )]);
   drawn.click("Settings");
@@ -268,24 +273,43 @@ fn shows_a_value_its_kind_cannot_read_as_it_stands_and_asks_nothing_for_it() {
 }
 
 /// Creates a setting at `path` holding `value`, which takes a value of `kind`.
-fn create_setting(path: &str, value: &str, kind: SettingKind) -> DevtoolsSetting {
-  DevtoolsSetting {
-    path: path.to_owned(),
-    value: Some(value.to_owned()),
-    field: SettingField::from(kind),
-  }
+fn create_setting(path: &str, value: SettingValue, kind: SettingKind) -> DevtoolsSetting {
+  create_any(path, Some(value), SettingField::from(kind))
 }
 
 /// Creates a setting at `path` holding `value`, or unset for `None`, which takes a value of `kind` or none, meaning
 /// `none`.
-fn create_optional(path: &str, value: Option<&str>, kind: SettingKind, none: &str) -> DevtoolsSetting {
-  DevtoolsSetting {
-    path: path.to_owned(),
-    value: value.map(str::to_owned),
-    field: SettingField {
+fn create_optional(path: &str, value: Option<SettingValue>, kind: SettingKind, none: &str) -> DevtoolsSetting {
+  create_any(
+    path,
+    value,
+    SettingField {
       none: Some(none.to_owned()),
       ..SettingField::from(kind)
     },
+  )
+}
+
+/// Creates a setting at `path` holding `value` that takes what `field` says, a choice's words labelled as they are.
+fn create_any(path: &str, value: Option<SettingValue>, field: SettingField) -> DevtoolsSetting {
+  let choices: Vec<DevtoolsSettingChoice> = match &field.kind {
+    SettingKind::Choice { values } => values.iter().map(|word| create_choice(word, word)).collect(),
+    _ => Vec::new(),
+  };
+
+  DevtoolsSetting {
+    path: path.to_owned(),
+    value,
+    field,
+    choices,
+  }
+}
+
+/// Creates a choice of `word` shown as `label`.
+fn create_choice(word: &str, label: &str) -> DevtoolsSettingChoice {
+  DevtoolsSettingChoice {
+    word: word.to_owned(),
+    label: label.to_owned(),
   }
 }
 
@@ -301,10 +325,10 @@ fn create_whole(min: f32, max: f32) -> SettingKind {
 }
 
 /// Returns a setting request for `value` at `path`.
-fn ask_setting(path: &str, value: &str) -> DevtoolsGraphicsRequest {
+fn ask_setting(path: &str, value: SettingValue) -> DevtoolsGraphicsRequest {
   DevtoolsGraphicsRequest::Setting {
     path: path.to_owned(),
-    value: Some(value.to_owned()),
+    value: Some(value),
   }
 }
 
@@ -332,7 +356,12 @@ fn unsets_an_optional_number_by_its_none_box_and_sets_it_back_at_its_loosest() {
   let mut drawn: Drawn = Drawn::new();
 
   drawn.panel.get_graphics_mut().set_settings(vec![
-    create_optional("render.frame_rate.limit", Some("60"), create_limit(), "no limit"),
+    create_optional(
+      "render.frame_rate.limit",
+      Some(SettingValue::Whole(60)),
+      create_limit(),
+      "no limit",
+    ),
     create_optional(
       "render.frame_rate.background_limit",
       None,
@@ -364,7 +393,10 @@ fn unsets_an_optional_number_by_its_none_box_and_sets_it_back_at_its_loosest() {
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("render.frame_rate.background_limit", "360")]
+    [ask_setting(
+      "render.frame_rate.background_limit",
+      SettingValue::Whole(360)
+    )]
   );
 }
 
@@ -373,7 +405,7 @@ fn offers_an_optional_choice_s_none_word_first_and_unsets_it_when_picked() {
   let backend = |value: Option<&str>| {
     create_optional(
       "render.backend",
-      value,
+      value.map(|word| SettingValue::Choice(word.to_owned())),
       SettingKind::Choice {
         values: vec![String::from("vulkan"), String::from("metal")],
       },
@@ -416,16 +448,19 @@ fn offers_an_optional_choice_s_none_word_first_and_unsets_it_when_picked() {
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("render.backend", "vulkan")]
+    [ask_setting(
+      "render.backend",
+      SettingValue::Choice(String::from("vulkan"))
+    )]
   );
 }
 
 #[test]
 fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_to_its_least() {
-  let cascades = |value: &str| {
+  let cascades = |value: &[f32]| {
     create_setting(
       "view.shadows.cascades",
-      value,
+      SettingValue::List(value.to_vec()),
       SettingKind::List {
         min: 1.0,
         max: 2000.0,
@@ -436,7 +471,10 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_t
   };
   let mut drawn: Drawn = Drawn::new();
 
-  drawn.panel.get_graphics_mut().set_settings(vec![cascades("20, 40.5")]);
+  drawn
+    .panel
+    .get_graphics_mut()
+    .set_settings(vec![cascades(&[20.0, 40.5])]);
   drawn.click("Settings");
 
   assert!(
@@ -449,32 +487,35 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_t
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("view.shadows.cascades", "20, 40.5, 40.5")]
+    [ask_setting(
+      "view.shadows.cascades",
+      SettingValue::List(vec![20.0, 40.5, 40.5])
+    )]
   );
 
   drawn.click("-");
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("view.shadows.cascades", "20")]
+    [ask_setting("view.shadows.cascades", SettingValue::List(vec![20.0]))]
   );
 
   drawn
     .panel
     .get_graphics_mut()
-    .set_settings(vec![cascades("20, 40, 160")]);
+    .set_settings(vec![cascades(&[20.0, 40.0, 160.0])]);
   drawn.run(Vec::new());
 
   assert!(!drawn.has_text("+"), "a full list adds no more");
 
-  drawn.panel.get_graphics_mut().set_settings(vec![cascades("20")]);
+  drawn.panel.get_graphics_mut().set_settings(vec![cascades(&[20.0])]);
   drawn.run(Vec::new());
 
   assert!(!drawn.has_text("-"), "nor takes one away at its least");
 
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
     "view.corrections.grading",
-    "0.5, 0.25, 0",
+    SettingValue::List(vec![0.5, 0.25, 0.0]),
     SettingKind::List {
       min: 0.0,
       max: 1.0,
@@ -492,35 +533,92 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_t
 }
 
 #[test]
-fn asks_for_a_flag_switched_and_a_choice_picked_from_its_list() {
+fn asks_for_a_flag_switched_and_a_choice_picked_by_its_label_as_its_word() {
   let mut drawn: Drawn = Drawn::new();
+  let transform: DevtoolsSetting = DevtoolsSetting {
+    choices: vec![
+      create_choice("engine", "engine"),
+      create_choice("pbrNeutral", "pbr_neutral"),
+    ],
+    ..create_setting(
+      "view.display_transform",
+      SettingValue::Choice(String::from("engine")),
+      SettingKind::Choice {
+        values: vec![String::from("engine"), String::from("pbrNeutral")],
+      },
+    )
+  };
 
   drawn.panel.get_graphics_mut().set_settings(vec![
-    create_setting("render.is_vsync", "false", SettingKind::Flag),
-    create_setting(
-      "view.display_transform",
-      "engine",
-      SettingKind::Choice {
-        values: vec![String::from("engine"), String::from("pbr_neutral")],
-      },
-    ),
+    create_setting("render.is_vsync", SettingValue::Flag(false), SettingKind::Flag),
+    transform,
   ]);
   drawn.click("Settings");
   drawn.click("false");
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("render.is_vsync", "true")]
+    [ask_setting("render.is_vsync", SettingValue::Flag(true))]
   );
   assert!(!drawn.has_text("pbr_neutral"), "the list is shut until clicked");
 
   drawn.click("engine");
   drawn.run(Vec::new());
+
+  assert!(!drawn.has_text("pbrNeutral"), "each by its label: {:?}", drawn.texts);
+
   drawn.click("pbr_neutral");
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("view.display_transform", "pbr_neutral")]
+    [ask_setting(
+      "view.display_transform",
+      SettingValue::Choice(String::from("pbrNeutral"))
+    )]
+  );
+}
+
+#[test]
+fn lists_a_supplied_choice_once_its_host_lists_its_words_and_shows_it_as_text_before() {
+  let gpu = |choices: Vec<DevtoolsSettingChoice>| DevtoolsSetting {
+    path: String::from("render.gpu"),
+    value: Some(SettingValue::Choice(String::from("10de:2684"))),
+    field: SettingField {
+      none: Some(String::from("the one the backend picks")),
+      ..SettingField::from(SettingKind::Supplied {
+        list: String::from("gpus"),
+      })
+    },
+    choices,
+  };
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![gpu(Vec::new())]);
+  drawn.click("Settings");
+  drawn.click("10de:2684");
+  drawn.run(Vec::new());
+
+  assert!(
+    !drawn.has_text("the one the backend picks"),
+    "no list to open before its words come: {:?}",
+    drawn.texts
+  );
+
+  drawn.panel.get_graphics_mut().set_settings(vec![gpu(vec![
+    create_choice("10de:2684", "RTX 4090 (10de:2684)"),
+    create_choice("8086:a780", "UHD 770 (8086:a780)"),
+  ])]);
+  drawn.run(Vec::new());
+  drawn.click("RTX 4090 (10de:2684)");
+  drawn.run(Vec::new());
+  drawn.click_top("UHD 770 (8086:a780)");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting(
+      "render.gpu",
+      SettingValue::Choice(String::from("8086:a780"))
+    )]
   );
 }
 
@@ -530,7 +628,7 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
 
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
     "render.texture_lod",
-    "3",
+    SettingValue::Whole(3),
     SettingKind::Number(SettingNumber {
       min: 1.0,
       max: 4.0,
@@ -575,6 +673,6 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
 
   assert_eq!(
     drawn.panel.get_graphics_mut().take_asked(),
-    [ask_setting("render.texture_lod", "1")]
+    [ask_setting("render.texture_lod", SettingValue::Whole(1))]
   );
 }

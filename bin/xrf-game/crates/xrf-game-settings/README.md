@@ -89,7 +89,11 @@ through it by a dotted snake-case path, the keys in snake case:
   settings to their bounds, answering the setting as it now reads, or says why it cannot, the settings unchanged.
   Every listed value sets back unchanged. A whole number reads from a fraction's text too (`300.0`), the access
   refusing one with a part after its point.
+- `format_entry(path, value)` writes a typed value in the setting's words, as `set_entry` reads it back: how a panel's
+  typed edit becomes its console line.
 - `describe_setting(path)` answers with its field, its choices in the console's words.
+- `format_path(keys)` names the keys typed access lists (`list_settings`) by their path, so a typed listing, such as a
+  panel's in declared order, carries the paths the console takes.
 
 ## Checks
 

@@ -9386,6 +9386,7 @@ dependencies = [
  "xrf-random",
  "xrf-renderer",
  "xrf-renderer-contract",
+ "xrf-renderer-core",
  "xrf-renderer-host",
  "xrf-session",
  "xrf-setting-schema",

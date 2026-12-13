@@ -1,5 +1,6 @@
 pub(crate) mod game_alife_panel;
 pub(crate) mod game_audio_panel;
+pub(crate) mod game_gpu_choices;
 pub(crate) mod game_graphics_panel;
 pub(crate) mod game_inspector_panel;
 pub(crate) mod game_menu_bar;

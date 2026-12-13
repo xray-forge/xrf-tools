@@ -1,3 +1,5 @@
+use xrf_setting_schema::SettingValue;
+
 use crate::panel::graphics::devtools_graphics::DevtoolsGraphics;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
 
@@ -6,7 +8,7 @@ fn keeps_what_is_asked_of_the_settings_in_order_until_taken() {
   let mut graphics: DevtoolsGraphics = DevtoolsGraphics::default();
   let setting: DevtoolsGraphicsRequest = DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: Some(String::from("2")),
+    value: Some(SettingValue::Whole(2)),
   };
 
   graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });

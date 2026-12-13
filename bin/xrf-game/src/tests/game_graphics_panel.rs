@@ -4,15 +4,18 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_devtools::{DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_devtools::{
+  DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory, DevtoolsSetting, DevtoolsSettingChoice,
+};
+use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
-use xrf_setting_schema::{SettingField, SettingKind};
+use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 
 use crate::console::game_console::GameConsole;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
@@ -23,12 +26,12 @@ use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
-fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a str> {
+fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a SettingValue> {
   graphics
     .get_settings()
     .iter()
     .find(|setting| setting.path == path)
-    .and_then(|setting| setting.value.as_deref())
+    .and_then(|setting| setting.value.as_ref())
 }
 
 /// Creates the panel lend over `store`, `frame_times` and `report` with no game running.
@@ -74,8 +77,14 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
   assert!(graphics.get_strip().summary.starts_with("3 frames over 0.1 s"));
   assert_eq!(graphics.get_report().map(|report| report.cpu_time), Some(4.0));
   assert!(!graphics.is_gpu_timed());
-  assert_eq!(find_value(graphics, "render.is_gpu_timed"), Some("false"));
-  assert_eq!(find_value(graphics, "render.texture_lod"), Some("0"));
+  assert_eq!(
+    find_value(graphics, "render.is_gpu_timed"),
+    Some(&SettingValue::Flag(false))
+  );
+  assert_eq!(
+    find_value(graphics, "render.texture_lod"),
+    Some(&SettingValue::Whole(0))
+  );
   assert!(
     graphics.get_settings().iter().all(|setting| {
       ["render.", "view.", "upscaling.", "world."]
@@ -83,11 +92,6 @@ fn fills_the_strip_the_report_and_the_render_view_and_upscaling_settings() {
         .any(|group| setting.path.starts_with(group))
     }),
     "no window or input setting"
-  );
-  assert!(
-    graphics
-      .get_settings()
-      .is_sorted_by(|left, right| left.path <= right.path)
   );
 }
 
@@ -179,7 +183,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
   assert_eq!(find_kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
   assert!(matches!(
     find_kind("view.display_transform"),
-    Some(SettingKind::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
+    Some(SettingKind::Choice { values }) if values.iter().any(|value| value == "pbrNeutral")
   ));
   assert!(matches!(
     find_kind("render.texture_lod"),
@@ -234,6 +238,75 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
     "the look's and the weather's tunables, described and marked"
   );
   assert!(find_field("view.sun_tint").is_some_and(|field| !field.is_tuning));
+}
+
+#[test]
+fn lists_its_settings_typed_in_declared_order_a_choice_labelled_in_console_words_the_gpus_as_supplied() {
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let adapter: DevtoolsSettingChoice = DevtoolsSettingChoice {
+    word: String::from("10de:2684"),
+    label: String::from("NVIDIA GeForce RTX 4090 (10de:2684)"),
+  };
+  let listed: Vec<DevtoolsSetting> =
+    GamePanelSettings::list(&store, &[GameSettingsGroup::View, GameSettingsGroup::Render], |list| {
+      if list == "gpus" {
+        vec![adapter.clone()]
+      } else {
+        Vec::new()
+      }
+    });
+  let find = |path: &str| {
+    listed
+      .iter()
+      .find(|setting| setting.path == path)
+      .unwrap_or_else(|| panic!("{path} listed"))
+  };
+  let paths: Vec<&str> = listed.iter().map(|setting| setting.path.as_str()).collect();
+
+  assert!(
+    paths
+      .iter()
+      .rposition(|path| path.starts_with("render."))
+      .is_some_and(|last| paths[last + 1..].iter().all(|path| path.starts_with("view."))),
+    "each group whole, in the settings' declared order rather than the order asked: {paths:?}"
+  );
+  assert!(
+    !paths.windows(2).all(|pair| pair[0] < pair[1]),
+    "declared, not path order"
+  );
+  assert!(find("view.display_transform").choices.contains(&DevtoolsSettingChoice {
+    word: String::from("pbrNeutral"),
+    label: String::from("pbr_neutral"),
+  }));
+  assert_eq!(find("render.gpu").choices, [adapter]);
+  assert_eq!(find("render.gpu").value, None, "unset, the backend picks");
+  assert!(find("render.texture_lod").choices.is_empty());
+}
+
+#[test]
+fn writes_a_typed_value_as_the_console_line_in_its_settings_words() {
+  let line = |path: &str, value: Option<SettingValue>| GamePanelSettings::create_line(path, value.as_ref());
+
+  assert_eq!(
+    line(
+      "view.display_transform",
+      Some(SettingValue::Choice(String::from("pbrNeutral")))
+    ),
+    Some(String::from("view.display_transform pbr_neutral"))
+  );
+  assert_eq!(
+    line("render.gpu", Some(SettingValue::Choice(String::from("10de:2684")))),
+    Some(String::from("render.gpu 10de:2684"))
+  );
+  assert_eq!(
+    line("view.reflections.reach", Some(SettingValue::Fraction(300.0))),
+    Some(String::from("view.reflections.reach 300.0"))
+  );
+  assert_eq!(
+    line("render.frame_rate.limit", None),
+    Some(String::from("render.frame_rate.limit none"))
+  );
+  assert_eq!(line("render.nothing", Some(SettingValue::Whole(1))), None);
 }
 
 #[test]
@@ -331,7 +404,10 @@ fn lists_the_settings_again_only_once_the_store_changed() {
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
   assert!(graphics.is_gpu_timed());
-  assert_eq!(find_value(graphics, "render.is_gpu_timed"), Some("true"));
+  assert_eq!(
+    find_value(graphics, "render.is_gpu_timed"),
+    Some(&SettingValue::Flag(true))
+  );
 }
 
 #[test]
@@ -345,11 +421,11 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: Some(String::from("2")),
+    value: Some(SettingValue::Whole(2)),
   });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: Some(String::from("sharp")),
+    value: Some(SettingValue::Choice(String::from("sharp"))),
   });
 
   let lines: Vec<String> = take_lines(&mut panel);
@@ -400,10 +476,13 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
-  assert_eq!(find_value(graphics, "render.frame_rate.limit"), Some("60"));
+  assert_eq!(
+    find_value(graphics, "render.frame_rate.limit"),
+    Some(&SettingValue::Whole(60))
+  );
   assert_eq!(
     find_value(graphics, "view.antialiasing"),
-    Some("none"),
+    Some(&SettingValue::Choice(String::from("none"))),
     "a variant named none is a value, as its schema says it is always set"
   );
 
@@ -429,7 +508,7 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 
   panel.fill(&lend(&store, &frame_times, None));
 
-  let unset: Option<Option<String>> = panel
+  let unset: Option<Option<SettingValue>> = panel
     .get_view_mut()
     .get_graphics_mut()
     .get_settings()
@@ -452,7 +531,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     .get_graphics_mut()
     .ask(DevtoolsGraphicsRequest::Setting {
       path: String::from("input.bindings.forward"),
-      value: Some(String::from("Left Shift")),
+      value: Some(SettingValue::Choice(String::from("Left Shift"))),
     });
 
   for line in take_lines(&mut panel) {
