@@ -1,15 +1,18 @@
 use std::fmt::{self, Display, Formatter};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// Where a held item is, X-Ray's `SInvItemPlace`: in one of its owner's slots, on the belt, or in the ruck.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemPlace {
   /// In the slot of that number, from 1.
+  #[archived(tag = 0)]
   Slot(u8),
+  #[archived(tag = 1)]
   Belt,
+  #[archived(tag = 2)]
   Ruck,
 }
 
@@ -20,19 +23,6 @@ impl Display for ItemPlace {
       Self::Slot(slot) => write!(formatter, "slot {slot}"),
       Self::Belt => formatter.write_str("belt"),
       Self::Ruck => formatter.write_str("ruck"),
-    }
-  }
-}
-
-impl StateDigest for ItemPlace {
-  fn digest(&self, hasher: &mut StateHasher) {
-    match self {
-      Self::Slot(slot) => {
-        0_u8.digest(hasher);
-        slot.digest(hasher);
-      }
-      Self::Belt => 1_u8.digest(hasher),
-      Self::Ruck => 2_u8.digest(hasher),
     }
   }
 }

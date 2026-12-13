@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectLifecycle};
 use xrf_game_world::Store;
 
 use crate::item::item_entry::ItemEntry;
@@ -11,7 +11,7 @@ use crate::quick::quick_slots::QuickSlots;
 ///
 /// Places live while their item is online: an item taken offline with its owner loses its place, as monolith clears its
 /// client data, and is placed again when it comes back.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct InventoryStores {
   pub places: Store<ItemEntry>,
   /// Each owner's slot in hand, absent for none.
@@ -32,21 +32,5 @@ impl InventoryStores {
     self.active.forget(lifecycle);
     self.active.forget_offline(lifecycle);
     self.quick.forget(lifecycle);
-  }
-}
-
-impl StateDigest for InventoryStores {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      places,
-      active,
-      quick,
-      placements,
-    } = self;
-
-    places.digest(hasher);
-    active.digest(hasher);
-    quick.digest(hasher);
-    placements.digest(hasher);
   }
 }

@@ -1,9 +1,9 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// An owner's quick slots, X-Ray's `g_quick_use_slots` (console `slot_0` to `slot_3`, saved with the actor), numbered
 /// from 1 as their keys `quick_use_1` to `quick_use_4` are: the item section each names, which its key uses one of. A
 /// slot names a section, not an item, so it outlives the items it uses and shows a count of none when none is carried.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct QuickSlots {
   pub sections: [Option<String>; Self::COUNT],
 }
@@ -26,13 +26,5 @@ impl QuickSlots {
   /// Returns whether no slot names a section.
   pub fn is_empty(&self) -> bool {
     self.sections.iter().all(Option::is_none)
-  }
-}
-
-impl StateDigest for QuickSlots {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { sections } = self;
-
-    sections.digest(hasher);
   }
 }
