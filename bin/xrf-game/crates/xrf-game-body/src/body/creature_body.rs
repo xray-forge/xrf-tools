@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_objects::{Archived, StateDigest, StateHasher, StateReader, StateWriter};
+use xrf_game_objects::{Archived, StateReader, StateWriter};
 
 use crate::hit_box::hit_box_set::HitBoxSet;
 
@@ -17,14 +17,6 @@ pub struct CreatureBody {
 impl PartialEq for CreatureBody {
   fn eq(&self, other: &Self) -> bool {
     self.visual == other.visual && Arc::ptr_eq(&self.hit_boxes, &other.hit_boxes)
-  }
-}
-
-impl StateDigest for CreatureBody {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { visual, hit_boxes: _ } = self;
-
-    visual.as_ref().digest(hasher);
   }
 }
 

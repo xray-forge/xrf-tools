@@ -48,6 +48,25 @@ impl Archived for String {
   }
 }
 
+impl Archived for () {
+  /// Writes an empty struct, so a part with nothing in it, such as a world without stores, is still a field a save
+  /// holds; a tolerant read skips any field a later build put in it.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.begin_struct();
+    writer.end_struct();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    reader.begin_struct()?;
+
+    while let Some(field) = reader.read_field()? {
+      reader.skip_field("()", field)?;
+    }
+
+    reader.end_struct()
+  }
+}
+
 impl Archived for Duration {
   /// Writes whole seconds, then nanoseconds.
   fn write<W: StateWriter>(&self, writer: &mut W) {

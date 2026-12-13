@@ -1,6 +1,7 @@
-use crate::digest::state_digest::StateDigest;
+use crate::archive::archived::Archived;
+use crate::archive::digest_writer::DigestWriter;
 
-/// State digest hash, identical on every machine, build and run. Encoding rules belong to [`StateDigest`]; this only
+/// State digest hash, identical on every machine, build and run. Encoding rules belong to [`DigestWriter`]; this only
 /// folds bytes.
 ///
 /// Bytes are taken eight at a time as little-endian words, whatever writes they arrive in, so the hash is of the byte
@@ -39,12 +40,17 @@ impl StateHasher {
   const MULTIPLIER: u64 = 0xe703_7ed1_a0b4_28db;
 
   /// Returns the hash of `value` alone.
-  pub fn hash_of<T: StateDigest + ?Sized>(value: &T) -> u64 {
+  pub fn hash_of<T: Archived>(value: &T) -> u64 {
     let mut hasher: Self = Self::default();
 
-    value.digest(&mut hasher);
+    hasher.write_value(value);
 
     hasher.get_hash()
+  }
+
+  /// Feeds `value` in, written as its digest: what it saves, in order, names and shape left out.
+  pub fn write_value<T: Archived>(&mut self, value: &T) {
+    value.write(&mut DigestWriter::new(self));
   }
 
   /// Returns the hash of the bytes so far; writing may go on after.

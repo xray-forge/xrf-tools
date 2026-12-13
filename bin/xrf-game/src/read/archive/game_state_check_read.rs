@@ -10,15 +10,77 @@ use crate::read::archive::game_body_resources::GameBodyResources;
 use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_report::GameStateCheckReport;
 use crate::read::game_read::GameRead;
+use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
-/// `state_check`: copies the world as a save's snapshot would, timing it, then writes each archived part as a save and
-/// reads it back strictly, so a part that does not come back the same, or a copy too slow for a tick, shows on a real
+/// `state_check`: copies the world as a save's snapshot would, timing it, then writes every part a save keeps as a save
+/// of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a tick, shows on a real
 /// level. Unlike other reads it walks whole tables, a developer's check asked between ticks.
 pub(crate) struct GameStateCheckRead;
 
 impl GameStateCheckRead {
+  /// Checks every part of `world` and `progress` a save keeps, each written and read back alone through `keys`. Every
+  /// field is named, so a part added to the world does not build until it is checked here.
+  pub(crate) fn check_parts(
+    world: &GameWorld<GameStores>,
+    progress: &GameProgress,
+    keys: &StateKeys<'_>,
+  ) -> Vec<GameStateCheckPart> {
+    let GameWorld {
+      objects,
+      player,
+      random,
+      stores:
+        GameStores {
+          intents,
+          movers,
+          stamina,
+          inventory,
+          weapons,
+          bullets,
+          health,
+          attributes,
+          effects,
+          views,
+          attacks,
+          scripts,
+          last_steps,
+          navigation,
+          alife,
+          animation,
+          bodies,
+          corpses,
+        },
+    } = world;
+    let mut resources: GameBodyResources = GameBodyResources::of(bodies);
+
+    vec![
+      GameStateCheckPart::check("objects", objects, keys, None),
+      GameStateCheckPart::check("player", player, keys, None),
+      GameStateCheckPart::check("random", random, keys, None),
+      GameStateCheckPart::check("intents", intents, keys, None),
+      GameStateCheckPart::check("movers", movers, keys, None),
+      GameStateCheckPart::check("stamina", stamina, keys, None),
+      GameStateCheckPart::check("inventory", inventory, keys, None),
+      GameStateCheckPart::check("weapons", weapons, keys, None),
+      GameStateCheckPart::check("bullets", bullets, keys, None),
+      GameStateCheckPart::check("health", health, keys, None),
+      GameStateCheckPart::check("attributes", attributes, keys, None),
+      GameStateCheckPart::check("effects", effects, keys, None),
+      GameStateCheckPart::check("views", views, keys, None),
+      GameStateCheckPart::check("attacks", attacks, keys, None),
+      GameStateCheckPart::check("scripts", scripts, keys, None),
+      GameStateCheckPart::check("last_steps", last_steps, keys, None),
+      GameStateCheckPart::check("navigation", navigation, keys, None),
+      GameStateCheckPart::check("alife", alife, keys, None),
+      GameStateCheckPart::check("animation", animation, keys, None),
+      GameStateCheckPart::check("bodies", bodies, keys, Some(&mut resources)),
+      GameStateCheckPart::check("corpses", corpses, keys, None),
+      GameStateCheckPart::check("progress", progress, keys, None),
+    ]
+  }
+
   fn read_millis(duration: Duration) -> f64 {
     duration.as_secs_f64() * 1000.0
   }
@@ -35,22 +97,13 @@ impl GameRead for GameStateCheckRead {
 
     drop(copy);
 
-    let world: &GameWorld<GameStores> = &state.world;
-    let keys: StateKeys<'_> = StateKeys::default().with(&state.static_data.effects);
-    let mut resources: GameBodyResources = GameBodyResources::of(&world.stores.bodies);
+    let keys: StateKeys<'_> = state.static_data.get_state_keys();
 
     GameStateCheckReport {
       tick: stepper.get_time().tick,
-      objects: world.objects.get_records().len(),
+      objects: state.world.objects.get_records().len(),
       clone,
-      parts: vec![
-        GameStateCheckPart::check("objects", &world.objects, &keys, None),
-        GameStateCheckPart::check("movers", &world.stores.movers, &keys, None),
-        GameStateCheckPart::check("weapons", &world.stores.weapons, &keys, None),
-        GameStateCheckPart::check("views", &world.stores.views, &keys, None),
-        GameStateCheckPart::check("effects", &world.stores.effects, &keys, None),
-        GameStateCheckPart::check("bodies", &world.stores.bodies, &keys, Some(&mut resources)),
-      ],
+      parts: Self::check_parts(&state.world, &state.progress, &keys),
     }
   }
 

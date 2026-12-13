@@ -68,8 +68,7 @@ impl ArchivedType {
     })
   }
 
-  /// `Archived`, with every type parameter bound by it, and `StateDigest` through the digest's writing for a type
-  /// without generics; a generic container keeps its own digest for its items that are not archived yet.
+  /// `Archived`, with every type parameter bound by it.
   pub(crate) fn expand(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
     let mut generics: Generics = self.generics.clone();
@@ -88,17 +87,6 @@ impl ArchivedType {
     let (impl_generics, type_generics, where_clause) = generics.split_for_impl();
     let write: TokenStream = self.expand_write();
     let read: TokenStream = self.expand_read();
-    let digest: TokenStream = match self.generics.params.is_empty() {
-      true => quote! {
-          impl ::xrf_game_objects::StateDigest for #ident {
-              fn digest(&self, hasher: &mut ::xrf_game_objects::StateHasher) {
-                  ::xrf_game_objects::Archived::write(self, &mut ::xrf_game_objects::DigestWriter::new(hasher));
-              }
-          }
-      },
-      false => TokenStream::new(),
-    };
-
     quote! {
         impl #impl_generics ::xrf_game_objects::Archived for #ident #type_generics #where_clause {
             fn write<W: ::xrf_game_objects::StateWriter>(&self, writer: &mut W) {
@@ -111,8 +99,6 @@ impl ArchivedType {
                 #read
             }
         }
-
-        #digest
     }
   }
 

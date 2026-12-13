@@ -1,8 +1,9 @@
-use xrf_game_objects::{ObjectId, ObjectRegistry, StateHasher};
+use xrf_game_objects::{
+  Archived, ObjectId, ObjectRegistry, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader,
+};
 
-use crate::archive::field_list_archive::FieldListArchive;
-use crate::archive::state_field::StateField;
 use crate::random::random_streams::RandomStreams;
+use crate::tests::fixtures::record;
 use crate::world::game_world::GameWorld;
 
 fn world(seed: u64) -> GameWorld {
@@ -14,17 +15,32 @@ fn world(seed: u64) -> GameWorld {
   }
 }
 
-fn saved(name: &'static str) -> StateField {
-  StateField { name, transient: None }
+fn encode(world: &GameWorld) -> Vec<u8> {
+  let keys: StateKeys<'_> = StateKeys::default();
+  let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
+
+  world.write(&mut encoder);
+  encoder.finish().expect("a save")
 }
 
+/// The world reads back strictly as it was, its random streams at their seed and its draws within the tick left out.
 #[test]
-fn names_every_part_saved() {
-  let mut archive: FieldListArchive = FieldListArchive::default();
+fn writes_a_world_and_reads_it_back_the_same() {
+  let mut drawn: GameWorld = world(7);
 
-  world(1).archive(&mut archive);
+  assert!(drawn.objects.insert(ObjectId::of_index(0), record(), None));
+  drawn.random.next(7, ObjectId::of_index(0), 2);
 
-  assert_eq!(archive.fields, [saved("objects"), saved("player"), saved("random")]);
+  let bytes: Vec<u8> = encode(&drawn);
+  let keys: StateKeys<'_> = StateKeys::default();
+  let read: GameWorld = StateReader::new(&bytes, StateReadMode::Strict, &keys)
+    .and_then(|mut reader| reader.read_whole())
+    .expect("the world reads back");
+
+  assert_eq!(read.objects, drawn.objects);
+  assert_eq!(read.random, world(7).random);
+  assert_eq!(encode(&read), bytes);
+  assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&drawn));
 }
 
 #[test]

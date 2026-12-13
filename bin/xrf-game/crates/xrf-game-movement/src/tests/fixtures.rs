@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateHasher};
 use xrf_game_vitals::{Stamina, StaminaExertion};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -26,8 +26,9 @@ use crate::mover::Mover;
 /// The player's mover with what its controller asks and the settings it moves by, as the game keeps them in rows and
 /// static data: commands go where the game routes them, input and heading to the controller, poses and the noclip
 /// toggle to the mover.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub(crate) struct TestMover {
+  #[archived(transient = "the movement config, static data the game never saves or digests")]
   pub config: MovementConfig,
   pub mover: Mover,
   pub input: MovementInputState,
@@ -155,15 +156,6 @@ impl TestMover {
   }
 }
 
-impl StateDigest for TestMover {
-  /// Digests the rows the game digests: the mover, then the controller's input and heading.
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.mover.digest(hasher);
-    self.input.digest(hasher);
-    self.heading.digest(hasher);
-  }
-}
-
 /// Returns the player id in `objects()`.
 pub(crate) fn player_id() -> ObjectId {
   ObjectId::of_index(0)
@@ -206,7 +198,7 @@ impl<T> DigestChange<T> {
 }
 
 /// Asserts that each change of `base` changes its digest.
-pub(crate) fn assert_each_change_digests_apart<T: StateDigest + Clone>(base: &T, changes: &[DigestChange<T>]) {
+pub(crate) fn assert_each_change_digests_apart<T: Archived + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 
   for DigestChange { name, change } in changes {

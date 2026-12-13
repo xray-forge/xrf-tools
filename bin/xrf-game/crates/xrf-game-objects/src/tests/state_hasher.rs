@@ -3,11 +3,21 @@ use std::time::Duration;
 
 use xrf_math::glam::{Quat, Vec3};
 
-use crate::digest::state_digest::StateDigest;
+use crate::archive::archived::Archived;
 use crate::digest::state_hasher::StateHasher;
 
-fn hash_of<T: StateDigest + ?Sized>(value: &T) -> u64 {
+fn hash_of<T: Archived>(value: &T) -> u64 {
   StateHasher::hash_of(value)
+}
+
+/// Returns the hash of `first` then `second` fed into one hasher, as two fields of a state are.
+fn hash_of_pair<A: Archived, B: Archived>(first: &A, second: &B) -> u64 {
+  let mut hasher: StateHasher = StateHasher::default();
+
+  hasher.write_value(first);
+  hasher.write_value(second);
+
+  hasher.get_hash()
 }
 
 fn hash_of_bytes(bytes: &[u8]) -> u64 {
@@ -81,17 +91,20 @@ fn reads_the_hash_without_ending_the_stream() {
 fn writes_integers_as_their_little_endian_bytes_and_lengths_as_u64s() {
   assert_eq!(hash_of(&0x0102_u16), hash_of_bytes(&[0x02, 0x01]));
   assert_eq!(hash_of(&-2_i32), hash_of_bytes(&[0xfe, 0xff, 0xff, 0xff]));
-  assert_eq!(hash_of(&3_usize), hash_of(&3_u64));
+  assert_eq!(hash_of(&vec![7_u8]), hash_of_bytes(&[1, 0, 0, 0, 0, 0, 0, 0, 7]));
   assert_eq!(hash_of(&true), hash_of_bytes(&[1]));
   assert_eq!(hash_of(&false), hash_of_bytes(&[0]));
-  assert_eq!(hash_of("ab"), hash_of_bytes(&[2, 0, 0, 0, 0, 0, 0, 0, b'a', b'b']));
+  assert_eq!(
+    hash_of(&String::from("ab")),
+    hash_of_bytes(&[2, 0, 0, 0, 0, 0, 0, 0, b'a', b'b'])
+  );
 }
 
 #[test]
 fn tells_text_split_differently_apart_by_its_lengths() {
   assert_ne!(
-    hash_of(&(String::from("ab"), String::from("c"))),
-    hash_of(&(String::from("a"), String::from("bc")))
+    hash_of_pair(&String::from("ab"), &String::from("c")),
+    hash_of_pair(&String::from("a"), &String::from("bc"))
   );
   assert_ne!(
     hash_of(&vec![vec![1_u8], vec![2, 3]]),
@@ -105,8 +118,8 @@ fn tells_none_from_some_zero() {
   assert_ne!(hash_of(&None::<u32>), hash_of(&Some(0_u32)));
   assert_ne!(hash_of(&Some(0_u32)), hash_of(&Some(1_u32)));
   assert_ne!(
-    hash_of(&(None::<u32>, Some(0_u32))),
-    hash_of(&(Some(0_u32), None::<u32>))
+    hash_of_pair(&None::<u32>, &Some(0_u32)),
+    hash_of_pair(&Some(0_u32), &None::<u32>)
   );
 }
 

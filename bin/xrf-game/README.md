@@ -528,12 +528,14 @@ started, quit or left), or a shader export.
 with its tick (`GameRecordedCommand`), a state digest every hundred ticks, and the end tick. Lines are flushed with each
 digest, so a crash loses at most a second.
 
-`GameStateDigest` hashes the state between two ticks: seed and time, every object registry table, A-Life state, the
-game graph level, player movement and the creatures' patrol routes, move requests, statuses and targets, fed to
-`xrf-game-objects` `StateHasher` (a word-at-a-time hash over value bytes) through `StateDigest`. Every state type names each field, so a new field does not build until it is digested or skipped with a
-reason. Physics is covered through the player it moves, hooks and script callbacks hold functions (what scripts keep
-per object, `ScriptStores`, is digested), and A-Life settings and reports are not step state. A test (`src/tests/game_state_digest.rs`) pins the digest of a fixed flight; when it moves, kept replays
-are recorded again with `--replay <old> --record <new>`.
+`GameStateDigest` hashes the tick, then what `GameState::write_saved` writes: the world (registry, player, seed and
+every store), the game's progress and the level's place on the game graph with its entry count, fed to
+`xrf-game-objects` `StateHasher` through `DigestWriter`. Each part is archived from its declaration and the rest of the
+state is named there with why a save leaves it out, so a new field does not build until it is placed. Physics is
+covered through the player it moves, hooks and script callbacks hold functions (what scripts keep per object,
+`ScriptStores`, is saved), and A-Life's reports are not step state. A test (`src/tests/game_state_digest.rs`) pins the
+digest of a fixed flight; when it moves, kept replays are recorded again with `--replay <old> --record <new>`.
+`state_check` writes every saved part as a save of its own and reads it back strictly on the running level.
 
 `--replay <file>` opens what the header names on the `--root` tree (`GameReplay`), steps the recorded commands with
 live input dropped and the view facing as recorded, and compares each digest (`GameReplayCheck`). The log reports

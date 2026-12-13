@@ -1,7 +1,7 @@
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::digest::state_digest::StateDigest;
+use crate::archive::archived::Archived;
 use crate::digest::state_hasher::StateHasher;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
@@ -35,7 +35,7 @@ impl<T> DigestChange<T> {
 }
 
 /// Asserts that each change of `base` changes its digest.
-pub(crate) fn assert_each_change_digests_apart<T: StateDigest + Clone>(base: &T, changes: &[DigestChange<T>]) {
+pub(crate) fn assert_each_change_digests_apart<T: Archived + Clone>(base: &T, changes: &[DigestChange<T>]) {
   let digest: u64 = StateHasher::hash_of(base);
 
   for DigestChange { name, change } in changes {

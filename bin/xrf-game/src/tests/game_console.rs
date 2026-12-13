@@ -552,7 +552,7 @@ fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_s
 
   assert!(!answer.is_failed, "{answer:?}");
   assert!(answer.lines[0].contains("the world copies in"), "{answer:?}");
-  assert_eq!(answer.lines.len(), 7, "{answer:?}");
+  assert_eq!(answer.lines.len(), 23, "{answer:?}");
   assert!(
     answer.lines[1..]
       .iter()

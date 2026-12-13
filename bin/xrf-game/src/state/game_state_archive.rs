@@ -1,57 +1,54 @@
-use xrf_game_objects::{StateDigest, StateHasher};
-use xrf_game_world::{DigestArchive, StateArchive, TransientKind};
+use xrf_game_objects::{Archived, StateWriter};
 
 use crate::state::game_level_state::GameLevelState;
-use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 
 impl GameState {
-  /// Walks the game's whole state, the coverage of saves and digests: the world's parts, then every other part saved
-  /// or transient for its reason. Every field is named, so a new one does not build until it is listed here.
-  pub fn archive(&self, archive: &mut dyn StateArchive) {
+  /// Writes the parts of the game's state a save keeps and the digest covers, in order: the world, the game's progress,
+  /// then the level's place on the game graph and its entry count. Every other part is named here with why a save
+  /// leaves it out, so a new field does not build until it is placed. A load replaces these parts between ticks and
+  /// makes the rest again.
+  pub fn write_saved<W: StateWriter>(&self, writer: &mut W) {
     let Self {
       world,
-      progress: GameProgress { time },
+      progress,
+      // Read from the tree at the game's start and never written in play: a load reads it again.
       static_data: _,
       level:
         GameLevelState {
+          // Compared through the player it moves, as no engine digests a physics world whole; a load rebuilds it from
+          // the registry's places.
           physics: _,
+          // Made from the registry each step before anything moves, in the physics world a load rebuilds.
           obstacles: _,
           graph_level,
+          // Read from the level's files at its open and never written: compared through the creatures it stands.
           navigation_grid: _,
+          // The spawn's, fixed for the level: compared through the player climbing them.
           ladders: _,
           entered,
         },
+      // What one tick's phases hand later phases, cleared at each tick's start and empty between ticks.
       channels: _,
+      // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.
       hooks: _,
+      // Functions scripts set on objects: the kinds set and the binder classes are saved in the world's script stores,
+      // from which a load sets the functions again.
       script_callbacks: _,
     } = self;
 
-    world.archive(archive);
-    archive.save("time", time);
-    archive.skip("static_data", TransientKind::StaticData);
-    // Compared through the player it moves: no engine compares or digests a physics world whole.
-    archive.skip("level.physics", TransientKind::Physics);
-    // Made from the registry each step before anything moves, as the physics world they live in is rebuilt on a load.
-    archive.skip("level.obstacles", TransientKind::Physics);
-    archive.save("level.graph_level", graph_level);
-    // Read from the level's files at its open and never written: compared through the creatures it stands.
-    archive.skip("level.navigation_grid", TransientKind::StaticData);
-    // The spawn's, fixed for the level: compared through the player climbing them.
-    archive.skip("level.ladders", TransientKind::StaticData);
-    archive.save("level.entered", entered);
-    archive.skip("channels", TransientKind::Channels);
-    // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.
-    archive.skip("hooks", TransientKind::Hooks);
-    // Functions scripts set on objects: the kinds set and the binder classes are saved in the world's script stores,
-    // from which a load sets the functions again.
-    archive.skip("script_callbacks", TransientKind::Hooks);
-  }
-}
-
-impl StateDigest for GameState {
-  /// Digests the parts the walk saves, in its order.
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.archive(&mut DigestArchive { hasher });
+    writer.begin_struct();
+    writer.write_field("world");
+    world.write(writer);
+    writer.write_field("progress");
+    progress.write(writer);
+    writer.write_field("level");
+    writer.begin_struct();
+    writer.write_field("graph_level");
+    graph_level.write(writer);
+    writer.write_field("entered");
+    entered.write(writer);
+    writer.end_struct();
+    writer.end_struct();
   }
 }

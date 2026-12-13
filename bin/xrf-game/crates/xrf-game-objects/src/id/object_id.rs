@@ -6,8 +6,6 @@ use xrf_error::{XrfError, XrfResult};
 use crate::archive::archived::Archived;
 use crate::archive::state_reader::StateReader;
 use crate::archive::state_writer::StateWriter;
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
 
 /// Object id, the key of every table: a registry slot and its generation in 53 bits (index in the low 32, generation in
 /// the next 21), so it fits a Lua double and JSON exactly. The generation lets freed slots be reused without stale ids
@@ -87,15 +85,6 @@ impl Ord for ObjectId {
 impl PartialOrd for ObjectId {
   fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
     Some(self.cmp(other))
-  }
-}
-
-impl StateDigest for ObjectId {
-  /// Writes the raw number.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self(raw) = self;
-
-    raw.digest(hasher);
   }
 }
 

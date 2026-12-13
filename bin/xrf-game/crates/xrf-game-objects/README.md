@@ -81,29 +81,30 @@ drop released rows with `ObjectTable::forget`, and tables of online objects alon
 X-Ray's `CID_Generator` prefers unused ids because its 16-bit ids have no generation, and still runs out.
 `ObjectRecord::name_created` names created objects as X-Ray does: section and slot, padded to four digits.
 
-## State digest
-
-`StateDigest` feeds a `StateHasher` (64-bit, eight little-endian bytes a multiply) for the game's state digest; it lives here because every state
-crate depends on this one. Encoding is fixed: little-endian integers and `u64` lengths, floats by bits (so `-0.0` and
-`0.0` differ and every NaN is one value), length-prefixed text and sequences, tagged `Option`s and enums with explicit
-tags, and only ordered collections. Every registry table and record destructures itself with each field named, so new
-fields do not build until digested or excluded with a reason. `IdMap` and `ObjectTable` digest rows in id order, so
-the same rows digest the same regardless of insertion order or empty slots. Classes are digested by config name
-(`ClsId::get_class_name`).
-
-## Archive
+## Archive and digest
 
 `Archived` writes a part of the state once for both its digest and its save, and reads a save back by name;
-`#[derive(Archived)]` (`xrf-game-archive-derive`) generates it, and `StateDigest` too for a type without generics, from
-the declaration. A `StateWriter` takes the writing: `DigestWriter` feeds the `StateHasher` bytes above, unchanged, and
-`StateEncoder` writes a save, a name table and then each field under its name's index with its value framed by length,
-so a reader skips what it does not know. `StateReader` reads one back strictly, refusing any difference, as tests do,
-or tolerantly, defaulting a missing field and skipping an unknown one with a `StateReadNote` each. References into game
-data are written by key through a `StateKeySpace` (`StateKeys`), never by index; shared resources read from files, as
-a body's hitbox set, are found again through `StateResources`. The registry saves its tables, refuses a save without
-records, and after a read rebuilds `on_level` from `levels` and reserves every record's slot in `ObjectIds`, so an
-allocator a save lacks never hands out a standing object's slot. `IdMap` compares rows as its digest does, so empty slots a release leaves never make two
-equal tables unequal.
+`#[derive(Archived)]` (`xrf-game-archive-derive`) generates it from the declaration, so a new field is saved and
+digested unless marked otherwise, and no digest is written by hand. A `StateWriter` takes the writing:
+
+- `DigestWriter` feeds a `StateHasher` (64-bit, eight little-endian bytes a multiply), names and shape left out:
+  little-endian integers and `u64` lengths, floats by bits (so `-0.0` and `0.0` differ and every NaN is one value),
+  length-prefixed text and sequences, one-byte tags for `bool`, `Option` and variants (explicit numbers, never
+  declaration order), and only ordered collections. `StateHasher::hash_of` digests any archived value; any change to
+  the encoding parts kept recordings. It lives here because every state crate depends on this one.
+- `StateEncoder` writes a save: a name table, then each field under its name's index with its value framed by length,
+  so a reader skips what it does not know.
+
+`StateReader` reads one back strictly, refusing any difference, as tests do, or tolerantly, defaulting a missing field
+and skipping an unknown one with a `StateReadNote` each. References into game data are written by key through a
+`StateKeySpace` (`StateKeys`), never by index; shared resources read from files, as a body's hitbox set, are found
+again through `StateResources`.
+
+`IdMap` and `ObjectTable` write rows in id order and refuse a save out of it, so the same rows digest the same
+regardless of insertion order or empty slots; `IdMap` compares rows likewise, so empty slots a release leaves never
+make two equal tables unequal. Classes are written by config name (`ClsId::get_class_name`). The registry saves its
+tables, refuses a save without records, and after a read rebuilds `on_level` from `levels` and reserves every record's
+slot in `ObjectIds`, so an allocator a save lacks never hands out a standing object's slot.
 
 ## New game
 

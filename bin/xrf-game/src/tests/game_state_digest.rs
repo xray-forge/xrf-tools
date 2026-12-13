@@ -25,7 +25,7 @@ use xrf_game_sound::{
 };
 use xrf_game_vitals::StaminaConfig;
 use xrf_game_weapons::WeaponCommand;
-use xrf_game_world::{FieldListArchive, GameWorld, RandomStreams, StateField, TransientKind};
+use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
@@ -626,58 +626,6 @@ fn leaves_the_physics_world_and_the_hooks_out_of_the_digest() {
         .set((player, CallbackKind::Hit), Some(Arc::new(|_, _, _| {})));
     }),
     base
-  );
-}
-
-/// The walk saves and digests share names every part one way or the other: a part added to the walk but not here, or
-/// listed under another reason, fails this, as one left out of the walk fails to build.
-#[test]
-fn lists_every_part_of_the_state_saved_or_transient_for_its_reason() {
-  let saved = |name: &'static str| StateField { name, transient: None };
-  let skipped = |name: &'static str, kind: TransientKind| StateField {
-    name,
-    transient: Some(kind),
-  };
-  let mut archive: FieldListArchive = FieldListArchive::default();
-
-  state().archive(&mut archive);
-
-  assert_eq!(
-    archive.fields,
-    [
-      saved("objects"),
-      saved("player"),
-      saved("random"),
-      saved("stores.intents"),
-      saved("stores.movers"),
-      saved("stores.stamina"),
-      saved("stores.inventory"),
-      saved("stores.weapons"),
-      saved("stores.bullets"),
-      saved("stores.health"),
-      saved("stores.attributes"),
-      saved("stores.effects"),
-      saved("stores.views"),
-      saved("stores.attacks"),
-      saved("stores.scripts"),
-      saved("stores.last_steps"),
-      saved("stores.navigation"),
-      saved("stores.alife"),
-      saved("stores.animation"),
-      saved("stores.bodies"),
-      saved("stores.corpses"),
-      saved("time"),
-      skipped("static_data", TransientKind::StaticData),
-      skipped("level.physics", TransientKind::Physics),
-      skipped("level.obstacles", TransientKind::Physics),
-      saved("level.graph_level"),
-      skipped("level.navigation_grid", TransientKind::StaticData),
-      skipped("level.ladders", TransientKind::StaticData),
-      saved("level.entered"),
-      skipped("channels", TransientKind::Channels),
-      skipped("hooks", TransientKind::Hooks),
-      skipped("script_callbacks", TransientKind::Hooks),
-    ]
   );
 }
 

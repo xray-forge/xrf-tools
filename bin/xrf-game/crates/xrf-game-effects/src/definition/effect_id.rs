@@ -1,16 +1,10 @@
 use xrf_game_objects::__private::XrfResult;
-use xrf_game_objects::{Archived, StateDigest, StateHasher, StateReader, StateWriter};
+use xrf_game_objects::{Archived, StateReader, StateWriter};
 
 /// An effect the game knows, an index into its `EffectDefinitions`. The index holds only within one game: a save names
 /// the effect by its definition's key.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct EffectId(u32);
-
-impl StateDigest for EffectId {
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.0.digest(hasher);
-  }
-}
 
 impl Archived for EffectId {
   /// Writes its index in the effects' key space: the digest takes the index, a save the definition's key.

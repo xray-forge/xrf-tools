@@ -1,7 +1,7 @@
 # xrf-game-world
 
 The game world: the state the game's steps read and write, reachable by one borrow, with typed per-object stores,
-keyed random streams and one walk naming what saves and digests cover. Game crates under `bin/xrf-game` may depend on
+keyed random streams, archived whole for saves and the digest. Game crates under `bin/xrf-game` may depend on
 it beside `xrf-game-loop` and `xrf-game-objects`.
 
 ## The world
@@ -35,15 +35,12 @@ creates the stream at a whole key; `RandomStreams::next` numbers an object's str
 that object asks, starting over at each tick. One object's draws therefore never shift another's, whatever order
 systems, objects or later threads run in. The digest covers the seed; the ordinals count within one tick only.
 
-## The state archive
+## The archive
 
-`StateArchive` walks the game's state naming each part, as Unreal's `FArchive` serializes, checksums or counts through
-one `Serialize`: `save` for a part saves and digests cover, `skip` with a `TransientKind` for one they leave out (static
-data read from the tree or the level's files, the physics world, hook functions). Each walk destructures its struct
-with every field named, so a new part does not build until listed one way or the other. `DigestArchive` digests the
-saved parts in the walk's order, which is the state's digest; `FieldListArchive` lists every part, which tests compare
-against the expected coverage. `GameWorld::archive` walks the world; the composing game state walks the world and
-everything beside it.
+`GameWorld` derives `Archived` (`xrf-game-objects`), so its declaration is what a save keeps and the digest covers, in
+its order: the registry, the player, the seed, then the stores. A store a save lacks reads as its default, empty, as one
+a later build adds does; the registry, the player and the seed are required. The composing game state writes the world
+beside the rest it saves, naming every part it leaves out.
 
 ## Checks
 

@@ -1,9 +1,7 @@
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_objects::{
-  Archived, StateDigest, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader, StateResources,
-};
+use xrf_game_objects::{Archived, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader, StateResources};
 
 /// One part of the world written as a save and read back strictly: its size, what each way cost, and whether it came
 /// back the same. A save leaves out transient fields and engine handles, which a load makes again: the save is kept when
@@ -25,7 +23,7 @@ pub(crate) struct GameStateCheckPart {
 
 impl GameStateCheckPart {
   /// Writes `value` as a save through `keys` and reads it back strictly, finding resources through `resources`.
-  pub(crate) fn check<T: Archived + StateDigest>(
+  pub(crate) fn check<T: Archived>(
     name: &'static str,
     value: &T,
     keys: &StateKeys<'_>,

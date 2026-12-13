@@ -11,12 +11,12 @@ use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
 use xrf_game_movement::Mover;
 use xrf_game_navigation::NavigationStores;
-use xrf_game_objects::{ObjectId, ObjectLifecycle};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
 use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponDifficulty, WeaponHolder, WeaponStores};
-use xrf_game_world::{StateArchive, Store, WorldStores};
+use xrf_game_world::Store;
 
 use crate::creature::attack_order::AttackOrder;
 use crate::creature::creature_intent::CreatureIntent;
@@ -25,7 +25,7 @@ use crate::creature::creature_intent::CreatureIntent;
 /// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their attribute
 /// values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow, what
 /// scripts keep per object, and the corpses waiting to be released.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent>,
   /// The bodies movement moves in the physics world: the player's alone, as creatures walk by locomotion.
@@ -45,6 +45,7 @@ pub struct GameStores {
   /// only the actor's camera takes `CWeaponShotEffector`.
   pub views: Store<ViewState>,
   pub attacks: Store<AttackOrder>,
+  /// Read as they stand: a binder's `save` runs only at a real save, never for a digest.
   pub scripts: ScriptStores,
   /// The step sound each object played last, which its next step on the same material never repeats.
   pub last_steps: Store<LastStepSound>,
@@ -107,50 +108,5 @@ impl GameStores {
     self.animation.forget(lifecycle, tick);
     self.bodies.apply_deferred(lifecycle);
     self.corpses.forget(lifecycle);
-  }
-}
-
-impl WorldStores for GameStores {
-  fn archive(&self, archive: &mut dyn StateArchive) {
-    let Self {
-      intents,
-      movers,
-      stamina,
-      inventory,
-      weapons,
-      bullets,
-      health,
-      attributes,
-      effects,
-      views,
-      attacks,
-      scripts,
-      last_steps,
-      navigation,
-      alife,
-      animation,
-      bodies,
-      corpses,
-    } = self;
-
-    archive.save("stores.intents", intents);
-    archive.save("stores.movers", movers);
-    archive.save("stores.stamina", stamina);
-    archive.save("stores.inventory", inventory);
-    archive.save("stores.weapons", weapons);
-    archive.save("stores.bullets", bullets);
-    archive.save("stores.health", health);
-    archive.save("stores.attributes", attributes);
-    archive.save("stores.effects", effects);
-    archive.save("stores.views", views);
-    archive.save("stores.attacks", attacks);
-    // Read as they stand: a binder's `save` runs only at a real save, never for a digest.
-    archive.save("stores.scripts", scripts);
-    archive.save("stores.last_steps", last_steps);
-    archive.save("stores.navigation", navigation);
-    archive.save("stores.alife", alife);
-    archive.save("stores.animation", animation);
-    archive.save("stores.bodies", bodies);
-    archive.save("stores.corpses", corpses);
   }
 }

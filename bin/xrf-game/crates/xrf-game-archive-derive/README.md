@@ -1,8 +1,8 @@
 # xrf-game-archive-derive
 
 Derives `xrf_game_objects::Archived` for a game state type: one declaration gives its digest, its save writing and its
-reading back by name, so the three never drift apart. A type without generics also gets `StateDigest` through the
-digest's writing; a generic container keeps its own digest, as its items may not all be archived yet.
+reading back by name, so the three never drift apart: `StateHasher::hash_of` digests any archived value through its
+writing.
 
 | Attribute                                     | On      | Meaning                                                                    |
 | --------------------------------------------- | ------- | -------------------------------------------------------------------------- |

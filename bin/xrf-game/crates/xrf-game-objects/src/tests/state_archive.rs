@@ -9,7 +9,6 @@ use crate::archive::state_keys::StateKeys;
 use crate::archive::state_read_mode::StateReadMode;
 use crate::archive::state_reader::StateReader;
 use crate::archive::state_writer::StateWriter;
-use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -146,7 +145,7 @@ fn reads_a_registry_back_whole_with_its_indexes_rebuilt_and_its_digest_kept() {
 /// Digests each value through the archive's digest writing and through the hand digests it replaced the bytes of.
 #[test]
 fn digests_leaves_through_the_archive_as_their_hand_digests_do() {
-  fn assert_same<T: Archived + StateDigest>(value: &T) {
+  fn assert_same<T: Archived>(value: &T) {
     let mut written: StateHasher = StateHasher::default();
 
     value.write(&mut DigestWriter::new(&mut written));
@@ -279,10 +278,10 @@ fn writes_variants_by_name_and_digests_them_by_tag_and_handles_by_presence() {
   expected.write_length(2);
   expected.write_tag(0);
   expected.write_tag(3);
-  0.5_f32.digest(&mut expected);
-  true.digest(&mut expected);
-  true.digest(&mut expected);
-  2_usize.digest(&mut expected);
+  expected.write_value(&0.5_f32);
+  expected.write_value(&true);
+  expected.write_value(&true);
+  expected.write_value(&2_usize);
 
   assert_eq!(StateHasher::hash_of(&walker), expected.get_hash());
 
@@ -405,12 +404,12 @@ fn writes_tuple_variants_in_order_and_byte_blobs_whole() {
 
   expected.write_length(3);
   expected.write_tag(0);
-  3_u8.digest(&mut expected);
+  expected.write_value(&3_u8);
   expected.write_tag(1);
-  7_u16.digest(&mut expected);
-  true.digest(&mut expected);
+  expected.write_value(&7_u16);
+  expected.write_value(&true);
   expected.write_tag(2);
-  vec![1_u8, 2, 3, 250].digest(&mut expected);
+  expected.write_value(&vec![1_u8, 2, 3, 250]);
 
   assert!(notes.is_empty());
   assert_eq!(read, blob);

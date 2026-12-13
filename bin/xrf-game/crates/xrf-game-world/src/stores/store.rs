@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, StateDigest, StateHasher, StateReader, StateWriter};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, StateReader, StateWriter};
 
 use crate::stores::row_mut::RowMut;
 use crate::stores::store_row::StoreRow;
@@ -20,27 +20,6 @@ impl<T> Default for Store<T> {
     Self {
       slots: Vec::new(),
       count: 0,
-    }
-  }
-}
-
-impl<T: StateDigest> StateDigest for Store<T> {
-  /// Writes the row count, then each row in id order with its change tick, so stores with the same rows digest alike
-  /// whatever their empty slots.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { slots, count } = self;
-
-    count.digest(hasher);
-
-    for StoreRow {
-      id,
-      changed_tick,
-      value,
-    } in slots.iter().flatten()
-    {
-      id.digest(hasher);
-      changed_tick.digest(hasher);
-      value.digest(hasher);
     }
   }
 }

@@ -3,8 +3,6 @@ use xrf_error::{XrfError, XrfResult};
 use crate::archive::archived::Archived;
 use crate::archive::state_reader::StateReader;
 use crate::archive::state_writer::StateWriter;
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 
@@ -35,20 +33,6 @@ impl<T: PartialEq> PartialEq for IdMap<T> {
 }
 
 impl<T: Eq> Eq for IdMap<T> {}
-
-impl<T: StateDigest> StateDigest for IdMap<T> {
-  /// Writes the row count, then each row with its id in id order, so tables with the same rows digest alike regardless
-  /// of empty slots.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { slots, count } = self;
-
-    count.digest(hasher);
-
-    for entry in slots.iter().flatten() {
-      entry.digest(hasher);
-    }
-  }
-}
 
 impl<T: Archived> Archived for IdMap<T> {
   /// Writes the row count, then each row with its id in id order, as its digest does.

@@ -30,7 +30,6 @@ pub use crate::archive::state_read_note::StateReadNote;
 pub use crate::archive::state_reader::StateReader;
 pub use crate::archive::state_resources::StateResources;
 pub use crate::archive::state_writer::StateWriter;
-pub use crate::digest::state_digest::StateDigest;
 pub use crate::digest::state_hasher::StateHasher;
 pub use crate::id::id_map::IdMap;
 pub use crate::id::object_id::ObjectId;

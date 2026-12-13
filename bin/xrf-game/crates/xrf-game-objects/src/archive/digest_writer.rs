@@ -1,8 +1,11 @@
 use crate::archive::state_writer::StateWriter;
 use crate::digest::state_hasher::StateHasher;
 
-/// The digest's writing: values in order into a [`StateHasher`], names and shape ignored, with the encoding
-/// [`crate::StateDigest`] fixes, so a derived digest and a hand-written one of the same values agree.
+/// The digest's writing: values in order into a [`StateHasher`], names and shape ignored, so equal states digest the
+/// same and different ones almost surely do not. Encoding is fixed: little-endian integers, lengths as `u64`, floats by
+/// bits with one canonical NaN, `bool` and variants as one-byte tags (explicit numbers, never declaration order), text
+/// and sequences length-prefixed, fixed arrays not, and a key by its index. Any change to it parts existing recordings
+/// at their first digest.
 #[derive(Debug)]
 pub struct DigestWriter<'a> {
   hasher: &'a mut StateHasher,

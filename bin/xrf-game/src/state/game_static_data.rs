@@ -15,6 +15,7 @@ use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
 use xrf_game_movement::MovementConfig;
 use xrf_game_navigation::NavigationConfig;
+use xrf_game_objects::StateKeys;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -79,6 +80,13 @@ pub struct GameStaticData {
   pub characters: Arc<Characters>,
   /// The engine whose rules a character is picked by.
   pub engine: XrayEngine,
+}
+
+impl GameStaticData {
+  /// The key spaces a save names game data by: the effects and the attributes, whose indexes hold only within one game.
+  pub fn get_state_keys(&self) -> StateKeys<'_> {
+    StateKeys::default().with(&self.effects).with(&self.attributes)
+  }
 }
 
 impl Debug for GameStaticData {
