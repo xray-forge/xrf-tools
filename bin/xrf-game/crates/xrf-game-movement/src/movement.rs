@@ -177,7 +177,12 @@ impl Movement {
   pub fn rebind(physics: &mut PhysicsWorld, movers: &mut Store<Mover>, config: &MovementConfig) -> XrfResult<()> {
     for (_, mover) in movers.iter_mut_unstamped() {
       if mover.walk.character.is_unbound() {
-        let feet: Vec3 = mover.get_feet();
+        // Where the physics left the feet at its last step, which the camera above them gives back only to a rounding,
+        // so the actor steps on from exactly where it was saved.
+        let feet: Vec3 = mover
+          .walk
+          .footing
+          .map_or_else(|| mover.get_feet(), |footing| footing.feet);
 
         config.modes.walk.rebind(&mut mover.walk, physics, feet)?;
       }

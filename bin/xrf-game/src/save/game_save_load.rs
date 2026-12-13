@@ -23,7 +23,8 @@ pub(crate) struct GameSaveLoad {
 impl GameSaveLoad {
   /// Loads the save of `header` and decompressed `body` into `state`, which stands on level `level` of a session of
   /// `context`. The state is replaced only once the body read and, for a save the game can prove, read back to the
-  /// digest it was written at; any other save's digest is told, kept or parted, and refuses nothing.
+  /// digest it was written at; any other save's digest is told, kept or parted, and refuses nothing. The state put in
+  /// place is digested again, and parts the proof where it is not what was read.
   ///
   /// # Errors
   ///
@@ -49,7 +50,7 @@ impl GameSaveLoad {
     };
 
     let digest: GameStateDigest = GameStateDigest::of_saved(header.moment.tick, &saved);
-    let proof: GameSaveProof = match (is_provable, digest.get_value() == header.digest) {
+    let mut proof: GameSaveProof = match (is_provable, digest.get_value() == header.digest) {
       (true, true) => GameSaveProof::Proven,
       (true, false) => {
         return Err(XrfError::invalid(format!(
@@ -63,6 +64,18 @@ impl GameSaveLoad {
     };
 
     state.load_saved(saved)?;
+
+    // What the load put in place must digest as what it read: a load that rebuilds a saved part otherwise proves
+    // nothing of the game played on, so it is told and the proof parts.
+    let loaded: GameStateDigest = GameStateDigest::of(header.moment.tick, state);
+
+    if loaded != digest {
+      log::error!(
+        "The load put in place a state digesting {loaded} where the save read back to {digest}: the load changed a part \
+         it read"
+      );
+      proof = GameSaveProof::Parted;
+    }
 
     Ok(Self {
       differences,

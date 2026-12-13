@@ -74,8 +74,8 @@ impl GameState {
 
   /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers
   /// stand in the level's physics again where and as they stood, the walking actors and obstacles of the state replaced
-  /// leave it, and the next sync stands the obstacles anew. What one tick hands the next starts empty, and the view
-  /// looks where the player faces.
+  /// leave it, and the next sync stands the obstacles anew. What one tick hands the next starts empty; the view keeps
+  /// the recoil it was saved with, as everything saved is put back as it was.
   ///
   /// # Errors
   ///
@@ -115,7 +115,6 @@ impl GameState {
     self.progress = progress;
     self.level.entered = entered;
     self.channels = GameChannels::default();
-    self.reset_view();
 
     // The state is the save's from here: a walker of the replaced one the physics world no longer holds is a fault,
     // logged, that refuses nothing.
