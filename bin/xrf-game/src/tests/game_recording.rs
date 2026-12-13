@@ -1,11 +1,13 @@
 use std::collections::BTreeMap;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopSession, LoopSpan, LoopSpans, LoopState, LoopStepper,
+  GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpan,
+  LoopSpans, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
   MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
@@ -21,9 +23,11 @@ use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::run::game_run_end::GameRunEnd;
+use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
@@ -32,7 +36,9 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::tests::fixtures::{NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, walking_state};
+use crate::tests::fixtures::{
+  NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, recorder, save_codec, walking_state,
+};
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Length of the recorded walk in ticks.
@@ -152,7 +158,7 @@ fn record_walk(file: &Path) {
 
 /// Records to `file` a session taking `commands_at` commands per tick, as the loop thread would.
 fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
-  let mut recorder: GameRecorder = GameRecorder::create(file, &header()).expect("the recording starts");
+  let mut recorder: GameRecorder = recorder(file, &header());
   let mut stepper: LoopStepper<GameState> = stepper();
 
   for tick in 0..TICKS {
@@ -165,11 +171,11 @@ fn record(file: &Path, commands_at: impl Fn(u64) -> Vec<GameCommand>) {
 }
 
 /// Steps a new game through `log` to its end, comparing each tick with `check`.
-fn step_through(mut log: LoopCommandLog<GameCommand>, check: &mut GameReplayCheck) {
+fn step_through(mut replay: LoopReplay<GameState>, check: &mut GameReplayCheck) {
   let mut stepper: LoopStepper<GameState> = stepper();
 
-  for tick in 0..log.get_end() {
-    let commands: Vec<GameCommand> = log.take_at(tick).collect();
+  for tick in 0..replay.get_end() {
+    let commands: Vec<GameCommand> = replay.take_at(tick).collect();
 
     stepper.step(commands).expect("a step");
     check.on_step(&stepper);
@@ -197,6 +203,9 @@ fn read_lines(file: &Path) -> Lines {
         .expect("in order"),
       GameRecordingLine::Digest { tick, digest } => {
         lines.digests.insert(tick, digest);
+      }
+      GameRecordingLine::Load { tick, .. } => {
+        panic!("the recording loads at tick {tick}, which these sessions never do")
       }
       GameRecordingLine::End { tick } => lines.log.end_at(tick),
     }
@@ -240,13 +249,14 @@ fn walks_a_recorded_session_on_the_physics_to_the_same_digests_and_state_every_t
 fn walks_to_the_same_digests_with_its_state_saved_and_loaded_back_every_70_ticks() {
   let walked: Walked = walk();
   let state: GameState = walking_state();
-  let mut round_trip: GameSaveRoundTrip = GameSaveRoundTrip {
-    every: 70,
-    until: TICKS,
-    context: Arc::new(GameSaveContext::new(String::from("all"), &state.static_data)),
-    level: String::from("floor"),
-    recording: recording_file("round-trip"),
-  };
+  let mut round_trip: GameSaveRoundTrip = GameSaveRoundTrip::new(
+    70,
+    &[Range { start: 0, end: TICKS }],
+    GameSaveCodec {
+      context: Arc::new(GameSaveContext::new(String::from("all"), &state.static_data)),
+    },
+    recording_file("round-trip"),
+  );
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
   let mut digests: Vec<GameStateDigest> = Vec::new();
 
@@ -351,18 +361,22 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, observer, .. } = replayed.into_session(load_next_level, None).expect("a session").session;
-  let log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
+  let LoopSession { replay, observer, .. } = replayed
+    .into_session(load_next_level, None, &save_codec())
+    .expect("a session")
+    .session;
+  let replay: LoopReplay<GameState> = replay.expect("a replay's commands");
 
   assert!(observer.is_some());
-  assert_eq!(log.len(), commands);
-  assert_eq!(log.get_end(), TICKS);
+  assert_eq!(replay.count_commands(), commands);
+  assert_eq!(replay.count_restores(), 0);
+  assert_eq!(replay.get_end(), TICKS);
 
   // Stepped again from a new game through the file's own lines, headings as their text reads back, the state follows
   // the recording digest for digest.
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
 
-  step_through(log, &mut check);
+  step_through(replay, &mut check);
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
@@ -381,6 +395,115 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
     GameRunEnd::Replayed(*check.share_verdict().get().expect("a verdict")).get_exit_code(),
     0
   );
+
+  // Concluded, the check compares nothing more: a live load back to a recorded tick and play of the player's own
+  // part from no digest.
+  let mut live: LoopStepper<GameState> = stepper();
+
+  for _ in 0..TICKS - 100 {
+    live.step(Vec::new()).expect("a step");
+  }
+
+  check.on_restore(TICKS, &live);
+  check.on_step(&live);
+
+  assert_eq!(check.get_parted_at(), None);
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+/// A quick-load of the recorded walk is kept with the state it put in place, and its replay takes it where it was
+/// taken and follows the recording digest for digest on both sides of it, as `--replay` steps a recorded session that
+/// saved and loaded.
+#[test]
+fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
+  const SAVED_AT: u64 = 600;
+  const LOADED_AT: u64 = 900;
+  let file: PathBuf = recording_file("loads");
+  let codec: GameSaveCodec = save_codec();
+  let recorded: GameStateDigest = {
+    let mut recorder: GameRecorder = recorder(&file, &header());
+    let mut stepper: LoopStepper<GameState> = stepper();
+    let mut save: Vec<u8> = Vec::new();
+    let mut is_loaded: bool = false;
+
+    while stepper.get_time().tick < TICKS {
+      let tick: u64 = stepper.get_time().tick;
+
+      if tick == SAVED_AT && save.is_empty() {
+        save = codec.encode(tick, stepper.get_state(), "Quick save").expect("a save");
+      }
+
+      if tick == LOADED_AT && !is_loaded {
+        stepper
+          .restore(SAVED_AT, |state: &mut GameState| {
+            codec.load(SAVED_AT, state, &save).map(|_| ())
+          })
+          .expect("loaded");
+        recorder.on_restore(tick, &stepper);
+        is_loaded = true;
+
+        continue;
+      }
+
+      let commands: Vec<GameCommand> = commands_at(tick);
+
+      recorder.on_commands(tick, &commands);
+      stepper.step(commands).expect("a step");
+      recorder.on_step(&stepper);
+    }
+
+    GameStateDigest::of(TICKS, stepper.get_state())
+  };
+  let read: GameReplay = GameReplay::read(&file).expect("the recording reads back");
+
+  assert_eq!(read.list_spans(), [0..LOADED_AT, SAVED_AT..TICKS]);
+  assert_eq!(read.get_end(), TICKS);
+
+  let GameReplaySession { session, verdict } = read.into_session(load_next_level, None, &codec).expect("a session");
+  let LoopSession { replay, observer, .. } = session;
+  let mut replay: LoopReplay<GameState> = replay.expect("a replay");
+  let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("its check");
+  let mut stepper: LoopStepper<GameState> = stepper();
+
+  assert_eq!(replay.count_restores(), 1);
+
+  // Driven as the loop thread drives it: a load the recording took is put in place before the tick's commands.
+  loop {
+    let tick: u64 = stepper.get_time().tick;
+
+    while let Some(LoopLoggedRestore { tick: to, load }) = replay.take_restore(tick) {
+      stepper.restore(to, load).expect("the replayed load");
+      observer.on_restore(tick, &stepper);
+    }
+
+    let tick: u64 = stepper.get_time().tick;
+
+    if replay.is_ended(tick) {
+      break;
+    }
+
+    let commands: Vec<GameCommand> = replay.take_at(tick).collect();
+
+    observer.on_commands(tick, &commands);
+    stepper.step(commands).expect("a step");
+    observer.on_step(&stepper);
+  }
+
+  let digests: usize =
+    (LOADED_AT / GameStateDigest::INTERVAL + (TICKS - SAVED_AT) / GameStateDigest::INTERVAL) as usize;
+
+  assert_eq!(
+    verdict.get().copied(),
+    Some(GameReplayVerdict {
+      end: TICKS,
+      matched: digests,
+      recorded: digests,
+      parted_at: None,
+      is_recorded_again: false,
+    })
+  );
+  assert_eq!(GameStateDigest::of(TICKS, stepper.get_state()), recorded);
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }
@@ -406,7 +529,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   };
 
   {
-    let mut recorder: GameRecorder = GameRecorder::create(&file, &header()).expect("the recording starts");
+    let mut recorder: GameRecorder = recorder(&file, &header());
     let mut stepper: LoopStepper<GameState> = create();
 
     for tick in 0..LEVEL_TICKS {
@@ -434,10 +557,11 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
         load_next_level(name)
       },
       None,
+      &save_codec(),
     )
     .expect("a session")
     .session;
-  let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
+  let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");
   let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS);
   let mut replayed: LoopStepper<GameState> = create();
 
@@ -457,7 +581,11 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   assert!(
     GameReplay::read(&file)
       .expect("the recording reads back")
-      .into_session(|_| Err(xrf_error::XrfError::not_found("no such level")), None)
+      .into_session(
+        |_| Err(xrf_error::XrfError::not_found("no such level")),
+        None,
+        &save_codec()
+      )
       .is_err()
   );
 
@@ -474,13 +602,13 @@ fn records_a_replay_again_line_for_line_to_its_end() {
 
   record_walk(&file);
 
-  let recorder: GameRecorder = GameRecorder::create(&again, &header()).expect("the recording starts");
+  let recorder: GameRecorder = recorder(&again, &header());
   let LoopSession { replay, observer, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
-    .into_session(load_next_level, Some(recorder))
+    .into_session(load_next_level, Some(recorder), &save_codec())
     .expect("a session")
     .session;
-  let mut log: LoopCommandLog<GameCommand> = replay.expect("a replay's commands");
+  let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");
   let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("an observer");
   let mut stepper: LoopStepper<GameState> = stepper();
 
@@ -537,7 +665,7 @@ fn says_where_a_replay_parted_from_its_recording() {
 
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests, TICKS);
 
-  step_through(log, &mut check);
+  step_through(log.into(), &mut check);
 
   // The three digests before the turn matched; the first after it did not, and nothing is compared past it.
   assert_eq!(check.get_parted_at(), Some(400));
@@ -613,7 +741,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
 
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
 
-  step_through(recorded.log, &mut check);
+  step_through(recorded.log.into(), &mut check);
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
@@ -664,7 +792,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
 
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
 
-  step_through(recorded.log, &mut check);
+  step_through(recorded.log.into(), &mut check);
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
@@ -708,9 +836,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
       stepper(),
       clock,
       LoopSession {
-        observer: Some(Box::new(
-          GameRecorder::create(&file, &header()).expect("the recording starts"),
-        )),
+        observer: Some(Box::new(recorder(&file, &header()))),
         paused_by: Some(GamePauseReason::DEVELOPER),
         ..LoopSession::default()
       },
@@ -744,7 +870,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
 
   let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
 
-  step_through(recorded.log, &mut check);
+  step_through(recorded.log.into(), &mut check);
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), straight_digests.len());

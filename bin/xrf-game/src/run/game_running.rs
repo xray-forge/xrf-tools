@@ -267,11 +267,10 @@ impl GameRunning {
       backup_reason,
     } = read;
     let context: Arc<GameSaveContext> = Arc::clone(&self.save_context);
-    let level: String = self.level.clone();
     let tick: u64 = header.moment.tick;
 
     self.game_loop.restore(tick, move |state: &mut GameState| {
-      let load: GameSaveLoad = GameSaveLoad::apply(state, &header, &body, &context, &level)?;
+      let load: GameSaveLoad = GameSaveLoad::apply(state, &header, &body, &context)?;
 
       Ok(GameSaveRestored {
         loaded: GameSaveLoaded {

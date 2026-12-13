@@ -126,7 +126,7 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
   let header = |digest: u64| SaveHeader {
     name: String::from("Proof"),
     origin: context.create_origin(SaveLevel {
-      name: String::from("level"),
+      name: game.level.name.clone(),
       identity: game.level.identity,
     }),
     moment: SaveMoment {
@@ -146,14 +146,14 @@ fn loads_a_body_through_its_proof_back_to_the_digest_its_header_recorded() {
   };
   let recorded: SaveHeader = header(GameStateDigest::of_saved(40, &saved).get_value());
   let other: SaveHeader = header(1);
-  let load: GameSaveLoad = GameSaveLoad::apply(&mut game, &recorded, &body, &context, "level").expect("loaded");
+  let load: GameSaveLoad = GameSaveLoad::apply(&mut game, &recorded, &body, &context).expect("loaded");
 
   assert!(load.differences.is_empty(), "{:?}", load.differences);
   assert!(load.notes.is_empty(), "{:?}", load.notes);
   assert_ne!(load.proof, GameSaveProof::Parted);
   assert_eq!(GameStateDigest::of(40, &game), GameStateDigest::of_saved(40, &saved));
 
-  match GameSaveLoad::apply(&mut game, &other, &body, &context, "level") {
+  match GameSaveLoad::apply(&mut game, &other, &body, &context) {
     Ok(load) => assert_eq!(load.proof, GameSaveProof::Parted),
     Err(error) => assert!(error.to_string().contains("did not read back whole"), "{error}"),
   }

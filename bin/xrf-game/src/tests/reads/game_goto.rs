@@ -162,7 +162,7 @@ fn replaying() -> LoopSession<GameState> {
   log.end_at(1_000_000);
 
   LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   }
 }

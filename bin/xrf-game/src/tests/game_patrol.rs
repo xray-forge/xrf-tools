@@ -26,8 +26,8 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  PATROL, console, lend_play, load_next_level, navigation_grid, patrol_state, run_line, squad_id, squad_members,
-  squad_state, start_loop, wait_line, walker_id,
+  PATROL, console, lend_play, load_next_level, navigation_grid, patrol_state, recorder, run_line, squad_id,
+  squad_members, squad_state, start_loop, wait_line, walker_id,
 };
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -120,7 +120,7 @@ fn record_and_replay(
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), create());
 
   {
-    let mut recorder: GameRecorder = GameRecorder::create(&file, &header()).expect("the recording starts");
+    let mut recorder: GameRecorder = recorder(&file, &header());
 
     for tick in 0..TICKS {
       let commands: Vec<GameCommand> = commands_at(tick);
@@ -152,6 +152,7 @@ fn record_and_replay(
       GameRecordingLine::Digest { tick, digest } => {
         digests.insert(tick, digest);
       }
+      GameRecordingLine::Load { tick, .. } => panic!("the patrol loads at tick {tick}, which it never does"),
       GameRecordingLine::End { tick } => log.end_at(tick),
     }
   }

@@ -47,17 +47,21 @@ can be stepped from the start. Dropping the loop stops and joins its thread.
 
 ## Recording and replay
 
-A session's result depends only on its start state and each tick's commands, so a `LoopCommandLog` (every command with
-its tick, plus the end tick) is enough to reproduce it. `GameLoop::start` takes a `LoopSession`:
+A session's result depends only on its start state, each tick's commands and the loads put in place between ticks, so a
+`LoopCommandLog` (every command with its tick, plus the end tick) is enough to reproduce a stretch of it. A load moves
+the tick back, so a `LoopReplay` holds a session as parts: the first log, then each load (`LoopLoggedRestore`, the tick
+it was saved at and what it makes of the state) with the log after it. `GameLoop::start` takes a `LoopSession`:
 
-- **`replay`** steps a log again. Until its end, each tick takes the logged commands and drops live ones; afterwards
-  live commands play. `is_replaying` says whether a command sent now would be dropped.
+- **`replay`** steps a `LoopReplay` again. Until its end, each tick takes the logged commands and drops live ones, and
+  where a part ends its load is put in place before the next tick's commands, as the recording took it; afterwards
+  live commands play. A replay refuses a load of its own. `is_replaying` says whether a command sent now would be
+  dropped, `is_replayed(tick)` whether a step was replayed, both set by the loop thread.
 - **Sending:** live commands go through `GameLoop::send` or `send_answered` only. Both refuse at once with `LoopError`
   (`Replaying { end }` or `Stopped`). `send_answered` also receives a `LoopAnswer` with the taking tick and the
   outcome; `send`, used for player input, gets no answer. Every refusal is logged.
-- **`observer`** is a `LoopObserver` called on the loop thread after each step, with the tick's commands. It observes
-  without steering. The game writes its recorder and replay check as observers, since only it can serialise commands
-  and compare state.
+- **`observer`** is a `LoopObserver` called on the loop thread after each step, with the tick's commands, and after
+  each load (`on_restore`), live or replayed. It observes without steering. The game writes its recorder and replay
+  check as observers, since only it can serialise commands and saves and compare state.
 - **`round_trip`** is a `LoopRoundTrip` called on the loop thread after each step, before the frame is published and
   the observer sees the state. It may take the state out and put what it makes of it back, as a save written and
   loaded again does, but is handed the tick and cannot move it. Its error faults the loop at that tick. The game's
@@ -65,7 +69,8 @@ its tick, plus the end tick) is enough to reproduce it. `GameLoop::start` takes 
 - **`waker`** is woken after each frame, each snapshot reply, and on stop, so presentation can sleep between its own
   work.
 
-Holds, steps and snapshots change no state and are not logged. A command sent while held is logged at the tick that
+`GameLoop::restore` answers once the loop took over from the load: its frame published and its observer told. A load
+during a step ends the step, a replayed one included. Holds, steps and snapshots change no state and are not logged. A command sent while held is logged at the tick that
 takes it, so paused and stepped sessions replay to the same result as straight ones.
 
 ## Presentation data

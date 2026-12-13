@@ -112,7 +112,7 @@ fn stands_the_same_free_camera_from_the_line_and_the_bridge_paused_or_replaying(
   let replaying: GameLoop<GameState> = start_loop(
     state(),
     LoopSession {
-      replay: Some(replayed),
+      replay: Some(replayed.into()),
       ..LoopSession::default()
     },
   );
@@ -203,7 +203,7 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
   let replaying: GameLoop<GameState> = start_loop(
     state(),
     LoopSession {
-      replay: Some(replayed),
+      replay: Some(replayed.into()),
       ..LoopSession::default()
     },
   );

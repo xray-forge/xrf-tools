@@ -214,6 +214,7 @@ fn moves_with_each_part_of_the_state() {
     static_data: _,
     level:
       GameLevelState {
+        name: _,
         physics: _,
         obstacles: _,
         graph_level: _,

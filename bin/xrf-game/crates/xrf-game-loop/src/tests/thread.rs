@@ -9,7 +9,9 @@ use xrf_error::{XrfError, XrfResult};
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
 use crate::record::loop_command_log::LoopCommandLog;
+use crate::record::loop_logged_restore::LoopLoggedRestore;
 use crate::record::loop_observer::LoopObserver;
+use crate::record::loop_replay::LoopReplay;
 use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::record::loop_session::LoopSession;
 use crate::snapshot::loop_pace::LoopPace;
@@ -41,11 +43,22 @@ fn start_session(session: LoopSession<TestState>) -> GameLoop<TestState> {
   GameLoop::start(stepper, clock, session).expect("the thread starts")
 }
 
-/// Witnessed session: each tick's commands and every step's value, starting at tick 1.
+/// Witnessed session: each tick's commands and every step's value, starting at tick 1, and the loads put in place,
+/// each ending the log of the commands before it.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Witnessed {
   log: LoopCommandLog<TestCommand>,
   values: Vec<f32>,
+  restores: Vec<WitnessedRestore>,
+  earlier: Vec<LoopCommandLog<TestCommand>>,
+}
+
+/// A load the observer saw: the tick it was put in place at, the tick it stands at and the counter it holds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct WitnessedRestore {
+  from: u64,
+  to: u64,
+  value: f32,
 }
 
 /// Witness storing what it sees for the test.
@@ -65,6 +78,19 @@ impl LoopObserver<TestState> for TestObserver {
 
     witnessed.values.push(stepper.get_state().counter.value);
     witnessed.log.end_at(stepper.get_time().tick);
+  }
+
+  fn on_restore(&mut self, from: u64, stepper: &LoopStepper<TestState>) {
+    let mut witnessed = self.0.lock().expect("the observer's lock");
+    let mut before: LoopCommandLog<TestCommand> = std::mem::take(&mut witnessed.log);
+
+    before.end_at(from);
+    witnessed.earlier.push(before);
+    witnessed.restores.push(WitnessedRestore {
+      from,
+      to: stepper.get_time().tick,
+      value: stepper.get_state().counter.value,
+    });
   }
 }
 
@@ -103,7 +129,7 @@ struct Watched {
 
 impl Watched {
   /// Starts a witnessed session, live or replaying `replay`, held by `paused_by` when given.
-  fn start(replay: Option<LoopCommandLog<TestCommand>>, paused_by: Option<LoopPauseReason>) -> Self {
+  fn start(replay: Option<LoopReplay<TestState>>, paused_by: Option<LoopPauseReason>) -> Self {
     let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
     let thread: GameLoop<TestState> = start_session(LoopSession {
       replay,
@@ -434,9 +460,8 @@ fn replays_a_witnessed_session_to_the_same_values_then_takes_live_commands() {
   assert_eq!(recorded.log.len(), 3);
   assert_eq!(recorded.values.len() as u64, end);
 
-  let watched: Watched = Watched::start(Some(recorded.log.clone()), None);
+  let watched: Watched = Watched::start(Some(recorded.log.clone().into()), None);
 
-  assert_eq!(watched.thread.get_replay_end(), Some(end));
   assert!(watched.thread.is_replaying());
   // A live command sent while the session replays is let go, and the sender is told so.
   assert_eq!(
@@ -479,7 +504,7 @@ fn fast_forwards_a_replay_to_the_same_values_then_ticks_at_its_clocks_rate() {
   let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));
   let started: Instant = Instant::now();
   let thread: GameLoop<TestState> = start_session(LoopSession {
-    replay: Some(recorded.log.clone()),
+    replay: Some(recorded.log.clone().into()),
     observer: Some(Box::new(TestObserver(Arc::clone(&witnessed)))),
     is_fast_forward: true,
     ..LoopSession::default()
@@ -598,7 +623,7 @@ fn replays_a_refused_command_to_the_same_values_answering_nobody_and_refuses_an_
   // The refused command is the tick's as much as the taken one: kept for the replay to refuse again.
   assert_eq!(recorded.log.len(), 2, "{:?}", recorded.log);
 
-  let replaying: Watched = Watched::start(Some(recorded.log.clone()), None);
+  let replaying: Watched = Watched::start(Some(recorded.log.clone().into()), None);
 
   assert_eq!(
     replaying.thread.send_answered(TestCommand::Add(100.0)).err(),
@@ -714,7 +739,7 @@ fn publishes_its_pace_before_answering_a_step() {
 fn steps_a_replay_tick_by_tick_to_the_same_values() {
   let recorded: Witnessed = record();
   let end: u64 = recorded.log.get_end();
-  let watched: Watched = Watched::start(Some(recorded.log.clone()), Some(DEVELOPER));
+  let watched: Watched = Watched::start(Some(recorded.log.clone().into()), Some(DEVELOPER));
 
   for tick in 1..=end {
     assert_eq!(step(&watched.thread, DEVELOPER, 1).until, tick);
@@ -873,35 +898,99 @@ fn ends_a_step_a_restore_moved_away_from() {
   );
 }
 
-/// A recorded session takes a load only at the tick it stands at, as its commands are logged by tick.
+/// A live load is told to the observer, so a recording keeps it, whatever tick it moves the loop to.
 #[test]
-fn refuses_a_recorded_session_a_load_that_moves_its_tick() {
+fn tells_the_observer_a_load_it_put_in_place_so_a_recording_keeps_it() {
   let watched: Watched = Watched::start(None, None);
   let tick: u64 = pause_at(&watched.thread, DEVELOPER);
-  let moved: XrfResult<()> = watched
-    .thread
-    .restore(tick + 5, |_: &mut TestState| Ok(()))
-    .recv_timeout(WAIT)
-    .expect("an answer");
 
-  assert!(
-    moved
-      .expect_err("refused")
-      .to_string()
-      .contains("loads nothing that moves its tick")
-  );
-
-  let kept: XrfResult<()> = watched
+  watched
     .thread
-    .restore(tick, |state: &mut TestState| {
+    .restore(tick + 5, |state: &mut TestState| {
       state.counter.value = 7.0;
 
       Ok(())
     })
     .recv_timeout(WAIT)
+    .expect("an answer")
+    .expect("restored");
+
+  assert_eq!(
+    watched.read().restores,
+    vec![WitnessedRestore {
+      from: tick,
+      to: tick + 5,
+      value: 7.0,
+    }]
+  );
+}
+
+/// A replay takes each load its recording took, at the tick it was taken, steps on from the tick it was saved at with
+/// the commands logged after it, and takes no load of its own until it ends.
+#[test]
+fn replays_the_loads_its_recording_took_where_it_took_them_and_refuses_its_own() {
+  let mut before: LoopCommandLog<TestCommand> = LoopCommandLog::default();
+  let mut after: LoopCommandLog<TestCommand> = LoopCommandLog::default();
+
+  before.push(2, TestCommand::Add(2.0)).expect("in order");
+  after.push(4, TestCommand::Add(1.0)).expect("in order");
+  after.end_at(9);
+
+  let mut replay: LoopReplay<TestState> = LoopReplay::from(before);
+
+  replay
+    .then(
+      6,
+      LoopLoggedRestore {
+        tick: 3,
+        load: Box::new(|state: &mut TestState| {
+          state.counter.value = 100.0;
+
+          Ok(())
+        }),
+      },
+      after,
+    )
+    .expect("after the commands before it");
+
+  let watched: Watched = Watched::start(Some(replay), Some(DEVELOPER));
+  let own: XrfResult<()> = watched
+    .thread
+    .restore(1, |_: &mut TestState| Ok(()))
+    .recv_timeout(WAIT)
     .expect("an answer");
 
-  assert!(kept.is_ok());
+  assert!(
+    own
+      .expect_err("refused")
+      .to_string()
+      .contains("takes no load of its own")
+  );
+
+  resume(&watched.thread, DEVELOPER);
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while watched.thread.is_replaying() {
+    assert!(Instant::now() < deadline, "the replay never ended");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  let witnessed: Witnessed = watched.read();
+
+  assert_eq!(
+    witnessed.restores,
+    vec![WitnessedRestore {
+      from: 6,
+      to: 3,
+      value: 100.0,
+    }]
+  );
+  assert_eq!(witnessed.earlier.len(), 1);
+  assert_eq!(witnessed.earlier[0].len(), 1);
+  assert_eq!(witnessed.earlier[0].get_end(), 6);
+  // The command logged after the load, taken at tick 4 of the part it starts, and none live after the replay's end.
+  assert_eq!(witnessed.log.len(), 1);
 }
 
 #[test]

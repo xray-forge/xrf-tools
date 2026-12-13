@@ -103,6 +103,7 @@ xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-text = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

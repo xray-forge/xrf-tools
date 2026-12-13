@@ -1,29 +1,31 @@
-use std::fs::File;
-use std::io::{BufWriter, Write};
-use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopObserver, LoopStepper};
+use xrf_text::UrlBase64;
 
 use crate::record::game_recorded_command::GameRecordedCommand;
-use crate::record::game_recording_header::GameRecordingHeader;
+use crate::record::game_recorder_end::GameRecorderEnd;
+use crate::record::game_recording_file::GameRecordingFile;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::save::game_save_codec::GameSaveCodec;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Recorder that writes a session to a file as the loop steps it: each command with its tick, a state digest at an
-/// interval, and the end tick on drop or at the tick it ends at. Data is flushed at each digest, so a crash loses at
-/// most a second. A write failure ends the recording with one log line while the game plays on.
+/// Recorder that writes a session to its file as the loop steps it: each command with its tick, a state digest at an
+/// interval, each load with the state it put in place as a whole save file, and the end tick on drop or at the tick it
+/// ends at. Data is flushed at each digest, so a crash loses at most a second. A write failure ends the recording with
+/// one log line while the game plays on.
 pub struct GameRecorder {
-  file: PathBuf,
-  /// Output file writer; `None` once the recording ended.
-  writer: Option<BufWriter<File>>,
+  file: GameRecordingFile,
+  /// Writes the state a load put in place.
+  codec: GameSaveCodec,
   /// Current session tick.
   tick: u64,
-  /// Tick the recording ends at; `None` to record until dropped.
-  end: Option<u64>,
+  /// Loads recorded.
+  loads: usize,
+  /// Where the recording ends: the tick, once as many loads as given are recorded; `None` to record until dropped.
+  end: Option<GameRecorderEnd>,
   commands: usize,
   digests: usize,
   /// Longest digest time spent on the loop thread between two ticks.
@@ -31,103 +33,84 @@ pub struct GameRecorder {
 }
 
 impl GameRecorder {
-  /// Creates a recording in `file`, with its directory, of a session starting as `header` says.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the file cannot be created or written.
-  pub fn create(file: &Path, header: &GameRecordingHeader) -> XrfResult<Self> {
-    let describe = |error: std::io::Error| {
-      XrfError::io(
-        format!("the recording '{}' cannot be written: {error}", file.display()),
-        error.kind(),
-      )
-    };
-
-    if let Some(directory) = file.parent().filter(|directory| !directory.as_os_str().is_empty()) {
-      std::fs::create_dir_all(directory).map_err(describe)?;
-    }
-
-    let mut recorder: Self = Self {
-      file: file.to_path_buf(),
-      writer: Some(BufWriter::new(File::create(file).map_err(describe)?)),
+  /// Creates a recorder writing to `file`, which keeps a load as `codec` writes the state it put in place.
+  pub(crate) fn new(file: GameRecordingFile, codec: GameSaveCodec) -> Self {
+    Self {
+      file,
+      codec,
       tick: 0,
+      loads: 0,
       end: None,
       commands: 0,
       digests: 0,
       slowest_digest: Duration::ZERO,
-    };
-
-    recorder
-      .write(&GameRecordingLine::Header(header.clone()))
-      .map_err(describe)?;
-    log::info!("Recording the session to '{}'", file.display());
-
-    Ok(recorder)
+    }
   }
 
-  /// Ends the recording once the loop reaches `tick`, its last digest written: a replay recorded again stops where its
+  /// Ends the recording once the loop reaches `end`, its last digest written: a replay recorded again stops where its
   /// recording did, while the game plays on.
-  pub fn ending_at(mut self, tick: u64) -> Self {
-    self.end = Some(tick);
+  pub fn ending_at(mut self, end: GameRecorderEnd) -> Self {
+    self.end = Some(end);
 
     self
   }
 
-  /// Writes `line` and flushes to disk for every line except a command.
-  fn write(&mut self, line: &GameRecordingLine) -> std::io::Result<()> {
-    let Some(writer) = &mut self.writer else {
-      return Ok(());
-    };
-
-    serde_json::to_writer(&mut *writer, line)?;
-    writer.write_all(b"\n")?;
-
-    if matches!(line, GameRecordingLine::Command { .. }) {
-      return Ok(());
-    }
-
-    writer.flush()
-  }
-
   /// Writes `line`; on failure ends the recording and logs the reason.
   fn record(&mut self, line: &GameRecordingLine) {
-    if let Err(error) = self.write(line) {
-      log::error!(
-        "The recording '{}' ended at tick {}, its file not written: {error}",
-        self.file.display(),
-        self.tick
-      );
-      self.writer = None;
+    if let Err(error) = self.file.write(line) {
+      self.stop(&format!("its file not written: {error}"));
     }
+  }
+
+  /// Ends the recording at the current tick for `reason`, logged; nothing is recorded after.
+  fn stop(&mut self, reason: &str) {
+    log::error!(
+      "The recording '{}' ended at tick {}, {reason}",
+      self.file.get_path().display(),
+      self.tick
+    );
+    self.file.close();
+  }
+
+  /// Returns whether the recording reached the end it was given.
+  fn is_at_end(&self) -> bool {
+    self.end
+      == Some(GameRecorderEnd {
+        tick: self.tick,
+        loads: self.loads,
+      })
   }
 
   /// Ends the recording at the current tick; nothing is recorded after.
   fn end(&mut self) {
-    if self.writer.is_none() {
+    if !self.file.is_open() {
       return;
     }
 
     self.record(&GameRecordingLine::End { tick: self.tick });
 
-    if self.writer.take().is_none() {
+    if !self.file.close() {
       return;
     }
 
-    if let Some(end) = self.end.filter(|end| self.tick < *end) {
+    if let Some(end) = self.end.filter(|end| self.loads < end.loads || self.tick < end.tick) {
       log::warn!(
-        "The recording '{}' stopped at tick {}, short of the replay's end at tick {end}",
-        self.file.display(),
-        self.tick
+        "The recording '{}' stopped at tick {} after {} loads, short of the replay's end at tick {} after {}",
+        self.file.get_path().display(),
+        self.tick,
+        self.loads,
+        end.tick,
+        end.loads
       );
     }
 
     log::info!(
-      "Recorded {} commands and {} state digests over {} ticks to '{}', the slowest digest in {:.1?}",
+      "Recorded {} commands, {} state digests and {} loads over {} ticks to '{}', the slowest digest in {:.1?}",
       self.commands,
       self.digests,
+      self.loads,
       self.tick,
-      self.file.display(),
+      self.file.get_path().display(),
       self.slowest_digest
     );
   }
@@ -135,7 +118,7 @@ impl GameRecorder {
 
 impl LoopObserver<GameState> for GameRecorder {
   fn on_commands(&mut self, tick: u64, commands: &[GameCommand]) {
-    if self.writer.is_none() {
+    if !self.file.is_open() {
       return;
     }
 
@@ -149,7 +132,7 @@ impl LoopObserver<GameState> for GameRecorder {
   }
 
   fn on_step(&mut self, stepper: &LoopStepper<GameState>) {
-    if self.writer.is_none() {
+    if !self.file.is_open() {
       return;
     }
 
@@ -167,8 +150,38 @@ impl LoopObserver<GameState> for GameRecorder {
       });
     }
 
-    if self.end == Some(self.tick) {
+    if self.is_at_end() {
       self.end();
+    }
+  }
+
+  fn on_restore(&mut self, from: u64, stepper: &LoopStepper<GameState>) {
+    if !self.file.is_open() {
+      return;
+    }
+
+    let to: u64 = stepper.get_time().tick;
+
+    match self
+      .codec
+      .encode(to, stepper.get_state(), &format!("Loaded at tick {from}"))
+    {
+      Ok(save) => {
+        self.record(&GameRecordingLine::Load {
+          tick: from,
+          to,
+          save: UrlBase64::encode(&save),
+        });
+        self.tick = to;
+        self.loads += 1;
+        log::info!(
+          "Recorded the load at tick {from} of the state saved at tick {to}, {} bytes",
+          save.len()
+        );
+      }
+      Err(error) => self.stop(&format!(
+        "the state a load put in place at tick {from} not written: {error}"
+      )),
     }
   }
 }

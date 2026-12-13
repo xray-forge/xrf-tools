@@ -14,13 +14,11 @@ use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_written::GameSaveWritten;
 
 /// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame shown for its thumbnail,
-/// the session's context, the level it stands on, and the store and name it is written under, the next quick save
-/// with none.
+/// the session's context, and the store and name it is written under, the next quick save with none.
 pub(crate) struct GameSaveJob {
   pub snapshot: Receiver<GameSaveSnapshot>,
   pub frame: Receiver<XrfResult<RenderCapture>>,
   pub context: Arc<GameSaveContext>,
-  pub level: String,
   pub store: SaveStore,
   pub name: Option<SaveName>,
   /// When the save was asked, from which its time counts.
@@ -49,7 +47,7 @@ impl GameSaveJob {
     let encoded: Duration = self.asked.elapsed();
     let raw_bytes: usize = body.len();
     let (slot, name): (SaveSlot, SaveName) = self.find_slot()?;
-    let header: SaveHeader = snapshot.create_header(&self.context, &self.level, &name);
+    let header: SaveHeader = snapshot.create_header(&self.context, &name);
     let thumbnail: Vec<u8> = self.read_thumbnail();
     let bytes: Vec<u8> = SaveFile {
       header,

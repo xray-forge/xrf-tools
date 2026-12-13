@@ -1,28 +1,37 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::ops::Range;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::{LoopCommandLog, LoopObserver, LoopSession};
+use xrf_game_loop::{LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopReplay, LoopSession};
+use xrf_text::UrlBase64;
 
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_load::GameRecordedLoad;
 use crate::record::game_recorder::GameRecorder;
+use crate::record::game_recorder_end::GameRecorderEnd;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_replay_part::GameReplayPart;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdictSlot;
+use crate::save::game_save_codec::GameSaveCodec;
+use crate::save::game_save_load::GameSaveLoad;
 use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_state::GameState;
 
-/// Recording read back for replay: the session start, commands by tick as recorded and the expected state digests.
+/// Recording read back for replay: the session start, the commands by tick and state digests recorded from it, then
+/// each load the session took with those recorded after it.
 pub struct GameReplay {
   header: GameRecordingHeader,
-  commands: Vec<(u64, GameRecordedCommand)>,
+  /// The part from the session's start to its first load or its end.
+  first: GameReplayPart,
+  loads: Vec<GameRecordedLoad>,
   end: u64,
-  digests: BTreeMap<u64, String>,
 }
 
 impl GameReplay {
@@ -41,15 +50,20 @@ impl GameReplay {
   ///
   /// # Errors
   ///
-  /// Returns an error for a header this build cannot replay, an unreadable line, or lines out of tick order.
+  /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order within a part,
+  /// or a load whose save is not Base64.
   pub fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
-    let mut commands: Vec<(u64, GameRecordedCommand)> = Vec::new();
+    // A recording starts a new game at its first tick.
+    let mut first: GameReplayPart = GameReplayPart::default();
+    let mut loads: Vec<GameRecordedLoad> = Vec::new();
     let mut end: u64 = 0;
-    let mut digests: BTreeMap<u64, String> = BTreeMap::new();
 
     for line in lines {
+      // Lines after a load are its part's.
+      let part: &mut GameReplayPart = loads.last_mut().map_or(&mut first, |load| &mut load.after);
+
       match line? {
         GameRecordingLine::Header(_) => {
           return Err(XrfError::invalid(format!(
@@ -58,37 +72,59 @@ impl GameReplay {
           )));
         }
         GameRecordingLine::Command { tick, command } => {
-          if commands.last().is_some_and(|(last, _)| tick < *last) {
+          if part.commands.last().is_some_and(|(last, _)| tick < *last) || tick < part.start {
             return Err(XrfError::invalid(format!(
               "the recording '{}' holds a command at tick {tick} after one at a later tick",
               file.display()
             )));
           }
 
-          commands.push((tick, command));
+          part.commands.push((tick, command));
           end = end.max(tick);
         }
         GameRecordingLine::Digest { tick, digest } => {
-          digests.insert(tick, digest);
+          part.digests.insert(tick, digest);
           // A recording cut short has no end line: it ends at its last digest then.
           end = end.max(tick);
+        }
+        GameRecordingLine::Load { tick, to, save } => {
+          let save: Vec<u8> = UrlBase64::decode(&save).map_err(|error| {
+            XrfError::invalid(format!(
+              "the recording '{}' holds a load at tick {tick} whose save does not read: {error}",
+              file.display()
+            ))
+          })?;
+
+          loads.push(GameRecordedLoad {
+            tick,
+            save,
+            after: GameReplayPart {
+              start: to,
+              ..GameReplayPart::default()
+            },
+          });
+          // The ticks run on from the load's.
+          end = to;
         }
         GameRecordingLine::End { tick } => end = end.max(tick),
       }
     }
 
+    let parts = || std::iter::once(&first).chain(loads.iter().map(|load| &load.after));
+
     log::info!(
-      "Recording '{}' read: {} commands and {} state digests to tick {end}",
+      "Recording '{}' read: {} commands, {} state digests and {} loads, to tick {end}",
       file.display(),
-      commands.len(),
-      digests.len(),
+      parts().map(|part| part.commands.len()).sum::<usize>(),
+      parts().map(|part| part.digests.len()).sum::<usize>(),
+      loads.len(),
     );
 
     Ok(Self {
       header,
-      commands,
+      first,
+      loads,
       end,
-      digests,
     })
   }
 
@@ -96,48 +132,113 @@ impl GameReplay {
     &self.header
   }
 
-  /// Returns the end tick of the recording.
+  /// Returns the end tick of the recording, in its last part.
   pub fn get_end(&self) -> u64 {
     self.end
   }
 
-  /// Converts the replay into a loop session that checks each digest on the way, building each level it enters with
-  /// `load` now, as the loop thread that replays it builds none, with the verdict its check sets at the end. With
-  /// `recorder`, the replay is recorded again to its end, and a digest that parts from the recording is expected
-  /// rather than an error.
+  /// Lists the ticks each part steps over: from the tick it starts at to the tick it ends at, the next part's load or
+  /// the recording's end.
+  pub fn list_spans(&self) -> Vec<Range<u64>> {
+    let starts = std::iter::once(self.first.start).chain(self.loads.iter().map(|load| load.after.start));
+    let ends = self.loads.iter().map(|load| load.tick).chain(std::iter::once(self.end));
+
+    starts.zip(ends).map(|(start, end)| start..end).collect()
+  }
+
+  /// Converts the replay into a loop session that checks each digest on the way and takes each load where it was
+  /// taken, as `codec` loads the save the recording kept, building each level it enters with `load` now, as the loop
+  /// thread that replays it builds none, with the verdict its check sets at the end. With `recorder`, the replay is
+  /// recorded again to its end, and a digest that parts from the recording is expected rather than an error.
   ///
   /// # Errors
   ///
   /// Returns `load`'s error for a level that does not build, or an error for commands out of tick order.
-  pub fn into_session(
+  pub(crate) fn into_session(
     self,
     mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
     recorder: Option<GameRecorder>,
+    codec: &GameSaveCodec,
   ) -> XrfResult<GameReplaySession> {
-    let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+    let loads: usize = self.loads.len();
+    let mut digests: Vec<BTreeMap<u64, String>> = Vec::with_capacity(loads + 1);
+    let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands, &mut load)?);
 
-    for (tick, command) in self.commands {
-      log.push(tick, command.into_command(&mut load)?)?;
+    digests.push(self.first.digests);
+
+    for GameRecordedLoad { tick, save, after } in self.loads {
+      let log: LoopCommandLog<GameCommand> = Self::create_log(after.commands, &mut load)?;
+
+      replay.then(tick, Self::create_restore(tick, after.start, save, codec), log)?;
+      digests.push(after.digests);
     }
 
-    log.end_at(self.end);
+    replay.end_at(self.end);
 
-    let check: GameReplayCheck = GameReplayCheck::new(self.digests, self.end);
+    let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.end);
     let verdict: GameReplayVerdictSlot = check.share_verdict();
     let observer: Box<dyn LoopObserver<GameState>> = match recorder {
-      // The log's end, past its last command, so the recording again holds every command replayed.
-      Some(recorder) => Box::new((check.recorded_again(), recorder.ending_at(log.get_end()))),
+      // The replay's end, past its last command, so the recording again holds every command replayed.
+      Some(recorder) => Box::new((
+        check.recorded_again(),
+        recorder.ending_at(GameRecorderEnd {
+          tick: replay.get_end(),
+          loads,
+        }),
+      )),
       None => Box::new(check),
     };
 
     Ok(GameReplaySession {
       session: LoopSession {
-        replay: Some(log),
+        replay: Some(replay),
         observer: Some(observer),
         ..LoopSession::default()
       },
       verdict,
     })
+  }
+
+  /// Returns the loop's log of a part's `commands`, building each level one enters with `load`.
+  ///
+  /// # Errors
+  ///
+  /// Returns `load`'s error for a level that does not build, or an error for commands out of tick order.
+  fn create_log(
+    commands: Vec<(u64, GameRecordedCommand)>,
+    load: &mut impl FnMut(&str) -> XrfResult<GameLevelEntry>,
+  ) -> XrfResult<LoopCommandLog<GameCommand>> {
+    let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+    for (tick, command) in commands {
+      log.push(tick, command.into_command(&mut *load)?)?;
+    }
+
+    Ok(log)
+  }
+
+  /// Returns the load the replay takes at `tick`: `save`, written at tick `to`, loaded as `codec` does. What the load
+  /// says of the save, an origin of another build or a part read tolerantly, is logged and refuses nothing: the digests
+  /// after it tell whether the replay follows.
+  fn create_restore(tick: u64, to: u64, save: Vec<u8>, codec: &GameSaveCodec) -> LoopLoggedRestore<GameState> {
+    let codec: GameSaveCodec = codec.clone();
+
+    LoopLoggedRestore {
+      tick: to,
+      load: Box::new(move |state: &mut GameState| {
+        let load: GameSaveLoad = codec.load(to, state, &save)?;
+
+        for difference in &load.differences {
+          log::warn!("The replayed load at tick {tick} names another origin: {difference}");
+        }
+
+        for note in &load.notes {
+          log::warn!("The replayed load at tick {tick} read its save tolerantly: {note}");
+        }
+
+        Ok(())
+      }),
+    }
   }
 
   /// Returns the recording lines in `file`, each read lazily.

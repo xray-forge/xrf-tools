@@ -232,7 +232,6 @@ impl<'a> GameLayerContext<'a> {
       snapshot: running.snapshot_save(),
       frame,
       context: Arc::clone(running.get_save_context()),
-      level: running.get_level().to_owned(),
       store,
       name,
       asked: Instant::now(),

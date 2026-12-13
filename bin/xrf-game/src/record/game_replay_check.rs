@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, OnceLock};
 
 use xrf_game_loop::{LoopObserver, LoopStepper};
@@ -8,15 +8,17 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Replay check against the recording: at each tick with a recorded digest the state digest is compared. The first
-/// mismatch is logged with its tick, and at the end the verdict, which the check also hands to whoever shares it
-/// (`share_verdict`): as errors, or as information for a replay recorded again, whose digests are expected to have
-/// moved.
+/// Replay check against the recording: at each tick with a recorded digest the state digest is compared, part by part,
+/// as a load the recording took starts the next part's ticks over. The first mismatch is logged with its tick, and at
+/// the end the verdict, which the check also hands to whoever shares it (`share_verdict`): as errors, or as information
+/// for a replay recorded again, whose digests are expected to have moved.
 pub struct GameReplayCheck {
-  /// Recorded digests by tick.
-  digests: BTreeMap<u64, String>,
-  /// End tick of the recording.
+  /// Recorded digests by tick of each part not yet left, the one replaying first.
+  parts: VecDeque<BTreeMap<u64, String>>,
+  /// End tick of the recording, in its last part.
   end: u64,
+  /// Digests the recording holds up to its end.
+  recorded: usize,
   matched: usize,
   /// Tick of the first mismatched digest.
   parted_at: Option<u64>,
@@ -27,11 +29,30 @@ pub struct GameReplayCheck {
 }
 
 impl GameReplayCheck {
-  /// Creates a check of a replay up to tick `end` against `digests` by tick.
+  /// Creates a check of a replay with no load, up to tick `end`, against `digests` by tick.
   pub fn new(digests: BTreeMap<u64, String>, end: u64) -> Self {
+    Self::of_parts(vec![digests], end)
+  }
+
+  /// Creates a check of a replay up to tick `end` of its last part against each part's digests by tick.
+  pub fn of_parts(parts: Vec<BTreeMap<u64, String>>, end: u64) -> Self {
+    let last: usize = parts.len().saturating_sub(1);
+    let recorded: usize = parts
+      .iter()
+      .enumerate()
+      .map(|(index, digests)| {
+        if index == last {
+          digests.range(..=end).count()
+        } else {
+          digests.len()
+        }
+      })
+      .sum();
+
     Self {
-      digests,
+      parts: VecDeque::from(parts),
       end,
+      recorded,
       matched: 0,
       parted_at: None,
       is_recorded_again: false,
@@ -68,7 +89,7 @@ impl GameReplayCheck {
       return;
     }
 
-    let Some(recorded) = self.digests.get(&tick) else {
+    let Some(recorded) = self.parts.front().and_then(|digests| digests.get(&tick)) else {
       return;
     };
     let digest: String = GameStateDigest::of(tick, state).to_string();
@@ -89,7 +110,7 @@ impl GameReplayCheck {
     let verdict: GameReplayVerdict = GameReplayVerdict {
       end: self.end,
       matched: self.matched,
-      recorded: self.digests.range(..=self.end).count(),
+      recorded: self.recorded,
       parted_at: self.parted_at,
       is_recorded_again: self.is_recorded_again,
     };
@@ -118,15 +139,25 @@ impl LoopObserver<GameState> for GameReplayCheck {
 
   fn on_step(&mut self, stepper: &LoopStepper<GameState>) {
     let tick: u64 = stepper.get_time().tick;
+    let is_last: bool = self.parts.len() <= 1;
 
-    if tick > self.end {
+    // Concluded, the replay is over: live play after it, a load back to the recording's ticks included, is the
+    // player's own.
+    if self.verdict.get().is_some() || (is_last && tick > self.end) {
       return;
     }
 
     self.compare(tick, stepper.get_state());
 
-    if tick == self.end {
+    if is_last && tick == self.end {
       self.conclude();
+    }
+  }
+
+  fn on_restore(&mut self, _from: u64, _stepper: &LoopStepper<GameState>) {
+    // The load starts the next part's ticks; the last part's digests stay for a live load after the replay's end.
+    if self.parts.len() > 1 {
+      self.parts.pop_front();
     }
   }
 }

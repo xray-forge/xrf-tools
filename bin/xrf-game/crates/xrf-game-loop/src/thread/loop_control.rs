@@ -3,6 +3,7 @@ use std::sync::mpsc::Sender;
 use xrf_error::XrfError;
 
 use crate::loop_stepper::LoopStepper;
+use crate::thread::loop_loaded::LoopLoaded;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_step_taken::LoopStepTaken;
@@ -11,8 +12,9 @@ use crate::thread::loop_step_taken::LoopStepTaken;
 pub(crate) type LoopRead<S> = Box<dyn FnOnce(&LoopStepper<S>) + Send>;
 
 /// Load replacing the state between ticks, as a saved game is put in place: given the stepper, or why the loop refused
-/// the load, it replies on its own channel and returns whether the state was replaced.
-pub(crate) type LoopLoad<S> = Box<dyn FnOnce(Result<&mut LoopStepper<S>, XrfError>) -> bool + Send>;
+/// the load, it returns whether the state was replaced and the answer the loop sends on its own channel once it took
+/// over.
+pub(crate) type LoopLoad<S> = Box<dyn FnOnce(Result<&mut LoopStepper<S>, XrfError>) -> LoopLoaded + Send>;
 
 /// Request to the loop itself rather than its state, taken between ticks, paused or not. Each pace change replies with
 /// the new pace, published first.

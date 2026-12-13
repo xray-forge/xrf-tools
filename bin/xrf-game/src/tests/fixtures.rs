@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -69,10 +69,15 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
+use crate::record::game_recorder::GameRecorder;
+use crate::record::game_recording_file::GameRecordingFile;
+use crate::record::game_recording_header::GameRecordingHeader;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::save::game_save_codec::GameSaveCodec;
+use crate::save::game_save_context::GameSaveContext;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
@@ -113,6 +118,8 @@ impl LoopObserver<GameState> for CommandCount {
   }
 
   fn on_step(&mut self, _: &LoopStepper<GameState>) {}
+
+  fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
 }
 
 /// Unchanged camera manager for lends that read nothing of it.
@@ -490,6 +497,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       engine: XrayEngine::default(),
     },
     level: GameLevelState {
+      name: String::from("floor"),
       physics,
       obstacles: Obstacles::default(),
       graph_level: Some(LEVEL),
@@ -709,8 +717,8 @@ pub(crate) fn load_next_level(name: &str) -> XrfResult<GameLevelEntry> {
 /// Creates the next level's state, entered as the level is built beside the loop.
 pub(crate) fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
   GameLevelEntry {
-    name: String::from("jupiter"),
     level: GameLevelState {
+      name: String::from("jupiter"),
       physics: PhysicsWorld::new().expect("a world"),
       obstacles: Obstacles::default(),
       graph_level,
@@ -950,4 +958,19 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
   };
 
   (inventory, &mut game.world.objects)
+}
+
+/// Creates the codec a walking state's session saves with, as a recorder keeps its loads.
+pub(crate) fn save_codec() -> GameSaveCodec {
+  GameSaveCodec {
+    context: Arc::new(GameSaveContext::new(String::from("all"), &walking_state().static_data)),
+  }
+}
+
+/// Creates a recorder of the walk to `file`, starting as `header` says, keeping its loads as a walking state saves.
+pub(crate) fn recorder(file: &Path, header: &GameRecordingHeader) -> GameRecorder {
+  GameRecorder::new(
+    GameRecordingFile::create(file, header).expect("the recording starts"),
+    save_codec(),
+  )
 }

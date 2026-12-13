@@ -21,8 +21,8 @@ pub(crate) struct GameSaveSnapshot {
   pub time_of_day_s: f32,
   pub player: SavePlayer,
   pub seed: u64,
-  /// The level's identity, the hash of its AI map.
-  pub level_identity: u64,
+  /// The level the state stands on: its name and identity, the hash of its AI map.
+  pub level: SaveLevel,
 }
 
 impl GameSaveSnapshot {
@@ -56,19 +56,19 @@ impl GameSaveSnapshot {
           .map_or(0.0, |creature| creature.health),
       },
       seed: state.world.random.get_seed(),
-      level_identity: state.level.identity,
+      level: SaveLevel {
+        name: state.level.name.clone(),
+        identity: state.level.identity,
+      },
     }
   }
 
-  /// Returns the header of a save of this snapshot named `name`, made by a session of `context` on level `level`, with
-  /// the digest of the state it keeps.
-  pub(crate) fn create_header(&self, context: &GameSaveContext, level: &str, name: &SaveName) -> SaveHeader {
+  /// Returns the header of a save of this snapshot named `name`, made by a session of `context`, with the digest of
+  /// the state it keeps.
+  pub(crate) fn create_header(&self, context: &GameSaveContext, name: &SaveName) -> SaveHeader {
     SaveHeader {
       name: name.to_string(),
-      origin: context.create_origin(SaveLevel {
-        name: level.to_owned(),
-        identity: self.level_identity,
-      }),
+      origin: context.create_origin(self.level.clone()),
       moment: SaveMoment {
         tick: self.tick,
         game_ms: self.game_ms,

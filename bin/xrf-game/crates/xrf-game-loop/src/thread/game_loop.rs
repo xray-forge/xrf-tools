@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::task::Waker;
 use std::thread::{self, JoinHandle};
@@ -10,8 +10,9 @@ use xrf_job::ThreadPriority;
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
-use crate::record::loop_command_log::LoopCommandLog;
+use crate::record::loop_logged_restore::LoopLoggedRestore;
 use crate::record::loop_observer::LoopObserver;
+use crate::record::loop_replay::LoopReplay;
 use crate::record::loop_round_trip::LoopRoundTrip;
 use crate::record::loop_session::LoopSession;
 use crate::snapshot::loop_events::LoopEvents;
@@ -25,6 +26,7 @@ use crate::thread::loop_answer::LoopAnswer;
 use crate::thread::loop_control::LoopControl;
 use crate::thread::loop_error::LoopError;
 use crate::thread::loop_holds::LoopHolds;
+use crate::thread::loop_loaded::LoopLoaded;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
 use crate::thread::loop_sent_command::LoopSentCommand;
@@ -50,8 +52,12 @@ pub struct GameLoop<S: LoopState> {
   control: Sender<LoopControl<S>>,
   snapshots: Arc<LoopSnapshots<S::Frame>>,
   events: Arc<LoopEvents<S::Event>>,
-  /// Replayed session's end tick; `None` for live sessions.
+  /// Replayed session's end tick in its last part, which the start log and a refused live command name; `None` for live
+  /// sessions.
   replay_end: Option<u64>,
+  /// Tick below which steps replay the recorded session, which the loop thread sets: every tick while the replay runs,
+  /// those before its end once it ended, and none after a load of the live session that follows.
+  replayed: Arc<AtomicU64>,
   /// Whether the replay's ticks step back to back.
   is_fast_forward: bool,
   is_stopping: Arc<AtomicBool>,
@@ -74,7 +80,8 @@ impl<S: LoopState> GameLoop<S> {
       paused_by,
       is_fast_forward,
     } = session;
-    let replay_end: Option<u64> = replay.as_ref().map(LoopCommandLog::get_end);
+    let replay_end: Option<u64> = replay.as_ref().map(LoopReplay::get_end);
+    let replayed: Arc<AtomicU64> = Arc::new(AtomicU64::new(if replay.is_some() { u64::MAX } else { 0 }));
     let (sender, receiver) = mpsc::channel::<LoopSentCommand<S>>();
     let (control, controls) = mpsc::channel::<LoopControl<S>>();
     let snapshots: Arc<LoopSnapshots<S::Frame>> = Arc::new(LoopSnapshots::new(clock.get_step()));
@@ -105,6 +112,7 @@ impl<S: LoopState> GameLoop<S> {
         holds,
         step: None,
         replay,
+        replayed: Arc::clone(&replayed),
         is_fast_forward,
         observer,
         round_trip,
@@ -132,29 +140,22 @@ impl<S: LoopState> GameLoop<S> {
       snapshots,
       events,
       replay_end,
+      replayed,
       is_fast_forward,
       is_stopping,
       handle: Some(handle),
     })
   }
 
-  /// Returns the replayed session's end tick, after which live commands are taken; `None` when not replaying.
-  pub fn get_replay_end(&self) -> Option<u64> {
-    self.replay_end
-  }
-
-  /// Returns whether a live command sent now would be dropped because the replay's end is not yet reached. Near the end
-  /// a command may still be taken despite this, never the reverse.
+  /// Returns whether a live command sent now would be dropped because the replay has not ended.
   pub fn is_replaying(&self) -> bool {
-    self
-      .replay_end
-      .is_some_and(|end| self.snapshots.get_latest().is_none_or(|frame| frame.tick < end))
+    self.replayed.load(Ordering::Acquire) == u64::MAX
   }
 
   /// Returns whether step `tick`, stepping from that tick, replays the recorded session: what it did was done when
   /// the session was recorded, whenever presentation plays it. `false` when not replaying.
   pub fn is_replayed(&self, tick: u64) -> bool {
-    self.replay_end.is_some_and(|end| tick < end)
+    tick < self.replayed.load(Ordering::Acquire)
   }
 
   /// Returns whether step `tick` replays the recorded session fast-forwarded, stepped as soon as the last one ended
@@ -256,9 +257,9 @@ impl<S: LoopState> GameLoop<S> {
   }
 
   /// Replaces the state between ticks with what `load` makes of it and moves the loop to `tick`, the tick it was saved
-  /// at, publishing its frame and pace, and replies with what `load` made. The loop's holds stay as they were, but a
-  /// step running ends, as the tick it ran to was counted on the state replaced. A recorded or replayed session refuses
-  /// a load that moves its tick, as its commands are logged by tick; one at the tick it stands at is taken. No reply
+  /// at, publishing its frame and pace, tells the observer, so a recording keeps the load, and replies with what `load`
+  /// made. The loop's holds stay as they were, but a step running ends, as the tick it ran to was counted on the state
+  /// replaced. A replay refuses a load of its own until it ends, as it takes only the loads its recording did. No reply
   /// comes after the thread stopped.
   pub fn restore<R: Send + 'static>(
     &self,
@@ -271,11 +272,13 @@ impl<S: LoopState> GameLoop<S> {
       tick,
       load: Box::new(move |stepper: Result<&mut LoopStepper<S>, XrfError>| {
         let restored: XrfResult<R> = stepper.and_then(|stepper| stepper.restore(tick, load));
-        let is_restored: bool = restored.is_ok();
 
-        let _ = reply.send(restored);
-
-        is_restored
+        LoopLoaded {
+          is_restored: restored.is_ok(),
+          answer: Box::new(move || {
+            let _ = reply.send(restored);
+          }),
+        }
       }),
     });
 
@@ -346,7 +349,9 @@ struct LoopThread<S: LoopState> {
   /// Step running under the holds, if any.
   step: Option<LoopStep>,
   /// Recorded session being replayed, until its end.
-  replay: Option<LoopCommandLog<S::Command>>,
+  replay: Option<LoopReplay<S>>,
+  /// Tick below which steps replay, shared with the handle (`GameLoop::is_replayed`).
+  replayed: Arc<AtomicU64>,
   /// Whether the replay's ticks step back to back, each due as the last ends.
   is_fast_forward: bool,
   observer: Option<Box<dyn LoopObserver<S>>>,
@@ -410,6 +415,19 @@ impl<S: LoopState> LoopThread<S> {
 
       if self.is_held() {
         continue;
+      }
+
+      // A load the recording took here is put in place before the tick's commands, as it was when recorded.
+      if let Err(error) = self.take_replayed_restores(outlets) {
+        let tick: u64 = self.stepper.get_time().tick;
+
+        log::error!("Game loop's replayed load at tick {tick} failed and it steps no further: {error}");
+        outlets.snapshots.end(LoopStatus::Faulted {
+          tick,
+          message: error.to_string(),
+        });
+
+        break;
       }
 
       // The tick's work from its commands to its observer, the sleep before it left out.
@@ -522,7 +540,7 @@ impl<S: LoopState> LoopThread<S> {
   /// the log's commands for the tick with no reply, dropping live ones so their receivers get no answer.
   fn gather(&mut self, tick: u64, receiver: &Receiver<LoopSentCommand<S>>, commands: &mut LoopTickCommands<S>) {
     if let Some(replay) = &mut self.replay {
-      if tick < replay.get_end() {
+      if !replay.is_ended(tick) {
         receiver.try_iter().for_each(drop);
 
         for command in replay.take_at(tick) {
@@ -534,10 +552,54 @@ impl<S: LoopState> LoopThread<S> {
 
       log::info!("Game loop replayed its recorded session to tick {tick} and takes live commands from here");
       self.replay = None;
+      self.replayed.store(tick, Ordering::Release);
     }
 
     for LoopSentCommand { command, reply } in receiver.try_iter() {
       commands.push(command, reply);
+    }
+  }
+
+  /// Puts in place each load the replay's recording took where the part replaying ends, at the tick the loop stands
+  /// at, as `take` puts a live one.
+  ///
+  /// # Errors
+  ///
+  /// Returns the load's error: the state it read is not what the recording loaded, so the replay cannot follow it.
+  fn take_replayed_restores(&mut self, outlets: &LoopOutlets<S>) -> XrfResult<()> {
+    loop {
+      let from: u64 = self.stepper.get_time().tick;
+      let Some(LoopLoggedRestore { tick: to, load }) =
+        self.replay.as_mut().and_then(|replay| replay.take_restore(from))
+      else {
+        return Ok(());
+      };
+
+      self.stepper.restore(to, load)?;
+      self.finish_restore(from, to, outlets);
+    }
+  }
+
+  /// Takes over from a load put in place at tick `from`, now at tick `to`: a step running stops, the clock runs on from
+  /// `to`, the frame and pace are published and the observer sees the state loaded.
+  fn finish_restore(&mut self, from: u64, to: u64, outlets: &LoopOutlets<S>) {
+    match self.step.take() {
+      Some(step) => log::info!(
+        "Game loop restored at tick {to}, from tick {from}, its step to tick {} stopped",
+        step.until
+      ),
+      None => log::info!("Game loop restored at tick {to}, from tick {from}"),
+    }
+
+    // The next tick falls due a step from now, from the tick restored.
+    self.clock.slip(to, Instant::now());
+    outlets.snapshots.set_pace(self.find_pace());
+    outlets
+      .snapshots
+      .publish(self.clock.get_instant(to), self.stepper.get_frame());
+
+    if let Some(observer) = &mut self.observer {
+      observer.on_restore(from, &self.stepper);
     }
   }
 
@@ -635,31 +697,21 @@ impl<S: LoopState> LoopThread<S> {
       }
       LoopControl::Snapshot(read) => read(&self.stepper),
       LoopControl::Restore { tick: to, load } => {
-        let is_logged: bool = self.replay.is_some() || self.observer.is_some();
-        let is_restored: bool = if is_logged && to != tick {
-          load(Err(XrfError::invalid(format!(
-            "A recorded or replayed session loads nothing that moves its tick, {tick}, to another, {to}"
-          ))))
-        } else {
-          load(Ok(&mut self.stepper))
+        let loaded: LoopLoaded = match &self.replay {
+          Some(replay) => load(Err(XrfError::invalid(format!(
+            "A replay takes no load of its own before it ends at tick {}, only those its recording took",
+            replay.get_end()
+          )))),
+          None => load(Ok(&mut self.stepper)),
         };
 
-        if is_restored {
-          match self.step.take() {
-            Some(step) => log::info!(
-              "Game loop restored at tick {to}, from tick {tick}, its step to tick {} stopped",
-              step.until
-            ),
-            None => log::info!("Game loop restored at tick {to}, from tick {tick}"),
-          }
-
-          // The next tick falls due a step from now, from the tick restored.
-          self.clock.slip(to, Instant::now());
-          outlets.snapshots.set_pace(self.find_pace());
-          outlets
-            .snapshots
-            .publish(self.clock.get_instant(to), self.stepper.get_frame());
+        if loaded.is_restored {
+          // The live session no longer stands on the replay's ticks, so no step from here was replayed.
+          self.replayed.store(0, Ordering::Release);
+          self.finish_restore(tick, to, outlets);
         }
+
+        (loaded.answer)();
       }
     }
 

@@ -7,6 +7,7 @@ pub(crate) mod game_load_flight;
 pub(crate) mod game_load_outcome;
 pub(crate) mod game_save_answer;
 pub(crate) mod game_save_ask;
+pub(crate) mod game_save_codec;
 pub(crate) mod game_save_context;
 pub(crate) mod game_save_delete_answer;
 pub(crate) mod game_save_delete_ask;

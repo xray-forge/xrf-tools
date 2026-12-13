@@ -3,6 +3,7 @@ pub(crate) mod loop_answer;
 pub(crate) mod loop_control;
 pub(crate) mod loop_error;
 pub(crate) mod loop_holds;
+pub(crate) mod loop_loaded;
 pub(crate) mod loop_pace_taken;
 pub(crate) mod loop_pause_reason;
 pub(crate) mod loop_sent_command;

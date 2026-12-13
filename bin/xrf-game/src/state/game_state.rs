@@ -178,7 +178,8 @@ impl GameState {
   /// and level vertices. Refuses, keeping the played level, when the entered level or the player's has no graph level
   /// or the graph finds no arrival.
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
-    let GameLevelEntry { name, mut level } = entry;
+    let GameLevelEntry { mut level } = entry;
+    let name: String = level.name.clone();
     let target: u8 = level
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
@@ -532,6 +533,7 @@ impl LoopState for GameState {
       // step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
       level:
         GameLevelState {
+          name: _,
           physics,
           obstacles: _,
           graph_level: _,

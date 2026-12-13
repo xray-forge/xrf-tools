@@ -23,6 +23,8 @@ impl GameState {
       static_data: _,
       level:
         GameLevelState {
+          // Named by the tree, fixed for the level: compared through its place on the game graph.
+          name: _,
           // Compared through the player it moves, as no engine digests a physics world whole; a load rebuilds it from
           // the registry's places.
           physics: _,

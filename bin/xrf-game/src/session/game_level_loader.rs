@@ -80,8 +80,8 @@ impl GameLevelLoader {
     let map: GameLevelMap = map?;
 
     Ok(GameLevelEntry {
-      name: level.name.clone(),
       level: GameLevelState {
+        name: level.name.clone(),
         physics: physics?,
         obstacles: Obstacles::default(),
         graph_level: Some(level.id),

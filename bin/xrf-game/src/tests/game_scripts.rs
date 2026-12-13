@@ -38,7 +38,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
-use crate::tests::fixtures::{player_id, walking_state};
+use crate::tests::fixtures::{player_id, recorder, walking_state};
 
 /// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
@@ -399,7 +399,7 @@ fn record_binding(file: &Path) -> BTreeMap<u64, String> {
     mode: MovementMode::Walk,
     tick_rate: 100,
   };
-  let mut recorder: GameRecorder = GameRecorder::create(file, &header).expect("the recording starts");
+  let mut recorder: GameRecorder = recorder(file, &header);
   let (game, stalker): (GameState, ObjectId) = scripted(&binding());
   let mut stepper: LoopStepper<GameState> = new_stepper(game);
 

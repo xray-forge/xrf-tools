@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -18,7 +19,7 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
-use xrf_game_loop::{LoopCommandLog, LoopRoundTrip, LoopSession};
+use xrf_game_loop::{LoopRoundTrip, LoopSession};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
@@ -46,10 +47,12 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::phase::game_channels::GameChannels;
 use crate::record::game_recorder::GameRecorder;
+use crate::record::game_recording_file::GameRecordingFile;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdictSlot;
+use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
@@ -69,7 +72,6 @@ use crate::session::game_start::GameStart;
 use crate::session::game_supplies::GameSupplies;
 use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::sound::game_sound_cues::GameSoundCues;
-use crate::state::game_command::GameCommand;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -165,8 +167,8 @@ impl GameSession {
       replay.get_header().check_spawn(spawn.spawn.guid)?;
     }
 
-    let recorder: Option<GameRecorder> = record
-      .map(|file| GameRecorder::create(file, &GameRecordingHeader::of(request, seed, spawn.spawn.guid)))
+    let recording: Option<GameRecordingFile> = record
+      .map(|file| GameRecordingFile::create(file, &GameRecordingHeader::of(request, seed, spawn.spawn.guid)))
       .transpose()?;
 
     if saved.is_none() {
@@ -293,6 +295,7 @@ impl GameSession {
         engine: start.engine,
       },
       level: GameLevelState {
+        name: level_name.to_owned(),
         physics,
         obstacles: Obstacles::default(),
         graph_level: start.graph_level,
@@ -316,14 +319,17 @@ impl GameSession {
     }
 
     let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(request.spawn.clone(), &state.static_data));
+    let codec: GameSaveCodec = GameSaveCodec {
+      context: Arc::clone(&save_context),
+    };
     let tick: u64 = match saved {
       None => 0,
-      Some(read) => Self::load_saved(&mut state, &read, &save_context, level_name)?,
+      Some(read) => Self::load_saved(&mut state, &read, &save_context)?,
     };
-    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels)?;
+    let spans: Option<Vec<Range<u64>>> = replay.as_ref().map(GameReplay::list_spans);
+    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recording, replay, &levels, &codec)?;
 
-    loop_session.round_trip =
-      Self::create_round_trip(request, loop_session.replay.as_ref(), &save_context, level_name)?;
+    loop_session.round_trip = Self::create_round_trip(request, spans.as_deref(), codec)?;
 
     log::info!("Level '{level_name}' opened in {:.1?}", started.elapsed());
 
@@ -355,9 +361,9 @@ impl GameSession {
   ///
   /// Returns an error when the save does not load: its body does not read or prove, or it stands on another level
   /// than the one its spawn starts on, which loads only once saves travel between levels.
-  fn load_saved(state: &mut GameState, read: &SaveRead, context: &GameSaveContext, level_name: &str) -> XrfResult<u64> {
+  fn load_saved(state: &mut GameState, read: &SaveRead, context: &GameSaveContext) -> XrfResult<u64> {
     let header: &SaveHeader = &read.file.header;
-    let load: GameSaveLoad = GameSaveLoad::apply(state, header, &read.file.body, context, level_name)?;
+    let load: GameSaveLoad = GameSaveLoad::apply(state, header, &read.file.body, context)?;
 
     for difference in &load.differences {
       log::warn!("{difference}");
@@ -377,21 +383,24 @@ impl GameSession {
   }
 
   /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests with
-  /// each level it enters built by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`;
-  /// or live and unwatched. It starts under the developer pause and fast-forwards its replay when the request says so.
+  /// each level it enters built by `levels`, recorded again to `recording` when given; live and recorded to
+  /// `recording`; or live and unwatched. Loads are kept and taken as `codec` writes and reads them. It starts under the
+  /// developer pause and fast-forwards its replay when the request says so.
   ///
   /// # Errors
   ///
   /// Returns an error for a level the replay enters that does not build.
   fn open_loop_session(
     request: &GameLoadRequest,
-    recorder: Option<GameRecorder>,
+    recording: Option<GameRecordingFile>,
     replay: Option<GameReplay>,
     levels: &GameLevelLoader,
+    codec: &GameSaveCodec,
   ) -> XrfResult<(LoopSession<GameState>, Option<GameReplayVerdictSlot>)> {
+    let recorder: Option<GameRecorder> = recording.map(|file| GameRecorder::new(file, codec.clone()));
     let (session, verdict): (LoopSession<GameState>, Option<GameReplayVerdictSlot>) = match (replay, recorder) {
       (Some(replay), recorder) => {
-        let GameReplaySession { session, verdict } = replay.into_session(|name| levels.load(name), recorder)?;
+        let GameReplaySession { session, verdict } = replay.into_session(|name| levels.load(name), recorder, codec)?;
 
         (session, Some(verdict))
       }
@@ -421,17 +430,16 @@ impl GameSession {
     ))
   }
 
-  /// Creates the save-load round trip of a replay `request` saving every so many ticks (`--save-every`) over `replay`'s
-  /// log, saving as the session of `context` on level `level` does; `None` for any other session.
+  /// Creates the save-load round trip of a replay `request` saving every so many ticks (`--save-every`) over the replay
+  /// whose parts step over `spans`, saving as `codec` does; `None` for any other session.
   ///
   /// # Errors
   ///
-  /// Returns an error for a replay that ends before its first round trip, which would check nothing.
+  /// Returns an error for a replay that steps no tick the period divides, whose round trips would check nothing.
   fn create_round_trip(
     request: &GameLoadRequest,
-    replay: Option<&LoopCommandLog<GameCommand>>,
-    context: &Arc<GameSaveContext>,
-    level: &str,
+    spans: Option<&[Range<u64>]>,
+    codec: GameSaveCodec,
   ) -> XrfResult<Option<Box<dyn LoopRoundTrip<GameState>>>> {
     let (
       Some(GameRecordingRequest::Replay {
@@ -439,29 +447,21 @@ impl GameSession {
         save_every: Some(every),
         ..
       }),
-      Some(replay),
-    ) = (&request.recording, replay)
+      Some(spans),
+    ) = (&request.recording, spans)
     else {
       return Ok(None);
     };
-    let round_trip: GameSaveRoundTrip = GameSaveRoundTrip {
-      every: *every,
-      until: replay.get_end(),
-      context: Arc::clone(context),
-      level: level.to_owned(),
-      recording: file.clone(),
-    };
+    let round_trip: GameSaveRoundTrip = GameSaveRoundTrip::new(*every, spans, codec, file.clone());
 
     if round_trip.count() == 0 {
       return Err(XrfError::invalid(format!(
-        "the replay ends at tick {}, before its first save loaded back at tick {every}: it would check nothing",
-        round_trip.until
+        "the replay steps no tick {every} divides before it ends: its saves loaded back would check nothing"
       )));
     }
 
     log::info!(
-      "The replay saves and loads its state back every {every} ticks to its end at tick {}, {} times",
-      round_trip.until,
+      "The replay saves and loads its state back every {every} ticks to its end, {} times",
       round_trip.count()
     );
 

@@ -5,11 +5,14 @@ use xrf_game_movement::MovementLadder;
 use xrf_game_navigation::NavigationGrid;
 use xrf_physics::PhysicsWorld;
 
-/// Played level as the simulation steps it, rebuilt per level: physics world, the obstacles online objects stand as in
-/// it, game graph level (`None` when the graph has no vertices on it), navigation grid, ladders and how many levels the
-/// game entered before it.
+/// Played level as the simulation steps it, rebuilt per level: its name, physics world, the obstacles online objects
+/// stand as in it, game graph level (`None` when the graph has no vertices on it), navigation grid, ladders and how
+/// many levels the game entered before it.
 #[derive(Debug)]
 pub struct GameLevelState {
+  /// The level's name in the tree and the game graph, which a save names its level by beside its identity and a
+  /// recording keeps a level change by.
+  pub name: String,
   pub physics: PhysicsWorld,
   /// The bodies online props and creatures stand as in the physics world, made what the registry stands each step.
   pub obstacles: Obstacles,

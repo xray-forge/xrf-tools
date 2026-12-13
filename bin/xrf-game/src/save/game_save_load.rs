@@ -21,8 +21,8 @@ pub(crate) struct GameSaveLoad {
 }
 
 impl GameSaveLoad {
-  /// Loads the save of `header` and decompressed `body` into `state`, which stands on level `level` of a session of
-  /// `context`. The state is replaced only once the body read and, for a save the game can prove, read back to the
+  /// Loads the save of `header` and decompressed `body` into `state`, a state of a session of `context`, on the level
+  /// it stands on. The state is replaced only once the body read and, for a save the game can prove, read back to the
   /// digest it was written at; any other save's digest is told, kept or parted, and refuses nothing. The state put in
   /// place is digested again, and parts the proof where it is not what was read.
   ///
@@ -35,10 +35,9 @@ impl GameSaveLoad {
     header: &SaveHeader,
     body: &[u8],
     context: &GameSaveContext,
-    level: &str,
   ) -> XrfResult<Self> {
     let current: SaveOrigin = context.create_origin(SaveLevel {
-      name: level.to_owned(),
+      name: state.level.name.clone(),
       identity: state.level.identity,
     });
     let differences: Vec<SaveDifference> = header.origin.compare(&current);

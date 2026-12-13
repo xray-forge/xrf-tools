@@ -6,7 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_save::{SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
+use xrf_game_save::{SaveLevel, SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_context::GameSaveContext;
@@ -32,7 +32,10 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>) -> GameSaveWrit
         health: 1.0,
       },
       seed: 0,
-      level_identity: game.level.identity,
+      level: SaveLevel {
+        name: String::from("zaton"),
+        identity: game.level.identity,
+      },
     })
     .expect("the job awaits it");
   frame_sender
@@ -43,7 +46,6 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>) -> GameSaveWrit
     snapshot,
     frame,
     context: Arc::new(GameSaveContext::new(String::from("all"), &game.static_data)),
-    level: String::from("zaton"),
     store: store.clone(),
     name: name.map(|name| SaveName::new(name).expect("a name")),
     asked: Instant::now(),

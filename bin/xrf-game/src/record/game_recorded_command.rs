@@ -14,7 +14,7 @@ impl GameRecordedCommand {
   pub fn of(command: &GameCommand) -> Self {
     let Ok(recorded) = command.borrow_level().try_map_level(|entry| {
       Ok::<_, Infallible>(GameRecordedLevel {
-        level: entry.name.clone(),
+        level: entry.level.name.clone(),
       })
     });
 

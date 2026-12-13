@@ -564,7 +564,7 @@ fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
   log.end_at(1_000_000);
 
   let mut replaying: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
@@ -871,7 +871,7 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
   log.end_at(30);
 
   let mut played: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
   let refused: ConsoleAnswer = played.run("noclip");
@@ -1518,7 +1518,7 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
   log.end_at(1_000_000);
 
   let mut played: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
 
@@ -2148,6 +2148,8 @@ impl LoopObserver<GameState> for CountingObserver {
   }
 
   fn on_step(&mut self, _: &LoopStepper<GameState>) {}
+
+  fn on_restore(&mut self, _: u64, _: &LoopStepper<GameState>) {}
 }
 
 #[test]
@@ -2182,7 +2184,7 @@ fn free_camera_flies_during_a_replay_which_refuses_live_commands() {
   log.end_at(100_000);
 
   let mut played: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
 
@@ -2253,7 +2255,7 @@ fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothi
   log.end_at(100_000);
 
   let mut replaying: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
 
@@ -2377,7 +2379,7 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   log.end_at(100_000);
 
   let mut replaying: Played = Played::running(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   });
 

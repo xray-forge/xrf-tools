@@ -30,7 +30,7 @@ fn start_replaying() -> GameLoop<GameState> {
   log.end_at(1_000_000);
 
   start(LoopSession {
-    replay: Some(log),
+    replay: Some(log.into()),
     ..LoopSession::default()
   })
 }
