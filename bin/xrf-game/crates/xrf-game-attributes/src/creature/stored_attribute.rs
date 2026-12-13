@@ -1,19 +1,11 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::attribute::attribute_id::AttributeId;
 
 /// The base value a creature's row keeps for one stored attribute.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct StoredAttribute {
+  #[archived(required)]
   pub attribute: AttributeId,
   pub value: f32,
-}
-
-impl StateDigest for StoredAttribute {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { attribute, value } = self;
-
-    attribute.digest(hasher);
-    value.digest(hasher);
-  }
 }

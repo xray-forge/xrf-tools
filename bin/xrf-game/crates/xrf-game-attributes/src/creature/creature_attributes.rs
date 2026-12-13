@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::attribute::attribute_base::AttributeBase;
 use crate::attribute::attribute_id::AttributeId;
@@ -9,19 +9,10 @@ use crate::modifier::attribute_aggregate::AttributeAggregate;
 /// A creature's attributes beyond what other systems keep, a row of the world: the base of each stored attribute
 /// changed from its default, and the summed modifiers of its active effects on any attribute. Both are kept sorted by
 /// attribute, so the row digests the same whatever order they were written in.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureAttributes {
   stored: Vec<StoredAttribute>,
   aggregates: Vec<AttributeAggregate>,
-}
-
-impl StateDigest for CreatureAttributes {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { stored, aggregates } = self;
-
-    stored.digest(hasher);
-    aggregates.digest(hasher);
-  }
 }
 
 impl CreatureAttributes {

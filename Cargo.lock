@@ -9434,6 +9434,7 @@ name = "xrf-game-attributes"
 version = "0.1.0"
 dependencies = [
  "xrf-collections",
+ "xrf-error",
  "xrf-game-objects",
 ]
 

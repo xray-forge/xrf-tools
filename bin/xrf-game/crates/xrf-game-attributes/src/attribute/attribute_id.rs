@@ -1,4 +1,5 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_objects::{Archived, StateReader, StateWriter};
 
 /// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
 /// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only within
@@ -6,13 +7,29 @@ use xrf_game_objects::{StateDigest, StateHasher};
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AttributeId(u16);
 
-impl StateDigest for AttributeId {
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.0.digest(hasher);
+impl Archived for AttributeId {
+  /// Writes its registry name to a save, and its index at its own width to the digest, as digests have always taken
+  /// it: a key's index digests as 32 bits.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    match writer.is_digest() {
+      true => writer.write_u16(self.0),
+      false => writer.write_key(Self::SPACE, u32::from(self.0)),
+    }
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let index: u32 = reader.read_key(Self::SPACE)?;
+
+    u16::try_from(index)
+      .map(Self)
+      .map_err(|_| XrfError::serialization(format!("Attribute {index} is past the attributes' ids")))
   }
 }
 
 impl AttributeId {
+  /// The key space attributes are saved by.
+  pub const SPACE: &'static str = "attributes";
+
   /// How fed a creature is, 0 to 1 (xray16: `m_fSatiety`).
   pub const SATIETY: Self = Self(0);
   /// The radiation a creature holds, 0 to 1 (xray16: `m_fRadiation`).

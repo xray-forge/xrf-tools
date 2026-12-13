@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_collections::HashMap;
+use xrf_game_objects::StateKeySpace;
 
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;
@@ -95,5 +96,23 @@ impl AttributeRegistry {
   /// Returns the id of the built-in attribute at `index`, which fits: the built-in table is far shorter than `u16`.
   fn get_id(index: usize) -> AttributeId {
     AttributeId::new(u16::try_from(index).unwrap_or(u16::MAX))
+  }
+}
+
+impl StateKeySpace for AttributeRegistry {
+  fn get_space(&self) -> &'static str {
+    AttributeId::SPACE
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    let index: usize = usize::try_from(index).ok()?;
+
+    self.definitions.get(index).map(|definition| definition.name.as_ref())
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    self
+      .find(key)
+      .and_then(|attribute| u32::try_from(attribute.get_index()).ok())
   }
 }
