@@ -51,6 +51,8 @@ export type SettingNumber = {
   max: number | null;
   /** Whether it is whole, as an engine's `CCC_Integer` is. */
   isInteger: boolean;
+  /** Whether it may be none, unset, which no bound holds (an `Option` of a number). */
+  isOptional: boolean;
   /**
    * The range xrf recommends within the bounds, Base's and Enhanced's values within it: below it the effect shows
    * misses or artefacts, past it it costs more for little visible gain; none where it is not rated.

@@ -29,11 +29,12 @@ struct Settings {
   seed: u64,
 }
 
-fn number(min: f32, max: f32, is_integer: bool) -> SettingField {
+fn number(min: f32, max: f32, is_integer: bool, is_optional: bool) -> SettingField {
   SettingField::Number(SettingNumber {
     min,
     max,
     is_integer,
+    is_optional,
     recommended: None,
     wasted_above: None,
   })
@@ -49,8 +50,14 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
         values: vec![String::from("low"), String::from("ultra")],
       }),
     ),
-    (String::from("share"), SettingNode::Field(number(0.0, 1.0, false))),
-    (String::from("limit"), SettingNode::Field(number(0.0, 360.0, true))),
+    (
+      String::from("share"),
+      SettingNode::Field(number(0.0, 1.0, false, false)),
+    ),
+    (
+      String::from("limit"),
+      SettingNode::Field(number(0.0, 360.0, true, true)),
+    ),
     (
       String::from("widths"),
       SettingNode::Field(SettingField::List {
@@ -64,7 +71,7 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
   assert_eq!(Settings::describe(), SettingNode::Group(expected));
   assert_eq!(
     Settings::describe().find_field(["limit"]),
-    Some(&number(0.0, 360.0, true))
+    Some(&number(0.0, 360.0, true, true))
   );
 }
 

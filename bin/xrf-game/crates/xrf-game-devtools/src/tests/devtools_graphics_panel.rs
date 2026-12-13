@@ -406,6 +406,7 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
       min: 1.0,
       max: 4.0,
       is_integer: true,
+      is_optional: false,
       recommended: None,
       wasted_above: None,
     }),

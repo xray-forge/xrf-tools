@@ -9,13 +9,15 @@ fn describe(path: &str) -> GameSettingDescription {
 }
 
 #[test]
-fn says_a_whole_number_is_held_to_the_renderers_bound() {
+fn says_a_whole_number_is_held_between_the_bounds_its_schema_describes() {
   let texture_lod: GameSettingDescription = describe("render.texture_lod");
 
   assert_eq!(texture_lod.kind, GameSettingKind::WholeNumber);
-  assert_eq!(texture_lod.lowest, None);
-  assert_eq!(texture_lod.highest.as_deref(), Some("4"));
-  assert_eq!(texture_lod.get_lines(), ["a whole number, held to 4 at most"]);
+  assert_eq!(texture_lod.get_lines(), ["a whole number, held from 0 to 4"]);
+  assert_eq!(
+    describe("world.grass.benders").get_lines(),
+    ["a whole number, held from 1 to 15"]
+  );
 }
 
 #[test]
@@ -25,9 +27,27 @@ fn says_a_fraction_is_held_between_its_bounds() {
   assert_eq!(master.kind, GameSettingKind::Number);
   assert_eq!(master.get_lines(), ["a number, held from 0.0 to 1.0"]);
   assert_eq!(
+    describe("audio.background").get_lines(),
+    ["a number, held from 0.0 to 1.0"]
+  );
+  assert_eq!(
     describe("input.sensitivity").get_lines(),
     ["a number, held from 0.00001 to 0.1"]
   );
+}
+
+#[test]
+fn says_none_unsets_an_optional_number() {
+  assert_eq!(
+    describe("render.frame_rate.background_limit").get_lines(),
+    ["a whole number, held from 0 to 360", "or none, which unsets it"]
+  );
+}
+
+#[test]
+fn probes_what_no_schema_describes() {
+  assert_eq!(describe("input.bindings.forward").kind, GameSettingKind::Text);
+  assert_eq!(describe("window.width").kind, GameSettingKind::WholeNumber);
 }
 
 #[test]

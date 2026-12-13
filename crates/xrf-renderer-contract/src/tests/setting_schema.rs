@@ -27,6 +27,7 @@ fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
       min: 256.0,
       max: 8192.0,
       is_integer: true,
+      is_optional: false,
       recommended: Some([1024.0, 4096.0]),
       wasted_above: None,
     }))
@@ -98,6 +99,7 @@ fn describes_an_optional_number_and_holds_it_when_set_leaving_none() {
     min: 0.0,
     max: RenderFrameRate::MOST as f32,
     is_integer: true,
+    is_optional: true,
     recommended: None,
     wasted_above: None,
   });

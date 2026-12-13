@@ -176,6 +176,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
           min: (#min) as f32,
           max: (#max) as f32,
           is_integer: #is_integer,
+          is_optional: #is_optional,
           recommended: #recommended,
           wasted_above: #wasted_above,
         }))

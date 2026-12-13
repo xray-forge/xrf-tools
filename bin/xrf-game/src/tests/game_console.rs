@@ -1971,7 +1971,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 
   let texture_lod: ConsoleAnswer = played.run("help render.texture_lod");
 
-  assert_eq!(texture_lod.lines[1..], ["a whole number, held to 4 at most"]);
+  assert_eq!(texture_lod.lines[1..], ["a whole number, held from 0 to 4"]);
   assert_eq!(
     played.run("help window.mode").lines[1..],
     [

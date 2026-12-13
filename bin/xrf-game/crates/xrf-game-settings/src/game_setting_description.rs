@@ -1,11 +1,14 @@
 use serde_json::Value;
+use xrf_setting_schema::SettingField;
 
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_setting_kind::GameSettingKind;
 use crate::game_settings::GameSettings;
+use crate::game_settings_group::GameSettingsGroup;
 
-/// Setting details for `help <setting>` beyond its value: kind, variant words and number bounds. Each is probed from
-/// the settings themselves (`GameSettings::with_setting`), so it describes exactly what the setting accepts.
+/// Setting details for `help <setting>` beyond its value: kind, variant words and number bounds. A setting its group's
+/// schema describes is told as the schema says (`GameSettingsGroup::describe_setting`); one it does not, such as a key
+/// binding or the window's size, is probed from the settings themselves (`GameSettings::with_setting`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GameSettingDescription {
   /// Value kind.
@@ -16,6 +19,8 @@ pub struct GameSettingDescription {
   pub lowest: Option<String>,
   /// Upper bound as the console writes it; `None` when only the type limits it.
   pub highest: Option<String>,
+  /// Whether a number may be none, unset, as well.
+  pub is_optional: bool,
 }
 
 impl GameSettingDescription {
@@ -37,11 +42,70 @@ impl GameSettingDescription {
     let held: &Value = path.split('.').try_fold(&tree, |node, segment| {
       node.get(GameSettings::format_camel_case(segment))
     })?;
+
+    match GameSettingsGroup::describe_setting(path) {
+      Some(field) => Some(Self::of_field(field)),
+      None => Self::probe(settings, path, held),
+    }
+  }
+
+  /// Returns `help`'s lines: kind, with variants or bounds when present, and whether none unsets it.
+  pub fn get_lines(&self) -> Vec<String> {
+    let kind: String = match (&self.lowest, &self.highest) {
+      _ if self.kind == GameSettingKind::Variant => format!("one of {}", self.variants.join(", ")),
+      (Some(lowest), Some(highest)) => format!("{}, held from {lowest} to {highest}", self.kind.describe()),
+      (Some(lowest), None) => format!("{}, held to {lowest} at least", self.kind.describe()),
+      (None, Some(highest)) => format!("{}, held to {highest} at most", self.kind.describe()),
+      (None, None) => String::from(self.kind.describe()),
+    };
+
+    if self.is_optional {
+      vec![kind, format!("or {}, which unsets it", GameSettings::UNSET)]
+    } else {
+      vec![kind]
+    }
+  }
+
+  /// Describes a setting as its schema describes it, bounds written as the console writes them.
+  fn of_field(field: SettingField) -> Self {
+    match field {
+      SettingField::Flag => Self::of_kind(GameSettingKind::Flag),
+      SettingField::Choice { values } => Self {
+        variants: values,
+        ..Self::of_kind(GameSettingKind::Variant)
+      },
+      SettingField::List { .. } => Self::of_kind(GameSettingKind::List),
+      SettingField::Number(number) => {
+        let write = |bound: f32| {
+          if number.is_integer {
+            format!("{bound}")
+          } else {
+            GameSettings::format_value(&Value::from(f64::from(bound)))
+          }
+        };
+
+        Self {
+          kind: if number.is_integer {
+            GameSettingKind::WholeNumber
+          } else {
+            GameSettingKind::Number
+          },
+          variants: Vec::new(),
+          lowest: Some(write(number.min)),
+          highest: Some(write(number.max)),
+          is_optional: number.is_optional,
+        }
+      }
+    }
+  }
+
+  /// Describes a setting no schema describes by probing what the settings accept in place of `held`, its value; `None`
+  /// for a group.
+  fn probe(settings: &GameSettings, path: &str, held: &Value) -> Option<Self> {
     let numbers = |lowest: &[&str], highest: &[&str], kind: GameSettingKind| Self {
-      kind,
-      variants: Vec::new(),
       lowest: Self::find_bound(settings, path, lowest),
       highest: Self::find_bound(settings, path, highest),
+      ..Self::of_kind(kind)
     };
 
     Some(match held {
@@ -62,19 +126,6 @@ impl GameSettingDescription {
     })
   }
 
-  /// Returns `help`'s lines: kind, with variants or bounds when present.
-  pub fn get_lines(&self) -> Vec<String> {
-    let kind: String = match (&self.lowest, &self.highest) {
-      _ if self.kind == GameSettingKind::Variant => format!("one of {}", self.variants.join(", ")),
-      (Some(lowest), Some(highest)) => format!("{}, held from {lowest} to {highest}", self.kind.describe()),
-      (Some(lowest), None) => format!("{}, held to {lowest} at least", self.kind.describe()),
-      (None, Some(highest)) => format!("{}, held to {highest} at most", self.kind.describe()),
-      (None, None) => String::from(self.kind.describe()),
-    };
-
-    vec![kind]
-  }
-
   /// Creates a description of `kind` without variants or bounds.
   fn of_kind(kind: GameSettingKind) -> Self {
     Self {
@@ -82,6 +133,7 @@ impl GameSettingDescription {
       variants: Vec::new(),
       lowest: None,
       highest: None,
+      is_optional: false,
     }
   }
 
