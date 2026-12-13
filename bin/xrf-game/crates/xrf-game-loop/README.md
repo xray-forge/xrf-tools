@@ -76,7 +76,8 @@ takes it, so paused and stepped sessions replay to the same result as straight o
 ## Presentation data
 
 - **Frames:** `LoopSnapshots` keeps the last two `LoopFrame`s. `read(now)` returns both with a blend factor one tick
-  behind the latest, which presentation uses to interpolate (`LoopBlend`).
+  behind the latest, which presentation uses to interpolate (`LoopBlend`). Each frame counts the loads put in place
+  (`restores`), so a frame across a load is told apart (`LoopRead::is_restored`) and nothing is drawn between.
 - **Status:** the snapshots also carry `LoopStatus` (running, faulted, or stopped) and `LoopPace` (running, paused at a
   tick, or stepping to a tick).
 - **Events:** `LoopEvents` queues each step's events with their tick. Unlike frames, events are never dropped or

@@ -10,7 +10,9 @@ use xrf_game_config::ConfigFile;
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectVisual, ObjectWeapon, TeleportCause,
+};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -125,6 +127,7 @@ pub(crate) fn armed_state() -> GameState {
       game_vertex: Some(0),
       level_vertex: Some(0),
     },
+    TeleportCause::Pose,
   );
   game.world.objects.bring_online(player, 0);
 

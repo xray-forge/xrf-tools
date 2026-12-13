@@ -9,7 +9,7 @@ use xrf_game_animation::{CreatureCycle, CreatureKind, CreatureMotion};
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 use xrf_world::{WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
@@ -33,10 +33,11 @@ const CREATURE: Option<&str> = Some("creature");
 fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
+    restores: 0,
     state: GameFrame {
       camera: MovementCamera::default(),
       view: ViewState::default(),
-      teleports: 0,
+      teleports: ObjectTeleports::default(),
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,
@@ -53,7 +54,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
         position: Vec3::ZERO,
         direction: Vec3::ZERO,
         holder: None,
-        teleports: 0,
+        teleports: ObjectTeleports::default(),
         motion,
         visual: visual.map(Arc::from),
         class: ClsId::SmDogS,

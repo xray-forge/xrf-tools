@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectLifecycle, ObjectPlace};
+use xrf_game_objects::{ObjectLifecycle, ObjectPlace, TeleportCause};
 use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -72,7 +72,7 @@ impl Movement {
             .get_level_bounds()
             .is_some_and(|bounds| mover.get_feet().y < bounds.min.y - Self::FALL_OUT_DEPTH);
 
-        if is_out_of_level && !mover.is_teleported {
+        if is_out_of_level && mover.teleport.is_none() {
           match mover.walk.ground_feet {
             Some(ground_feet) => {
               let eye: f32 = config.modes.walk.get_eye_height(WalkStance::Standing);
@@ -82,7 +82,10 @@ impl Movement {
                 "The actor fell out of the level at {}, standing it back at {ground_feet}",
                 mover.get_feet()
               );
-              mover.place(MovementCamera::facing(ground_feet + Vec3::Y * eye, heading));
+              mover.place(
+                MovementCamera::facing(ground_feet + Vec3::Y * eye, heading),
+                TeleportCause::Recovery,
+              );
             }
             None => {
               Self::hold_out_of_level(mover);
@@ -94,7 +97,7 @@ impl Movement {
 
         // The walking step reads the camera back from the actor's feet, so a camera stood elsewhere takes the actor
         // with it: taken out here and put back under the camera below, with no stride across the gap.
-        if mover.is_teleported
+        if mover.teleport.is_some()
           && let Some(character) = mover.walk.character.take()
         {
           physics.remove_character(character)?;
@@ -121,7 +124,7 @@ impl Movement {
     }
 
     let stride: Option<MovementStep> = mover.strides.take(mover.walk.footing.as_ref());
-    let is_teleport: bool = std::mem::take(&mut mover.is_teleported);
+    let teleport: Option<TeleportCause> = mover.teleport.take();
     // Movement follows no graph vertex or level of its own: the creature keeps those the game teleported it to.
     let place: ObjectPlace = objects
       .get_place(id)
@@ -132,11 +135,10 @@ impl Movement {
       .ok_or_else(|| XrfError::internal(format!("the game holds no record of its mover {id}")))?;
 
     // todo: write the creature's facing into its record, in the spawn's angles, once a save or a system reads it.
-    if is_teleport {
-      objects.teleport_to(id, place);
-    } else {
-      objects.move_to(id, place);
-    }
+    match teleport {
+      Some(cause) => objects.teleport_to(id, place, cause),
+      None => objects.move_to(id, place),
+    };
 
     events.extend(
       walk_events

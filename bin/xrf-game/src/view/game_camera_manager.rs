@@ -4,23 +4,29 @@ use std::time::Instant;
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
+use xrf_game_objects::TeleportKind;
 use xrf_math::glam::Vec3;
 
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::state::game_frame::GameFrame;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
+use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_free_flight::GameFreeFlight;
+use crate::view::game_view::GameView;
+use crate::view::game_view_marks::GameViewMarks;
 use crate::view::game_view_target::GameViewTarget;
 
 /// Single owner of the view target (`GameViewTarget`), the actor control rotation and the actor view's camera effects.
 /// The main thread changes them, and the view provider asks the manager for each frame camera; every camera reader goes
 /// through it, while control stays with the loop. The actor camera is interpolated between the two latest ticks unless
-/// a teleport happened between them; only the drawn view carries the camera effects.
+/// a teleport or a load happened between them; only the drawn view carries the camera effects and tells its jumps,
+/// the one place that sees both the actor's teleports and the free camera's own. What a view last drew is its drawer's
+/// (`GameViewProvider`), made anew with each level shown, so a new game or level never reads as moved on.
 #[derive(Debug, Default)]
 pub struct GameCameraManager {
   /// Actor control rotation, turned by presentation.
   control_rotation: Arc<GameControlRotation>,
-  view_target: Mutex<GameViewTarget>,
+  view: Mutex<GameView>,
   /// Camera effects over the drawn actor view, run by the view provider's frames.
   effects: Mutex<GameCameraEffects>,
 }
@@ -33,12 +39,12 @@ impl GameCameraManager {
 
   /// Returns the current view target.
   pub fn get_view_target(&self) -> GameViewTarget {
-    *self.lock()
+    self.lock().target
   }
 
   /// Returns whether the view follows the free camera.
   pub fn is_free(&self) -> bool {
-    matches!(*self.lock(), GameViewTarget::FreeCamera(_))
+    matches!(self.lock().target, GameViewTarget::FreeCamera(_))
   }
 
   /// Returns the view camera at `now` from `read`, by the view target.
@@ -50,16 +56,35 @@ impl GameCameraManager {
   }
 
   /// Returns the view camera as drawn at `now` from `read`: the view target's camera, with the camera effects over the
-  /// actor's. Only the view provider reads it, once a frame, since each read runs the effects on.
-  pub fn get_drawn_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    // One read of the target, so a target changed meanwhile never takes the actor's effects to a free camera.
-    let view_target: GameViewTarget = self.get_view_target();
+  /// actor's, and the strongest jump since the frame its drawer last drew on `drawn`, which this frame replaces; the
+  /// first, on none, is a cut. Only the view provider reads it, once a frame, since each read runs the effects on.
+  pub(crate) fn get_drawn_camera(
+    &self,
+    read: &LoopRead<GameFrame>,
+    now: Instant,
+    drawn: &mut Option<GameViewMarks>,
+  ) -> GameDrawnCamera {
+    // One read of the view, so a target changed meanwhile never takes the actor's effects or teleports to a free camera.
+    let view: GameView = *self.lock();
     let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
     let seconds: f32 = effects.advance_to(now, read.is_paused);
-
-    match view_target {
+    let camera: MovementCamera = match view.target {
       GameViewTarget::Actor => effects.apply(&self.get_actor_camera(read), &read.latest, seconds),
       GameViewTarget::FreeCamera(flight) => flight.get_camera(now),
+    };
+    let marks: GameViewMarks = GameViewMarks {
+      restores: read.latest.restores,
+      teleports: read.latest.state.teleports,
+      cuts: view.cuts,
+    };
+    let before: Option<GameViewMarks> = drawn.replace(marks);
+
+    GameDrawnCamera {
+      camera,
+      teleport: match before {
+        Some(before) => marks.find_teleport_since(&before, view.target == GameViewTarget::Actor),
+        None => Some(TeleportKind::Cut),
+      },
     }
   }
 
@@ -79,11 +104,13 @@ impl GameCameraManager {
   /// Returns the actor eyes from `read`, facing the current control rotation without delay turned by the game's view
   /// (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and the view are
   /// interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they happened. They
-  /// hold at the latest tick when the next is late, after a teleport between the two, and while the loop is paused.
+  /// hold at the latest tick when the next is late, after a teleport or a load between the two, and while the loop is
+  /// paused.
   pub fn get_actor_camera(&self, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;
-    let (position, lean, view): (Vec3, f32, ViewState) = if read.is_paused || !latest.is_moved_on_from(previous) {
+    let is_held: bool = read.is_paused || GameFrame::find_teleport(&read.previous, &read.latest).is_some();
+    let (position, lean, view): (Vec3, f32, ViewState) = if is_held {
       (latest.camera.position, latest.lean, latest.view)
     } else {
       (
@@ -115,34 +142,46 @@ impl GameCameraManager {
     *self.effects.lock().unwrap_or_else(PoisonError::into_inner) = effects;
   }
 
-  /// Makes the view follow a free camera starting at `camera` at `now`; returns whether it started, false when one
-  /// already flies.
+  /// Makes the view follow a free camera starting at `camera` at `now`, the actor's view as it is drawn, so the view
+  /// flies on from where it stood with no jump (`stand_free` places one elsewhere); returns whether it started, false
+  /// when one already flies.
   pub(crate) fn follow_free(&self, camera: MovementCamera, now: Instant) -> bool {
-    let mut view_target: MutexGuard<'_, GameViewTarget> = self.lock();
+    let mut view: MutexGuard<'_, GameView> = self.lock();
 
-    if matches!(*view_target, GameViewTarget::FreeCamera(_)) {
+    if matches!(view.target, GameViewTarget::FreeCamera(_)) {
       return false;
     }
 
-    *view_target = GameViewTarget::FreeCamera(GameFreeFlight::new(camera, now));
+    view.target = GameViewTarget::FreeCamera(GameFreeFlight::new(camera, now));
 
     true
   }
 
-  /// Places the free camera at `camera` at `now` and follows it, starting one when none flies.
+  /// Places the free camera at `camera` at `now` and follows it, starting one when none flies; a cut either way.
   pub(crate) fn stand_free(&self, camera: MovementCamera, now: Instant) {
-    let mut view_target: MutexGuard<'_, GameViewTarget> = self.lock();
+    let mut view: MutexGuard<'_, GameView> = self.lock();
 
-    match &mut *view_target {
+    match &mut view.target {
       GameViewTarget::FreeCamera(flight) => flight.stand(camera, now),
-      GameViewTarget::Actor => *view_target = GameViewTarget::FreeCamera(GameFreeFlight::new(camera, now)),
+      GameViewTarget::Actor => view.target = GameViewTarget::FreeCamera(GameFreeFlight::new(camera, now)),
     }
+
+    view.cuts += 1;
   }
 
-  /// Makes the view follow the actor again; returns whether it followed something else. The next frame is computed
-  /// afresh from the latest tick and the control rotation.
+  /// Makes the view follow the actor again, a cut when it followed something else; returns whether it did. The next
+  /// frame is computed afresh from the latest tick and the control rotation.
   pub(crate) fn follow_actor(&self) -> bool {
-    std::mem::take(&mut *self.lock()) != GameViewTarget::Actor
+    let mut view: MutexGuard<'_, GameView> = self.lock();
+
+    if view.target == GameViewTarget::Actor {
+      return false;
+    }
+
+    view.target = GameViewTarget::Actor;
+    view.cuts += 1;
+
+    true
   }
 
   /// Turns the free camera by mouse counts at `sensitivity` radians per count at `now`; does nothing when none flies.
@@ -163,14 +202,14 @@ impl GameCameraManager {
 
   /// Runs `act` on the free camera flight when one flies.
   fn with_flight(&self, act: impl FnOnce(&mut GameFreeFlight)) {
-    let mut view_target: MutexGuard<'_, GameViewTarget> = self.lock();
+    let mut view: MutexGuard<'_, GameView> = self.lock();
 
-    if let GameViewTarget::FreeCamera(flight) = &mut *view_target {
+    if let GameViewTarget::FreeCamera(flight) = &mut view.target {
       act(flight);
     }
   }
 
-  fn lock(&self) -> MutexGuard<'_, GameViewTarget> {
-    self.view_target.lock().unwrap_or_else(PoisonError::into_inner)
+  fn lock(&self) -> MutexGuard<'_, GameView> {
+    self.view.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }

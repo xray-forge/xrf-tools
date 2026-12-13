@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::LoopBlend;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -17,9 +17,9 @@ pub struct GamePose {
   pub direction: Vec3,
   /// Holder, a box or creature; `None` for a free-standing object.
   pub holder: Option<ObjectId>,
-  /// Teleport count (`ObjectRegistry::get_teleports`); a change between two frames means the object was placed, not
-  /// moved.
-  pub teleports: u64,
+  /// Teleports and their cuts (`ObjectRegistry::get_teleports`); a change between two frames means the object was
+  /// placed, not moved.
+  pub teleports: ObjectTeleports,
   /// The cycle a walking creature plays; `None` for anything else.
   pub motion: Option<CreatureMotion>,
   /// The model the object stands in (`ObjectRegistry::get_visuals`), the one presentation draws, a creature's the one
@@ -30,10 +30,11 @@ pub struct GamePose {
 }
 
 impl GamePose {
-  /// Returns whether the object moved here from `previous` over the tick, so it may be drawn in between; false after a
-  /// teleport.
-  pub fn is_moved_on_from(&self, previous: &Self) -> bool {
-    self.teleports == previous.teleports
+  /// Returns the strongest teleport of the object since `before`, its pose in an earlier frame of the same state;
+  /// `None` when it only moved, so it may be drawn in between. A load between the frames is the caller's to tell
+  /// (`LoopRead::is_restored`).
+  pub fn find_teleport_since(&self, before: &Self) -> Option<TeleportKind> {
+    self.teleports.find_kind_since(&before.teleports)
   }
 
   /// Returns the angle `alpha` of the way from `from` to `to` by the shorter way round.

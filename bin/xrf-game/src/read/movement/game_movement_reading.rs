@@ -37,9 +37,9 @@ impl GameMovementReading {
   /// Reason there is no speed while the loop has published only one frame.
   pub(crate) const ONE_FRAME: &'static str = "the loop published one frame yet: a speed needs two";
 
-  /// Reason there is no speed when the camera was teleported between the last two frames.
+  /// Reason there is no speed when the camera was teleported between the last two frames, or a load put in place.
   pub(crate) const TELEPORTED: &'static str =
-    "the player was stood somewhere between the last two frames, a pose or a level entered, not moved there";
+    "the player was stood somewhere between the last two frames, a pose, a level entered or a load, not moved there";
 
   /// Creates the reading of `latest` and `previous`, the frame before it, or `latest` itself while only one was
   /// published.
@@ -66,17 +66,18 @@ impl GameMovementReading {
     }
   }
 
-  /// Returns the feet speed from `previous` to `latest` in metres per second, or why there is none (a single frame or a
-  /// teleport between them).
+  /// Returns the feet speed from `previous` to `latest` in metres per second, or why there is none (a single frame, or
+  /// a teleport or load between them).
   fn measure_speed(latest: &LoopFrame<GameFrame>, previous: &LoopFrame<GameFrame>) -> Result<f32, &'static str> {
+    // First, as a load may stand the latest frame at an earlier tick.
+    if GameFrame::find_teleport(previous, latest).is_some() {
+      return Err(Self::TELEPORTED);
+    }
+
     let ticks: u64 = latest.tick.saturating_sub(previous.tick);
 
     if ticks == 0 {
       return Err(Self::ONE_FRAME);
-    }
-
-    if !latest.state.is_moved_on_from(&previous.state) {
-      return Err(Self::TELEPORTED);
     }
 
     let tick: Duration = Duration::from_secs(1) / LoopClock::DEFAULT_TICK_RATE;

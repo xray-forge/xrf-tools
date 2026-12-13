@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -294,7 +294,7 @@ fn an_owner_with_an_eye_searches_only_within_reach() {
       level_vertex: Some(0),
     };
 
-    assert!(registry.teleport_to(holder, place));
+    assert!(registry.teleport_to(holder, place, TeleportCause::Pose));
 
     Inventory::check_search_move(
       InventoryScene {

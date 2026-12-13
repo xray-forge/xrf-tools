@@ -57,15 +57,18 @@ Rows and relations change only through registry methods, which keep tables, inde
 | `transfer`                                | Changes an object's holder. It switches online or offline with the new holder. Refuses loops. |
 | `bring_online`, `take_offline`            | Switches an object with everything it holds, and a squad with its members.                    |
 | `move_to`                                 | Moves an object along a path, so presentation may interpolate.                                |
-| `teleport_to`                             | Places an object without a path (spawn, pose, level start) and counts it.                     |
+| `teleport_to`                             | Places an object without a path for a `TeleportCause` and counts it as a snap or a cut.       |
 | `set_name`, `set_creature`, `set_ammo`, … | Write the other tables.                                                                       |
 | `form_group`, `join_group`                | Build squads. Joining leaves any previous squad.                                              |
 | `assign_character`                        | Marks the picked character used and frees the old one.                                        |
 
 - Records are read-only (`get_records`). Schedule rows can change in place (`get_schedules_mut`), since nothing indexes
   them.
-- The teleport count (`get_teleports`) tells presentation to snap instead of interpolating. It has rows only for
-  teleported objects.
+- Each teleport has a cause, and the cause decides its kind (`TeleportCause::get_kind`): a pose or a recovery is a
+  `Snap` within 10 m and a `Cut` past it, a spawn and a level start are cuts, a drop is a snap. `get_teleports` answers
+  the count and the cuts among it (`ObjectTeleports`), so two readings however far apart tell the strongest teleport
+  between them. A snap stops smoothing; a cut also starts every cache over. Both tables have rows only for objects
+  teleported, and a save without the cuts reads as none.
 - A squad stands where its first member does: writing the first member's place also writes the squad's position,
   facing and vertices, keeping the squad's own level. Joining, leaving and releasing write no place.
 

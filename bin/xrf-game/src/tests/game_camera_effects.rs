@@ -10,7 +10,7 @@ use xrf_game_movement::{
   MovementAction, MovementCamera, MovementHeading, MovementInputKind, MovementInputState, MovementMode, WalkPace,
   WalkStance,
 };
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
@@ -166,10 +166,11 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
 
   LoopFrame {
     tick,
+    restores: 0,
     state: GameFrame {
       camera: upright(),
       view: ViewState::default(),
-      teleports: 0,
+      teleports: ObjectTeleports::default(),
       held: input,
       feet: Vec3::ZERO,
       mode: MovementMode::Walk,

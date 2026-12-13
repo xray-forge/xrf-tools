@@ -16,6 +16,7 @@ use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_registry::ObjectRegistry;
 use crate::registry::object_release::ObjectRelease;
+use crate::teleport::teleport_cause::TeleportCause;
 use crate::tests::fixtures::record;
 
 const LEVEL: Option<u8> = Some(108);
@@ -90,7 +91,8 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
       level: Some(118),
       game_vertex: Some(40),
       level_vertex: Some(41),
-    }
+    },
+    TeleportCause::Pose
   ));
 
   assert_eq!(registry.get_level_objects(118).collect::<Vec<_>>(), vec![id(0), id(9)]);
@@ -131,9 +133,9 @@ fn indexes_the_objects_standing_on_each_level_as_they_move() {
     level_vertex: None,
   };
 
-  assert!(!registry.teleport_to(id(3), nowhere));
+  assert!(!registry.teleport_to(id(3), nowhere, TeleportCause::Pose));
   assert!(!registry.move_to(id(3), nowhere));
-  assert_eq!(registry.get_teleports(id(3)), 0);
+  assert_eq!(registry.get_teleports(id(3)).count, 0);
 }
 
 /// Returns object `index`'s place moved to `position`, keeping facing, level and vertices.
@@ -163,19 +165,23 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
 
   assert!(registry.move_to(id(1), reached));
   assert_eq!(registry.get_place(id(1)), Some(reached));
-  assert_eq!(registry.get_teleports(id(1)), 0, "moved there, not teleported there");
+  assert_eq!(
+    registry.get_teleports(id(1)).count,
+    0,
+    "moved there, not teleported there"
+  );
 
   let teleported: ObjectPlace = moved(&registry, 1, Vec3::new(300.0, 4.0, -20.0));
 
-  assert!(registry.teleport_to(id(1), teleported));
-  assert!(registry.teleport_to(id(1), teleported));
+  assert!(registry.teleport_to(id(1), teleported, TeleportCause::Pose));
+  assert!(registry.teleport_to(id(1), teleported, TeleportCause::Pose));
   assert_eq!(registry.get_place(id(1)), Some(teleported));
-  assert_eq!(registry.get_teleports(id(1)), 2);
-  assert_eq!(registry.get_teleports(id(0)), 0);
-  assert_eq!(registry.get_teleports(id(2)), 0);
+  assert_eq!(registry.get_teleports(id(1)).count, 2);
+  assert_eq!(registry.get_teleports(id(0)).count, 0);
+  assert_eq!(registry.get_teleports(id(2)).count, 0);
 
   assert!(registry.move_to(id(1), moved(&registry, 1, Vec3::ONE)));
-  assert_eq!(registry.get_teleports(id(1)), 2);
+  assert_eq!(registry.get_teleports(id(1)).count, 2);
 }
 
 #[test]
@@ -183,9 +189,9 @@ fn starts_a_created_objects_count_at_none_and_its_first_teleport_at_one() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
 
-  assert_eq!(registry.get_teleports(created), 0);
-  assert!(registry.teleport_to(created, moved(&registry, 0, Vec3::X)));
-  assert_eq!(registry.get_teleports(created), 1);
+  assert_eq!(registry.get_teleports(created).count, 0);
+  assert!(registry.teleport_to(created, moved(&registry, 0, Vec3::X), TeleportCause::Pose));
+  assert_eq!(registry.get_teleports(created).count, 1);
 }
 
 #[test]
@@ -198,7 +204,8 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
     ObjectPlace {
       level: Some(118),
       ..moved(&registry, 0, Vec3::ZERO)
-    }
+    },
+    TeleportCause::Pose
   ));
   assert!(registry.join_group(id(0), id(1)));
   assert!(registry.join_group(id(0), id(2)));
@@ -220,7 +227,7 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
     }
   );
   assert_eq!(
-    registry.get_teleports(id(0)),
+    registry.get_teleports(id(0)).count,
     1,
     "a member's move counts no teleport of its squad"
   );
@@ -229,17 +236,21 @@ fn carries_a_squad_with_its_first_members_moves_and_teleports_on_the_squads_own_
   let standing: ObjectPlace = squad(&registry);
 
   assert!(registry.move_to(id(2), moved(&registry, 2, Vec3::X)));
-  assert!(registry.teleport_to(id(2), moved(&registry, 2, Vec3::Y)));
-  assert!(registry.teleport_to(id(3), moved(&registry, 3, Vec3::Z)));
+  assert!(registry.teleport_to(id(2), moved(&registry, 2, Vec3::Y), TeleportCause::Pose));
+  assert!(registry.teleport_to(id(3), moved(&registry, 3, Vec3::Z), TeleportCause::Pose));
   assert_eq!(squad(&registry), standing);
-  assert_eq!(registry.get_teleports(id(0)), 1);
+  assert_eq!(registry.get_teleports(id(0)).count, 1);
 
   // The first member's teleport teleports its squad too, counted.
-  assert!(registry.teleport_to(id(1), moved(&registry, 1, Vec3::new(50.0, 0.0, 0.0))));
+  assert!(registry.teleport_to(
+    id(1),
+    moved(&registry, 1, Vec3::new(50.0, 0.0, 0.0)),
+    TeleportCause::Pose
+  ));
   assert_eq!(squad(&registry).position, Vec3::new(50.0, 0.0, 0.0));
   assert_eq!(squad(&registry).level, Some(118));
-  assert_eq!(registry.get_teleports(id(0)), 2);
-  assert_eq!(registry.get_teleports(id(1)), 1);
+  assert_eq!(registry.get_teleports(id(0)).count, 2);
+  assert_eq!(registry.get_teleports(id(1)).count, 1);
   assert_eq!(registry.get_level_objects(118).collect::<Vec<_>>(), [id(0)]);
 }
 
@@ -383,8 +394,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   registry.set_box(id(0), ObjectBox::default());
   registry.join_group(id(3), id(0));
   registry.bring_online(id(3), 0);
-  registry.teleport_to(id(1), moved(&registry, 1, Vec3::X));
-  registry.teleport_to(id(2), moved(&registry, 2, Vec3::X));
+  registry.teleport_to(id(1), moved(&registry, 1, Vec3::X), TeleportCause::Pose);
+  registry.teleport_to(id(2), moved(&registry, 2, Vec3::X), TeleportCause::Pose);
 
   let released: ObjectRelease = registry.release(id(0));
 
@@ -403,8 +414,8 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert_eq!(registry.get_level_objects(108).collect::<Vec<_>>(), vec![id(2), id(3)]);
   assert_eq!(registry.get_parent(id(1)), None);
   assert!(registry.get_children(id(0)).is_empty());
-  assert_eq!(registry.get_teleports(id(1)), 0);
-  assert_eq!(registry.get_teleports(id(2)), 1);
+  assert_eq!(registry.get_teleports(id(1)).count, 0);
+  assert_eq!(registry.get_teleports(id(2)).count, 1);
 
   let reused: Option<ObjectId> = registry.create(record(), None);
 
@@ -413,7 +424,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
   assert!(registry.get_records().get(id(0)).is_none());
   assert_eq!(registry.create(record(), None), ObjectId::new(1, 1));
   assert_eq!(
-    registry.get_teleports(ObjectId::new(1, 1).expect("an id")),
+    registry.get_teleports(ObjectId::new(1, 1).expect("an id")).count,
     0,
     "a newcomer's count starts anew"
   );
@@ -455,7 +466,7 @@ fn logs_what_its_methods_create_release_and_switch_until_the_lifecycle_is_taken(
 
   registry.set_parent(id(2), Some(id(1)));
   registry.bring_online(id(1), 0);
-  assert!(registry.teleport_to(id(0), moved(&registry, 0, Vec3::X)));
+  assert!(registry.teleport_to(id(0), moved(&registry, 0, Vec3::X), TeleportCause::Pose));
 
   let created: ObjectId = registry.create(record(), LEVEL).expect("an id");
 

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_settings::GameSettings;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
@@ -83,7 +83,7 @@ fn frame() -> LoopFrame<GameFrame> {
     position: Vec3::new(f32::from(u16::try_from(index).expect("it fits")), 0.0, 0.0),
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
-    teleports: 0,
+    teleports: ObjectTeleports::default(),
     motion: None,
     visual: Some(Arc::from("crate")),
     class: ClsId::OPhysS,
@@ -91,10 +91,11 @@ fn frame() -> LoopFrame<GameFrame> {
 
   LoopFrame {
     tick: 1,
+    restores: 0,
     state: GameFrame {
       camera: MovementCamera::default(),
       view: ViewState::default(),
-      teleports: 0,
+      teleports: ObjectTeleports::default(),
       held: MovementInputState::default(),
       feet: FEET,
       mode: MovementMode::Fly,

@@ -200,6 +200,10 @@ read reports the state as `windowInput`.
 moves the actor (a recorded command), or with `free` the free camera at once. The free camera works while paused and
 during a replay.
 
+Each drawn frame tells the jump since the frame before: a snap for a pose within 10 m, and a cut for a farther pose, a
+level entered, a load, and the free camera stood elsewhere or left. Starting the free camera is no jump: it flies on
+from the view.
+
 The actor's own view adds a head bob while moving and a short camera animation when a move starts, from the tree's
 `[bobbing_effector]` and `anims\camera_effects\actor_move`.
 

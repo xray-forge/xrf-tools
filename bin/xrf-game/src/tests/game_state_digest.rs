@@ -17,7 +17,7 @@ use xrf_game_movement::{MovementAction, MovementCommand, MovementHeading, Moveme
 use xrf_game_navigation::{
   MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
 };
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
@@ -72,7 +72,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "780cdf55016962c9";
+const PINNED: &str = "43a9df55b96b98a6";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -163,7 +163,7 @@ fn tells_an_object_teleported_from_one_moved_to_the_same_place() {
 
   assert_eq!(moved(ObjectRegistry::move_to), moved(ObjectRegistry::move_to));
   assert_ne!(
-    moved(ObjectRegistry::teleport_to),
+    moved(|objects, id, place| objects.teleport_to(id, place, TeleportCause::Pose)),
     moved(ObjectRegistry::move_to),
     "the count of teleports is state"
   );

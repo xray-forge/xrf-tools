@@ -178,7 +178,7 @@ impl GameObjectProvider {
 
   /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over both frames' poses:
   /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported
-  /// between the two frames, or only in the latest, snaps there as a teleport.
+  /// between the two frames, or only in the latest, snaps there as a teleport, as every object does across a load.
   fn append_transforms(&self, (read, now): (&LoopRead<GameFrame>, Instant), transforms: &mut Vec<WorldHostTransform>) {
     let is_paused: bool = read.is_paused;
     let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
@@ -196,7 +196,8 @@ impl GameObjectProvider {
       let before: Option<&GamePose> = previous
         .next_if(|before| before.id.get_index() == slot)
         .filter(|before| before.id == pose.id);
-      let is_teleport: bool = before.is_none_or(|before| !pose.is_moved_on_from(before));
+      let is_teleport: bool =
+        read.is_restored() || before.is_none_or(|before| pose.find_teleport_since(before).is_some());
       let drawn: GamePose = match before {
         Some(before) if !is_teleport && !is_paused => before.blend(pose, read.alpha),
         _ => pose.clone(),

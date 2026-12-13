@@ -3,7 +3,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, TeleportCause,
+};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -303,6 +305,7 @@ fn a_placed_creature_stands_for_the_step() {
       position: Vec3::new(100.0, 0.0, 0.0),
       ..place
     },
+    TeleportCause::Pose,
   );
   step(&mut motions, &mut objects, 1);
 

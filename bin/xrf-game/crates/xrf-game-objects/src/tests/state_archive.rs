@@ -26,6 +26,7 @@ use crate::record::object_trader::ObjectTrader;
 use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
+use crate::teleport::teleport_cause::TeleportCause;
 use crate::tests::fixtures::record;
 use crate::{Archived as ArchivedDerive, StateReadNote};
 
@@ -53,7 +54,7 @@ fn decode<T: Archived>(bytes: &[u8], mode: StateReadMode) -> (T, Vec<String>) {
 }
 
 /// A registry with a row in every table and every index: rows of each concern, a squad, held items, online objects,
-/// teleports, a used character, a released id to reuse, and two levels.
+/// teleports and a cut among them, a used character, a released id to reuse, and two levels.
 fn registry() -> ObjectRegistry {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
 
@@ -122,6 +123,7 @@ fn registry() -> ObjectRegistry {
       position: Vec3::new(4.0, 0.5, -2.0),
       ..place
     },
+    TeleportCause::Spawn,
   ));
 
   let created: ObjectId = registry.create(record(), Some(118)).expect("an id");

@@ -26,6 +26,7 @@ use crate::record::object_trader::ObjectTrader;
 use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_registry::ObjectRegistry;
+use crate::teleport::teleport_cause::TeleportCause;
 use crate::tests::fixtures::{DigestChange, assert_each_change_digests_apart, record};
 
 fn id(index: u32) -> ObjectId {
@@ -353,7 +354,13 @@ fn moves_with_each_table_of_the_registry() {
       DigestChange::new("teleports", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
 
-        registry.teleport_to(ObjectId::of_index(0), place);
+        registry.teleport_to(ObjectId::of_index(0), place, TeleportCause::Pose);
+      }),
+      // A cut where it stood: its count and its cuts change.
+      DigestChange::new("cuts", |registry| {
+        let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");
+
+        registry.teleport_to(ObjectId::of_index(0), place, TeleportCause::Spawn);
       }),
       DigestChange::new("levels and each level's objects", |registry| {
         let place: ObjectPlace = registry.get_place(ObjectId::of_index(0)).expect("a place");

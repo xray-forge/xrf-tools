@@ -13,6 +13,7 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 fn frame(tick: u64, value: f32) -> LoopFrame<TestFrame> {
   LoopFrame {
     tick,
+    restores: 0,
     state: TestFrame(value),
   }
 }

@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
 
 use crate::inventory::inventory_command::InventoryCommand;
@@ -17,7 +17,7 @@ fn put(registry: &mut ObjectRegistry, (id, position): (ObjectId, Vec3)) {
     level_vertex: Some(0),
   };
 
-  assert!(registry.teleport_to(id, place), "{id} stands");
+  assert!(registry.teleport_to(id, place, TeleportCause::Pose), "{id} stands");
 }
 
 fn take(owner: ObjectId, item: ObjectId) -> InventoryCommand {

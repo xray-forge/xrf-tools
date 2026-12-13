@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_objects::{Archived, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -13,8 +13,8 @@ use crate::movement_config::MovementConfig;
 use crate::movement_error::MovementError;
 
 /// A creature's moving body, a row of the world as Unreal's `UMoverComponent` is a component: its eye, its mode, its
-/// walking state (the physics world's character controller and its strides) and whether it was stood elsewhere since
-/// the last step. What it is asked to do comes from its controller's intent; how each mode moves is the game's
+/// walking state (the physics world's character controller and its strides) and why it was stood elsewhere since the
+/// last step, if it was. What it is asked to do comes from its controller's intent; how each mode moves is the game's
 /// `MovementConfig`.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct Mover {
@@ -22,8 +22,13 @@ pub struct Mover {
   pub(crate) mode: MovementMode,
   pub(crate) walk: WalkState,
   pub(crate) strides: WalkStrides,
-  /// Whether the camera was posed since the last step; walking moves its actor there and the step records a teleport.
-  pub(crate) is_teleported: bool,
+  /// Why the camera was stood elsewhere since the last step; walking moves its actor there and the step teleports the
+  /// creature's record for it.
+  #[archived(
+    transient = "set by a command or the movement step and taken by the same tick's movement step, which every \
+                          mover takes, so never pending between ticks where saves are written"
+  )]
+  pub(crate) teleport: Option<TeleportCause>,
 }
 
 impl Mover {
@@ -34,7 +39,7 @@ impl Mover {
       mode,
       walk: WalkState::default(),
       strides: WalkStrides::default(),
-      is_teleported: false,
+      teleport: None,
     }
   }
 
@@ -76,15 +81,16 @@ impl Mover {
       Self::check_standing(&camera, config)?;
     }
 
-    self.place(camera);
+    self.place(camera, TeleportCause::Pose);
 
     Ok(())
   }
 
-  /// Places the camera at `camera`, a place a walker is known to fit; the next step teleports the creature there.
-  pub(crate) fn place(&mut self, camera: MovementCamera) {
+  /// Places the camera at `camera`, a place a walker is known to fit, for `cause`; the next step teleports the creature
+  /// there.
+  pub(crate) fn place(&mut self, camera: MovementCamera, cause: TeleportCause) {
     self.camera = camera;
-    self.is_teleported = true;
+    self.teleport = Some(cause);
   }
 
   /// Toggles between walking and flying, as noclip does.

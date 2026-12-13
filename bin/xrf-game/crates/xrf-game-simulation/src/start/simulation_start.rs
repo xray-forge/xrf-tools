@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use xrf_game_graph::{GameGraph, GamePatrols, GameVertexId};
 use xrf_game_objects::{
   ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
+  TeleportCause,
 };
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
@@ -157,7 +158,7 @@ impl SimulationStart<'_> {
         .get(id)
         .map_or(Vec3::ZERO, |record| record.direction);
 
-      objects.teleport_to(id, self.place_of(place, direction));
+      objects.teleport_to(id, self.place_of(place, direction), TeleportCause::Spawn);
     }
 
     report.squads += 1;

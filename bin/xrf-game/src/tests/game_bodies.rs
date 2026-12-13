@@ -7,7 +7,9 @@ use xrf_game_ballistics::{BodyRayHit, BulletTargets};
 use xrf_game_body::CreatureBodies;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_loop::{LoopState, LoopTime};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{
+  ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectVisual, TeleportCause,
+};
 use xrf_game_simulation::RingFormation;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -126,6 +128,7 @@ fn meets_a_squad_member_at_its_record_not_off_by_a_ring() {
       direction: Vec3::ZERO,
       ..standing
     },
+    TeleportCause::Pose,
   );
 
   let ring: Vec3 = RingFormation {

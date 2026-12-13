@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -60,6 +60,7 @@ impl Field {
         position: Vec3::Z * distance,
         ..place
       },
+      TeleportCause::Pose,
     );
     objects.set_creature(body, ObjectCreature { health: 0.0 });
 

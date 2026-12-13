@@ -11,7 +11,9 @@ use xrf_game_movement::{
   WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon};
+use xrf_game_objects::{
+  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon, TeleportCause,
+};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
 use xrf_game_weapons::{WeaponConfig, WeaponHand, WeaponHolder, Weapons};
 use xrf_game_world::GameWorld;
@@ -171,6 +173,7 @@ impl GameState {
           .as_ref()
           .and_then(|grid| grid.find_node(feet, standing.level_vertex)),
       },
+      TeleportCause::LevelStart,
     )
   }
 
@@ -230,7 +233,10 @@ impl GameState {
     }
 
     // A game holding no record of its player faults at its next step, whose write needs it.
-    self.world.objects.teleport_to(self.world.player, place);
+    self
+      .world
+      .objects
+      .teleport_to(self.world.player, place, TeleportCause::LevelStart);
 
     Ok(())
   }

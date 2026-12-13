@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_hooks::EventBuffer;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSwitching, TeleportCause};
 use xrf_math::glam::Vec3;
 
 use crate::events::alife_event::AlifeEvent;
@@ -148,6 +148,7 @@ fn weighs_only_the_current_level_and_what_nothing_holds_which_goes_with_its_hold
       game_vertex: Some(0),
       level_vertex: Some(0),
     },
+    TeleportCause::Pose,
   );
   objects.transfer(id(2), Some(id(0)), 0);
 

@@ -1,5 +1,5 @@
 use xrf_game_objects::{
-  ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching,
+  ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, TeleportCause,
 };
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
@@ -366,7 +366,7 @@ impl<'a> InventoryMut<'a> {
 
     self.leave_hand(owner, current);
     registry.transfer(item, None, self.tick);
-    registry.teleport_to(item, place);
+    registry.teleport_to(item, place, TeleportCause::Drop);
 
     Ok(())
   }

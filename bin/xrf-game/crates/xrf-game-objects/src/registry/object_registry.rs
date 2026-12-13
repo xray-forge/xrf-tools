@@ -24,6 +24,9 @@ use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
 use crate::registry::object_release::ObjectRelease;
+use crate::teleport::object_teleports::ObjectTeleports;
+use crate::teleport::teleport_cause::TeleportCause;
+use crate::teleport::teleport_kind::TeleportKind;
 
 /// Game objects as id-keyed tables, X-Ray's object registry and the one store systems share. It is data, not a system:
 /// the game state owns it and lends parts to systems as context. Beside every object's record it holds concern tables,
@@ -58,6 +61,9 @@ pub struct ObjectRegistry {
   /// Teleport count per object since creation or insertion (`teleport_to`), with rows only for teleported objects;
   /// moves never touch it.
   teleports: ObjectTable<u64>,
+  /// How many of each object's teleports were cuts, with rows only for objects cut; a save written before cuts were
+  /// counted reads as none.
+  cuts: ObjectTable<u64>,
   /// Graph level of each object on one.
   levels: IdMap<u8>,
   /// Holder of each held object, as a stalker holds an item.
@@ -439,27 +445,33 @@ impl ObjectRegistry {
     true
   }
 
-  /// Teleports `id` to `place` without a path, such as on spawn, pose or level start, and counts it, so presentation
-  /// sees differing counts and snaps. A squad `id` is the first member of is teleported with it, on its own level, and
-  /// counted too. `false`, counting nothing, when unknown.
-  pub fn teleport_to(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
-    if !self.write_place(id, place) {
+  /// Teleports `id` to `place` without a path for `cause`, and counts it with the kind `cause` gives across the
+  /// distance from where it stood, so presentation sees differing counts and snaps, or starts over on a cut. A squad
+  /// `id` is the first member of is teleported with it, on its own level, and counted with the same kind. `false`,
+  /// counting nothing, when unknown.
+  pub fn teleport_to(&mut self, id: ObjectId, place: ObjectPlace, cause: TeleportCause) -> bool {
+    let Some(from) = self.records.get(id).map(|record| record.position) else {
       return false;
-    }
+    };
+    let kind: TeleportKind = cause.get_kind(from.distance(place.position));
 
-    self.count_teleport(id);
+    self.write_place(id, place);
+    self.count_teleport(id, kind);
 
     if let Some(group) = self.find_led_group(id) {
       self.write_group_place(group, place);
-      self.count_teleport(group);
+      self.count_teleport(group, kind);
     }
 
     true
   }
 
-  /// Returns `id`'s teleport count since creation or insertion; 0 when never teleported or unknown.
-  pub fn get_teleports(&self, id: ObjectId) -> u64 {
-    self.teleports.get(id).copied().unwrap_or(0)
+  /// Returns `id`'s teleports since creation or insertion; none when never teleported or unknown.
+  pub fn get_teleports(&self, id: ObjectId) -> ObjectTeleports {
+    ObjectTeleports {
+      count: self.teleports.get(id).copied().unwrap_or(0),
+      cuts: self.cuts.get(id).copied().unwrap_or(0),
+    }
   }
 
   /// Returns what its methods did to objects since the lifecycle was last taken.
@@ -681,8 +693,6 @@ impl ObjectRegistry {
     self.get_children(id).iter().chain(self.get_group_members(id)).copied()
   }
 
-  /// Writes `place` into `id`'s record and level, reindexing only on a level change, so same-level moves cost one
-  /// write. `false` when unknown.
   /// Returns the squad whose first member `id` is, which stands where `id` does (`register_member`); `None` otherwise.
   fn find_led_group(&self, id: ObjectId) -> Option<ObjectId> {
     let group: ObjectId = self.members.get(id)?.group;
@@ -697,16 +707,27 @@ impl ObjectRegistry {
     self.write_place(group, ObjectPlace { level, ..place });
   }
 
-  /// Adds one to `id`'s teleport count.
-  fn count_teleport(&mut self, id: ObjectId) {
-    match self.teleports.get_mut(id) {
+  /// Adds one to `id`'s teleport count, and to its cuts for a `kind` that is one.
+  fn count_teleport(&mut self, id: ObjectId, kind: TeleportKind) {
+    Self::count_in(&mut self.teleports, id);
+
+    if kind == TeleportKind::Cut {
+      Self::count_in(&mut self.cuts, id);
+    }
+  }
+
+  /// Adds one to `id`'s count in `counts`.
+  fn count_in(counts: &mut ObjectTable<u64>, id: ObjectId) {
+    match counts.get_mut(id) {
       Some(count) => *count += 1,
       None => {
-        self.teleports.insert(id, 1);
+        counts.insert(id, 1);
       }
     }
   }
 
+  /// Writes `place` into `id`'s record and level, reindexing only on a level change, so same-level moves cost one
+  /// write. `false` when unknown.
   fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
     let Some(record) = self.records.get_mut(id) else {
       return false;
@@ -743,6 +764,7 @@ impl ObjectRegistry {
       used_characters: _,
       online,
       teleports,
+      cuts,
       // Taken by `place_on` and by the release's walk over what each object holds, which keep their indexes in step.
       levels: _,
       on_level: _,
@@ -771,6 +793,7 @@ impl ObjectRegistry {
     schedules.remove(id);
     online.remove(id);
     teleports.remove(id);
+    cuts.remove(id);
     ids.release(id);
   }
 

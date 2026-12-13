@@ -32,7 +32,7 @@ use xrf_game_movement::{
   MovementCamera, MovementConfig, MovementInputState, MovementMode, Mover, WalkMode, WalkStance,
 };
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid};
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_sound::MaterialSoundsConfig;
@@ -212,10 +212,11 @@ pub(crate) fn create_lent<'a>(
 pub(crate) fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
+    restores: 0,
     state: GameFrame {
       camera: MovementCamera::default(),
       view: ViewState::default(),
-      teleports: 0,
+      teleports: ObjectTeleports::default(),
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,

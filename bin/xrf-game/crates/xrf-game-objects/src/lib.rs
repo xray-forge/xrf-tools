@@ -8,6 +8,7 @@ pub(crate) mod digest;
 pub(crate) mod id;
 pub(crate) mod record;
 pub(crate) mod registry;
+pub(crate) mod teleport;
 
 #[cfg(test)]
 mod tests;
@@ -55,3 +56,6 @@ pub use crate::record::object_weapon::ObjectWeapon;
 pub use crate::registry::object_lifecycle::ObjectLifecycle;
 pub use crate::registry::object_registry::ObjectRegistry;
 pub use crate::registry::object_release::ObjectRelease;
+pub use crate::teleport::object_teleports::ObjectTeleports;
+pub use crate::teleport::teleport_cause::TeleportCause;
+pub use crate::teleport::teleport_kind::TeleportKind;

@@ -1,19 +1,21 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use xrf_game_loop::{LoopRead, LoopSnapshots};
-use xrf_game_movement::MovementCamera;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldHostView, WorldViewProvider};
 
 use crate::state::game_frame::GameFrame;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_drawn_camera::GameDrawnCamera;
+use crate::view::game_view_marks::GameViewMarks;
 use crate::visual::game_player_hud::GamePlayerHud;
 
 /// Game loop frames as the world draws them, read at each render frame start. The camera follows `GameCameraManager`:
 /// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
 /// camera is where its flight is at the frame instant. The day and other drawn state also blend a tick behind; while
 /// the loop stands still the actor view and day hold at the latest tick, the world it shows pauses with it (its
-/// weather, wind, effects and sound), and a free camera flies on.
+/// weather, wind, effects and sound), and a free camera flies on. One is made for each level shown, and tells each
+/// frame's jump since the frame it drew before, its first a cut.
 pub struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   camera_manager: Arc<GameCameraManager>,
@@ -22,6 +24,8 @@ pub struct GameViewProvider {
   /// The player's first-person hands and weapon, whose lens the view draws them through while it is on the actor;
   /// `None` draws none.
   player_hud: Option<Arc<GamePlayerHud>>,
+  /// What the last frame drawn stood on; `None` before the first.
+  drawn: Mutex<Option<GameViewMarks>>,
 }
 
 impl GameViewProvider {
@@ -35,6 +39,7 @@ impl GameViewProvider {
       camera_manager,
       lens,
       player_hud: None,
+      drawn: Mutex::new(None),
     }
   }
 
@@ -46,9 +51,12 @@ impl GameViewProvider {
     }
   }
 
-  /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects.
-  pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> MovementCamera {
-    self.camera_manager.get_drawn_camera(read, now)
+  /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects and the jump
+  /// since the frame drawn before.
+  pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> GameDrawnCamera {
+    let mut drawn: MutexGuard<'_, Option<GameViewMarks>> = self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
+
+    self.camera_manager.get_drawn_camera(read, now, &mut drawn)
   }
 
   /// Returns the world day at `read`: blended a tick behind at the latest factor, or held at the latest tick at zero
@@ -78,7 +86,8 @@ impl WorldViewProvider for GameViewProvider {
         pause: None,
       };
     };
-    let camera: MovementCamera = self.get_camera(&read, now);
+    // todo: hand the drawn jump to the world's view, which then answers it in place of guessing a cut from the camera.
+    let GameDrawnCamera { camera, teleport: _ } = self.get_camera(&read, now);
     // The hands are the actor's own: a free camera looks on without them.
     let first_person_field_of_view: Option<f32> = self
       .player_hud

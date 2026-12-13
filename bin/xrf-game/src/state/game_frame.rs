@@ -1,6 +1,7 @@
 use xrf_game_combat::ViewState;
+use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
@@ -12,7 +13,7 @@ use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 
-/// Shared sample of the game state for presentation after a tick: player camera and teleport count, held actor input,
+/// Shared sample of the game state for presentation after a tick: player camera and teleports, held actor input,
 /// feet position, movement mode and walking state, day time, and online object poses in id order so two frames blend in
 /// one pass. One-off happenings are events (`GameEvent`), and tool queries run between ticks. Frames are never
 /// digested; recording digests read the state itself.
@@ -24,9 +25,9 @@ pub struct GameFrame {
   /// The player's look past the presented heading, as recoil kicked it, which presentation turns its control rotation
   /// by where it draws the eye.
   pub view: ViewState,
-  /// Count of player teleports (a pose, a level entered) since the game began, from the registry. A change between two
-  /// frames means the camera was placed, not moved.
-  pub teleports: u64,
+  /// The player's teleports (a pose, a level entered) since the game began, and how many were cuts, from the registry.
+  /// A change between two frames means the camera was placed, not moved (`find_teleport`).
+  pub teleports: ObjectTeleports,
   /// Actor input held after the tick as the loop took it, which presentation reads to decide releases.
   pub held: MovementInputState,
   /// Actor feet in engine space: under the eye while walking, at the camera in flight.
@@ -87,9 +88,13 @@ impl GameFrame {
     (self.time_of_day + ahead * alpha).rem_euclid(GameClock::DAY)
   }
 
-  /// Returns whether the camera moved here from `previous` over the tick, so it may be drawn in between; false after a
-  /// teleport (a pose, a level entered).
-  pub fn is_moved_on_from(&self, previous: &Self) -> bool {
-    self.teleports == previous.teleports
+  /// Returns the strongest jump of the player's camera between `previous` and `latest`, however far apart: a cut
+  /// across a load, else the strongest teleport the registry counted between them; `None` when it only moved, so it
+  /// may be drawn in between.
+  pub fn find_teleport(previous: &LoopFrame<Self>, latest: &LoopFrame<Self>) -> Option<TeleportKind> {
+    match latest.is_restored_since(previous) {
+      true => Some(TeleportKind::Cut),
+      false => latest.state.teleports.find_kind_since(&previous.state.teleports),
+    }
   }
 }

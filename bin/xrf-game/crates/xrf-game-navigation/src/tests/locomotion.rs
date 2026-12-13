@@ -129,7 +129,7 @@ fn moves_an_object_by_a_hand_written_target_writing_its_place_as_a_move() {
   assert_near(moved.position, Vec3::new(2.0, 0.0, 0.0));
   assert!((moved.direction.y - -FRAC_PI_2).abs() < 1e-6, "{}", moved.direction.y);
   assert_eq!(moved.level_vertex, Some(9));
-  assert_eq!(objects.get_teleports(dog), 0, "moved, never teleported");
+  assert_eq!(objects.get_teleports(dog).count, 0, "moved, never teleported");
 }
 
 /// Walks a dog from `start` toward `goal` at a metre a second over the test navigation grid, returning its place after

@@ -249,14 +249,14 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
     mode: _,
     walk: _,
     strides: _,
-    is_teleported: _,
+    teleport: _,
   } = Mover::default();
   let base: TestMover = TestMover::new(start(), MovementMode::Fly, MovementModes::default());
 
   assert_each_change_digests_apart(
     &base,
     &[
-      DigestChange::new("camera, with its heading and its teleport", |movement| {
+      DigestChange::new("camera, with its heading", |movement| {
         movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
           Vec3::X,
           Vec3::ZERO,
@@ -270,10 +270,6 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       }),
       DigestChange::new("mode", |movement| {
         movement.apply(MovementCommand::ToggleMode);
-      }),
-      // Stood where it stands: only the teleport changes.
-      DigestChange::new("teleport", |movement| {
-        movement.apply(MovementCommand::SetCamera(start()));
       }),
       DigestChange::new("walk and strides, with the camera", |movement| {
         movement.apply(MovementCommand::ToggleMode);
@@ -293,6 +289,16 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       }
     )),
     "the modes are the game's static data, never digested"
+  );
+
+  let mut stood: TestMover = base.clone();
+
+  stood.apply(MovementCommand::SetCamera(start()));
+
+  assert_eq!(
+    StateHasher::hash_of(&stood),
+    StateHasher::hash_of(&base),
+    "a pending teleport, taken by the tick that set it, is never digested"
   );
 }
 

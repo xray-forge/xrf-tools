@@ -1,0 +1,11 @@
+use xrf_game_movement::MovementCamera;
+use xrf_game_objects::TeleportKind;
+
+/// The view's camera as one frame draws it, with the strongest jump since the frame drawn before: a pose, a level
+/// entered, a load, or a free camera stood elsewhere or left. `None` when the view moved on, so what smooths across
+/// frames may go on; the first frame a level is drawn in is a cut.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GameDrawnCamera {
+  pub camera: MovementCamera,
+  pub teleport: Option<TeleportKind>,
+}

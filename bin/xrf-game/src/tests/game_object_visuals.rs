@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use xrf_game_animation::CreatureKind;
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeClass, ClsId};
@@ -49,7 +49,7 @@ fn pose(id: ObjectId, visual: Option<&str>, class: ClsId) -> GamePose {
     position: Vec3::ZERO,
     direction: Vec3::ZERO,
     holder: None,
-    teleports: 0,
+    teleports: ObjectTeleports::default(),
     motion: None,
     visual: visual.map(Arc::from),
     class,

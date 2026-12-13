@@ -15,6 +15,8 @@ use crate::timing::loop_spans::LoopSpans;
 pub struct LoopStepper<S> {
   time: LoopTime,
   state: S,
+  /// Loads put in place since the stepper was made (`restore`), which its frames carry.
+  restores: u64,
 }
 
 impl<S: LoopState> LoopStepper<S> {
@@ -29,6 +31,7 @@ impl<S: LoopState> LoopStepper<S> {
     Self {
       time: LoopTime { tick, step },
       state,
+      restores: 0,
     }
   }
 
@@ -101,8 +104,8 @@ impl<S: LoopState> LoopStepper<S> {
   }
 
   /// Replaces the state between two ticks with what `load` makes of it, then moves the loop to `tick`, the tick the
-  /// state was saved at, so it steps on as it did then, and returns what `load` made. A refused load leaves the tick
-  /// where it was.
+  /// state was saved at, so it steps on as it did then, and returns what `load` made; its frames count the load. A
+  /// refused load leaves the tick and the count where they were.
   ///
   /// # Errors
   ///
@@ -114,6 +117,7 @@ impl<S: LoopState> LoopStepper<S> {
       tick,
       step: self.time.step,
     };
+    self.restores += 1;
 
     Ok(loaded)
   }
@@ -131,6 +135,7 @@ impl<S: LoopState> LoopStepper<S> {
   pub fn get_frame(&self) -> LoopFrame<S::Frame> {
     LoopFrame {
       tick: self.time.tick,
+      restores: self.restores,
       state: self.state.get_frame(),
     }
   }

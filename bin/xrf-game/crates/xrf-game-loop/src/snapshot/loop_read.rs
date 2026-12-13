@@ -25,3 +25,10 @@ pub struct LoopRead<F> {
   /// fades by it holds with the loop.
   pub drawn_time: Duration,
 }
+
+impl<F> LoopRead<F> {
+  /// Returns whether a load was put in place between the two frames, so nothing in the latest moved from the previous.
+  pub fn is_restored(&self) -> bool {
+    self.latest.is_restored_since(&self.previous)
+  }
+}

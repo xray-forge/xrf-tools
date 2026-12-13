@@ -11,8 +11,8 @@ Each step's `MovementContext` lends:
 - the physics world, the level's ladders, the object registry and the game's time factor;
 - where to send `MoverEvent`s, and the `StaminaExertion` it writes for vitals to spend.
 
-Each step writes the creature's feet position to the registry: as a move, or as a counted teleport when the mover was
-posed since the last step. Movement knows nothing about graph levels. On a new game or level entry, the game teleports
+Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the
+mover was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a new game or level entry, the game teleports
 the record and `Mover::enter_level` stands the camera at eye height over the arrival point. `Movement::forget` removes
 released or offline movers from the physics world.
 
@@ -102,7 +102,7 @@ The level collision has no ladder shape, so the ladder being climbed blocks push
 - `WalkStrides` measures ground distance each tick and emits a step event per stride, standing in for X-Ray's leg
   animation. Steps, jumps and landings name the material they sound on (a passable one before the ground), and
   [xrf-game-sound](../xrf-game-sound/README.md) chooses their sounds.
-- The registry's teleport count tells presentation whether to snap or interpolate the camera.
+- The registry's teleports tell presentation whether to interpolate the camera, snap it, or cut.
 - Step faults, such as the physics world refusing the actor, are returned and stop the loop.
 
 The crate depends on the loop, the object registry, the world's stores, stamina and the physics world, never on another

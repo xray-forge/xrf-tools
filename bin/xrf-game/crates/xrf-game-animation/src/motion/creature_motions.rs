@@ -60,7 +60,7 @@ impl CreatureMotions {
       };
       let stride: CreatureStride = CreatureStride {
         position: record.position,
-        teleports: objects.get_teleports(id),
+        teleports: objects.get_teleports(id).count,
       };
       let last: Option<CreatureStride> = strides.insert(id, stride, time.tick);
       let current: Option<&CreatureMotion> = motions.get(id).filter(|motion| motion.kind == kind);

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectTeleports, ObjectVisual};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::ClsId;
@@ -51,7 +51,7 @@ fn pose(index: u32, x: f32, holder: Option<u32>) -> GamePose {
     position: Vec3::new(x, 0.0, 0.0),
     direction: Vec3::ZERO,
     holder: holder.map(ObjectId::of_index),
-    teleports: 0,
+    teleports: ObjectTeleports::default(),
     motion: None,
     visual: (index != 2).then(|| Arc::from("crate")),
     class: ClsId::OPhysS,
@@ -71,10 +71,11 @@ fn dog(index: u32, x: f32) -> GamePose {
 fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
   LoopFrame {
     tick,
+    restores: 0,
     state: GameFrame {
       camera: MovementCamera::default(),
       view: ViewState::default(),
-      teleports: 0,
+      teleports: ObjectTeleports::default(),
       held: MovementInputState::default(),
       feet: Vec3::ZERO,
       mode: MovementMode::Fly,
@@ -577,7 +578,7 @@ fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
   let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
   let start: Instant = Instant::now();
   let placed: GamePose = GamePose {
-    teleports: 1,
+    teleports: ObjectTeleports { count: 1, cuts: 1 },
     ..dog(0, 50.0)
   };
 

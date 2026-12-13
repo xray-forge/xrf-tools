@@ -1,5 +1,6 @@
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
+  TeleportCause,
 };
 use xrf_math::glam::Vec3;
 
@@ -91,6 +92,7 @@ fn updates_offline_objects_of_every_level() {
       game_vertex: Some(0),
       level_vertex: Some(0),
     },
+    TeleportCause::Pose,
   );
 
   assert_eq!(raw(&AlifeSchedule::default().take_due(&objects, 10)), vec![6]);

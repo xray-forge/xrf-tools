@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace};
+use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, TeleportCause};
 use xrf_game_world::Store;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -66,6 +66,7 @@ fn place(world: &mut World, id: ObjectId, position: Vec3, travel: Vec3) {
       direction: ObjectPlace::get_facing(travel),
       ..standing
     },
+    TeleportCause::Pose,
   ));
 }
 

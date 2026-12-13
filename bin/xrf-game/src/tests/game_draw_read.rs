@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_spawn::ClsId;
 
@@ -88,7 +88,7 @@ fn measures_the_switch_from_the_actor_record_not_the_camera() {
     ..objects.get_place(player_id()).expect("the actor's place")
   };
 
-  assert!(objects.teleport_to(player_id(), place));
+  assert!(objects.teleport_to(player_id(), place, TeleportCause::Pose));
 
   let report: GameDrawReport = read(state, &[GameDrawKind::Switch]);
   let switch: GameDrawSwitch = report.switch.expect("the switch");
