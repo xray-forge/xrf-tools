@@ -287,6 +287,8 @@ export enum EWorldSoundKind {
   IMPACT = "impact",
   /** A firearm drawn, fired, reloaded or switched, from its section's `snd_*` sounds. */
   WEAPON = "weapon",
+  /** An item used, from its section's `use_sound`. */
+  ITEM = "item",
 }
 
 /** Every `EWorldSoundKind` as the spelling it crosses IPC as, for a value no member has narrowed. */

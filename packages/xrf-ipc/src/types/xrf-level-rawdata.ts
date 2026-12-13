@@ -287,6 +287,8 @@ export type LevelGeometryStats = {
    */
   breakables?: number;
   breakablesWithoutPart?: number;
+  /** Parts no breakable places, which the game never loads, come back as objects no scene object places. */
+  unplacedBreakables?: number;
 };
 
 /** What the decompile read but left out of the scene, with why. */
@@ -374,7 +376,8 @@ export enum ELevelSceneInference {
   /**
    * Each breakable part (`meshes\brkbl#<N>.ogf`) comes back as a static object, `<level>_breakable_<N>`, where its
    * `breakable_object` placed it, its fragments' bones dropped and each surface of its fragments' game material. Its
-   * packet is no spawn point, since the Build exports it again, cut into new random fragments.
+   * packet is no spawn point, since the Build exports it again, cut into new random fragments. A part no breakable
+   * places comes back as `<level>_unplaced_breakable_<N>` in its box's frame, which the scene does not place.
    */
   BREAKABLE_PARTS = "breakableParts",
   /**
