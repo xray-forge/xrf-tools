@@ -16,6 +16,7 @@ use crate::frame::time_slicing::time_slice_budget::TimeSliceBudget;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_clock::FrameClock;
 use crate::frame::timing::pacing::frame_pacer::FramePacer;
+use crate::frame::timing::pacing::undrawn_pacer::UndrawnPacer;
 use crate::scene::level::level_scene::LevelScene;
 use crate::shader::shader_library::ShaderLibrary;
 use crate::shader::shader_watcher::ShaderWatcher;
@@ -41,10 +42,6 @@ mod render_thread_reflex;
 mod render_thread_starting;
 mod render_thread_submit;
 mod render_thread_views;
-
-/// How long a thread with nothing to draw waits for a command before looking again at its windows, which may have
-/// been restored from minimised meanwhile.
-const IDLE_WAIT: Duration = Duration::from_millis(50);
 
 /// The longest a limited rate sleeps between looks at its commands while it waits for the next frame. The sleep is
 /// high resolution, where a channel's timeout rounds up to the system timer's tick of about 16 milliseconds.
@@ -190,14 +187,16 @@ impl RenderThread {
     }
   }
 
-  /// Runs until idle past `IDLE_STOP` or asked to stop, drawing paced frames while any viewport draws and handling
-  /// commands between them.
+  /// Runs until idle past `IDLE_STOP` or asked to stop, drawing paced frames while any viewport draws, running undrawn
+  /// ones while viewports draw nothing (`UndrawnPacer`), and handling commands between them.
   pub(crate) fn run(mut self) {
     log::info!("Render thread started");
     self.frame_threads.apply(self.settings.thread_affinity);
 
     'running: loop {
-      if self.is_drawing() {
+      let is_drawing: bool = self.is_drawing();
+
+      if is_drawing {
         // A limited rate waits until the next frame starts, a lead ahead of its due, hearing commands meanwhile.
         loop {
           match self.receiver.try_recv() {
@@ -222,8 +221,25 @@ impl RenderThread {
           // Slept: the start need not be exact, the lead's margin taking in a late wake, as the present's wait is.
           std::thread::sleep(left.min(PACING_POLL));
         }
+      } else if !self.viewports.is_empty() {
+        // Viewports drawing nothing still run undrawn frames at the frame rate in force, hearing commands meanwhile,
+        // none of which puts the frame off.
+        let interval: Option<Duration> = self.get_frame_rate().get_interval();
+
+        if let Some(wait) = UndrawnPacer::get_wait(self.last_frame, interval, Instant::now()) {
+          match self.receiver.recv_timeout(wait) {
+            Ok(command) => self.handle(command),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => break 'running,
+          }
+
+          // A stop asked for is taken at once; otherwise the windows are looked at again until the frame is due.
+          if self.stopping.is_none() {
+            continue;
+          }
+        }
       } else {
-        match self.receiver.recv_timeout(IDLE_WAIT) {
+        match self.receiver.recv_timeout(UndrawnPacer::LOOK) {
           // A stop asked for is taken at once rather than after the next wait.
           Ok(command) => {
             self.handle(command);
@@ -258,9 +274,10 @@ impl RenderThread {
 
       self.ensure_gpu();
 
-      // A frame that presented nothing waited on no display; wait for a command so the thread does not spin.
-      if !self.frame() {
-        match self.receiver.recv_timeout(IDLE_WAIT) {
+      // A frame drawn that presented nothing waited on no display; wait for a command so the thread does not spin. An
+      // undrawn frame's wait is its pacing's.
+      if !self.frame() && is_drawing {
+        match self.receiver.recv_timeout(UndrawnPacer::LOOK) {
           Ok(command) => self.handle(command),
           Err(RecvTimeoutError::Timeout) => {}
           Err(RecvTimeoutError::Disconnected) => break 'running,

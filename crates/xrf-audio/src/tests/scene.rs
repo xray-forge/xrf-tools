@@ -206,6 +206,56 @@ fn anchors_the_scene_clock_again_only_past_a_tenth_of_a_second() {
   );
 }
 
+// A world drawing nothing posts its frames far apart: ten a second, or at a background limit of thirty, each up to a
+// stalled frame late. The clock anchored at the first follows them all.
+#[test]
+fn anchors_the_scene_clock_once_for_frames_posted_far_apart_and_late() {
+  let late: u64 = u64::from(RATE) * 60 / 1000;
+
+  for interval in [Duration::from_millis(100), Duration::from_nanos(33_333_333)] {
+    let mut clock: SceneClock = SceneClock::default();
+    let step: u64 = (interval.as_secs_f64() * f64::from(RATE)).round() as u64;
+
+    assert!(clock.follow(Duration::ZERO, 0, RATE));
+
+    for post in 1..60_u32 {
+      let arrival: u64 = u64::from(post) * step + if post % 2 == 0 { late } else { 0 };
+
+      assert!(
+        !clock.follow(interval * post, arrival, RATE),
+        "{interval:?} post {post}"
+      );
+    }
+  }
+}
+
+// Posted ten a second as a hidden window's undrawn frames are, a looped sound plays through without a gap.
+#[test]
+fn plays_a_scene_posted_ten_times_a_second_without_a_gap() {
+  let (mut session, mut producer) = session();
+  let mut played: Vec<f32> = Vec::new();
+
+  for post in 0..10_u32 {
+    assert!(
+      producer
+        .send(frame(
+          Duration::from_millis(100) * post,
+          AudioEngineProfile::Vanilla,
+          vec![emitter(1, "ambient\\tone")]
+        ))
+        .is_ok()
+    );
+    played.extend(session.render(RATE as usize / 10));
+  }
+
+  assert_eq!(report(&session).real_voices, 1);
+
+  // Past the first post's fade in, every tenth of a second of the stereo frames is heard.
+  for (index, chunk) in played.chunks(RATE as usize / 10 * 2).enumerate().skip(1) {
+    assert!(rms_left(chunk) > 0.01, "a gap at {index}");
+  }
+}
+
 #[test]
 fn plays_an_emitter_where_the_scene_hears_it() {
   let (mut session, mut producer) = session();

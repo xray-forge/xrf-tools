@@ -12,3 +12,4 @@ mod time_slice_budget;
 mod time_slice_queue;
 mod time_slice_scheduler;
 mod time_slice_turn;
+mod undrawn_pacer;
