@@ -1,10 +1,10 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::callback::callback_kind::CallbackKind;
 
 /// The callback kinds a script set on one object (`set_callback` with a function), one bit per kind by its place in
 /// monolith's order. The functions themselves live outside the state; a load sets them again from the binder.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct CallbackSet {
   bits: u64,
 }
@@ -36,11 +36,5 @@ impl CallbackSet {
 
   fn get_bit(kind: CallbackKind) -> u64 {
     1 << kind.get_index()
-  }
-}
-
-impl StateDigest for CallbackSet {
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.bits.digest(hasher);
   }
 }
