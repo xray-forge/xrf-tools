@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::effects::render_glass_mode::RenderGlassMode;
 
 /// How glass is drawn, and the refractive glass's strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGlassSettings {
   pub mode: RenderGlassMode,

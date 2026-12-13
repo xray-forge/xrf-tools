@@ -6,7 +6,8 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_devtools::{DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderSettingField};
+use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
+use xrf_setting_schema::SettingField;
 
 use crate::console::game_console::GameConsole;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
@@ -166,7 +167,7 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
   panel.fill(&lend(&store, &frame_times, None));
 
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
-  let find_field = |path: &str| -> Option<RenderSettingField> {
+  let find_field = |path: &str| -> Option<SettingField> {
     graphics
       .get_settings()
       .iter()
@@ -174,14 +175,14 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
       .and_then(|setting| setting.field.clone())
   };
 
-  assert_eq!(find_field("view.grass.is_shadowed"), Some(RenderSettingField::Flag));
+  assert_eq!(find_field("view.grass.is_shadowed"), Some(SettingField::Flag));
   assert!(matches!(
     find_field("view.display_transform"),
-    Some(RenderSettingField::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
+    Some(SettingField::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
   ));
   assert!(matches!(
     find_field("render.texture_lod"),
-    Some(RenderSettingField::Number(number)) if number.is_integer
+    Some(SettingField::Number(number)) if number.is_integer
   ));
   assert!(
     graphics
@@ -191,10 +192,10 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
       .all(|setting| setting.field.is_none()),
     "the world's settings, which the renderer does not describe, are typed as text"
   );
-  assert_eq!(find_field("render.is_gpu_timed"), Some(RenderSettingField::Flag));
+  assert_eq!(find_field("render.is_gpu_timed"), Some(SettingField::Flag));
   assert!(matches!(
     find_field("render.frame_rate.background_limit"),
-    Some(RenderSettingField::Number(number)) if number.is_integer
+    Some(SettingField::Number(number)) if number.is_integer
   ));
   assert_eq!(
     find_field("render.time_slice_budget"),

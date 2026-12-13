@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// RTAO's trace: the rays each point casts a frame.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionRtaoSettings {
   #[setting(min = 1, max = 8, recommended = [2, 8], wasted_above = 4)]

@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::weather::render_volumetric_mode::RenderVolumetricMode;
 
 /// How the light the air scatters is drawn, and the froxel volume's strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderVolumetricSettings {
   // The renderer's own bounds: up to four times the designed scattering, a phase function short of a beam, and

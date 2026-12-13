@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::effects::render_glass_settings::RenderGlassSettings;
 use crate::feature::effects::render_rain_settings::RenderRainSettings;
@@ -32,7 +32,7 @@ use crate::feature::weather::water::render_water_settings::RenderWaterSettings;
 
 /// Each of the renderer's features as a view sets it, a full set a view: one struct a feature, owned by its module.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderViewFeatures {
   pub exposure: RenderExposureSettings,

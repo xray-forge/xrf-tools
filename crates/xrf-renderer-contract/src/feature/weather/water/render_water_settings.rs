@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::weather::water::render_refractive_water_settings::RenderRefractiveWaterSettings;
 use crate::feature::weather::water::render_water_mode::RenderWaterMode;
@@ -7,7 +7,7 @@ use crate::feature::weather::water::render_water_mode::RenderWaterMode;
 /// The water (`water.vs`, `water.ps`, `waterd.ps`): rippled and reflecting the sky, blended over the depth behind it
 /// and distorting it. The engine's own look by default: its constants are `shared/waterconfig.h`'s and `def_distort`.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderWaterSettings {
   /// Off, what lies under the water shows.

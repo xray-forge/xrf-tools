@@ -1,10 +1,8 @@
 use std::str::Split;
 
 use serde_json::Value;
-use xrf_renderer_contract::{
-  RenderSettingField, RenderSettingNode, RenderSettingSchema, RenderSettings, RenderUpscalingSettings,
-  RenderViewFeatures,
-};
+use xrf_renderer_contract::{RenderSettings, RenderUpscalingSettings, RenderViewFeatures};
+use xrf_setting_schema::{SettingField, SettingNode, SettingSchema};
 
 use crate::game_settings::GameSettings;
 
@@ -44,14 +42,14 @@ impl GameSettingsGroup {
 
   /// Returns what the setting at dotted snake-case `path` takes as the renderer describes it, its choices spelled as
   /// the console and file write them; `None` for a path the renderer does not describe.
-  pub fn describe_setting(path: &str) -> Option<RenderSettingField> {
+  pub fn describe_setting(path: &str) -> Option<SettingField> {
     let mut segments: Split<'_, char> = path.split('.');
-    let schema: RenderSettingNode = Self::of_path(segments.next()?)?.describe()?;
+    let schema: SettingNode = Self::of_path(segments.next()?)?.describe()?;
     let keys: Vec<String> = segments.map(GameSettings::format_camel_case).collect();
-    let field: RenderSettingField = schema.find_field(keys.iter().map(String::as_str))?.clone();
+    let field: SettingField = schema.find_field(keys.iter().map(String::as_str))?.clone();
 
     Some(match field {
-      RenderSettingField::Choice { values } => RenderSettingField::Choice {
+      SettingField::Choice { values } => SettingField::Choice {
         values: values
           .into_iter()
           .map(|value| GameSettings::format_value(&Value::String(value)))
@@ -62,7 +60,7 @@ impl GameSettingsGroup {
   }
 
   /// Returns the renderer's description of the group's settings; `None` for a group it does not draw with.
-  fn describe(self) -> Option<RenderSettingNode> {
+  fn describe(self) -> Option<SettingNode> {
     match self {
       Self::Render => Some(RenderSettings::describe()),
       Self::View => Some(RenderViewFeatures::describe()),

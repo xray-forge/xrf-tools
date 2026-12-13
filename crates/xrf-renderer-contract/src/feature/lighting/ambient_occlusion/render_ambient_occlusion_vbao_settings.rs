@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// Frames VBAO accumulates over at most.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -9,7 +9,7 @@ pub const RENDER_MAX_AMBIENT_OCCLUSION_ACCUMULATION: u32 = 32;
 /// taken to be, how much light bounces back off a surface into its own creases, and over how many frames it is
 /// gathered.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderAmbientOcclusionVbaoSettings {
   #[setting(min = 1, max = 4, recommended = [1, 2], wasted_above = 2)]

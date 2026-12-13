@@ -25,7 +25,7 @@ xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-particles = { workspace = true }
 xrf-renderer-core = { workspace = true }
-xrf-renderer-derive = { workspace = true }
+xrf-setting-schema = { workspace = true }
 xrf-units = { workspace = true }
 xrf-visual = { workspace = true }
 
@@ -45,6 +45,7 @@ typescript-bindings = [
   "xrf-ipc",
   "xrf-engine-target/typescript-bindings",
   "xrf-renderer-core/typescript-bindings",
+  "xrf-setting-schema/typescript-bindings",
   "xrf-visual/typescript-bindings",
 ]
 

@@ -7,7 +7,6 @@ mod parameter_binding;
 mod parameter_expansion;
 mod parameter_field;
 mod pass_parameters;
-mod setting_schema;
 mod shader_permutation;
 mod shader_struct;
 
@@ -68,19 +67,6 @@ pub fn included_parameters_derive(input: TokenStream) -> TokenStream {
   let input: DeriveInput = parse_macro_input!(input as DeriveInput);
 
   included_parameters::expand(&input)
-    .unwrap_or_else(Error::into_compile_error)
-    .into()
-}
-
-/// Describes one of the renderer contract's settings for the page: a struct's fields by name, each a number between
-/// the bounds its `#[setting(..)]` gives, a list of them, or what its type describes; a unit enum a choice of its
-/// variants as they serialize. It expands to `xrf-renderer-contract`'s own `crate::settings::schema` and is derived
-/// there alone; see the crate's README.
-#[proc_macro_derive(RenderSettingSchema, attributes(setting))]
-pub fn setting_schema_derive(input: TokenStream) -> TokenStream {
-  let input: DeriveInput = parse_macro_input!(input as DeriveInput);
-
-  setting_schema::expand(&input)
     .unwrap_or_else(Error::into_compile_error)
     .into()
 }

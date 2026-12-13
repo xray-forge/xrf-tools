@@ -1,0 +1,18 @@
+[package]
+name = "xrf-setting-schema"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+xrf-setting-schema-derive = { workspace = true }
+
+[features]
+# Emits TypeScript mirrors of the description's types. Nothing in a normal build turns this on.
+typescript-bindings = ["specta"]
+
+[lints]
+workspace = true

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::scene::render_foliage_settings::RenderFoliageSettings;
 use crate::feature::scene::render_grass_bending_settings::RenderGrassBendingSettings;
@@ -10,7 +10,7 @@ pub(crate) const RENDER_MAX_GRASS_RADIUS: f32 = 512.0;
 /// The grass (`CDetailManager`): planted on the GPU around the camera as the engine plants it, and drawn into the
 /// G-buffer. The engine's are 49 metres round at a density of 0.6 (`r__detail_radius`, `r__detail_density`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGrassSettings {
   pub is_enabled: bool,

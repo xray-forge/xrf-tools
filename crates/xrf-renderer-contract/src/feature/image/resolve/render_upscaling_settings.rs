@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::image::resolve::render_dlss_preset::RenderDlssPreset;
 use crate::feature::image::resolve::render_ray_reconstruction_preset::RenderRayReconstructionPreset;
@@ -8,7 +8,7 @@ use crate::view::output::render_scale::RenderScale;
 /// What the scene is drawn at, a share of the viewport upscaled to it, how sharply the upscaled frame is finished,
 /// which model DLSS upscales with, whether DLSS reconstructs rays as it upscales, and with which model.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderUpscalingSettings {
   pub scale: RenderScale,

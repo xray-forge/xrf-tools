@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::image::bloom::render_bloom_mode::RenderBloomMode;
 
 /// Which bloom the frame draws, and the mip-chain bloom's strengths; the engine bloom's own come with the look.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderMipChainBloomSettings {
   // The mip-chain bloom's own menu bounds.

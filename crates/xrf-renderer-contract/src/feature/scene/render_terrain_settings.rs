@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::scene::render_terrain_tiling::RenderTerrainTiling;
 
 /// How a level's terrain lays its detail textures over its ground.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderTerrainSettings {
   /// Whether the details repeat as the engines lay them or are varied by hex tiling, whose hexagons the rest shape.

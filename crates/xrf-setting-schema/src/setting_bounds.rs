@@ -1,10 +1,10 @@
-/// How a received setting is held to the bounds its schema describes, for what `RenderSettingSchema`'s derive
-/// generates: the same rule the page holds a stored value to.
-pub(crate) struct RenderSettingBounds;
+/// How a received setting is held to the bounds its schema describes, for the code `SettingSchema`'s derive generates in
+/// other crates: the same rule an editor of the settings holds a stored value to.
+pub struct SettingBounds;
 
-impl RenderSettingBounds {
+impl SettingBounds {
   /// A number held between its bounds, and whole where it takes whole values; one that is not a number is the least.
-  pub(crate) fn hold_number(value: f32, min: f32, max: f32, is_integer: bool) -> f32 {
+  pub fn hold_number(value: f32, min: f32, max: f32, is_integer: bool) -> f32 {
     if value.is_nan() {
       return min;
     }
@@ -15,7 +15,7 @@ impl RenderSettingBounds {
   }
 
   /// A list cut to the most it holds, each number held between its bounds.
-  pub(crate) fn hold_list(list: &mut Vec<f32>, min: f32, max: f32, most: usize) {
+  pub fn hold_list(list: &mut Vec<f32>, min: f32, max: f32, most: usize) {
     list.truncate(most);
 
     for value in list.iter_mut() {

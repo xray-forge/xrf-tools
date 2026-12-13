@@ -23,8 +23,8 @@ Settings, options, reports, captures and overlays cross IPC to the editor's page
 
 - Values the page uses for bounds or defaults are marked with
   `#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]` where declared ([xrf-ipc](../xrf-ipc/README.md)).
-- A setting type derives `RenderSettingSchema` ([xrf-renderer-derive](../xrf-renderer-derive/README.md)), which gives
-  the page its fields' bounds.
+- A setting type derives `SettingSchema` ([xrf-setting-schema](../xrf-setting-schema/README.md)), which gives the
+  page and the game's panel its fields' bounds.
 - After changing either, regenerate the frontend mirrors with `cargo make generate-typescript`.
 
 ## Scene handles

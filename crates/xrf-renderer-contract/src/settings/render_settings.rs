@@ -1,13 +1,12 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_core::RenderGpu;
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::settings::gpu::render_backend::RenderBackend;
 use crate::settings::render_frame_rate::RenderFrameRate;
 use crate::settings::render_graph_settings::RenderGraphSettings;
 use crate::settings::render_low_latency::RenderLowLatency;
 use crate::settings::render_thread_affinity::RenderThreadAffinity;
-use crate::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::view::render_texture_filtering::RenderTextureFiltering;
 
 /// GPU milliseconds a frame gives the work drawn once in so many frames that may wait, unless the settings say
@@ -17,7 +16,7 @@ pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 
 /// What every viewport of the renderer draws with.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSettings {
   pub frame_rate: RenderFrameRate,
@@ -77,16 +76,13 @@ impl RenderSettings {
 
   /// Clamps every setting to its schema bounds, as the renderer does on receipt, so hosts show the drawn value.
   pub fn hold_to_bounds(&mut self) {
-    RenderSettingSchema::hold_to_bounds(self);
+    SettingSchema::hold_to_bounds(self);
   }
 
   /// Describes the settings a preset chooses (`PRESET_SETTINGS`) alone, as a tool's feature settings hold them.
   #[cfg(any(test, feature = "typescript-bindings"))]
-  pub(crate) fn describe_preset()
-  -> std::collections::BTreeMap<String, crate::settings::schema::render_setting_node::RenderSettingNode> {
-    use crate::settings::schema::render_setting_node::RenderSettingNode;
-
-    let RenderSettingNode::Group(mut settings) = Self::describe() else {
+  pub(crate) fn describe_preset() -> std::collections::BTreeMap<String, xrf_setting_schema::SettingNode> {
+    let xrf_setting_schema::SettingNode::Group(mut settings) = Self::describe() else {
       unreachable!("a struct describes a group");
     };
 

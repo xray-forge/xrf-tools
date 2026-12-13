@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// The physical camera the frame is shown through after its resolve: a shutter that blurs what moves, a lens that
 /// blurs what stands out of focus, dims its corners and splits colour towards them, and film grain. Every effect is
 /// off until turned on; the rest shape each one.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderCameraSettings {
   // The renderer's own bounds: a shutter from closed to open the whole frame, a blur up to a fifth of the frame's

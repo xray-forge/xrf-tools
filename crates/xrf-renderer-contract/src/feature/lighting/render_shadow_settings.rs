@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::lighting::render_contact_shadow_settings::RenderContactShadowSettings;
 
@@ -21,7 +21,7 @@ pub(crate) const RENDER_MAX_SHADOW_CASCADE_WIDTH: f32 = 10_000.0;
 /// and sampled by the sun's light. The engine's are three, 20, 40 and 160 metres across, at 2048 texels
 /// (`render_phase_sun.cpp`, `r2_smap_size`).
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderShadowSettings {
   pub is_enabled: bool,

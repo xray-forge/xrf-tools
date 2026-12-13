@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::lighting::render_indirect_light_mode::RenderIndirectLightMode;
 
 /// Screen-space indirect light: what the sun and the lamps light on screen, bounced once onto the surfaces facing it,
 /// searched as VBAO searches and with it where VBAO occludes.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderIndirectLightSettings {
   // The renderer's own bounds: up to four times what the frame shows, for the light a screen-space search cannot

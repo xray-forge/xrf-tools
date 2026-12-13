@@ -1,6 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { RenderGpu } from "#/types/xrf-renderer-core";
+import { SettingNode } from "#/types/xrf-setting-schema";
 
 /** Pixels a cubemap's face spans on a side at most. */
 export const RENDER_CUBE_MOST_PIXELS: number = 2048;
@@ -238,7 +239,7 @@ export const RENDER_DEFAULT_VIEW_OUTPUT: RenderViewOutput = {
  * features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
  * (`RenderSettings::describe_preset`), never the device's.
  */
-export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
+export const RENDER_FEATURE_SCHEMA: SettingNode = {
   ambientOcclusion: {
     gtao: {
       slices: { isInteger: true, kind: "number", max: 9.0, min: 1.0, recommended: [2.0, 6.0], wastedAbove: 6.0 },
@@ -2617,66 +2618,6 @@ export type RenderSequenceCapture = {
   temporalSamples: number | null;
 };
 
-/** Every `kind` the `RenderSettingField` union is told apart by, so a switch or a comparison names one. */
-export enum ERenderSettingField {
-  /** On or off. */
-  FLAG = "flag",
-  /** A number between bounds. */
-  NUMBER = "number",
-  /** One of a set of values, as each serializes. */
-  CHOICE = "choice",
-  /**
-   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
-   * for each cascade.
-   */
-  LIST = "list",
-}
-
-/** What one of the settings takes, which the page offers and holds a stored value to. */
-export type RenderSettingField =
-  /** On or off. */
-  | ({ kind: "flag" } & { max?: never; min?: never; most?: never; values?: never })
-  /** A number between bounds. */
-  | ({
-      kind: "number";
-    } & RenderSettingNumber)
-  /** One of a set of values, as each serializes. */
-  | ({ kind: "choice"; values: Array<string> } & { max?: never; min?: never; most?: never })
-  /**
-   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
-   * for each cascade.
-   */
-  | ({
-      kind: "list";
-      /** The least each number may be. */
-      min: number | null;
-      /** The most each number may be. */
-      max: number | null;
-      /** The most numbers the list holds. */
-      most: number;
-    } & { values?: never });
-
-/** One node of the settings' description: a setting's field, or a group of nodes by each one's serialized name. */
-export type RenderSettingNode = RenderSettingField | { [key in string]: RenderSettingNode };
-
-/**
- * A number the settings take between bounds, held to them: the engine console's own where the engine has the
- * setting (`xrRender_console.cpp`), the renderer's where it does not.
- */
-export type RenderSettingNumber = {
-  min: number | null;
-  max: number | null;
-  /** Whether it is whole, as an engine's `CCC_Integer` is. */
-  isInteger: boolean;
-  /**
-   * The range xrf recommends within the bounds, Base's and Enhanced's values within it: below it the effect shows
-   * misses or artefacts, past it it costs more for little visible gain; none where it is not rated.
-   */
-  recommended: [number | null, number | null] | null;
-  /** The value past which a higher one was measured to look the same and only cost more; none where it was not. */
-  wastedAbove: number | null;
-};
-
 /** What every viewport of the renderer draws with. */
 export type RenderSettings = {
   frameRate: RenderFrameRate;
@@ -2690,18 +2631,20 @@ export type RenderSettings = {
   graph: RenderGraphSettings;
   /**
    * The graphics API to draw with, none for the first that starts; one that cannot start falls back to the first that
-   * does, and `XRF_RENDER_BACKEND` overrides it.
+   * does, and `XRF_RENDER_BACKEND` overrides it. Undescribed, as the schema has no choice that may be none.
    */
   backend: RenderBackend | null;
   /**
    * The GPU to draw on, none for the one the backend picks automatically (its high-performance adapter); one the
-   * backend does not have falls back to automatic.
+   * backend does not have falls back to automatic. Undescribed, as it is an adapter the machine names, chosen from the
+   * device report.
    */
   gpu: RenderGpu | null;
   /**
    * Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
    * shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
-   * cap or the display's refresh gives it what headroom it leaves, up to `TimeSliceBudget::CEILING`.
+   * cap or the display's refresh gives it what headroom it leaves, up to `TimeSliceBudget::CEILING`. Undescribed, as
+   * no bound holds it but the frame's own.
    */
   timeSliceBudget: number | null;
   /** How the level's surfaces sample their textures, which every viewport shares. */

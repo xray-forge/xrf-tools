@@ -1,4 +1,5 @@
-use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport, RenderSettingField};
+use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
+use xrf_setting_schema::SettingField;
 
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
@@ -139,11 +140,11 @@ impl DevtoolsGraphicsPanel {
     next: (&mut Option<DevtoolsDraft>, &mut Option<DevtoolsDragged>),
   ) -> Option<String> {
     match &setting.field {
-      Some(RenderSettingField::Flag) if let Ok(mut is_on) = setting.value.parse::<bool>() => ui
+      Some(SettingField::Flag) if let Ok(mut is_on) = setting.value.parse::<bool>() => ui
         .checkbox(&mut is_on, setting.value.as_str())
         .changed()
         .then(|| is_on.to_string()),
-      Some(RenderSettingField::Number(number)) if let Ok(value) = setting.value.parse::<f32>() => {
+      Some(SettingField::Number(number)) if let Ok(value) = setting.value.parse::<f32>() => {
         let slider: DevtoolsSlider<'_> = DevtoolsSlider {
           key: &setting.path,
           value,
@@ -160,7 +161,7 @@ impl DevtoolsGraphicsPanel {
           }
         })
       }
-      Some(RenderSettingField::Choice { values }) => {
+      Some(SettingField::Choice { values }) => {
         let list: DevtoolsCombo<'_> = DevtoolsCombo {
           key: &setting.path,
           names: values,

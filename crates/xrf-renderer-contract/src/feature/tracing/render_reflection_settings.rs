@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::tracing::render_reflection_mode::RenderReflectionMode;
 use crate::feature::tracing::render_reflection_probe_resolution::RenderReflectionProbeResolution;
@@ -9,7 +9,7 @@ use crate::feature::tracing::render_trace_size::RenderTraceSize;
 /// surfaces), the refractive water's own reflection of the screen (rivers and lakes), and the ray trace both take what
 /// the screen misses from.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderReflectionSettings {
   // The renderer's own bounds: a surface's specular share of what it reflects is its material's by the intensity,

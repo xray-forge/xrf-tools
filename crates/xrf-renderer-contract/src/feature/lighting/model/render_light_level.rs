@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// How bright linear lighting's sources stand against each other and the day: as the weathers and the lamps are
 /// authored, or brought to the real world's.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderLightLevel {
   /// The weathers' and the lamps' own levels in linear lighting's units: a night as bright as the game authors it,

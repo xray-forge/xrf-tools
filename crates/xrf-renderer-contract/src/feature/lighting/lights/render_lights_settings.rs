@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::lighting::lights::render_light_shadow_filter::RenderLightShadowFilter;
 use crate::feature::lighting::model::render_light_falloff::RenderLightFalloff;
@@ -7,7 +7,7 @@ use crate::feature::weather::render_light_shafts::RenderLightShafts;
 
 /// The level's local lights: binned into clusters of the view, and accumulated after the sun in one pass.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderLightsSettings {
   pub is_enabled: bool,

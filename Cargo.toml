@@ -186,6 +186,8 @@ xrf-renderer-derive = { path = "crates/xrf-renderer-derive" }
 xrf-renderer-host = { path = "crates/xrf-renderer-host" }
 xrf-report = { path = "crates/xrf-report" }
 xrf-session = { path = "crates/xrf-session" }
+xrf-setting-schema = { path = "crates/xrf-setting-schema" }
+xrf-setting-schema-derive = { path = "crates/xrf-setting-schema-derive" }
 xrf-shaders = { path = "crates/xrf-shaders" }
 xrf-skeleton = { path = "crates/xrf-skeleton" }
 xrf-sound = { path = "crates/xrf-sound" }

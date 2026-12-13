@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::image::display::render_tonemap_mode::RenderTonemapMode;
 use crate::feature::image::resolve::render_antialiasing::RenderAntialiasing;
@@ -6,7 +7,6 @@ use crate::feature::lighting::model::render_color_space::RenderColorSpace;
 use crate::feature::lighting::model::render_light_falloff::RenderLightFalloff;
 use crate::feature::lighting::model::render_light_level::RenderLightLevel;
 use crate::overlay::render_helper_options::RenderHelperOptions;
-use crate::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::view::asset::render_asset_preview::RenderAssetPreview;
 use crate::view::output::render_debug_view::RenderDebugView;
 use crate::view::output::render_view_output::RenderViewOutput;

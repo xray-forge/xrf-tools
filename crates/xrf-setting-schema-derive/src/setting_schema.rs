@@ -6,7 +6,7 @@ use syn::{
   Attribute, Data, DataEnum, DataStruct, DeriveInput, Error, Expr, Field, Fields, LitStr, Token, Type, TypePath,
 };
 
-/// Expands `#[derive(RenderSettingSchema)]`: a struct describes each field it does not skip under its serialized name
+/// Expands `#[derive(SettingSchema)]`: a struct describes each field it does not skip under its serialized name
 /// and holds each to that description, a unit enum is a choice of its variants as they serialize.
 pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   let name: &Ident = &input.ident;
@@ -14,11 +14,11 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   if !input.generics.params.is_empty() {
     return Err(Error::new_spanned(
       &input.generics,
-      "`RenderSettingSchema` cannot be derived for a generic type",
+      "`SettingSchema` cannot be derived for a generic type",
     ));
   }
 
-  let schema: TokenStream = quote!(crate::settings::schema);
+  let schema: TokenStream = quote!(::xrf_setting_schema);
   let body: TokenStream = match &input.data {
     Data::Struct(DataStruct {
       fields: Fields::Named(fields),
@@ -30,7 +30,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
         Some(rule) => {
           return Err(Error::new_spanned(
             rule,
-            "`RenderSettingSchema` reads a struct's fields as written or under `rename_all = \"camelCase\"`",
+            "`SettingSchema` reads a struct's fields as written or under `rename_all = \"camelCase\"`",
           ));
         }
       };
@@ -45,12 +45,12 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       }
 
       quote! {
-        fn describe() -> #schema::render_setting_node::RenderSettingNode {
-          let mut group: ::std::collections::BTreeMap<::std::string::String, #schema::render_setting_node::RenderSettingNode> =
+        fn describe() -> #schema::SettingNode {
+          let mut group: ::std::collections::BTreeMap<::std::string::String, #schema::SettingNode> =
             ::std::collections::BTreeMap::new();
 
           #(#entries)*
-          #schema::render_setting_node::RenderSettingNode::Group(group)
+          #schema::SettingNode::Group(group)
         }
 
         fn hold_to_bounds(&mut self) {
@@ -63,8 +63,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       let values: Vec<String> = list_choices(input, choices)?;
 
       quote! {
-        fn describe() -> #schema::render_setting_node::RenderSettingNode {
-          #schema::render_setting_node::RenderSettingNode::Field(#schema::render_setting_field::RenderSettingField::Choice {
+        fn describe() -> #schema::SettingNode {
+          #schema::SettingNode::Field(#schema::SettingField::Choice {
             values: ::std::vec![#(::std::string::String::from(#values)),*],
           })
         }
@@ -73,13 +73,13 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     _ => {
       return Err(Error::new_spanned(
         name,
-        "`RenderSettingSchema` can only be derived for a struct with named fields or an enum of unit variants",
+        "`SettingSchema` can only be derived for a struct with named fields or an enum of unit variants",
       ));
     }
   };
 
   Ok(quote! {
-    impl #schema::render_setting_schema::RenderSettingSchema for #name {
+    impl #schema::SettingSchema for #name {
       #body
     }
   })
@@ -131,7 +131,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     None => ident.unraw().to_string(),
   };
   let ty: &Type = &field.ty;
-  let holder: TokenStream = quote!(#schema::render_setting_bounds::RenderSettingBounds);
+  let holder: TokenStream = quote!(#schema::SettingBounds);
 
   let (node, hold): (TokenStream, TokenStream) = match read_described(field)? {
     Described::Skipped => return Ok(None),
@@ -172,7 +172,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
       };
 
       let node: TokenStream = quote! {
-        #schema::render_setting_node::RenderSettingNode::Field(#schema::render_setting_field::RenderSettingField::Number(#schema::render_setting_field::RenderSettingNumber {
+        #schema::SettingNode::Field(#schema::SettingField::Number(#schema::SettingNumber {
           min: (#min) as f32,
           max: (#max) as f32,
           is_integer: #is_integer,
@@ -188,7 +188,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
 
       (
         quote! {
-          #schema::render_setting_node::RenderSettingNode::Field(#schema::render_setting_field::RenderSettingField::List {
+          #schema::SettingNode::Field(#schema::SettingField::List {
             min: (#min) as f32,
             max: (#max) as f32,
             most: (#most) as u32,
@@ -198,8 +198,8 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
       )
     }
     Described::ByType => (
-      quote!(<#ty as #schema::render_setting_schema::RenderSettingSchema>::describe()),
-      quote!(#schema::render_setting_schema::RenderSettingSchema::hold_to_bounds(&mut self.#ident);),
+      quote!(<#ty as #schema::SettingSchema>::describe()),
+      quote!(#schema::SettingSchema::hold_to_bounds(&mut self.#ident);),
     ),
   };
 
@@ -362,7 +362,7 @@ fn apply_rename_rule(rule: &LitStr, name: &str) -> syn::Result<String> {
     _ => {
       return Err(Error::new_spanned(
         rule,
-        "`RenderSettingSchema` does not read this `rename_all` rule",
+        "`SettingSchema` does not read this `rename_all` rule",
       ));
     }
   })

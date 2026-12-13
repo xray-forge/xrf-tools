@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::weather::fog::render_fog_colour::RenderFogColour;
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 
 /// How the fog is drawn beyond the weather's own keys, and the height fog's strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFogSettings {
   // The height fog's own menu bounds.

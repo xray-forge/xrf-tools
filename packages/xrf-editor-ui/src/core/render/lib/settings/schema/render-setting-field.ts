@@ -1,10 +1,10 @@
-import { ERenderSettingField, RenderSettingField } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ESettingField, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
 import { clamp } from "@xrf/math";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
 /** Any one setting's field, as the renderer's contract describes it beside the setting. */
-export type TRenderSettingField = TSettled<RenderSettingField>;
+export type TRenderSettingField = TSettled<SettingField>;
 
 /** A setting on or off. */
 export type IRenderFlagField = Extract<TRenderSettingField, { kind: "flag" }>;
@@ -25,10 +25,7 @@ export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
  * @returns Whether it is one setting's field, rather than a group of them.
  */
 export function isRenderSettingField(node: object): node is TRenderSettingField {
-  return (
-    "kind" in node &&
-    Object.values(ERenderSettingField).includes((node as TRenderSettingField).kind as ERenderSettingField)
-  );
+  return "kind" in node && Object.values(ESettingField).includes((node as TRenderSettingField).kind as ESettingField);
 }
 
 /**
@@ -38,16 +35,16 @@ export function isRenderSettingField(node: object): node is TRenderSettingField 
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
-    case ERenderSettingField.FLAG:
+    case ESettingField.FLAG:
       return typeof stored === "boolean" ? stored : undefined;
 
-    case ERenderSettingField.NUMBER:
+    case ESettingField.NUMBER:
       return typeof stored === "number" && Number.isFinite(stored) ? toBounded(field, stored) : undefined;
 
-    case ERenderSettingField.CHOICE:
+    case ESettingField.CHOICE:
       return field.values.find((value: string) => value === stored);
 
-    case ERenderSettingField.LIST:
+    case ESettingField.LIST:
       return Array.isArray(stored) &&
         stored.length > 0 &&
         stored.length <= field.most &&
@@ -64,7 +61,7 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
  * @returns Whether the two are the same setting: a list number for number.
  */
 export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: unknown): boolean {
-  return field.kind === ERenderSettingField.LIST
+  return field.kind === ESettingField.LIST
     ? (a as ReadonlyArray<number>).join() === (b as ReadonlyArray<number>).join()
     : a === b;
 }

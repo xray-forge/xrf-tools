@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::effects::render_rain_drops_mode::RenderRainDropsMode;
 use crate::feature::effects::render_rain_mode::RenderRainMode;
@@ -7,7 +7,7 @@ use crate::feature::effects::render_rain_mode::RenderRainMode;
 /// How rain falls and wets the frame's surfaces: the engine's streaks or refracting drops, the engine's own wetting,
 /// and whether puddles gather over it, with their strengths.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderRainSettings {
   // The renderer's own bounds: puddles from none to nearly every site at two, a puddle's reflection at most a

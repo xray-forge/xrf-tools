@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// What decides how much of a level's static geometry draws at a distance: the engine's screen area thresholds, each in
 /// pixels of a 90 degree lens before `r__geometry_lod` scales them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderLodSettings {
   /// Whether distant trees are drawn as their impostors.

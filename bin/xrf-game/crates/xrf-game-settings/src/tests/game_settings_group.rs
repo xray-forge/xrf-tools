@@ -1,10 +1,10 @@
-use xrf_renderer_contract::RenderSettingField;
+use xrf_setting_schema::SettingField;
 
 use crate::game_settings_group::GameSettingsGroup;
 
 #[test]
 fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_writes_them() {
-  let Some(RenderSettingField::Number(texture_lod)) = GameSettingsGroup::describe_setting("render.texture_lod") else {
+  let Some(SettingField::Number(texture_lod)) = GameSettingsGroup::describe_setting("render.texture_lod") else {
     panic!("the texture level is a number");
   };
 
@@ -12,11 +12,11 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
   assert!(texture_lod.is_integer);
   assert_eq!(
     GameSettingsGroup::describe_setting("view.grass.is_shadowed"),
-    Some(RenderSettingField::Flag)
+    Some(SettingField::Flag)
   );
   assert_eq!(
     GameSettingsGroup::describe_setting("view.display_transform"),
-    Some(RenderSettingField::Choice {
+    Some(SettingField::Choice {
       values: vec![String::from("engine"), String::from("agx"), String::from("pbr_neutral")],
     })
   );

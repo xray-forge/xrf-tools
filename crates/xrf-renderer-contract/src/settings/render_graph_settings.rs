@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_renderer_core::GraphCompileOptions;
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// Which of the frame graph's mechanisms every frame compiles with, each to be turned off alone, or all for serial
 /// mode, to bisect a difference in a capture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderGraphSettings {
   /// Drops passes whose effects nothing reads.

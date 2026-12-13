@@ -9386,6 +9386,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-session",
+ "xrf-setting-schema",
  "xrf-spawn",
  "xrf-units",
  "xrf-vfs",
@@ -9540,6 +9541,7 @@ dependencies = [
  "log",
  "xrf-game-platform",
  "xrf-renderer-contract",
+ "xrf-setting-schema",
 ]
 
 [[package]]
@@ -9757,6 +9759,7 @@ dependencies = [
  "xrf-error",
  "xrf-ltx",
  "xrf-renderer-contract",
+ "xrf-setting-schema",
  "xrf-world",
 ]
 
@@ -10460,7 +10463,7 @@ dependencies = [
  "xrf-math",
  "xrf-particles",
  "xrf-renderer-core",
- "xrf-renderer-derive",
+ "xrf-setting-schema",
  "xrf-units",
  "xrf-visual",
 ]
@@ -10546,6 +10549,24 @@ dependencies = [
  "xrf-collections",
  "xrf-job",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-setting-schema"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "specta",
+ "xrf-setting-schema-derive",
+]
+
+[[package]]
+name = "xrf-setting-schema-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

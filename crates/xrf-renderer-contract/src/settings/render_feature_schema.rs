@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
+use xrf_setting_schema::{SettingNode, SettingSchema};
+
 use crate::settings::render_settings::RenderSettings;
-use crate::settings::schema::render_setting_node::RenderSettingNode;
-use crate::settings::schema::render_setting_schema::RenderSettingSchema;
 use crate::view::output::render_view_output::RenderViewOutput;
 use crate::view::render_view_features::RenderViewFeatures;
 
@@ -10,11 +10,11 @@ use crate::view::render_view_features::RenderViewFeatures;
 /// features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
 /// (`RenderSettings::describe_preset`), never the device's.
 #[xrf_ipc::constant]
-pub(crate) fn render_feature_schema() -> RenderSettingNode {
-  let mut group: BTreeMap<String, RenderSettingNode> = BTreeMap::new();
+pub(crate) fn render_feature_schema() -> SettingNode {
+  let mut group: BTreeMap<String, SettingNode> = BTreeMap::new();
 
   for part in [RenderViewFeatures::describe(), RenderViewOutput::describe()] {
-    let RenderSettingNode::Group(settings) = part else {
+    let SettingNode::Group(settings) = part else {
       unreachable!("a struct describes a group");
     };
 
@@ -23,7 +23,7 @@ pub(crate) fn render_feature_schema() -> RenderSettingNode {
 
   group.extend(RenderSettings::describe_preset());
 
-  RenderSettingNode::Group(group)
+  SettingNode::Group(group)
 }
 
 /// Each feature as a view draws it until the settings set it: the engine's own, with each technique's strengths

@@ -1,4 +1,4 @@
-import { ERenderSettingField } from "@xrf/ipc/types/xrf-renderer-contract";
+import { ESettingField } from "@xrf/ipc/types/xrf-setting-schema";
 import { Nullable } from "@xrf/types";
 
 import { IRenderNumberField, isRenderSettingField } from "@/core/render/lib/settings/schema/render-setting-field";
@@ -16,7 +16,7 @@ export function listRenderNumberFieldPaths(
   found: Map<IRenderNumberField, TRenderFeaturePath> = new Map()
 ): Map<IRenderNumberField, TRenderFeaturePath> {
   if (isRenderSettingField(schema)) {
-    if (schema.kind === ERenderSettingField.NUMBER) {
+    if (schema.kind === ESettingField.NUMBER) {
       found.set(schema, path);
     }
 

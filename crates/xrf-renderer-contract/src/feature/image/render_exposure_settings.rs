@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 /// The engine's exposure (`r2_tonemap`): the frame's average luminance measured every frame, and the scale the tonemap
 /// multiplies by moved towards `middle_gray / luminance` at the adaptation's rate.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderExposureSettings {
   // The console's own bounds.

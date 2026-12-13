@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_renderer_derive::RenderSettingSchema;
+use xrf_setting_schema::SettingSchema;
 
 use crate::feature::lighting::render_contact_shadow_mode::RenderContactShadowMode;
 
@@ -10,7 +10,7 @@ pub const RENDER_MAX_CONTACT_SHADOW_LIGHTS: u32 = 8;
 /// Contact shadows: the small shadows the sun's cascades and the lights' maps are too coarse to cast, or the lights
 /// without a map do not cast at all, found in the frame's depth.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderContactShadowSettings {
   // The renderer's own bounds: past a few metres a ray leaves what screen space can see.
