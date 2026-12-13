@@ -143,7 +143,7 @@ impl GamePanelSource for GameGraphicsPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DevtoolsGraphicsRequest::Setting { path, value } => format!("{path} {value}"),
+        DevtoolsGraphicsRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_deref()),
         DevtoolsGraphicsRequest::GpuTimed { is_timed } => format!("{} {is_timed}", Self::GPU_TIMED_PATH),
       })
       .map(GamePanelAsk::Console)

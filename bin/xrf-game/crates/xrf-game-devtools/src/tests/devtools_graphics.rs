@@ -6,7 +6,7 @@ fn keeps_what_is_asked_of_the_settings_in_order_until_taken() {
   let mut graphics: DevtoolsGraphics = DevtoolsGraphics::default();
   let setting: DevtoolsGraphicsRequest = DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: String::from("2"),
+    value: Some(String::from("2")),
   };
 
   graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });

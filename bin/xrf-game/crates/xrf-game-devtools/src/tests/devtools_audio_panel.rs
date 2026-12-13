@@ -214,7 +214,7 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
 fn create_share(path: &str, value: &str) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
-    value: value.to_owned(),
+    value: Some(value.to_owned()),
     field: Some(SettingField::from(SettingKind::Number(SettingNumber {
       min: 0.0,
       max: 1.0,
@@ -279,7 +279,7 @@ fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
     panel.get_audio_mut().take_asked(),
     [DevtoolsAudioRequest::Setting {
       path: String::from("audio.background"),
-      value: String::from("0"),
+      value: Some(String::from("0")),
     }]
   );
 }

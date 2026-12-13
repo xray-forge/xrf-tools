@@ -57,12 +57,12 @@ impl Drawn {
     graphics.set_settings(vec![
       DevtoolsSetting {
         path: String::from("render.texture_lod"),
-        value: String::from("0"),
+        value: Some(String::from("0")),
         field: None,
       },
       DevtoolsSetting {
         path: String::from("view.shadows.resolution"),
-        value: String::from("2048"),
+        value: Some(String::from("2048")),
         field: None,
       },
     ]);
@@ -128,14 +128,34 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks painted `text`, pressing in one frame and releasing in the next.
+  /// Clicks painted `text`, the first painted where it is painted more than once, pressing in one frame and releasing in
+  /// the next.
   fn click(&mut self, text: &str) {
-    let at: egui::Pos2 = self
+    let at: Option<egui::Pos2> = self
       .texts
       .iter()
       .find(|(painted, _)| painted == text)
-      .map(|(_, at)| *at + egui::vec2(4.0, 6.0))
-      .unwrap_or_else(|| panic!("'{text}' is not painted"));
+      .map(|(_, at)| *at);
+
+    self.click_at(at.unwrap_or_else(|| panic!("'{text}' is not painted")));
+  }
+
+  /// Clicks painted `text`, the last painted, on top, where it is painted more than once: an open list's entry over
+  /// the button naming it.
+  fn click_top(&mut self, text: &str) {
+    let at: Option<egui::Pos2> = self
+      .texts
+      .iter()
+      .rev()
+      .find(|(painted, _)| painted == text)
+      .map(|(_, at)| *at);
+
+    self.click_at(at.unwrap_or_else(|| panic!("'{text}' is not painted")));
+  }
+
+  /// Clicks the text painted at `painted`, pressing in one frame and releasing in the next.
+  fn click_at(&mut self, painted: egui::Pos2) {
+    let at: egui::Pos2 = painted + egui::vec2(4.0, 6.0);
     let button = |pressed: bool| egui::Event::PointerButton {
       pos: at,
       button: egui::PointerButton::Primary,
@@ -258,7 +278,7 @@ fn asks_for_a_setting_typed_into_its_field_once_enter_is_pressed() {
     drawn.panel.get_graphics_mut().take_asked(),
     [DevtoolsGraphicsRequest::Setting {
       path: String::from("view.shadows.resolution"),
-      value: String::from("1024"),
+      value: Some(String::from("1024")),
     }]
   );
 }
@@ -273,12 +293,12 @@ fn shows_the_longest_setting_whole_in_its_field() {
   drawn.panel.get_graphics_mut().set_settings(vec![
     DevtoolsSetting {
       path: String::from("render.texture_lod"),
-      value: String::from("0"),
+      value: Some(String::from("0")),
       field: None,
     },
     DevtoolsSetting {
       path: String::from("render.texture_filtering"),
-      value: String::from(long),
+      value: Some(String::from(long)),
       field: None,
     },
   ]);
@@ -336,7 +356,7 @@ fn types_no_more_once_the_field_is_no_longer_drawn() {
 
   drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
     path: String::from("render.texture_lod"),
-    value: String::from("0"),
+    value: Some(String::from("0")),
     field: None,
   }]);
   drawn.run(Vec::new());
@@ -349,8 +369,21 @@ fn types_no_more_once_the_field_is_no_longer_drawn() {
 fn create_setting(path: &str, value: &str, kind: SettingKind) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
-    value: value.to_owned(),
+    value: Some(value.to_owned()),
     field: Some(SettingField::from(kind)),
+  }
+}
+
+/// Creates a setting at `path` holding `value`, or unset for `None`, which takes a value of `kind` or none, meaning
+/// `none`.
+fn create_optional(path: &str, value: Option<&str>, kind: SettingKind, none: &str) -> DevtoolsSetting {
+  DevtoolsSetting {
+    path: path.to_owned(),
+    value: value.map(str::to_owned),
+    field: Some(SettingField {
+      none: Some(none.to_owned()),
+      ..SettingField::from(kind)
+    }),
   }
 }
 
@@ -358,8 +391,167 @@ fn create_setting(path: &str, value: &str, kind: SettingKind) -> DevtoolsSetting
 fn ask_setting(path: &str, value: &str) -> DevtoolsGraphicsRequest {
   DevtoolsGraphicsRequest::Setting {
     path: path.to_owned(),
-    value: value.to_owned(),
+    value: Some(value.to_owned()),
   }
+}
+
+/// Returns a request unsetting the setting at `path`.
+fn ask_unset(path: &str) -> DevtoolsGraphicsRequest {
+  DevtoolsGraphicsRequest::Setting {
+    path: path.to_owned(),
+    value: None,
+  }
+}
+
+/// Returns a frame-rate limit's kind: a whole number of frames a second up to 360.
+fn create_limit() -> SettingKind {
+  SettingKind::Number(SettingNumber {
+    min: 0.0,
+    max: 360.0,
+    is_integer: true,
+    recommended: None,
+    wasted_above: None,
+  })
+}
+
+#[test]
+fn unsets_an_optional_number_by_its_none_box_and_sets_it_back_at_its_loosest() {
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![
+    create_optional("render.frame_rate.limit", Some("60"), create_limit(), "no limit"),
+    create_optional(
+      "render.frame_rate.background_limit",
+      None,
+      create_limit(),
+      "the foreground limit",
+    ),
+  ]);
+  drawn.click("Settings");
+
+  assert!(
+    drawn.has_text("60"),
+    "a set number shows on its slider: {:?}",
+    drawn.texts
+  );
+  assert!(
+    drawn.has_text("360"),
+    "an unset number's greyed slider shows what unticking sets: {:?}",
+    drawn.texts
+  );
+
+  drawn.click("no limit");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_unset("render.frame_rate.limit")]
+  );
+
+  drawn.click("the foreground limit");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("render.frame_rate.background_limit", "360")]
+  );
+}
+
+#[test]
+fn offers_an_optional_choice_s_none_word_first_and_unsets_it_when_picked() {
+  let backend = |value: Option<&str>| {
+    create_optional(
+      "render.backend",
+      value,
+      SettingKind::Choice {
+        values: vec![String::from("vulkan"), String::from("metal")],
+      },
+      "the first that starts",
+    )
+  };
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn
+    .panel
+    .get_graphics_mut()
+    .set_settings(vec![backend(Some("metal"))]);
+  drawn.click("Settings");
+  drawn.click("metal");
+  drawn.run(Vec::new());
+  drawn.click_top("the first that starts");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_unset("render.backend")]
+  );
+
+  drawn.panel.get_graphics_mut().set_settings(vec![backend(None)]);
+  drawn.run(Vec::new());
+
+  assert!(drawn.has_text("the first that starts"), "unset, it shows its none word");
+
+  drawn.click("the first that starts");
+  drawn.run(Vec::new());
+  drawn.click_top("the first that starts");
+
+  assert!(
+    drawn.panel.get_graphics_mut().take_asked().is_empty(),
+    "none picked while unset asks nothing"
+  );
+
+  drawn.click("the first that starts");
+  drawn.run(Vec::new());
+  drawn.click_top("vulkan");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("render.backend", "vulkan")]
+  );
+}
+
+#[test]
+fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away() {
+  let cascades = |value: &str| {
+    create_setting(
+      "view.shadows.cascades",
+      value,
+      SettingKind::List {
+        min: 1.0,
+        max: 2000.0,
+        most: 3,
+      },
+    )
+  };
+  let mut drawn: Drawn = Drawn::new();
+
+  drawn.panel.get_graphics_mut().set_settings(vec![cascades("20, 40.5")]);
+  drawn.click("Settings");
+
+  assert!(
+    drawn.has_text("20") && drawn.has_text("40.5"),
+    "a value per entry: {:?}",
+    drawn.texts
+  );
+
+  drawn.click("+");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("view.shadows.cascades", "20, 40.5, 40.5")]
+  );
+
+  drawn.click("-");
+
+  assert_eq!(
+    drawn.panel.get_graphics_mut().take_asked(),
+    [ask_setting("view.shadows.cascades", "20")]
+  );
+
+  drawn
+    .panel
+    .get_graphics_mut()
+    .set_settings(vec![cascades("20, 40, 160")]);
+  drawn.run(Vec::new());
+
+  assert!(!drawn.has_text("+"), "a full list adds no more");
 }
 
 #[test]

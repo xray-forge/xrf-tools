@@ -102,6 +102,7 @@ xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
+xrf-setting-schema = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 xrf-units = { workspace = true }
@@ -122,7 +123,6 @@ xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
-xrf-setting-schema = { workspace = true }
 
 [lints]
 workspace = true

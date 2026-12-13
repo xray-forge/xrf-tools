@@ -330,7 +330,9 @@ impl GamePanelSource for GameAudioPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DevtoolsAudioRequest::Setting { path, value } => GamePanelAsk::Console(format!("{path} {value}")),
+        DevtoolsAudioRequest::Setting { path, value } => {
+          GamePanelAsk::Console(GamePanelSettings::create_line(&path, value.as_deref()))
+        }
         DevtoolsAudioRequest::Track(track) => {
           GamePanelAsk::Console(GameMusicCommands::create_set_music_line(track.as_deref()))
         }

@@ -22,13 +22,13 @@ use crate::render::game_memory_view::GameMemoryView;
 use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
-/// Returns the value `graphics` shows for the setting at `path`; `None` when absent.
+/// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
 fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a str> {
   graphics
     .get_settings()
     .iter()
     .find(|setting| setting.path == path)
-    .map(|setting| setting.value.as_str())
+    .and_then(|setting| setting.value.as_deref())
 }
 
 /// Creates the panel lend over `store`, `frame_times` and `report` with no game running.
@@ -305,11 +305,11 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   graphics.ask(DevtoolsGraphicsRequest::GpuTimed { is_timed: true });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: String::from("2"),
+    value: Some(String::from("2")),
   });
   graphics.ask(DevtoolsGraphicsRequest::Setting {
     path: String::from("render.texture_lod"),
-    value: String::from("sharp"),
+    value: Some(String::from("sharp")),
   });
 
   let lines: Vec<String> = take_lines(&mut panel);
@@ -345,6 +345,62 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 }
 
 #[test]
+fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks_to() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+  let mut panels: GamePanels = GamePanels::default();
+  let mut console: GameConsole = console();
+
+  store
+    .set("render.frame_rate.limit", "60")
+    .expect("the setting takes it");
+  store.set("view.antialiasing", "none").expect("the setting takes it");
+  panel.fill(&lend(&store, &frame_times, None));
+
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
+
+  assert_eq!(find_value(graphics, "render.frame_rate.limit"), Some("60"));
+  assert_eq!(
+    find_value(graphics, "view.antialiasing"),
+    Some("none"),
+    "a variant named none is a value, as its schema says it is always set"
+  );
+
+  graphics.ask(DevtoolsGraphicsRequest::Setting {
+    path: String::from("render.frame_rate.limit"),
+    value: None,
+  });
+
+  let lines: Vec<String> = take_lines(&mut panel);
+
+  assert_eq!(lines, ["render.frame_rate.limit none"]);
+
+  let ConsoleReply::Now(answer) = console.execute(
+    lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+    None,
+    &lines[0],
+  ) else {
+    panic!("'{}' answered later", lines[0]);
+  };
+
+  assert!(!answer.is_failed, "{answer:?}");
+  assert_eq!(store.get().render.frame_rate.limit, None);
+
+  panel.fill(&lend(&store, &frame_times, None));
+
+  let unset: Option<Option<String>> = panel
+    .get_view_mut()
+    .get_graphics_mut()
+    .get_settings()
+    .iter()
+    .find(|setting| setting.path == "render.frame_rate.limit")
+    .map(|setting| setting.value.clone());
+
+  assert_eq!(unset, Some(None), "listed, holding no value while unset");
+}
+
+#[test]
 fn carries_a_value_holding_spaces_to_the_setting_whole() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
@@ -356,7 +412,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     .get_graphics_mut()
     .ask(DevtoolsGraphicsRequest::Setting {
       path: String::from("input.bindings.forward"),
-      value: String::from("Left Shift"),
+      value: Some(String::from("Left Shift")),
     });
 
   for line in take_lines(&mut panel) {

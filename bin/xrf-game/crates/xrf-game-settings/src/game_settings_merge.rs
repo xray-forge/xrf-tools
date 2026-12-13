@@ -4,8 +4,8 @@ use crate::game_setting_override::GameSettingOverride;
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// Text of an unset optional setting.
-  pub(crate) const UNSET: &'static str = "none";
+  /// Text of an unset optional setting, as the file and the console write it.
+  pub const UNSET: &'static str = "none";
 
   /// Applies `overrides` in order, parsing each as the type at its path, with lists replaced whole. Unknown paths and
   /// invalid values are logged and skipped, so a typo never stops the game.

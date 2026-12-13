@@ -124,7 +124,7 @@ pub(super) fn create_audio() -> DevtoolsAudio {
     .into_iter()
     .map(|name| DevtoolsSetting {
       path: format!("audio.volumes.{name}"),
-      value: String::from("0.5"),
+      value: Some(String::from("0.5")),
       field: None,
     })
     .collect();
