@@ -139,4 +139,9 @@ impl StateKeySpace for EffectDefinitions {
   fn find_index(&self, key: &str) -> Option<u32> {
     self.find(key).map(|effect| effect.get_number())
   }
+
+  fn get_count(&self) -> u32 {
+    // Ids are `u32`, so a table holds no more entries than that.
+    u32::try_from(self.len()).unwrap_or(u32::MAX)
+  }
 }

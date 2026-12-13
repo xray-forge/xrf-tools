@@ -115,4 +115,9 @@ impl StateKeySpace for AttributeRegistry {
       .find(key)
       .and_then(|attribute| u32::try_from(attribute.get_index()).ok())
   }
+
+  fn get_count(&self) -> u32 {
+    // Ids are `u16`, so the registry holds no more entries than that.
+    u32::try_from(self.len()).unwrap_or(u32::MAX)
+  }
 }
