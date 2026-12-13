@@ -91,8 +91,8 @@ impl RenderQueue {
 
   /// Sends a command to the running thread, starting one for an attach or a retain; other commands are dropped while no
   /// thread runs. Settings, whether the application is in the background and shader overrides are kept for threads
-  /// started later. Settings and a view's options are
-  /// held to the bounds their schema describes on the way, whoever sent them.
+  /// started later. Settings and a view's options are held to the bounds their schema describes on the way, whoever
+  /// sent them.
   pub fn send(&self, command: RenderCommand) {
     self.dispatch(command);
   }

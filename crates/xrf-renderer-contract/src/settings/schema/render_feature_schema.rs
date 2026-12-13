@@ -7,22 +7,21 @@ use crate::view::output::render_view_output::RenderViewOutput;
 use crate::view::render_view_features::RenderViewFeatures;
 
 /// Every setting a tool chooses its viewports' features by, what it takes and between which bounds: the view's
-/// features the settings set, the output's upscaling, and the textures' filtering and quality every viewport shares.
+/// features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
+/// (`RenderSettings::describe_preset`), never the device's.
 #[xrf_ipc::constant]
 pub(crate) fn render_feature_schema() -> RenderSettingNode {
   let mut group: BTreeMap<String, RenderSettingNode> = BTreeMap::new();
 
-  for part in [
-    RenderViewFeatures::describe(),
-    RenderViewOutput::describe(),
-    RenderSettings::describe(),
-  ] {
+  for part in [RenderViewFeatures::describe(), RenderViewOutput::describe()] {
     let RenderSettingNode::Group(settings) = part else {
       unreachable!("a struct describes a group");
     };
 
     group.extend(settings);
   }
+
+  group.extend(RenderSettings::describe_preset());
 
   RenderSettingNode::Group(group)
 }

@@ -39,16 +39,20 @@ impl AudioVolumes {
   }
 
   /// Returns the gains heard while the host is in the background: these, the master at `share` of its volume, from 0
-  /// (silent) to 1 (as in the foreground), as Unreal's unfocused volume multiplier scales it. A share past `[0, 1]` is
-  /// held to it, NaN as silence.
+  /// (silent) to 1 (as in the foreground), as Unreal's unfocused volume multiplier scales it; the share held as
+  /// `hold_background_share` holds it.
   pub fn get_background_gains(&self, share: f32) -> AudioGains {
-    let share: f32 = if share.is_nan() { 0.0 } else { share.clamp(0.0, 1.0) };
     let gains: AudioGains = self.get_gains();
 
     AudioGains {
-      master: gains.master * share,
+      master: gains.master * Self::hold_background_share(share),
       ..gains
     }
+  }
+
+  /// Returns a background share held to `[0, 1]`, NaN as silence, which a host keeping one holds it by too.
+  pub fn hold_background_share(share: f32) -> f32 {
+    if share.is_nan() { 0.0 } else { share.clamp(0.0, 1.0) }
   }
 
   /// Returns the volumes clamped to `[0, 1]`, with NaN as full volume.

@@ -235,7 +235,8 @@ export const RENDER_DEFAULT_VIEW_OUTPUT: RenderViewOutput = {
 
 /**
  * Every setting a tool chooses its viewports' features by, what it takes and between which bounds: the view's
- * features the settings set, the output's upscaling, and the textures' filtering and quality every viewport shares.
+ * features the settings set, the output's upscaling, and the settings a preset chooses of those every viewport shares
+ * (`RenderSettings::describe_preset`), never the device's.
  */
 export const RENDER_FEATURE_SCHEMA: RenderSettingNode = {
   ambientOcclusion: {
@@ -1384,13 +1385,13 @@ export type RenderFramePhases = {
 /** How often a viewport's frames are drawn and how they are presented. */
 export type RenderFrameRate = {
   /**
-   * Frames a second drawn at most, or none for no cap: presented at the display's refresh while `is_vsync`, and as
-   * fast as a frame is drawn otherwise.
+   * Frames a second drawn at most, up to `MOST`, or none (or zero) for no cap: presented at the display's refresh
+   * while `is_vsync`, and as fast as a frame is drawn otherwise.
    */
   limit: number | null;
   /**
-   * Frames a second drawn at most while the application is in the background, never more than `limit`; none, or
-   * zero, draws by `limit` there too. Settings stored before it read as none.
+   * Frames a second drawn at most while the application is in the background, up to `MOST` and never more than
+   * `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
    */
   backgroundLimit?: number | null;
   /** Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at. */

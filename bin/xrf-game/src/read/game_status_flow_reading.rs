@@ -3,8 +3,8 @@ use serde::Serialize;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 
 /// Where play stands whatever the game: the flow stage, whether the menu shows, whether window input plays and whether
-/// the game is in the background. A status
-/// read answers it alone while no game loop runs, and every full status holds it.
+/// the game is in the background. A status read answers it alone while no game loop runs, and every full status holds
+/// it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusFlowReading {
@@ -14,8 +14,8 @@ pub(crate) struct GameStatusFlowReading {
   pub menu_open: bool,
   /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
   pub window_input: &'static str,
-  /// Whether the game is in the background, muted and drawn at the background frame rate: its window unfocused,
-  /// minimised or hidden while window input plays; never while it is off.
+  /// Whether the game is in the background, heard at the background share and drawn at the background frame rate: its
+  /// window unfocused, minimised or hidden while window input plays; never while it is off.
   pub background: bool,
 }
 

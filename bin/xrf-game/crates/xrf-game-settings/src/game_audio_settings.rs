@@ -14,14 +14,10 @@ pub struct GameAudioSettings {
 }
 
 impl GameAudioSettings {
-  /// Clamps every volume and the background share to `[0, 1]`, a share of NaN as silence.
+  /// Clamps every volume and the background share to `[0, 1]` (`AudioVolumes::hold_background_share`).
   pub fn hold_to_bounds(&mut self) {
     self.volumes = self.volumes.clamp();
-    self.background = if self.background.is_nan() {
-      0.0
-    } else {
-      self.background.clamp(0.0, 1.0)
-    };
+    self.background = AudioVolumes::hold_background_share(self.background);
   }
 
   /// Returns the mixer gains: the volumes, in the background at the background share of the master.

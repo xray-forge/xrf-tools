@@ -8,23 +8,22 @@ use xrf_renderer_derive::RenderSettingSchema;
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderFrameRate {
-  /// Frames a second drawn at most, or none for no cap: presented at the display's refresh while `is_vsync`, and as
-  /// fast as a frame is drawn otherwise.
-  #[setting(skip)]
+  /// Frames a second drawn at most, up to `MOST`, or none (or zero) for no cap: presented at the display's refresh
+  /// while `is_vsync`, and as fast as a frame is drawn otherwise.
+  #[setting(min = 0, max = RenderFrameRate::MOST)]
   pub limit: Option<u32>,
-  /// Frames a second drawn at most while the application is in the background, up to `BACKGROUND_LIMIT_MOST` and
-  /// never more than `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
+  /// Frames a second drawn at most while the application is in the background, up to `MOST` and never more than
+  /// `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
   #[serde(default)]
-  #[setting(min = 0, max = RenderFrameRate::BACKGROUND_LIMIT_MOST)]
+  #[setting(min = 0, max = RenderFrameRate::MOST)]
   pub background_limit: Option<u32>,
   /// Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at.
-  #[setting(skip)]
   pub is_vsync: bool,
 }
 
 impl RenderFrameRate {
-  /// The most frames a second a background limit takes, the fastest refresh displays have.
-  pub const BACKGROUND_LIMIT_MOST: u32 = 360;
+  /// The most frames a second a limit takes, the fastest refresh displays have.
+  pub const MOST: u32 = 360;
 
   /// The least time between two frames, or none for no cap; a cap of zero is none.
   pub fn get_interval(self) -> Option<Duration> {

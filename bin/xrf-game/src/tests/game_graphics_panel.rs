@@ -191,10 +191,15 @@ fn lists_each_setting_with_what_the_renderer_says_it_takes() {
       .all(|setting| setting.field.is_none()),
     "the world's settings, which the renderer does not describe, are typed as text"
   );
+  assert_eq!(find_field("render.is_gpu_timed"), Some(RenderSettingField::Flag));
+  assert!(matches!(
+    find_field("render.frame_rate.background_limit"),
+    Some(RenderSettingField::Number(number)) if number.is_integer
+  ));
   assert_eq!(
-    find_field("render.is_gpu_timed"),
+    find_field("render.time_slice_budget"),
     None,
-    "nor the device's, which its schema leaves out"
+    "nor what no kind of the renderer's describes"
   );
 }
 

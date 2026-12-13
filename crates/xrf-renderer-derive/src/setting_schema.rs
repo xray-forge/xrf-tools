@@ -87,7 +87,8 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
 /// How one field is described, read from its `#[setting(..)]`.
 enum Described {
-  /// Not a setting: set some other way than by the settings.
+  /// Not described: no kind of the schema's holds it, or the settings never set it; the field's doc says which.
+  /// Whether a preset chooses a setting is no reason: that is its consumer's to select.
   Skipped,
   /// A number between bounds.
   Number(Box<NumberBounds>),

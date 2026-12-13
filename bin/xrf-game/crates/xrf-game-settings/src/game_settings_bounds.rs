@@ -3,24 +3,19 @@ use xrf_renderer_contract::{RenderFrameRate, RenderSettings, RenderViewOptions, 
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// Returns the renderer settings the game draws with: these, the frame rate limited to `MAX_FRAME_RATE` at most with
-  /// or without vsync, a lower limit of the player's kept beneath it; the background limit held to the same ceiling,
-  /// none or zero drawing by the limit in the background too.
+  /// Returns the renderer settings the game draws with: these, a frame rate with no limit (none or zero) limited to
+  /// `RenderFrameRate::MOST` with or without vsync, so a light scene or the menu never spends the GPU on thousands of
+  /// frames a second. A limit set is held beneath it by the settings' bounds.
   pub fn get_render_settings(&self) -> RenderSettings {
     let frame_rate: RenderFrameRate = self.render.frame_rate;
     let limit: u32 = frame_rate
       .limit
       .filter(|limit| *limit > 0)
-      .map_or(Self::MAX_FRAME_RATE, |limit| limit.min(Self::MAX_FRAME_RATE));
-    let background_limit: Option<u32> = frame_rate
-      .background_limit
-      .filter(|limit| *limit > 0)
-      .map(|limit| limit.min(Self::MAX_FRAME_RATE));
+      .unwrap_or(RenderFrameRate::MOST);
 
     RenderSettings {
       frame_rate: RenderFrameRate {
         limit: Some(limit),
-        background_limit,
         ..frame_rate
       },
       ..self.render

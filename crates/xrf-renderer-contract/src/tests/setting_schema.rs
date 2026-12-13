@@ -97,39 +97,59 @@ fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
 }
 
 #[test]
-fn describes_the_background_limit_and_holds_it_when_set_leaving_none() {
+fn describes_an_optional_number_and_holds_it_when_set_leaving_none() {
+  let limit: RenderSettingField = RenderSettingField::Number(RenderSettingNumber {
+    min: 0.0,
+    max: RenderFrameRate::MOST as f32,
+    is_integer: true,
+    recommended: None,
+    wasted_above: None,
+  });
   let settings: RenderSettingNode = RenderSettings::describe();
 
-  assert_eq!(
-    settings.find_field(["frameRate", "backgroundLimit"]),
-    Some(&RenderSettingField::Number(RenderSettingNumber {
-      min: 0.0,
-      max: RenderFrameRate::BACKGROUND_LIMIT_MOST as f32,
-      is_integer: true,
-      recommended: None,
-      wasted_above: None,
-    }))
-  );
-  assert_eq!(
-    settings.find_field(["frameRate", "limit"]),
-    None,
-    "the device's, not a setting"
-  );
+  assert_eq!(settings.find_field(["frameRate", "limit"]), Some(&limit));
+  assert_eq!(settings.find_field(["frameRate", "backgroundLimit"]), Some(&limit));
 
-  let held = |background_limit: Option<u32>| {
+  let held = |limit: Option<u32>| {
     let mut frame_rate: RenderFrameRate = RenderFrameRate {
-      background_limit,
+      limit,
+      background_limit: limit,
       ..RenderFrameRate::default()
     };
 
     frame_rate.hold_to_bounds();
 
-    frame_rate.background_limit
+    (frame_rate.limit, frame_rate.background_limit)
   };
 
-  assert_eq!(held(Some(30)), Some(30));
-  assert_eq!(held(Some(1000)), Some(RenderFrameRate::BACKGROUND_LIMIT_MOST));
-  assert_eq!(held(None), None);
+  assert_eq!(held(Some(30)), (Some(30), Some(30)));
+  assert_eq!(
+    held(Some(1000)),
+    (Some(RenderFrameRate::MOST), Some(RenderFrameRate::MOST))
+  );
+  assert_eq!(held(None), (None, None));
+}
+
+#[test]
+fn describes_every_device_setting_a_kind_holds_and_offers_a_preset_only_its_own() {
+  let RenderSettingNode::Group(settings) = RenderSettings::describe() else {
+    panic!("a struct describes a group");
+  };
+
+  for described in ["frameRate", "lowLatency", "isGpuTimed", "threadAffinity", "graph"] {
+    assert!(settings.contains_key(described), "{described} is a setting");
+  }
+
+  for undescribed in ["backend", "gpu", "timeSliceBudget"] {
+    assert!(
+      !settings.contains_key(undescribed),
+      "{undescribed} has no kind of the schema's"
+    );
+  }
+
+  let preset: Vec<String> = RenderSettings::describe_preset().into_keys().collect();
+
+  assert_eq!(preset, RenderSettings::PRESET_SETTINGS);
 }
 
 #[test]

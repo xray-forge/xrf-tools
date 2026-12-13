@@ -32,46 +32,48 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
 }
 
 #[test]
-fn draws_at_the_most_frames_a_second_the_game_allows_a_lower_limit_beneath_it() {
-  let limited = |limit: Option<u32>, is_vsync: bool| {
-    let mut settings: GameSettings = high();
-
-    settings.render.frame_rate = RenderFrameRate {
-      limit,
-      background_limit: None,
-      is_vsync,
-    };
-
-    settings.get_render_settings().frame_rate
+fn draws_at_the_most_frames_a_second_a_limit_takes_a_lower_limit_beneath_it() {
+  let limited = |limit: &str, is_vsync: &str| {
+    high()
+      .with_setting("render.frame_rate.limit", limit)
+      .and_then(|settings| settings.with_setting("render.frame_rate.is_vsync", is_vsync))
+      .expect("a frame rate")
   };
 
-  for is_vsync in [false, true] {
-    assert_eq!(limited(None, is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
-    assert_eq!(limited(Some(0), is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
-    assert_eq!(limited(Some(1000), is_vsync).limit, Some(GameSettings::MAX_FRAME_RATE));
-    assert_eq!(limited(Some(144), is_vsync).limit, Some(144));
-    assert_eq!(limited(None, is_vsync).is_vsync, is_vsync);
+  for is_vsync in ["false", "true"] {
+    let drawn = |limit: &str| limited(limit, is_vsync).get_render_settings().frame_rate;
+
+    assert_eq!(drawn("none").limit, Some(RenderFrameRate::MOST));
+    assert_eq!(drawn("0").limit, Some(RenderFrameRate::MOST));
+    assert_eq!(drawn("1000").limit, Some(RenderFrameRate::MOST));
+    assert_eq!(drawn("144").limit, Some(144));
+    assert_eq!(drawn("none").is_vsync, is_vsync == "true");
   }
 
-  // The settings themselves keep the player's choice, so it is shown and saved as set.
+  // The settings themselves keep the player's choice, so it is shown and saved as set: no cap stays none, one past
+  // the ceiling reads back held.
   assert_eq!(high().render.frame_rate.limit, None);
+  assert_eq!(
+    limited("1000", "true").render.frame_rate.limit,
+    Some(RenderFrameRate::MOST)
+  );
 }
 
 #[test]
 fn draws_at_thirty_frames_a_second_in_the_background_held_to_the_same_ceiling() {
-  let background = |background_limit: Option<u32>| {
-    let mut settings: GameSettings = high();
-
-    settings.render.frame_rate.background_limit = background_limit;
-
-    settings.get_render_settings().frame_rate.background_limit
+  let background = |limit: &str| {
+    high()
+      .with_setting("render.frame_rate.background_limit", limit)
+      .expect("a background limit")
+      .get_render_settings()
+      .frame_rate
+      .background_limit
   };
 
   assert_eq!(high().render.frame_rate.background_limit, Some(30));
-  assert_eq!(background(Some(30)), Some(30));
-  assert_eq!(background(Some(1000)), Some(GameSettings::MAX_FRAME_RATE));
-  assert_eq!(background(Some(0)), None);
-  assert_eq!(background(None), None);
+  assert_eq!(background("30"), Some(30));
+  assert_eq!(background("1000"), Some(RenderFrameRate::MOST));
+  assert_eq!(background("none"), None);
 }
 
 #[test]

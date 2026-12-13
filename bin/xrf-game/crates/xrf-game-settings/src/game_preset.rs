@@ -148,7 +148,7 @@ impl GamePreset {
     settings.render.texture_lod = 0;
     // NVIDIA Reflex Low Latency where the GPU has it; Boost left to the player, as it costs power.
     settings.render.low_latency = RenderLowLatency::On;
-    // 30 frames a second while the window has lost focus.
+    // 30 frames a second while the game is in the background: its window unfocused or minimised.
     settings.render.frame_rate.background_limit = Some(30);
 
     settings
