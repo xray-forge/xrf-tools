@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
+use xrf_game_overlay::OverlayImage;
 use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
-use xrf_game_ui::UiSavesThumbnail;
 
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_flight::GameLoadFlight;
@@ -153,14 +153,10 @@ impl GameSaves {
   /// Creates the entry of `listing`, with its thumbnail decoded when `is_pictured` and it has one that decodes; one
   /// that does not is logged and left out, its row still listed.
   fn create_entry(listing: SaveListing, is_pictured: bool) -> GameSaveEntry {
-    let thumbnail: Option<UiSavesThumbnail> = match &listing.summary {
-      Ok(summary) if is_pictured && !summary.thumbnail.is_empty() => {
-        let key: String = format!("{}@{}", listing.name.as_str(), summary.header.moment.written_unix_ms);
-
-        GameSaveThumbnail::decode(&summary.thumbnail, key)
-          .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.name.as_str()))
-          .ok()
-      }
+    let thumbnail: Option<OverlayImage> = match &listing.summary {
+      Ok(summary) if is_pictured && !summary.thumbnail.is_empty() => GameSaveThumbnail::decode(&summary.thumbnail)
+        .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.name.as_str()))
+        .ok(),
       _ => None,
     };
 

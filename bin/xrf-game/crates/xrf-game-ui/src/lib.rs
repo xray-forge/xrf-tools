@@ -25,7 +25,6 @@ pub use crate::main_menu::ui_main_menu_view::UiMainMenuView;
 pub use crate::saves::ui_saves::UiSaves;
 pub use crate::saves::ui_saves_action::UiSavesAction;
 pub use crate::saves::ui_saves_row::UiSavesRow;
-pub use crate::saves::ui_saves_thumbnail::UiSavesThumbnail;
 pub use crate::saves::ui_saves_view::UiSavesView;
 pub use crate::search::ui_search::UiSearch;
 pub use crate::search::ui_search_action::UiSearchAction;

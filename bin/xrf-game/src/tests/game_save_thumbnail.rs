@@ -1,4 +1,4 @@
-use xrf_game_ui::UiSavesThumbnail;
+use xrf_game_overlay::OverlayImage;
 use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
@@ -22,20 +22,15 @@ fn decodes_the_thumbnail_it_encodes() {
   };
 
   let png: Vec<u8> = GameSaveThumbnail::encode(&capture).expect("the thumbnail encodes");
-  let thumbnail: UiSavesThumbnail =
-    GameSaveThumbnail::decode(&png, String::from("key")).expect("the thumbnail decodes");
+  let thumbnail: OverlayImage = GameSaveThumbnail::decode(&png).expect("the thumbnail decodes");
 
-  assert_eq!(thumbnail.key, "key");
-  assert_eq!(
-    (thumbnail.width, thumbnail.height),
-    (GameSaveThumbnail::WIDTH as usize, 2)
-  );
-  assert!(thumbnail.is_whole());
+  assert_eq!((thumbnail.width, thumbnail.height), (GameSaveThumbnail::WIDTH, 2));
+  assert_eq!(thumbnail.rgba.len(), (GameSaveThumbnail::WIDTH * 2 * 4) as usize);
   // The first pixel averages x 0 and 1 of rows 0 and 1: red 0.5 rounds to 1, green 30.
   assert_eq!(&thumbnail.rgba[..4], &[1, 30, 200, 255]);
 }
 
 #[test]
 fn refuses_what_is_not_a_png() {
-  assert!(GameSaveThumbnail::decode(b"not a png", String::from("key")).is_err());
+  assert!(GameSaveThumbnail::decode(b"not a png").is_err());
 }

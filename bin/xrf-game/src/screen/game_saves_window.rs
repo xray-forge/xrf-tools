@@ -1,5 +1,6 @@
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
+use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
@@ -11,7 +12,8 @@ use crate::save::game_saves::GameSaves;
 use crate::save::game_saves_listed::GameSavesListed;
 
 /// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
-/// whenever a save was written or deleted since, and turns its clicks into console lines.
+/// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and
+/// turns its clicks into console lines.
 #[derive(Debug, Default)]
 pub(crate) struct GameSavesWindow {
   saves: UiSaves,
@@ -19,12 +21,14 @@ pub(crate) struct GameSavesWindow {
   listing: Option<Receiver<GameSavesListed>>,
   /// The saves' revision the last listing asked was taken at.
   listed: Option<u64>,
+  /// The thumbnails of the saves listed, let go with the window or the next listing.
+  thumbnails: Vec<OverlayImageLease>,
 }
 
 impl GameSavesWindow {
-  /// Fills the window for a build: takes a listing that came, asks another when the saves changed since the last was
-  /// asked and none is on its way, and offers saving while `can_save`.
-  pub(crate) fn fill(&mut self, saves: &GameSaves, can_save: bool) {
+  /// Fills the window for a build: takes a listing that came, its thumbnails leased from `images`, asks another when
+  /// the saves changed since the last was asked and none is on its way, and offers saving while `can_save`.
+  pub(crate) fn fill(&mut self, saves: &GameSaves, can_save: bool, images: &OverlayImages) {
     if let Some(listing) = &self.listing {
       match listing.try_recv() {
         Err(TryRecvError::Empty) => {}
@@ -34,7 +38,7 @@ impl GameSavesWindow {
         }
         Ok(listed) => {
           self.listing = None;
-          self.show(listed);
+          self.show(listed, images);
         }
       }
     }
@@ -59,7 +63,8 @@ impl GameSavesWindow {
   }
 
   /// Takes what was clicked since the last take as console lines, and whether the window closes: Back closes it, and a
-  /// load does too, closing the menu after it when a game is played, `is_over_game`, as a load in X-Ray leaves its menu.
+  /// load does too, closing the menu after it when a game is played, `is_over_game`, as a load in X-Ray leaves its
+  /// menu.
   pub(crate) fn take_asked(&mut self, is_over_game: bool) -> (Vec<String>, bool) {
     let mut lines: Vec<String> = Vec::new();
     let mut is_closed: bool = false;
@@ -84,30 +89,42 @@ impl GameSavesWindow {
     (lines, is_closed)
   }
 
-  /// Shows a listing's saves, or why it failed over the rows kept.
-  fn show(&mut self, listed: GameSavesListed) {
+  /// Shows a listing's saves, each thumbnail leased from `images` in place of the last listing's, or why it failed over
+  /// the rows kept.
+  fn show(&mut self, listed: GameSavesListed, images: &OverlayImages) {
     match listed {
       Ok(entries) => {
         let now: u64 = GameSaveListing::get_now_unix_ms();
+        let mut thumbnails: Vec<OverlayImageLease> = Vec::with_capacity(entries.len());
+        let rows: Vec<UiSavesRow> = entries
+          .into_iter()
+          .map(|entry: GameSaveEntry| {
+            let row: UiSavesRow = UiSavesRow::new(
+              entry.listing.name.as_str(),
+              GameSaveListing::describe(&entry.listing, now),
+              entry.listing.summary.is_ok(),
+            );
 
-        self.saves.set_rows(
-          entries
-            .into_iter()
-            .map(|entry: GameSaveEntry| {
-              let row: UiSavesRow = UiSavesRow::new(
-                entry.listing.name.as_str(),
-                GameSaveListing::describe(&entry.listing, now),
-                entry.listing.summary.is_ok(),
-              );
+            match entry
+              .thumbnail
+              .and_then(|thumbnail| images.lease(entry.listing.name.as_str(), &thumbnail))
+            {
+              Some(lease) => {
+                let row: UiSavesRow = row.with_thumbnail(lease.get_uri());
 
-              match entry.thumbnail {
-                Some(thumbnail) => row.with_thumbnail(thumbnail),
-                None => row,
+                thumbnails.push(lease);
+
+                row
               }
-            })
-            .collect(),
-        );
+              None => row,
+            }
+          })
+          .collect();
+
+        self.saves.set_rows(rows);
         self.saves.set_notice(None);
+        // The last listing's thumbnails are let go only now, no row showing them any longer.
+        self.thumbnails = thumbnails;
       }
       Err(reason) => self.saves.set_notice(Some(reason)),
     }

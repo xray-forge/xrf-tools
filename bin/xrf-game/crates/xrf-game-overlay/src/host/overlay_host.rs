@@ -17,14 +17,16 @@ use crate::input::overlay_view::OverlayView;
 use crate::input::overlay_view_click::OverlayViewClick;
 use crate::paint::overlay_paint::OverlayPaint;
 use crate::part::overlay_image::OverlayImage;
+use crate::part::overlay_image_lease::OverlayImageLease;
+use crate::part::overlay_images::OverlayImages;
 use crate::part::overlay_part_view::OverlayPartView;
 use crate::part::overlay_toast::OverlayToast;
 
 /// The one egui interface over the game, built on the main thread from platform events and sent to the renderer's UI
 /// overlay pass as meshes, the one overlay the view takes. It owns the egui context, the input on its way in, the
-/// work area's layout, the loading view, the notice, the paused banner and the toast; everything else is lent to each
-/// build (`OverlayContent`). It holds no state of what holds input: the game says it on each event and build
-/// (`OverlayHolds`), and Escape asks the hold in front closed for its owner to close.
+/// work area's layout, the images screens show by URI, the loading view, the notice, the paused banner and the toast;
+/// everything else is lent to each build (`OverlayContent`). It holds no state of what holds input: the game says it on
+/// each event and build (`OverlayHolds`), and Escape asks the hold in front closed for its owner to close.
 pub struct OverlayHost {
   context: egui::Context,
   input: OverlayInput,
@@ -33,8 +35,9 @@ pub struct OverlayHost {
   /// Last build's layout.
   work_area: OverlayWorkArea,
   started: Instant,
-  /// Loading view image, dropped when loading ends.
-  loading_picture: Option<egui::TextureHandle>,
+  images: OverlayImages,
+  /// Loading view image, let go when loading ends.
+  loading_picture: Option<OverlayImageLease>,
   /// What the last build copied, not yet taken.
   copied: Option<OverlayCopy>,
   /// Last left click on the view, not yet taken.
@@ -53,6 +56,7 @@ impl OverlayHost {
     context.options_mut(|options| options.max_passes = setup.passes);
 
     Self {
+      images: OverlayImages::new(&context),
       context,
       input: OverlayInput::new(setup.ignored_text),
       toast: None,
@@ -92,16 +96,15 @@ impl OverlayHost {
     self.build_times
   }
 
-  /// Shows `image` behind the loading view; dropped once a frame is built without loading.
-  pub fn set_loading_picture(&mut self, image: &OverlayImage) {
-    let size: [usize; 2] = [image.width as usize, image.height as usize];
-    let image: egui::ColorImage = egui::ColorImage::from_rgba_unmultiplied(size, &image.rgba);
+  /// Returns the images screens show by URI, for the game to lease what its screens show.
+  pub fn get_images(&self) -> &OverlayImages {
+    &self.images
+  }
 
-    self.loading_picture = Some(self.context.load_texture(
-      "overlay_loading_picture",
-      image,
-      egui::TextureOptions::LINEAR,
-    ));
+  /// Shows `image` behind the loading view, none when its pixels do not fill its size; let go once a frame is built
+  /// without loading.
+  pub fn set_loading_picture(&mut self, image: &OverlayImage) {
+    self.loading_picture = self.images.lease("loading_picture", image);
   }
 
   /// Takes whether a paste was asked, for the game to read the clipboard, as SDL keeps it, and call `paste`.
@@ -186,7 +189,7 @@ impl OverlayHost {
     // A click that closes a menu or a list is the popup's, not the view's: egui closes a popup on the click outside it
     // and hands the click on to what lies under it.
     let is_popup_open: bool = egui::Popup::is_any_open(&self.context);
-    let image: Option<&egui::TextureHandle> = self.loading_picture.as_ref();
+    let image: Option<&str> = self.loading_picture.as_ref().map(OverlayImageLease::get_uri);
     let toast: Option<&OverlayToast> = self.toast.as_ref();
     let mut view_click: Option<egui::Pos2> = None;
     let mut work_area: OverlayWorkArea = OverlayWorkArea::default();

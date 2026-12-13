@@ -8,18 +8,27 @@ impl OverlayPartView {
   /// What the paused banner says.
   const PAUSED: &'static str = "PAUSED";
 
-  /// Paints `loading` over all of `ui`: an opaque backing, `image` fitted above centre when present, as X-Ray shows
-  /// its level logo, then the title over a progress bar and the detail line.
-  pub(crate) fn show_loading(ui: &egui::Ui, loading: &OverlayLoading, image: Option<&egui::TextureHandle>) {
+  /// Paints `loading` over all of `ui`: an opaque backing, the image at URI `image` fitted above centre when present, as
+  /// X-Ray shows its level logo, then the title over a progress bar and the detail line.
+  pub(crate) fn show_loading(ui: &egui::Ui, loading: &OverlayLoading, image: Option<&str>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let painter: &egui::Painter = ui.painter();
 
     painter.rect_filled(screen, 0.0, egui::Color32::from_gray(10));
 
     // The text sits in the screen's lower part with an image, its middle without.
-    let center: egui::Pos2 = match image {
-      Some(image) => {
-        let size: egui::Vec2 = image.resolution_vec2();
+    let texture: Option<egui::load::SizedTexture> = image.and_then(|uri| {
+      match ui
+        .ctx()
+        .try_load_texture(uri, egui::TextureOptions::LINEAR, egui::SizeHint::default())
+      {
+        Ok(egui::load::TexturePoll::Ready { texture }) => Some(texture),
+        _ => None,
+      }
+    });
+    let center: egui::Pos2 = match texture {
+      Some(texture) => {
+        let size: egui::Vec2 = texture.size;
         let room: egui::Vec2 = egui::vec2(screen.width() * 0.8, screen.height() * 0.62);
         let scale: f32 = (room.x / size.x).min(room.y / size.y);
         let shown: egui::Rect = egui::Rect::from_center_size(
@@ -28,7 +37,7 @@ impl OverlayPartView {
         );
 
         painter.image(
-          image.id(),
+          texture.id,
           shown,
           egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
           egui::Color32::WHITE,

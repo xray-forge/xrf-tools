@@ -1,7 +1,7 @@
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsKey, DevtoolsKeys, DevtoolsLayer, DevtoolsPanels};
 use xrf_game_overlay::{
   OverlayBuild, OverlayBuildTimes, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayImage,
-  OverlaySetup, OverlayTaken, OverlayToast, OverlayView, OverlayViewClick,
+  OverlayImages, OverlaySetup, OverlayTaken, OverlayToast, OverlayView, OverlayViewClick,
 };
 use xrf_game_platform::PlatformEvent;
 
@@ -137,6 +137,11 @@ impl GameOverlayHost {
   /// Takes the last left click on the view, for the game to pick there.
   pub(crate) fn take_view_click(&mut self) -> Option<OverlayViewClick> {
     self.host.take_view_click()
+  }
+
+  /// Returns the images screens show by URI, for the game to lease what its screens show.
+  pub(crate) fn get_images(&self) -> &OverlayImages {
+    self.host.get_images()
   }
 
   /// Shows `image` behind the loading view.

@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use xrf_game_overlay::OverlayImages;
 use xrf_game_save::{SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveStore};
 use xrf_game_ui::{UiSavesAction, UiSavesRow};
 
@@ -54,12 +55,12 @@ fn write_save(store: &SaveStore, name: &str) {
     .expect("written");
 }
 
-/// Fills `window` over `saves` until its listing came, as the menu's builds do.
-fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameSaves) -> Vec<UiSavesRow> {
+/// Fills `window` over `saves` until its listing came, as the menu's builds do, leasing from `images`.
+fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameSaves, images: &OverlayImages) -> Vec<UiSavesRow> {
   let until: Instant = Instant::now() + Duration::from_secs(10);
 
   loop {
-    window.fill(saves, true);
+    window.fill(saves, true, images);
 
     if !window.lend().is_listing() {
       return window.lend().get_rows().to_vec();
@@ -71,7 +72,7 @@ fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameSaves) -> Vec<UiS
 }
 
 #[test]
-fn lists_as_it_opens_with_each_thumbnail_and_again_once_a_save_is_deleted() {
+fn lists_as_it_opens_with_each_thumbnail_leased_and_again_once_a_save_is_deleted() {
   let directory: PathBuf = temporary_directory("saves-window");
   let store: SaveStore = SaveStore::new(directory.clone());
 
@@ -79,8 +80,9 @@ fn lists_as_it_opens_with_each_thumbnail_and_again_once_a_save_is_deleted() {
   write_save(&store, "quicksave_1");
 
   let saves: GameSaves = GameSaves::new(Some(directory));
+  let images: OverlayImages = OverlayImages::new(&egui::Context::default());
   let mut window: GameSavesWindow = GameSavesWindow::default();
-  let rows: Vec<UiSavesRow> = fill_until_listed(&mut window, &saves);
+  let rows: Vec<UiSavesRow> = fill_until_listed(&mut window, &saves, &images);
 
   assert_eq!(rows.len(), 2);
   assert!(rows.iter().all(|row| row.is_readable), "{rows:?}");
@@ -92,9 +94,10 @@ fn lists_as_it_opens_with_each_thumbnail_and_again_once_a_save_is_deleted() {
     rows.iter().all(|row| row
       .thumbnail
       .as_ref()
-      .is_some_and(|thumbnail| thumbnail.is_whole() && thumbnail.width == GameSaveThumbnail::WIDTH as usize)),
+      .is_some_and(|uri| uri.starts_with(OverlayImages::SCHEME))),
     "{rows:?}"
   );
+  assert_eq!(images.count(), 2);
 
   let (reply, answer): (Sender<GameSaveDeleteAnswer>, Receiver<GameSaveDeleteAnswer>) = mpsc::channel();
 
@@ -104,12 +107,18 @@ fn lists_as_it_opens_with_each_thumbnail_and_again_once_a_save_is_deleted() {
     .expect("an answer")
     .expect("deleted");
 
-  let rows: Vec<UiSavesRow> = fill_until_listed(&mut window, &saves);
+  let rows: Vec<UiSavesRow> = fill_until_listed(&mut window, &saves, &images);
 
   assert_eq!(
     rows.iter().map(|row| row.name.as_str()).collect::<Vec<&str>>(),
     vec!["quicksave_1"]
   );
+  // The last listing's thumbnails are let go, the window holding its one row's; closed, it holds none.
+  assert_eq!(images.count(), 1);
+
+  drop(window);
+
+  assert_eq!(images.count(), 0);
 }
 
 #[test]

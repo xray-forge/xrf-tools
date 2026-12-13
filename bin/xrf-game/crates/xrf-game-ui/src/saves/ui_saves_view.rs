@@ -1,12 +1,11 @@
 use crate::saves::ui_saves::UiSaves;
 use crate::saves::ui_saves_action::UiSavesAction;
 use crate::saves::ui_saves_row::UiSavesRow;
-use crate::saves::ui_saves_thumbnail::UiSavesThumbnail;
 
 /// Paints a [`UiSaves`] as a window at the screen's centre: the saves in striped rows across the window's width, each
-/// with its thumbnail, its name and detail, and Load and Delete at its right edge, a deletion asking its confirm in the row, then a name field with Save and Back. Clicks are queued on the
-/// model. The thumbnails' textures are kept in the context's memory between builds, uploaded once each and dropped once
-/// their rows are no longer listed.
+/// with its thumbnail, shown by URI through egui's image loaders, its name and detail, and Load and Delete at its right
+/// edge, a deletion asking its confirm in the row, then a name field with Save and Back. Clicks are queued on the
+/// model.
 pub struct UiSavesView;
 
 impl UiSavesView {
@@ -62,8 +61,6 @@ impl UiSavesView {
         "No saves"
       });
     } else {
-      let textures: Vec<(String, egui::TextureHandle)> = Self::keep_textures(ui.ctx(), saves.get_rows());
-
       // Not shrunk to its rows, so they span the window and the scroll bar stands at its right edge.
       egui::ScrollArea::vertical()
         .max_height(Self::LIST_HEIGHT)
@@ -78,7 +75,7 @@ impl UiSavesView {
 
             egui::Frame::new().fill(fill).show(ui, |ui| {
               ui.set_width(ui.available_width());
-              Self::show_row(ui, row, &textures, saves.get_deleting(), asked, &mut deleting);
+              Self::show_row(ui, row, saves.get_deleting(), asked, &mut deleting);
             });
           }
         });
@@ -93,52 +90,18 @@ impl UiSavesView {
     }
   }
 
-  /// Returns the textures of the thumbnails `rows` show, uploading those not yet kept, and keeps only them in the
-  /// context's memory, freeing those of saves no longer listed or written again since.
-  fn keep_textures(ctx: &egui::Context, rows: &[UiSavesRow]) -> Vec<(String, egui::TextureHandle)> {
-    let id: egui::Id = egui::Id::unique("ui_saves_textures");
-    let mut kept: Vec<(String, egui::TextureHandle)> = ctx.data_mut(|data| {
-      data
-        .remove_temp::<Vec<(String, egui::TextureHandle)>>(id)
-        .unwrap_or_default()
-    });
-    let textures: Vec<(String, egui::TextureHandle)> = rows
-      .iter()
-      .filter_map(|row| row.thumbnail.as_ref().filter(|thumbnail| thumbnail.is_whole()))
-      .map(|thumbnail: &UiSavesThumbnail| {
-        let found: Option<usize> = kept.iter().position(|(key, _)| *key == thumbnail.key);
-        let texture: egui::TextureHandle = match found {
-          Some(index) => kept.swap_remove(index).1,
-          None => ctx.load_texture(
-            format!("ui_saves_{}", thumbnail.key),
-            egui::ColorImage::from_rgba_unmultiplied([thumbnail.width, thumbnail.height], &thumbnail.rgba),
-            egui::TextureOptions::LINEAR,
-          ),
-        };
-
-        (thumbnail.key.clone(), texture)
-      })
-      .collect();
-
-    ctx.data_mut(|data| data.insert_temp(id, textures.clone()));
-
-    textures
-  }
-
   /// Paints `row`'s thumbnail fitted and centred in a [`Self::THUMBNAIL_SIZE`] cell, left blank for a save with none.
-  fn show_thumbnail(ui: &mut egui::Ui, row: &UiSavesRow, textures: &[(String, egui::TextureHandle)]) {
-    let texture: Option<&egui::TextureHandle> = row
-      .thumbnail
-      .as_ref()
-      .and_then(|thumbnail| textures.iter().find(|(key, _)| *key == thumbnail.key))
-      .map(|(_, texture)| texture);
-    let (cell, _): (egui::Rect, egui::Response) = ui.allocate_exact_size(Self::THUMBNAIL_SIZE, egui::Sense::hover());
-
-    if let Some(texture) = texture {
-      let size: egui::Vec2 = texture.resolution_vec2();
-      let scale: f32 = (cell.width() / size.x).min(cell.height() / size.y);
-
-      egui::Image::new(texture).paint_at(ui, egui::Rect::from_center_size(cell.center(), size * scale));
+  fn show_thumbnail(ui: &mut egui::Ui, row: &UiSavesRow) {
+    match &row.thumbnail {
+      Some(uri) => {
+        ui.add_sized(
+          Self::THUMBNAIL_SIZE,
+          egui::Image::new(uri.as_str()).fit_to_exact_size(Self::THUMBNAIL_SIZE),
+        );
+      }
+      None => {
+        ui.allocate_exact_size(Self::THUMBNAIL_SIZE, egui::Sense::hover());
+      }
     }
   }
 
@@ -147,13 +110,12 @@ impl UiSavesView {
   fn show_row(
     ui: &mut egui::Ui,
     row: &UiSavesRow,
-    textures: &[(String, egui::TextureHandle)],
     awaiting: Option<&str>,
     asked: &mut Vec<UiSavesAction>,
     deleting: &mut Option<Option<String>>,
   ) {
     ui.horizontal(|ui| {
-      Self::show_thumbnail(ui, row, textures);
+      Self::show_thumbnail(ui, row);
 
       // Right to left, so the buttons keep the right edge and the text takes the width left, wrapping in it.
       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

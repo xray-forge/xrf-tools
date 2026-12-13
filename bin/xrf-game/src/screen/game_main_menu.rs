@@ -1,3 +1,4 @@
+use xrf_game_overlay::OverlayImages;
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
@@ -16,8 +17,9 @@ pub(crate) struct GameMainMenu {
 }
 
 impl GameMainMenu {
-  /// Fills the menu over a game when `is_over_game`, else over none, and the saves window when open over `saves`.
-  pub(crate) fn fill(&mut self, is_over_game: bool, saves: &GameSaves) {
+  /// Fills the menu over a game when `is_over_game`, else over none, and the saves window when open over `saves`, its
+  /// thumbnails leased from `images`.
+  pub(crate) fn fill(&mut self, is_over_game: bool, saves: &GameSaves, images: &OverlayImages) {
     let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game);
 
     if self.main_menu.get_items() != items.as_slice() || self.main_menu.is_over_game() != is_over_game {
@@ -25,7 +27,7 @@ impl GameMainMenu {
     }
 
     if let Some(window) = &mut self.saves {
-      window.fill(saves, is_over_game);
+      window.fill(saves, is_over_game, images);
     }
   }
 

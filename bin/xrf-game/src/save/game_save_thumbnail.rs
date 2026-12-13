@@ -3,7 +3,7 @@ use std::io::Cursor;
 use png::{
   BitDepth, ColorType, Compression, Decoder, Encoder, OutputInfo, Reader, SrgbRenderingIntent, Transformations, Writer,
 };
-use xrf_game_ui::UiSavesThumbnail;
+use xrf_game_overlay::OverlayImage;
 use xrf_renderer_contract::RenderCapture;
 
 /// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about [`Self::WIDTH`] pixels across,
@@ -52,12 +52,12 @@ impl GameSaveThumbnail {
     Ok(png)
   }
 
-  /// Decodes the PNG thumbnail `png` as the saves window shows it, kept under `key`.
+  /// Decodes the PNG thumbnail `png` as the saves window shows it.
   ///
   /// # Errors
   ///
   /// Returns why when `png` does not decode or is not 8-bit RGBA, as [`Self::encode`] writes it.
-  pub(crate) fn decode(png: &[u8], key: String) -> Result<UiSavesThumbnail, String> {
+  pub(crate) fn decode(png: &[u8]) -> Result<OverlayImage, String> {
     let mut decoder: Decoder<Cursor<&[u8]>> = Decoder::new(Cursor::new(png));
 
     decoder.set_transformations(Transformations::normalize_to_color8());
@@ -79,11 +79,10 @@ impl GameSaveThumbnail {
 
     rgba.truncate(info.buffer_size());
 
-    Ok(UiSavesThumbnail {
-      key,
-      width: info.width as usize,
-      height: info.height as usize,
-      rgba: rgba.into(),
+    Ok(OverlayImage {
+      width: info.width,
+      height: info.height,
+      rgba,
     })
   }
 

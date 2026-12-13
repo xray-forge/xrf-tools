@@ -24,5 +24,7 @@ pub use crate::input::overlay_taken::OverlayTaken;
 pub use crate::input::overlay_view::OverlayView;
 pub use crate::input::overlay_view_click::OverlayViewClick;
 pub use crate::part::overlay_image::OverlayImage;
+pub use crate::part::overlay_image_lease::OverlayImageLease;
+pub use crate::part::overlay_images::OverlayImages;
 pub use crate::part::overlay_loading::OverlayLoading;
 pub use crate::part::overlay_toast::OverlayToast;

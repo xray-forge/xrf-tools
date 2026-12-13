@@ -30,6 +30,10 @@ content it lends (`OverlayContent`). The build returns an `OverlayFrame`: meshes
 
 - **Multi-pass builds:** a build may take several egui passes (`OverlaySetup::passes`) while content measures itself.
   Input reaches only the first pass, so content adds up the clicks from every call.
+- **Images:** screens show images by URI (`egui::Image::new(uri)`), so they name an image and never hold its texture.
+  The game leases an `OverlayImage` from `get_images` (`OverlayImages::lease`) and passes the lease's URI to the
+  screen. egui uploads the image on its first use and frees it when the lease is dropped. The saves window's thumbnails
+  and the loading picture are served this way.
 - **Loading view:** covers the window while a level loads, under the strips and the notice. An image set with
   `set_loading_picture` shows above the progress bar and is freed after the first build without a load.
 - **Notice and toast:** the notice is a warning-coloured line the game sets, such as "window input is off", shown even

@@ -577,7 +577,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let is_over_game: bool = status.game.is_some();
 
     if is_menu {
-      self.main_menu.fill(is_over_game, context.get_saves());
+      self
+        .main_menu
+        .fill(is_over_game, context.get_saves(), self.host.get_images());
     } else {
       self.main_menu.close_saves();
     }
