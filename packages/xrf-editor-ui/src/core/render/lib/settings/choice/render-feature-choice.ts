@@ -34,6 +34,11 @@ type TValues = Record<string, unknown>;
  */
 const SCHEMA: TSchemaNode = withoutTunables(RENDER_FEATURE_SCHEMA as unknown as TSchemaNode) ?? {};
 
+/** The feature groups a choice sets, each a settings view draws: every group but those only tunables fill. */
+export const RENDER_FEATURE_CHOICE_GROUPS: ReadonlyArray<keyof IRenderFeatureSettings> = Object.keys(SCHEMA) as Array<
+  keyof IRenderFeatureSettings
+>;
+
 /**
  * @param stored - What a consumer stored for its choice, parsed from wherever it keeps it.
  * @returns The choice, every value the features do not take dropped and every number held to its bounds; the default

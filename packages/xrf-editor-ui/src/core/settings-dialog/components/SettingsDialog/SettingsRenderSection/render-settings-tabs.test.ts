@@ -1,10 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 import { ERenderAntialiasing } from "@xrf/ipc/types/xrf-renderer-contract";
 
-import { resolveRenderFeatures } from "@/core/render/lib/settings/choice/render-feature-choice";
+import {
+  RENDER_FEATURE_CHOICE_GROUPS,
+  resolveRenderFeatures,
+} from "@/core/render/lib/settings/choice/render-feature-choice";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderPreset } from "@/core/render/lib/settings/choice/render-preset";
-import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
 
 import {
   ERenderSettingsTab,
@@ -19,13 +21,14 @@ function getTab(id: ERenderSettingsTab): IRenderSettingsTab {
 }
 
 describe("render settings tabs", () => {
-  // A feature added later has to be given a tab, or no tab would draw it nor mark it changed.
-  it("gives every feature group exactly one tab", () => {
+  // A feature added later has to be given a tab, or no tab would draw it nor mark it changed; the tunables the level's
+  // look and the weather set are no choice's, so no tab draws them.
+  it("gives every feature group a choice sets exactly one tab", () => {
     const owned: Array<keyof IRenderFeatureSettings> = RENDER_SETTINGS_TABS.flatMap(
       (tab: IRenderSettingsTab) => tab.features
     );
 
-    expect([...owned].sort()).toEqual(Object.keys(RENDER_FEATURE_SCHEMA).sort());
+    expect([...owned].sort()).toEqual([...RENDER_FEATURE_CHOICE_GROUPS].sort());
   });
 
   it("shows the preset over every tab but Display, which nothing of a preset's sets", () => {
