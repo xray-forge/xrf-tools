@@ -64,6 +64,7 @@ mod game_recording;
 mod game_run_end;
 mod game_save_thumbnail;
 mod game_saved;
+mod game_saves_window;
 mod game_screenshot;
 mod game_scripts;
 mod game_search;
