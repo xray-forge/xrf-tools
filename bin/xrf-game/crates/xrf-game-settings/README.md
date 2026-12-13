@@ -18,8 +18,8 @@ in the store.
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
 - `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
   game supplies (`keys`). Unset actions keep the tree's binding.
-- `render.gpu` is a choice of the machine's GPUs (`gpus`), typed as the word its PCI vendor and device IDs make
-  (`10de:2684`); the file and the console still hold its two IDs (`render.gpu.vendor` and `render.gpu.device`).
+- `render.gpu` is a choice of the machine's GPUs (`gpus`), written as the word its PCI vendor and device IDs make
+  (`[render] gpu = 10de:2684`).
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 
 ## Loading order
@@ -54,11 +54,11 @@ width = 1600
 height = 900
 ```
 
-- A value parses as the type the preset holds for that key: a flag (`true`, `on`, `yes`, `1` and their opposites), a
-  number, a variant (`pbr_neutral` or `pbrNeutral`), or a comma-separated list that replaces the whole list.
+- A value reads as the kind its schema describes (`GameSettingWords`): a flag (`true`, `on`, `yes`, `1` and their
+  opposites), a number, a variant (`pbr_neutral` or `pbrNeutral`), a supplied word, or a comma-separated list that
+  replaces the whole list.
 - `none` leaves an optional setting unset, including supplied choices such as bindings.
-- A change is kept only if all settings still read back with it. Unknown keys and rejected values are logged and
-  skipped; the rest still apply.
+- Unknown keys and refused values are logged and skipped; the rest still apply.
 - After merging, values are clamped as the renderer clamps them, so they read as they are drawn. For example,
   `view.grass.radius = 120.5` becomes a whole number and a volume of 2 becomes 1.0.
 
@@ -79,15 +79,17 @@ writes to the first existing file in `files`, else creates the first.
 
 ## Paths
 
-`GameSettings::get_entries` lists every setting as the file writes it: a dotted snake-case path and a text value.
-`with_setting(path, value)` sets one the same way, clamped, or says why it cannot. Every listed value sets back
-unchanged. The console's variables are these entries.
+`GameSettings` derives `SettingSchema`: every group under its name, each setting read and written typed by its keys
+(`render`, `frameRate`, `limit`) and held as its group holds it. The console, the file and the store reach a setting
+through it by a dotted snake-case path, the keys in snake case:
 
-`GameSettings` derives `SettingSchema` too: every group under its name, each setting read and written typed by its
-keys (`render`, `frameRate`, `limit`) and held as its group holds it. `GameSettings::describe_setting(path)` answers a
-dotted path with its field, its choices in the console's words. `GameSettingWords` turns a setting's text into its
-typed value by the field the schema stores, and back, exactly as the paths write it: a whole number reads from a
-fraction's text too (`300.0`), the access refusing one with a part after its point.
+- `get_entries` lists every setting in path order, its value written in its words (`GameSettingWords::format`). The
+  console's variables are these entries.
+- `set_entry(path, value)` reads `value` in the setting's words (`GameSettingWords::parse`), sets it and holds the
+  settings to their bounds, answering the setting as it now reads, or says why it cannot, the settings unchanged.
+  Every listed value sets back unchanged. A whole number reads from a fraction's text too (`300.0`), the access
+  refusing one with a part after its point.
+- `describe_setting(path)` answers with its field, its choices in the console's words.
 
 ## Checks
 

@@ -23,13 +23,36 @@ fn change(path: &str, value: &str) -> GameSettingEntry {
   }
 }
 
+/// Returns the High preset with a smaller shadow map and unshadowed grass.
+fn create_changed() -> GameSettings {
+  let mut settings: GameSettings = GamePreset::High.get_settings();
+
+  settings
+    .set_entry("view.shadows.resolution", "1024")
+    .expect("a resolution");
+  settings.set_entry("view.grass.is_shadowed", "false").expect("a flag");
+  settings
+}
+
+#[test]
+fn writes_the_adapter_as_one_key_of_its_group_and_reads_it_back() {
+  let mut settings: GameSettings = GamePreset::High.get_settings();
+
+  settings.set_entry("render.gpu", "10de:2684").expect("an adapter");
+
+  let ltx: Ltx = settings.create_settings_ltx(GamePreset::High);
+  let read: GameSettings = GamePreset::High
+    .get_settings()
+    .merge(&GameSettings::read_settings_ltx(&ltx, "test").overrides);
+
+  assert_eq!(ltx.get_from("render", "gpu"), Some("10de:2684"));
+  assert_eq!(read, settings);
+}
+
 #[test]
 fn writes_the_preset_and_only_what_differs_from_it() {
   let preset: GameSettings = GamePreset::High.get_settings();
-  let changed: GameSettings = preset
-    .with_setting("view.shadows.resolution", "1024")
-    .and_then(|settings| settings.with_setting("view.grass.is_shadowed", "false"))
-    .expect("two changes");
+  let changed: GameSettings = create_changed();
   let ltx: Ltx = changed.create_settings_ltx(GamePreset::High);
 
   assert_eq!(
@@ -68,11 +91,7 @@ fn saves_changes_over_the_files_own_settings_and_reads_them_back() {
   )
   .expect("saved");
   let read: GameSettings = GameSettings::load(std::slice::from_ref(&file), None, &[]);
-  let expected: GameSettings = GamePreset::High
-    .get_settings()
-    .with_setting("view.shadows.resolution", "1024")
-    .and_then(|settings| settings.with_setting("view.grass.is_shadowed", "false"))
-    .expect("two changes");
+  let expected: GameSettings = create_changed();
 
   assert_eq!(written, file);
   assert_eq!(read, expected);

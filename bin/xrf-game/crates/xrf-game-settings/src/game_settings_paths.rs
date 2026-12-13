@@ -1,88 +1,70 @@
-use serde_json::{Map, Value};
-use xrf_setting_schema::SettingSchema;
+use xrf_setting_schema::{SettingEntry, SettingField, SettingNode, SettingSchema, SettingValue};
 
 use crate::game_setting_entry::GameSettingEntry;
-use crate::game_setting_override::GameSettingOverride;
 use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
-  /// Lists every setting in path order as the console and file write it; empty groups and group lists list nothing.
+  /// Lists every setting in path order as the console and the file write it (`GameSettingWords::format`).
   pub fn get_entries(&self) -> Vec<GameSettingEntry> {
-    let mut entries: Vec<GameSettingEntry> = Vec::new();
+    let described: SettingNode = Self::describe();
+    let mut entries: Vec<GameSettingEntry> = self
+      .list_settings()
+      .into_iter()
+      .filter_map(|SettingEntry { keys, value }| {
+        let field: &SettingField = described.find_field(keys.iter().copied())?;
 
-    if let Ok(Value::Object(root)) = serde_json::to_value(self) {
-      Self::collect_entries(&root, "", &mut entries);
-    }
+        Some(GameSettingEntry {
+          path: Self::format_path(&keys),
+          value: GameSettingWords::format(&field.kind, value.as_ref()),
+        })
+      })
+      .collect();
 
     entries.sort_by(|left, right| left.path.cmp(&right.path));
 
     entries
   }
 
-  /// Returns the settings with the setting at dotted `path` (snake or camel case) set to `value`, parsed as the file
-  /// parses it and clamped to renderer bounds.
+  /// Sets the setting at dotted `path` (snake or camel case) to `value`, read as the console and the file write it
+  /// (`GameSettingWords::parse`) and the settings held to their bounds; returns it as it now reads. A value refused
+  /// changes nothing.
   ///
   /// # Errors
   ///
-  /// Returns why the path names no setting or the value is not accepted.
-  pub fn with_setting(&self, path: &str, value: &str) -> Result<Self, String> {
-    let tree: Value = serde_json::to_value(self).map_err(|error| format!("the settings cannot be read: {error}"))?;
-    let next: Value = Self::apply(
-      &tree,
-      &GameSettingOverride {
-        path: path.to_owned(),
-        value: value.to_owned(),
-        origin: String::from("console"),
-      },
-    )?;
+  /// Returns why the path names no setting or the value is not one it takes.
+  pub fn set_entry(&mut self, path: &str, value: &str) -> Result<GameSettingEntry, String> {
+    let keys: Vec<String> = Self::list_keys(path);
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let described: SettingNode = Self::describe();
+    let Some(field) = described.find_field(keys.iter().copied()) else {
+      return Err(match self.read_setting(&keys) {
+        Err(refusal) => refusal.to_string(),
+        Ok(_) => format!("'{path}' names no setting"),
+      });
+    };
+    let parsed: Option<SettingValue> = GameSettingWords::parse(field, value)?;
+    let set: Option<SettingValue> = self.set_setting(&keys, parsed).map_err(|refusal| refusal.to_string())?;
 
-    let mut settings: Self =
-      serde_json::from_value(next).map_err(|error| format!("'{value}' is not a value it takes: {error}"))?;
-
-    settings.hold_to_bounds();
-
-    Ok(settings)
+    Ok(GameSettingEntry {
+      path: Self::format_path(&keys),
+      value: GameSettingWords::format(&field.kind, set.as_ref()),
+    })
   }
 
-  /// Adds every value under `group` to `entries`, with path prefix `prefix`.
-  fn collect_entries(group: &Map<String, Value>, prefix: &str, entries: &mut Vec<GameSettingEntry>) {
-    for (key, value) in group {
-      let path: String = format!("{prefix}{}", Self::format_snake_case(key));
-
-      match value {
-        Value::Object(inner) => Self::collect_entries(inner, &format!("{path}."), entries),
-        Value::Array(items) if items.iter().any(Value::is_object) => {}
-        _ => entries.push(GameSettingEntry {
-          path,
-          value: Self::format_value(value),
-        }),
-      }
-    }
+  /// Splits dotted `path`, snake or camel case, into the keys the schema names its setting by (`frame_rate` as
+  /// `frameRate`).
+  pub(crate) fn list_keys(path: &str) -> Vec<String> {
+    path.split('.').map(Self::format_camel_case).collect()
   }
 
-  /// Formats `value` as the settings file writes it (`GameSettingWords`): a variant in snake case, other text as is, a
-  /// fraction JSON widened from an `f32` in its shortest text, a list comma-separated.
-  fn format_value(value: &Value) -> String {
-    match value {
-      Value::String(text) => GameSettingWords::format_choice(text),
-      Value::Array(items) => items.iter().map(Self::format_value).collect::<Vec<String>>().join(", "),
-      Value::Null => String::from(Self::UNSET),
-      Value::Number(number) if number.is_f64() => number.as_f64().map_or_else(String::new, Self::format_fraction),
-      other => other.to_string(),
-    }
-  }
-
-  /// Formats a fraction JSON widened from a stored `f32` (`0.7` to `0.699999988079071`) as that `f32`, a wider one as
-  /// it is.
-  fn format_fraction(value: f64) -> String {
-    let narrow: f32 = value as f32;
-
-    if f64::from(narrow) == value {
-      GameSettingWords::format_fraction(narrow)
-    } else {
-      value.to_string()
-    }
+  /// Joins `keys` into the dotted snake-case path the console and the file name a setting by.
+  pub(crate) fn format_path(keys: &[&str]) -> String {
+    keys
+      .iter()
+      .map(|key| Self::format_snake_case(key))
+      .collect::<Vec<String>>()
+      .join(".")
   }
 
   /// Converts a stored name to the file's snake case, such as `shadowRadius` to `shadow_radius`.
@@ -93,6 +75,30 @@ impl GameSettings {
       if character.is_ascii_uppercase() {
         formatted.push('_');
         formatted.push(character.to_ascii_lowercase());
+      } else {
+        formatted.push(character);
+      }
+    }
+
+    formatted
+  }
+
+  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`; an underscore before a digit,
+  /// which has no case, stays, so `wpn_1` is stored as written.
+  pub(crate) fn format_camel_case(name: &str) -> String {
+    let mut formatted: String = String::with_capacity(name.len());
+    let mut is_upper: bool = false;
+
+    for character in name.trim().chars() {
+      if character == '_' {
+        is_upper = true;
+      } else if is_upper && character.is_ascii_digit() {
+        formatted.push('_');
+        formatted.push(character);
+        is_upper = false;
+      } else if is_upper {
+        formatted.extend(character.to_uppercase());
+        is_upper = false;
       } else {
         formatted.push(character);
       }

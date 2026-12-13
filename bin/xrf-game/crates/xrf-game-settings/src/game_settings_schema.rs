@@ -8,7 +8,7 @@ impl GameSettings {
   /// spelled as the console and the file write them (`GameSettingWords::format_choice`); `None` for a path that names
   /// a group or nothing.
   pub fn describe_setting(path: &str) -> Option<SettingField> {
-    let keys: Vec<String> = path.split('.').map(Self::format_camel_case).collect();
+    let keys: Vec<String> = Self::list_keys(path);
     let field: SettingField = Self::describe().find_field(keys.iter().map(String::as_str))?.clone();
     let kind: SettingKind = match field.kind {
       SettingKind::Choice { values } => SettingKind::Choice {

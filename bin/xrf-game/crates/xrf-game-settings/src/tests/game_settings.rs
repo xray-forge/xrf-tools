@@ -35,10 +35,13 @@ fn starts_the_high_preset_from_the_renderers_defaults() {
 #[test]
 fn draws_at_the_most_frames_a_second_a_limit_takes_a_lower_limit_beneath_it() {
   let limited = |limit: &str, is_vsync: &str| {
-    high()
-      .with_setting("render.frame_rate.limit", limit)
-      .and_then(|settings| settings.with_setting("render.frame_rate.is_vsync", is_vsync))
-      .expect("a frame rate")
+    let mut settings: GameSettings = high();
+
+    settings.set_entry("render.frame_rate.limit", limit).expect("a limit");
+    settings
+      .set_entry("render.frame_rate.is_vsync", is_vsync)
+      .expect("a vsync");
+    settings
   };
 
   for is_vsync in ["false", "true"] {
@@ -63,12 +66,12 @@ fn draws_at_the_most_frames_a_second_a_limit_takes_a_lower_limit_beneath_it() {
 #[test]
 fn draws_at_thirty_frames_a_second_in_the_background_held_to_the_same_ceiling() {
   let background = |limit: &str| {
-    high()
-      .with_setting("render.frame_rate.background_limit", limit)
-      .expect("a background limit")
-      .get_render_settings()
-      .frame_rate
-      .background_limit
+    let mut settings: GameSettings = high();
+
+    settings
+      .set_entry("render.frame_rate.background_limit", limit)
+      .expect("a background limit");
+    settings.get_render_settings().frame_rate.background_limit
   };
 
   assert_eq!(high().render.frame_rate.background_limit, Some(30));

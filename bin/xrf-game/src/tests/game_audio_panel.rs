@@ -181,9 +181,9 @@ fn fill_with(
 
 #[test]
 fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
-  let settings: GameSettings = GameSettings::default()
-    .with_setting("audio.volumes.music", "0.5")
-    .expect("a volume");
+  let mut settings: GameSettings = GameSettings::default();
+
+  settings.set_entry("audio.volumes.music", "0.5").expect("a volume");
   let shown: DevtoolsAudio = fill_with(
     &mut GameAudioPanel::default(),
     &StubView,

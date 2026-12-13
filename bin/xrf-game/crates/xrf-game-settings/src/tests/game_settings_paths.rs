@@ -2,6 +2,15 @@ use crate::game_preset::GamePreset;
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_settings::GameSettings;
 
+/// Finds the entry `settings` list for `path`.
+fn find_entry(settings: &GameSettings, path: &str) -> GameSettingEntry {
+  settings
+    .get_entries()
+    .into_iter()
+    .find(|entry| entry.path == path)
+    .unwrap_or_else(|| panic!("{path} listed"))
+}
+
 #[test]
 fn lists_every_setting_by_its_snake_case_path() {
   let entries: Vec<GameSettingEntry> = GamePreset::High.get_settings().get_entries();
@@ -10,52 +19,91 @@ fn lists_every_setting_by_its_snake_case_path() {
   assert!(entries.iter().all(|entry| !entry.path.contains(char::is_uppercase)));
   assert!(entries.iter().any(|entry| entry.path == "view.shadows.resolution"));
   assert!(entries.iter().any(|entry| entry.path == "window.mode"));
+  assert!(entries.iter().any(|entry| entry.path == "input.bindings.wpn_1"));
 }
 
 #[test]
 fn takes_back_every_value_it_lists_unchanged() {
-  let settings: GameSettings = GamePreset::High.get_settings();
+  for preset in GamePreset::ALL {
+    let settings: GameSettings = preset.get_settings();
 
-  for entry in settings.get_entries() {
-    let set: Result<GameSettings, String> = settings.with_setting(&entry.path, &entry.value);
+    for entry in settings.get_entries() {
+      let mut set: GameSettings = settings.clone();
 
-    assert_eq!(set.as_ref(), Ok(&settings), "{} = {}", entry.path, entry.value);
+      assert_eq!(set.set_entry(&entry.path, &entry.value).as_ref(), Ok(&entry));
+      assert_eq!(set, settings, "{} = {}", entry.path, entry.value);
+    }
   }
 }
 
 #[test]
 fn writes_a_fraction_as_it_was_typed_not_widened() {
-  let settings: GameSettings = GameSettings::default()
-    .with_setting("upscaling.sharpening", "0.7")
-    .expect("a sharpening");
-  let entry: GameSettingEntry = settings
-    .get_entries()
-    .into_iter()
-    .find(|entry| entry.path == "upscaling.sharpening")
-    .expect("listed");
+  let mut settings: GameSettings = GameSettings::default();
 
-  assert_eq!(entry.value, "0.7");
-  assert_eq!(settings.with_setting(&entry.path, &entry.value).as_ref(), Ok(&settings));
+  settings.set_entry("upscaling.sharpening", "0.7").expect("a sharpening");
+
+  assert_eq!(find_entry(&settings, "upscaling.sharpening").value, "0.7");
 }
 
 #[test]
-fn holds_a_value_set_to_the_renderers_bounds() {
-  let settings: GameSettings = GameSettings::default()
-    .with_setting("render.texture_lod", "9")
-    .expect("a texture quality");
+fn answers_a_setting_as_it_now_reads_held_to_its_bounds_by_its_snake_case_path() {
+  let mut settings: GameSettings = GameSettings::default();
 
+  assert_eq!(
+    settings.set_entry("render.textureLod", "9"),
+    Ok(GameSettingEntry {
+      path: String::from("render.texture_lod"),
+      value: String::from("4"),
+    })
+  );
   assert_eq!(settings.render.texture_lod, 4);
 }
 
 #[test]
-fn sets_one_setting_and_refuses_what_it_does_not_take() {
-  let settings: GameSettings = GameSettings::default();
-  let set: GameSettings = settings
-    .with_setting("view.shadows.resolution", "1024")
+fn writes_the_adapter_as_one_word() {
+  let mut settings: GameSettings = GameSettings::default();
+
+  assert_eq!(find_entry(&settings, "render.gpu").value, "none");
+
+  settings.set_entry("render.gpu", "10DE:2684").expect("an adapter");
+
+  assert_eq!(find_entry(&settings, "render.gpu").value, "10de:2684");
+  assert!(
+    settings.set_entry("render.gpu.vendor", "4318").is_err(),
+    "no longer two settings"
+  );
+}
+
+#[test]
+fn sets_one_setting_and_refuses_what_it_does_not_take_leaving_the_settings_as_they_were() {
+  let mut settings: GameSettings = GameSettings::default();
+
+  settings
+    .set_entry("view.shadows.resolution", "1024")
     .expect("a resolution");
 
-  assert_eq!(set.view.shadows.resolution, 1024);
-  assert!(settings.with_setting("view.shadows.nothing", "1").is_err());
-  assert!(settings.with_setting("view.shadows.resolution", "high").is_err());
-  assert!(settings.with_setting("view.shadows", "1").is_err());
+  assert_eq!(settings.view.shadows.resolution, 1024);
+
+  let before: GameSettings = settings.clone();
+
+  for (path, value, reason) in [
+    ("view.shadows.nothing", "1", "the settings hold no 'nothing' there"),
+    (
+      "view.shadows",
+      "1",
+      "it names a group, not one value: name one of its fields",
+    ),
+    ("view.shadows.resolution", "high", "'high' is no number"),
+    ("view.display_transform", "aces", "'aces' is none of its choices"),
+    ("render.texture_lod", "2.5", "'2.5' is no whole number"),
+    ("render.texture_lod", "none", "'none' is no number"),
+  ] {
+    assert_eq!(
+      settings.set_entry(path, value),
+      Err(String::from(reason)),
+      "{path} = {value}"
+    );
+  }
+
+  assert_eq!(settings, before);
 }

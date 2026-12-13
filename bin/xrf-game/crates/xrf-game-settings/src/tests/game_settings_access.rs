@@ -2,18 +2,8 @@ use serde_json::Value;
 use xrf_setting_schema::{SettingEntry, SettingField, SettingNode, SettingRefusal, SettingSchema, SettingValue};
 
 use crate::game_preset::GamePreset;
-use crate::game_setting_entry::GameSettingEntry;
 use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
-
-/// The path the console and the file name a setting by: each key in snake case.
-fn format_path(keys: &[&str]) -> String {
-  keys
-    .iter()
-    .map(|key| GameSettings::format_snake_case(key))
-    .collect::<Vec<String>>()
-    .join(".")
-}
 
 /// A value as the settings serialize it: a whole number as JSON's, a fraction widened as JSON widens an `f32`.
 fn format_json(value: Option<&SettingValue>) -> Value {
@@ -27,79 +17,82 @@ fn format_json(value: Option<&SettingValue>) -> Value {
   }
 }
 
-/// Finds the paths' text of the setting at `path` among `texts`.
-fn find_text<'a>(texts: &'a [GameSettingEntry], path: &str) -> &'a str {
-  &texts
-    .iter()
-    .find(|entry| entry.path == path)
-    .unwrap_or_else(|| panic!("{path} listed by the paths"))
-    .value
+/// Adds the keys of every value under `node` that is not a group to `leaves`, a list one value.
+fn collect_leaves(node: &Value, keys: &mut Vec<String>, leaves: &mut Vec<Vec<String>>) {
+  match node {
+    Value::Object(group) => {
+      for (key, value) in group {
+        keys.push(key.clone());
+        collect_leaves(value, keys, leaves);
+        keys.pop();
+      }
+    }
+    _ => leaves.push(keys.clone()),
+  }
 }
 
 #[test]
-fn lists_every_setting_the_paths_list_holding_what_the_settings_serialize() {
+fn lists_every_value_the_settings_serialize_under_its_keys_as_serialized() {
   let settings: GameSettings = GamePreset::Ultra.get_settings();
   let tree: Value = serde_json::to_value(&settings).unwrap();
-  let mut listed: Vec<String> = Vec::new();
+  let mut leaves: Vec<Vec<String>> = Vec::new();
+  let mut listed: Vec<Vec<String>> = Vec::new();
+
+  collect_leaves(&tree, &mut Vec::new(), &mut leaves);
 
   for SettingEntry { keys, value } in settings.list_settings() {
     let held: &Value = keys.iter().fold(&tree, |node, key| &node[*key]);
 
     assert_eq!(format_json(value.as_ref()), *held, "{keys:?}");
-    listed.push(format_path(&keys));
+    listed.push(keys.iter().map(|key| String::from(*key)).collect());
   }
 
-  let paths: Vec<String> = settings.get_entries().into_iter().map(|entry| entry.path).collect();
-
+  leaves.sort();
   listed.sort();
 
-  assert_eq!(listed, paths);
+  assert_eq!(listed, leaves, "an unset adapter serializes as one value");
 }
 
 #[test]
-fn writes_every_setting_in_the_words_the_paths_write_and_reads_them_back_as_its_value() {
+fn reads_every_setting_back_from_the_words_it_is_written_in() {
   let described: SettingNode = GameSettings::describe();
 
   for preset in GamePreset::ALL {
-    let settings: GameSettings = preset.get_settings();
-    let texts: Vec<GameSettingEntry> = settings.get_entries();
-
-    for SettingEntry { keys, value } in settings.list_settings() {
-      let path: String = format_path(&keys);
+    for SettingEntry { keys, value } in preset.get_settings().list_settings() {
       let field: &SettingField = described.find_field(keys.iter().copied()).expect("described");
       let text: String = GameSettingWords::format(&field.kind, value.as_ref());
 
-      assert_eq!(text, find_text(&texts, &path), "{} {path}", preset.get_name());
-      assert_eq!(GameSettingWords::parse(field, &text), Ok(value), "{path} = {text}");
+      assert_eq!(GameSettingWords::parse(field, &text), Ok(value), "{keys:?} = {text}");
     }
   }
 }
 
 #[test]
-fn sets_every_setting_typed_as_the_paths_set_its_text() {
+fn sets_every_setting_by_its_text_as_by_its_typed_value() {
   let start: GameSettings = GamePreset::High.get_settings();
   let mut target: GameSettings = GamePreset::Ultra.get_settings();
 
   target.input.bindings.forward = Some(String::from("Up"));
   target.window.width = 1280;
+  target.render.gpu = start.render.gpu;
 
   let target: GameSettings = target;
-  let texts: Vec<GameSettingEntry> = target.get_entries();
   let mut every: GameSettings = start.clone();
 
-  for SettingEntry { keys, value } in target.list_settings() {
-    let path: String = format_path(&keys);
-    let text: &str = find_text(&texts, &path);
+  for entry in target.get_entries() {
+    let keys: Vec<String> = GameSettings::list_keys(&entry.path);
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
     let mut typed: GameSettings = start.clone();
+    let mut by_text: GameSettings = start.clone();
 
-    typed.write_setting(&keys, value.clone()).unwrap();
-    typed.hold_to_bounds();
-    every.write_setting(&keys, value).unwrap();
+    typed.set_setting(&keys, target.read_setting(&keys).unwrap()).unwrap();
+    by_text.set_entry(&entry.path, &entry.value).unwrap();
+    every.set_entry(&entry.path, &entry.value).unwrap();
 
-    assert_eq!(Ok(typed), start.with_setting(&path, text), "{path} = {text}");
+    assert_eq!(by_text, typed, "{} = {}", entry.path, entry.value);
   }
 
-  assert_eq!(every, target, "every setting written");
+  assert_eq!(every, target, "every setting set");
 }
 
 #[test]

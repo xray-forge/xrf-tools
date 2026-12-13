@@ -31,9 +31,8 @@ impl GameSettings {
     let mut settings: Self = preset.get_settings().merge(&file.overrides);
 
     for change in changes {
-      match settings.with_setting(&change.path, &change.value) {
-        Ok(changed) => settings = changed,
-        Err(reason) => log::warn!("Setting '{}' not saved: {reason}", change.path),
+      if let Err(reason) = settings.set_entry(&change.path, &change.value) {
+        log::warn!("Setting '{}' not saved: {reason}", change.path);
       }
     }
 

@@ -49,20 +49,11 @@ impl GameSettingsStore {
   ///
   /// Returns why the path names no setting or the value is not accepted.
   pub fn set(&mut self, path: &str, value: &str) -> Result<GameSettingEntry, String> {
-    let settings: GameSettings = self.settings.with_setting(path, value)?;
-    let entry: GameSettingEntry = settings
-      .get_entries()
-      .into_iter()
-      .find(|entry| entry.path == path)
-      .unwrap_or_else(|| GameSettingEntry {
-        path: String::from(path),
-        value: String::from(value),
-      });
+    let entry: GameSettingEntry = self.settings.set_entry(path, value)?;
 
-    self.settings = settings;
     self.unsaved.insert(entry.path.clone(), entry.value.clone());
 
-    if let Some(group) = GameSettingsGroup::of_path(path) {
+    if let Some(group) = GameSettingsGroup::of_path(&entry.path) {
       self.changes.insert(group);
     }
 
