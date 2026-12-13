@@ -7,7 +7,11 @@ use crate::view::game_cover::GameCover;
 
 /// The renderer's report that numbered cut `settled` settled.
 fn settle(settled: u64) -> RenderSettleReport {
-  RenderSettleReport { scene: 1, settled }
+  RenderSettleReport {
+    scene: 1,
+    settled,
+    is_hidden: false,
+  }
 }
 
 /// Asks `cover` at `asked` and draws its jump as the cut numbered `cut`.

@@ -10,6 +10,7 @@ use crate::feature::image::resolve::temporal::temporal_uniform::TemporalUniform;
 use crate::feature::image::resolve::temporal_jitter::TemporalJitter;
 use crate::feature::image::resolve::upscale::upscale_stage::UpscaleStage;
 use crate::feature::view::view_feature::ViewFeature;
+use crate::feature::view::view_frame_end::ViewFrameEnd;
 use crate::feature::view::view_restart::ViewRestart;
 
 #[test]
@@ -332,4 +333,38 @@ fn the_resolves_carry_their_history_to_this_frames_pre_exposure() {
 
   assert_eq!(fsr.delta_pre_exposure, 1.0);
   assert_eq!(fsr.with_delta_pre_exposure(0.5).delta_pre_exposure, 0.5);
+}
+
+// A cut is never lost to a frame not drawn: one declared while the view drew nothing is drawn as a cut by the next
+// frame prepared, and one whose frame was abandoned by the frame after, until a frame drawing it is submitted.
+#[test]
+fn draws_as_a_cut_the_next_frame_after_a_cut_skipped_or_abandoned() {
+  let mut resolve: ResolveFeature = ResolveFeature::default();
+  let view: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.1, 100.0);
+  let jittered: Mat4 = view.get_view_projection();
+  let mut jumps: CameraJumps = CameraJumps {
+    is_complete: true,
+    ..CameraJumps::default()
+  };
+  let submit = |resolve: &mut ResolveFeature| resolve.end_frame(&mut ViewFrameEnd { depth: None });
+
+  resolve.next_motion(&view, jittered, jumps);
+  submit(&mut resolve);
+
+  // Two cuts declared while the window was hidden, no frame prepared for either.
+  jumps.count(CameraJump::Cut);
+  jumps.count(CameraJump::Cut);
+  resolve.next_motion(&view, jittered, jumps);
+
+  assert!(resolve.is_camera_cut(), "the first frame drawn after a hidden cut");
+
+  resolve.abandon_frame();
+  resolve.next_motion(&view, jittered, jumps);
+
+  assert!(resolve.is_camera_cut(), "the frame after an abandoned cut frame");
+
+  submit(&mut resolve);
+  resolve.next_motion(&view, jittered, jumps);
+
+  assert!(!resolve.is_camera_cut(), "once a cut frame was submitted");
 }

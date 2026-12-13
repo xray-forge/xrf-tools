@@ -4,6 +4,7 @@ pub(crate) mod game_load_stage;
 pub(crate) mod game_load_stage_state;
 pub(crate) mod game_loading;
 pub(crate) mod game_loading_cut;
+pub(crate) mod game_loading_end;
 pub(crate) mod game_opened;
 pub(crate) mod game_opening;
 pub(crate) mod game_travel;

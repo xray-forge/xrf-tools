@@ -305,15 +305,19 @@ impl RenderThread {
   /// Whether any viewport has somewhere to be drawn now, or captures, which draws into textures of its own whether or
   /// not its window shows anything: a frame is due each turn, rather than a wait.
   fn is_drawing(&self) -> bool {
-    self.viewports.values().any(|viewport| {
-      let host: Option<&Arc<dyn RenderWindowHost>> = self.hosts.get(&viewport.get_window());
+    self.viewports.values().any(|viewport| self.is_drawn(viewport))
+  }
 
-      viewport.is_capturing()
-        || host.is_some_and(|host| {
-          let (width, height) = host.get_client_size();
+  /// Whether `viewport` is drawn now: it captures, or its window lays it out somewhere and shows. A viewport not drawn
+  /// prepares no view, so none of its cuts settles meanwhile.
+  fn is_drawn(&self, viewport: &RenderViewport) -> bool {
+    let host: Option<&Arc<dyn RenderWindowHost>> = self.hosts.get(&viewport.get_window());
 
-          !host.is_hidden() && viewport.get_drawn_rect(width, height).is_some()
-        })
-    })
+    viewport.is_capturing()
+      || host.is_some_and(|host| {
+        let (width, height) = host.get_client_size();
+
+        !host.is_hidden() && viewport.get_drawn_rect(width, height).is_some()
+      })
   }
 }

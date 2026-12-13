@@ -10,8 +10,9 @@ use crate::render::game_frame_times::GameFrameTimes;
 
 /// Viewport event sink for the renderer: logs draw failures and stores load progress and readiness of the shown scene,
 /// the latest numbered cut the view drew whole, drawn frame count, the latest shared frame report and recent
-/// frame times. It wakes the main thread when the shown level first becomes ready, which ends the load, and when a cut
-/// settles, which lifts a cover; the rest is read when the main thread next has work.
+/// frame times. It wakes the main thread when the shown level first becomes ready, which ends the load, when a cut
+/// settles, which lifts a cover, and when the view starts or stops being drawn, which a load waits on; the rest is read
+/// when the main thread next has work.
 pub(crate) struct GameRenderSink {
   /// Scene shown, whose load reports alone are kept; [`Self::NO_SCENE`] while none.
   pub scene: Arc<AtomicU64>,
@@ -49,7 +50,7 @@ impl RenderEventSink for GameRenderSink {
         let before: RenderSettleReport =
           std::mem::replace(&mut *self.settle.lock().unwrap_or_else(PoisonError::into_inner), report);
 
-        if report.settled != before.settled {
+        if report.settled != before.settled || report.is_hidden != before.is_hidden {
           self.waker.wake_by_ref();
         }
       }

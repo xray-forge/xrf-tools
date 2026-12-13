@@ -545,7 +545,11 @@ fn numbers_each_declared_cut_and_covers_a_jump_until_its_own_settles() {
 
     camera_manager.get_drawn_camera(&read, tick_at(start, tick), &mut drawn)
   };
-  let settle = |settled: u64| RenderSettleReport { scene: 1, settled };
+  let settle = |settled: u64| RenderSettleReport {
+    scene: 1,
+    settled,
+    is_hidden: false,
+  };
 
   publish(0, ObjectTeleports::default(), 0);
   assert_eq!(draw(0).cut, 1, "the first frame drawn");

@@ -8,13 +8,15 @@ use xrf_renderer_contract::RenderLoadReport;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading_cut::GameLoadingCut;
+use crate::load::game_loading_end::GameLoadingEnd;
 use crate::render::game_view::GameView;
 
 /// One level load as play shows it: shared progress and the loading view over the level until every stage ends, with
 /// player input held. The main thread holds one per load (new game, saved game, a save put in place or level travel)
 /// and follows the view-only stages here: the renderer's first frame and streaming, which ends once the level is ready
 /// and the view drew the load's own cut whole (`GameLoadingCut`, `RenderSettleReport`), so the level shows no frame of
-/// the place before.
+/// the place before. While the view is hidden, no frame is drawn to settle it, and nobody sees one: the load ends once
+/// the level is ready and its cut declared, and the first frame drawn after is a cut.
 pub(crate) struct GameLoading {
   /// What loads, as the view and the log name it: a new game's spawn.
   name: String,
@@ -61,8 +63,16 @@ impl GameLoading {
         .advance(GameLoadStage::Streaming, Self::get_streamed(&load));
     }
 
-    if view.is_ready() && self.cut.is_settled(view.get_settle().settled, restored) {
-      self.progress.finish(GameLoadStage::Streaming);
+    match self.cut.find_end(view.is_ready(), view.get_settle(), restored) {
+      Some(GameLoadingEnd::Settled) => self.progress.finish(GameLoadStage::Streaming),
+      Some(GameLoadingEnd::Unseen) => {
+        log::info!(
+          "Game '{}' is ready while its window draws nothing: the loading view ends without a drawn frame",
+          self.name
+        );
+        self.progress.finish(GameLoadStage::Streaming);
+      }
+      None => {}
     }
 
     if self.progress.is_done() {

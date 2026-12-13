@@ -71,6 +71,9 @@ pub(crate) struct ResolveFeature {
   /// its jumps, which a declared one is.
   last_camera: Option<(Vec3, Vec3)>,
   last_jumps: CameraJumps,
+  /// The jumps of the last frame submitted, which an abandoned frame's are set back to, so a cut whose frame was never
+  /// submitted is drawn as a cut by the next.
+  submitted_jumps: CameraJumps,
   /// Whether the camera cut away this frame, as its motion was taken (`next_motion`).
   is_camera_cut: bool,
   /// The scale this frame's light is written at and the last frame's, which each resolve is told so a history kept at
@@ -106,6 +109,7 @@ impl Default for ResolveFeature {
       reference: None,
       last_camera: None,
       last_jumps: CameraJumps::default(),
+      submitted_jumps: CameraJumps::default(),
       is_camera_cut: false,
       pre_exposure: PreExposure::NONE,
     }
@@ -300,6 +304,8 @@ impl ResolveFeature {
 impl ViewFeature for ResolveFeature {
   /// The resolve's history this frame wrote becomes the one the next reads.
   fn end_frame(&mut self, _end: &mut ViewFrameEnd<'_>) {
+    self.submitted_jumps = self.last_jumps;
+
     if let Some(resolve) = &mut self.resolve {
       resolve.swap();
     }
@@ -307,8 +313,9 @@ impl ViewFeature for ResolveFeature {
 
   /// Forgets the cameras the frame kept as the next frame's previous, the motion's and the jittered camera's, and resets
   /// the resolve, so the next frame reprojects nothing and resolves itself alone rather than over a history its motion
-  /// no longer leads back to.
+  /// no longer leads back to. Its jumps go back to the last frame submitted's, so a cut it drew is drawn again.
   fn abandon_frame(&mut self) {
+    self.last_jumps = self.submitted_jumps;
     self.motion_previous = None;
     self.view_projection_previous = None;
 

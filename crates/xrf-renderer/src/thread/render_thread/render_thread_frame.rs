@@ -5,7 +5,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{
   RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
-  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderWorld,
+  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderViewportId, RenderWorld,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
@@ -403,6 +403,12 @@ impl RenderThread {
   /// Delivers what earlier frames' reads asked for, without waiting on this frame's work, and reports each viewport:
   /// its readbacks answered, its frame with the GPU memory's totals and the graph, and its scene's load.
   fn report_viewports(&mut self, now: Instant) {
+    let hidden: HashSet<RenderViewportId> = self
+      .viewports
+      .iter()
+      .filter(|(_, viewport)| !self.is_drawn(viewport))
+      .map(|(id, _)| *id)
+      .collect();
     let Some(RunningGpu {
       gpu, runtime, reflex, ..
     }) = &mut self.running
@@ -433,7 +439,7 @@ impl RenderThread {
       latency: reflex.read_latency().map(|report| report.game_to_render_latency),
     });
 
-    for viewport in self.viewports.values_mut() {
+    for (viewport_id, viewport) in &mut self.viewports {
       if let Some(reported) = reported {
         viewport.note_reflex(reported);
       }
@@ -454,13 +460,15 @@ impl RenderThread {
         && let Some(scene) = self.scenes.get(&id)
       {
         let load: RenderLoadReport = scene.describe_load(id, &gpu.textures);
-        let settle: Option<ViewSettle> = viewport.get_shown_view().map(SceneView::get_settle);
+        // A view not made yet, its window hidden since the scene showed, has drawn no cut.
+        let settle: ViewSettle = viewport
+          .get_shown_view()
+          .map_or_else(ViewSettle::default, SceneView::get_settle);
 
         viewport.get_page_mut().tell_load(load);
-
-        if let Some(settle) = settle {
-          viewport.get_page_mut().tell_settle(settle, &load);
-        }
+        viewport
+          .get_page_mut()
+          .tell_settle(settle, &load, hidden.contains(viewport_id));
       }
     }
   }

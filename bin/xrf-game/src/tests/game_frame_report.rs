@@ -63,7 +63,11 @@ fn keeps_how_far_the_shown_scene_settled_alone() {
     frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
     waker: Waker::noop().clone(),
   };
-  let report = |scene: u32, settled: u64| RenderSettleReport { scene, settled };
+  let report = |scene: u32, settled: u64| RenderSettleReport {
+    scene,
+    settled,
+    is_hidden: false,
+  };
 
   sink.send(RenderViewportEvent::Settle { report: report(7, 3) });
   sink.send(RenderViewportEvent::Settle { report: report(6, 1) });

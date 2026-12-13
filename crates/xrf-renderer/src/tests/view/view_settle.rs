@@ -56,19 +56,53 @@ fn tells_a_cut_settled_while_its_scene_is_ready() {
     ..RenderLoadReport::default()
   };
   let told = |scene: u32, settled: u64| RenderViewportEvent::Settle {
-    report: RenderSettleReport { scene, settled },
+    report: RenderSettleReport {
+      scene,
+      settled,
+      is_hidden: false,
+    },
   };
 
-  page.tell_settle(settle(2, true), &load(1, true));
-  page.tell_settle(settle(2, true), &load(1, true));
-  page.tell_settle(settle(2, true), &load(1, true));
-  page.tell_settle(settle(3, true), &load(1, false));
-  page.tell_settle(settle(4, true), &load(2, true));
-  page.tell_settle(settle(4, true), &load(2, true));
+  page.tell_settle(settle(2, true), &load(1, true), false);
+  page.tell_settle(settle(2, true), &load(1, true), false);
+  page.tell_settle(settle(2, true), &load(1, true), false);
+  page.tell_settle(settle(3, true), &load(1, false), false);
+  page.tell_settle(settle(4, true), &load(2, true), false);
+  page.tell_settle(settle(4, true), &load(2, true), false);
 
   assert_eq!(
     *events.lock().expect("the events"),
     vec![told(1, 0), told(1, 2), told(2, 0), told(2, 4)],
     "the first ready frame of each scene waits a frame"
+  );
+}
+
+// The page tells whether its view is drawn beside what settled, so a host waits on readiness alone while nothing is
+// drawn, and on a drawn cut again once it is.
+#[test]
+fn tells_while_its_view_is_hidden() {
+  let events: Arc<Mutex<Vec<RenderViewportEvent>>> = Arc::new(Mutex::new(Vec::new()));
+  let mut page: ViewportPage = ViewportPage::new(Box::new(KeptEvents(Arc::clone(&events))));
+  let load: RenderLoadReport = RenderLoadReport {
+    scene: 1,
+    is_ready: true,
+    ..RenderLoadReport::default()
+  };
+  let told = |settled: u64, is_hidden: bool| RenderViewportEvent::Settle {
+    report: RenderSettleReport {
+      scene: 1,
+      settled,
+      is_hidden,
+    },
+  };
+
+  page.tell_settle(ViewSettle::default(), &load, true);
+  page.tell_settle(ViewSettle::default(), &load, true);
+  page.tell_settle(settle(1, true), &load, false);
+
+  assert_eq!(
+    *events.lock().expect("the events"),
+    vec![told(0, true), told(1, false)],
+    "hidden from the start, then drawn"
   );
 }

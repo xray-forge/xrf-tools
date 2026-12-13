@@ -1,12 +1,13 @@
 use std::sync::Arc;
 
 use xrf_game_overlay::OverlayLoading;
-use xrf_renderer_contract::RenderLoadReport;
+use xrf_renderer_contract::{RenderLoadReport, RenderSettleReport};
 
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_loading_cut::GameLoadingCut;
+use crate::load::game_loading_end::GameLoadingEnd;
 
 #[test]
 fn counts_each_stage_an_equal_share_and_a_running_one_its_fraction() {
@@ -79,4 +80,45 @@ fn ends_a_load_only_on_its_own_cut_settled() {
   );
   assert!(restore.is_settled(7, 7));
   assert!(restore.is_settled(8, 7), "a later cut over the place loaded");
+}
+
+// While the view draws, a load ends only on its cut drawn whole on a ready level; while it draws nothing, on the ready
+// level alone once its cut is declared, a restore's once the save is put in place.
+#[test]
+fn ends_a_load_on_readiness_alone_while_its_view_is_hidden() {
+  let settle = |settled: u64, is_hidden: bool| RenderSettleReport {
+    scene: 1,
+    settled,
+    is_hidden,
+  };
+  let restore: GameLoadingCut = GameLoadingCut::Restore { before: 4 };
+
+  assert_eq!(
+    GameLoadingCut::Scene.find_end(true, settle(0, false), 0),
+    None,
+    "drawn, nothing settled"
+  );
+  assert_eq!(
+    GameLoadingCut::Scene.find_end(true, settle(1, false), 0),
+    Some(GameLoadingEnd::Settled)
+  );
+  assert_eq!(
+    GameLoadingCut::Scene.find_end(false, settle(0, true), 0),
+    None,
+    "hidden, not ready"
+  );
+  assert_eq!(
+    GameLoadingCut::Scene.find_end(true, settle(0, true), 0),
+    Some(GameLoadingEnd::Unseen)
+  );
+  assert_eq!(
+    restore.find_end(true, settle(0, true), 4),
+    None,
+    "hidden, the save not yet in place"
+  );
+  assert_eq!(restore.find_end(true, settle(0, true), 5), Some(GameLoadingEnd::Unseen));
+  assert_eq!(
+    restore.find_end(true, settle(5, true), 5),
+    Some(GameLoadingEnd::Settled)
+  );
 }

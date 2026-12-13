@@ -72,8 +72,8 @@ impl ViewportPage {
   /// Tells it how far its view of the scene `load` reports on has caught up with its camera host's numbered cuts, where
   /// that changed: a cut its view drew whole settles only where the scene was ready already at the last settle, so the
   /// frame drew with every part resident and a cover lifted on it shows the place whole. A scene newly shown starts
-  /// with none settled.
-  pub(crate) fn tell_settle(&mut self, settle: ViewSettle, load: &RenderLoadReport) {
+  /// with none settled. `is_hidden` says no frame of the view is drawn now (`RenderSettleReport::is_hidden`).
+  pub(crate) fn tell_settle(&mut self, settle: ViewSettle, load: &RenderLoadReport, is_hidden: bool) {
     let is_ready_throughout: bool = load.is_ready && self.ready == Some(load.scene);
 
     let before: u64 = if self.settle.scene == load.scene {
@@ -88,6 +88,7 @@ impl ViewportPage {
       } else {
         before
       },
+      is_hidden,
     };
 
     self.ready = load.is_ready.then_some(load.scene);
