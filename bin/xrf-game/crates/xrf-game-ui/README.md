@@ -15,12 +15,13 @@ owns no egui context and does not know who hosts it.
 
 ## Screens
 
-| Screen           | View                    | Contents                                                                                                                                      |
-| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| HUD              | `UiHudView::show`       | Crosshair at the centre, weapon readout bottom right, condition bars and effects bottom left, quick slots bottom centre. Clicks pass through. |
-| Inventory window | `UiInventoryView::show` | Weight, quick slots and items. Answers use, drop, set or clear a quick slot, and close.                                                       |
-| Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's or body's on the right. Answers take, put, take all, close.                                      |
-| Main menu        | `UiMainMenuView::show`  | A centred column of buttons, each hinting the console line it runs (`take_asked`).                                                            |
+| Screen           | View                    | Contents                                                                                                                                       |
+| ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| HUD              | `UiHudView::show`       | Crosshair at the centre, weapon readout bottom right, condition bars and effects bottom left, quick slots bottom centre. Clicks pass through.  |
+| Inventory window | `UiInventoryView::show` | Weight, quick slots and items. Answers use, drop, set or clear a quick slot, and close.                                                        |
+| Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's or body's on the right. Answers take, put, take all, close.                                       |
+| Main menu        | `UiMainMenuView::show`  | A centred column of buttons, each hinting the console line it runs or opening the saves window (`take_asked`).                                 |
+| Saves window     | `UiSavesView::show`     | The saves, newest first, each with its thumbnail, Load and Delete (confirmed in its row), then a name field with Save and Back (`take_asked`). |
 
 Over a running game, `UiMainMenuView::dim` darkens the whole window under the menu. The game hides the menu in tools
 mode and while a level loads.

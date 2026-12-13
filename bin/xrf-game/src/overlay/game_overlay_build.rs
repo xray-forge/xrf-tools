@@ -1,11 +1,12 @@
 use xrf_game_devtools::{DevtoolsMenuBar, DevtoolsPanel};
 use xrf_game_overlay::OverlayBuild;
-use xrf_game_ui::UiMainMenu;
+use xrf_game_ui::{UiMainMenu, UiSaves};
 
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 
 /// What one overlay build shows: the host's own parts (`overlay`, its holds the game's, the drawer the overlay's own),
-/// the readouts' lines, the open panels, the menu bar, the main menu while it shows, and the player's screens.
+/// the readouts' lines, the open panels, the menu bar, the main menu and its saves window while they show, and the
+/// player's screens.
 pub(crate) struct GameOverlayBuild<'a> {
   pub overlay: OverlayBuild<'a>,
   /// Frame readout lines, top left.
@@ -18,6 +19,8 @@ pub(crate) struct GameOverlayBuild<'a> {
   pub menu_bar: Option<&'a mut DevtoolsMenuBar>,
   /// Main menu while it shows; tools mode hides it, so the level it covers can be looked at.
   pub main_menu: Option<&'a mut UiMainMenu>,
+  /// The saves window shown in place of the main menu's buttons, which tools mode hides with the menu.
+  pub saves: Option<&'a mut UiSaves>,
   /// The player's HUD and screens.
   pub player: Option<&'a mut GamePlayerOverlay>,
 }
@@ -33,6 +36,7 @@ impl GameOverlayBuild<'_> {
       panels: Vec::new(),
       menu_bar: None,
       main_menu: None,
+      saves: None,
       player: None,
     }
   }

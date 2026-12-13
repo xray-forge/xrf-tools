@@ -16,6 +16,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayToast;
 use xrf_game_save::SaveName;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_game_ui::UiMainMenuAsk;
 use xrf_math::glam::Vec3;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
@@ -25,6 +26,7 @@ use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::game_save_commands::GameSaveCommands;
 use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
@@ -52,8 +54,11 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::save::game_load_ask::GameLoadAsk;
 use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_ask::GameSaveAsk;
+use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_proof::GameSaveProof;
+use crate::save::game_save_written::GameSaveWritten;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -172,8 +177,9 @@ impl Played {
     )
   }
 
-  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and every load as loaded,
-  /// and returns the screenshot kinds and places asked.
+  /// Answers every screenshot asked since the last call with `answer`, as the writer would, every save as written,
+  /// every load as loaded, every listing as empty and every deletion as done, and returns the screenshot kinds and
+  /// places asked.
   fn answer_asks(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
@@ -191,8 +197,33 @@ impl Played {
         GameConsoleEffect::Quit
         | GameConsoleEffect::Start { .. }
         | GameConsoleEffect::Stop
-        | GameConsoleEffect::JumpToLevel { .. }
-        | GameConsoleEffect::Save(_) => None,
+        | GameConsoleEffect::JumpToLevel { .. } => None,
+        GameConsoleEffect::Save(GameSaveAsk { name, reply }) => {
+          let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
+
+          reply
+            .send(Ok(GameSaveWritten {
+              path: PathBuf::from(name.as_str()),
+              name,
+              bytes: 0,
+              raw_bytes: 0,
+              tick: 0,
+              elapsed: Duration::ZERO,
+            }))
+            .expect("the line awaits it");
+
+          None
+        }
+        GameConsoleEffect::ListSaves(reply) => {
+          reply.send(Ok(Vec::new())).expect("the line awaits it");
+
+          None
+        }
+        GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => {
+          reply.send(Ok(name)).expect("the line awaits it");
+
+          None
+        }
         GameConsoleEffect::Load(GameLoadAsk { name, reply }) => {
           let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
 
@@ -613,6 +644,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind_sec",
       "cfg_save",
       "debug_view",
+      "delete_save",
       "draw",
       "drop",
       "find",
@@ -642,6 +674,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "quick_use",
       "quit",
       "save",
+      "saves",
       "screenshot",
       "sensitivity",
       "set_music",
@@ -1813,8 +1846,17 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
       [true, false]
         .into_iter()
         .flat_map(GameMainMenu::create_items)
-        .map(|item| item.line),
+        .filter_map(|item| match item.ask {
+          UiMainMenuAsk::Line(line) => Some(line),
+          UiMainMenuAsk::Saves => None,
+        }),
     )
+    .chain([
+      GameSaveCommands::create_save_line("menu test"),
+      GameSaveCommands::create_load_line("menu test"),
+      GameSaveCommands::create_delete_line("menu test"),
+      String::from(GameSaveCommands::SAVES),
+    ])
     .collect();
 
   for is_on in [true, false] {
@@ -2344,21 +2386,23 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   shoot(&mut replaying);
 }
 
-/// `save` and `load` take one name a save can have, or none for the quick saves; `save` asks for a game running.
+/// `save`, `load` and `delete_save` take the rest of the line as a name a save can have, spaces and all, or none
+/// (`delete_save` needs one); `save` asks for a game running.
 #[test]
-fn takes_one_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
+fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(played.run("save").lines, vec![GameConsoleState::NO_GAME]);
-  assert!(played.run("save a b").lines[0].starts_with("'b' is past what save takes"));
+  assert_eq!(played.run("save a b").lines, vec![GameConsoleState::NO_GAME]);
   assert!(played.run("load ../outside").lines[0].starts_with("No save can be named so"));
+  assert_eq!(played.run("delete_save").lines, vec!["Name the save to delete"]);
 
-  let mut reply: ConsoleReply = played.ask("load first");
+  let mut reply: ConsoleReply = played.ask("load  first light ");
 
   played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
   assert_eq!(
     wait_answer(&mut reply).lines,
-    vec!["Loaded 'first' at tick 0, its digest proven"]
+    vec!["Loaded 'first light' at tick 0, its digest proven"]
   );
 }

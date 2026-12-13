@@ -156,6 +156,27 @@ fn reads_the_listings_of_named_saves_alone() {
   assert_eq!(read, [("quicksave_1", Some(10)), ("quicksave_3", Some(30))]);
 }
 
+/// A load without a name reads the last save written that reads, quick or named, within one second too.
+#[test]
+fn finds_the_last_save_that_reads() {
+  let store: SaveStore = create_store("last");
+
+  assert_eq!(store.find_last().expect("listed"), None);
+
+  write(&store, &SaveName::quick(1), 1_700_000_000_300);
+  write(&store, &SaveName::new("manual").expect("name"), 1_700_000_000_900);
+  write(&store, &SaveName::quick(2), 1_700_000_000_600);
+
+  assert_eq!(
+    store.find_last().expect("listed"),
+    Some(SaveName::new("manual").expect("name"))
+  );
+
+  fs::write(store.get_path(&SaveName::new("manual").expect("name")), b"no save").expect("damaged");
+
+  assert_eq!(store.find_last().expect("listed"), Some(SaveName::quick(2)));
+}
+
 #[test]
 fn lists_no_saves_without_a_directory() {
   let store: SaveStore = SaveStore::new(create_store("absent").get_directory().join("missing"));

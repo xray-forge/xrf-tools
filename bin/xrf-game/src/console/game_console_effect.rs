@@ -1,5 +1,9 @@
+use std::sync::mpsc::Sender;
+
 use crate::save::game_load_ask::GameLoadAsk;
 use crate::save::game_save_ask::GameSaveAsk;
+use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
+use crate::save::game_saves_listed::GameSavesListed;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::session::game_load_source::GameLoadSource;
 
@@ -20,4 +24,8 @@ pub(crate) enum GameConsoleEffect {
   Save(GameSaveAsk),
   /// Load of a save, in place of the running game or as a new session; the line answers once loaded or opening.
   Load(GameLoadAsk),
+  /// Listing of every save, newest first, answered through the sender once read.
+  ListSaves(Sender<GameSavesListed>),
+  /// Deletion of a save and its backup; the line answers once deleted.
+  DeleteSave(GameSaveDeleteAsk),
 }

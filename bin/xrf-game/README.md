@@ -68,7 +68,7 @@ missing.
 | F1 to F4                  | Use quick slots 1 to 4.                                                                                  |
 | I                         | Open or close the inventory. The game keeps running under it, as in X-Ray.                               |
 | N                         | Switch between walking and flying (noclip).                                                              |
-| F5, F9                    | Quick save, quick load.                                                                                  |
+| F5, F9                    | Quick save; load the last save.                                                                          |
 | F12                       | Take a screenshot.                                                                                       |
 | Grave (`` ` ``)           | Open the console drawer.                                                                                 |
 | F10                       | Toggle tools mode.                                                                                       |
@@ -120,7 +120,8 @@ Commands worth knowing:
 | ------------------------------------------------ | ------------------------------------------------------------------------- |
 | `start <spawn> [seed]`, `stop`                   | Start a new game (stopping the current one), or return to no game.        |
 | `jump_to_level <level>`                          | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
-| `save [name]`, `load [name]`                     | Save the game, or load a save; without a name, the quick saves.           |
+| `save [name]`, `load [name]`                     | Save the game, or load a save; without a name, a quick save or the last.  |
+| `saves`, `delete_save <name>`                    | List the saves, or delete one with its backup.                            |
 | `status`, `alife_status`, `hooks`                | Show the game, A-Life or the script hooks.                                |
 | `find <text> [count]`                            | Find objects by name, section, class, story id or id.                     |
 | `inspect <id>`                                   | Open the inspector on an object.                                          |
@@ -240,11 +241,15 @@ Screenshots work while paused, from a free camera and during a replay. They are 
 
 ## Saves
 
-Console `save [name]` and `load [name]`, F5 and F9, and the menu's Load quick save save and load the game.
+Console `save [name]` and `load [name]`, F5 and F9, and the menu's Load last save save and load the game. The menu's
+Saves window lists every save with its thumbnail, level, time of day and age, scrolling past five, loads or deletes one
+(asking first), and saves the game played under a name typed; console `saves` and `delete_save <name>` do the same.
+The listing reads each save's front and decodes its thumbnail off the main thread.
 
 - Saves are kept as `appdata/saves/<name>.xrfsave`, each with the previous write beside it as `<name>.xrfsave.bak`,
-  which a load reads when the save is damaged. Without a name, a save takes the oldest of `quick-1` to `quick-3` and a
-  load takes the newest.
+  which a load reads when the save is damaged. A name is the rest of the line, spaces and all. Without a name, a save
+  takes the oldest of `quicksave_1` to `quicksave_3`, and a load takes the last save written of any kind, as X-Ray's
+  `load_last_save` does.
 - A save copies the state between two ticks, then encodes, compresses and writes it on a thread of its own, so the
   game holds only for the copy. The frame shown becomes its thumbnail.
 - A load reads the save off the main thread. On the spawn and level the game plays, it replaces the state between two
@@ -307,13 +312,13 @@ The renderer's shaders are built into the game, and the release archive also shi
 The game keeps its files in `appdata/` beside the executable when that directory is writable, as X-Ray does, else in
 the user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
-| Path                            | Contents                                                           |
-| ------------------------------- | ------------------------------------------------------------------ |
+| Path                            | Contents                                                               |
+| ------------------------------- | ---------------------------------------------------------------------- |
 | `settings.ltx`                  | Settings that differ from the preset. Saved on quit and by `cfg_save`. |
-| `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.      |
-| `screenshots/`, `captures/`     | Screenshots and bridge captures.                                   |
-| `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                             |
-| `cache/game/`                   | The renderer's pipeline cache.                                     |
+| `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.          |
+| `screenshots/`, `captures/`     | Screenshots and bridge captures.                                       |
+| `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                                 |
+| `cache/game/`                   | The renderer's pipeline cache.                                         |
 
 A run that ends in an error or a panic saves a crash report: `report.txt` (version, system, command line, the error and
 the backtrace) plus copies of the log and `settings.ltx`. When someone is watching, the game also shows an error dialog

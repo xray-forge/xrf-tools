@@ -1,25 +1,32 @@
-use std::io;
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::thread::{self, JoinHandle};
+use std::thread;
 
-use xrf_game_save::{QuickSaves, SaveListing, SaveName, SaveRead, SaveStore};
+use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
+use xrf_game_ui::UiSavesThumbnail;
 
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_save_answer::GameSaveAnswer;
+use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
+use crate::save::game_save_entry::GameSaveEntry;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_read_answer::GameSaveReadAnswer;
+use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_writing::GameSaveWriting;
+use crate::save::game_saves_listed::GameSavesListed;
 
-/// Presentation's saves: the store they are written to, the one save being written, and the loads on their way, which
-/// play settles each frame.
+/// Presentation's saves: the store they are written to, the one save being written, how many writes and deletions
+/// finished, which a listing shown is told stale by, and the loads on their way, which play settles each frame. Every
+/// file is read, written or deleted on a thread of its own.
 #[derive(Debug)]
 pub(crate) struct GameSaves {
   /// Where saves are kept; `None` when the game has no directory of its own.
   store: Option<SaveStore>,
   is_writing: Arc<AtomicBool>,
+  revision: Arc<AtomicU64>,
   flights: Vec<GameLoadFlight>,
 }
 
@@ -28,16 +35,22 @@ impl GameSaves {
   pub(crate) const NO_STORE: &'static str = "the game has no directory of its own to keep saves in";
 
   /// Creates the saves kept in `directory`, none without one.
-  pub(crate) fn new(directory: Option<std::path::PathBuf>) -> Self {
+  pub(crate) fn new(directory: Option<PathBuf>) -> Self {
     Self {
       store: directory.map(SaveStore::new),
       is_writing: Arc::new(AtomicBool::new(false)),
+      revision: Arc::new(AtomicU64::new(0)),
       flights: Vec::new(),
     }
   }
 
   pub(crate) fn get_store(&self) -> Option<&SaveStore> {
     self.store.as_ref()
+  }
+
+  /// Returns how many writes and deletions finished, written or not: a listing taken at another revision may be stale.
+  pub(crate) fn get_revision(&self) -> u64 {
+    self.revision.load(Ordering::Acquire)
   }
 
   /// Writes `job` on a thread of its own, answering through `reply`; refused while another save is being written.
@@ -47,10 +60,13 @@ impl GameSaves {
 
       return;
     };
-    let spawned: io::Result<JoinHandle<()>> = thread::Builder::new().name(String::from("game save")).spawn(move || {
+    let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
+
+    Self::spawn("game save", move || {
       let answer: GameSaveAnswer = job.run();
 
       drop(writing);
+      revision.fetch_add(1, Ordering::AcqRel);
 
       if let Err(reason) = &answer {
         log::error!("The game was not saved: {reason}");
@@ -58,14 +74,10 @@ impl GameSaves {
 
       let _ = reply.send(answer);
     });
-
-    if let Err(error) = spawned {
-      log::error!("The save's thread did not start: {error}");
-    }
   }
 
-  /// Reads save `name`, or the newest quick save with none, on a thread of its own, keeping the load until play puts it
-  /// in place.
+  /// Reads save `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its own,
+  /// keeping the load until play puts it in place.
   pub(crate) fn read(&mut self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
@@ -73,16 +85,59 @@ impl GameSaves {
       return;
     };
     let (sender, read): (Sender<GameSaveReadAnswer>, Receiver<GameSaveReadAnswer>) = mpsc::channel();
-    let spawned: io::Result<JoinHandle<()>> = thread::Builder::new().name(String::from("game load")).spawn(move || {
-      let _ = sender.send(Self::read_save(&store, name));
-    });
 
-    match spawned {
-      Ok(_) => self.flights.push(GameLoadFlight::Reading { reply, read }),
-      Err(error) => {
-        let _ = reply.send(Err(format!("the load's thread did not start: {error}")));
-      }
+    if Self::spawn("game load", move || {
+      let _ = sender.send(Self::read_save(&store, name));
+    }) {
+      self.flights.push(GameLoadFlight::Reading { reply, read });
+    } else {
+      let _ = reply.send(Err(String::from("the load's thread did not start")));
     }
+  }
+
+  /// Lists every save, newest first, on a thread of its own, answering through `reply`, with each thumbnail decoded
+  /// when `is_pictured`.
+  pub(crate) fn list(&self, is_pictured: bool, reply: Sender<GameSavesListed>) {
+    let Some(store) = self.store.clone() else {
+      let _ = reply.send(Err(String::from(Self::NO_STORE)));
+
+      return;
+    };
+
+    Self::spawn("game saves list", move || {
+      let listed: GameSavesListed = store
+        .list()
+        .map(|listings: Vec<SaveListing>| {
+          listings
+            .into_iter()
+            .map(|listing: SaveListing| Self::create_entry(listing, is_pictured))
+            .collect()
+        })
+        .map_err(|error| format!("the saves did not list: {error}"));
+
+      let _ = reply.send(listed);
+    });
+  }
+
+  /// Deletes save `name` and its backup on a thread of its own, answering through `reply`.
+  pub(crate) fn delete(&self, name: SaveName, reply: Sender<GameSaveDeleteAnswer>) {
+    let Some(store) = self.store.clone() else {
+      let _ = reply.send(Err(String::from(Self::NO_STORE)));
+
+      return;
+    };
+    let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
+
+    Self::spawn("game save delete", move || {
+      let deleted: GameSaveDeleteAnswer = store
+        .delete(&name)
+        .map(|()| name.clone())
+        .map_err(|error| format!("save '{}' did not delete: {error}", name.as_str()));
+
+      revision.fetch_add(1, Ordering::AcqRel);
+
+      let _ = reply.send(deleted);
+    });
   }
 
   /// Keeps `flight` until it lands.
@@ -95,20 +150,44 @@ impl GameSaves {
     std::mem::take(&mut self.flights)
   }
 
-  /// Reads save `name` of `store`, or its newest quick save with none.
+  /// Creates the entry of `listing`, with its thumbnail decoded when `is_pictured` and it has one that decodes; one
+  /// that does not is logged and left out, its row still listed.
+  fn create_entry(listing: SaveListing, is_pictured: bool) -> GameSaveEntry {
+    let thumbnail: Option<UiSavesThumbnail> = match &listing.summary {
+      Ok(summary) if is_pictured && !summary.thumbnail.is_empty() => {
+        let key: String = format!("{}@{}", listing.name.as_str(), summary.header.moment.written_unix_ms);
+
+        GameSaveThumbnail::decode(&summary.thumbnail, key)
+          .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.name.as_str()))
+          .ok()
+      }
+      _ => None,
+    };
+
+    GameSaveEntry { listing, thumbnail }
+  }
+
+  /// Runs `work` on a thread named `name`, returning whether it started; one that did not is logged, and its work is
+  /// dropped with the reply it holds, so its asker's receiver ends unanswered.
+  fn spawn(name: &str, work: impl FnOnce() + Send + 'static) -> bool {
+    match thread::Builder::new().name(name.to_owned()).spawn(work) {
+      Ok(_) => true,
+      Err(error) => {
+        log::error!("The {name} thread did not start: {error}");
+
+        false
+      }
+    }
+  }
+
+  /// Reads save `name` of `store`, or its last save written with none.
   fn read_save(store: &SaveStore, name: Option<SaveName>) -> GameSaveReadAnswer {
     let name: SaveName = match name {
       Some(name) => name,
-      None => {
-        let quick: QuickSaves = QuickSaves::DEFAULT;
-        let listings: Vec<SaveListing> = store
-          .read_listings(&quick.get_names())
-          .map_err(|error| format!("the quick saves did not list: {error}"))?;
-
-        quick
-          .find_newest(&listings)
-          .ok_or_else(|| String::from("there is no quick save to load"))?
-      }
+      None => store
+        .find_last()
+        .map_err(|error| format!("the saves did not list: {error}"))?
+        .ok_or_else(|| String::from("there is no save to load"))?,
     };
     let read: SaveRead = store
       .read(&name)

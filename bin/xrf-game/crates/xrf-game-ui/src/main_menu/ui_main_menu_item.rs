@@ -1,18 +1,26 @@
-/// Main menu button: its label and the console line a click requests, shown as a hint.
+use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
+
+/// Main menu button: its label and what a click asks, its console line shown as a hint.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UiMainMenuItem {
-  /// Label.
   pub label: String,
-  /// Console line a click requests, shown as a hint.
-  pub line: String,
+  pub ask: UiMainMenuAsk,
 }
 
 impl UiMainMenuItem {
-  /// Creates the button labelled `label` requesting `line`.
+  /// Creates the button labelled `label` requesting console line `line`.
   pub fn new(label: impl Into<String>, line: impl Into<String>) -> Self {
     Self {
       label: label.into(),
-      line: line.into(),
+      ask: UiMainMenuAsk::Line(line.into()),
+    }
+  }
+
+  /// Creates the button labelled `label` opening the saves window.
+  pub fn saves(label: impl Into<String>) -> Self {
+    Self {
+      label: label.into(),
+      ask: UiMainMenuAsk::Saves,
     }
   }
 }

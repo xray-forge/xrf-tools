@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_save::{
@@ -12,6 +12,7 @@ use xrf_renderer_contract::RenderCapture;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_written::GameSaveWritten;
@@ -62,9 +63,7 @@ impl GameSaveJob {
         tick: snapshot.tick,
         game_ms: snapshot.game_ms,
         time_of_day_s: snapshot.time_of_day_s,
-        written_unix_ms: SystemTime::now()
-          .duration_since(UNIX_EPOCH)
-          .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX)),
+        written_unix_ms: GameSaveListing::get_now_unix_ms(),
       },
       player: snapshot.player,
       seed: snapshot.seed,

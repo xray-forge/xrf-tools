@@ -165,6 +165,21 @@ impl SaveStore {
     Ok(listings)
   }
 
+  /// Finds the save written last that reads, which a load without a name reads, as X-Ray's `load_last_save`.
+  ///
+  /// # Errors
+  ///
+  /// When the directory exists but does not list.
+  pub fn find_last(&self) -> XrfResult<Option<SaveName>> {
+    Ok(
+      self
+        .list()?
+        .into_iter()
+        .find(|listing| listing.summary.is_ok())
+        .map(|listing| listing.name),
+    )
+  }
+
   /// Lists the saves among `names` that exist, in `names`' order, as [`Self::list`] would show them.
   ///
   /// # Errors

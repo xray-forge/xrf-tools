@@ -1,4 +1,9 @@
-use png::{BitDepth, ColorType, Compression, Encoder, SrgbRenderingIntent, Writer};
+use std::io::Cursor;
+
+use png::{
+  BitDepth, ColorType, Compression, Decoder, Encoder, OutputInfo, Reader, SrgbRenderingIntent, Transformations, Writer,
+};
+use xrf_game_ui::UiSavesThumbnail;
 use xrf_renderer_contract::RenderCapture;
 
 /// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about [`Self::WIDTH`] pixels across,
@@ -45,6 +50,41 @@ impl GameSaveThumbnail {
       .map_err(|error| format!("the thumbnail cannot be encoded: {error}"))?;
 
     Ok(png)
+  }
+
+  /// Decodes the PNG thumbnail `png` as the saves window shows it, kept under `key`.
+  ///
+  /// # Errors
+  ///
+  /// Returns why when `png` does not decode or is not 8-bit RGBA, as [`Self::encode`] writes it.
+  pub(crate) fn decode(png: &[u8], key: String) -> Result<UiSavesThumbnail, String> {
+    let mut decoder: Decoder<Cursor<&[u8]>> = Decoder::new(Cursor::new(png));
+
+    decoder.set_transformations(Transformations::normalize_to_color8());
+
+    let mut reader: Reader<Cursor<&[u8]>> = decoder
+      .read_info()
+      .map_err(|error| format!("the thumbnail does not decode: {error}"))?;
+    let mut rgba: Vec<u8> = vec![0; reader.output_buffer_size().ok_or("the thumbnail is too large")?];
+    let info: OutputInfo = reader
+      .next_frame(&mut rgba)
+      .map_err(|error| format!("the thumbnail does not decode: {error}"))?;
+
+    if info.color_type != ColorType::Rgba || info.bit_depth != BitDepth::Eight {
+      return Err(format!(
+        "the thumbnail is {:?} at {:?} bits, not 8-bit RGBA",
+        info.color_type, info.bit_depth
+      ));
+    }
+
+    rgba.truncate(info.buffer_size());
+
+    Ok(UiSavesThumbnail {
+      key,
+      width: info.width as usize,
+      height: info.height as usize,
+      rgba: rgba.into(),
+    })
   }
 
   /// Averages each `factor` square block of the `width` pixels wide RGBA `pixels` into one pixel of the result.

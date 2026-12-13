@@ -3,6 +3,7 @@
 pub(crate) mod hud;
 pub(crate) mod inventory;
 pub(crate) mod main_menu;
+pub(crate) mod saves;
 pub(crate) mod search;
 
 #[cfg(test)]
@@ -18,8 +19,14 @@ pub use crate::inventory::ui_inventory_item::UiInventoryItem;
 pub use crate::inventory::ui_inventory_quick::UiInventoryQuick;
 pub use crate::inventory::ui_inventory_view::UiInventoryView;
 pub use crate::main_menu::ui_main_menu::UiMainMenu;
+pub use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 pub use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 pub use crate::main_menu::ui_main_menu_view::UiMainMenuView;
+pub use crate::saves::ui_saves::UiSaves;
+pub use crate::saves::ui_saves_action::UiSavesAction;
+pub use crate::saves::ui_saves_row::UiSavesRow;
+pub use crate::saves::ui_saves_thumbnail::UiSavesThumbnail;
+pub use crate::saves::ui_saves_view::UiSavesView;
 pub use crate::search::ui_search::UiSearch;
 pub use crate::search::ui_search_action::UiSearchAction;
 pub use crate::search::ui_search_item::UiSearchItem;

@@ -77,6 +77,7 @@ impl GameOverlayHost {
       panels,
       menu_bar,
       main_menu,
+      saves,
       player,
     } = build;
     let holds: OverlayHolds = self.hold(overlay.holds);
@@ -90,6 +91,7 @@ impl GameOverlayHost {
         is_tools: holds.is_tools,
       },
       main_menu: main_menu.filter(|_| !holds.is_tools),
+      saves: saves.filter(|_| !holds.is_tools),
       player,
     };
 

@@ -12,7 +12,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayFrame, OverlayHold, OverlayHolds, OverlayToast, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_game_ui::{UiHud, UiInventory, UiSearch};
+use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
 
@@ -572,8 +572,12 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // The main menu is filled only while it shows: with no game, or over one it holds.
     let is_menu: bool = holds.is_menu;
 
+    let is_over_game: bool = status.game.is_some();
+
     if is_menu {
-      self.main_menu.fill(status.game.is_some());
+      self.main_menu.fill(is_over_game, context.get_saves());
+    } else {
+      self.main_menu.close_saves();
     }
 
     // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere, its crosshair opened
@@ -616,6 +620,14 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         asked: Vec::new(),
       });
 
+    let (main_menu, saves): (Option<&mut UiMainMenu>, Option<&mut UiSaves>) = match is_menu {
+      true => {
+        let (main_menu, saves) = self.main_menu.lend();
+
+        (Some(main_menu), saves)
+      }
+      false => (None, None),
+    };
     let game_side: Duration = now.elapsed();
     let frame: OverlayFrame = {
       xrf_profiler::scope!("overlay build");
@@ -633,7 +645,8 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         camera: &camera,
         panels: self.sources.get_views_mut(open),
         menu_bar: Some(self.menu_bar.lend_menu_bar()),
-        main_menu: is_menu.then(|| self.main_menu.lend_main_menu()),
+        main_menu,
+        saves,
         player: overlay.as_mut(),
       })
     };
@@ -653,7 +666,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       ask.run(context);
     }
 
-    for line in self.main_menu.take_asked() {
+    for line in self.main_menu.take_asked(is_over_game) {
       context.run_console(&line, GameConsoleSource::Menu);
     }
 

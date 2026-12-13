@@ -1,14 +1,16 @@
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsReadouts};
 use xrf_game_overlay::{OverlayContent, OverlayCorners};
-use xrf_game_ui::{UiMainMenu, UiMainMenuView};
+use xrf_game_ui::{UiMainMenu, UiMainMenuView, UiSaves, UiSavesView};
 
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 
 /// What the game lends one overlay build, each crate's views in the host's stages: the main menu's dim under all, the
-/// tools' strips and readouts, the player's screens, the panels, then the main menu itself.
+/// tools' strips and readouts, the player's screens, the panels, then the main menu itself, or its saves window in
+/// place of its buttons.
 pub(crate) struct GameOverlayContent<'a> {
   pub devtools: DevtoolsBuild<'a>,
   pub main_menu: Option<&'a mut UiMainMenu>,
+  pub saves: Option<&'a mut UiSaves>,
   pub player: Option<&'a mut GamePlayerOverlay>,
 }
 
@@ -43,7 +45,9 @@ impl OverlayContent for GameOverlayContent<'_> {
   }
 
   fn show_front(&mut self, ui: &mut egui::Ui) {
-    if let Some(main_menu) = self.main_menu.as_deref_mut() {
+    if let Some(saves) = self.saves.as_deref_mut() {
+      UiSavesView::show(ui, saves);
+    } else if let Some(main_menu) = self.main_menu.as_deref_mut() {
       UiMainMenuView::show(ui, main_menu);
     }
   }

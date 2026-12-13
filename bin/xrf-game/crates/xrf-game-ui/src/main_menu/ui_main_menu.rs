@@ -1,12 +1,13 @@
+use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 
-/// The game's main menu: buttons the game fills, whether it shows over a game (dimming it) or over none, and the
-/// console lines its buttons requested for the game to run. It uses no egui types; `UiMainMenuView` draws it.
+/// The game's main menu: buttons the game fills, whether it shows over a game (dimming it) or over none, and what its
+/// buttons asked for the game to do. It uses no egui types; `UiMainMenuView` draws it.
 #[derive(Debug, Default)]
 pub struct UiMainMenu {
   items: Vec<UiMainMenuItem>,
   is_over_game: bool,
-  asked: Vec<String>,
+  asked: Vec<UiMainMenuAsk>,
 }
 
 impl UiMainMenu {
@@ -26,13 +27,13 @@ impl UiMainMenu {
     self.is_over_game
   }
 
-  /// Queues a button's `line` for the game.
-  pub fn ask(&mut self, line: String) {
-    self.asked.push(line);
+  /// Queues a button's `ask` for the game.
+  pub fn ask(&mut self, ask: UiMainMenuAsk) {
+    self.asked.push(ask);
   }
 
-  /// Takes the console lines buttons requested since the last take, in order.
-  pub fn take_asked(&mut self) -> Vec<String> {
+  /// Takes what buttons asked since the last take, in order.
+  pub fn take_asked(&mut self) -> Vec<UiMainMenuAsk> {
     std::mem::take(&mut self.asked)
   }
 }

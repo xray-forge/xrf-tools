@@ -29,6 +29,7 @@ use crate::save::game_load_ask::GameLoadAsk;
 use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_ask::GameSaveAsk;
+use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
@@ -103,6 +104,11 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
+  /// Returns the run's saves, which the menu's saves window lists.
+  pub(crate) fn get_saves(&self) -> &GameSaves {
+    &self.saves
+  }
+
   /// Keeps the run's saves in `saves`.
   pub(crate) fn with_saves(mut self, saves: GameSaves) -> Self {
     self.saves = saves;
@@ -142,6 +148,8 @@ impl<'a> GameLayerContext<'a> {
         GameConsoleEffect::Screenshot(ask) => self.take_screenshot(ask),
         GameConsoleEffect::Save(ask) => self.save_game(ask),
         GameConsoleEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
+        GameConsoleEffect::ListSaves(reply) => self.saves.list(false, reply),
+        GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
       }
     }
 

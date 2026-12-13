@@ -1,8 +1,9 @@
 use crate::main_menu::ui_main_menu::UiMainMenu;
+use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 
 /// Draws a `UiMainMenu` as a centred column of buttons on a dark backing, each hinting its console line, over
-/// the whole window dimmed when it shows over a game. Clicking a button queues its line.
+/// the whole window dimmed when it shows over a game. Clicking a button queues its ask.
 pub struct UiMainMenuView;
 
 impl UiMainMenuView {
@@ -20,13 +21,13 @@ impl UiMainMenuView {
     }
   }
 
-  /// Draws `menu`'s buttons centred in `ui`, nothing without buttons, queuing clicked lines.
+  /// Draws `menu`'s buttons centred in `ui`, nothing without buttons, queuing what clicked ones ask.
   pub fn show(ui: &egui::Ui, menu: &mut UiMainMenu) {
     if menu.get_items().is_empty() {
       return;
     }
 
-    let mut asked: Vec<String> = Vec::new();
+    let mut asked: Vec<UiMainMenuAsk> = Vec::new();
 
     egui::Area::new(egui::Id::unique("ui_main_menu"))
       .order(egui::Order::Foreground)
@@ -42,22 +43,25 @@ impl UiMainMenuView {
 
             for item in menu.get_items() {
               if Self::show_item(ui, item) {
-                asked.push(item.line.clone());
+                asked.push(item.ask.clone());
               }
             }
           });
       });
 
-    for line in asked {
-      menu.ask(line);
+    for ask in asked {
+      menu.ask(ask);
     }
   }
 
-  /// Draws `item` with its label left and its line right, returning whether it was clicked.
+  /// Draws `item` with its label left and its line, if it asks one, right, returning whether it was clicked.
   fn show_item(ui: &mut egui::Ui, item: &UiMainMenuItem) -> bool {
-    let button = egui::Button::new(egui::RichText::new(&item.label).monospace().size(18.0))
-      .shortcut_text(egui::RichText::new(&item.line).monospace().weak())
+    let mut button: egui::Button<'_> = egui::Button::new(egui::RichText::new(&item.label).monospace().size(18.0))
       .min_size(egui::vec2(Self::BUTTON_WIDTH, 36.0));
+
+    if let UiMainMenuAsk::Line(line) = &item.ask {
+      button = button.shortcut_text(egui::RichText::new(line).monospace().weak());
+    }
 
     ui.add(button).clicked()
   }
