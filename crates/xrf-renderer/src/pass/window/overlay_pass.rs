@@ -20,7 +20,8 @@ pub(crate) struct OverlayPass {
   atlas_layout: wgpu::BindGroupLayout,
   /// None where the atlas does not decode, and no icon is drawn.
   atlas: Option<wgpu::BindGroup>,
-  /// The lines', the sun's, the points', the helpers' wires' and icons', one set a window format, built on first use.
+  /// The lines', the sun's, the points', the helpers' wires' and icons', one set a format drawn into: a window's, a
+  /// capture's and a recording's, built as a window is readied.
   pipelines: PipelineMap<wgpu::TextureFormat, OverlayPipelines>,
 }
 

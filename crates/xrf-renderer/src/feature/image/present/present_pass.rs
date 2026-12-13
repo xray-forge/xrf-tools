@@ -13,7 +13,7 @@ pub(crate) struct PresentPass {
   /// The bloom's, `smp_rtlinear`: filtered, clamped to the edge.
   bloom_sampler: wgpu::Sampler,
   view_layout: wgpu::BindGroupLayout,
-  /// One a window format, built on first use.
+  /// One a format drawn into: a window's, a capture's and a recording's, built as a window is readied.
   pipelines: PipelineMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
 }
 

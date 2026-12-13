@@ -109,6 +109,48 @@ fn makes_a_pipeline_once_per_permutation_and_forgets_an_invalidated_module() {
 }
 
 #[test]
+fn counts_the_pipelines_made_after_start_until_an_invalidation() {
+  let Some((device, _queue)) = crate::tests::test_device::create_device() else {
+    return;
+  };
+  let cache: PipelineCache = PipelineCache::new();
+  let source: TestSource = source();
+  let layout: wgpu::BindGroupLayout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+    label: Some("counts"),
+    entries: &[crate::param::PassBindingLayout::storage(0, true)],
+  });
+  let describe = |cascade: u32| {
+    ComputePipelineDescription::new("count", "count", "main")
+      .with_permutation(&Shadowing {
+        is_shadow: false,
+        cascade,
+      })
+      .with_bind_group_layouts(&[Some(&layout)])
+  };
+
+  cache.get_compute_pipeline(&device, &source, &describe(0)).unwrap();
+  cache.mark_started();
+  cache.get_compute_pipeline(&device, &source, &describe(0)).unwrap();
+
+  assert_eq!(cache.get_late_count(), 0, "one made before start is handed back");
+
+  cache.get_compute_pipeline(&device, &source, &describe(1)).unwrap();
+  cache.mark_started();
+  cache.get_compute_pipeline(&device, &source, &describe(1)).unwrap();
+
+  assert_eq!(
+    cache.get_late_count(),
+    1,
+    "one made on first use after start, counted once"
+  );
+
+  cache.invalidate_module("count");
+  cache.get_compute_pipeline(&device, &source, &describe(2)).unwrap();
+
+  assert_eq!(cache.get_late_count(), 1, "a reload makes its pipelines again on use");
+}
+
+#[test]
 fn makes_a_render_pipeline_and_warms_ahead() {
   let Some((device, _queue)) = crate::tests::test_device::create_device() else {
     return;

@@ -174,6 +174,14 @@ impl RenderThread {
 
       self.frame_failures.succeed("Viewport cannot be drawn");
 
+      self.prepare_display(gpu, format);
+
+      // What a capture or a recording of the window draws into too, so none is made by the frame it is taken in. A
+      // refusal is kept, and told by the composition of the frame that draws into it.
+      for format in [DisplayTarget::CAPTURE.format, RecordShot::FORMAT] {
+        let _ = self.build_display(gpu, format);
+      }
+
       let Some(window) = surfaces.swapchains.get_mut(key) else {
         continue;
       };
@@ -334,6 +342,11 @@ impl RenderThread {
       self.draw_frame(&mut running, update, span, windows, encoder)
     };
 
+    // Every window's pipelines are made as it is readied, so whatever is made after a drawn frame is made on first use.
+    if is_presented {
+      running.gpu.pipelines.mark_started();
+    }
+
     self.running = Some(running);
 
     is_presented
@@ -384,7 +397,7 @@ impl RenderThread {
     let composing: Instant = Instant::now();
 
     if !frames.is_empty() {
-      self.prepare_composition(&mut running.gpu, &windows, &copies);
+      self.prepare_composition(&mut running.gpu, &copies);
     }
 
     phases.compose = composing.elapsed();
@@ -508,46 +521,50 @@ impl RenderThread {
     }
   }
 
-  /// Prepares the present and overlay pipelines for every target this frame presents into: windows, `copies` and
-  /// recordings. A pipeline that fails to build is logged and its target left undrawn.
-  fn prepare_composition(&mut self, gpu: &mut GpuState, windows: &[WindowFrame], copies: &FrameCopies) {
+  /// Prepares the present and overlay pipelines for the targets this frame draws into besides its windows: `copies` and
+  /// recordings, whose formats were readied with each window already, so this finds them made.
+  fn prepare_composition(&mut self, gpu: &mut GpuState, copies: &FrameCopies) {
     let is_drawn_apart: bool = copies.captures.iter().any(|copy| copy.capture.is_screenshot())
       || !copies.shots.is_empty()
       || !copies.sequences.is_empty();
-    let targets: HashSet<DisplayTarget> = windows
-      .iter()
-      .map(|window| window.target)
-      .chain(is_drawn_apart.then_some(DisplayTarget::CAPTURE))
+    let targets: HashSet<DisplayTarget> = is_drawn_apart
+      .then_some(DisplayTarget::CAPTURE)
+      .into_iter()
       .chain((!copies.records.is_empty()).then_some(DisplayTarget {
         format: RecordShot::FORMAT,
       }))
       .collect();
 
     for DisplayTarget { format } in targets {
-      match gpu.present.prepare(
-        PipelineSource {
-          cache: &gpu.pipelines,
-          device: &gpu.context.device,
-          shaders: &self.shaders,
-        },
-        format,
-      ) {
-        Ok(()) => self.frame_failures.succeed("Level viewport cannot be presented"),
-        Err(error) => self.frame_failures.fail("Level viewport cannot be presented", &error),
-      }
-
-      match gpu.overlay.prepare(
-        PipelineSource {
-          cache: &gpu.pipelines,
-          device: &gpu.context.device,
-          shaders: &self.shaders,
-        },
-        format,
-      ) {
-        Ok(()) => self.frame_failures.succeed("Level overlays cannot be drawn"),
-        Err(error) => self.frame_failures.fail("Level overlays cannot be drawn", &error),
-      }
+      self.prepare_display(gpu, format);
     }
+  }
+
+  /// Builds the present and overlay pipelines drawing into `format`, unless they are built. A pipeline that fails to
+  /// build is logged and its target left undrawn.
+  fn prepare_display(&mut self, gpu: &mut GpuState, format: wgpu::TextureFormat) {
+    let [presented, overlaid]: [XrfResult; 2] = self.build_display(gpu, format);
+
+    match presented {
+      Ok(()) => self.frame_failures.succeed("Level viewport cannot be presented"),
+      Err(error) => self.frame_failures.fail("Level viewport cannot be presented", &error),
+    }
+
+    match overlaid {
+      Ok(()) => self.frame_failures.succeed("Level overlays cannot be drawn"),
+      Err(error) => self.frame_failures.fail("Level overlays cannot be drawn", &error),
+    }
+  }
+
+  /// Builds the present and overlay pipelines drawing into `format`, unless they are built, answering each one's result.
+  fn build_display(&self, gpu: &mut GpuState, format: wgpu::TextureFormat) -> [XrfResult; 2] {
+    let source: PipelineSource<'_> = PipelineSource {
+      cache: &gpu.pipelines,
+      device: &gpu.context.device,
+      shaders: &self.shaders,
+    };
+
+    [gpu.present.prepare(source, format), gpu.overlay.prepare(source, format)]
   }
 
   /// Records the frame's graph and executes it: each viewport's frame; each window's image, acquired once every view's

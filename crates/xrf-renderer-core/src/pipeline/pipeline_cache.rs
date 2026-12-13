@@ -3,8 +3,9 @@
   reason = "restores the driver's pipeline cache from bytes wgpu cannot fully validate"
 )]
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
@@ -20,7 +21,8 @@ use crate::pipeline::shader_source::ShaderSource;
 /// hot reload changed is invalidated with every pipeline made from it. A module composing overrides compiles with
 /// every runtime check, and one whose overrides fail, compiling or making a pipeline, falls back to its shipped
 /// source. Every pipeline is made with the driver's own pipeline cache where the device keeps one, which a renderer
-/// saves and hands back at its next start.
+/// saves and hands back at its next start. Once the renderer marks itself started, a pipeline made on first use is
+/// counted, as it stalls the frame asking for it.
 #[derive(Default)]
 pub struct PipelineCache {
   modules: Mutex<HashMap<&'static str, wgpu::ShaderModule>>,
@@ -34,6 +36,11 @@ pub struct PipelineCache {
   generation: AtomicU64,
   /// The driver's cache of compiled pipelines, where the device keeps one.
   driver: Option<wgpu::PipelineCache>,
+  /// One past the generation `mark_started` was called at, none before: a pipeline made later in that generation was
+  /// made on first use, after start.
+  started: AtomicU64,
+  /// Pipelines made after start, before any invalidation since.
+  late: AtomicUsize,
 }
 
 impl PipelineCache {
@@ -113,6 +120,41 @@ impl PipelineCache {
     self.generation.load(Ordering::Acquire)
   }
 
+  /// Marks the renderer started: every pipeline a frame draws with is made by now, so one made later stalls the frame
+  /// that first asks for it. Each is counted, and logged as a warning in debug builds. An invalidation ends the count,
+  /// as a reloaded module's pipelines are made again on use. Later marks change nothing.
+  pub fn mark_started(&self) {
+    if self.started.load(Ordering::Acquire) == 0 {
+      let started: u64 = self.get_generation() + 1;
+      let _ = self
+        .started
+        .compare_exchange(0, started, Ordering::AcqRel, Ordering::Acquire);
+    }
+  }
+
+  /// How many pipelines were made after `mark_started`, before any invalidation since.
+  pub fn get_late_count(&self) -> usize {
+    self.late.load(Ordering::Acquire)
+  }
+
+  /// Counts the pipeline `label` names, made from `making` on, when it was made after start.
+  fn note_made(&self, label: &str, making: Instant) {
+    let started: u64 = self.started.load(Ordering::Acquire);
+
+    if started == 0 || started - 1 != self.get_generation() {
+      return;
+    }
+
+    self.late.fetch_add(1, Ordering::AcqRel);
+
+    if cfg!(debug_assertions) {
+      log::warn!(
+        "Pipeline '{label}' was made on first use after start, stalling its frame {:.1} ms: make it at start",
+        making.elapsed().as_secs_f64() * 1000.0
+      );
+    }
+  }
+
   /// Pipelines held, render and compute.
   pub fn get_pipeline_count(&self) -> usize {
     self.render.lock().unwrap_or_else(PoisonError::into_inner).len()
@@ -139,6 +181,7 @@ impl PipelineCache {
       return Ok(pipeline.clone());
     }
 
+    let making: Instant = Instant::now();
     let pipeline: wgpu::RenderPipeline = match self.create_render_pipeline(device, source, description) {
       Err(error) if self.is_overridden(description.module) => {
         self.reject_overrides(source, description.module, &error);
@@ -152,6 +195,7 @@ impl PipelineCache {
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
       .insert(description.clone(), pipeline.clone());
+    self.note_made(description.label, making);
 
     Ok(pipeline)
   }
@@ -224,6 +268,7 @@ impl PipelineCache {
       return Ok(pipeline.clone());
     }
 
+    let making: Instant = Instant::now();
     let pipeline: wgpu::ComputePipeline = match self.create_compute_pipeline(device, source, description) {
       Err(error) if self.is_overridden(description.module) => {
         self.reject_overrides(source, description.module, &error);
@@ -237,6 +282,7 @@ impl PipelineCache {
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
       .insert(description.clone(), pipeline.clone());
+    self.note_made(description.label, making);
 
     Ok(pipeline)
   }
