@@ -54,7 +54,9 @@ impl<T: Archived> Archived for IdMap<T> {
     let mut last: Option<usize> = None;
 
     for _ in 0..count {
-      let IdEntry { id, value } = IdEntry::<T>::read(reader)?;
+      let Some(IdEntry { id, value }) = reader.read_item(IdEntry::<T>::read)? else {
+        continue;
+      };
       let slot: usize = id.get_slot();
 
       if last.is_some_and(|last| slot <= last) {

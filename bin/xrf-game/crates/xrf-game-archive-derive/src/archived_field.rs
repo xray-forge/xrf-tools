@@ -44,8 +44,6 @@ impl ArchivedField {
         } else if meta.path.is_ident("derived") {
           Self::read_reason(&meta)?;
           ArchivedFieldKind::Derived
-        } else if meta.path.is_ident("handle") {
-          ArchivedFieldKind::Handle
         } else if meta.path.is_ident("default") {
           let path: LitStr = meta.value()?.parse()?;
 
@@ -67,9 +65,7 @@ impl ArchivedField {
 
           return Ok(());
         } else {
-          return Err(
-            meta.error("expected `transient`, `derived`, `handle`, `default`, `required`, `bytes` or `renamed_from`"),
-          );
+          return Err(meta.error("expected `transient`, `derived`, `default`, `required`, `bytes` or `renamed_from`"));
         };
 
         match kind.replace(read) {
@@ -119,7 +115,6 @@ impl ArchivedField {
 
   /// Writes the field, bound by [`ArchivedField::expand_binding`], into `writer`.
   pub(crate) fn expand_write(&self) -> TokenStream {
-    let ident: &Ident = &self.ident;
     let name: &str = &self.name;
 
     match self.kind {
@@ -141,12 +136,6 @@ impl ArchivedField {
             }
         }
       }
-      ArchivedFieldKind::Handle => quote! {
-          if ::xrf_game_objects::StateWriter::is_digest(writer) {
-              writer.write_field(#name);
-              ::xrf_game_objects::Archived::write(&::core::option::Option::is_some(#ident), writer);
-          }
-      },
       ArchivedFieldKind::Transient => TokenStream::new(),
     }
   }

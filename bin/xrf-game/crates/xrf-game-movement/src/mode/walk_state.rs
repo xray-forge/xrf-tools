@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_objects::{Archived, StateHandle};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerState, GroundState};
 
@@ -12,10 +12,9 @@ use crate::mode::walk_stance::WalkStance;
 /// the jump, fall and landing timers, the lean, the ladder it holds, and the last footing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WalkState {
-  /// Digested as held or not, never its engine number, and never saved: a world never repeats a number, so a controller
-  /// made again in a world rebuilt at a load holds another one though the walk is the same.
-  #[archived(handle)]
-  pub character: Option<CharacterControllerId>,
+  /// Saved and digested as held or not, never its engine number: a world never repeats a number, so a controller made
+  /// again in a world rebuilt at a load holds another one though the walk is the same.
+  pub character: StateHandle<CharacterControllerId>,
   pub stance: WalkStance,
   /// Ground velocity in m/s, changing at the actor's acceleration.
   pub ground_velocity: Vec3,

@@ -14,6 +14,7 @@ use crate::mode::walk_context::WalkContext;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
+use crate::movement_config::MovementConfig;
 use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
@@ -66,7 +67,7 @@ impl Movement {
       }
       MovementMode::Walk => {
         // Nothing lies below the level's lowest face to stop a fall, and the physics world has a bounded frame.
-        let is_out_of_level: bool = mover.walk.character.is_some()
+        let is_out_of_level: bool = mover.walk.character.is_held()
           && physics
             .get_level_bounds()
             .is_some_and(|bounds| mover.get_feet().y < bounds.min.y - Self::FALL_OUT_DEPTH);
@@ -158,7 +159,42 @@ impl Movement {
     lifecycle: &ObjectLifecycle,
   ) -> XrfResult<()> {
     for id in lifecycle.get_released().iter().chain(lifecycle.get_offline()) {
-      if let Some(character) = movers.remove(*id).and_then(|mover| mover.walk.character) {
+      if let Some(character) = movers.remove(*id).and_then(|mover| mover.walk.character.get()) {
+        physics.remove_character(character)?;
+      }
+    }
+
+    Ok(())
+  }
+
+  /// Makes again, in `physics`, the walking actor of every mover a load read back holding one unbound, at its feet and
+  /// in its stance, so the next step walks on as the saved walk did. Its row is not stamped changed: only the engine's
+  /// number changes, which no save or digest holds.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the physics world refuses an actor.
+  pub fn rebind(physics: &mut PhysicsWorld, movers: &mut Store<Mover>, config: &MovementConfig) -> XrfResult<()> {
+    for (_, mover) in movers.iter_mut_unstamped() {
+      if mover.walk.character.is_unbound() {
+        let feet: Vec3 = mover.get_feet();
+
+        config.modes.walk.rebind(&mut mover.walk, physics, feet)?;
+      }
+    }
+
+    Ok(())
+  }
+
+  /// Takes every walking actor of `movers` out of `physics`, as a load does before replacing them, leaving each walk
+  /// holding none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the physics world refuses to remove an actor.
+  pub fn release(physics: &mut PhysicsWorld, movers: &mut Store<Mover>) -> XrfResult<()> {
+    for (_, mover) in movers.iter_mut_unstamped() {
+      if let Some(character) = mover.walk.character.take() {
         physics.remove_character(character)?;
       }
     }

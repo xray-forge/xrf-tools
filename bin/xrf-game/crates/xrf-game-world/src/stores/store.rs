@@ -53,11 +53,14 @@ impl<T: Archived> Archived for Store<T> {
     let mut last: Option<usize> = None;
 
     for _ in 0..count {
-      let StoreRow {
+      let Some(StoreRow {
         id,
         changed_tick,
         value,
-      } = StoreRow::<T>::read(reader)?;
+      }) = reader.read_item(StoreRow::<T>::read)?
+      else {
+        continue;
+      };
       let slot: usize = Self::get_slot(id);
 
       if last.is_some_and(|last| slot <= last) {
@@ -185,6 +188,13 @@ impl<T> Store<T> {
       .iter_mut()
       .flatten()
       .map(move |row| (row.id, RowMut::new(&mut row.value, &mut row.changed_tick, tick)))
+  }
+
+  /// Lends every row's value in id order with no row stamped changed, for a load making again the engine objects its
+  /// rows hold by handle: that changes nothing a save or the digest holds, so the change ticks stay as saved. Any other
+  /// write goes through [`Self::get_mut`] or [`Self::iter_mut`].
+  pub fn iter_mut_unstamped(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
+    self.slots.iter_mut().flatten().map(|row| (row.id, &mut row.value))
   }
 
   fn find(&self, id: ObjectId) -> Option<&StoreRow<T>> {

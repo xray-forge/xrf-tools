@@ -210,7 +210,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 
   // Stood there and falling from there in the empty world: a step's fall is millimetres, not the 300 m crossed.
-  assert!(movement.get_walk().character.is_some());
+  assert!(movement.get_walk().character.is_held());
   assert!(movement.get_camera().position.distance(pose.position) < 0.01);
   assert!(
     movement
@@ -233,7 +233,7 @@ fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind
   let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
 
   step_once(&mut movement, &mut physics, &mut objects);
-  assert!(movement.get_walk().character.is_some());
+  assert!(movement.get_walk().character.is_held());
 
   movement.enter_level(feet, MovementHeading::default());
 
@@ -242,14 +242,14 @@ fn enters_another_level_standing_on_its_arrival_leaving_the_walking_actor_behind
     *movement.get_camera(),
     MovementCamera::facing(feet + Vec3::Y * eye, MovementHeading::default())
   );
-  assert!(movement.get_walk().character.is_none());
+  assert!(!movement.get_walk().character.is_held());
   assert_eq!(movement.get_mode(), MovementMode::Walk);
 
   // The game teleports the player to the level entered, so the next step moves its record on from there, putting the
   // walking actor into the new world on the arrival.
   step_once(&mut movement, &mut physics, &mut objects);
   assert_eq!(objects.get_teleports(player_id()), 0);
-  assert!(movement.get_walk().character.is_some());
+  assert!(movement.get_walk().character.is_held());
   assert!(player_position(&objects).distance(movement.get_feet()) < 1e-5);
   assert!(player_position(&objects).distance(feet) < 2.0);
 }
@@ -321,6 +321,7 @@ fn forgets_a_released_movers_actor_in_the_physics_world() {
     movement
       .get_walk()
       .character
+      .get()
       .is_some_and(|character| physics.get_character(character).is_err()),
     "the walking actor left the physics world"
   );

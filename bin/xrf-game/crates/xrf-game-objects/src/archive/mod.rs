@@ -6,6 +6,7 @@ pub(crate) mod archived_foreign;
 pub(crate) mod archived_numbers;
 pub(crate) mod digest_writer;
 pub(crate) mod state_encoder;
+pub(crate) mod state_handle;
 pub(crate) mod state_key_space;
 pub(crate) mod state_keys;
 pub(crate) mod state_read_mode;

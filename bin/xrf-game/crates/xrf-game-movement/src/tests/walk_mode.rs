@@ -728,11 +728,11 @@ fn lets_go_of_the_actor_when_it_flies_again() {
   let mut movement: TestMover = walking();
 
   step(&mut movement, &mut physics, 1);
-  assert!(movement.get_walk().character.is_some());
+  assert!(movement.get_walk().character.is_held());
 
   movement.apply(MovementCommand::ToggleMode);
   step(&mut movement, &mut physics, 1);
-  assert!(movement.get_walk().character.is_none());
+  assert!(!movement.get_walk().character.is_held());
 }
 
 #[test]

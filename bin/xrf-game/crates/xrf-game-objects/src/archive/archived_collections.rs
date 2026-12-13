@@ -62,7 +62,7 @@ impl<T: Archived> Archived for Vec<T> {
     let mut items: Self = Self::with_capacity(count);
 
     for _ in 0..count {
-      items.push(T::read(reader)?);
+      items.extend(reader.read_item(T::read)?);
     }
 
     reader.end_sequence()?;
@@ -114,7 +114,9 @@ impl<T: Archived + Ord> Archived for BTreeSet<T> {
     let mut items: Self = Self::new();
 
     for _ in 0..count {
-      if !items.insert(T::read(reader)?) {
+      if let Some(item) = reader.read_item(T::read)?
+        && !items.insert(item)
+      {
         return Err(XrfError::serialization("A save's set holds an item twice"));
       }
     }
@@ -143,8 +145,9 @@ impl<K: Archived + Ord, V: Archived> Archived for BTreeMap<K, V> {
     let mut entries: Self = Self::new();
 
     for _ in 0..count {
-      let key: K = K::read(reader)?;
-      let value: V = V::read(reader)?;
+      let Some((key, value)) = reader.read_item(|reader| Ok((K::read(reader)?, V::read(reader)?)))? else {
+        continue;
+      };
 
       if entries.insert(key, value).is_some() {
         return Err(XrfError::serialization("A save's map holds a key twice"));

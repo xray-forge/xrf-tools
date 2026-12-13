@@ -117,6 +117,14 @@ impl Obstacles {
     });
   }
 
+  /// Takes every obstacle out of `physics`, as a load does before replacing the registry they stand for, so the next
+  /// sync makes them all anew in id order, whatever stood before.
+  pub fn release(&mut self, physics: &mut PhysicsWorld) {
+    for (id, mut entry) in std::mem::take(&mut self.entries) {
+      Self::remove(physics, id, entry.obstacle.take());
+    }
+  }
+
   /// Reads the shell of every visual an online prop of `objects` wears into `shells`, at once on the current thread
   /// pool, as a game opens, so its first steps read none.
   pub fn prefetch(objects: &ObjectRegistry, shells: &mut ShellCache) {

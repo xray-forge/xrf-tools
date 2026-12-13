@@ -56,9 +56,9 @@ impl Mover {
 
   /// Returns the feet: below the eye while walking, at the camera in flight.
   pub fn get_feet(&self) -> Vec3 {
-    match self.walk.character {
-      Some(_) => self.camera.position - Vec3::Y * self.walk.eye,
-      None => self.camera.position,
+    match self.walk.character.is_held() {
+      true => self.camera.position - Vec3::Y * self.walk.eye,
+      false => self.camera.position,
     }
   }
 

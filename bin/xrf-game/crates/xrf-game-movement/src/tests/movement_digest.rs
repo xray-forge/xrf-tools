@@ -2,8 +2,11 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{Archived, ObjectRegistry, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader};
+use xrf_game_objects::{
+  Archived, ObjectId, ObjectRegistry, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader,
+};
 use xrf_game_vitals::Stamina;
+use xrf_game_world::Store;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
 
@@ -24,7 +27,9 @@ use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
+use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
+use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 use crate::tests::fixtures::{DigestChange, TestMover, TestWorld, assert_each_change_digests_apart, objects};
 
@@ -131,7 +136,7 @@ fn moves_with_each_field_of_what_walking_keeps() {
       DigestChange::new("character", |walk| {
         let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
 
-        walk.character = Some(
+        walk.character = StateHandle::Bound(
           physics
             .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
             .expect("a character"),
@@ -306,7 +311,7 @@ fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let first: TestMover = walked();
   let second: TestMover = walked();
 
-  assert!(first.get_walk().character.is_some());
+  assert!(first.get_walk().character.is_held());
   assert_ne!(first, second);
   assert_eq!(StateHasher::hash_of(&first), StateHasher::hash_of(&second));
 }
@@ -324,7 +329,7 @@ fn digests_a_controller_made_again_in_its_world_as_the_first() {
   let again: CharacterControllerId = physics.create_character(&settings, Vec3::ZERO).expect("a character");
   let walking = |character: CharacterControllerId| -> WalkState {
     WalkState {
-      character: Some(character),
+      character: StateHandle::Bound(character),
       ..WalkState::default()
     }
   };
@@ -336,16 +341,16 @@ fn digests_a_controller_made_again_in_its_world_as_the_first() {
   );
 }
 
-/// A save never holds a controller, which a load makes again: a walk read back is the walk without it, every other
-/// field whole, its digest differing only in whether it holds one.
+/// A save keeps whether a walk holds a controller, never the engine's number: a walk read back holds it unbound for a
+/// load to make again, every other field whole, digesting as the walk saved.
 #[test]
-fn reads_a_walk_back_whole_but_its_controller_which_a_load_makes_again() {
+fn reads_a_walk_back_whole_holding_its_controller_unbound() {
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
   let character: CharacterControllerId = physics
     .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
     .expect("a character");
   let walk: WalkState = WalkState {
-    character: Some(character),
+    character: StateHandle::Bound(character),
     stance: WalkStance::CrouchingLow,
     ground_velocity: Vec3::new(1.0, 0.0, -2.0),
     lean: Some(MovementLean::Right),
@@ -368,11 +373,50 @@ fn reads_a_walk_back_whole_but_its_controller_which_a_load_makes_again() {
   let read: WalkState = StateReader::new(&bytes, StateReadMode::Strict, &keys)
     .and_then(|mut reader| reader.read_whole())
     .expect("a walk");
-  let without: WalkState = WalkState {
-    character: None,
+  let unbound: WalkState = WalkState {
+    character: StateHandle::Unbound,
     ..walk
   };
 
-  assert_eq!(read, without);
-  assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&without));
+  assert_eq!(read, unbound);
+  assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&walk));
+}
+
+/// A load makes again, in its own world, the controller of every mover read back holding one, in its saved stance's
+/// shape, stamping no row changed; a mover holding none stays without.
+#[test]
+fn makes_again_the_controller_a_load_read_back_unbound() {
+  let config: MovementConfig = MovementConfig::default();
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let mut movers: Store<Mover> = Store::default();
+  let crouched: ObjectId = ObjectId::new(1, 1).expect("an id");
+  let flying: ObjectId = ObjectId::new(2, 1).expect("an id");
+  let mut walker: Mover = Mover::new(
+    MovementCamera::facing(Vec3::new(0.0, 2.0, 0.0), MovementHeading::default()),
+    MovementMode::Walk,
+  );
+
+  walker.walk = WalkState {
+    character: StateHandle::Unbound,
+    stance: WalkStance::Crouching,
+    eye: 1.0,
+    ..WalkState::default()
+  };
+  movers.insert(crouched, walker, 5);
+  movers.insert(flying, Mover::new(MovementCamera::default(), MovementMode::Fly), 6);
+
+  Movement::rebind(&mut physics, &mut movers, &config).expect("rebound");
+
+  let walk: &WalkState = movers.get(crouched).expect("a walker").get_walk();
+  let character: CharacterControllerId = walk.character.get().expect("a controller");
+
+  assert_eq!(walk.stance, WalkStance::Crouching);
+  assert!(physics.get_character(character).is_ok());
+  assert_eq!(movers.get_changed_tick(crouched), Some(5));
+  assert!(!movers.get(flying).expect("a flyer").get_walk().character.is_held());
+
+  Movement::release(&mut physics, &mut movers).expect("released");
+
+  assert!(physics.get_character(character).is_err());
+  assert!(!movers.get(crouched).expect("a walker").get_walk().character.is_held());
 }

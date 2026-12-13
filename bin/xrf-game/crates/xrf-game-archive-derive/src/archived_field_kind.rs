@@ -7,7 +7,4 @@ pub(crate) enum ArchivedFieldKind {
   Transient,
   /// Digested, not saved, `#[archived(derived = "why")]`: an index the type rebuilds from what it reads.
   Derived,
-  /// An `Option` of an engine handle, `#[archived(handle)]`: digested as held or not, never saved, as a load makes the
-  /// engine's object again and the engine numbers it anew.
-  Handle,
 }

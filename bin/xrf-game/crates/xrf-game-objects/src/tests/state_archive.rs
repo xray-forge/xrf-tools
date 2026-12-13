@@ -5,6 +5,7 @@ use xrf_math::glam::Vec3;
 use crate::archive::archived::Archived;
 use crate::archive::digest_writer::DigestWriter;
 use crate::archive::state_encoder::StateEncoder;
+use crate::archive::state_handle::StateHandle;
 use crate::archive::state_keys::StateKeys;
 use crate::archive::state_read_mode::StateReadMode;
 use crate::archive::state_reader::StateReader;
@@ -245,8 +246,7 @@ enum Stance {
 #[derive(Debug, PartialEq, ArchivedDerive)]
 struct Walker {
   stances: Vec<Stance>,
-  #[archived(handle)]
-  controller: Option<u32>,
+  controller: StateHandle<u32>,
   #[archived(derived = "the stances counted, rebuilt by its owner")]
   count: usize,
   #[archived(transient = "a scratch of the step")]
@@ -263,7 +263,7 @@ fn writes_variants_by_name_and_digests_them_by_tag_and_handles_by_presence() {
         is_low: true,
       },
     ],
-    controller: Some(17),
+    controller: StateHandle::Bound(17),
     count: 2,
     scratch: vec![1, 2],
   };
@@ -271,7 +271,10 @@ fn writes_variants_by_name_and_digests_them_by_tag_and_handles_by_presence() {
 
   assert!(notes.is_empty());
   assert_eq!(read.stances, walker.stances);
-  assert_eq!((read.controller, read.count, read.scratch.len()), (None, 0, 0));
+  assert_eq!(
+    (read.controller, read.count, read.scratch.len()),
+    (StateHandle::Unbound, 0, 0)
+  );
 
   let mut expected: StateHasher = StateHasher::default();
 
@@ -286,7 +289,7 @@ fn writes_variants_by_name_and_digests_them_by_tag_and_handles_by_presence() {
   assert_eq!(StateHasher::hash_of(&walker), expected.get_hash());
 
   let renumbered: Walker = Walker {
-    controller: Some(18),
+    controller: StateHandle::Bound(18),
     scratch: Vec::new(),
     ..walker
   };
@@ -469,4 +472,103 @@ fn reads_a_renamed_field_and_variant_from_their_old_names() {
       kind: NewKind::Wanderer,
     }
   );
+}
+
+/// A table of effects by key, standing in for the game's.
+struct Effects(Vec<&'static str>);
+
+impl crate::archive::state_key_space::StateKeySpace for Effects {
+  fn get_space(&self) -> &'static str {
+    "effects"
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    self.0.get(index as usize).copied()
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    self.0.iter().position(|it| *it == key).map(|index| index as u32)
+  }
+
+  fn get_count(&self) -> u32 {
+    self.0.len() as u32
+  }
+}
+
+/// An effect id, written by its key.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct EffectRef(u32);
+
+impl Archived for EffectRef {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.write_key("effects", self.0);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> xrf_error::XrfResult<Self> {
+    reader.read_key("effects").map(Self)
+  }
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+struct Afflicted {
+  #[archived(required)]
+  effect: EffectRef,
+  seconds: f32,
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+struct Afflictions {
+  rows: Vec<Afflicted>,
+  bare: Vec<EffectRef>,
+  by_effect: std::collections::BTreeMap<u32, Afflicted>,
+  after: u32,
+}
+
+/// An entry naming an effect the game no longer has is dropped, noted, by a tolerant reader, whatever it framed and
+/// wherever it stood, the rest read whole; a strict reader refuses it.
+#[test]
+fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
+  let saved: Effects = Effects(vec!["bleeding", "psy", "radiation"]);
+  let current: Effects = Effects(vec!["radiation", "bleeding"]);
+  let afflicted = |effect: u32, seconds: f32| Afflicted {
+    effect: EffectRef(effect),
+    seconds,
+  };
+  let afflictions: Afflictions = Afflictions {
+    rows: vec![afflicted(0, 1.0), afflicted(1, 2.0), afflicted(2, 3.0)],
+    bare: vec![EffectRef(1), EffectRef(2)],
+    by_effect: [(7, afflicted(1, 4.0)), (8, afflicted(0, 5.0))].into(),
+    after: 9,
+  };
+  let saved_keys: StateKeys<'_> = StateKeys::default().with(&saved);
+  let mut encoder: StateEncoder<'_> = StateEncoder::new(&saved_keys);
+
+  afflictions.write(&mut encoder);
+
+  let bytes: Vec<u8> = encoder.finish().expect("a save");
+  let keys: StateKeys<'_> = StateKeys::default().with(&current);
+  let mut reader: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Tolerant, &keys).expect("a name table");
+  let read: Afflictions = reader.read_whole().expect("a value");
+
+  assert_eq!(
+    read,
+    Afflictions {
+      rows: vec![afflicted(1, 1.0), afflicted(0, 3.0)],
+      bare: vec![EffectRef(0)],
+      by_effect: [(8, afflicted(1, 5.0))].into(),
+      after: 9,
+    }
+  );
+  assert_eq!(
+    reader
+      .get_notes()
+      .iter()
+      .map(ToString::to_string)
+      .collect::<Vec<String>>(),
+    vec!["An entry naming effects 'psy', which the game no longer has, is dropped"; 3]
+  );
+
+  let mut strict: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Strict, &keys).expect("a name table");
+
+  assert!(strict.read_whole::<Afflictions>().is_err());
 }

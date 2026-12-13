@@ -9,7 +9,6 @@ writing.
 | none                                          | field   | Saved by name and digested in declaration order                            |
 | `#[archived(transient = "why")]`              | field   | Neither saved nor digested; reads as its default                           |
 | `#[archived(derived = "why")]`                | field   | Digested, never saved; reads as its default for the type's rebuild to fill |
-| `#[archived(handle)]`                         | field   | An `Option` of an engine handle: digested as held or not, never saved      |
 | `#[archived(default = "path")]`               | field   | What a field missing from a save, or never saved, reads as                 |
 | `#[archived(required)]`                       | field   | A saved field a save must hold: no default stands for it                   |
 | `#[archived(bytes)]`                          | field   | A byte blob written whole, its digest its length then its bytes            |

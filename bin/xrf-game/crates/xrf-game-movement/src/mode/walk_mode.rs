@@ -1,6 +1,7 @@
 use std::f32::consts::FRAC_PI_4;
 
 use xrf_error::XrfResult;
+use xrf_game_objects::StateHandle;
 use xrf_game_vitals::{Stamina, StaminaActivity};
 use xrf_math::glam::Vec3;
 use xrf_physics::{
@@ -162,7 +163,7 @@ impl WalkMode {
     }: WalkContext<'_>,
   ) -> XrfResult {
     let heading: MovementHeading = camera.get_heading();
-    let character: CharacterControllerId = match state.character {
+    let character: CharacterControllerId = match state.character.get() {
       Some(character) => character,
       None => {
         let eye: f32 = self.get_eye_height(WalkStance::Standing);
@@ -170,7 +171,7 @@ impl WalkMode {
         let character: CharacterControllerId = physics.create_character(&self.character, feet)?;
 
         *state = WalkState {
-          character: Some(character),
+          character: StateHandle::Bound(character),
           eye,
           ..WalkState::default()
         };
@@ -371,6 +372,25 @@ impl WalkMode {
 
   /// Changes stance as X-Ray's actor does: down crouches only on the ground, low with accel held; any change happens
   /// only when the new box fits.
+  /// Makes again the actor of `state`, held unbound since a load read it back, standing at `feet` in its saved
+  /// stance's shape; its other fields stay as saved, unlike a first step's, which starts the walk anew.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the physics world refuses the actor or its shape.
+  pub(crate) fn rebind(&self, state: &mut WalkState, physics: &mut PhysicsWorld, feet: Vec3) -> XrfResult {
+    let character: CharacterControllerId = physics.create_character(&self.character, feet)?;
+
+    // A crouch shrinks the standing shape, which always fits where it stood.
+    if state.stance != WalkStance::Standing {
+      physics.reshape_character(character, self.get_height(state.stance))?;
+    }
+
+    state.character = StateHandle::Bound(character);
+
+    Ok(())
+  }
+
   fn change_stance(
     &self,
     input: &MovementInputState,

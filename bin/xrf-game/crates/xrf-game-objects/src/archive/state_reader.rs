@@ -26,6 +26,8 @@ pub struct StateReader<'a> {
   keys: &'a StateKeys<'a>,
   resources: Option<&'a mut dyn StateResources>,
   notes: Vec<StateReadNote>,
+  /// The key a tolerant read just failed to find, and its table, which the item holding it is dropped for.
+  missing_key: Option<(String, String)>,
 }
 
 impl<'a> StateReader<'a> {
@@ -60,6 +62,7 @@ impl<'a> StateReader<'a> {
       keys,
       resources: None,
       notes: Vec::new(),
+      missing_key: None,
     })
   }
 
@@ -187,7 +190,39 @@ impl<'a> StateReader<'a> {
   pub fn read_key(&mut self, space: &str) -> XrfResult<u32> {
     let key: &'a str = self.read_name()?;
 
-    self.keys.find_index(space, key)
+    self.keys.find_index(space, key).inspect_err(|_| {
+      if self.mode == StateReadMode::Tolerant {
+        self.missing_key = Some((space.to_owned(), key.to_owned()));
+      }
+    })
+  }
+
+  /// Reads one item of a list, set or map with `read`. A tolerant reader drops an item naming a key the game no longer
+  /// has, noted, passing to the end of what it framed, and answers `None`; any other error stands.
+  ///
+  /// # Errors
+  ///
+  /// As `read`, but for a missing key under a tolerant reader.
+  pub fn read_item<T>(&mut self, read: impl FnOnce(&mut Self) -> XrfResult<T>) -> XrfResult<Option<T>> {
+    let depth: usize = self.ends.len();
+    let error: XrfError = match read(self) {
+      Ok(item) => return Ok(Some(item)),
+      Err(error) => error,
+    };
+    let Some((space, key)) = self.missing_key.take() else {
+      return Err(error);
+    };
+
+    // The item's outermost frame still open ends it; an item that framed nothing ended with its key.
+    if let Some(end) = self.ends.get(depth).copied() {
+      self.position = end;
+      self.ends.truncate(depth);
+    }
+
+    self.wire = None;
+    self.notes.push(StateReadNote::Dropped { space, key });
+
+    Ok(None)
   }
 
   /// Returns the resource of `kind` named `key`, as a hitbox set by its visual.
@@ -248,10 +283,9 @@ impl<'a> StateReader<'a> {
       )));
     }
 
-    self.notes.push(StateReadNote {
+    self.notes.push(StateReadNote::Skipped {
       owner,
       field: field.to_owned(),
-      is_skipped: true,
     });
 
     match self.wire.take() {
@@ -291,10 +325,9 @@ impl<'a> StateReader<'a> {
       )));
     }
 
-    self.notes.push(StateReadNote {
+    self.notes.push(StateReadNote::Defaulted {
       owner,
       field: field.to_owned(),
-      is_skipped: false,
     });
 
     Ok(default())

@@ -23,6 +23,7 @@ pub use xrf_game_archive_derive::Archived;
 pub use crate::archive::archived::Archived;
 pub use crate::archive::digest_writer::DigestWriter;
 pub use crate::archive::state_encoder::StateEncoder;
+pub use crate::archive::state_handle::StateHandle;
 pub use crate::archive::state_key_space::StateKeySpace;
 pub use crate::archive::state_keys::StateKeys;
 pub use crate::archive::state_read_mode::StateReadMode;
