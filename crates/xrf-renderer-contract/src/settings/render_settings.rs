@@ -14,6 +14,10 @@ use crate::view::render_texture_filtering::RenderTextureFiltering;
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 
+/// GPU milliseconds a frame gives the work that may wait at most, so none takes a burst of it at once: what the frame's
+/// headroom grants is held under it, and so is the settings' floor.
+pub const RENDER_TIME_SLICE_MOST: f32 = 4.0;
+
 /// What every viewport of the renderer draws with.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
@@ -29,8 +33,8 @@ pub struct RenderSettings {
   /// Which of the frame graph's mechanisms the frames compile with.
   pub graph: RenderGraphSettings,
   /// The graphics API to draw with, none for the first that starts; one that cannot start falls back to the first that
-  /// does, and `XRF_RENDER_BACKEND` overrides it. Undescribed, as the schema has no choice that may be none.
-  #[setting(skip)]
+  /// does, and `XRF_RENDER_BACKEND` overrides it.
+  #[setting(none = "the first that starts")]
   pub backend: Option<RenderBackend>,
   /// The GPU to draw on, none for the one the backend picks automatically (its high-performance adapter); one the
   /// backend does not have falls back to automatic. Undescribed, as it is an adapter the machine names, chosen from the
@@ -39,9 +43,8 @@ pub struct RenderSettings {
   pub gpu: Option<RenderGpu>,
   /// Milliseconds of GPU time each frame gives at least the work drawn once in so many frames that may wait: the
   /// shadows' cascades and faces, the top-down maps, the reflection probe's faces, the sky's refill. A frame held to a
-  /// cap or the display's refresh gives it what headroom it leaves, up to `TimeSliceBudget::CEILING`. Undescribed, as
-  /// no bound holds it but the frame's own.
-  #[setting(skip)]
+  /// cap or the display's refresh gives it what headroom it leaves, up to `RENDER_TIME_SLICE_MOST`.
+  #[setting(min = 0, max = RENDER_TIME_SLICE_MOST)]
   pub time_slice_budget: f32,
   /// How the level's surfaces sample their textures, which every viewport shares.
   pub texture_filtering: RenderTextureFiltering,

@@ -64,9 +64,9 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
       quote! {
         fn describe() -> #schema::SettingNode {
-          #schema::SettingNode::Field(#schema::SettingField::Choice {
+          #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Choice {
             values: ::std::vec![#(::std::string::String::from(#values)),*],
-          })
+          }))
         }
       }
     }
@@ -87,15 +87,20 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 
 /// How one field is described, read from its `#[setting(..)]`.
 enum Described {
-  /// Not described: no kind of the schema's holds it, or the settings never set it; the field's doc says which.
-  /// Whether a preset chooses a setting is no reason: that is its consumer's to select.
-  Skipped,
   /// A number between bounds.
   Number(Box<NumberBounds>),
   /// A list of numbers between bounds, as many as the most given.
   List(Box<ListBounds>),
   /// By its type's own description: a flag, a choice or a group.
   ByType,
+}
+
+/// A field's `#[setting(..)]`: how it is described, what none means where it is an `Option`, and whether it is a
+/// tunable.
+struct FieldSetting {
+  described: Described,
+  none: Option<LitStr>,
+  is_tuning: bool,
 }
 
 /// A list's bounds and the most it holds, as its `#[setting(..)]` gives them.
@@ -122,7 +127,9 @@ struct FieldCode {
   hold: TokenStream,
 }
 
-/// The code of one field, named as serde writes it; none for a field skipped.
+/// The code of one field, named as serde writes it; none for a field skipped, which no kind of the schema's holds or
+/// the settings never set (its doc says which; a preset choosing it is no reason, that being its consumer's to select).
+/// An `Option` is described as its inner type with what none means, held when set and left none otherwise.
 fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> syn::Result<Option<FieldCode>> {
   let ident: &Ident = field.ident.as_ref().expect("named fields");
   let key: String = match read_serde_string(&field.attrs, "rename")? {
@@ -132,9 +139,29 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
   };
   let ty: &Type = &field.ty;
   let holder: TokenStream = quote!(#schema::SettingBounds);
+  let Some(FieldSetting {
+    described,
+    none,
+    is_tuning,
+  }) = read_setting(field)?
+  else {
+    return Ok(None);
+  };
 
-  let (node, hold): (TokenStream, TokenStream) = match read_described(field)? {
-    Described::Skipped => return Ok(None),
+  let inner: Option<&Type> = find_option_inner(ty);
+
+  match (inner, &none) {
+    (Some(_), None) => {
+      return Err(Error::new_spanned(
+        field,
+        "an `Option` setting names what none means: `#[setting(none = \"..\")]`",
+      ));
+    }
+    (None, Some(none)) => return Err(Error::new_spanned(none, "`none = ..` is for an `Option` setting")),
+    _ => {}
+  }
+
+  let (node, hold): (TokenStream, TokenStream) = match described {
     Described::Number(bounds) => {
       let NumberBounds {
         min,
@@ -143,10 +170,9 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
         recommended,
         wasted_above,
       } = *bounds;
-      // An optional number is held when set, none staying none.
-      let (number, is_optional): (&Type, bool) = find_option_inner(ty).map_or((ty, false), |inner| (inner, true));
+      let number: &Type = inner.unwrap_or(ty);
       let is_integer_typed: bool = is_integer_type(number);
-      let value: TokenStream = if is_optional {
+      let value: TokenStream = if inner.is_some() {
         quote!(value)
       } else {
         quote!(self.#ident)
@@ -156,7 +182,7 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
       } else {
         quote!(#holder::hold_number(#value, (#min) as f32, (#max) as f32, #is_integer))
       };
-      let hold: TokenStream = if is_optional {
+      let hold: TokenStream = if inner.is_some() {
         quote!(self.#ident = self.#ident.map(|value| #held);)
       } else {
         quote!(self.#ident = #held;)
@@ -172,37 +198,55 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
       };
 
       let node: TokenStream = quote! {
-        #schema::SettingNode::Field(#schema::SettingField::Number(#schema::SettingNumber {
+        #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Number(#schema::SettingNumber {
           min: (#min) as f32,
           max: (#max) as f32,
           is_integer: #is_integer,
-          is_optional: #is_optional,
           recommended: #recommended,
           wasted_above: #wasted_above,
-        }))
+        })))
       };
 
       (node, hold)
     }
     Described::List(list) => {
+      if inner.is_some() {
+        return Err(Error::new_spanned(ty, "a list is never none: an empty one is"));
+      }
+
       let ListBounds { min, max, most } = *list;
 
       (
         quote! {
-          #schema::SettingNode::Field(#schema::SettingField::List {
+          #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::List {
             min: (#min) as f32,
             max: (#max) as f32,
             most: (#most) as u32,
-          })
+          }))
         },
         quote!(#holder::hold_list(&mut self.#ident, (#min) as f32, (#max) as f32, (#most) as usize);),
       )
     }
-    Described::ByType => (
-      quote!(<#ty as #schema::SettingSchema>::describe()),
-      quote!(#schema::SettingSchema::hold_to_bounds(&mut self.#ident);),
-    ),
+    Described::ByType => match inner {
+      Some(inner) => (
+        quote!(<#inner as #schema::SettingSchema>::describe()),
+        quote! {
+          if let ::std::option::Option::Some(value) = &mut self.#ident {
+            #schema::SettingSchema::hold_to_bounds(value);
+          }
+        },
+      ),
+      None => (
+        quote!(<#ty as #schema::SettingSchema>::describe()),
+        quote!(#schema::SettingSchema::hold_to_bounds(&mut self.#ident);),
+      ),
+    },
   };
+  let node: TokenStream = match &none {
+    Some(none) => quote!(#node.into_optional(#none)),
+    None => node,
+  };
+  let node: TokenStream = if is_tuning { quote!(#node.into_tuning()) } else { node };
 
   Ok(Some(FieldCode {
     entry: quote! {
@@ -213,9 +257,10 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..`, for a number or an optional one; or `list, min = .., max = .., most = ..`. A field without one
-/// is described by its type.
-fn read_described(field: &Field) -> syn::Result<Described> {
+/// `wasted_above = ..` for a number; or `list, min = .., max = .., most = ..`; a field with no bounds is described by
+/// its type. Beside any of those but `skip`, `none = ".."` says what none means for an `Option`, and `tuning` marks a
+/// tunable (every field of a group so marked). None for a field skipped.
+fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   let attrs: Vec<&Attribute> = field
     .attrs
     .iter()
@@ -223,15 +268,22 @@ fn read_described(field: &Field) -> syn::Result<Described> {
     .collect();
 
   let attr: &Attribute = match attrs.as_slice() {
-    [] => return Ok(Described::ByType),
+    [] => {
+      return Ok(Some(FieldSetting {
+        described: Described::ByType,
+        none: None,
+        is_tuning: false,
+      }));
+    }
     [attr] => attr,
     [_, extra, ..] => return Err(Error::new_spanned(extra, "a field takes one `#[setting(..)]`")),
   };
 
-  let (mut is_skipped, mut is_list, mut is_integer) = (false, false, false);
+  let (mut is_skipped, mut is_list, mut is_integer, mut is_tuning) = (false, false, false, false);
   let (mut min, mut max, mut most, mut wasted_above): (Option<Expr>, Option<Expr>, Option<Expr>, Option<Expr>) =
     (None, None, None, None);
   let mut recommended: Option<(Expr, Expr)> = None;
+  let mut none: Option<LitStr> = None;
 
   attr.parse_nested_meta(|meta| {
     if meta.path.is_ident("skip") {
@@ -240,6 +292,10 @@ fn read_described(field: &Field) -> syn::Result<Described> {
       is_list = true;
     } else if meta.path.is_ident("integer") {
       is_integer = true;
+    } else if meta.path.is_ident("tuning") {
+      is_tuning = true;
+    } else if meta.path.is_ident("none") {
+      none = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("min") {
       min = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("max") {
@@ -263,16 +319,36 @@ fn read_described(field: &Field) -> syn::Result<Described> {
       recommended = Some((low, high));
     } else {
       return Err(meta.error(
-        "expected `skip`, `list`, `integer`, `min = ..`, `max = ..`, `most = ..`, `recommended = [.., ..]` or \
-         `wasted_above = ..`",
+        "expected `skip`, `list`, `integer`, `tuning`, `none = \"..\"`, `min = ..`, `max = ..`, `most = ..`, \
+         `recommended = [.., ..]` or `wasted_above = ..`",
       ));
     }
 
     Ok(())
   })?;
 
+  let is_bounded: bool = is_list
+    || is_integer
+    || min.is_some()
+    || max.is_some()
+    || most.is_some()
+    || recommended.is_some()
+    || wasted_above.is_some();
+
   if is_skipped {
-    return Ok(Described::Skipped);
+    if is_bounded || is_tuning || none.is_some() {
+      return Err(Error::new_spanned(attr, "`skip` takes nothing beside it"));
+    }
+
+    return Ok(None);
+  }
+
+  if !is_bounded {
+    return Ok(Some(FieldSetting {
+      described: Described::ByType,
+      none,
+      is_tuning,
+    }));
   }
 
   let (Some(min), Some(max)) = (min, max) else {
@@ -282,21 +358,27 @@ fn read_described(field: &Field) -> syn::Result<Described> {
     ));
   };
 
-  if is_list {
+  let described: Described = if is_list {
     let Some(most) = most else {
       return Err(Error::new_spanned(attr, "a list is given the `most = ..` it holds"));
     };
 
-    return Ok(Described::List(Box::new(ListBounds { min, max, most })));
-  }
+    Described::List(Box::new(ListBounds { min, max, most }))
+  } else {
+    Described::Number(Box::new(NumberBounds {
+      min,
+      max,
+      is_integer,
+      recommended,
+      wasted_above,
+    }))
+  };
 
-  Ok(Described::Number(Box::new(NumberBounds {
-    min,
-    max,
-    is_integer,
-    recommended,
-    wasted_above,
-  })))
+  Ok(Some(FieldSetting {
+    described,
+    none,
+    is_tuning,
+  }))
 }
 
 /// Each unit variant's name as serde writes it: its `#[serde(rename = "..")]`, or the enum's `rename_all` applied.
@@ -434,9 +516,54 @@ fn is_integer_type(ty: &Type) -> bool {
 
 #[cfg(test)]
 mod tests {
-  use syn::LitStr;
+  use syn::{DeriveInput, LitStr, parse_quote};
 
-  use super::{apply_rename_rule, format_camel_case};
+  use super::{apply_rename_rule, expand, format_camel_case};
+
+  /// The message `input`'s expansion refuses it with.
+  fn refuse(input: &DeriveInput) -> String {
+    expand(input).expect_err("refused").to_string()
+  }
+
+  #[test]
+  fn refuses_an_option_with_no_none_word_and_a_none_word_on_what_is_always_set() {
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(min = 0, max = 360)]
+          limit: Option<u32>,
+        }
+      }),
+      "an `Option` setting names what none means: `#[setting(none = \"..\")]`"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          backend: Option<Backend>,
+        }
+      }),
+      "an `Option` setting names what none means: `#[setting(none = \"..\")]`",
+      "an optional choice as well"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(min = 0, max = 1, none = "off")]
+          share: f32,
+        }
+      }),
+      "`none = ..` is for an `Option` setting"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(skip, tuning)]
+          seed: u64,
+        }
+      }),
+      "`skip` takes nothing beside it"
+    );
+  }
 
   #[test]
   fn names_a_field_as_serde_writes_it_in_camel_case() {

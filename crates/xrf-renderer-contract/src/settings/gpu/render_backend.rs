@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_env_flags::EnvFlags;
+use xrf_setting_schema::SettingSchema;
 
-/// The graphics API the renderer draws with.
-// Every one any platform builds, so settings and reports read alike everywhere; `ALL` is what this platform builds, and
-// the default is its first.
+/// The graphics API the renderer draws with: every one any platform builds, so settings and reports read alike
+/// everywhere; `ALL` is what this platform builds, and the default is its first.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Hash, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum RenderBackend {
   #[cfg_attr(not(target_vendor = "apple"), default)]

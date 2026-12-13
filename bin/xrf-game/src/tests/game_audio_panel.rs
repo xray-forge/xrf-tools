@@ -7,7 +7,7 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
-use xrf_setting_schema::SettingField;
+use xrf_setting_schema::SettingKind;
 use xrf_world::{
   WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundFinding,
   WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -218,7 +218,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
     shown
       .settings
       .iter()
-      .all(|setting| matches!(&setting.field, Some(SettingField::Number(number)) if number.max == 1.0)),
+      .all(|setting| matches!(setting.field.as_ref().map(|field| &field.kind), Some(SettingKind::Number(number)) if number.max == 1.0)),
     "each a share its schema bounds from 0 to 1, drawn as a slider: {:?}",
     shown.settings
   );

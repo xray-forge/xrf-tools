@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport, RenderMemorySection, RenderPassCost};
-use xrf_setting_schema::{SettingField, SettingNumber};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
 
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
@@ -345,12 +345,12 @@ fn types_no_more_once_the_field_is_no_longer_drawn() {
   assert!(drawn.panel.get_graphics_mut().take_asked().is_empty());
 }
 
-/// Creates a setting at `path` holding `value`, which takes `field`.
-fn create_setting(path: &str, value: &str, field: SettingField) -> DevtoolsSetting {
+/// Creates a setting at `path` holding `value`, which takes a value of `kind`.
+fn create_setting(path: &str, value: &str, kind: SettingKind) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
     value: value.to_owned(),
-    field: Some(field),
+    field: Some(SettingField::from(kind)),
   }
 }
 
@@ -367,11 +367,11 @@ fn asks_for_a_flag_switched_and_a_choice_picked_from_its_list() {
   let mut drawn: Drawn = Drawn::new();
 
   drawn.panel.get_graphics_mut().set_settings(vec![
-    create_setting("render.is_vsync", "false", SettingField::Flag),
+    create_setting("render.is_vsync", "false", SettingKind::Flag),
     create_setting(
       "view.display_transform",
       "engine",
-      SettingField::Choice {
+      SettingKind::Choice {
         values: vec![String::from("engine"), String::from("pbr_neutral")],
       },
     ),
@@ -402,11 +402,10 @@ fn asks_for_a_number_once_its_slider_is_released_held_to_its_bounds() {
   drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
     "render.texture_lod",
     "3",
-    SettingField::Number(SettingNumber {
+    SettingKind::Number(SettingNumber {
       min: 1.0,
       max: 4.0,
       is_integer: true,
-      is_optional: false,
       recommended: None,
       wasted_above: None,
     }),

@@ -12,11 +12,18 @@ A struct describes each field under its serialized name (as written, or under `r
 - None: what its type describes, a `bool` a flag, another setting type its group or choice.
 - `min = .., max = ..`, optionally `integer`, `recommended = [.., ..]` and `wasted_above = ..`: a number between
   bounds, whole where `integer` says so or its type is; each value any expression that casts to `f32`, a constant
-  included. An `Option` of a number is described as optional and held when set, none staying none.
+  included.
 - `list, min = .., max = .., most = ..`: a list of positive numbers between bounds, as the sun's cascades' widths and
   sway rates are.
-- `skip`: not described, where no kind of the schema's holds the field or the settings never set it; the field's doc
-  says which. Whether a preset chooses a setting is no reason: that is its consumer's to select.
+- `skip`, alone: not described, where no kind of the schema's holds the field or the settings never set it; the field's
+  doc says which. Whether a preset chooses a setting is no reason: that is its consumer's to select.
+
+Beside any but `skip`:
+
+- `none = ".."`: what none means for an `Option` field (`"no limit"`), which is described as its inner type may be
+  unset, and held when set, none staying none. Every `Option` names one, and a field that is not one is refused one.
+- `tuning`: a tunable, which the level's look, the weather or development chooses: described and held like any
+  setting, but left out of a player's menu. On a group, every field of it.
 
 A unit enum is a choice of its variants as serde writes them (a variant's `rename`, or the enum's `rename_all`). A
 generic type, a tuple struct and an enum with data are refused.
@@ -24,5 +31,5 @@ generic type, a tuple struct and an enum with data are refused.
 ## Checks
 
 Run `cargo test --locked -p xrf-setting-schema-derive -p xrf-setting-schema`. The expansion is in
-[`setting_schema.rs`](src/setting_schema.rs), its naming helpers tested there; what it describes and holds is tested in
-`xrf-setting-schema`, whose types it names.
+[`setting_schema.rs`](src/setting_schema.rs), its naming helpers and refusals tested there; what it describes and holds
+is tested in `xrf-setting-schema`, whose types it names.

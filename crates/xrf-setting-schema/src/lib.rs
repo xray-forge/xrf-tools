@@ -2,6 +2,7 @@
 
 mod setting_bounds;
 mod setting_field;
+mod setting_kind;
 mod setting_node;
 mod setting_number;
 mod setting_schema;
@@ -16,6 +17,7 @@ extern crate self as xrf_setting_schema;
 #[doc(hidden)]
 pub use setting_bounds::SettingBounds;
 pub use setting_field::SettingField;
+pub use setting_kind::SettingKind;
 pub use setting_node::SettingNode;
 pub use setting_number::SettingNumber;
 pub use setting_schema::SettingSchema;

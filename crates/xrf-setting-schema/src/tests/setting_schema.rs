@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
+use serde_json::json;
 
-use crate::{SettingField, SettingNode, SettingNumber, SettingSchema};
+use crate::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
@@ -15,63 +16,112 @@ enum Quality {
 
 #[derive(Clone, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
+struct Look {
+  is_bloomed: bool,
+  #[setting(min = 0, max = 3)]
+  scale: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, SettingSchema)]
+#[serde(rename_all = "camelCase")]
 struct Settings {
   is_on: bool,
   quality: Quality,
+  #[setting(none = "the first that starts")]
+  preferred: Option<Quality>,
   #[setting(min = 0, max = 1)]
   share: f32,
-  #[setting(min = 0, max = 360)]
+  #[setting(min = 0, max = 360, none = "no limit")]
   limit: Option<u32>,
   #[setting(list, min = 0.5, max = 2, most = 2)]
   widths: Vec<f32>,
+  #[setting(tuning)]
+  look: Look,
   /// Set some other way than by the settings.
   #[setting(skip)]
   seed: u64,
 }
 
-fn number(min: f32, max: f32, is_integer: bool, is_optional: bool) -> SettingField {
-  SettingField::Number(SettingNumber {
+fn number(min: f32, max: f32, is_integer: bool) -> SettingKind {
+  SettingKind::Number(SettingNumber {
     min,
     max,
     is_integer,
-    is_optional,
     recommended: None,
     wasted_above: None,
   })
 }
 
+fn field(kind: SettingKind) -> SettingNode {
+  SettingNode::Field(SettingField::from(kind))
+}
+
+fn optional(kind: SettingKind, none: &str) -> SettingNode {
+  SettingNode::Field(SettingField {
+    none: Some(String::from(none)),
+    ..SettingField::from(kind)
+  })
+}
+
+fn tuning(kind: SettingKind) -> SettingNode {
+  SettingNode::Field(SettingField {
+    is_tuning: true,
+    ..SettingField::from(kind)
+  })
+}
+
 #[test]
 fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
+  let quality = || SettingKind::Choice {
+    values: vec![String::from("low"), String::from("ultra")],
+  };
   let expected: BTreeMap<String, SettingNode> = BTreeMap::from([
-    (String::from("isOn"), SettingNode::Field(SettingField::Flag)),
-    (
-      String::from("quality"),
-      SettingNode::Field(SettingField::Choice {
-        values: vec![String::from("low"), String::from("ultra")],
-      }),
-    ),
-    (
-      String::from("share"),
-      SettingNode::Field(number(0.0, 1.0, false, false)),
-    ),
-    (
-      String::from("limit"),
-      SettingNode::Field(number(0.0, 360.0, true, true)),
-    ),
+    (String::from("isOn"), field(SettingKind::Flag)),
+    (String::from("quality"), field(quality())),
+    (String::from("preferred"), optional(quality(), "the first that starts")),
+    (String::from("share"), field(number(0.0, 1.0, false))),
+    (String::from("limit"), optional(number(0.0, 360.0, true), "no limit")),
     (
       String::from("widths"),
-      SettingNode::Field(SettingField::List {
+      field(SettingKind::List {
         min: 0.5,
         max: 2.0,
         most: 2,
       }),
     ),
+    (
+      String::from("look"),
+      SettingNode::Group(BTreeMap::from([
+        (String::from("isBloomed"), tuning(SettingKind::Flag)),
+        (String::from("scale"), tuning(number(0.0, 3.0, false))),
+      ])),
+    ),
   ]);
 
   assert_eq!(Settings::describe(), SettingNode::Group(expected));
+}
+
+#[test]
+fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
+  let described: SettingNode = Settings::describe();
+
   assert_eq!(
-    Settings::describe().find_field(["limit"]),
-    Some(&number(0.0, 360.0, true, true))
+    serde_json::to_value(described.find_field(["limit"])).unwrap(),
+    json!({
+      "kind": "number",
+      "min": 0.0,
+      "max": 360.0,
+      "isInteger": true,
+      "recommended": null,
+      "wastedAbove": null,
+      "none": "no limit",
+      "isTuning": false,
+    }),
+    "the kind flattened, as an editor reads a field by its `kind`"
+  );
+  assert_eq!(
+    serde_json::to_value(described.find_field(["look", "isBloomed"])).unwrap(),
+    json!({ "kind": "flag", "none": null, "isTuning": true })
   );
 }
 
@@ -80,9 +130,14 @@ fn holds_numbers_lists_and_set_optional_numbers_to_their_bounds() {
   let mut settings: Settings = Settings {
     is_on: true,
     quality: Quality::High,
+    preferred: Some(Quality::High),
     share: f32::NAN,
     limit: Some(1000),
     widths: vec![0.1, 3.0, 1.0],
+    look: Look {
+      is_bloomed: true,
+      scale: 9.0,
+    },
     seed: 7,
   };
 
@@ -91,10 +146,13 @@ fn holds_numbers_lists_and_set_optional_numbers_to_their_bounds() {
   assert_eq!(settings.share, 0.0, "not a number is the least");
   assert_eq!(settings.limit, Some(360));
   assert_eq!(settings.widths, [0.5, 2.0]);
+  assert_eq!(settings.look.scale, 3.0, "a tunable is held like any setting");
   assert_eq!(settings.seed, 7);
 
   settings.limit = None;
+  settings.preferred = None;
   settings.hold_to_bounds();
 
   assert_eq!(settings.limit, None, "none stays none");
+  assert_eq!(settings.preferred, None);
 }

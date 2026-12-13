@@ -18,6 +18,29 @@ pub enum SettingNode {
 }
 
 impl SettingNode {
+  /// This node as an `Option` of its type describes it: a field that may be unset, none meaning `none`. A group stays
+  /// as it is, as no editor offers a whole group unset.
+  pub fn into_optional(self, none: &str) -> Self {
+    match self {
+      Self::Field(field) => Self::Field(SettingField {
+        none: Some(String::from(none)),
+        ..field
+      }),
+      Self::Group(group) => Self::Group(group),
+    }
+  }
+
+  /// This node marked a tunable, every field of a group with it.
+  pub fn into_tuning(self) -> Self {
+    match self {
+      Self::Field(field) => Self::Field(SettingField {
+        is_tuning: true,
+        ..field
+      }),
+      Self::Group(group) => Self::Group(group.into_iter().map(|(key, node)| (key, node.into_tuning())).collect()),
+    }
+  }
+
   /// Returns the field at `keys`, each a group's serialized name from this node down; `None` when they name a group or
   /// nothing.
   pub fn find_field<'a>(&self, keys: impl IntoIterator<Item = &'a str>) -> Option<&SettingField> {

@@ -2,7 +2,7 @@ use std::str::Split;
 
 use serde_json::Value;
 use xrf_renderer_contract::{RenderSettings, RenderUpscalingSettings, RenderViewFeatures};
-use xrf_setting_schema::{SettingField, SettingNode, SettingSchema};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNode, SettingSchema};
 use xrf_world::WorldSettings;
 
 use crate::game_audio_settings::GameAudioSettings;
@@ -51,16 +51,17 @@ impl GameSettingsGroup {
     let schema: SettingNode = Self::of_path(segments.next()?)?.describe();
     let keys: Vec<String> = segments.map(GameSettings::format_camel_case).collect();
     let field: SettingField = schema.find_field(keys.iter().map(String::as_str))?.clone();
-
-    Some(match field {
-      SettingField::Choice { values } => SettingField::Choice {
+    let kind: SettingKind = match field.kind {
+      SettingKind::Choice { values } => SettingKind::Choice {
         values: values
           .into_iter()
           .map(|value| GameSettings::format_value(&Value::String(value)))
           .collect(),
       },
       other => other,
-    })
+    };
+
+    Some(SettingField { kind, ..field })
   }
 
   /// Returns the schema of the group's settings, as the type holding them describes it.

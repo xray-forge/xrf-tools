@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use xrf_setting_schema::{SettingField, SettingNode, SettingNumber, SettingSchema};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
 
 use crate::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
 use crate::settings::render_frame_rate::RenderFrameRate;
-use crate::settings::render_settings::RenderSettings;
+use crate::settings::render_settings::{RENDER_TIME_SLICE_MOST, RenderSettings};
 use crate::view::render_view_features::RenderViewFeatures;
 use crate::view::render_view_options::RenderViewOptions;
 
@@ -20,25 +20,27 @@ fn as_group(node: SettingNode) -> BTreeMap<String, SettingNode> {
 fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
   let shadows: BTreeMap<String, SettingNode> = as_group(RenderShadowSettings::describe());
 
-  assert_eq!(shadows["isEnabled"], SettingNode::Field(SettingField::Flag));
+  assert_eq!(
+    shadows["isEnabled"],
+    SettingNode::Field(SettingField::from(SettingKind::Flag))
+  );
   assert_eq!(
     shadows["resolution"],
-    SettingNode::Field(SettingField::Number(SettingNumber {
+    SettingNode::Field(SettingField::from(SettingKind::Number(SettingNumber {
       min: 256.0,
       max: 8192.0,
       is_integer: true,
-      is_optional: false,
       recommended: Some([1024.0, 4096.0]),
       wasted_above: None,
-    }))
+    })))
   );
   assert_eq!(
     shadows["cascades"],
-    SettingNode::Field(SettingField::List {
+    SettingNode::Field(SettingField::from(SettingKind::List {
       min: 1.0,
       max: 2000.0,
       most: RENDER_MAX_SHADOW_CASCADES as u32,
-    })
+    }))
   );
   assert!(matches!(shadows["contact"], SettingNode::Group(_)));
 }
@@ -47,9 +49,9 @@ fn describes_each_field_under_its_serialized_name_by_its_bounds_or_its_type() {
 fn offers_a_choice_of_each_variant_as_it_serializes() {
   assert_eq!(
     RenderFogMode::describe(),
-    SettingNode::Field(SettingField::Choice {
+    SettingNode::Field(SettingField::from(SettingKind::Choice {
       values: vec![String::from("distance"), String::from("height")],
-    })
+    }))
   );
 }
 
@@ -57,7 +59,10 @@ fn offers_a_choice_of_each_variant_as_it_serializes() {
 fn finds_a_field_by_its_serialized_names_and_nothing_at_a_group_or_past_a_field() {
   let features: SettingNode = RenderViewFeatures::describe();
 
-  assert_eq!(features.find_field(["shadows", "isEnabled"]), Some(&SettingField::Flag));
+  assert_eq!(
+    features.find_field(["shadows", "isEnabled"]),
+    Some(&SettingField::from(SettingKind::Flag))
+  );
   assert_eq!(features.find_field(["shadows"]), None, "a group");
   assert_eq!(
     features.find_field(["shadows", "isEnabled", "more"]),
@@ -94,19 +99,24 @@ fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
 }
 
 #[test]
-fn describes_an_optional_number_and_holds_it_when_set_leaving_none() {
-  let limit: SettingField = SettingField::Number(SettingNumber {
-    min: 0.0,
-    max: RenderFrameRate::MOST as f32,
-    is_integer: true,
-    is_optional: true,
-    recommended: None,
-    wasted_above: None,
-  });
+fn describes_an_optional_number_naming_its_none_and_holds_it_when_set_leaving_none() {
+  let limit = |none: &str| SettingField {
+    none: Some(String::from(none)),
+    ..SettingField::from(SettingKind::Number(SettingNumber {
+      min: 0.0,
+      max: RenderFrameRate::MOST as f32,
+      is_integer: true,
+      recommended: None,
+      wasted_above: None,
+    }))
+  };
   let settings: SettingNode = RenderSettings::describe();
 
-  assert_eq!(settings.find_field(["frameRate", "limit"]), Some(&limit));
-  assert_eq!(settings.find_field(["frameRate", "backgroundLimit"]), Some(&limit));
+  assert_eq!(settings.find_field(["frameRate", "limit"]), Some(&limit("no limit")));
+  assert_eq!(
+    settings.find_field(["frameRate", "backgroundLimit"]),
+    Some(&limit("the foreground limit"))
+  );
 
   let held = |limit: Option<u32>| {
     let mut frame_rate: RenderFrameRate = RenderFrameRate {
@@ -134,16 +144,38 @@ fn describes_every_device_setting_a_kind_holds_and_offers_a_preset_only_its_own(
     panic!("a struct describes a group");
   };
 
-  for described in ["frameRate", "lowLatency", "isGpuTimed", "threadAffinity", "graph"] {
+  for described in [
+    "frameRate",
+    "lowLatency",
+    "isGpuTimed",
+    "threadAffinity",
+    "graph",
+    "timeSliceBudget",
+  ] {
     assert!(settings.contains_key(described), "{described} is a setting");
   }
 
-  for undescribed in ["backend", "gpu", "timeSliceBudget"] {
-    assert!(
-      !settings.contains_key(undescribed),
-      "{undescribed} has no kind of the schema's"
-    );
-  }
+  assert!(!settings.contains_key("gpu"), "an adapter the machine names");
+
+  let SettingNode::Field(SettingField {
+    kind: SettingKind::Choice { values },
+    none,
+    ..
+  }) = &settings["backend"]
+  else {
+    panic!("the backend is a choice: {:?}", settings["backend"]);
+  };
+
+  assert_eq!(
+    values,
+    &["d3d12", "vulkan", "metal"],
+    "every backend, built here or not"
+  );
+  assert_eq!(none.as_deref(), Some("the first that starts"));
+  assert!(matches!(
+    &settings["timeSliceBudget"],
+    SettingNode::Field(SettingField { kind: SettingKind::Number(number), .. }) if number.max == RENDER_TIME_SLICE_MOST
+  ));
 
   let preset: Vec<String> = RenderSettings::describe_preset().into_keys().collect();
 

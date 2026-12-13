@@ -1,4 +1,4 @@
-import { ESettingField, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
+import { ESettingKind, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
 import { clamp } from "@xrf/math";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
@@ -25,7 +25,7 @@ export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
  * @returns Whether it is one setting's field, rather than a group of them.
  */
 export function isRenderSettingField(node: object): node is TRenderSettingField {
-  return "kind" in node && Object.values(ESettingField).includes((node as TRenderSettingField).kind as ESettingField);
+  return "kind" in node && Object.values(ESettingKind).includes((node as TRenderSettingField).kind as ESettingKind);
 }
 
 /**
@@ -35,16 +35,16 @@ export function isRenderSettingField(node: object): node is TRenderSettingField 
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
-    case ESettingField.FLAG:
+    case ESettingKind.FLAG:
       return typeof stored === "boolean" ? stored : undefined;
 
-    case ESettingField.NUMBER:
+    case ESettingKind.NUMBER:
       return typeof stored === "number" && Number.isFinite(stored) ? toBounded(field, stored) : undefined;
 
-    case ESettingField.CHOICE:
+    case ESettingKind.CHOICE:
       return field.values.find((value: string) => value === stored);
 
-    case ESettingField.LIST:
+    case ESettingKind.LIST:
       return Array.isArray(stored) &&
         stored.length > 0 &&
         stored.length <= field.most &&
@@ -61,7 +61,7 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
  * @returns Whether the two are the same setting: a list number for number.
  */
 export function isSameRenderSetting(field: TRenderSettingField, a: unknown, b: unknown): boolean {
-  return field.kind === ESettingField.LIST
+  return field.kind === ESettingKind.LIST
     ? (a as ReadonlyArray<number>).join() === (b as ReadonlyArray<number>).join()
     : a === b;
 }

@@ -1,4 +1,4 @@
-use xrf_setting_schema::SettingField;
+use xrf_setting_schema::SettingKind;
 
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
@@ -96,12 +96,12 @@ impl DevtoolsSettingRows {
     last: (Option<&DevtoolsDraft>, Option<&DevtoolsDragged>),
     next: (&mut Option<DevtoolsDraft>, &mut Option<DevtoolsDragged>),
   ) -> Option<String> {
-    match &setting.field {
-      Some(SettingField::Flag) if let Ok(mut is_on) = setting.value.parse::<bool>() => ui
+    match setting.field.as_ref().map(|field| &field.kind) {
+      Some(SettingKind::Flag) if let Ok(mut is_on) = setting.value.parse::<bool>() => ui
         .checkbox(&mut is_on, setting.value.as_str())
         .changed()
         .then(|| is_on.to_string()),
-      Some(SettingField::Number(number)) if let Ok(value) = setting.value.parse::<f32>() => {
+      Some(SettingKind::Number(number)) if let Ok(value) = setting.value.parse::<f32>() => {
         let slider: DevtoolsSlider<'_> = DevtoolsSlider {
           key: &setting.path,
           value,
@@ -118,7 +118,7 @@ impl DevtoolsSettingRows {
           }
         })
       }
-      Some(SettingField::Choice { values }) => {
+      Some(SettingKind::Choice { values }) => {
         let list: DevtoolsCombo<'_> = DevtoolsCombo {
           key: &setting.path,
           names: values,

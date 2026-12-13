@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_renderer_contract::RenderFrameRate;
+use xrf_renderer_contract::{RENDER_TIME_SLICE_MOST, RenderFrameRate};
 
 /// What a frame gives the work that may wait, from the headroom its frames leave: where a frame cap or the display's
 /// refresh holds the frames, the interval they are held to less the GPU's smoothed frame time and a margin, between the
@@ -19,7 +19,7 @@ pub(crate) struct TimeSliceBudget {
 
 impl TimeSliceBudget {
   /// Milliseconds a frame gives the work that may wait at most, so none takes a burst of it at once.
-  pub(crate) const CEILING: f32 = 4.0;
+  pub(crate) const CEILING: f32 = RENDER_TIME_SLICE_MOST;
   /// Seconds the GPU time is smoothed over.
   const SMOOTHING: f32 = 0.5;
   /// The headroom kept clear: this share of the interval, at least `MARGIN_LEAST` milliseconds.

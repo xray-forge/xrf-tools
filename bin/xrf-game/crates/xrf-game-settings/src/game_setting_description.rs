@@ -1,5 +1,5 @@
 use serde_json::Value;
-use xrf_setting_schema::SettingField;
+use xrf_setting_schema::{SettingField, SettingKind};
 
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_setting_kind::GameSettingKind;
@@ -13,14 +13,14 @@ use crate::game_settings_group::GameSettingsGroup;
 pub struct GameSettingDescription {
   /// Value kind.
   pub kind: GameSettingKind,
-  /// Variant words as the settings file writes them, `none` last when it may be unset; empty for other kinds.
+  /// Variant words as the settings file writes them; empty for other kinds.
   pub variants: Vec<String>,
   /// Lower bound as the console writes it; `None` when only the type limits it.
   pub lowest: Option<String>,
   /// Upper bound as the console writes it; `None` when only the type limits it.
   pub highest: Option<String>,
-  /// Whether a number may be none, unset, as well.
-  pub is_optional: bool,
+  /// What none, the setting unset, means where its schema says it may be unset (`no limit`).
+  pub none: Option<String>,
 }
 
 impl GameSettingDescription {
@@ -49,7 +49,7 @@ impl GameSettingDescription {
     }
   }
 
-  /// Returns `help`'s lines: kind, with variants or bounds when present, and whether none unsets it.
+  /// Returns `help`'s lines: kind, with variants or bounds when present, and what none means where it may be unset.
   pub fn get_lines(&self) -> Vec<String> {
     let kind: String = match (&self.lowest, &self.highest) {
       _ if self.kind == GameSettingKind::Variant => format!("one of {}", self.variants.join(", ")),
@@ -59,23 +59,22 @@ impl GameSettingDescription {
       (None, None) => String::from(self.kind.describe()),
     };
 
-    if self.is_optional {
-      vec![kind, format!("or {}, which unsets it", GameSettings::UNSET)]
-    } else {
-      vec![kind]
+    match &self.none {
+      Some(none) => vec![kind, format!("or {}: {none}", GameSettings::UNSET)],
+      None => vec![kind],
     }
   }
 
   /// Describes a setting as its schema describes it, bounds written as the console writes them.
-  fn of_field(field: SettingField) -> Self {
-    match field {
-      SettingField::Flag => Self::of_kind(GameSettingKind::Flag),
-      SettingField::Choice { values } => Self {
+  fn of_field(SettingField { kind, none, .. }: SettingField) -> Self {
+    let described: Self = match kind {
+      SettingKind::Flag => Self::of_kind(GameSettingKind::Flag),
+      SettingKind::Choice { values } => Self {
         variants: values,
         ..Self::of_kind(GameSettingKind::Variant)
       },
-      SettingField::List { .. } => Self::of_kind(GameSettingKind::List),
-      SettingField::Number(number) => {
+      SettingKind::List { .. } => Self::of_kind(GameSettingKind::List),
+      SettingKind::Number(number) => {
         let write = |bound: f32| {
           if number.is_integer {
             format!("{bound}")
@@ -93,10 +92,12 @@ impl GameSettingDescription {
           variants: Vec::new(),
           lowest: Some(write(number.min)),
           highest: Some(write(number.max)),
-          is_optional: number.is_optional,
+          none: None,
         }
       }
-    }
+    };
+
+    Self { none, ..described }
   }
 
   /// Describes a setting no schema describes by probing what the settings accept in place of `held`, its value; `None`
@@ -133,7 +134,7 @@ impl GameSettingDescription {
       variants: Vec::new(),
       lowest: None,
       highest: None,
-      is_optional: false,
+      none: None,
     }
   }
 
@@ -142,21 +143,10 @@ impl GameSettingDescription {
   fn of_word(settings: &GameSettings, path: &str, is_unset: bool) -> Self {
     match settings.with_setting(path, Self::WORD_PROBE) {
       Ok(_) => Self::of_kind(GameSettingKind::Text),
-      Err(reason) if reason.contains("unknown variant") => {
-        let mut variants: Vec<String> = Self::read_variants(&reason);
-
-        // An optional variant takes `none` too, which leaves it unset.
-        if !variants.iter().any(|variant| variant == GameSettings::UNSET)
-          && settings.with_setting(path, GameSettings::UNSET).is_ok()
-        {
-          variants.push(String::from(GameSettings::UNSET));
-        }
-
-        Self {
-          variants,
-          ..Self::of_kind(GameSettingKind::Variant)
-        }
-      }
+      Err(reason) if reason.contains("unknown variant") => Self {
+        variants: Self::read_variants(&reason),
+        ..Self::of_kind(GameSettingKind::Variant)
+      },
       Err(_) if is_unset => Self::of_kind(GameSettingKind::Unset),
       Err(_) => Self::of_kind(GameSettingKind::Text),
     }

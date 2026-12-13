@@ -1,4 +1,5 @@
 use crate::setting_field::SettingField;
+use crate::setting_kind::SettingKind;
 use crate::setting_node::SettingNode;
 
 /// A type whose values are settings, described for whatever edits them (the editor's page, the game's panel and
@@ -15,6 +16,6 @@ pub trait SettingSchema {
 
 impl SettingSchema for bool {
   fn describe() -> SettingNode {
-    SettingNode::Field(SettingField::Flag)
+    SettingNode::Field(SettingField::from(SettingKind::Flag))
   }
 }

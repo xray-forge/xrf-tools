@@ -10,12 +10,12 @@ use xrf_setting_schema::SettingSchema;
 pub struct RenderFrameRate {
   /// Frames a second drawn at most, up to `MOST`, or none (or zero) for no cap: presented at the display's refresh
   /// while `is_vsync`, and as fast as a frame is drawn otherwise.
-  #[setting(min = 0, max = RenderFrameRate::MOST)]
+  #[setting(min = 0, max = RenderFrameRate::MOST, none = "no limit")]
   pub limit: Option<u32>,
   /// Frames a second drawn at most while the application is in the background, up to `MOST` and never more than
   /// `limit`; none, or zero, draws by `limit` there too. Settings stored before it read as none.
   #[serde(default)]
-  #[setting(min = 0, max = RenderFrameRate::MOST)]
+  #[setting(min = 0, max = RenderFrameRate::MOST, none = "the foreground limit")]
   pub background_limit: Option<u32>,
   /// Whether a frame waits for a refresh of the display to be presented, which a faster limit stops at.
   pub is_vsync: bool,

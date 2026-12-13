@@ -37,10 +37,14 @@ fn says_a_fraction_is_held_between_its_bounds() {
 }
 
 #[test]
-fn says_none_unsets_an_optional_number() {
+fn says_what_none_means_for_an_optional_number_or_choice() {
   assert_eq!(
     describe("render.frame_rate.background_limit").get_lines(),
-    ["a whole number, held from 0 to 360", "or none, which unsets it"]
+    ["a whole number, held from 0 to 360", "or none: the foreground limit"]
+  );
+  assert_eq!(
+    describe("render.backend").get_lines(),
+    ["one of d3d12, vulkan, metal", "or none: the first that starts"]
   );
 }
 
@@ -72,7 +76,7 @@ fn describes_every_setting_it_lists_and_no_group_or_unknown_path() {
 
     if described.kind == GameSettingKind::Variant {
       assert!(
-        described.variants.contains(&entry.value),
+        described.variants.contains(&entry.value) || (entry.value == GameSettings::UNSET && described.none.is_some()),
         "{} = {}",
         entry.path,
         entry.value

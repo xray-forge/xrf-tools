@@ -7,7 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_devtools::{DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
-use xrf_setting_schema::SettingField;
+use xrf_setting_schema::{SettingField, SettingKind};
 
 use crate::console::game_console::GameConsole;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
@@ -174,33 +174,49 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
       .find(|setting| setting.path == path)
       .and_then(|setting| setting.field.clone())
   };
+  let find_kind = |path: &str| find_field(path).map(|field| field.kind);
 
-  assert_eq!(find_field("view.grass.is_shadowed"), Some(SettingField::Flag));
+  assert_eq!(find_kind("view.grass.is_shadowed"), Some(SettingKind::Flag));
   assert!(matches!(
-    find_field("view.display_transform"),
-    Some(SettingField::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
+    find_kind("view.display_transform"),
+    Some(SettingKind::Choice { values }) if values.iter().any(|value| value == "pbr_neutral")
   ));
   assert!(matches!(
-    find_field("render.texture_lod"),
-    Some(SettingField::Number(number)) if number.is_integer
+    find_kind("render.texture_lod"),
+    Some(SettingKind::Number(number)) if number.is_integer
   ));
   assert!(
     graphics
       .get_settings()
       .iter()
       .filter(|setting| setting.path.starts_with("world."))
-      .all(|setting| matches!(setting.field, Some(SettingField::Number(_)))),
+      .all(|setting| matches!(
+        setting.field.as_ref().map(|field| &field.kind),
+        Some(SettingKind::Number(_))
+      )),
     "the world's settings are numbers its schema bounds, drawn as sliders"
   );
-  assert_eq!(find_field("render.is_gpu_timed"), Some(SettingField::Flag));
+  assert_eq!(find_kind("render.is_gpu_timed"), Some(SettingKind::Flag));
   assert!(matches!(
     find_field("render.frame_rate.background_limit"),
-    Some(SettingField::Number(number)) if number.is_integer
+    Some(SettingField { kind: SettingKind::Number(number), none: Some(_), .. }) if number.is_integer
+  ));
+  assert!(matches!(
+    find_field("render.backend"),
+    Some(SettingField {
+      kind: SettingKind::Choice { .. },
+      none: Some(_),
+      ..
+    })
+  ));
+  assert!(matches!(
+    find_kind("render.time_slice_budget"),
+    Some(SettingKind::Number(_))
   ));
   assert_eq!(
-    find_field("render.time_slice_budget"),
+    find_field("render.gpu"),
     None,
-    "nor what no kind of the renderer's describes"
+    "nor an adapter the machine names, which no kind describes"
   );
 }
 

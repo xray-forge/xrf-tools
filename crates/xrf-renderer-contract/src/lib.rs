@@ -240,7 +240,7 @@ pub use crate::settings::gpu::render_libraries::RenderLibraries;
 pub use crate::settings::render_frame_rate::RenderFrameRate;
 pub use crate::settings::render_graph_settings::RenderGraphSettings;
 pub use crate::settings::render_low_latency::RenderLowLatency;
-pub use crate::settings::render_settings::{RENDER_DEFAULT_TIME_SLICE_BUDGET, RenderSettings};
+pub use crate::settings::render_settings::{RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TIME_SLICE_MOST, RenderSettings};
 pub use crate::settings::render_thread_affinity::RenderThreadAffinity;
 pub use crate::ui_overlay::render_ui_overlay::RenderUiOverlay;
 pub use crate::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;

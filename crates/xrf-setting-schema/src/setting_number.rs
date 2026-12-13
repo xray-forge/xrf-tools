@@ -10,8 +10,6 @@ pub struct SettingNumber {
   pub max: f32,
   /// Whether it is whole, as an engine's `CCC_Integer` is.
   pub is_integer: bool,
-  /// Whether it may be none, unset, which no bound holds (an `Option` of a number).
-  pub is_optional: bool,
   /// The range xrf recommends within the bounds, Base's and Enhanced's values within it: below it the effect shows
   /// misses or artefacts, past it it costs more for little visible gain; none where it is not rated.
   pub recommended: Option<[f32; 2]>,

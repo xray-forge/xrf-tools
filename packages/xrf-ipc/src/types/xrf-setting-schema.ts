@@ -1,7 +1,21 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-/** Every `kind` the `SettingField` union is told apart by, so a switch or a comparison names one. */
-export enum ESettingField {
+/**
+ * One of the settings as an editor of them offers it: the kind of value it takes, what none means where it may be
+ * unset, and whether it is a tunable rather than the player's.
+ */
+export type SettingField = {
+  /** What none, the setting unset, means (`no limit`, `the first that starts`); none where it is always set. */
+  none: string | null;
+  /**
+   * Whether it is a tunable that the level's look, the weather or development chooses: drawn and set like any other,
+   * but left out of a player's menu.
+   */
+  isTuning: boolean;
+} & SettingKind;
+
+/** Every `kind` the `SettingKind` union is told apart by, so a switch or a comparison names one. */
+export enum ESettingKind {
   /** On or off. */
   FLAG = "flag",
   /** A number between bounds. */
@@ -15,8 +29,8 @@ export enum ESettingField {
   LIST = "list",
 }
 
-/** What one of the settings takes, which an editor of them offers and holds a stored value to. */
-export type SettingField =
+/** What kind of value one of the settings takes, which an editor of them offers and holds a stored value to. */
+export type SettingKind =
   /** On or off. */
   | ({ kind: "flag" } & { max?: never; min?: never; most?: never; values?: never })
   /** A number between bounds. */
@@ -51,8 +65,6 @@ export type SettingNumber = {
   max: number | null;
   /** Whether it is whole, as an engine's `CCC_Integer` is. */
   isInteger: boolean;
-  /** Whether it may be none, unset, which no bound holds (an `Option` of a number). */
-  isOptional: boolean;
   /**
    * The range xrf recommends within the bounds, Base's and Enhanced's values within it: below it the effect shows
    * misses or artefacts, past it it costs more for little visible gain; none where it is not rated.
