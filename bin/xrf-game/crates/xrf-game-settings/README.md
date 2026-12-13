@@ -83,6 +83,12 @@ writes to the first existing file in `files`, else creates the first.
 `with_setting(path, value)` sets one the same way, clamped, or says why it cannot. Every listed value sets back
 unchanged. The console's variables are these entries.
 
+`GameSettings` derives `SettingSchema` too: every group under its name, each setting read and written typed by its
+keys (`render`, `frameRate`, `limit`) and held as its group holds it. `GameSettings::describe_setting(path)` answers a
+dotted path with its field, its choices in the console's words. `GameSettingWords` turns a setting's text into its
+typed value by the field the schema stores, and back, exactly as the paths write it: a whole number reads from a
+fraction's text too (`300.0`), the access refusing one with a part after its point.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-settings` from the repository root.

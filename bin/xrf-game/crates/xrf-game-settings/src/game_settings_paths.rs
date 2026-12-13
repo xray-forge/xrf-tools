@@ -1,7 +1,9 @@
 use serde_json::{Map, Value};
+use xrf_setting_schema::SettingSchema;
 
 use crate::game_setting_entry::GameSettingEntry;
 use crate::game_setting_override::GameSettingOverride;
+use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
 
 impl GameSettings {
@@ -59,11 +61,11 @@ impl GameSettings {
     }
   }
 
-  /// Formats `value` as the settings file writes it: variants in snake case, other text as is, lists comma-separated.
-  pub(crate) fn format_value(value: &Value) -> String {
+  /// Formats `value` as the settings file writes it (`GameSettingWords`): a variant in snake case, other text as is, a
+  /// fraction JSON widened from an `f32` in its shortest text, a list comma-separated.
+  fn format_value(value: &Value) -> String {
     match value {
-      Value::String(text) if Self::is_variant(text) => Self::format_snake_case(text),
-      Value::String(text) => text.clone(),
+      Value::String(text) => GameSettingWords::format_choice(text),
       Value::Array(items) => items.iter().map(Self::format_value).collect::<Vec<String>>().join(", "),
       Value::Null => String::from(Self::UNSET),
       Value::Number(number) if number.is_f64() => number.as_f64().map_or_else(String::new, Self::format_fraction),
@@ -71,28 +73,16 @@ impl GameSettings {
     }
   }
 
-  /// Formats a fraction as typed: JSON widens stored `f32`s (`0.7` to `0.699999988079071`), so exact `f32` values use
-  /// the shortest round-tripping text, whole ones with `.0`.
+  /// Formats a fraction JSON widened from a stored `f32` (`0.7` to `0.699999988079071`) as that `f32`, a wider one as
+  /// it is.
   fn format_fraction(value: f64) -> String {
     let narrow: f32 = value as f32;
 
-    if f64::from(narrow) != value {
-      return value.to_string();
-    }
-
-    let text: String = narrow.to_string();
-
-    if text.contains(['.', 'e', 'E']) || !narrow.is_finite() {
-      text
+    if f64::from(narrow) == value {
+      GameSettingWords::format_fraction(narrow)
     } else {
-      format!("{text}.0")
+      value.to_string()
     }
-  }
-
-  /// Returns whether `text` is a stored variant name such as `pbrNeutral`: a lowercase letter, then letters and digits.
-  fn is_variant(text: &str) -> bool {
-    text.starts_with(|character: char| character.is_ascii_lowercase())
-      && text.chars().all(|character| character.is_ascii_alphanumeric())
   }
 
   /// Converts a stored name to the file's snake case, such as `shadowRadius` to `shadow_radius`.

@@ -1,13 +1,35 @@
-use xrf_renderer_contract::RenderGrassBender;
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_renderer_contract::{RenderGrassBender, RenderViewOptions};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingSchema};
 
 use crate::game_preset::GamePreset;
 use crate::game_settings::GameSettings;
-use crate::game_settings_group::GameSettingsGroup;
+
+#[test]
+fn holds_the_view_and_its_upscaling_as_the_renderer_holds_its_view_options() {
+  let mut settings: GameSettings = GamePreset::High.get_settings();
+
+  settings.view.shadows.resolution = 1;
+  settings.view.grass.radius = 1000.0;
+  settings.upscaling.sharpening = 9.0;
+  settings.window.width = 1;
+  settings.audio.volumes.music = 2.0;
+
+  let mut options: RenderViewOptions = settings.get_view_options();
+
+  options.hold_to_bounds();
+  settings.hold_to_bounds();
+
+  assert_eq!(
+    (&settings.view, settings.upscaling),
+    (&options.features, options.output.upscaling)
+  );
+  assert_eq!(settings.window.width, 640, "the window's size held too");
+  assert_eq!(settings.audio.volumes.music, 1.0);
+}
 
 #[test]
 fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_writes_them() {
-  let kind = |path: &str| GameSettingsGroup::describe_setting(path).map(|field| field.kind);
+  let kind = |path: &str| GameSettings::describe_setting(path).map(|field| field.kind);
   let Some(SettingKind::Number(texture_lod)) = kind("render.texture_lod") else {
     panic!("the texture level is a number");
   };
@@ -22,7 +44,7 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
     })
   );
   assert_eq!(
-    GameSettingsGroup::describe_setting("render.backend"),
+    GameSettings::describe_setting("render.backend"),
     Some(SettingField {
       none: Some(String::from("the first that starts")),
       ..SettingField::from(SettingKind::Choice {
@@ -35,7 +57,7 @@ fn describes_a_setting_as_the_renderer_does_its_choices_spelled_as_the_console_w
 
 #[test]
 fn describes_the_game_own_groups_as_their_settings_types_do() {
-  let kind = |path: &str| GameSettingsGroup::describe_setting(path).map(|field| field.kind);
+  let kind = |path: &str| GameSettings::describe_setting(path).map(|field| field.kind);
   let number = |path: &str| match kind(path) {
     Some(SettingKind::Number(number)) => number,
     other => panic!("{path} is a number, not {other:?}"),
@@ -64,7 +86,7 @@ fn describes_the_game_own_groups_as_their_settings_types_do() {
 #[test]
 fn describes_every_setting_the_paths_list_its_value_one_it_takes() {
   for entry in GamePreset::High.get_settings().get_entries() {
-    let field: SettingField = GameSettingsGroup::describe_setting(&entry.path).expect("described");
+    let field: SettingField = GameSettings::describe_setting(&entry.path).expect("described");
     let is_unset: bool = entry.value == GameSettings::UNSET && field.none.is_some();
 
     match field.kind {
@@ -83,6 +105,6 @@ fn describes_every_setting_the_paths_list_its_value_one_it_takes() {
 #[test]
 fn describes_no_group_or_unknown_path_as_one_setting() {
   for path in ["view.grass", "render.unknown", "input.bindings", "audio.volumes", ""] {
-    assert_eq!(GameSettingsGroup::describe_setting(path), None, "{path}");
+    assert_eq!(GameSettings::describe_setting(path), None, "{path}");
   }
 }

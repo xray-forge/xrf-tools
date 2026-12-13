@@ -1,18 +1,17 @@
-use serde_json::Value;
 use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
 
+use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
-use crate::game_settings_group::GameSettingsGroup;
 
-/// What `help <setting>` tells beyond a setting's value, read from its group's schema
-/// (`GameSettingsGroup::describe_setting`): the kind it takes with its words, list or bounds, and what none means where
-/// it may be unset.
+/// What `help <setting>` tells beyond a setting's value, read from the settings' schema
+/// (`GameSettings::describe_setting`): the kind it takes with its words, list or bounds, and what none means where it
+/// may be unset.
 pub struct GameSettingHelp;
 
 impl GameSettingHelp {
   /// Returns `help`'s lines for the setting at dotted snake-case `path`; `None` when it names a group or nothing.
   pub fn list_lines(path: &str) -> Option<Vec<String>> {
-    let SettingField { kind, none, .. } = GameSettingsGroup::describe_setting(path)?;
+    let SettingField { kind, none, .. } = GameSettings::describe_setting(path)?;
     let kind: String = Self::describe_kind(kind);
 
     Some(match none {
@@ -34,17 +33,12 @@ impl GameSettingHelp {
       }) => format!("a whole number, held from {min} to {max}"),
       SettingKind::Number(SettingNumber { min, max, .. }) => format!(
         "a number, held from {} to {}",
-        Self::format_fraction(min),
-        Self::format_fraction(max)
+        GameSettingWords::format_fraction(min),
+        GameSettingWords::format_fraction(max)
       ),
       SettingKind::Choice { values } => format!("one of {}", values.join(", ")),
       SettingKind::Supplied { list } => format!("one of the {list} the game lists"),
       SettingKind::List { .. } => String::from("a list, its values separated by commas, replaced whole"),
     }
-  }
-
-  /// Writes a fractional bound as the console writes a fraction (`0.0`, `0.00001`).
-  fn format_fraction(bound: f32) -> String {
-    GameSettings::format_value(&Value::from(f64::from(bound)))
   }
 }

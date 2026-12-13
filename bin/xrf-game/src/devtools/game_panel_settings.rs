@@ -15,7 +15,7 @@ impl GamePanelSettings {
       .into_iter()
       .filter(|entry| GameSettingsGroup::of_path(&entry.path).is_some_and(|group| groups.contains(&group)))
       .filter_map(|GameSettingEntry { path, value }| {
-        let field: SettingField = GameSettingsGroup::describe_setting(&path)?;
+        let field: SettingField = GameSettings::describe_setting(&path)?;
         let is_unset: bool = value == GameSettings::UNSET && field.none.is_some();
 
         Some(DevtoolsSetting {
