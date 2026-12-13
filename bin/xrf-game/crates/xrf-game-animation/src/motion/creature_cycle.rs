@@ -1,15 +1,19 @@
 use std::sync::Arc;
 
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// The cycle a creature plays: idle, walking or running by how fast it moves, or the death motion it fell by, held on
 /// its last frame as the corpse's pose.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub enum CreatureCycle {
+  #[archived(tag = 0)]
   Idle,
+  #[archived(tag = 1)]
   Walk,
+  #[archived(tag = 2)]
   Run,
   /// The death motion by name, as the creature's visual's libraries hold it.
+  #[archived(tag = 3)]
   Death(Arc<str>),
 }
 
@@ -26,20 +30,6 @@ impl CreatureCycle {
       Self::Walk => "walk",
       Self::Run => "run",
       Self::Death(_) => "death",
-    }
-  }
-}
-
-impl StateDigest for CreatureCycle {
-  fn digest(&self, hasher: &mut StateHasher) {
-    match self {
-      Self::Idle => hasher.write_tag(0),
-      Self::Walk => hasher.write_tag(1),
-      Self::Run => hasher.write_tag(2),
-      Self::Death(motion) => {
-        hasher.write_tag(3);
-        motion.digest(hasher);
-      }
     }
   }
 }

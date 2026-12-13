@@ -1,12 +1,14 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::motion::creature_cycle::CreatureCycle;
 
 /// Which body a creature animates: a stalker its legs, torso and head apart, a monster its whole body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum CreatureKind {
+  #[archived(tag = 0)]
   Stalker,
+  #[archived(tag = 1)]
   Monster,
 }
 
@@ -72,14 +74,5 @@ impl CreatureKind {
       AlifeClass::SeMonster | AlifeClass::ClearSkySeMonster => Some(Self::Monster),
       _ => None,
     }
-  }
-}
-
-impl StateDigest for CreatureKind {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Stalker => 0,
-      Self::Monster => 1,
-    });
   }
 }

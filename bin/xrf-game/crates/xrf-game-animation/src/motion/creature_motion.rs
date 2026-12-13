@@ -1,15 +1,17 @@
 use std::time::Duration;
 
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::gait::creature_kind::CreatureKind;
 use crate::motion::creature_cycle::CreatureCycle;
 
 /// The cycle a creature plays after a tick: which, since when and how fast. Presentation plays it, and a hit samples
 /// the creature's skeleton where it stands at a tick.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub struct CreatureMotion {
+  #[archived(required)]
   pub kind: CreatureKind,
+  #[archived(required)]
   pub cycle: CreatureCycle,
   /// Tick the cycle began on; a new value plays it again from its start.
   pub started: u64,
@@ -58,25 +60,5 @@ impl CreatureMotion {
       self.rated = tick;
       self.rate = rate;
     }
-  }
-}
-
-impl StateDigest for CreatureMotion {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      kind,
-      cycle,
-      started,
-      rate,
-      phase,
-      rated,
-    } = self;
-
-    kind.digest(hasher);
-    cycle.digest(hasher);
-    started.digest(hasher);
-    rate.digest(hasher);
-    phase.digest(hasher);
-    rated.digest(hasher);
   }
 }
