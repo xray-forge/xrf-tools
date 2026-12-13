@@ -1,4 +1,4 @@
-use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 
@@ -6,9 +6,10 @@ use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 /// needing updates ([`ObjectRegistry::needs_update`]) in id order across levels, takes up to `objects_per_update`,
 /// never one twice, and resumes after the last taken. Unlike X-Ray, which keeps a separate list on another thread, it
 /// reads the registry during the walk on the loop thread.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct AlifeSchedule {
   /// Id the next walk starts at.
+  #[archived(required)]
   next: ObjectId,
 }
 
@@ -18,14 +19,6 @@ impl Default for AlifeSchedule {
     Self {
       next: ObjectId::of_index(0),
     }
-  }
-}
-
-impl StateDigest for AlifeSchedule {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { next } = self;
-
-    next.digest(hasher);
   }
 }
 
