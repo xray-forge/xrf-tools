@@ -1,17 +1,17 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 use syn::ext::IdentExt;
-use syn::{Error, Fields, LitInt, Variant};
+use syn::{Error, LitInt, Variant};
 
-use crate::archived_fields::ArchivedFields;
+use crate::archived_payload::ArchivedPayload;
 
-/// One variant of an archived enum: its name, which a save writes, its fixed tag, which the digest takes, and its named
-/// fields, if any.
+/// One variant of an archived enum: its name, which a save writes, its fixed tag, which the digest takes, and what it
+/// carries.
 pub(crate) struct ArchivedVariant {
   ident: Ident,
   name: String,
   pub(crate) tag: u8,
-  fields: Option<ArchivedFields>,
+  payload: ArchivedPayload,
 }
 
 impl ArchivedVariant {
@@ -44,16 +44,13 @@ impl ArchivedVariant {
         "an archived variant needs `#[archived(tag = N)]`, its digest's number",
       ));
     };
-    let fields: Option<ArchivedFields> = match &variant.fields {
-      Fields::Unit => None,
-      fields => Some(ArchivedFields::read(fields)?),
-    };
+    let payload: ArchivedPayload = ArchivedPayload::read(&variant.fields)?;
 
     Ok(Self {
       name: variant.ident.unraw().to_string(),
       ident: variant.ident.clone(),
       tag,
-      fields,
+      payload,
     })
   }
 
@@ -66,26 +63,15 @@ impl ArchivedVariant {
     let ident: &Ident = &self.ident;
     let name: &str = &self.name;
     let tag: u8 = self.tag;
+    let bindings: TokenStream = self.payload.expand_bindings();
+    let write: TokenStream = self.payload.expand_write();
 
-    match &self.fields {
-      None => quote! {
-          Self::#ident => {
-              writer.begin_variant(#name, #tag);
-              writer.end_variant();
-          }
-      },
-      Some(fields) => {
-        let bindings: TokenStream = fields.expand_bindings();
-        let write: TokenStream = fields.expand_write();
-
-        quote! {
-            Self::#ident #bindings => {
-                writer.begin_variant(#name, #tag);
-                #write
-                writer.end_variant();
-            }
+    quote! {
+        Self::#ident #bindings => {
+            writer.begin_variant(#name, #tag);
+            #write
+            writer.end_variant();
         }
-      }
     }
   }
 
@@ -93,14 +79,8 @@ impl ArchivedVariant {
   pub(crate) fn expand_read(&self, owner: &str) -> TokenStream {
     let ident: &Ident = &self.ident;
     let name: &str = &self.name;
+    let read: TokenStream = self.payload.expand_read(owner, &quote! { Self::#ident });
 
-    match &self.fields {
-      None => quote! { #name => Self::#ident, },
-      Some(fields) => {
-        let read: TokenStream = fields.expand_read(owner, &quote! { Self::#ident });
-
-        quote! { #name => #read, }
-      }
-    }
+    quote! { #name => #read, }
   }
 }

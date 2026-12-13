@@ -373,3 +373,54 @@ fn refuses_a_registry_save_without_records_even_tolerantly() {
 
   assert!(reader.read_whole::<ObjectRegistry>().is_err());
 }
+
+#[derive(Clone, Debug, PartialEq, ArchivedDerive)]
+enum Place {
+  #[archived(tag = 0)]
+  Slot(u8),
+  #[archived(tag = 1)]
+  Pair(u16, bool),
+  #[archived(tag = 2)]
+  Ruck,
+}
+
+#[derive(Debug, PartialEq, ArchivedDerive)]
+struct Blob {
+  places: Vec<Place>,
+  #[archived(bytes)]
+  saved: Vec<u8>,
+}
+
+/// A tuple variant writes its fields in order inside the variant and digests them after its tag; a byte blob writes
+/// whole and digests its length then its bytes, as a list of bytes would.
+#[test]
+fn writes_tuple_variants_in_order_and_byte_blobs_whole() {
+  let blob: Blob = Blob {
+    places: vec![Place::Slot(3), Place::Pair(7, true), Place::Ruck],
+    saved: vec![1, 2, 3, 250],
+  };
+  let bytes: Vec<u8> = encode(&blob);
+  let (read, notes): (Blob, Vec<String>) = decode(&bytes, StateReadMode::Strict);
+  let mut expected: StateHasher = StateHasher::default();
+
+  expected.write_length(3);
+  expected.write_tag(0);
+  3_u8.digest(&mut expected);
+  expected.write_tag(1);
+  7_u16.digest(&mut expected);
+  true.digest(&mut expected);
+  expected.write_tag(2);
+  vec![1_u8, 2, 3, 250].digest(&mut expected);
+
+  assert!(notes.is_empty());
+  assert_eq!(read, blob);
+  assert_eq!(StateHasher::hash_of(&blob), expected.get_hash());
+  assert!(
+    bytes.len()
+      < encode(&Blob {
+        saved: vec![1; 64],
+        ..read
+      })
+      .len()
+  );
+}

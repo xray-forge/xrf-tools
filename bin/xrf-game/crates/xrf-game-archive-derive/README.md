@@ -12,11 +12,13 @@ digest's writing; a generic container keeps its own digest, as its items may not
 | `#[archived(handle)]`                         | field   | An `Option` of an engine handle: digested as held or not, never saved      |
 | `#[archived(default = "path")]`               | field   | What a field missing from a save, or never saved, reads as                 |
 | `#[archived(required)]`                       | field   | A saved field a save must hold: no default stands for it                   |
+| `#[archived(bytes)]`                          | field   | A byte blob written whole, its digest its length then its bytes            |
 | `#[archived(tag = N)]`                        | variant | Required: the variant's number in the digest, never its declaration order  |
 | `#[archived(rebuild = "method")]`             | struct  | Calls `Self::method(&mut value)` after reading, to rebuild derived fields  |
 
 A struct's fields are bound by name without `..` in the generated writing, so a new field is saved unless given another
-kind. Fields must be named; a tuple struct, such as an id over a number, writes itself by hand.
+kind. A struct's fields must be named; a tuple struct, such as an id over a number, writes itself by hand. A tuple
+variant writes its fields in order inside the variant, so a save keeps them only as declared.
 
 ```rust,ignore
 use xrf_game_objects::Archived;

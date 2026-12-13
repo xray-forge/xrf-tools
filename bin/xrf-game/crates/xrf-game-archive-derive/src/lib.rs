@@ -4,6 +4,7 @@ mod archived_field;
 mod archived_field_kind;
 mod archived_fields;
 mod archived_missing;
+mod archived_payload;
 mod archived_shape;
 mod archived_type;
 mod archived_variant;

@@ -15,6 +15,8 @@ pub(crate) struct ArchivedField {
   ty: Type,
   kind: ArchivedFieldKind,
   missing: ArchivedMissing,
+  /// Whether it is a byte blob, `#[archived(bytes)]`, written whole as bytes rather than a list of numbers.
+  is_bytes: bool,
 }
 
 impl ArchivedField {
@@ -25,6 +27,7 @@ impl ArchivedField {
     };
     let mut kind: Option<ArchivedFieldKind> = None;
     let mut missing: ArchivedMissing = ArchivedMissing::Default;
+    let mut is_bytes: bool = false;
 
     for attribute in field
       .attrs
@@ -50,8 +53,12 @@ impl ArchivedField {
           missing = ArchivedMissing::Refused;
 
           return Ok(());
+        } else if meta.path.is_ident("bytes") {
+          is_bytes = true;
+
+          return Ok(());
         } else {
-          return Err(meta.error("expected `transient`, `derived`, `handle`, `default` or `required`"));
+          return Err(meta.error("expected `transient`, `derived`, `handle`, `default`, `required` or `bytes`"));
         };
 
         match kind.replace(read) {
@@ -67,12 +74,17 @@ impl ArchivedField {
       return Err(Error::new_spanned(&ident, "only a saved field can be required"));
     }
 
+    if is_bytes && !matches!(kind, ArchivedFieldKind::Saved | ArchivedFieldKind::Derived) {
+      return Err(Error::new_spanned(&ident, "only a written field can be bytes"));
+    }
+
     Ok(Self {
       name: ident.unraw().to_string(),
       ident,
       ty: field.ty.clone(),
       kind,
       missing,
+      is_bytes,
     })
   }
 
@@ -92,16 +104,24 @@ impl ArchivedField {
     let name: &str = &self.name;
 
     match self.kind {
-      ArchivedFieldKind::Saved => quote! {
-          writer.write_field(#name);
-          ::xrf_game_objects::Archived::write(#ident, writer);
-      },
-      ArchivedFieldKind::Derived => quote! {
-          if ::xrf_game_objects::StateWriter::is_digest(writer) {
-              writer.write_field(#name);
-              ::xrf_game_objects::Archived::write(#ident, writer);
-          }
-      },
+      ArchivedFieldKind::Saved => {
+        let value: TokenStream = self.expand_value_write();
+
+        quote! {
+            writer.write_field(#name);
+            #value
+        }
+      }
+      ArchivedFieldKind::Derived => {
+        let value: TokenStream = self.expand_value_write();
+
+        quote! {
+            if ::xrf_game_objects::StateWriter::is_digest(writer) {
+                writer.write_field(#name);
+                #value
+            }
+        }
+      }
       ArchivedFieldKind::Handle => quote! {
           if ::xrf_game_objects::StateWriter::is_digest(writer) {
               writer.write_field(#name);
@@ -128,6 +148,10 @@ impl ArchivedField {
   pub(crate) fn expand_arm(&self, owner: &str) -> Option<TokenStream> {
     let slot: Ident = self.get_slot();
     let name: &str = &self.name;
+    let value: TokenStream = match self.is_bytes {
+      true => quote! { reader.read_bytes()? },
+      false => quote! { ::xrf_game_objects::Archived::read(reader)? },
+    };
 
     self.is_saved().then(|| {
       quote! {
@@ -136,7 +160,7 @@ impl ArchivedField {
                   return ::core::result::Result::Err(reader.refuse_repeated(#owner, #name));
               }
 
-              #slot = ::core::option::Option::Some(::xrf_game_objects::Archived::read(reader)?);
+              #slot = ::core::option::Option::Some(#value);
           }
       }
     })
@@ -169,6 +193,16 @@ impl ArchivedField {
     };
 
     quote! { #ident: #value }
+  }
+
+  /// Writes the bound field's value: whole as bytes for a blob, else as its type writes itself.
+  fn expand_value_write(&self) -> TokenStream {
+    let ident: &Ident = &self.ident;
+
+    match self.is_bytes {
+      true => quote! { ::xrf_game_objects::StateWriter::write_bytes(writer, #ident); },
+      false => quote! { ::xrf_game_objects::Archived::write(#ident, writer); },
+    }
   }
 
   fn is_saved(&self) -> bool {
