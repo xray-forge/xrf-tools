@@ -1,20 +1,12 @@
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
 
 use crate::release::corpse::Corpse;
 
 /// The corpses waiting to be released, in the order they died (`RELEASE_OBJECTS_REGISTRY`). Saves and digests keep it;
 /// a released body leaves it, and a level entered empties it, as xrf-engine resets it on loading another level.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct Corpses {
   list: Vec<Corpse>,
-}
-
-impl StateDigest for Corpses {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { list } = self;
-
-    list.digest(hasher);
-  }
 }
 
 impl Corpses {
