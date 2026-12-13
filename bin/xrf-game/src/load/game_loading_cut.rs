@@ -1,0 +1,21 @@
+/// The cut a load waits for the view to draw whole, by what identifies it, so no cut of the place before ends it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum GameLoadingCut {
+  /// A level shown anew: its scene is the identity, its reports alone heard and none settled before its first frame,
+  /// which is a cut.
+  Scene,
+  /// A save put in place over the level shown: the cut declared for it, numbered past `before` (the camera manager's
+  /// `get_restored_cut` read before the loop could put it in place).
+  Restore { before: u64 },
+}
+
+impl GameLoadingCut {
+  /// Whether the view drew the load's own cut whole, `settled` being the latest numbered cut its scene settled and
+  /// `restored` the camera manager's latest restore cut (`get_restored_cut`).
+  pub(crate) fn is_settled(self, settled: u64, restored: u64) -> bool {
+    match self {
+      Self::Scene => settled > 0,
+      Self::Restore { before } => restored > before && settled >= restored,
+    }
+  }
+}

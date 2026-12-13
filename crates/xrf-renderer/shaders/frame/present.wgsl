@@ -414,8 +414,17 @@ fn engine_bloomed(color: vec3<f32>, pixel: vec2<f32>) -> vec3<f32> {
   return color + bloom.rgb * bloom.a;
 }
 
+// The viewport's frame faded to black by its camera host's cover over a jump (`present.corrections.w`), so the frame
+// that draws the new place is the one blacked out, debug views and all.
 @fragment
 fn fs_present(in: FullscreenVarying) -> @location(0) vec4<f32> {
+  let shown: vec4<f32> = presented(in);
+
+  return vec4<f32>(shown.rgb * (1.0 - present.corrections.w), shown.a);
+}
+
+// What the viewport shows at a pixel before any fade: a debug view, or the finished scene.
+fn presented(in: FullscreenVarying) -> vec4<f32> {
   let pixel: vec2<f32> = floor(in.clip.xy - present.origin);
   let texel: vec2<i32> = drawn_texel(pixel);
 

@@ -29,6 +29,9 @@ pub enum GameRequestKind {
     /// Camera to place.
     #[serde(default)]
     camera: GamePoseCamera,
+    /// Whether the view is covered across the jump, black until it settles.
+    #[serde(default)]
+    fade: bool,
   },
   /// Plays `inputs` in order after earlier ones; answered after the last step, including its wait.
   Input {

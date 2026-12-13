@@ -6,10 +6,12 @@ use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
 use xrf_game_objects::TeleportKind;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderSettleReport;
 
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::state::game_frame::GameFrame;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
+use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view::GameView;
@@ -19,9 +21,10 @@ use crate::view::game_view_target::GameViewTarget;
 /// Single owner of the view target (`GameViewTarget`), the actor control rotation and the actor view's camera effects.
 /// The main thread changes them, and the view provider asks the manager for each frame camera; every camera reader goes
 /// through it, while control stays with the loop. The actor camera is interpolated between the two latest ticks unless
-/// a teleport or a load happened between them; only the drawn view carries the camera effects and tells its jumps,
-/// the one place that sees both the actor's teleports and the free camera's own. What a view last drew is its drawer's
-/// (`GameViewProvider`), made anew with each level shown, so a new game or level never reads as moved on.
+/// a teleport or a load happened between them; only the drawn view carries the camera effects and tells its jumps, the
+/// one place that sees both the actor's teleports and the free camera's own, and so the one that holds a cover asked
+/// over a jump (`GameCover`). What a view last drew is its drawer's (`GameViewProvider`), made anew with each level
+/// shown, so a new game or level never reads as moved on.
 #[derive(Debug, Default)]
 pub struct GameCameraManager {
   /// Actor control rotation, turned by presentation.
@@ -29,6 +32,8 @@ pub struct GameCameraManager {
   view: Mutex<GameView>,
   /// Camera effects over the drawn actor view, run by the view provider's frames.
   effects: Mutex<GameCameraEffects>,
+  /// Black over the drawn view across a jump asked to be hidden.
+  cover: Mutex<GameCover>,
 }
 
 impl GameCameraManager {
@@ -78,14 +83,49 @@ impl GameCameraManager {
       cuts: view.cuts,
     };
     let before: Option<GameViewMarks> = drawn.replace(marks);
+    let told: Option<TeleportKind> = match before {
+      Some(before) => marks.find_teleport_since(&before, view.target == GameViewTarget::Actor),
+      None => Some(TeleportKind::Cut),
+    };
+    let mut cover: MutexGuard<'_, GameCover> = self.lock_cover();
+    let teleport: Option<TeleportKind> = cover.take_teleport(told);
+    let cut: u64 = if teleport == Some(TeleportKind::Cut) {
+      let is_restore: bool = before.is_some_and(|before| before.restores != marks.restores);
+      let cut: u64 = self.declare_cut(is_restore);
+
+      cover.number_cut(cut);
+
+      cut
+    } else {
+      view.declared
+    };
 
     GameDrawnCamera {
       camera,
-      teleport: match before {
-        Some(before) => marks.find_teleport_since(&before, view.target == GameViewTarget::Actor),
-        None => Some(TeleportKind::Cut),
-      },
+      teleport,
+      cut,
+      fade: cover.get_fade(now),
     }
+  }
+
+  /// Returns the number of the cut declared for the latest load put in place, 0 before any: a load waiting for its own
+  /// reads it before the loop can put the save in place, and waits for a later one to settle.
+  pub(crate) fn get_restored_cut(&self) -> u64 {
+    self.lock().restored
+  }
+
+  /// Numbers the cut a drawn frame declares, the next after the latest, marking it the cut of a load put in place
+  /// where it is one (`is_restore`).
+  fn declare_cut(&self, is_restore: bool) -> u64 {
+    let mut view: MutexGuard<'_, GameView> = self.lock();
+
+    view.declared += 1;
+
+    if is_restore {
+      view.restored = view.declared;
+    }
+
+    view.declared
   }
 
   /// Returns the view camera at `now` from `snapshots` as the view provider reads it, without camera effects, for a
@@ -157,6 +197,22 @@ impl GameCameraManager {
     true
   }
 
+  /// Covers the drawn view at `now` until the cut its next jump is drawn as settles, or the cover's deadline passes
+  /// (`GameCover::ask`); that jump, however short, is drawn as a cut.
+  pub(crate) fn cover(&self, now: Instant) {
+    self.lock_cover().ask(now);
+  }
+
+  /// Takes the cover asked for a jump that was refused back down.
+  pub(crate) fn withdraw_cover(&self) {
+    self.lock_cover().withdraw();
+  }
+
+  /// Advances the cover to `now` against the renderer's `settle` (`GameCover::advance`).
+  pub(crate) fn advance_cover(&self, settle: RenderSettleReport, now: Instant) {
+    self.lock_cover().advance(settle, now);
+  }
+
   /// Places the free camera at `camera` at `now` and follows it, starting one when none flies; a cut either way.
   pub(crate) fn stand_free(&self, camera: MovementCamera, now: Instant) {
     let mut view: MutexGuard<'_, GameView> = self.lock();
@@ -211,5 +267,9 @@ impl GameCameraManager {
 
   fn lock(&self) -> MutexGuard<'_, GameView> {
     self.view.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  fn lock_cover(&self) -> MutexGuard<'_, GameCover> {
+    self.cover.lock().unwrap_or_else(PoisonError::into_inner)
   }
 }

@@ -55,6 +55,14 @@ impl CameraDriver {
     }
   }
 
+  /// Returns the number its host gave the latest cut it declared; 0 for the world's own cameras, which number none.
+  pub(crate) fn get_declared(&self) -> u64 {
+    match self {
+      Self::Fly(_) | Self::Orbit(_) => 0,
+      Self::Host(controller) => controller.get_cut(),
+    }
+  }
+
   /// Hands the camera to the host's provider until a description takes it back.
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldViewProvider>) {
     *self = Self::Host(HostCameraController::new(provider));

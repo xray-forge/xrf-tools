@@ -41,6 +41,8 @@ fn draws_the_hosts_camera_in_the_renderers_space() {
     clock: None,
     pause: None,
     jump: None,
+    cut: 0,
+    fade: 0.0,
   });
   camera.update(Instant::now(), Duration::from_millis(16), 600.0);
 
@@ -161,4 +163,34 @@ fn weather_follows_the_hosts_clock_running_on_or_seeking() {
   // Let go, it runs its own clock, paused by default.
   player.follow_clock(None);
   assert_eq!(player.get_clock_rate(), 0.0);
+}
+
+// The host's number for its latest cut rides each frame's jumps as the host last gave it, and its fade the frame; the
+// world's own cameras number none and fade none.
+#[test]
+fn carries_the_number_its_host_gave_the_latest_cut() {
+  let provider: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
+  let mut camera: CameraController = CameraController::default();
+
+  assert_eq!(camera.get_jumps().declared, 0);
+
+  camera.set_provider(Arc::clone(&provider) as Arc<dyn WorldViewProvider>);
+  provider.set(WorldHostView {
+    jump: Some(CameraJump::Cut),
+    cut: 7,
+    fade: 1.0,
+    ..WorldHostView::default()
+  });
+  camera.update(Instant::now(), Duration::from_millis(16), 600.0);
+
+  assert_eq!(camera.get_frame().jumps.declared, 7);
+  assert!(
+    (camera.get_frame().fade - 1.0).abs() < 1e-6,
+    "the frame drawing the cut fades with it"
+  );
+
+  camera.release_provider();
+
+  assert_eq!(camera.get_jumps().declared, 0);
+  assert!(camera.get_frame().fade.abs() < 1e-6);
 }

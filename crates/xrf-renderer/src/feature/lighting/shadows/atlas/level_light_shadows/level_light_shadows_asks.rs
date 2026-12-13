@@ -228,6 +228,7 @@ impl LevelLightShadows {
             (true, SWAY_WAIT_MOST, SWAY_WAIT_MOST)
           };
 
+          let is_owed: bool = state.turn.is_owed();
           let candidate = |is_current: bool, by: LightFaceRank, wait_most: u32| FaceCandidate {
             order: FaceOrder {
               is_away,
@@ -236,7 +237,7 @@ impl LevelLightShadows {
             },
             key,
             wait_most,
-            is_cut: is_cut && is_in_view && !is_current,
+            is_pressing: (is_cut && is_in_view && !is_current) || is_owed,
           };
 
           if state.drawn.is_none_or(|drawn| statics.is_changed_since(drawn, touches)) || state.casting != casting {

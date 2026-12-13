@@ -38,8 +38,9 @@ pub(crate) struct ShadowCulls {
   groups: [ShadowCullGroup; Self::GROUPS],
   /// Bytes a slot's visible list takes: the scene's visible list, aligned.
   region: u64,
-  /// Slots this frame added.
+  /// Slots this frame added, and claims it refused.
   slots: u32,
+  refused: u32,
   /// Every slot's draw arguments, `args_stride` bytes apart.
   args: wgpu::Buffer,
   args_stride: u64,
@@ -71,6 +72,7 @@ impl ShadowCulls {
       groups: Default::default(),
       region: 0,
       slots: 0,
+      refused: 0,
       args: device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(Self::ARGS_LABEL),
         size: args_stride * Self::MOST_SLOTS as u64,
@@ -90,6 +92,7 @@ impl ShadowCulls {
   pub(crate) fn begin(&mut self, list_bytes: u64) {
     self.region = list_bytes.next_multiple_of(self.alignment);
     self.slots = 0;
+    self.refused = 0;
 
     for group in &mut self.groups {
       group.begin();
@@ -103,6 +106,8 @@ impl ShadowCulls {
     let slot: u32 = self.slots;
 
     if slot as usize >= Self::MOST_SLOTS {
+      self.refused += 1;
+
       return None;
     }
 
@@ -115,13 +120,20 @@ impl ShadowCulls {
   /// are left.
   pub(crate) fn claim_slots(&mut self, count: u32) -> Option<Range<u32>> {
     let first: u32 = self.slots;
-    let end: u32 = first
-      .checked_add(count)
-      .filter(|end| *end as usize <= Self::MOST_SLOTS)?;
+    let Some(end) = first.checked_add(count).filter(|end| *end as usize <= Self::MOST_SLOTS) else {
+      self.refused += 1;
+
+      return None;
+    };
 
     self.slots = end;
 
     Some(first..end)
+  }
+
+  /// Whether the frame claimed every slot asked for, so no owner owes the next frame work it could not draw.
+  pub(crate) fn is_whole(&self) -> bool {
+    self.refused == 0
   }
 
   /// Culls a view by the frustum `planes` into `slot`, keeping what `kind` keeps, its draw arguments started from those

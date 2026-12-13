@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::TryRecvError;
 use std::task::Waker;
+use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
@@ -182,6 +183,20 @@ impl GameFlow {
     }
 
     self.begin_travel(level.to_owned(), None)
+  }
+
+  /// Shows the loading view over the level played while save `name` is put in place, until the cut declared for it,
+  /// a restore cut past `before`, settles: every save load shows it, one in place too.
+  pub(crate) fn begin_restore(&mut self, name: &str, before: u64) {
+    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&[GameLoadStage::Streaming]));
+
+    self.loading = Some(GameLoading::restoring(name, progress, before));
+  }
+
+  /// Takes the loading view of a save not put in place down again.
+  pub(crate) fn abandon_restore(&mut self) {
+    self.loading = None;
+    self.loading_view = None;
   }
 
   /// Lists the game graph's level names of the running game; empty with none.
@@ -479,7 +494,9 @@ impl GameFlow {
     self.loading_view = if self.travel.is_some() || self.arrival.is_some() {
       self.loading.as_ref().map(|loading| loading.describe(None))
     } else {
-      self.loading.as_mut().and_then(|loading| loading.update(view))
+      let restored: u64 = self.camera_manager.get_restored_cut();
+
+      self.loading.as_mut().and_then(|loading| loading.update(view, restored))
     };
 
     // Done, or its wait ran out: the view gives way, to the game, or to none until a slow game opens.
@@ -487,6 +504,9 @@ impl GameFlow {
       self.loading = None;
       self.release_travel();
     }
+
+    // The drawn frames read the cover with their camera; here it lifts once its cut settled and goes once faded.
+    self.camera_manager.advance_cover(view.get_settle(), Instant::now());
 
     Ok(())
   }

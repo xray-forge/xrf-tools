@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 use xrf_collections::{HashMap, HashSet};
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{
-  RenderAssetSource, RenderFrameRate, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame, RenderSceneId,
-  RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderWorld,
+  RenderAssetSource, RenderFrameRate, RenderLoadReport, RenderMemoryReport, RenderSceneFeedback, RenderSceneFrame,
+  RenderSceneId, RenderViewFrame, RenderViewInput, RenderViewSequenceCapture, RenderWorld,
 };
 use xrf_renderer_core::{GraphOwner, GraphPassTime, GraphTaggedTime};
 
@@ -20,6 +20,7 @@ use crate::scene::texture::sky_texture_requests::SkyTextureRequests;
 use crate::scene::texture::texture_upload_pace::TextureUploadPace;
 use crate::thread::gpu::running_gpu::RunningGpu;
 use crate::view::scene_view::SceneView;
+use crate::view::view_settle::ViewSettle;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
@@ -452,9 +453,14 @@ impl RenderThread {
       if let Some(id) = viewport.get_shown_scene()
         && let Some(scene) = self.scenes.get(&id)
       {
-        viewport
-          .get_page_mut()
-          .tell_load(scene.describe_load(id, &gpu.textures));
+        let load: RenderLoadReport = scene.describe_load(id, &gpu.textures);
+        let settle: Option<ViewSettle> = viewport.get_shown_view().map(SceneView::get_settle);
+
+        viewport.get_page_mut().tell_load(load);
+
+        if let Some(settle) = settle {
+          viewport.get_page_mut().tell_settle(settle, &load);
+        }
       }
     }
   }

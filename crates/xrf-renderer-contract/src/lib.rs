@@ -231,6 +231,7 @@ pub use crate::report::scene::render_lights_report::RenderLightsReport;
 pub use crate::report::scene::render_meter_reading::RenderMeterReading;
 pub use crate::report::scene::render_particles_report::RenderParticlesReport;
 pub use crate::report::scene::render_static_report::RenderStaticReport;
+pub use crate::report::settle::render_settle_report::RenderSettleReport;
 pub use crate::report::texture::render_texture_group::RenderTextureGroup;
 pub use crate::report::texture::render_texture_report::RenderTextureReport;
 pub use crate::report::texture::render_texture_state::RenderTextureState;

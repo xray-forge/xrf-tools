@@ -102,6 +102,10 @@ export class NativeViewport {
         case ERenderViewportEvent.FAILURE:
           return listener.onFailed(event.message);
 
+        // The editor covers no cut, so how far its view caught up with one tells it nothing.
+        case ERenderViewportEvent.SETTLE:
+          return;
+
         default:
           assertExhaustive(event);
       }

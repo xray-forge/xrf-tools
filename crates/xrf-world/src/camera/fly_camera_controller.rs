@@ -261,6 +261,7 @@ impl FlyCameraController {
       far,
       first_person_field_of_view: None,
       jumps: CameraJumps::default(),
+      fade: 0.0,
     }
   }
 

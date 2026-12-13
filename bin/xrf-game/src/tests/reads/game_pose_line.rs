@@ -37,6 +37,7 @@ fn reads_every_form_of_the_line() {
     position,
     target,
     camera,
+    is_covered: false,
   };
 
   assert_eq!(
@@ -55,6 +56,20 @@ fn reads_every_form_of_the_line() {
     GameControlPose::read("-1.5 2e2 3 4 5 6 FREE"),
     Ok(pose([-1.5, 200.0, 3.0], Some([4.0, 5.0, 6.0]), GamePoseCamera::Free))
   );
+  assert_eq!(
+    GameControlPose::read("1 2 3 4 5 6 free fade"),
+    Ok(GameControlPose {
+      is_covered: true,
+      ..pose([1.0, 2.0, 3.0], Some([4.0, 5.0, 6.0]), GamePoseCamera::Free)
+    })
+  );
+  assert_eq!(
+    GameControlPose::read("1 2 3 FADE"),
+    Ok(GameControlPose {
+      is_covered: true,
+      ..pose([1.0, 2.0, 3.0], None, GamePoseCamera::Actor)
+    })
+  );
 
   for refused in [
     "",
@@ -65,6 +80,8 @@ fn reads_every_form_of_the_line() {
     "a b c",
     "1 2 3 actor",
     "1 2 free 3",
+    "1 2 3 fade free",
+    "fade",
   ] {
     assert!(GameControlPose::read(refused).is_err(), "'{refused}'");
   }
@@ -78,6 +95,7 @@ fn refuses_a_line_past_the_bridges_bounds_in_its_words() {
     position: [0.0, 1.0e30, 0.0],
     target: [0.0, 0.0, 1.0],
     camera: GamePoseCamera::Actor,
+    fade: false,
   }
   .check();
 
@@ -131,6 +149,7 @@ fn stands_the_same_free_camera_from_the_line_and_the_bridge_paused_or_replaying(
       position: [300.0, 80.0, -40.0],
       target: Some([300.0, 80.0, 0.0]),
       camera: GamePoseCamera::Free,
+      is_covered: false,
     }
     .stand(Some(game), &by_bridge, Instant::now())
     .expect("taken");
@@ -176,6 +195,7 @@ fn stands_the_same_actor_from_the_line_and_the_bridge_answered_at_its_tick() {
     position: [10.0, 20.0, 30.0],
     target: Some([10.0, 20.0, 40.0]),
     camera: GamePoseCamera::Actor,
+    is_covered: false,
   }
   .stand(Some(&by_bridge), &GameCameraManager::default(), Instant::now())
   .expect("taken");
@@ -218,6 +238,7 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
     position: [1.0, 2.0, 3.0],
     target: None,
     camera: GamePoseCamera::Actor,
+    is_covered: false,
   }
   .stand(Some(&replaying), &camera_manager, Instant::now())
   .err();

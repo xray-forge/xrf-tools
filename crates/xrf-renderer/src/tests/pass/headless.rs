@@ -41,6 +41,7 @@ fn draws_sky_over_ground_offscreen() {
     far: 1000.0,
     first_person_field_of_view: None,
     jumps: CameraJumps::default(),
+    fade: 0.0,
   };
 
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));

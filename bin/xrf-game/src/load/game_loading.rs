@@ -7,33 +7,50 @@ use xrf_renderer_contract::RenderLoadReport;
 
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_loading_cut::GameLoadingCut;
 use crate::render::game_view::GameView;
 
 /// One level load as play shows it: shared progress and the loading view over the level until every stage ends, with
-/// player input held. The main thread holds one per load (new game, saved game or level travel) and follows the
-/// view-only stages here: the renderer's first frame and streaming.
+/// player input held. The main thread holds one per load (new game, saved game, a save put in place or level travel)
+/// and follows the view-only stages here: the renderer's first frame and streaming, which ends once the level is ready
+/// and the view drew the load's own cut whole (`GameLoadingCut`, `RenderSettleReport`), so the level shows no frame of
+/// the place before.
 pub(crate) struct GameLoading {
   /// What loads, as the view and the log name it: a new game's spawn.
   name: String,
   progress: Arc<GameLoadProgress>,
   started: Instant,
+  /// The cut it waits for the view to draw whole.
+  cut: GameLoadingCut,
 }
 
 impl GameLoading {
   /// Maximum loading view time, so a renderer that never settles still leaves a playable level.
   const WAIT: Duration = Duration::from_secs(60);
 
-  /// Creates the load named `name`, reporting to `progress`.
+  /// Creates the load named `name` of a level shown anew, reporting to `progress`.
   pub(crate) fn new(name: &str, progress: Arc<GameLoadProgress>) -> Self {
+    Self::waiting(name, progress, GameLoadingCut::Scene)
+  }
+
+  /// Creates the load of save `name` put in place over the level shown, reporting to `progress`, ending once the cut
+  /// declared for it, the first restore's numbered past `before`, settles.
+  pub(crate) fn restoring(name: &str, progress: Arc<GameLoadProgress>, before: u64) -> Self {
+    Self::waiting(name, progress, GameLoadingCut::Restore { before })
+  }
+
+  fn waiting(name: &str, progress: Arc<GameLoadProgress>, cut: GameLoadingCut) -> Self {
     Self {
       name: name.to_owned(),
       progress,
       started: Instant::now(),
+      cut,
     }
   }
 
-  /// Follows renderer stages from `view` and returns the loading view; `None`, logged, once done or timed out.
-  pub(crate) fn update(&mut self, view: &GameView) -> Option<OverlayLoading> {
+  /// Follows renderer stages from `view` and returns the loading view, `restored` being the camera manager's latest
+  /// restore cut; `None`, logged, once done or timed out.
+  pub(crate) fn update(&mut self, view: &GameView, restored: u64) -> Option<OverlayLoading> {
     if view.count_drawn() > 0 {
       self.progress.finish(GameLoadStage::Renderer);
     }
@@ -44,7 +61,7 @@ impl GameLoading {
         .advance(GameLoadStage::Streaming, Self::get_streamed(&load));
     }
 
-    if view.is_ready() {
+    if view.is_ready() && self.cut.is_settled(view.get_settle().settled, restored) {
       self.progress.finish(GameLoadStage::Streaming);
     }
 

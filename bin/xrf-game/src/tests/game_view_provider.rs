@@ -9,6 +9,7 @@ use xrf_game_movement::{
 };
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
 
 use crate::state::game_command::GameCommand;
@@ -19,6 +20,8 @@ use crate::state::game_state::GameState;
 use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::state;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_cover::GameCover;
+use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -519,4 +522,72 @@ fn cuts_the_first_frame_of_each_view_made_however_alike_the_game_before() {
   assert_eq!(before.get_camera(&read, at).teleport, Some(TeleportKind::Cut));
   assert_eq!(before.get_camera(&read, at).teleport, None);
   assert_eq!(view().get_camera(&read, at).teleport, Some(TeleportKind::Cut));
+}
+
+/// Each cut the drawn view declares takes the next number, a load put in place's marked as the restore's, and a cover
+/// takes the view's next jump, however short, for a cut of its own: the frame drawing it, and every one after until
+/// that number settled, carries a whole fade with its camera.
+#[test]
+fn numbers_each_declared_cut_and_covers_a_jump_until_its_own_settles() {
+  let start: Instant = Instant::now();
+  let snapshots: LoopSnapshots<GameFrame> = LoopSnapshots::default();
+  let camera_manager: GameCameraManager = GameCameraManager::default();
+  let publish = |tick: usize, teleports: ObjectTeleports, restores: u64| {
+    let mut frame: LoopFrame<GameFrame> = create_frame(u64::try_from(tick).expect("it fits"), Vec3::ZERO);
+
+    frame.state.teleports = teleports;
+    frame.restores = restores;
+    snapshots.publish(tick_at(start, tick), frame);
+  };
+  let mut drawn: Option<GameViewMarks> = None;
+  let mut draw = |tick: usize| -> GameDrawnCamera {
+    let read: LoopRead<GameFrame> = snapshots.read(tick_at(start, tick)).expect("a frame");
+
+    camera_manager.get_drawn_camera(&read, tick_at(start, tick), &mut drawn)
+  };
+  let settle = |settled: u64| RenderSettleReport { scene: 1, settled };
+
+  publish(0, ObjectTeleports::default(), 0);
+  assert_eq!(draw(0).cut, 1, "the first frame drawn");
+  publish(1, ObjectTeleports { count: 1, cuts: 0 }, 0);
+  assert_eq!(
+    (draw(1).teleport, draw(1).cut),
+    (Some(TeleportKind::Snap), 1),
+    "a snap numbers no cut"
+  );
+  publish(2, ObjectTeleports { count: 1, cuts: 0 }, 1);
+  assert_eq!(draw(2).cut, 2, "a load put in place");
+  assert_eq!(camera_manager.get_restored_cut(), 2);
+
+  camera_manager.cover(tick_at(start, 2));
+  publish(3, ObjectTeleports { count: 2, cuts: 0 }, 1);
+
+  let covered: GameDrawnCamera = draw(3);
+
+  assert_eq!(
+    (covered.teleport, covered.cut),
+    (Some(TeleportKind::Cut), 3),
+    "a covered snap"
+  );
+  assert!(
+    (covered.fade - 1.0).abs() < 1e-6,
+    "the frame drawing the jump is blacked out"
+  );
+  assert_eq!(camera_manager.get_restored_cut(), 2);
+
+  camera_manager.advance_cover(settle(2), tick_at(start, 3));
+  assert!((draw(3).fade - 1.0).abs() < 1e-6, "an earlier cut settled");
+
+  camera_manager.advance_cover(settle(3), tick_at(start, 3));
+  assert!((draw(3).fade - 1.0).abs() < 1e-6, "lifting from here");
+
+  camera_manager.advance_cover(settle(3), tick_at(start, 3) + GameCover::FADE);
+
+  let faded: Instant = tick_at(start, 3) + GameCover::FADE;
+  let read: LoopRead<GameFrame> = snapshots.read(faded).expect("a frame");
+
+  assert!(
+    camera_manager.get_drawn_camera(&read, faded, &mut drawn).fade.abs() < 1e-6,
+    "gone"
+  );
 }

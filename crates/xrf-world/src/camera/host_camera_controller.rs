@@ -47,6 +47,11 @@ impl HostCameraController {
     self.view.jump
   }
 
+  /// Returns the host's number for the latest cut it declared, as last read.
+  pub(crate) fn get_cut(&self) -> u64 {
+    self.view.cut
+  }
+
   /// Returns the host's last game clock; `None` when the host leaves the day to the viewport.
   pub(crate) fn get_clock(&self) -> Option<WorldHostClock> {
     self.view.clock
@@ -89,6 +94,7 @@ impl HostCameraController {
       far: camera.far,
       first_person_field_of_view: camera.first_person_field_of_view,
       jumps: CameraJumps::default(),
+      fade: self.view.fade,
     }
   }
 }

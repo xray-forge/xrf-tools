@@ -8,4 +8,8 @@ use xrf_game_objects::TeleportKind;
 pub struct GameDrawnCamera {
   pub camera: MovementCamera,
   pub teleport: Option<TeleportKind>,
+  /// The number of the latest cut the view declared, this frame's where it is one (`WorldHostView::cut`).
+  pub cut: u64,
+  /// How far the frame fades to black as a cover over a jump stands (`WorldHostView::fade`).
+  pub fade: f32,
 }

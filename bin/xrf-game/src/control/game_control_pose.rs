@@ -24,18 +24,22 @@ pub(crate) struct GameControlPose {
   pub target: Option<[f32; 3]>,
   /// Camera to place.
   pub camera: GamePoseCamera,
+  /// Whether the view is covered across the jump, black until it settles (`GameCameraManager::cover`).
+  pub is_covered: bool,
 }
 
 impl GameControlPose {
   /// Console word for the free camera.
   pub(crate) const FREE: &'static str = "free";
+  /// Console word for a covered jump.
+  pub(crate) const FADE: &'static str = "fade";
 
-  /// Parses console arguments `<x> <y> <z> [<tx> <ty> <tz>] [free]`, the actor's camera unless `free`; bounds are
-  /// checked when placed.
+  /// Parses console arguments `<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]`, the actor's camera unless `free`, the
+  /// view covered across the jump with `fade`; bounds are checked when placed.
   pub(crate) fn read(line: &str) -> Result<Self, String> {
     let mut words: Vec<&str> = line.split_whitespace().collect();
-    let camera: GamePoseCamera = if words.last().is_some_and(|word| word.eq_ignore_ascii_case(Self::FREE)) {
-      words.pop();
+    let is_covered: bool = Self::take_word(&mut words, Self::FADE);
+    let camera: GamePoseCamera = if Self::take_word(&mut words, Self::FREE) {
       GamePoseCamera::Free
     } else {
       GamePoseCamera::Actor
@@ -53,9 +57,10 @@ impl GameControlPose {
       [x, y, z, tx, ty, tz] => ([*x, *y, *z], Some([*tx, *ty, *tz])),
       _ => {
         return Err(format!(
-          "A pose takes three numbers, where the camera stands, or six with the point it looks at, then {} or \
+          "A pose takes three numbers, where the camera stands, or six with the point it looks at, then {}, {} or \
            nothing; {} given",
           Self::FREE,
+          Self::FADE,
           numbers.len()
         ));
       }
@@ -65,7 +70,19 @@ impl GameControlPose {
       position,
       target,
       camera,
+      is_covered,
     })
+  }
+
+  /// Takes `word` from the end of `words`, answering whether it stood there.
+  fn take_word(words: &mut Vec<&str>, word: &str) -> bool {
+    let is_last: bool = words.last().is_some_and(|last| last.eq_ignore_ascii_case(word));
+
+    if is_last {
+      words.pop();
+    }
+
+    is_last
   }
 
   /// Returns why a coordinate exceeds the bridge's bound, in the bridge's words.
@@ -102,8 +119,8 @@ impl GameControlPose {
   }
 
   /// Places the checked camera at `now` through `camera_manager`: a free camera at once, or the actor's pose handed to
-  /// `send`, the control rotation turning once `send` accepts it. Returns the camera placed and `send`'s answer, or why
-  /// not.
+  /// `send`, the control rotation turning once `send` accepts it, the view covered from before the jump where asked.
+  /// Returns the camera placed and `send`'s answer, or why not.
   pub(crate) fn stand_camera<T>(
     &self,
     game_loop: &GameLoop<GameState>,
@@ -120,6 +137,11 @@ impl GameControlPose {
       Some(target) => MovementCamera::looking_at(position, Vec3::from(target)),
       None => MovementCamera::facing(position, Self::get_view_heading(game_loop, camera_manager, now)),
     };
+    // Before the jump, so the view's next jump the cover takes for its own is this one.
+    if self.is_covered {
+      camera_manager.cover(now);
+    }
+
     let sent: Option<T> = match self.camera {
       GamePoseCamera::Free => {
         camera_manager.stand_free(camera, now);
@@ -127,7 +149,11 @@ impl GameControlPose {
         None
       }
       GamePoseCamera::Actor => {
-        let sent: T = send(GameCommand::Movement(MovementCommand::SetCamera(camera)))?;
+        let sent: T = send(GameCommand::Movement(MovementCommand::SetCamera(camera))).inspect_err(|_| {
+          if self.is_covered {
+            camera_manager.withdraw_cover();
+          }
+        })?;
 
         camera_manager.get_control_rotation().face(camera.get_heading());
 

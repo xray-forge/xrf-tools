@@ -19,4 +19,6 @@ pub(crate) struct PresentFrame {
   pub selection: Option<[f32; 3]>,
   /// Whether the engine's bloom is added.
   pub is_bloomed: bool,
+  /// How far the frame fades to black, from 0 for none to 1 whole.
+  pub fade: f32,
 }

@@ -55,8 +55,8 @@ fn camera(position: Vec3) -> CameraView {
   )
 }
 
-// The frame's slots are claimed one by one or several together until none is left; a claim past them is refused, and
-// the next frame has them all again.
+// The frame's slots are claimed one by one or several together until none is left; a claim past them is refused, which
+// leaves the frame owing work, and the next frame has them all again.
 #[test]
 fn refuses_a_claim_past_the_frames_slots() {
   let Some(context) = create_test_context("to hold the shadow culls") else {
@@ -69,12 +69,15 @@ fn refuses_a_claim_past_the_frames_slots() {
 
   assert_eq!(culls.claim_slot(), Some(0));
   assert_eq!(culls.claim_slots(most - 3), Some(1..most - 2));
+  assert!(culls.is_whole());
   assert_eq!(culls.claim_slots(3), None, "too few left for three together");
+  assert!(!culls.is_whole(), "a frame owing work");
   assert_eq!(culls.claim_slots(2), Some(most - 2..most));
   assert_eq!(culls.claim_slot(), None);
 
   culls.begin(64);
 
+  assert!(culls.is_whole());
   assert_eq!(culls.claim_slot(), Some(0));
 }
 

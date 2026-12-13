@@ -87,9 +87,16 @@ impl WorldViewProvider for GameViewProvider {
         clock: None,
         pause: None,
         jump: None,
+        cut: 0,
+        fade: 0.0,
       };
     };
-    let GameDrawnCamera { camera, teleport } = self.get_camera(&read, now);
+    let GameDrawnCamera {
+      camera,
+      teleport,
+      cut,
+      fade,
+    } = self.get_camera(&read, now);
     // The hands are the actor's own: a free camera looks on without them.
     let first_person_field_of_view: Option<f32> = self
       .player_hud
@@ -114,6 +121,8 @@ impl WorldViewProvider for GameViewProvider {
         TeleportKind::Snap => CameraJump::Snap,
         TeleportKind::Cut => CameraJump::Cut,
       }),
+      cut,
+      fade,
     }
   }
 

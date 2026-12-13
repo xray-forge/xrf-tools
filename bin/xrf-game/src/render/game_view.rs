@@ -16,8 +16,8 @@ use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
   RenderCapture, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,
   RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRect, RenderSceneId, RenderScreenshot,
-  RenderSelection, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost, RenderWorkers,
-  RenderWorld,
+  RenderSelection, RenderSettleReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
+  RenderWorkers, RenderWorld,
 };
 use xrf_renderer_host::{DiskCacheStore, RendererLibraries};
 use xrf_world::{
@@ -45,6 +45,8 @@ pub struct GameView {
   ready: Arc<AtomicBool>,
   /// Load progress of the shown level, as last reported.
   load: Arc<Mutex<Option<RenderLoadReport>>>,
+  /// The latest numbered cut the view drew whole, as last reported.
+  settle: Arc<Mutex<RenderSettleReport>>,
   /// Count of view frames drawn.
   drawn: Arc<AtomicU64>,
   /// Latest frame report, shared with every reader until replaced.
@@ -99,6 +101,7 @@ impl GameView {
       scene: Arc::new(AtomicU64::new(GameRenderSink::NO_SCENE)),
       ready: Arc::new(AtomicBool::new(false)),
       load: Arc::new(Mutex::new(None)),
+      settle: Arc::new(Mutex::new(RenderSettleReport::default())),
       drawn: Arc::new(AtomicU64::new(0)),
       frame: Arc::new(Mutex::new(None)),
       frame_times: Arc::new(Mutex::new(GameFrameTimes::default())),
@@ -122,6 +125,12 @@ impl GameView {
   /// Returns the shown level load progress; `None` before the first report.
   pub fn get_load(&self) -> Option<RenderLoadReport> {
     *self.load.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+
+  /// Returns the latest cut the drawn view numbered (`GameDrawnCamera::cut`) that the shown level drew whole while
+  /// ready, as last reported; none settled before its first report.
+  pub fn get_settle(&self) -> RenderSettleReport {
+    *self.settle.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   /// Returns the latest frame report, shared by every reader until the next; `None` before the first.
@@ -160,6 +169,7 @@ impl GameView {
         scene: Arc::clone(&self.scene),
         ready: Arc::clone(&self.ready),
         load: Arc::clone(&self.load),
+        settle: Arc::clone(&self.settle),
         drawn: Arc::clone(&self.drawn),
         frame: Arc::clone(&self.frame),
         frame_times: Arc::clone(&self.frame_times),
@@ -310,8 +320,8 @@ impl GameView {
   }
 
   /// Hides the shown level: the world lets go of its scene, with the objects provider, and of the view provider, and
-  /// the view forgets its load and readiness, so the next level shown loads afresh and nothing of a stopped game stays
-  /// held by the world.
+  /// the view forgets its load, readiness and settle, so the next level shown loads afresh and nothing of a stopped
+  /// game stays held by the world.
   pub fn hide(&self) {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
@@ -320,6 +330,7 @@ impl GameView {
     self.scene.store(GameRenderSink::NO_SCENE, Ordering::Release);
     self.ready.store(false, Ordering::Release);
     *self.load.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    *self.settle.lock().unwrap_or_else(PoisonError::into_inner) = RenderSettleReport::default();
   }
 
   /// Detaches the view and stops the renderer in the order window drop needs: detach, detach handled, render thread

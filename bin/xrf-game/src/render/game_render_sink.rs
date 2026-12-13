@@ -2,18 +2,22 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::Waker;
 
-use xrf_renderer_contract::{RenderEventSink, RenderFrameReport, RenderLoadReport, RenderViewportEvent};
+use xrf_renderer_contract::{
+  RenderEventSink, RenderFrameReport, RenderLoadReport, RenderSettleReport, RenderViewportEvent,
+};
 
 use crate::render::game_frame_times::GameFrameTimes;
 
 /// Viewport event sink for the renderer: logs draw failures and stores load progress and readiness of the shown scene,
-/// drawn frame count, the latest shared frame report and recent frame times. It wakes the main thread when the shown
-/// level first becomes ready, which ends the load; the rest is read when the main thread next has work.
+/// the latest numbered cut the view drew whole, drawn frame count, the latest shared frame report and recent
+/// frame times. It wakes the main thread when the shown level first becomes ready, which ends the load, and when a cut
+/// settles, which lifts a cover; the rest is read when the main thread next has work.
 pub(crate) struct GameRenderSink {
   /// Scene shown, whose load reports alone are kept; [`Self::NO_SCENE`] while none.
   pub scene: Arc<AtomicU64>,
   pub ready: Arc<AtomicBool>,
   pub load: Arc<Mutex<Option<RenderLoadReport>>>,
+  pub settle: Arc<Mutex<RenderSettleReport>>,
   pub drawn: Arc<AtomicU64>,
   pub frame: Arc<Mutex<Option<Arc<RenderFrameReport>>>>,
   pub frame_times: Arc<Mutex<GameFrameTimes>>,
@@ -37,6 +41,15 @@ impl RenderEventSink for GameRenderSink {
         *self.load.lock().unwrap_or_else(PoisonError::into_inner) = Some(report);
 
         if is_first_ready {
+          self.waker.wake_by_ref();
+        }
+      }
+      RenderViewportEvent::Settle { report } if u64::from(report.scene) != self.scene.load(Ordering::Acquire) => {}
+      RenderViewportEvent::Settle { report } => {
+        let before: RenderSettleReport =
+          std::mem::replace(&mut *self.settle.lock().unwrap_or_else(PoisonError::into_inner), report);
+
+        if report.settled != before.settled {
           self.waker.wake_by_ref();
         }
       }

@@ -40,6 +40,7 @@ use crate::view::record::scene_output::SceneOutput;
 use crate::view::record::scene_recorded::SceneRecorded;
 use crate::view::scene_features::SceneFeatures;
 use crate::view::view_pick::ViewPick;
+use crate::view::view_settle::ViewSettle;
 use crate::view::view_stages::ViewStages;
 
 mod scene_view_controls;
@@ -70,6 +71,10 @@ pub(crate) struct SceneView {
   clock: FrameClock,
   /// Level time of the last frame, which units step from; none before the first frame and after a motion restart.
   last_time: Option<LevelTime>,
+  /// How far it has caught up with its camera's cuts.
+  settle: ViewSettle,
+  /// How far this frame fades to black, as its camera's host covers a jump (`CameraFrame::fade`).
+  fade: f32,
 }
 
 impl SceneView {
@@ -83,6 +88,8 @@ impl SceneView {
       stages: ViewStages::new(),
       clock: FrameClock::default(),
       last_time: None,
+      settle: ViewSettle::default(),
+      fade: 0.0,
     }
   }
 
@@ -246,9 +253,11 @@ impl SceneView {
     );
   }
 
-  /// Ends a frame that was submitted: what every unit copied out is asked for, and every history it wrote becomes the
-  /// one the next frame keeps.
+  /// Ends a frame that was submitted: what every unit copied out is asked for, every history it wrote becomes the one
+  /// the next frame keeps, and the cuts it drew after are drawn where its caches drew whole.
   pub(crate) fn end_frame(&mut self) {
+    self.settle.land(self.features.shadow_culls.is_whole());
+
     let mut end: ViewFrameEnd<'_> = ViewFrameEnd {
       depth: self.targets.as_mut().map(|targets| &mut targets.depth),
     };

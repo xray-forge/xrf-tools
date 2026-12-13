@@ -422,6 +422,7 @@ impl SceneView {
       light: self.shared.lighting.get_light_encoding(),
       display: self.shared.display,
       grain_frame: noise_frame,
+      fade: self.fade,
     };
 
     self.features.present.prepare(options, (output, scale), inputs);

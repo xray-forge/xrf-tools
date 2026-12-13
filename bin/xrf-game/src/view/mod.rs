@@ -2,6 +2,7 @@
 
 pub(crate) mod camera_effects;
 pub(crate) mod game_camera_manager;
+pub(crate) mod game_cover;
 pub(crate) mod game_drawn_camera;
 pub(crate) mod game_free_flight;
 pub(crate) mod game_view;

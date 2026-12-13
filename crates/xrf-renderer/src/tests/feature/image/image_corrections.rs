@@ -20,3 +20,17 @@ fn packs_the_corrections_as_the_view_holds_them() {
   assert_eq!(present.corrections, Vec4::new(1.2, 1.4, 1.05, 0.0));
   assert_eq!(present.grading, Vec4::new(0.5, 0.25, 0.0, 0.0));
 }
+
+// A host's cover over a jump reaches the present beside the corrections, which `fs_present` fades the whole frame by.
+#[test]
+fn packs_the_frames_fade_beside_the_corrections() {
+  let present: PresentUniform = PresentUniform::new(
+    PresentFrame {
+      fade: 0.75,
+      ..PresentFrame::default()
+    },
+    &RenderImageCorrections::default(),
+  );
+
+  assert!((present.corrections.w - 0.75).abs() < 1e-6);
+}

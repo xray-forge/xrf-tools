@@ -40,6 +40,7 @@ fn pose(camera: GamePoseCamera) -> GameControlPose {
     position: [300.0, 80.0, -40.0],
     target: Some([300.0, 80.0, 0.0]),
     camera,
+    is_covered: false,
   }
 }
 
@@ -113,6 +114,7 @@ fn refuses_on_receipt_a_pose_that_is_no_finite_place_and_one_while_the_game_open
         position: [0.0, coordinate, 0.0],
         target: [0.0, 0.0, 1.0],
         camera,
+        fade: false,
       }
       .check();
 

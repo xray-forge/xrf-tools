@@ -56,6 +56,7 @@ impl PresentFeature {
         reflection_ratio: inputs.reflection_ratio,
         selection: inputs.selection_color,
         is_bloomed: inputs.is_engine_bloomed,
+        fade: inputs.fade,
       },
       &options.features.corrections,
     );

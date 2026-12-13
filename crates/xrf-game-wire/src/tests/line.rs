@@ -26,16 +26,18 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
         position: [1.0, 2.0, 3.0],
         target: [1.0, 2.0, 4.0],
         camera: GamePoseCamera::Actor,
+        fade: false,
       },
     })
   );
   assert_eq!(
-    GameRequest::parse(r#"{"id":"4","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"free"}"#)
+    GameRequest::parse(r#"{"id":"4","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"free","fade":true}"#)
       .map(|request| request.kind),
     Some(GameRequestKind::Pose {
       position: [1.0, 2.0, 3.0],
       target: [1.0, 2.0, 4.0],
       camera: GamePoseCamera::Free,
+      fade: true,
     })
   );
   assert_eq!(

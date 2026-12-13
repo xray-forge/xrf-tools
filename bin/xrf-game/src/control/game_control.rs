@@ -166,11 +166,13 @@ impl GameControl {
         position,
         target,
         camera,
+        fade,
       } => {
         let pose: GameControlPose = GameControlPose {
           position,
           target: Some(target),
           camera,
+          is_covered: fade,
         };
 
         self.endpoint.answer(&match Self::pose(context, &pose) {

@@ -295,6 +295,8 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
       clock: None,
       pause: None,
       jump: None,
+      cut: 0,
+      fade: 0.0,
     }
   );
 

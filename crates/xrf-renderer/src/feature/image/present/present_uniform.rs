@@ -22,7 +22,8 @@ pub(crate) struct PresentUniform {
   /// The viewport's top left corner in the window, and its size, in pixels.
   pub origin: Vec2,
   pub size: Vec2,
-  /// `img_corrections`' exposure, gamma and saturation, then its grading colour.
+  /// `img_corrections`' exposure, gamma and saturation, then how far the frame fades to black, its camera's host
+  /// covering a jump; then the grading colour.
   pub corrections: Vec4,
   pub grading: Vec4,
   /// The colour a selection is outlined in, `w` one while something is selected.
@@ -66,7 +67,12 @@ impl PresentUniform {
     let output: RenderRect = frame.output;
 
     Self {
-      corrections: Vec4::new(corrections.exposure, corrections.gamma, corrections.saturation, 0.0),
+      corrections: Vec4::new(
+        corrections.exposure,
+        corrections.gamma,
+        corrections.saturation,
+        frame.fade,
+      ),
       grading: Vec4::new(r, g, b, 0.0),
       view: frame.view.get_index(),
       is_occluded: u32::from(frame.is_occluded),

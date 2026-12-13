@@ -21,17 +21,17 @@ impl LevelLightShadows {
   /// Offers `scheduler` the faces wanting a draw this frame, the nearest lights' first, each once however many views
   /// asked for it, by their texels: one holding nothing yet or changed under within `STALE_WAIT_MOST` frames, one
   /// swaying within `SWAY_WAIT_MOST`, one its light carried at once. `FACE_BUDGET` of them, and past it every face a
-  /// view that cut away sees stale, as many as the culls have slots.
+  /// view that cut away sees stale and every face a full frame owes, as many as the culls have slots.
   pub(crate) fn offer(&mut self, scheduler: &mut TimeSliceScheduler) {
     self.candidates.sort_by(|a, b| {
       (a.order.is_away, a.order.is_current)
         .cmp(&(b.order.is_away, b.order.is_current))
         .then(a.order.by.compare(b.order.by))
     });
-    let cut: HashSet<FaceKey> = self
+    let pressing: HashSet<FaceKey> = self
       .candidates
       .iter()
-      .filter(|candidate| candidate.is_cut)
+      .filter(|candidate| candidate.is_pressing)
       .map(|candidate| candidate.key)
       .collect();
     let mut queued: HashSet<FaceKey> = HashSet::new();
@@ -40,7 +40,7 @@ impl LevelLightShadows {
       .iter()
       .filter(|candidate| queued.insert(candidate.key))
       .enumerate()
-      .filter(|(index, candidate)| *index < FACE_BUDGET || cut.contains(&candidate.key))
+      .filter(|(index, candidate)| *index < FACE_BUDGET || pressing.contains(&candidate.key))
       .map(|(_, candidate)| *candidate)
       .take(ShadowCulls::MOST_SLOTS)
       .collect();

@@ -45,9 +45,10 @@ impl GameCameraCommands {
     ));
     registry.register(ConsoleCommand::new(
       "pose",
-      "<x> <y> <z> [<tx> <ty> <tz>] [free]",
+      "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
       "stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with \
-       free, the free camera instead, the actor standing where it was; as the bridge's pose, to its bounds",
+       free, the free camera instead, the actor standing where it was; with fade, the view black across the jump \
+       until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::pose(state, argument.unwrap_or_default()),
     ));
   }

@@ -352,9 +352,9 @@ impl McpTools {
           once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the \
           sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects \
           beyond its offline distance from the actor are not drawn. `free_camera off` (or Escape) puts the view back \
-          on the actor. The console's `pose <x> <y> <z> [<tx> <ty> <tz>] [free]` stands the same, held to the same \
-          bounds; its `goto <id>` stands the free camera a few metres off an object of the actor's level, looking at \
-          it, and `find <text>` finds the object's id.",
+          on the actor. The console's `pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` stands the same, held to the \
+          same bounds; its `goto <id>` stands the free camera a few metres off an object of the actor's level, \
+          looking at it, and `find <text>` finds the object's id.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -364,6 +364,11 @@ impl McpTools {
               "type": "string",
               "enum": ["actor", "free"],
               "description": "Which camera stands there: the actor's unless given, or a free camera"
+            },
+            "fade": {
+              "type": "boolean",
+              "description": "Cover the view across the jump: black until the renderer reports the place drawn \
+                whole, at most 1 s, then fading back; drawn as a cut however short. Off unless given"
             }
           },
           "required": ["position", "target"],

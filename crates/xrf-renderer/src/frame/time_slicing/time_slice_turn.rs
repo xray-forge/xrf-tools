@@ -36,6 +36,11 @@ impl TimeSliceTurn {
     self.is_owed = true;
   }
 
+  /// Whether its last grant went undrawn, so its next offer is drawn at once.
+  pub(crate) fn is_owed(&self) -> bool {
+    self.is_owed
+  }
+
   /// Wants nothing this frame: what it wants next starts its wait afresh.
   pub(crate) fn rest(&mut self) {
     *self = Self::default();

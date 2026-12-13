@@ -19,6 +19,9 @@ pub struct CameraFrame {
   pub first_person_field_of_view: Option<f32>,
   /// The jumps it made to stand here, which no reader measures motion across: what it last saw of them against these.
   pub jumps: CameraJumps,
+  /// How far the picture this camera draws fades to black, from 0 for none to 1 whole, as its host covers a jump: it
+  /// rides the frame that draws the camera, so the frame drawing the new place is the one blacked out.
+  pub fade: f32,
 }
 
 impl Default for CameraFrame {
@@ -31,6 +34,7 @@ impl Default for CameraFrame {
       far: 1000.0,
       first_person_field_of_view: None,
       jumps: CameraJumps::default(),
+      fade: 0.0,
     }
   }
 }

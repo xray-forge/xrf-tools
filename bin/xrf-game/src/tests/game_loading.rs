@@ -6,6 +6,7 @@ use xrf_renderer_contract::RenderLoadReport;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
+use crate::load::game_loading_cut::GameLoadingCut;
 
 #[test]
 fn counts_each_stage_an_equal_share_and_a_running_one_its_fraction() {
@@ -61,4 +62,21 @@ fn names_the_stages_running_and_the_streamings_counts() {
     shown.detail,
     "Building the level's collision · Streaming the level: sectors 30 of 100, textures 470 of 900"
   );
+}
+
+// A level shown anew ends on any cut its own scene settled; a save put in place only on the cut declared for it, so a
+// cut of the place before, settled late or declared before the restore, never ends it.
+#[test]
+fn ends_a_load_only_on_its_own_cut_settled() {
+  let restore: GameLoadingCut = GameLoadingCut::Restore { before: 4 };
+
+  assert!(!GameLoadingCut::Scene.is_settled(0, 0), "a scene with nothing settled");
+  assert!(GameLoadingCut::Scene.is_settled(1, 0));
+  assert!(!restore.is_settled(9, 4), "settled, but the save not yet put in place");
+  assert!(
+    !restore.is_settled(6, 7),
+    "put in place as cut 7, an earlier cut settled"
+  );
+  assert!(restore.is_settled(7, 7));
+  assert!(restore.is_settled(8, 7), "a later cut over the place loaded");
 }

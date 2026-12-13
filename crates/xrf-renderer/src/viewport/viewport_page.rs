@@ -1,6 +1,8 @@
 use xrf_renderer_contract::{
-  RenderAppliedReport, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderViewportEvent,
+  RenderAppliedReport, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderSettleReport, RenderViewportEvent,
 };
+
+use crate::view::view_settle::ViewSettle;
 
 /// A viewport's page, with what it was last told, so what changes seldom is sent only as it changes.
 pub(crate) struct ViewportPage {
@@ -10,6 +12,10 @@ pub(crate) struct ViewportPage {
   /// What it was last told the frames are drawn with, and how far the scene has loaded.
   applied: Option<RenderAppliedReport>,
   load: Option<RenderLoadReport>,
+  /// How far it was told its view has caught up with its camera host's numbered cuts.
+  settle: RenderSettleReport,
+  /// The scene ready at the last settle told, so the frame after it drew with every part resident throughout.
+  ready: Option<u32>,
   /// Whether it was told the renderer cannot draw, so it is told once.
   is_failed: bool,
   /// Whether it stopped listening, after which its viewport is detached.
@@ -23,6 +29,8 @@ impl ViewportPage {
       frame: None,
       applied: None,
       load: None,
+      settle: RenderSettleReport::default(),
+      ready: None,
       is_failed: false,
       is_gone: false,
     }
@@ -58,6 +66,35 @@ impl ViewportPage {
     if self.load != Some(report) {
       self.load = Some(report);
       self.send(RenderViewportEvent::Load { report });
+    }
+  }
+
+  /// Tells it how far its view of the scene `load` reports on has caught up with its camera host's numbered cuts, where
+  /// that changed: a cut its view drew whole settles only where the scene was ready already at the last settle, so the
+  /// frame drew with every part resident and a cover lifted on it shows the place whole. A scene newly shown starts
+  /// with none settled.
+  pub(crate) fn tell_settle(&mut self, settle: ViewSettle, load: &RenderLoadReport) {
+    let is_ready_throughout: bool = load.is_ready && self.ready == Some(load.scene);
+
+    let before: u64 = if self.settle.scene == load.scene {
+      self.settle.settled
+    } else {
+      0
+    };
+    let report: RenderSettleReport = RenderSettleReport {
+      scene: load.scene,
+      settled: if is_ready_throughout {
+        settle.get_drawn()
+      } else {
+        before
+      },
+    };
+
+    self.ready = load.is_ready.then_some(load.scene);
+
+    if self.settle != report {
+      self.settle = report;
+      self.send(RenderViewportEvent::Settle { report });
     }
   }
 

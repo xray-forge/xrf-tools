@@ -14,6 +14,9 @@ pub(crate) struct SceneViewFraming<'a> {
   pub first_person: Option<f32>,
   /// The jumps its camera made, which no motion is measured across; a capture's own camera never jumps.
   pub jumps: CameraJumps,
+  /// How far its frame fades to black as its camera's host covers a jump (`CameraFrame::fade`); a capture's own camera
+  /// never fades.
+  pub fade: f32,
   /// The whole rectangle it is resolved over, and the sizes it is resolved and drawn at.
   pub rect: RenderRect,
   pub resolved: (u32, u32),

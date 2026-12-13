@@ -54,13 +54,15 @@ struct FaceOrder {
 }
 
 /// A face wanting a draw: what orders it, which face, the frames it may wait, none where it draws at once, and whether
-/// a view that cut away sees it stale, which offers it past `FACE_BUDGET`.
+/// it is offered past `FACE_BUDGET`.
 #[derive(Clone, Copy, Debug)]
 struct FaceCandidate {
   order: FaceOrder,
   key: FaceKey,
   wait_most: u32,
-  is_cut: bool,
+  /// Whether it is drawn this frame past `FACE_BUDGET`: stale in view of a view that cut away, or owed by a frame
+  /// whose shadow culls had no slot left for it.
+  is_pressing: bool,
 }
 
 /// A face this frame draws: its camera of `views`, its slot of the view's shadow culls, its square, how it is drawn and

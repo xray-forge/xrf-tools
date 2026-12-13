@@ -24,6 +24,7 @@ fn tells_the_strongest_jump_since_a_read_however_many_were_skipped() {
     CameraJumps {
       count: 4,
       cuts: 1,
+      declared: 0,
       is_complete: false,
     }
   );

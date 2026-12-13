@@ -8,6 +8,7 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::view::scene_view::SceneView;
+use crate::view::view_settle::ViewSettle;
 
 impl SceneView {
   /// Holds its exposure where it stands, metered no more, or lets it adapt again.
@@ -41,11 +42,18 @@ impl SceneView {
   pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {
     let motion: ViewMotion = self.features.resolve.next_motion(view, jittered, jumps);
 
+    self.settle.see(jumps.declared);
+
     if self.features.resolve.is_camera_cut() {
       self.restart_units(ViewRestart::Cut);
     }
 
     motion
+  }
+
+  /// Fades this frame to black by `fade`, from 0 for none to 1 whole, as its camera's host covers a jump.
+  pub(crate) fn set_fade(&mut self, fade: f32) {
+    self.fade = fade.clamp(0.0, 1.0);
   }
 
   /// Passes `restart` to every unit of the view.
@@ -69,6 +77,11 @@ impl SceneView {
   /// The mip bias the surfaces' textures are read at this frame, as `next_jitter` decided it.
   pub(crate) fn get_texture_bias(&self) -> f32 {
     self.features.resolve.get_texture_bias()
+  }
+
+  /// How far it has caught up with its camera's cuts.
+  pub(crate) fn get_settle(&self) -> ViewSettle {
+    self.settle
   }
 
   /// Drops what a frame that was never submitted copied out for reading back, its counts and its pick, and forgets the

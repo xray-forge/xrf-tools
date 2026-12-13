@@ -17,4 +17,11 @@ pub struct WorldHostView {
   /// How the camera left where it stood at the host's last read, as the host declares it: `None` for a move, and for a
   /// host that declares nothing, whose jumps the renderer can only guess from the camera.
   pub jump: Option<CameraJump>,
+  /// The host's number for the latest cut it declared, counting up from 1 and 0 before any, which the renderer tells
+  /// back once a frame drew it whole (`RenderSettleReport::settled`), so the host waits for the cut it made and no
+  /// earlier one.
+  pub cut: u64,
+  /// How far the frame drawing this camera fades to black, from 0 for none to 1 whole (`CameraFrame::fade`), as the
+  /// host covers a jump; read with the camera, so a jump read covered is drawn covered.
+  pub fade: f32,
 }

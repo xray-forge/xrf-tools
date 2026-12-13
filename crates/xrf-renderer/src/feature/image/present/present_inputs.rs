@@ -27,4 +27,6 @@ pub(crate) struct PresentInputs {
   pub display: Vec4,
   /// The frame the film's grains are drawn for.
   pub grain_frame: u32,
+  /// How far the frame fades to black, its camera's host covering a jump.
+  pub fade: f32,
 }

@@ -259,9 +259,13 @@ impl<'a> GameLayerContext<'a> {
         GameLoadFlight::Restoring { reply, restored } => match restored.try_recv() {
           Err(TryRecvError::Empty) => self.saves.keep(GameLoadFlight::Restoring { reply, restored }),
           Err(TryRecvError::Disconnected) => {
+            self.flow.abandon_restore();
+
             let _ = reply.send(Err(String::from("the game stopped before the save was loaded")));
           }
           Ok(Err(error)) => {
+            self.flow.abandon_restore();
+
             let _ = reply.send(Err(error.to_string()));
           }
           Ok(Ok(restored)) => {
@@ -281,13 +285,17 @@ impl<'a> GameLayerContext<'a> {
   fn load_read(&mut self, name: String, read: SaveRead, reply: Sender<GameLoadAnswer>) {
     let spawn: String = read.file.header.origin.spawn.clone();
     let level: &str = &read.file.header.origin.level.name;
+    // Before the loop can put it in place, so the restore cut the load waits for is this one's.
+    let restore_before: u64 = self.flow.get_camera_manager().get_restored_cut();
     let in_place: Option<&mut GameRunning> = self
       .flow
       .get_settled_mut()
       .filter(|running| running.get_save_context().get_spawn() == spawn && running.get_level() == level);
 
     if let Some(running) = in_place {
-      let restored: Receiver<XrfResult<GameSaveRestored>> = running.restore_saved(name, read);
+      let restored: Receiver<XrfResult<GameSaveRestored>> = running.restore_saved(name.clone(), read);
+
+      self.flow.begin_restore(&name, restore_before);
 
       self.saves.keep(GameLoadFlight::Restoring { reply, restored });
 
