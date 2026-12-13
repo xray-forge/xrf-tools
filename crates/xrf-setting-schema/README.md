@@ -10,7 +10,7 @@ panels and its console's help.
 | `SettingSchema` | The trait (`describe`, `hold_to_bounds`) and its derive, re-exported under one name   |
 | `SettingNode`   | A field, or a group of nodes by serialized name                                       |
 | `SettingField`  | One setting: its kind, what none means where it may be unset, whether it is a tunable |
-| `SettingKind`   | What kind of value it takes: `Flag`, `Number`, `Choice` or `List`                     |
+| `SettingKind`   | What kind of value it takes: `Flag`, `Number`, `Choice` or a `List` of fewest to most |
 | `SettingNumber` | A number's bounds, whether it is whole, its recommended range and waste point         |
 
 Derive it as `#[derive(SettingSchema)]` with `use xrf_setting_schema::SettingSchema;`, the field attributes as

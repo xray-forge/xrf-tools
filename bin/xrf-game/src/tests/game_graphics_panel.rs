@@ -218,6 +218,30 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
     None,
     "nor an adapter the machine names, which no kind describes"
   );
+  assert!(matches!(
+    find_field("view.corrections.gamma"),
+    Some(SettingField { kind: SettingKind::Number(number), is_tuning: true, .. }) if number.min == 0.5
+  ));
+  assert!(matches!(
+    find_field("view.corrections.grading"),
+    Some(SettingField {
+      kind: SettingKind::List { least: 3, most: 3, .. },
+      is_tuning: true,
+      ..
+    })
+  ));
+  assert!(
+    [
+      "view.bloom.is_enabled",
+      "view.light_scales.sun",
+      "view.sun_shafts.steps",
+      "view.hemi_strength"
+    ]
+    .into_iter()
+    .all(|path| find_field(path).is_some_and(|field| field.is_tuning)),
+    "the look's and the weather's tunables, described and marked"
+  );
+  assert!(find_field("view.sun_tint").is_some_and(|field| !field.is_tuning));
 }
 
 #[test]

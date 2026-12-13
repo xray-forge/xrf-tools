@@ -17,7 +17,7 @@ export type IRenderChoiceField<T extends string> = Omit<Extract<TRenderSettingFi
   readonly values: ReadonlyArray<T>;
 };
 
-/** A list of positive numbers, each between bounds, as many as the most given. */
+/** A list of numbers, each between bounds, from the fewest to the most it holds. */
 export type IRenderListField = Extract<TRenderSettingField, { kind: "list" }>;
 
 /**
@@ -31,7 +31,8 @@ export function isRenderSettingField(node: object): node is TRenderSettingField 
 /**
  * @param field - What a setting takes.
  * @param stored - What was stored for it.
- * @returns The value it takes from that, clamped where it is a number out of bounds; undefined for none it takes.
+ * @returns The value it takes from that, clamped where it is a number out of bounds; undefined for none it takes, a
+ *   list taken only whole: as many as it holds, each a positive number.
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
@@ -46,7 +47,7 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
 
     case ESettingKind.LIST:
       return Array.isArray(stored) &&
-        stored.length > 0 &&
+        stored.length >= field.least &&
         stored.length <= field.most &&
         stored.every((value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0)
         ? stored.map((value: number) => clamp(value, field.min, field.max))

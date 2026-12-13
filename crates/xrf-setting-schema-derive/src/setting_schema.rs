@@ -89,7 +89,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 enum Described {
   /// A number between bounds.
   Number(Box<NumberBounds>),
-  /// A list of numbers between bounds, as many as the most given.
+  /// A list of numbers between bounds, from the least to the most given, or an array's length.
   List(Box<ListBounds>),
   /// By its type's own description: a flag, a choice or a group.
   ByType,
@@ -103,11 +103,13 @@ struct FieldSetting {
   is_tuning: bool,
 }
 
-/// A list's bounds and the most it holds, as its `#[setting(..)]` gives them.
+/// A list's bounds and how many numbers it holds, as its `#[setting(..)]` gives them: no count for an array, which holds
+/// its length.
 struct ListBounds {
   min: Expr,
   max: Expr,
-  most: Expr,
+  least: Option<Expr>,
+  most: Option<Expr>,
 }
 
 /// A number's bounds as its `#[setting(..)]` gives them, each an expression cast to `f32` where expanded.
@@ -214,17 +216,47 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
         return Err(Error::new_spanned(ty, "a list is never none: an empty one is"));
       }
 
-      let ListBounds { min, max, most } = *list;
+      let ListBounds { min, max, least, most } = *list;
+      let (least, most, hold): (TokenStream, TokenStream, TokenStream) = match ty {
+        Type::Array(array) => {
+          if let Some(given) = least.as_ref().or(most.as_ref()) {
+            return Err(Error::new_spanned(
+              given,
+              "an array holds its length: it takes no `least` or `most`",
+            ));
+          }
+
+          let length: &Expr = &array.len;
+
+          (
+            quote!(#length),
+            quote!(#length),
+            quote!(#holder::hold_numbers(&mut self.#ident, (#min) as f32, (#max) as f32);),
+          )
+        }
+        _ => {
+          let Some(most) = most else {
+            return Err(Error::new_spanned(field, "a list is given the `most = ..` it holds"));
+          };
+
+          (
+            least.map_or_else(|| quote!(0), |least| quote!(#least)),
+            quote!(#most),
+            quote!(#holder::hold_list(&mut self.#ident, (#min) as f32, (#max) as f32, (#most) as usize);),
+          )
+        }
+      };
 
       (
         quote! {
           #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::List {
             min: (#min) as f32,
             max: (#max) as f32,
+            least: (#least) as u32,
             most: (#most) as u32,
           }))
         },
-        quote!(#holder::hold_list(&mut self.#ident, (#min) as f32, (#max) as f32, (#most) as usize);),
+        hold,
       )
     }
     Described::ByType => match inner {
@@ -257,9 +289,10 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..` for a number; or `list, min = .., max = .., most = ..`; a field with no bounds is described by
-/// its type. Beside any of those but `skip`, `none = ".."` says what none means for an `Option`, and `tuning` marks a
-/// tunable (every field of a group so marked). None for a field skipped.
+/// `wasted_above = ..` for a number; or `list, min = .., max = ..` with `most = ..` and `least = ..` for a `Vec`, an
+/// array holding its length; a field with no bounds is described by its type. Beside any of those but `skip`,
+/// `none = ".."` says what none means for an `Option`, and `tuning` marks a tunable (every field of a group so marked).
+/// None for a field skipped.
 fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -280,8 +313,9 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   };
 
   let (mut is_skipped, mut is_list, mut is_integer, mut is_tuning) = (false, false, false, false);
-  let (mut min, mut max, mut most, mut wasted_above): (Option<Expr>, Option<Expr>, Option<Expr>, Option<Expr>) =
+  let (mut min, mut max, mut least, mut most): (Option<Expr>, Option<Expr>, Option<Expr>, Option<Expr>) =
     (None, None, None, None);
+  let mut wasted_above: Option<Expr> = None;
   let mut recommended: Option<(Expr, Expr)> = None;
   let mut none: Option<LitStr> = None;
 
@@ -300,6 +334,8 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
       min = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("max") {
       max = Some(meta.value()?.parse()?);
+    } else if meta.path.is_ident("least") {
+      least = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("most") {
       most = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("wasted_above") {
@@ -319,8 +355,8 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
       recommended = Some((low, high));
     } else {
       return Err(meta.error(
-        "expected `skip`, `list`, `integer`, `tuning`, `none = \"..\"`, `min = ..`, `max = ..`, `most = ..`, \
-         `recommended = [.., ..]` or `wasted_above = ..`",
+        "expected `skip`, `list`, `integer`, `tuning`, `none = \"..\"`, `min = ..`, `max = ..`, `least = ..`, \
+         `most = ..`, `recommended = [.., ..]` or `wasted_above = ..`",
       ));
     }
 
@@ -331,6 +367,7 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
     || is_integer
     || min.is_some()
     || max.is_some()
+    || least.is_some()
     || most.is_some()
     || recommended.is_some()
     || wasted_above.is_some();
@@ -359,11 +396,9 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
   };
 
   let described: Described = if is_list {
-    let Some(most) = most else {
-      return Err(Error::new_spanned(attr, "a list is given the `most = ..` it holds"));
-    };
-
-    Described::List(Box::new(ListBounds { min, max, most }))
+    Described::List(Box::new(ListBounds { min, max, least, most }))
+  } else if let Some(count) = least.or(most) {
+    return Err(Error::new_spanned(count, "`least` and `most` are a list's"));
   } else {
     Described::Number(Box::new(NumberBounds {
       min,
@@ -562,6 +597,37 @@ mod tests {
         }
       }),
       "`skip` takes nothing beside it"
+    );
+  }
+
+  #[test]
+  fn refuses_a_count_an_array_s_length_gives_or_a_list_has_no_most() {
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(list, min = 0, max = 1, most = 3)]
+          grading: [f32; 3],
+        }
+      }),
+      "an array holds its length: it takes no `least` or `most`"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(list, min = 1, max = 2000)]
+          cascades: Vec<f32>,
+        }
+      }),
+      "a list is given the `most = ..` it holds"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Settings {
+          #[setting(min = 0, max = 1, least = 1)]
+          share: f32,
+        }
+      }),
+      "`least` and `most` are a list's"
     );
   }
 

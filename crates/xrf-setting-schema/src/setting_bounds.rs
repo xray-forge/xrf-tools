@@ -14,12 +14,18 @@ impl SettingBounds {
     if is_integer { held.round() } else { held }
   }
 
-  /// A list cut to the most it holds, each number held between its bounds.
+  /// Numbers each held between their bounds, as an array of them is.
+  pub fn hold_numbers(values: &mut [f32], min: f32, max: f32) {
+    for value in values.iter_mut() {
+      *value = Self::hold_number(*value, min, max, false);
+    }
+  }
+
+  /// A list cut to the most it holds, each number held between its bounds. One shorter than the fewest it holds is left
+  /// so, as nothing says what the numbers it lacks would be.
   pub fn hold_list(list: &mut Vec<f32>, min: f32, max: f32, most: usize) {
     list.truncate(most);
 
-    for value in list.iter_mut() {
-      *value = Self::hold_number(*value, min, max, false);
-    }
+    Self::hold_numbers(list, min, max);
   }
 }

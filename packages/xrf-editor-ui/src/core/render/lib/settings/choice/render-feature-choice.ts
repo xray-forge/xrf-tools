@@ -28,7 +28,11 @@ type TSchemaNode = TRenderSettingField | { readonly [key: string]: TSchemaNode }
 /** A group of values by key, as a group of settings or of their overrides is. */
 type TValues = Record<string, unknown>;
 
-const SCHEMA: TSchemaNode = RENDER_FEATURE_SCHEMA as unknown as TSchemaNode;
+/**
+ * The features a choice sets: the schema without its tunables, which the level's look and the weather choose, so no
+ * stored choice holds one.
+ */
+const SCHEMA: TSchemaNode = withoutTunables(RENDER_FEATURE_SCHEMA as unknown as TSchemaNode) ?? {};
 
 /**
  * @param stored - What a consumer stored for its choice, parsed from wherever it keeps it.
@@ -109,6 +113,25 @@ export function mergeRenderFeatureOverrides(
  */
 export function listUnkeptRenderSettings(sent: unknown, kept: unknown): Array<string> {
   return listUnkept(sent, kept, "");
+}
+
+/** A node with every tunable taken out, or undefined where nothing else is left. */
+function withoutTunables(node: TSchemaNode): TSchemaNode | undefined {
+  if (isRenderSettingField(node)) {
+    return node.isTuning ? undefined : node;
+  }
+
+  const group: Record<string, TSchemaNode> = {};
+
+  for (const [key, child] of Object.entries(node)) {
+    const kept: TSchemaNode | undefined = withoutTunables(child);
+
+    if (kept !== undefined) {
+      group[key] = kept;
+    }
+  }
+
+  return Object.keys(group).length ? group : undefined;
 }
 
 /** The values a node takes of what was stored, or undefined for none. */

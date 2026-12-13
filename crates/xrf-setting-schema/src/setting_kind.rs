@@ -13,13 +13,15 @@ pub enum SettingKind {
   Number(SettingNumber),
   /// One of a set of values, as each serializes.
   Choice { values: Vec<String> },
-  /// A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
-  /// for each cascade.
+  /// A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
+  /// for each cascade, or the three channels of a colour, which hold their count.
   List {
     /// The least each number may be.
     min: f32,
     /// The most each number may be.
     max: f32,
+    /// The fewest numbers the list holds.
+    least: u32,
     /// The most numbers the list holds.
     most: u32,
   },

@@ -33,8 +33,10 @@ struct Settings {
   share: f32,
   #[setting(min = 0, max = 360, none = "no limit")]
   limit: Option<u32>,
-  #[setting(list, min = 0.5, max = 2, most = 2)]
+  #[setting(list, min = 0.5, max = 2, least = 1, most = 2)]
   widths: Vec<f32>,
+  #[setting(list, min = 0, max = 1)]
+  tint: [f32; 3],
   #[setting(tuning)]
   look: Look,
   /// Set some other way than by the settings.
@@ -86,7 +88,17 @@ fn describes_each_field_under_its_serialized_name_leaving_one_skipped() {
       field(SettingKind::List {
         min: 0.5,
         max: 2.0,
+        least: 1,
         most: 2,
+      }),
+    ),
+    (
+      String::from("tint"),
+      field(SettingKind::List {
+        min: 0.0,
+        max: 1.0,
+        least: 3,
+        most: 3,
       }),
     ),
     (
@@ -126,7 +138,7 @@ fn writes_a_field_s_kind_beside_its_bounds_none_and_audience() {
 }
 
 #[test]
-fn holds_numbers_lists_and_set_optional_numbers_to_their_bounds() {
+fn holds_numbers_lists_arrays_and_set_optional_numbers_to_their_bounds() {
   let mut settings: Settings = Settings {
     is_on: true,
     quality: Quality::High,
@@ -134,6 +146,7 @@ fn holds_numbers_lists_and_set_optional_numbers_to_their_bounds() {
     share: f32::NAN,
     limit: Some(1000),
     widths: vec![0.1, 3.0, 1.0],
+    tint: [-1.0, 0.5, f32::NAN],
     look: Look {
       is_bloomed: true,
       scale: 9.0,
@@ -146,6 +159,11 @@ fn holds_numbers_lists_and_set_optional_numbers_to_their_bounds() {
   assert_eq!(settings.share, 0.0, "not a number is the least");
   assert_eq!(settings.limit, Some(360));
   assert_eq!(settings.widths, [0.5, 2.0]);
+  assert_eq!(
+    settings.tint,
+    [0.0, 0.5, 0.0],
+    "an array's numbers held, its length its own"
+  );
   assert_eq!(settings.look.scale, 3.0, "a tunable is held like any setting");
   assert_eq!(settings.seed, 7);
 

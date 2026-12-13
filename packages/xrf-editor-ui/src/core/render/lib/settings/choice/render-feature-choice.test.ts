@@ -46,6 +46,23 @@ describe("render feature choice", () => {
     expect(toCascades("20,40")).toBeUndefined();
   });
 
+  it("stores none of the tunables the level's look and the weather choose", () => {
+    const sent: object = {
+      corrections: { exposure: 2 },
+      hemiStrength: 0.5,
+      lightScales: { sun: 1.5 },
+      shadows: { filter: 2 },
+    };
+    const choice: IRenderFeatureChoice = toRenderFeatureChoice({ overrides: sent, preset: ERenderPreset.BASE });
+
+    expect(choice.overrides).toEqual({ shadows: { filter: 2 } });
+    expect(listUnkeptRenderSettings(sent, choice.overrides)).toEqual([
+      "corrections.exposure",
+      "hemiStrength",
+      "lightScales.sun",
+    ]);
+  });
+
   it("falls back to the default for a choice that is not one, or names no preset", () => {
     expect(toRenderFeatureChoice(null)).toBe(DEFAULT_RENDER_FEATURE_CHOICE);
     expect(toRenderFeatureChoice([1, 2])).toBe(DEFAULT_RENDER_FEATURE_CHOICE);

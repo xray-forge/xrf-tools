@@ -50,8 +50,8 @@ pub struct RenderViewFeatures {
   pub display_transform: RenderDisplayTransform,
   /// How linear lighting's frame is graded before its display transform.
   pub grading: RenderGradingSettings,
-  // The look's, not a setting.
-  #[setting(skip)]
+  /// The engine's bloom, as the level's look sets it: a tunable.
+  #[setting(tuning)]
   pub bloom: RenderBloomSettings,
   /// Which bloom is drawn, and the mip-chain bloom's strengths.
   pub mip_chain_bloom: RenderMipChainBloomSettings,
@@ -73,9 +73,8 @@ pub struct RenderViewFeatures {
   /// How glass is drawn: the engine's, or physically based.
   pub glass: RenderGlassSettings,
   pub grass: RenderGrassSettings,
-  /// How finely the sun's shafts step, and Monolith's floor under their density.
-  // The weather's, not a setting.
-  #[setting(skip)]
+  /// How finely the sun's shafts step, and Monolith's floor under their density: the weather's, a tunable.
+  #[setting(tuning)]
   pub sun_shafts: RenderSunShafts,
   /// How the light the air scatters is drawn: the engine's shafts, or a froxel volume.
   pub volumetric: RenderVolumetricSettings,
@@ -89,17 +88,14 @@ pub struct RenderViewFeatures {
   pub terrain: RenderTerrainSettings,
   /// The camera the resolved frame is shown through: its motion blur, depth of field, vignette, grain and aberration.
   pub camera: RenderCameraSettings,
-  /// What the finished frame is corrected by.
-  // The look's, not a setting.
-  #[setting(skip)]
+  /// What the finished frame is corrected by: the level's look's, a tunable.
+  #[setting(tuning)]
   pub corrections: RenderImageCorrections,
-  /// How the game's console scales the sun, the hemisphere and the ambient.
-  // The look's, not a setting.
-  #[setting(skip)]
+  /// How the game's console scales the sun, the hemisphere and the ambient: the level's look's, a tunable.
+  #[setting(tuning)]
   pub light_scales: RenderLightScales,
-  /// How far the baked hemisphere darkens the ambient: zero for not at all.
-  // The view's own, not a setting.
-  #[setting(skip)]
+  /// How far the baked hemisphere darkens the ambient, zero for not at all: the view's own, a tunable.
+  #[setting(min = 0, max = 1, tuning)]
   pub hemi_strength: f32,
   /// Whether what the last frame's depth hides is left undrawn.
   pub is_occlusion_culled: bool,

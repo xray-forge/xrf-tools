@@ -13,8 +13,9 @@ A struct describes each field under its serialized name (as written, or under `r
 - `min = .., max = ..`, optionally `integer`, `recommended = [.., ..]` and `wasted_above = ..`: a number between
   bounds, whole where `integer` says so or its type is; each value any expression that casts to `f32`, a constant
   included.
-- `list, min = .., max = .., most = ..`: a list of positive numbers between bounds, as the sun's cascades' widths and
-  sway rates are.
+- `list, min = .., max = ..`: a list of numbers between bounds. A `Vec` is given the `most = ..` it holds, and
+  `least = ..` where it holds a few at the least (none unless given), as the sun's cascades' widths and sway rates are;
+  an array holds its length and is given neither, as a colour's channels are.
 - `skip`, alone: not described, where no kind of the schema's holds the field or the settings never set it; the field's
   doc says which. Whether a preset chooses a setting is no reason: that is its consumer's to select.
 

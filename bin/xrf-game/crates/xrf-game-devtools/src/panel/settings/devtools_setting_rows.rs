@@ -154,8 +154,10 @@ impl DevtoolsSettingRows {
           _ => None,
         }
       }
-      (Some(&SettingKind::List { min, max, most }), None) if let Some(Ok(entries)) = value.map(Self::parse_list) => {
-        Self::show_list(ui, key, &entries, (min, max, most), last.1, next.1).map(Some)
+      (Some(&SettingKind::List { min, max, least, most }), None)
+        if let Some(Ok(entries)) = value.map(Self::parse_list) =>
+      {
+        Self::show_list(ui, key, &entries, (min, max), (least, most), last.1, next.1).map(Some)
       }
       _ => {
         let field: DevtoolsField<'_> = DevtoolsField {
@@ -249,14 +251,15 @@ impl DevtoolsSettingRows {
   }
 
   /// Draws a list as a value per entry, each dragged within `min` to `max` and keyed by `key` and its place, then a
-  /// button adding one like the last while it holds fewer than `most`, and one taking the last away. `last` holds the
-  /// previous build's dragged value, `next` receives this build's. Returns the list changed, as the console line writes
-  /// it.
+  /// button adding one like the last while it holds fewer than `most`, and one taking the last away while it holds more
+  /// than `least`: none for one that holds its count, as a colour's channels do. `last` holds the previous build's
+  /// dragged value, `next` receives this build's. Returns the list changed, as the console line writes it.
   fn show_list(
     ui: &mut egui::Ui,
     key: &str,
     entries: &[f32],
-    (min, max, most): (f32, f32, u32),
+    (min, max): (f32, f32),
+    (least, most): (u32, u32),
     last: Option<&DevtoolsDragged>,
     next: &mut Option<DevtoolsDragged>,
   ) -> Option<String> {
@@ -285,6 +288,7 @@ impl DevtoolsSettingRows {
       }
 
       if let Some((_, kept)) = entries.split_last()
+        && entries.len() > least as usize
         && ui.small_button("-").clicked()
       {
         changed = Some(kept.to_vec());

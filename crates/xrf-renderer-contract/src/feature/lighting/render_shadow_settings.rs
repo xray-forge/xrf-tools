@@ -26,7 +26,7 @@ pub(crate) const RENDER_MAX_SHADOW_CASCADE_WIDTH: f32 = 10_000.0;
 pub struct RenderShadowSettings {
   pub is_enabled: bool,
   /// Each cascade's width in metres, nearest first; as many cascades as widths, at most four.
-  #[setting(list,min = 1, max = 2000, most = RENDER_MAX_SHADOW_CASCADES)]
+  #[setting(list, min = 1, max = 2000, least = 1, most = RENDER_MAX_SHADOW_CASCADES)]
   pub cascades: Vec<f32>,
   /// Texels each cascade's map is across.
   #[setting(min = 256, max = 8192, recommended = [1024, 4096])]
@@ -47,7 +47,7 @@ pub struct RenderShadowSettings {
   /// Times a second each cascade redraws its swaying trees at most, nearest first, one past the list taking the last:
   /// fewer to redraw them less, their shadows then stepping between the sway's poses. A redraw is spread over the
   /// frames of its interval, a run of rows on each of the cascade's turns.
-  #[setting(list,min = 15, max = 60, most = RENDER_MAX_SHADOW_CASCADES)]
+  #[setting(list, min = 15, max = 60, least = 1, most = RENDER_MAX_SHADOW_CASCADES)]
   pub sway_rates: Vec<f32>,
   /// How many of the nearest cascades redraw their trees as they sway: all four by default, fewer to keep the farther
   /// ones' trees as they were last drawn, as engines stop animating distant foliage's shadows.

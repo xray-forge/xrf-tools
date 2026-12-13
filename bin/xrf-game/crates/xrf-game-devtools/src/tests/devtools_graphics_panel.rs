@@ -508,7 +508,7 @@ fn offers_an_optional_choice_s_none_word_first_and_unsets_it_when_picked() {
 }
 
 #[test]
-fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away() {
+fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away_down_to_its_least() {
   let cascades = |value: &str| {
     create_setting(
       "view.shadows.cascades",
@@ -516,6 +516,7 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away() {
       SettingKind::List {
         min: 1.0,
         max: 2000.0,
+        least: 1,
         most: 3,
       },
     )
@@ -552,6 +553,29 @@ fn adds_a_list_entry_like_its_last_up_to_its_most_and_takes_the_last_away() {
   drawn.run(Vec::new());
 
   assert!(!drawn.has_text("+"), "a full list adds no more");
+
+  drawn.panel.get_graphics_mut().set_settings(vec![cascades("20")]);
+  drawn.run(Vec::new());
+
+  assert!(!drawn.has_text("-"), "nor takes one away at its least");
+
+  drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
+    "view.corrections.grading",
+    "0.5, 0.25, 0",
+    SettingKind::List {
+      min: 0.0,
+      max: 1.0,
+      least: 3,
+      most: 3,
+    },
+  )]);
+  drawn.run(Vec::new());
+
+  assert!(
+    drawn.has_text("0.250") && !drawn.has_text("+") && !drawn.has_text("-"),
+    "a list that holds its count, as a colour's channels, only has its values: {:?}",
+    drawn.texts
+  );
 }
 
 #[test]

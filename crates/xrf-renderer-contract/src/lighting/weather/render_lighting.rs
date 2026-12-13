@@ -76,9 +76,7 @@ impl RenderLighting {
 
   /// The density the sun's shafts are drawn with: the keyframes', lifted by `r2_sunshafts_min` after the mix.
   pub fn get_sun_shafts(&self, shafts: &RenderSunShafts) -> f32 {
-    let minimum: f32 = shafts.minimum.clamp(0.0, 0.5);
-
-    self.sun_shafts * (1.0 - minimum) + minimum
+    self.sun_shafts * (1.0 - shafts.minimum) + shafts.minimum
   }
 
   /// `L_ambient` as combine binds it: doubled, floored, times `r2_sun_lumscale_amb`.

@@ -351,6 +351,39 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
   },
   antialiasing: { isTuning: false, kind: "choice", none: null, values: ["none", "fxaa", "smaa", "taa", "fsr", "dlss"] },
+  bloom: {
+    isEnabled: { isTuning: true, kind: "flag", none: null },
+    radius: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 7.0,
+      min: 1.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    strength: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 2.0,
+      min: 0.05,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    threshold: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 1.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
   camera: {
     aberrationStrength: {
       isInteger: false,
@@ -449,6 +482,39 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
     },
   },
   colorSpace: { isTuning: false, kind: "choice", none: null, values: ["gamma", "linear"] },
+  corrections: {
+    exposure: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 4.0,
+      min: 0.5,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    gamma: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 2.2,
+      min: 0.5,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    grading: { isTuning: true, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
+    saturation: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 2.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
   debanding: { mode: { isTuning: false, kind: "choice", none: null, values: ["off", "smoothed"] } },
   displayTransform: { isTuning: false, kind: "choice", none: null, values: ["engine", "agx", "pbrNeutral"] },
   exposure: {
@@ -815,6 +881,16 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       wastedAbove: null,
     },
   },
+  hemiStrength: {
+    isInteger: false,
+    isTuning: true,
+    kind: "number",
+    max: 1.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
   indirectLight: {
     intensity: {
       isInteger: false,
@@ -851,6 +927,38 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
   isDepthPrepassed: { isTuning: false, kind: "flag", none: null },
   isOcclusionCulled: { isTuning: false, kind: "flag", none: null },
   lightLevel: { isTuning: false, kind: "choice", none: null, values: ["authored", "anchored", "physical"] },
+  lightScales: {
+    ambient: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 3.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    hemi: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 3.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    sun: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 3.0,
+      min: -1.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
   lights: {
     falloff: { isTuning: false, kind: "choice", none: null, values: ["physical", "engine"] },
     isEnabled: { isTuning: false, kind: "flag", none: null },
@@ -1277,7 +1385,7 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       recommended: null,
       wastedAbove: null,
     },
-    cascades: { isTuning: false, kind: "list", max: 2000.0, min: 1.0, most: 4, none: null },
+    cascades: { isTuning: false, kind: "list", least: 1, max: 2000.0, min: 1.0, most: 4, none: null },
     contact: {
       intensity: {
         isInteger: false,
@@ -1364,7 +1472,29 @@ export const RENDER_FEATURE_SCHEMA: SettingNode = {
       recommended: null,
       wastedAbove: null,
     },
-    swayRates: { isTuning: false, kind: "list", max: 60.0, min: 15.0, most: 4, none: null },
+    swayRates: { isTuning: false, kind: "list", least: 1, max: 60.0, min: 15.0, most: 4, none: null },
+  },
+  sunShafts: {
+    minimum: {
+      isInteger: false,
+      isTuning: true,
+      kind: "number",
+      max: 0.5,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    steps: {
+      isInteger: true,
+      isTuning: true,
+      kind: "number",
+      max: 64.0,
+      min: 8.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
   },
   sunTint: {
     isInteger: false,
@@ -2030,14 +2160,17 @@ export enum ERenderBloomMode {
 /** Every `ERenderBloomMode` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RenderBloomMode = `${ERenderBloomMode}`;
 
-/** The engine's bloom (`phase_bloom`): the bright part of the frame blurred over it, as the console sets it. */
+/**
+ * The engine's bloom (`phase_bloom`): the bright part of the frame blurred over it, as the console sets it, each value
+ * held to the range `xrRender_console.cpp` registers for its command.
+ */
 export type RenderBloomSettings = {
   isEnabled: boolean;
   /** `r2_ls_bloom_threshold`: what the summed brightness loses before it scales the blur. */
   threshold: number | null;
   /** `r2_ls_bloom_kernel_g`: the blur's radius, in texels of its 256-square target. */
   radius: number | null;
-  /** `r2_ls_bloom_kernel_scale`: how strong the blur is. */
+  /** `r2_ls_bloom_kernel_scale`: how strong the blur is, from Anomaly's least (OpenXRay's is 0.5). */
   strength: number | null;
 };
 
@@ -2889,7 +3022,8 @@ export type RenderHelperOptions = {
 
 /**
  * Anomaly's `img_corrections`, which `combine_2` applies to the finished frame: `r__exposure`, `r__gamma`,
- * `r__saturation` and `r__color_grading`.
+ * `r__saturation` and `r__color_grading`, each held to the range `xrRender_console.cpp` registers, so gamma is never
+ * zero.
  */
 export type RenderImageCorrections = {
   /** What the frame is multiplied by. */
@@ -3030,7 +3164,8 @@ export type RenderLightLevel = `${ERenderLightLevel}`;
 
 /**
  * How a game's console scales the weather's light (`r2_sun_lumscale`, `r2_sun_lumscale_hemi`,
- * `r2_sun_lumscale_amb`): the sun's colour, and the hemisphere and the ambient the deferred frame is combined with.
+ * `r2_sun_lumscale_amb`): the sun's colour, and the hemisphere and the ambient the deferred frame is combined with,
+ * each held to the range `xrRender_console.cpp` registers.
  */
 export type RenderLightScales = {
   sun: number | null;
@@ -3927,8 +4062,8 @@ export type RenderStaticReport = {
 /** How the sun's light shafts are drawn, beside the view's switch for them. */
 export type RenderSunShafts = {
   /**
-   * Steps along a ray `accum_volumetric_sun` takes; the engines' `r2_sunshafts_quality` steps OpenXRay's 20, 20 and
-   * 40, Monolith's 15, 25 and 30.
+   * Steps along a ray `accum_volumetric_sun` takes, within `STEPS_RANGE`; the engines' `r2_sunshafts_quality` steps
+   * OpenXRay's 20, 20 and 40, Monolith's 15, 25 and 30.
    */
   steps: number;
   /** `r2_sunshafts_min`, from zero to a half: the floor the keyframes' density is lifted from; zero draws it as it is. */
@@ -4127,6 +4262,7 @@ export type RenderViewFeatures = {
   displayTransform: RenderDisplayTransform;
   /** How linear lighting's frame is graded before its display transform. */
   grading: RenderGradingSettings;
+  /** The engine's bloom, as the level's look sets it: a tunable. */
   bloom: RenderBloomSettings;
   /** Which bloom is drawn, and the mip-chain bloom's strengths. */
   mipChainBloom: RenderMipChainBloomSettings;
@@ -4150,7 +4286,7 @@ export type RenderViewFeatures = {
   /** How glass is drawn: the engine's, or physically based. */
   glass: RenderGlassSettings;
   grass: RenderGrassSettings;
-  /** How finely the sun's shafts step, and Monolith's floor under their density. */
+  /** How finely the sun's shafts step, and Monolith's floor under their density: the weather's, a tunable. */
   sunShafts: RenderSunShafts;
   /** How the light the air scatters is drawn: the engine's shafts, or a froxel volume. */
   volumetric: RenderVolumetricSettings;
@@ -4164,11 +4300,11 @@ export type RenderViewFeatures = {
   terrain: RenderTerrainSettings;
   /** The camera the resolved frame is shown through: its motion blur, depth of field, vignette, grain and aberration. */
   camera: RenderCameraSettings;
-  /** What the finished frame is corrected by. */
+  /** What the finished frame is corrected by: the level's look's, a tunable. */
   corrections: RenderImageCorrections;
-  /** How the game's console scales the sun, the hemisphere and the ambient. */
+  /** How the game's console scales the sun, the hemisphere and the ambient: the level's look's, a tunable. */
   lightScales: RenderLightScales;
-  /** How far the baked hemisphere darkens the ambient: zero for not at all. */
+  /** How far the baked hemisphere darkens the ambient, zero for not at all: the view's own, a tunable. */
   hemiStrength: number | null;
   /** Whether what the last frame's depth hides is left undrawn. */
   isOcclusionCulled: boolean;

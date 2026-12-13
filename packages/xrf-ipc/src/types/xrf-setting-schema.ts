@@ -23,8 +23,8 @@ export enum ESettingKind {
   /** One of a set of values, as each serializes. */
   CHOICE = "choice",
   /**
-   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
-   * for each cascade.
+   * A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
+   * for each cascade, or the three channels of a colour, which hold their count.
    */
   LIST = "list",
 }
@@ -32,16 +32,16 @@ export enum ESettingKind {
 /** What kind of value one of the settings takes, which an editor of them offers and holds a stored value to. */
 export type SettingKind =
   /** On or off. */
-  | ({ kind: "flag" } & { max?: never; min?: never; most?: never; values?: never })
+  | ({ kind: "flag" } & { least?: never; max?: never; min?: never; most?: never; values?: never })
   /** A number between bounds. */
   | ({
       kind: "number";
     } & SettingNumber)
   /** One of a set of values, as each serializes. */
-  | ({ kind: "choice"; values: Array<string> } & { max?: never; min?: never; most?: never })
+  | ({ kind: "choice"; values: Array<string> } & { least?: never; max?: never; min?: never; most?: never })
   /**
-   * A list of positive numbers, each between bounds, as many as the most given: the sun's cascades' widths, a rate
-   * for each cascade.
+   * A list of numbers, each between bounds, from the fewest to the most it holds: the sun's cascades' widths, a rate
+   * for each cascade, or the three channels of a colour, which hold their count.
    */
   | ({
       kind: "list";
@@ -49,6 +49,8 @@ export type SettingKind =
       min: number | null;
       /** The most each number may be. */
       max: number | null;
+      /** The fewest numbers the list holds. */
+      least: number;
       /** The most numbers the list holds. */
       most: number;
     } & { values?: never });
