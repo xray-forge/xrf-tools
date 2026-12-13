@@ -1,11 +1,11 @@
 use std::time::Duration;
 
 use xrf_game_config::ConfigReader;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// Game day clock: start time of day and game seconds per simulated second, from `[alife]` `start_time` and
 /// `time_factor`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct GameClock {
   /// Seconds since midnight.
   pub start_time: f32,
@@ -20,15 +20,6 @@ impl Default for GameClock {
       start_time: 9.0 * 60.0 * 60.0,
       factor: 10.0,
     }
-  }
-}
-
-impl StateDigest for GameClock {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { start_time, factor } = self;
-
-    start_time.digest(hasher);
-    factor.digest(hasher);
   }
 }
 

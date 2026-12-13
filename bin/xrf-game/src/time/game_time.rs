@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectLifecycle};
 
 use crate::time::game_clock::GameClock;
 use crate::time::game_time_command::GameTimeCommand;
@@ -10,7 +10,7 @@ use crate::time::game_time_error::GameTimeError;
 
 /// Game time kept in the game state, not the loop, which counts only ticks: whole game milliseconds since the start, as
 /// X-Ray keeps it, and the day clock. Saves keep it, and sleep, loads and time factor changes set it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct GameTime {
   clock: GameClock,
   /// Game milliseconds since the game began.
@@ -19,23 +19,11 @@ pub struct GameTime {
   tick: u64,
   /// How long the loop's ticks are, as its last step told it, for reads between steps that time by ticks; zero before
   /// the first step.
+  #[archived(
+    transient = "the loop's tick length, alike for every state one loop steps and told again at its next \
+                           step, so no part of the game"
+  )]
   step: Duration,
-}
-
-impl StateDigest for GameTime {
-  fn digest(&self, hasher: &mut StateHasher) {
-    // The tick length is the loop's, alike for every state one loop steps, so it is no part of the game.
-    let Self {
-      clock,
-      elapsed,
-      tick,
-      step: _,
-    } = self;
-
-    clock.digest(hasher);
-    elapsed.digest(hasher);
-    tick.digest(hasher);
-  }
 }
 
 impl GameTime {

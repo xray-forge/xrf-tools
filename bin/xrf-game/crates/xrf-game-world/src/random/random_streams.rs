@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use xrf_game_objects::{ObjectId, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId};
 use xrf_random::RandomStream;
 
 use crate::random::random_key::RandomKey;
@@ -8,25 +8,16 @@ use crate::random::random_key::RandomKey;
 /// The game's random streams under its seed, each at a `RandomKey`. `get` creates the stream at a whole key; `next`
 /// numbers an object's streams for one decision within a tick, from 0 in the order that object asks, so one object's
 /// draws never shift another's.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Archived)]
 pub struct RandomStreams {
+  /// Required: a save without it would draw every stream from seed zero, a different game.
+  #[archived(required)]
   seed: u64,
   /// Tick the ordinals count in, and the next ordinal of each domain and object asked in it.
+  #[archived(transient = "counted within one tick and started over at the next, so between ticks it steers no draw")]
   tick: u64,
+  #[archived(transient = "counted within one tick, as `tick`")]
   ordinals: BTreeMap<(u64, ObjectId), u64>,
-}
-
-impl StateDigest for RandomStreams {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      seed,
-      // Counted within one tick and started over at the next, so between ticks they steer no draw.
-      tick: _,
-      ordinals: _,
-    } = self;
-
-    seed.digest(hasher);
-  }
 }
 
 impl RandomStreams {
