@@ -19,6 +19,13 @@ fn tells_the_strongest_jump_since_a_read_however_many_were_skipped() {
   jumps.count(CameraJump::Snap);
   assert_eq!(jumps.find_since(&read), Some(CameraJump::Cut));
   assert_eq!(jumps.find_since(&snapped), Some(CameraJump::Cut));
-  assert_eq!(jumps, CameraJumps { count: 4, cuts: 1 });
+  assert_eq!(
+    jumps,
+    CameraJumps {
+      count: 4,
+      cuts: 1,
+      is_complete: false,
+    }
+  );
   assert_eq!(CameraJump::Snap.max(CameraJump::Cut), CameraJump::Cut);
 }

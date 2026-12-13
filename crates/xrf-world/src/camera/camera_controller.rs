@@ -82,15 +82,18 @@ impl CameraController {
     self.driver.get_pose()
   }
 
-  /// Every jump it made since the viewport was made.
+  /// Every jump it made since the viewport was made, and whether its driver declares them all.
   pub(crate) fn get_jumps(&self) -> CameraJumps {
-    self.jumps
+    CameraJumps {
+      is_complete: self.driver.declares_jumps(),
+      ..self.jumps
+    }
   }
 
   /// Where it stands, what its lens is and the jumps it made to stand there this frame.
   pub(crate) fn get_frame(&self) -> CameraFrame {
     CameraFrame {
-      jumps: self.jumps,
+      jumps: self.get_jumps(),
       ..self.driver.get_frame()
     }
   }

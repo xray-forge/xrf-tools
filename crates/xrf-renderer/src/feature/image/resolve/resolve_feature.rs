@@ -180,8 +180,8 @@ impl ResolveFeature {
   }
 
   /// Whether the camera seems to have cut away since the last frame: moved or turned further in one frame than any
-  /// camera travels, after which no history leads anywhere true. The backstop for a jump nobody declared. Keeps this
-  /// frame's camera for the next.
+  /// camera travels, after which no history leads anywhere true. The backstop for a camera whose driver does not
+  /// declare its jumps. Keeps this frame's camera for the next.
   pub(crate) fn is_cut(&mut self, view: &CameraView) -> bool {
     let forward: Vec3 = -view.view.row(2).truncate();
     let is_cut: bool = self.last_camera.is_some_and(|(position, last_forward)| {
@@ -205,11 +205,12 @@ impl ResolveFeature {
   /// What this frame, seen through `view` and drawn by the `jittered` view projection after the camera's `jumps`,
   /// measures its motion and reprojects by, each last frame's taking this one's place: this frame's own on a first
   /// frame and across any jump, so nothing moves or streaks across a teleport. A cut, as its camera declared it or as
-  /// `is_cut` guesses one nobody declared, is kept for the prepare, which drops the histories; a snap keeps them.
+  /// `is_cut` guesses one where its driver does not declare them all, is kept for the prepare, which drops the
+  /// histories; a snap keeps them, and a declaring camera's fast move or flick is only a move.
   pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {
     let current: Mat4 = view.get_view_projection();
     let jump: Option<CameraJump> = jumps.find_since(&self.last_jumps);
-    let is_guessed: bool = self.is_cut(view);
+    let is_guessed: bool = self.is_cut(view) && !jumps.is_complete;
 
     self.last_jumps = jumps;
     self.is_camera_cut = is_guessed || jump == Some(CameraJump::Cut);

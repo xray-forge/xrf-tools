@@ -72,7 +72,8 @@ fn hands_the_camera_back_when_one_is_described() {
   assert_eq!(camera.get_clock(), None);
 }
 
-/// The camera's frames count each jump its host declares, and each change of what drives it as a cut, across drivers.
+/// The camera's frames count each jump its host declares, and each change of what drives it as a cut, across drivers,
+/// and tell whether the driver declares them all.
 #[test]
 fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
   let provider: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
@@ -86,11 +87,20 @@ fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
     camera.get_frame().jumps
   };
 
-  assert_eq!(camera.get_jumps(), CameraJumps::default());
+  // The world's own camera declares every jump it makes; a host that declares none leaves the renderer to guess.
+  assert_eq!(
+    camera.get_jumps(),
+    CameraJumps {
+      is_complete: true,
+      ..CameraJumps::default()
+    }
+  );
 
   camera.set_provider(Arc::clone(&provider) as Arc<dyn WorldViewProvider>);
 
   let hosted: CameraJumps = camera.get_jumps();
+
+  assert!(!hosted.is_complete);
 
   assert_eq!(hosted.find_since(&CameraJumps::default()), Some(CameraJump::Cut));
   assert_eq!(update(&mut camera, None), hosted, "a move");

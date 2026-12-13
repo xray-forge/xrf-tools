@@ -26,7 +26,9 @@ holds is keyed by `RenderViewportId`.
 
   Each frame's camera carries its jumps (`CameraFrame::jumps`): a cut for a new start or kind of camera, a reset, and a
   host's view taken or let go, and whatever a host declares in `WorldHostView::jump`. The renderer measures no motion
-  across a jump and starts its histories over on a cut; the listener crosses one at no speed.
+  across a jump and starts its histories over on a cut; the listener crosses one at no speed. A camera whose driver
+  declares every jump (`CameraJumps::is_complete`: the world's own, and a host whose `declares_jumps` says so, as the
+  game's does) is never guessed to cut, so a flick or a fast flight keeps its histories.
 
 - **`set_toggles`** sets what plays from the next frame (`WorldToggles`): rain, lightning, wind, campfires, ambient
   effects, which groups of spawned objects stream in, and which sound categories are heard. By default everything

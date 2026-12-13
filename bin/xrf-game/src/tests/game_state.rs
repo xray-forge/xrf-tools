@@ -326,6 +326,10 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
   // The view's first frame is a cut, which the world hears in place of guessing it; the next, of the same tick, moved.
   assert_eq!(read.jump, Some(CameraJump::Cut));
   assert_eq!(view.read(now).jump, None);
+  assert!(
+    view.declares_jumps(),
+    "the game declares every jump, so none is guessed"
+  );
 }
 
 #[test]

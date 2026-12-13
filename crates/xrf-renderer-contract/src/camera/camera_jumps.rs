@@ -8,6 +8,9 @@ use crate::camera::camera_jump::CameraJump;
 pub struct CameraJumps {
   pub count: u64,
   pub cuts: u64,
+  /// Whether what drives the camera declares every jump it makes, so a frame with none declared only moved, however
+  /// far or fast; where not, a reader may take a move past any camera's travel for a cut nobody declared.
+  pub is_complete: bool,
 }
 
 impl CameraJumps {

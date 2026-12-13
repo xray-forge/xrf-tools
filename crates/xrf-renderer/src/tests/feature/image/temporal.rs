@@ -251,6 +251,43 @@ fn nothing_moves_across_a_declared_jump_and_only_a_cut_drops_the_histories() {
   assert!(resolve.is_camera_cut(), "a declared cut under the guess's distance");
 }
 
+// A camera whose driver declares all its jumps is never guessed to cut: a flick past a third of a turn, or a flight
+// past a frame's travel, keeps every history and is measured as the move it is. One that declares none is guessed.
+#[test]
+fn a_declaring_cameras_flick_or_fast_move_keeps_its_histories() {
+  let at = |x: f32, yaw: f32| {
+    let position: Vec3 = Vec3::new(x, 0.0, 0.0);
+
+    CameraView::new(
+      position,
+      Mat4::from_rotation_y(-yaw) * Mat4::from_translation(-position),
+      60.0,
+      1.0,
+      0.1,
+      100.0,
+    )
+  };
+  let jittered = |view: &CameraView| Mat4::from_translation(Vec3::new(0.001, 0.0, 0.0)) * view.get_view_projection();
+  let declaring: CameraJumps = CameraJumps {
+    is_complete: true,
+    ..CameraJumps::default()
+  };
+
+  for (jumps, is_cut) in [(declaring, false), (CameraJumps::default(), true)] {
+    let mut resolve: ResolveFeature = ResolveFeature::default();
+
+    resolve.next_motion(&at(0.0, 0.0), jittered(&at(0.0, 0.0)), jumps);
+
+    let flicked = resolve.next_motion(&at(0.0, 2.0), jittered(&at(0.0, 2.0)), jumps);
+
+    assert_eq!(resolve.is_camera_cut(), is_cut, "a flick");
+    assert_eq!(flicked.previous == flicked.current, is_cut);
+
+    resolve.next_motion(&at(40.0, 2.0), jittered(&at(40.0, 2.0)), jumps);
+    assert_eq!(resolve.is_camera_cut(), is_cut, "a fast flight");
+  }
+}
+
 // A history kept at the last frame's pre-exposure is brought to this one's: twice the scale, twice the history; one
 // where the scale is unknown, and for the engine's light, which is written as it is.
 #[test]

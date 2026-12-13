@@ -46,6 +46,15 @@ impl CameraDriver {
     }
   }
 
+  /// Whether it declares every jump the camera makes: the world's own cameras jump only where described or reset, a
+  /// host's as the host says.
+  pub(crate) fn declares_jumps(&self) -> bool {
+    match self {
+      Self::Fly(_) | Self::Orbit(_) => true,
+      Self::Host(controller) => controller.declares_jumps(),
+    }
+  }
+
   /// Hands the camera to the host's provider until a description takes it back.
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldViewProvider>) {
     *self = Self::Host(HostCameraController::new(provider));

@@ -116,4 +116,10 @@ impl WorldViewProvider for GameViewProvider {
       }),
     }
   }
+
+  /// Every jump of the view is the game's to declare: a teleport, a level entered, a load, the free camera stood
+  /// elsewhere or left. Everything else, a flick of the look or a fast flight, only moves.
+  fn declares_jumps(&self) -> bool {
+    true
+  }
 }

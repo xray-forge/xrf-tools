@@ -36,6 +36,11 @@ impl HostCameraController {
     }
   }
 
+  /// Whether its host declares every jump of the camera.
+  pub(crate) fn declares_jumps(&self) -> bool {
+    self.provider.declares_jumps()
+  }
+
   /// Reads the view to draw at `now`, answering the jump its host declared since the last read.
   pub(crate) fn update(&mut self, now: Instant) -> Option<CameraJump> {
     self.view = self.provider.read(now);
