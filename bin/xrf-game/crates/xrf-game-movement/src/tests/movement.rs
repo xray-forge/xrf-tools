@@ -20,6 +20,8 @@ use crate::mode::walk_mode::WalkMode;
 use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
 use crate::movement_command::MovementCommand;
+use crate::movement_config::MovementConfig;
+use crate::movement_error::MovementError;
 use crate::mover::Mover;
 use crate::tests::fixtures::{TestMover, TestWorld, objects, player_id, player_position};
 
@@ -325,4 +327,28 @@ fn forgets_a_released_movers_actor_in_the_physics_world() {
       .is_some_and(|character| physics.get_character(character).is_err()),
     "the walking actor left the physics world"
   );
+}
+
+/// A pose or a walk standing a walker past the physics world's frame is refused, the mover left as it was; a flyer is
+/// posed there, as flying never touches the physics world.
+#[test]
+fn refuses_to_stand_or_walk_a_walker_outside_the_physics_world() {
+  let config: MovementConfig = MovementConfig::default();
+  let far: MovementCamera = MovementCamera::facing(Vec3::new(0.0, 2.0, -6000.0), MovementHeading::default());
+  let mut flying: Mover = Mover::new(MovementCamera::default(), MovementMode::Fly);
+  let mut walking: Mover = Mover::new(MovementCamera::default(), MovementMode::Walk);
+
+  assert_eq!(flying.stand(far, &config), Ok(()));
+  assert_eq!(flying.get_camera(), &far);
+  assert!(matches!(
+    flying.toggle_mode(&config),
+    Err(MovementError::OutsidePhysics { feet }) if feet.z == -6000.0
+  ));
+  assert_eq!(flying.get_mode(), MovementMode::Fly);
+  assert!(matches!(
+    walking.stand(far, &config),
+    Err(MovementError::OutsidePhysics { .. })
+  ));
+  assert_eq!(walking.get_camera(), &MovementCamera::default());
+  assert_eq!(walking.stand(MovementCamera::default(), &config), Ok(()));
 }

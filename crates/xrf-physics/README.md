@@ -22,8 +22,10 @@ other crate depends on the engine.
 - A character controller is a Jolt `CharacterVirtual` capsule shaped by `CharacterControllerSettings`, which default to
   X-Ray's standing actor. `move_character` moves it at a velocity, sliding along walls, climbing steps and sticking to
   the floor going down, and returns its `CharacterControllerState`: feet, `GroundState` (on ground, on steep ground, in
-  air) and ground material. `reshape_character` changes its height for crouching and standing up, and refuses where the
-  new capsule does not fit.
+  air) and ground material. Creating a character and every move end by collecting its contacts where it stands, so a
+  character made again on another's feet moves on bit for bit as it did: a load needs no Jolt state. `is_in_frame` says
+  whether a point lies within the engine's `MAX_POSITION`, outside which no character can be made.
+  `reshape_character` changes its height for crouching and standing up, and refuses where the new capsule does not fit.
 
 ## Native library
 

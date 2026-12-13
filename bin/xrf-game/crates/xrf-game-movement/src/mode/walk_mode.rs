@@ -370,8 +370,6 @@ impl WalkMode {
     state.stance == WalkStance::Standing && !state.is_jump_latched && state.jump_wait <= 0.0
   }
 
-  /// Changes stance as X-Ray's actor does: down crouches only on the ground, low with accel held; any change happens
-  /// only when the new box fits.
   /// Makes again the actor of `state`, held unbound since a load read it back, standing at `feet` in its saved
   /// stance's shape; its other fields stay as saved, unlike a first step's, which starts the walk anew.
   ///
@@ -391,6 +389,8 @@ impl WalkMode {
     Ok(())
   }
 
+  /// Changes stance as X-Ray's actor does: down crouches only on the ground, low with accel held; any change happens
+  /// only when the new box fits.
   fn change_stance(
     &self,
     input: &MovementInputState,

@@ -10,6 +10,7 @@ pub(crate) mod movement;
 pub(crate) mod movement_command;
 pub(crate) mod movement_config;
 pub(crate) mod movement_context;
+pub(crate) mod movement_error;
 pub(crate) mod mover;
 
 #[cfg(test)]
@@ -46,4 +47,5 @@ pub use crate::movement::Movement;
 pub use crate::movement_command::MovementCommand;
 pub use crate::movement_config::MovementConfig;
 pub use crate::movement_context::MovementContext;
+pub use crate::movement_error::MovementError;
 pub use crate::mover::Mover;

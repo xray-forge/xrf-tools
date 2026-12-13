@@ -4,11 +4,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_combat::ViewState;
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopState, LoopStepper,
+  GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopRead, LoopSession, LoopSnapshots, LoopSpans, LoopState, LoopStepper,
 };
 use xrf_game_movement::{
-  MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
-  MovementInputState, MovementMode, WalkStance,
+  MovementAction, MovementCamera, MovementCommand, MovementError, MovementHeading, MovementInput, MovementInputKind,
+  MovementInputState, MovementMode, WalkMode, WalkStance,
 };
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
@@ -34,6 +34,7 @@ use crate::state::game_stores::GameStores;
 use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, navigation_grid, next_level, player_id, state, travel_state,
+  walking_state,
 };
 use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -672,6 +673,52 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
   assert_eq!(
     (entered.state.level_entered, entered.state.graph_level),
     (before.state.level_entered + 1, Some(NEXT_LEVEL))
+  );
+}
+
+/// A pose standing the walker past the physics world's frame is refused, the walker left where it walks, and the
+/// game steps on.
+#[test]
+fn refuses_a_pose_outside_the_physics_world_and_steps_on() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), walking_state());
+
+  stepper.step([]).expect("a step");
+
+  let before: LoopFrame<GameFrame> = stepper.get_frame();
+  let eye: f32 = WalkMode::default().get_eye_height(WalkStance::Standing);
+  let far: MovementCamera = MovementCamera::looking_at(Vec3::new(6000.0, eye, 0.0), Vec3::new(6000.0, eye, 1.0));
+  let mut outcomes: Vec<LoopOutcome<GameError>> = Vec::new();
+
+  stepper
+    .step_answered(
+      [GameCommand::Movement(MovementCommand::SetCamera(far))],
+      LoopSpans::untimed(),
+      |outcome| outcomes.push(outcome),
+    )
+    .expect("a step");
+
+  assert_eq!(
+    outcomes,
+    [LoopOutcome::Refused(GameError::Movement(
+      MovementError::OutsidePhysics {
+        feet: Vec3::new(6000.0, 0.0, 0.0),
+      }
+    ))]
+  );
+
+  for _ in 0..10 {
+    stepper.step([]).expect("a step");
+  }
+
+  let after: LoopFrame<GameFrame> = stepper.get_frame();
+
+  assert_eq!(after.state.teleports, before.state.teleports, "posed nowhere");
+  assert!(
+    stepper
+      .get_state()
+      .get_player_mover()
+      .is_some_and(|mover| mover.get_feet().x.abs() < 1.0 && mover.get_walk().character.is_held()),
+    "still walking at the origin"
   );
 }
 

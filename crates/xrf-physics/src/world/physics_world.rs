@@ -47,6 +47,9 @@ impl PhysicsWorld {
   /// Penetration allowed when reshaping a character, in metres.
   const RESHAPE_PENETRATION: f32 = 0.02;
 
+  /// Largest absolute value of each coordinate a character or body may stand at, in metres.
+  pub const MAX_POSITION: f32 = oxijolt::limits::MAX_POSITION;
+
   /// Creates an empty world.
   ///
   /// # Errors
@@ -63,6 +66,12 @@ impl PhysicsWorld {
       characters: BTreeMap::new(),
       level_bounds: None,
     })
+  }
+
+  /// Returns whether `position` lies in the engine's frame, where a character or body may stand: finite, each
+  /// coordinate at most [`Self::MAX_POSITION`] from the origin.
+  pub fn is_in_frame(position: Vec3) -> bool {
+    position.is_finite() && position.abs().max_element() <= Self::MAX_POSITION
   }
 
   /// Returns the box around the level's collision, which a bullet leaving it below or to a side
@@ -112,7 +121,8 @@ impl PhysicsWorld {
     Ok(())
   }
 
-  /// Creates a character shaped by `settings` with its feet at `feet`, grounded where it is placed.
+  /// Creates a character shaped by `settings` with its feet at `feet`, grounded where it is placed: its contacts are
+  /// collected there, as every move ends collecting them where it stops.
   ///
   /// # Errors
   ///
@@ -130,12 +140,7 @@ impl PhysicsWorld {
       .world
       .create_character(&character, JoltVectors::create_position(feet), Quat::IDENTITY)
       .map_err(Self::create_error)?;
-    let is_solid = self.create_solid_predicate();
-
-    self
-      .world
-      .refresh_character_contacts(id, &QueryFilter::new().body_filter(&is_solid))
-      .map_err(Self::create_error)?;
+    self.refresh_contacts(id)?;
     self.characters.insert(
       id.to_raw(),
       CharacterControllerEntry {
@@ -225,7 +230,10 @@ impl PhysicsWorld {
   }
 
   /// Moves `controller` at `velocity` (m/s, without gravity) for `step` seconds and returns where it stands. The
-  /// character slides along walls, climbs steps, and sticks to the floor going down.
+  /// character slides along walls, climbs steps, and sticks to the floor going down. Its contacts are then collected
+  /// afresh where it stopped, so what it holds after a move is what a character created on the same feet holds, and a
+  /// character made again from where it stood moves on bit for bit as the one it replaces: Jolt's update leaves the
+  /// contacts of its last slide, which the next update reads.
   ///
   /// # Errors
   ///
@@ -255,6 +263,7 @@ impl PhysicsWorld {
         &QueryFilter::new().body_filter(&is_solid),
       )
       .map_err(Self::create_error)?;
+    self.refresh_contacts(controller.0)?;
 
     self.get_character(controller)
   }
@@ -429,6 +438,17 @@ impl PhysicsWorld {
         })
         .map(|(_, material)| material),
     )
+  }
+
+  /// Collects the contacts and ground of character `id` where it stands, colliding with the solid bodies its updates
+  /// collide with.
+  fn refresh_contacts(&mut self, id: CharacterId) -> XrfResult {
+    let is_solid = self.create_solid_predicate();
+
+    self
+      .world
+      .refresh_character_contacts(id, &QueryFilter::new().body_filter(&is_solid))
+      .map_err(Self::create_error)
   }
 
   /// Returns a predicate keeping every body but the level's passable and injurious faces, which characters pass through.

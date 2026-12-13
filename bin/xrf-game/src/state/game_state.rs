@@ -7,7 +7,8 @@ use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementCommand, MovementCrash, MovementEvent, MovementHeading, MovementMode, Mover, WalkState,
+  Movement, MovementCommand, MovementCrash, MovementError, MovementEvent, MovementHeading, MovementMode, Mover,
+  WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon};
@@ -236,11 +237,19 @@ impl GameState {
 
   /// Routes a movement `command` to the player's rows: held input and heading to its intent, a pose and the noclip
   /// toggle to its mover, a pose also facing the intent where the camera faces and turning the view back.
-  fn apply_movement(&mut self, command: MovementCommand) {
+  ///
+  /// # Errors
+  ///
+  /// Refuses, changing nothing, a pose or a walk the mover refuses: one standing a walker outside the physics world.
+  fn apply_movement(&mut self, command: MovementCommand) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
 
-    if matches!(command, MovementCommand::SetCamera(_)) {
+    if let MovementCommand::SetCamera(camera) = command {
+      if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
+        mover.stand(camera, &self.static_data.movement)?;
+      }
+
       self.reset_view();
     }
 
@@ -261,17 +270,15 @@ impl GameState {
         if let Some(mut intent) = intents.get_mut(player, tick) {
           intent.heading = camera.get_heading();
         }
-
-        if let Some(mut mover) = movers.get_mut(player, tick) {
-          mover.stand(camera);
-        }
       }
       MovementCommand::ToggleMode => {
         if let Some(mut mover) = movers.get_mut(player, tick) {
-          mover.toggle_mode();
+          mover.toggle_mode(&self.static_data.movement)?;
         }
       }
     }
+
+    Ok(())
   }
 
   /// Turns the player's view back to the presented heading, as a pose or a level entered faces it anew.
@@ -438,11 +445,10 @@ impl LoopState for GameState {
   /// Routes `command` to its system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
     match command {
-      GameCommand::Movement(command) => {
-        self.apply_movement(command);
-
-        LoopOutcome::Taken
-      }
+      GameCommand::Movement(command) => match self.apply_movement(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
+      },
       GameCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
       GameCommand::Patrol(command) => {
         let context: PatrolCommandContext<'_> = PatrolCommandContext {

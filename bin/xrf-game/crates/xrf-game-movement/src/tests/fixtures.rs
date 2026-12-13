@@ -79,9 +79,15 @@ impl TestMover {
       MovementCommand::Face(heading) => self.heading = heading,
       MovementCommand::SetCamera(camera) => {
         self.heading = camera.get_heading();
-        self.mover.stand(camera);
+        self
+          .mover
+          .stand(camera, &self.config)
+          .expect("a pose inside the physics world");
       }
-      MovementCommand::ToggleMode => self.mover.toggle_mode(),
+      MovementCommand::ToggleMode => self
+        .mover
+        .toggle_mode(&self.config)
+        .expect("a walk inside the physics world"),
     }
   }
 

@@ -24,8 +24,10 @@ released or offline movers from the physics world.
 - **`MovementCommand`** is what presentation and the control endpoint tell the player:
   - `MovementInput`: an action pressed or released, or all actions released, already mapped through bindings;
   - `Face`: the absolute view heading. Movement never integrates the mouse itself;
-  - `SetCamera`: a pose. A walking actor is removed and recreated under the camera, with no stride counted for the jump;
-  - `ToggleMode`: switch between flying and walking (noclip).
+  - `SetCamera`: a pose. A walking actor is removed and recreated under the camera, with no stride counted for the jump.
+    `Mover::stand` refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the
+    physics world's frame, where the walking step could not make it; a flyer is posed anywhere;
+  - `ToggleMode`: switch between flying and walking (noclip). `Mover::toggle_mode` refuses a walk there likewise.
 - **`MovementInputState`** holds the held actions, the sprint toggle (as Call of Pripyat's `g_sprint_toggle on`) and the
   toggled lean (as `g_lookout_toggle`: a press leans that way or stands up, and releasing all keys keeps it).
 

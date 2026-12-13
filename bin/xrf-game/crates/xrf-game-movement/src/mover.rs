@@ -1,5 +1,6 @@
 use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
+use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
@@ -9,6 +10,7 @@ use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
 use crate::movement_config::MovementConfig;
+use crate::movement_error::MovementError;
 
 /// A creature's moving body, a row of the world as Unreal's `UMoverComponent` is a component: its eye, its mode, its
 /// walking state (the physics world's character controller and its strides) and whether it was stood elsewhere since
@@ -62,15 +64,56 @@ impl Mover {
     }
   }
 
-  /// Places the camera at `camera`; the next step teleports the creature there.
-  pub fn stand(&mut self, camera: MovementCamera) {
+  /// Places the camera at `camera`; the next step teleports the creature there. A flyer goes anywhere, as flying never
+  /// touches the physics world.
+  ///
+  /// # Errors
+  ///
+  /// Refuses, placing nothing, to stand a walker under a camera where its feet, as `config` stands it, would lie
+  /// outside the physics world's frame.
+  pub fn stand(&mut self, camera: MovementCamera, config: &MovementConfig) -> Result<(), MovementError> {
+    if self.mode == MovementMode::Walk {
+      Self::check_standing(&camera, config)?;
+    }
+
+    self.place(camera);
+
+    Ok(())
+  }
+
+  /// Places the camera at `camera`, a place a walker is known to fit; the next step teleports the creature there.
+  pub(crate) fn place(&mut self, camera: MovementCamera) {
     self.camera = camera;
     self.is_teleported = true;
   }
 
   /// Toggles between walking and flying, as noclip does.
-  pub fn toggle_mode(&mut self) {
-    self.mode = self.mode.toggled();
+  ///
+  /// # Errors
+  ///
+  /// Refuses, flying on, to walk where a walker standing under the camera would have its feet outside the physics
+  /// world's frame.
+  pub fn toggle_mode(&mut self, config: &MovementConfig) -> Result<(), MovementError> {
+    let mode: MovementMode = self.mode.toggled();
+
+    if mode == MovementMode::Walk {
+      Self::check_standing(&self.camera, config)?;
+    }
+
+    self.mode = mode;
+
+    Ok(())
+  }
+
+  /// Refuses a camera under which a walker, as `config` stands one, would have its feet outside the physics world's
+  /// frame, where the walking step could not make it: the one rule a pose and a walk toggled on both keep.
+  fn check_standing(camera: &MovementCamera, config: &MovementConfig) -> Result<(), MovementError> {
+    let feet: Vec3 = camera.position - Vec3::Y * config.modes.walk.get_eye_height(WalkStance::Standing);
+
+    match PhysicsWorld::is_in_frame(feet) {
+      true => Ok(()),
+      false => Err(MovementError::OutsidePhysics { feet }),
+    }
   }
 
   /// Moves into another level's physics world standing at `feet`, facing `heading`, the camera at `config`'s standing

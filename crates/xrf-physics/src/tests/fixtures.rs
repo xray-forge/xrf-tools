@@ -6,7 +6,7 @@ use crate::character::ground_state::GroundState;
 use crate::world::physics_world::PhysicsWorld;
 
 /// Fixed game step, 100 Hz as in X-Ray.
-const STEP: f32 = 0.01;
+pub(crate) const STEP: f32 = 0.01;
 
 /// Moves `controller` at `velocity` for `ticks`, falling while unsupported, and returns where it ends.
 pub(crate) fn walk(

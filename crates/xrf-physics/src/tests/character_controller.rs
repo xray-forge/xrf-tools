@@ -4,7 +4,7 @@ use crate::character::character_controller_id::CharacterControllerId;
 use crate::character::character_controller_settings::CharacterControllerSettings;
 use crate::character::character_controller_state::CharacterControllerState;
 use crate::character::ground_state::GroundState;
-use crate::tests::fixtures::walk;
+use crate::tests::fixtures::{STEP, walk};
 use crate::tests::form::Form;
 use crate::world::physics_world::PhysicsWorld;
 
@@ -191,4 +191,37 @@ fn finds_the_ground_below_a_point() {
     Some(0.5)
   );
   assert_eq!(world.find_ground(Vec3::new(50.0, 3.0, 0.0), 10.0).expect("a ray"), None);
+}
+
+/// A walker placed beside a 0.2 m step and moved onto its edge holds what a walker made again on its feet holds, as a
+/// load makes it, and the two step on bit for bit. Jolt's update alone leaves the contacts of its step-up, which stand
+/// it on the edge where a walker made there reads in the air.
+#[test]
+fn a_character_made_again_where_one_moved_to_moves_on_bit_for_bit_as_it() {
+  let build = || Form::default().add_floor().add_platform(0.2).build();
+  let velocity: Vec3 = Vec3::new(3.6, 0.0, 0.4);
+  let mut placed_world: PhysicsWorld = build();
+  let placed: CharacterControllerId = placed_world
+    .create_character(&CharacterControllerSettings::default(), Vec3::new(1.9, 0.0, 0.3))
+    .expect("the character");
+  let moved: CharacterControllerState = placed_world.move_character(placed, velocity, STEP).expect("a move");
+  let mut again_world: PhysicsWorld = build();
+  let again: CharacterControllerId = again_world
+    .create_character(&CharacterControllerSettings::default(), moved.feet)
+    .expect("the character");
+
+  for tick in 0..100 {
+    let first: CharacterControllerState = placed_world.get_character(placed).expect("the placed character");
+    let second: CharacterControllerState = again_world.get_character(again).expect("the character made again");
+
+    assert_eq!(
+      first.feet.to_array().map(f32::to_bits),
+      second.feet.to_array().map(f32::to_bits),
+      "the feet at tick {tick}"
+    );
+    assert_eq!(first, second, "tick {tick}");
+
+    placed_world.move_character(placed, velocity, STEP).expect("a move");
+    again_world.move_character(again, velocity, STEP).expect("a move");
+  }
 }

@@ -82,7 +82,7 @@ impl Movement {
                 "The actor fell out of the level at {}, standing it back at {ground_feet}",
                 mover.get_feet()
               );
-              mover.stand(MovementCamera::facing(ground_feet + Vec3::Y * eye, heading));
+              mover.place(MovementCamera::facing(ground_feet + Vec3::Y * eye, heading));
             }
             None => {
               Self::hold_out_of_level(mover);

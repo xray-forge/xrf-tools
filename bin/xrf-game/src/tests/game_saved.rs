@@ -48,7 +48,8 @@ fn writes_the_parts_it_copies_as_the_state_writes_them() {
 }
 
 /// A walker saved crouching on the move, then walked on, loads back in place at the tick it was saved at: the state
-/// digests as saved, the walk holds a controller in the level's physics again in its crouch, and the game steps on.
+/// digests as saved, the walk holds a controller in the level's physics again in its crouch, and the game steps on to
+/// the state the walk reached before the load, bit for bit.
 #[test]
 fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), walking_state());
@@ -71,6 +72,8 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
 
   stepper.step([hold(MovementAction::Down, false)]).expect("a step");
   run(&mut stepper, 40);
+
+  let walked_on: GameStateDigest = GameStateDigest::of(stepper.get_time().tick, stepper.get_state());
 
   assert_ne!(
     GameStateDigest::of(tick, stepper.get_state()),
@@ -98,7 +101,13 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   assert_eq!(walk.stance, WalkStance::Crouching);
   assert!(state.level.physics.get_character(character).is_ok());
 
-  run(&mut stepper, 10);
+  stepper.step([hold(MovementAction::Down, false)]).expect("a step");
+  run(&mut stepper, 40);
+
+  assert_eq!(
+    GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
+    walked_on
+  );
 }
 
 /// A save standing on another level of the game graph is refused in place, the state left as it was.
