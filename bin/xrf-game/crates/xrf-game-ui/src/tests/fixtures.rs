@@ -87,6 +87,16 @@ pub(crate) fn click<A>(show: impl Fn(&egui::Ui) -> Vec<A>, label: &str) -> Vec<A
 
 /// The labels of the buttons a build shows, in no order.
 pub(crate) fn list_buttons<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
+  list_nodes(show, egui::Role::Button)
+}
+
+/// The texts of the labels a build shows, in no order.
+pub(crate) fn list_labels<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String> {
+  list_nodes(show, egui::Role::Label)
+}
+
+/// The labels of the nodes of `role` a build shows, in no order.
+fn list_nodes<A>(show: impl Fn(&egui::Ui) -> Vec<A>, role: egui::Role) -> Vec<String> {
   let context: egui::Context = egui::Context::default();
   let input = || egui::RawInput {
     screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, VIEW)),
@@ -106,8 +116,8 @@ pub(crate) fn list_buttons<A>(show: impl Fn(&egui::Ui) -> Vec<A>) -> Vec<String>
       update
         .nodes
         .into_iter()
-        .filter(|(_, node)| node.role() == egui::Role::Button)
-        .filter_map(|(_, node)| node.label().map(String::from))
+        .filter(|(_, node)| node.role() == role)
+        .filter_map(|(_, node)| node.label().or_else(|| node.value()).map(String::from))
         .collect()
     })
     .unwrap_or_default()

@@ -10,6 +10,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
 use xrf_level_source::LevelAudio;
 
+use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
@@ -153,7 +154,22 @@ impl GameOpening {
           BTreeMap::new()
         });
 
-        XrfResult::Ok((configs, tree.read_materials()?, shaders))
+        // The item catalog reads the configs and string tables while the materials read.
+        let (materials, items) = pool.join(
+          || tree.read_materials(),
+          || {
+            xrf_profiler::scope!("load item catalog");
+            tree
+              .search()
+              .map(|search| GameItemCatalog::read(&configs, &search))
+              .unwrap_or_else(|error| {
+                log::warn!("The tree's items cannot be listed, so screens show none: {error}");
+                GameItemCatalog::default()
+              })
+          },
+        );
+
+        XrfResult::Ok((configs, materials?, items, shaders))
       },
       || {
         progress.run(GameLoadStage::Spawn, || {
@@ -162,12 +178,16 @@ impl GameOpening {
         })
       },
     );
-    let (configs, materials, shaders) = host_parts?;
+    let (configs, materials, items, shaders) = host_parts?;
     let audio: LevelAudio = {
       xrf_profiler::scope!("load audio");
       GameSound::start()?
     };
-    let host: Arc<GameHost> = Arc::new(GameHost::new(tree, configs, materials, audio).with_shader_overrides(shaders));
+    let host: Arc<GameHost> = Arc::new(
+      GameHost::new(tree, configs, materials, audio)
+        .with_shader_overrides(shaders)
+        .with_items(items),
+    );
 
     // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
     tell(GameOpened::Host(Arc::clone(&host)));

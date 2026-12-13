@@ -16,6 +16,7 @@ use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
 
+use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
@@ -32,6 +33,7 @@ use crate::devtools::game_panel_sources::GamePanelSources;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
+use crate::host::game_host::GameHost;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
 use crate::input::game_binding_press::GameBindingPress;
@@ -82,6 +84,8 @@ pub(crate) struct GameOverlay {
   main_menu: GameMainMenu,
   /// Tool drawings, sent from each build.
   drawing: GameDrawing,
+  /// Item pictures leased for the panels and the player's screens.
+  item_icons: GameItemIcons,
 }
 
 impl GameOverlay {
@@ -106,6 +110,7 @@ impl GameOverlay {
       menu_bar: GameMenuBar::default(),
       main_menu: GameMainMenu::default(),
       drawing: GameDrawing::default(),
+      item_icons: GameItemIcons::default(),
     }
   }
 
@@ -501,9 +506,19 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
     let open: &BTreeSet<DevtoolsPanelKind> = &status.tools.panels;
+    let host: Option<&Arc<GameHost>> = context.flow.get_host();
+
+    // Item pictures the last build drew, asked of the worker or leased as decoded, for the panels and screens alike.
+    self.item_icons.update(
+      host.map(|host| host.get_items()),
+      || host.and_then(|host| host.get_file_system().search().ok()),
+      self.host.get_images(),
+    );
+
     let panel_context: GamePanelContext<'_> = GamePanelContext {
       click: self.host.take_view_click(),
       pace: status.get_sim_state().cloned(),
+      item_icons: Some(&self.item_icons),
       ..GamePanelContext::of(context, now)
     };
     // The 1% low over the span the `frame_times` line reads, so the two agree; copied under the render thread's lock and
@@ -605,9 +620,13 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       .get_running()
       .filter(|_| !is_menu)
       .and_then(GameRunning::get_screen);
-    let inventory: Option<UiInventory> = latest
-      .filter(|_| screen == Some(GameScreen::Inventory))
-      .map(|frame| GameInventoryWindow::create(&frame.inventory));
+    let inventory: Option<UiInventory> = latest.filter(|_| screen == Some(GameScreen::Inventory)).map(|frame| {
+      GameInventoryWindow::create(
+        &frame.inventory,
+        host.map(|host| host.get_items().as_ref()),
+        &self.item_icons,
+      )
+    });
     let search: Option<UiSearch> = match screen {
       Some(GameScreen::Search { holder }) => latest.and_then(|frame| {
         frame

@@ -72,6 +72,7 @@ clickable rows). Panels report requests through `take_asked`, and the game appli
 | `DevtoolsAlifePanel`     | A-Life state, nearest online objects and squads, the last update and events.                |
 | `DevtoolsInspectorPanel` | The picked object's details, and a creature's health.                                       |
 | `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
+| `DevtoolsItemsPanel`     | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
 
 In the graphics and audio panels, settings are rows one piece draws (`panel/settings/`), each as its group's schema
 describes it: a switch, a slider within its bounds, a list of choices shown by the labels the game gives, or a value per

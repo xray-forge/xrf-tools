@@ -1069,7 +1069,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel alife shut - A-Life",
       "panel weather shut - Weather and time",
       "panel inspector shut - Inspector",
-      "panel audio shut - Audio"
+      "panel audio shut - Audio",
+      "panel items shut - Items"
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
@@ -1080,7 +1081,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio")
+    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio, items")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!played.panels.is_open(DevtoolsPanelKind::Graphics));
@@ -1101,7 +1102,8 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
       "panel alife open - A-Life",
       "panel weather shut - Weather and time",
       "panel inspector shut - Inspector",
-      "panel audio shut - Audio"
+      "panel audio shut - Audio",
+      "panel items shut - Items"
     ]
   );
 }
@@ -1937,9 +1939,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 32, panel's 5 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 33
+  // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 33
   // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 32 + 10 + 2 + 5 * 2 + 2 * 33 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 2 * 33 + 2, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);

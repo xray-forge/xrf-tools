@@ -106,6 +106,7 @@ xrf-session = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
+xrf-translation = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }

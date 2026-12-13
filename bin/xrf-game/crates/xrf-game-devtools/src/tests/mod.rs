@@ -6,6 +6,7 @@ mod devtools_graphics;
 mod devtools_graphics_panel;
 mod devtools_graphics_tables;
 mod devtools_inspector_panel;
+mod devtools_items_panel;
 mod devtools_layer;
 mod devtools_log;
 mod devtools_log_view;

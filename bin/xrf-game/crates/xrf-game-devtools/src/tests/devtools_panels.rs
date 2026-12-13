@@ -20,9 +20,12 @@ fn names_each_panel_as_the_console_opens_it() {
       DevtoolsPanelKind::Alife,
       DevtoolsPanelKind::Weather,
       DevtoolsPanelKind::Inspector,
-      DevtoolsPanelKind::Audio
+      DevtoolsPanelKind::Audio,
+      DevtoolsPanelKind::Items
     ]
   );
+  assert_eq!(DevtoolsPanelKind::Items.get_name(), "items");
+  assert_eq!(DevtoolsPanelKind::Items.get_title(), "Items");
   assert_eq!(DevtoolsPanelKind::Graphics.get_name(), "graphics");
   assert_eq!(DevtoolsPanelKind::Graphics.get_title(), "Graphics");
   assert_eq!(DevtoolsPanelKind::Alife.get_name(), "alife");

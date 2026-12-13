@@ -204,6 +204,8 @@ pub(crate) fn create_lent<'a>(
     inspected: None,
     process_memory: None,
     main_times: &UNTIMED,
+    items: None,
+    item_icons: None,
     now: Instant::now(),
   }
 }

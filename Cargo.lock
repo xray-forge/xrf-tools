@@ -9394,6 +9394,7 @@ dependencies = [
  "xrf-setting-schema",
  "xrf-spawn",
  "xrf-text",
+ "xrf-translation",
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",

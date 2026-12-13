@@ -12,11 +12,20 @@ pub enum DevtoolsPanelKind {
   Inspector,
   /// Level sound: listener, voices, music and ambient, mixer and acoustics.
   Audio,
+  /// Every item section by category, with pictures, given to the player from a row.
+  Items,
 }
 
 impl DevtoolsPanelKind {
   /// Every panel, in listing and initial placement order.
-  pub const ALL: [Self; 5] = [Self::Graphics, Self::Alife, Self::Weather, Self::Inspector, Self::Audio];
+  pub const ALL: [Self; 6] = [
+    Self::Graphics,
+    Self::Alife,
+    Self::Weather,
+    Self::Inspector,
+    Self::Audio,
+    Self::Items,
+  ];
 
   /// Returns the console name.
   pub fn get_name(self) -> &'static str {
@@ -26,6 +35,7 @@ impl DevtoolsPanelKind {
       Self::Weather => "weather",
       Self::Inspector => "inspector",
       Self::Audio => "audio",
+      Self::Items => "items",
     }
   }
 
@@ -37,6 +47,7 @@ impl DevtoolsPanelKind {
       Self::Weather => "Weather and time",
       Self::Inspector => "Inspector",
       Self::Audio => "Audio",
+      Self::Items => "Items",
     }
   }
 

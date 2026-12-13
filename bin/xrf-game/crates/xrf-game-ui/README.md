@@ -18,13 +18,16 @@ owns no egui context and does not know who hosts it.
 | Screen           | View                    | Contents                                                                                                                                       |
 | ---------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | HUD              | `UiHudView::show`       | Crosshair at the centre, weapon readout bottom right, condition bars and effects bottom left, quick slots bottom centre. Clicks pass through.  |
-| Inventory window | `UiInventoryView::show` | Weight, quick slots and items. Answers use, drop, set or clear a quick slot, and close.                                                        |
+| Inventory window | `UiInventoryView::show` | Weight, quick slots and items, each with its picture, name, section and details. Answers use, drop, set or clear a quick slot, and close.      |
 | Search window    | `UiSearchView::show`    | Your items and weight on the left, the box's or body's on the right. Answers take, put, take all, close.                                       |
 | Main menu        | `UiMainMenuView::show`  | A centred column of buttons, each hinting the console line it runs or opening the saves window (`take_asked`).                                 |
 | Saves window     | `UiSavesView::show`     | The saves, newest first, each with its thumbnail, Load and Delete (confirmed in its row), then a name field with Save and Back (`take_asked`). |
 
 Over a running game, `UiMainMenuView::dim` darkens the whole window under the menu. The game hides the menu in tools
 mode and while a level loads.
+
+An item's picture is `UiItemPicture`: its size in inventory cells and the URI of an image the host leased. The view
+sizes it by cells alone (`UiItemPictureView`), so a sharper image draws at the same size, only finer.
 
 **Trap:** a new `egui::Area` paints nothing in its first build while egui sizes it, so a test of one must build twice.
 `tests/fixtures.rs` clicks a button by its accessibility label after three builds, since a new window moves once.

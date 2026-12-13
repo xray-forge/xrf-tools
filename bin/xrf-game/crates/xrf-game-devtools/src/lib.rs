@@ -42,6 +42,10 @@ pub use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsReque
 pub use crate::panel::graphics::devtools_graphics_tables::DevtoolsGraphicsTables;
 pub use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
 pub use crate::panel::inspector::devtools_inspector_panel::DevtoolsInspectorPanel;
+pub use crate::panel::items::devtools_item::DevtoolsItem;
+pub use crate::panel::items::devtools_items::DevtoolsItems;
+pub use crate::panel::items::devtools_items_panel::DevtoolsItemsPanel;
+pub use crate::panel::items::devtools_items_request::DevtoolsItemsRequest;
 pub use crate::panel::settings::devtools_setting::DevtoolsSetting;
 pub use crate::panel::settings::devtools_setting_choice::DevtoolsSettingChoice;
 pub use crate::panel::table::devtools_table::DevtoolsTable;

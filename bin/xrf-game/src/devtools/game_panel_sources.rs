@@ -6,6 +6,7 @@ use crate::devtools::game_alife_panel::GameAlifePanel;
 use crate::devtools::game_audio_panel::GameAudioPanel;
 use crate::devtools::game_graphics_panel::GameGraphicsPanel;
 use crate::devtools::game_inspector_panel::GameInspectorPanel;
+use crate::devtools::game_items_panel::GameItemsPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
@@ -27,6 +28,7 @@ impl Default for GamePanelSources {
       Box::new(GameWeatherPanel::default()),
       Box::new(GameInspectorPanel::default()),
       Box::new(GameAudioPanel::default()),
+      Box::new(GameItemsPanel::default()),
     ])
   }
 }

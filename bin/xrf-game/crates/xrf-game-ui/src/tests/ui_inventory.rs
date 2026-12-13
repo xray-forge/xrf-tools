@@ -5,16 +5,25 @@ use crate::inventory::ui_inventory_action::UiInventoryAction;
 use crate::inventory::ui_inventory_item::UiInventoryItem;
 use crate::inventory::ui_inventory_quick::UiInventoryQuick;
 use crate::inventory::ui_inventory_view::UiInventoryView;
-use crate::tests::fixtures::{click, list_buttons};
+use crate::item::ui_item_picture::UiItemPicture;
+use crate::item::ui_item_picture_view::UiItemPictureView;
+use crate::tests::fixtures::{click, list_buttons, list_labels};
 
 /// A rifle in its slot and bread of two uses in the ruck, named in quick slot 2.
 fn inventory() -> UiInventory {
   let item = |id: u64, name: &str, uses: Option<&str>| UiInventoryItem {
     id,
     name: String::from(name),
+    section: String::from(name),
+    // One drawn while its picture decodes, one with none.
+    picture: uses.map(|_| UiItemPicture {
+      cells: [1, 1],
+      uri: None,
+    }),
     place: String::from("ruck"),
     weight: String::from("0.30 kg"),
     uses: uses.map(String::from),
+    details: Vec::new(),
     is_usable: uses.is_some(),
     is_eatable: uses.is_some(),
   };
@@ -58,4 +67,41 @@ fn answers_each_click_with_the_item_or_slot_it_names() {
   assert_eq!(click(show, "3"), [UiInventoryAction::SetQuick { slot: 3, item: 13 }]);
   assert_eq!(click(show, "x"), [UiInventoryAction::ClearQuick { slot: 2 }]);
   assert_eq!(click(show, "Close window"), [UiInventoryAction::Close]);
+}
+
+#[test]
+fn names_an_item_once_where_its_name_is_its_section() {
+  let mut labels: Vec<String> = list_labels(show);
+
+  labels.retain(|label| label == "wpn_ak74");
+
+  assert_eq!(
+    labels,
+    ["wpn_ak74"],
+    "an untranslated item's section is not shown again under it"
+  );
+}
+
+#[test]
+fn sizes_a_picture_by_its_cells_whatever_its_pixels() {
+  let picture = |cells: [u32; 2]| UiItemPicture { cells, uri: None };
+  let room: egui::Vec2 = egui::vec2(120.0, 48.0);
+
+  assert_eq!(
+    UiItemPictureView::get_size(&picture([1, 1]), 24.0, room),
+    egui::vec2(24.0, 24.0)
+  );
+  assert_eq!(
+    UiItemPictureView::get_size(&picture([5, 2]), 24.0, room),
+    egui::vec2(120.0, 48.0)
+  );
+  // Six cells across would be 144 points: shrunk to the room's 120, its shape kept.
+  assert_eq!(
+    UiItemPictureView::get_size(&picture([6, 1]), 24.0, room),
+    egui::vec2(120.0, 20.0)
+  );
+  assert_eq!(
+    UiItemPictureView::get_size(&picture([0, 1]), 24.0, room),
+    egui::Vec2::ZERO
+  );
 }

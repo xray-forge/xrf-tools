@@ -2,8 +2,13 @@
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
-use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick};
+use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
+use crate::catalog::game_catalog_item::GameCatalogItem;
+use crate::catalog::game_item_catalog::GameItemCatalog;
+use crate::catalog::game_item_category::GameItemCategory;
+use crate::catalog::game_item_icons::GameItemIcons;
+use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_item_frame::GameItemFrame;
@@ -38,9 +43,28 @@ fn inventory() -> GameInventoryFrame {
   }
 }
 
+/// A catalog listing the bread alone.
+fn catalog() -> GameItemCatalog {
+  GameItemCatalog::of(vec![GameCatalogItem {
+    section: String::from("bread"),
+    category: GameItemCategory::Food,
+    class: String::from("II_FOOD"),
+    name: String::from("Bread loaf"),
+    description: vec![String::from("Fresh.")],
+    weight: 0.3,
+    cost: 10,
+    picture: GameItemPicture {
+      x: 2,
+      y: 1,
+      width: 1,
+      height: 1,
+    },
+  }])
+}
+
 #[test]
 fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
-  let window: UiInventory = GameInventoryWindow::create(&inventory());
+  let window: UiInventory = GameInventoryWindow::create(&inventory(), Some(&catalog()), &GameItemIcons::default());
 
   assert_eq!(window.weight, "1.5 of 50.0 kg");
   assert_eq!(
@@ -56,14 +80,26 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
     window.items[1],
     UiInventoryItem {
       id: 13,
-      name: String::from("bread"),
+      name: String::from("Bread loaf"),
+      section: String::from("bread"),
+      // Sized by its cells while its picture is not decoded.
+      picture: Some(UiItemPicture {
+        cells: [1, 1],
+        uri: None,
+      }),
       place: String::from("ruck"),
       weight: String::from("0.50 kg"),
       uses: Some(String::from("1 use left")),
+      details: vec![String::from("10 RU"), String::from("Fresh.")],
       is_usable: true,
       is_eatable: true,
     }
   );
+  assert_eq!(
+    window.items[0].name, "wpn_ak74",
+    "a section the catalog lacks shows as itself"
+  );
+  assert_eq!(window.items[0].picture, None);
   assert!(
     !window.items[0].is_eatable && !window.items[0].is_usable,
     "a rifle is neither"

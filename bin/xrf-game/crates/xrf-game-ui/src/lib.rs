@@ -2,6 +2,7 @@
 
 pub(crate) mod hud;
 pub(crate) mod inventory;
+pub(crate) mod item;
 pub(crate) mod main_menu;
 pub(crate) mod saves;
 pub(crate) mod search;
@@ -18,6 +19,8 @@ pub use crate::inventory::ui_inventory_action::UiInventoryAction;
 pub use crate::inventory::ui_inventory_item::UiInventoryItem;
 pub use crate::inventory::ui_inventory_quick::UiInventoryQuick;
 pub use crate::inventory::ui_inventory_view::UiInventoryView;
+pub use crate::item::ui_item_picture::UiItemPicture;
+pub use crate::item::ui_item_picture_view::UiItemPictureView;
 pub use crate::main_menu::ui_main_menu::UiMainMenu;
 pub use crate::main_menu::ui_main_menu_ask::UiMainMenuAsk;
 pub use crate::main_menu::ui_main_menu_item::UiMainMenuItem;

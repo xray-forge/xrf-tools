@@ -397,6 +397,11 @@ impl GameFlow {
     self.running.as_mut()
   }
 
+  /// Returns the run's host once a load built it, kept over the menu and every later game.
+  pub(crate) fn get_host(&self) -> Option<&Arc<GameHost>> {
+    self.host.as_ref()
+  }
+
   /// Returns the game played when it is settled on its level: no load running and no level change on its way, so a
   /// save names the level it stands on and a load in place finds the level it expects.
   pub(crate) fn get_settled_mut(&mut self) -> Option<&mut GameRunning> {

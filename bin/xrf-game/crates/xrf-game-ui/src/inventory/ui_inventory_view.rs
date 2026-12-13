@@ -2,6 +2,7 @@ use crate::inventory::ui_inventory::UiInventory;
 use crate::inventory::ui_inventory_action::UiInventoryAction;
 use crate::inventory::ui_inventory_item::UiInventoryItem;
 use crate::inventory::ui_inventory_quick::UiInventoryQuick;
+use crate::item::ui_item_picture_view::UiItemPictureView;
 
 /// Paints a [`UiInventory`] as a window at the screen's centre into a lent `egui::Ui`, answering what was clicked.
 pub struct UiInventoryView;
@@ -12,6 +13,16 @@ impl UiInventoryView {
 
   /// Height of the item list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 420.0;
+
+  /// Points an item picture's grid cell is drawn at, before a picture too big for its box is scaled down.
+  const CELL: f32 = 24.0;
+
+  /// The box a row's picture is fitted into, in points, and so the row's height.
+  const PICTURE_WIDTH: f32 = 120.0;
+  const ROW: f32 = 48.0;
+
+  /// Width of the name column, in points: a longer name is cut, never wrapped mid-word.
+  const NAME_WIDTH: f32 = 180.0;
 
   /// Paints `inventory` over `ui` and returns the clicks of this build, in the order made.
   pub fn show(ui: &egui::Ui, inventory: &UiInventory) -> Vec<UiInventoryAction> {
@@ -58,7 +69,8 @@ impl UiInventoryView {
     });
   }
 
-  /// Paints the items in a striped grid, one a row: name, place, weight, uses left, and the buttons each allows.
+  /// Paints the items in a striped grid, one a row: picture, name over section where they differ (its details on hover), place, weight,
+  /// uses left, and the buttons each allows.
   fn show_items(ui: &mut egui::Ui, inventory: &UiInventory, actions: &mut Vec<UiInventoryAction>) {
     if inventory.items.is_empty() {
       ui.label("Nothing carried");
@@ -71,7 +83,31 @@ impl UiInventoryView {
       .show(ui, |ui| {
         egui::Grid::new("ui_inventory_items").striped(true).show(ui, |ui| {
           for item in &inventory.items {
-            ui.label(&item.name);
+            let picture: egui::Vec2 = egui::vec2(Self::PICTURE_WIDTH, Self::ROW);
+
+            match &item.picture {
+              Some(shown) => {
+                UiItemPictureView::show(ui, shown, Self::CELL, picture);
+              }
+              None => {
+                ui.allocate_exact_size(picture, egui::Sense::hover());
+              }
+            }
+
+            ui.vertical(|ui| {
+              ui.set_width(Self::NAME_WIDTH);
+              ui.add(egui::Label::new(&item.name).truncate());
+
+              if item.section != item.name {
+                ui.add(egui::Label::new(egui::RichText::new(&item.section).small().weak()).truncate());
+              }
+            })
+            .response
+            .on_hover_ui(|ui| {
+              for line in &item.details {
+                ui.label(line);
+              }
+            });
             ui.label(&item.place);
             ui.label(&item.weight);
             ui.label(item.uses.as_deref().unwrap_or_default());
