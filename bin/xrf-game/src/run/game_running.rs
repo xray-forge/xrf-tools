@@ -2,14 +2,14 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
-use xrf_audio::{AudioServer, AudioVolumes};
+use xrf_audio::AudioServer;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
 use xrf_game_movement::{MovementEvent, MovementHeading, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_settings::{GameInputSettings, GameSettings};
+use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
@@ -99,7 +99,7 @@ pub(crate) struct GameRunning {
 impl GameRunning {
   /// Starts the loop over the `session` state from now and shows its level in `view` through `camera_manager`, with the
   /// control rotation starting where the player faces. Keys are bound with the input `settings` over the tree controls,
-  /// and audio volumes are set before the level is first heard.
+  /// and audio gains are set before the level is first heard, as the background is heard when `is_background`.
   ///
   /// # Errors
   ///
@@ -109,6 +109,7 @@ impl GameRunning {
     view: &GameView,
     camera_manager: &Arc<GameCameraManager>,
     settings: &GameSettings,
+    is_background: bool,
   ) -> XrfResult<Self> {
     let GameSession {
       host,
@@ -168,7 +169,7 @@ impl GameRunning {
 
     running.show(view, source, environment.as_deref());
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
-    running.set_volumes(&settings.audio.volumes);
+    running.set_audio(&settings.audio, is_background);
 
     Ok(running)
   }
@@ -370,9 +371,10 @@ impl GameRunning {
     self.replay_verdict.as_ref()?.get().copied()
   }
 
-  /// Sets level sound `volumes` from the next audio block, at start and on change.
-  pub(crate) fn set_volumes(&self, volumes: &AudioVolumes) {
-    self.get_audio().set_gains(volumes.get_gains());
+  /// Sets level sound gains from `audio` from the next audio block, as the background is heard when `is_background`:
+  /// at start, on a volume change and on a background change.
+  pub(crate) fn set_audio(&self, audio: &GameAudioSettings, is_background: bool) {
+    self.get_audio().set_gains(audio.get_gains(is_background));
   }
 
   /// Rebinds keys with `input` over the tree controls after player bindings changed.

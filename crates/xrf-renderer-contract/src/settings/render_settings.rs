@@ -20,8 +20,8 @@ pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, RenderSettingSchema, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RenderSettings {
-  // The textures' filtering and quality alone are settings a preset chooses; the rest is the device's.
-  #[setting(skip)]
+  // The textures' filtering and quality and the background frame rate alone are settings a preset chooses; the rest is
+  // the device's.
   pub frame_rate: RenderFrameRate,
   /// NVIDIA Reflex Low Latency for a low-latency window's frames, which the frame rate's limit holds either way.
   #[setting(skip)]

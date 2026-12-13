@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
+use crate::settings::render_frame_rate::RenderFrameRate;
 use crate::settings::render_settings::RenderSettings;
 use crate::settings::schema::render_setting_field::{RenderSettingField, RenderSettingNumber};
 use crate::settings::schema::render_setting_node::RenderSettingNode;
@@ -93,6 +94,42 @@ fn holds_each_setting_to_its_bounds_and_leaves_what_the_settings_do_not_set() {
   assert_eq!(held.shadows.bias, 0.0);
   assert_eq!(held.shadows.sway_rates, [15.0, 60.0, 30.0, 24.0]);
   assert_eq!(held.hemi_strength, hemi_strength, "the world sets it, not the settings");
+}
+
+#[test]
+fn describes_the_background_limit_and_holds_it_when_set_leaving_none() {
+  let settings: RenderSettingNode = RenderSettings::describe();
+
+  assert_eq!(
+    settings.find_field(["frameRate", "backgroundLimit"]),
+    Some(&RenderSettingField::Number(RenderSettingNumber {
+      min: 0.0,
+      max: RenderFrameRate::BACKGROUND_LIMIT_MOST as f32,
+      is_integer: true,
+      recommended: None,
+      wasted_above: None,
+    }))
+  );
+  assert_eq!(
+    settings.find_field(["frameRate", "limit"]),
+    None,
+    "the device's, not a setting"
+  );
+
+  let held = |background_limit: Option<u32>| {
+    let mut frame_rate: RenderFrameRate = RenderFrameRate {
+      background_limit,
+      ..RenderFrameRate::default()
+    };
+
+    frame_rate.hold_to_bounds();
+
+    frame_rate.background_limit
+  };
+
+  assert_eq!(held(Some(30)), Some(30));
+  assert_eq!(held(Some(1000)), Some(RenderFrameRate::BACKGROUND_LIMIT_MOST));
+  assert_eq!(held(None), None);
 }
 
 #[test]

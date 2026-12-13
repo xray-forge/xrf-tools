@@ -4,19 +4,24 @@ use crate::game_settings::GameSettings;
 
 impl GameSettings {
   /// Returns the renderer settings the game draws with: these, the frame rate limited to `MAX_FRAME_RATE` at most with
-  /// or without vsync, a lower limit of the player's kept beneath it.
+  /// or without vsync, a lower limit of the player's kept beneath it; the background limit held to the same ceiling,
+  /// none or zero drawing by the limit in the background too.
   pub fn get_render_settings(&self) -> RenderSettings {
-    let limit: u32 = self
-      .render
-      .frame_rate
+    let frame_rate: RenderFrameRate = self.render.frame_rate;
+    let limit: u32 = frame_rate
       .limit
       .filter(|limit| *limit > 0)
       .map_or(Self::MAX_FRAME_RATE, |limit| limit.min(Self::MAX_FRAME_RATE));
+    let background_limit: Option<u32> = frame_rate
+      .background_limit
+      .filter(|limit| *limit > 0)
+      .map(|limit| limit.min(Self::MAX_FRAME_RATE));
 
     RenderSettings {
       frame_rate: RenderFrameRate {
         limit: Some(limit),
-        ..self.render.frame_rate
+        background_limit,
+        ..frame_rate
       },
       ..self.render
     }

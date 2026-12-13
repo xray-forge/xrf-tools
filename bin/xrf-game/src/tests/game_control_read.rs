@@ -1037,16 +1037,17 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
 
   assert_eq!(
     status,
-    json!({ "flow": "menu", "menuOpen": true, "windowInput": "off" })
+    json!({ "flow": "menu", "menuOpen": true, "windowInput": "off", "background": false })
   );
 
-  // A game played holds the same three among the rest, its menu open or not.
+  // A game played holds the same four among the rest, its menu open or not.
   let game: GameLoop<GameState> = start(state());
   let played: Value = read_status(&game, &show_nothing());
 
   assert_eq!(played["flow"], "playing");
   assert_eq!(played["menuOpen"], false);
   assert_eq!(played["windowInput"], "on");
+  assert_eq!(played["background"], false);
 }
 
 #[test]

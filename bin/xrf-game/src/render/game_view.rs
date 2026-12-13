@@ -187,6 +187,11 @@ impl GameView {
     self.send_options(settings);
   }
 
+  /// Paces frames by the background limit from the next frame while `is_background`, by the limit otherwise.
+  pub fn set_background(&self, is_background: bool) {
+    self.queue.send(RenderCommand::Background { is_background });
+  }
+
   /// Sends view features and upscaling from `settings`, plus level volumes and debug view when the developer tools show
   /// them.
   fn send_options(&self, settings: &GameSettings) {

@@ -142,11 +142,23 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
         recommended,
         wasted_above,
       } = *bounds;
-      let is_integer_typed: bool = is_integer_type(ty);
-      let hold: TokenStream = if is_integer_typed {
-        quote!(self.#ident = ::std::cmp::Ord::clamp(self.#ident, (#min) as #ty, (#max) as #ty);)
+      // An optional number is held when set, none staying none.
+      let (number, is_optional): (&Type, bool) = find_option_inner(ty).map_or((ty, false), |inner| (inner, true));
+      let is_integer_typed: bool = is_integer_type(number);
+      let value: TokenStream = if is_optional {
+        quote!(value)
       } else {
-        quote!(self.#ident = #holder::hold_number(self.#ident, (#min) as f32, (#max) as f32, #is_integer);)
+        quote!(self.#ident)
+      };
+      let held: TokenStream = if is_integer_typed {
+        quote!(::std::cmp::Ord::clamp(#value, (#min) as #number, (#max) as #number))
+      } else {
+        quote!(#holder::hold_number(#value, (#min) as f32, (#max) as f32, #is_integer))
+      };
+      let hold: TokenStream = if is_optional {
+        quote!(self.#ident = self.#ident.map(|value| #held);)
+      } else {
+        quote!(self.#ident = #held;)
       };
       let is_integer: bool = is_integer || is_integer_typed;
       let recommended: TokenStream = match recommended {
@@ -199,7 +211,8 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
 }
 
 /// A field's `#[setting(..)]`: `skip`; `min = .., max = ..` with `integer`, `recommended = [.., ..]` and
-/// `wasted_above = ..`; or `list, min = .., max = .., most = ..`. A field without one is described by its type.
+/// `wasted_above = ..`, for a number or an optional one; or `list, min = .., max = .., most = ..`. A field without one
+/// is described by its type.
 fn read_described(field: &Field) -> syn::Result<Described> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -385,6 +398,22 @@ fn format_camel_case(snake: &str) -> String {
   }
 
   camel
+}
+
+/// The type an `Option` field holds; none for any other type.
+fn find_option_inner(ty: &Type) -> Option<&Type> {
+  let Type::Path(TypePath { qself: None, path, .. }) = ty else {
+    return None;
+  };
+  let segment: &syn::PathSegment = path.segments.last().filter(|segment| segment.ident == "Option")?;
+  let syn::PathArguments::AngleBracketed(arguments) = &segment.arguments else {
+    return None;
+  };
+
+  match arguments.args.first() {
+    Some(syn::GenericArgument::Type(inner)) if arguments.args.len() == 1 => Some(inner),
+    _ => None,
+  }
 }
 
 /// Whether a field's type is a whole number, which a setting of it takes whole.

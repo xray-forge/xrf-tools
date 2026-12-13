@@ -58,6 +58,23 @@ fn draws_at_the_most_frames_a_second_the_game_allows_a_lower_limit_beneath_it() 
 }
 
 #[test]
+fn draws_at_thirty_frames_a_second_in_the_background_held_to_the_same_ceiling() {
+  let background = |background_limit: Option<u32>| {
+    let mut settings: GameSettings = high();
+
+    settings.render.frame_rate.background_limit = background_limit;
+
+    settings.get_render_settings().frame_rate.background_limit
+  };
+
+  assert_eq!(high().render.frame_rate.background_limit, Some(30));
+  assert_eq!(background(Some(30)), Some(30));
+  assert_eq!(background(Some(1000)), Some(GameSettings::MAX_FRAME_RATE));
+  assert_eq!(background(Some(0)), None);
+  assert_eq!(background(None), None);
+}
+
+#[test]
 fn changes_a_number_a_flag_and_a_variant_over_the_preset() {
   let settings: GameSettings = high().merge(&[
     over("view.shadows.resolution", "1024"),

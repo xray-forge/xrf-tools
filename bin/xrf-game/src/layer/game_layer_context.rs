@@ -17,6 +17,7 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::devtools::game_panels::GamePanels;
+use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
@@ -45,8 +46,8 @@ use crate::state::game_command::GameCommand;
 use crate::timing::game_main_times::GameMainTimes;
 
 /// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), open panels,
-/// window input, process memory, main thread times, the screenshot writer and the console. Play owns it and lends it to
-/// each layer in turn, so no layer holds another.
+/// window input, whether the game is in the background, process memory, main thread times, the screenshot writer and
+/// the console. Play owns it and lends it to each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -59,6 +60,9 @@ pub(crate) struct GameLayerContext<'a> {
   /// Window input state, lent to console lines, read where play takes window events, and noticed by the overlay
   /// while off.
   pub window_input: GameWindowInput,
+  /// Whether the game is in the background, followed by play from every window event and told to the renderer and the
+  /// running game's mixer on change.
+  pub background: GameBackground,
   /// Process memory, read at most once a second by the developer build and lent to panels and control reads.
   pub memory: GameMemoryWatch,
   /// Main thread iteration and developer build costs, recorded by play and the layer, lent to console lines and read by
@@ -87,6 +91,8 @@ impl<'a> GameLayerContext<'a> {
     console: GameConsole,
     screenshots: GameScreenshotWriter,
   ) -> Self {
+    let background: GameBackground = GameBackground::of_window(window);
+
     Self {
       window,
       view,
@@ -94,6 +100,7 @@ impl<'a> GameLayerContext<'a> {
       flow,
       panels: GamePanels::default(),
       window_input,
+      background,
       memory: GameMemoryWatch::default(),
       main_times: GameMainTimes::default(),
       screenshots,

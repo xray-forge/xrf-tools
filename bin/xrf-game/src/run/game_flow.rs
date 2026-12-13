@@ -407,14 +407,14 @@ impl GameFlow {
   }
 
   /// Advances the load by a frame: takes opening news (keeping the host and the picture, starting the game in `view`
-  /// with current `settings`), follows renderer stages and keeps the loading view. Once every stage ended, the game is
-  /// played. A game that does not open leaves no game, logged and kept to show (`take_failure`), unless its start made
-  /// the failure fatal.
+  /// with current `settings`, heard as the background is when `is_background`), follows renderer stages and keeps the
+  /// loading view. Once every stage ended, the game is played. A game that does not open leaves no game, logged and
+  /// kept to show (`take_failure`), unless its start made the failure fatal.
   ///
   /// # Errors
   ///
   /// Returns an error when a game whose failure is fatal did not open, or a loop did not start.
-  pub(crate) fn advance(&mut self, view: &GameView, settings: &GameSettings) -> XrfResult<()> {
+  pub(crate) fn advance(&mut self, view: &GameView, settings: &GameSettings, is_background: bool) -> XrfResult<()> {
     let opened: Vec<GameOpened> = self.opening.as_ref().map(GameOpening::take).unwrap_or_default();
 
     for event in opened {
@@ -443,7 +443,13 @@ impl GameFlow {
 
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
           session.loop_session.waker = Some(self.waker.clone());
-          self.running = Some(GameRunning::start(session, view, &self.camera_manager, settings)?);
+          self.running = Some(GameRunning::start(
+            session,
+            view,
+            &self.camera_manager,
+            settings,
+            is_background,
+          )?);
         }
       }
     }

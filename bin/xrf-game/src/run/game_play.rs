@@ -95,6 +95,9 @@ impl<'a> GamePlay<'a> {
       {
         xrf_profiler::scope!("main events");
 
+        // Before window input drops focus while off, so input taken back finds the window as it stands.
+        self.context.background.follow(&events);
+
         // Before the layers feed theirs, which play either way, so an agent's played input never takes the window
         // back.
         if self.context.window_input.filter(&mut events) {
@@ -108,6 +111,8 @@ impl<'a> GamePlay<'a> {
         for event in &events {
           self.take_event(event);
         }
+
+        self.settle_background();
       }
 
       lap.end(GameMainPart::Events);
@@ -118,10 +123,12 @@ impl<'a> GamePlay<'a> {
 
       {
         xrf_profiler::scope!("main flow");
+        let is_background: bool = self.is_background();
+
         self
           .context
           .flow
-          .advance(self.context.view, self.context.settings.get())?;
+          .advance(self.context.view, self.context.settings.get(), is_background)?;
       }
 
       lap.end(GameMainPart::Flow);
@@ -178,7 +185,7 @@ impl<'a> GamePlay<'a> {
   }
 
   /// Applies settings changed since the last frame by group: the view draws with them from this frame, the running game
-  /// rebinds keys and sets audio volumes, and window settings wait for the next start. A game started later takes them
+  /// rebinds keys and sets audio gains, and window settings wait for the next start. A game started later takes them
   /// at start.
   fn apply_settings(&mut self) {
     let changes: GameSettingsChanges = self.context.settings.take_changes();
@@ -198,11 +205,36 @@ impl<'a> GamePlay<'a> {
       running.rebind(&self.context.settings.get().input);
     }
 
-    if changes.has(GameSettingsGroup::Audio)
-      && let Some(running) = self.context.flow.get_running()
-    {
-      running.set_volumes(&self.context.settings.get().audio.volumes);
+    if changes.has(GameSettingsGroup::Audio) {
+      self.set_audio();
     }
+  }
+
+  /// Returns whether the game is in the background, window input as it stands.
+  fn is_background(&self) -> bool {
+    self.context.background.is_background(&self.context.window_input)
+  }
+
+  /// Sets the running game's audio gains from the settings, as the background is heard while in it.
+  fn set_audio(&self) {
+    if let Some(running) = self.context.flow.get_running() {
+      running.set_audio(&self.context.settings.get().audio, self.is_background());
+    }
+  }
+
+  /// Tells the renderer and the running game's mixer when the game goes into the background or comes back, its window's
+  /// focus or window input having changed; a console line switching window input is taken at the next frame's.
+  fn settle_background(&mut self) {
+    let Some(is_background) = self.context.background.take_change(&self.context.window_input) else {
+      return;
+    };
+
+    log::debug!(
+      "The game is in the {}",
+      if is_background { "background" } else { "foreground" }
+    );
+    self.context.view.set_background(is_background);
+    self.set_audio();
   }
 
   /// Settles keyboard and mouse ownership after layers updated, at `at` on the platform clock, since a console line can

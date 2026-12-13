@@ -59,6 +59,16 @@ impl PlatformWindow {
     self.window.pixel_density()
   }
 
+  /// Returns whether the window has the keyboard's focus now; `PlatformEventKind::Focused` tells each change after.
+  pub fn is_focused(&self) -> bool {
+    self.window.has_input_focus()
+  }
+
+  /// Returns whether the window is minimised now; `PlatformEventKind::Shown` tells each change after.
+  pub fn is_minimized(&self) -> bool {
+    self.window.is_minimized()
+  }
+
   /// Applies `command`.
   ///
   /// # Errors

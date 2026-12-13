@@ -269,6 +269,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
     },
     tools: GamePresentationStatusTools::default(),
     is_window_input: true,
+    is_background: false,
   }
 }
 
