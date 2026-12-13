@@ -1,5 +1,6 @@
 use xrf_math::glam::{Mat4, Vec3};
 
+use crate::camera::camera_jumps::CameraJumps;
 use crate::camera::camera_view::CameraView;
 
 /// Where a viewport's camera stands this frame and what its lens is, as the world's controller left it; the renderer
@@ -16,6 +17,8 @@ pub struct CameraFrame {
   /// The first-person lens's vertical field of view in degrees, which first-person places are drawn through; none
   /// leaves them out.
   pub first_person_field_of_view: Option<f32>,
+  /// The jumps it made to stand here, which no reader measures motion across: what it last saw of them against these.
+  pub jumps: CameraJumps,
 }
 
 impl Default for CameraFrame {
@@ -27,6 +30,7 @@ impl Default for CameraFrame {
       near: 0.1,
       far: 1000.0,
       first_person_field_of_view: None,
+      jumps: CameraJumps::default(),
     }
   }
 }

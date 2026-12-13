@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_audio_scene::{AudioBus, AudioSceneEmitter, AudioSceneFrame};
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderSceneId, RenderViewportId, RenderWorkers};
+use xrf_renderer_contract::{CameraJumps, RenderMotionPose, RenderSceneId, RenderViewportId, RenderWorkers};
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
@@ -48,7 +48,7 @@ impl ZoneStates for NoZones {
     false
   }
 
-  fn get_place(&mut self, _: &str) -> Option<Vec3> {
+  fn get_pose(&mut self, _: &str) -> Option<RenderMotionPose> {
     None
   }
 }
@@ -88,6 +88,8 @@ fn context(opened: Instant, now: Duration) -> SoundUpdateContext<'static> {
     eye: Vec3::ZERO,
     forward: Vec3::Z,
     up: Vec3::Y,
+    heard: RenderViewportId(1),
+    jumps: CameraJumps::default(),
     game_time: 12 * 3_600_000,
     toggles: Default::default(),
     ambients: None,

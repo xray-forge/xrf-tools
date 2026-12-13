@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderSceneId, RenderViewSequenceCapture};
+use xrf_renderer_contract::{CameraJumps, RenderSceneId, RenderViewSequenceCapture, RenderViewportId};
 
 use crate::contract::sound::world_sound_toggles::WorldSoundToggles;
 use crate::sound::weather::rain_frame::RainFrame;
@@ -28,6 +28,10 @@ pub(crate) struct SoundUpdateContext<'a> {
   pub eye: Vec3,
   pub forward: Vec3,
   pub up: Vec3,
+  /// The viewport heard, and the jumps its camera made to stand where it does: the listener crosses each jump, and a
+  /// change of viewport, at no speed.
+  pub heard: RenderViewportId,
+  pub jumps: CameraJumps,
   /// Milliseconds of the day the viewport's weather stands at.
   pub game_time: u32,
   pub toggles: WorldSoundToggles,

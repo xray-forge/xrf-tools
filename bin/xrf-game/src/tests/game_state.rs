@@ -17,6 +17,7 @@ use xrf_game_objects::{
 use xrf_game_settings::GameInputSettings;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
 use crate::input::game_control_rotation::GameControlRotation;
@@ -293,6 +294,7 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
       camera: lens,
       clock: None,
       pause: None,
+      jump: None,
     }
   );
 
@@ -321,6 +323,9 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
 
   assert!((clock.time - stepper.get_state().progress.time.get_time_of_day()).abs() < 1e-3);
   assert_eq!(clock.rate, 10.0);
+  // The view's first frame is a cut, which the world hears in place of guessing it; the next, of the same tick, moved.
+  assert_eq!(read.jump, Some(CameraJump::Cut));
+  assert_eq!(view.read(now).jump, None);
 }
 
 #[test]

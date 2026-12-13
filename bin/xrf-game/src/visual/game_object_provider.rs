@@ -1,7 +1,7 @@
 use std::iter::Peekable;
 use std::slice::Iter;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use xrf_game_animation::CreatureMotion;
@@ -29,7 +29,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// dropped. Movable objects are drawn between the two latest ticks, as the actor view is, and a creature that walks
 /// plays the cycle the loop chose for it, held still while the game is paused. Given a player hud, the hands and the
 /// firearm drawn stand in first person over them, the weapon section counted in the revision, with what its shots leave
-/// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state.
+/// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state. One
+/// is made for each level shown, and declares each object's teleport since the frame it drew before.
 pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
@@ -40,6 +41,8 @@ pub(crate) struct GameObjectProvider {
   /// snapshots, so both are written together.
   seen_tick: AtomicU64,
   seen_revision: AtomicU64,
+  /// The latest frame of the last read drawn, which a teleport is told since; `None` before the first.
+  drawn: Mutex<Option<Arc<LoopFrame<GameFrame>>>>,
 }
 
 impl GameObjectProvider {
@@ -56,6 +59,7 @@ impl GameObjectProvider {
       player_hud: None,
       seen_tick: AtomicU64::new(u64::MAX),
       seen_revision: AtomicU64::new(0),
+      drawn: Mutex::new(None),
     }
   }
 
@@ -176,28 +180,34 @@ impl GameObjectProvider {
     objects.sort_unstable_by_key(|object| object.key);
   }
 
-  /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over both frames' poses:
-  /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported
-  /// between the two frames, or only in the latest, snaps there as a teleport, as every object does across a load.
+  /// Appends each drawn movable object's transform as `read` draws it at `now`, in one walk over the frames' poses:
+  /// blended a tick behind by the frames' factor, or the latest pose while the loop stands still. One teleported since
+  /// the frame drawn before, on a tick no frame drew included, or only in the latest, snaps there as a teleport, as
+  /// every object does across a load.
   fn append_transforms(&self, (read, now): (&LoopRead<GameFrame>, Instant), transforms: &mut Vec<WorldHostTransform>) {
     let is_paused: bool = read.is_paused;
+    let mut drawn: MutexGuard<'_, Option<Arc<LoopFrame<GameFrame>>>> =
+      self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
+    let is_restored: bool =
+      read.is_restored() || drawn.as_ref().is_some_and(|drawn| read.latest.is_restored_since(drawn));
+    // Teleports are told since the older of the frame drawn before and the previous one: the first where ticks went by
+    // undrawn, the second where the same two ticks are drawn again.
+    let since: &LoopFrame<GameFrame> = drawn
+      .as_deref()
+      .filter(|drawn| drawn.tick < read.previous.tick)
+      .unwrap_or(&read.previous);
     let mut previous: Peekable<Iter<'_, GamePose>> = read.previous.state.poses.iter().peekable();
+    let mut earlier: Peekable<Iter<'_, GamePose>> = since.state.poses.iter().peekable();
 
     for pose in &read.latest.state.poses {
       if self.object_visuals.get_mobility(pose, read.latest.state.player) != Some(WorldObjectMobility::Movable) {
         continue;
       }
 
-      let slot: u32 = pose.id.get_index();
-
-      while previous.next_if(|before| before.id.get_index() < slot).is_some() {}
-
-      // A slot taken by another object since the previous frame holds no earlier pose of this one.
-      let before: Option<&GamePose> = previous
-        .next_if(|before| before.id.get_index() == slot)
-        .filter(|before| before.id == pose.id);
-      let is_teleport: bool =
-        read.is_restored() || before.is_none_or(|before| pose.find_teleport_since(before).is_some());
+      let before: Option<&GamePose> = Self::find_pose(&mut previous, pose);
+      let is_teleport: bool = is_restored
+        || before.is_none()
+        || Self::find_pose(&mut earlier, pose).is_none_or(|earlier| pose.find_teleport_since(earlier).is_some());
       let drawn: GamePose = match before {
         Some(before) if !is_teleport && !is_paused => before.blend(pose, read.alpha),
         _ => pose.clone(),
@@ -210,9 +220,22 @@ impl GameObjectProvider {
       });
     }
 
+    *drawn = Some(Arc::clone(&read.latest));
+
     if let Some(hud) = &self.player_hud {
       hud.append_transforms((&read.latest.state, now, is_paused), transforms);
     }
+  }
+
+  /// The pose of `pose`'s object among `poses`, walked by slot: none where its slot holds another object or none.
+  fn find_pose<'a>(poses: &mut Peekable<Iter<'a, GamePose>>, pose: &GamePose) -> Option<&'a GamePose> {
+    let slot: u32 = pose.id.get_index();
+
+    while poses.next_if(|before| before.id.get_index() < slot).is_some() {}
+
+    poses
+      .next_if(|before| before.id.get_index() == slot)
+      .filter(|before| before.id == pose.id)
   }
 
   /// Appends the cycles of each drawn creature that walks as `read`'s latest frame's motion names them, from the tick

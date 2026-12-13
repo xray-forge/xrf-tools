@@ -2,6 +2,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use xrf_game_loop::{LoopRead, LoopSnapshots};
+use xrf_game_objects::TeleportKind;
+use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldHostView, WorldViewProvider};
 
 use crate::state::game_frame::GameFrame;
@@ -14,8 +16,8 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// the actor view faces the current control rotation without delay and is interpolated a tick behind, while a free
 /// camera is where its flight is at the frame instant. The day and other drawn state also blend a tick behind; while
 /// the loop stands still the actor view and day hold at the latest tick, the world it shows pauses with it (its
-/// weather, wind, effects and sound), and a free camera flies on. One is made for each level shown, and tells each
-/// frame's jump since the frame it drew before, its first a cut.
+/// weather, wind, effects and sound), and a free camera flies on. One is made for each level shown, and declares each
+/// frame's jump since the frame it drew before, its first a cut, which the world's view answers.
 pub struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   camera_manager: Arc<GameCameraManager>,
@@ -84,10 +86,10 @@ impl WorldViewProvider for GameViewProvider {
         camera: self.lens,
         clock: None,
         pause: None,
+        jump: None,
       };
     };
-    // todo: hand the drawn jump to the world's view, which then answers it in place of guessing a cut from the camera.
-    let GameDrawnCamera { camera, teleport: _ } = self.get_camera(&read, now);
+    let GameDrawnCamera { camera, teleport } = self.get_camera(&read, now);
     // The hands are the actor's own: a free camera looks on without them.
     let first_person_field_of_view: Option<f32> = self
       .player_hud
@@ -107,6 +109,11 @@ impl WorldViewProvider for GameViewProvider {
       // As X-Ray's `Device.Pause` holds the timers and every emitter: a loop standing still holds the world it shows,
       // and each step moves it on by a tick.
       pause: read.held_at.map(|at| WorldHostPause { at }),
+      // The world answers the jump the game declares, in place of guessing one from the camera.
+      jump: teleport.map(|teleport| match teleport {
+        TeleportKind::Snap => CameraJump::Snap,
+        TeleportKind::Cut => CameraJump::Cut,
+      }),
     }
   }
 }

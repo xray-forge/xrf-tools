@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec3};
-use xrf_renderer_contract::{CameraFrame, EngineSpace};
+use xrf_renderer_contract::{CameraFrame, CameraJump, CameraJumps, EngineSpace};
 
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
 use crate::host::world_host_clock::WorldHostClock;
@@ -36,9 +36,10 @@ impl HostCameraController {
     }
   }
 
-  /// Reads the view to draw at `now`.
-  pub(crate) fn update(&mut self, now: Instant) {
+  /// Reads the view to draw at `now`, answering the jump its host declared since the last read.
+  pub(crate) fn update(&mut self, now: Instant) -> Option<CameraJump> {
     self.view = self.provider.read(now);
+    self.view.jump
   }
 
   /// Returns the host's last game clock; `None` when the host leaves the day to the viewport.
@@ -82,6 +83,7 @@ impl HostCameraController {
       near: camera.near,
       far: camera.far,
       first_person_field_of_view: camera.first_person_field_of_view,
+      jumps: CameraJumps::default(),
     }
   }
 }

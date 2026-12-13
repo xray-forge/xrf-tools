@@ -23,10 +23,6 @@ pub(crate) struct RenderedEmitter {
   pub(crate) loudness: Option<EmitterLoudness>,
   pub(crate) culling: EmitterCulling,
   pub(crate) distance: Option<f32>,
-  /// Where it was when it last moved.
-  motion: Option<EmitterMotion>,
-  /// How fast it moves, metres a second.
-  pub(crate) velocity: [f32; 3],
   pub(crate) voice: Option<RealVoice>,
   /// Whether it ranked among the loudest at the last tick.
   pub(crate) is_ranked: bool,
@@ -42,17 +38,7 @@ pub(crate) struct RenderedEmitter {
   pub(crate) seen: u64,
 }
 
-/// Where an emitter stood, and when on the scene's clock.
-#[derive(Clone, Copy)]
-struct EmitterMotion {
-  position: [f32; 3],
-  at: Duration,
-}
-
 impl RenderedEmitter {
-  /// Seconds an emitter's followed speed takes to settle about two thirds of the way to a new step's.
-  const MOTION_EASE: f32 = 0.15;
-
   /// `emitter` as the frame `generation` first names it, its sound not yet asked for.
   pub(crate) fn new(emitter: AudioSceneEmitter, generation: u64) -> Self {
     Self {
@@ -64,8 +50,6 @@ impl RenderedEmitter {
         priority: 0.0,
       },
       distance: None,
-      motion: None,
-      velocity: [0.0; 3],
       voice: None,
       is_ranked: false,
       acoustics: SourceAcoustics::default(),
@@ -113,8 +97,6 @@ impl RenderedEmitter {
 
       return false;
     }
-
-    self.follow_motion(now);
 
     let emitter: &AudioSceneEmitter = &self.emitter;
     let is_stopping: bool = emitter.stop.is_some_and(|stop| now >= stop);
@@ -167,40 +149,6 @@ impl RenderedEmitter {
         frames,
         sample_rate,
       })
-    }
-  }
-
-  /// Follows how fast it moves, from where it was at the last tick that moved it, eased over [`Self::MOTION_EASE`]: its
-  /// place comes with the host's frames and is read at the ticks, which fall unevenly between them, so a step's own
-  /// speed swings about the true one and would make the pitch waver.
-  fn follow_motion(&mut self, now: Duration) {
-    let position: [f32; 3] = self.emitter.position;
-
-    let here: EmitterMotion = EmitterMotion { position, at: now };
-
-    match self.motion {
-      Some(before) if before.position == position => {
-        // Still for a tenth of a second is still.
-        if now.saturating_sub(before.at) > Duration::from_millis(100) {
-          self.velocity = [0.0; 3];
-        }
-      }
-      Some(before) => {
-        let seconds: f32 = now.saturating_sub(before.at).as_secs_f32();
-
-        if seconds > 0.0 {
-          let share: f32 = 1.0 - (-seconds / Self::MOTION_EASE).exp();
-
-          self.velocity = std::array::from_fn(|axis| {
-            let step: f32 = (position[axis] - before.position[axis]) / seconds;
-
-            self.velocity[axis] + (step - self.velocity[axis]) * share
-          });
-        }
-
-        self.motion = Some(here);
-      }
-      None => self.motion = Some(here),
     }
   }
 }

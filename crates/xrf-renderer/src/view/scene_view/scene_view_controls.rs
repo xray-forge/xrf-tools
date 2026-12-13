@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_dlss::Dlss;
 use xrf_math::glam::{Mat4, Vec2};
-use xrf_renderer_contract::{CameraView, RenderViewOptions};
+use xrf_renderer_contract::{CameraJumps, CameraView, RenderViewOptions};
 
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
@@ -36,9 +36,10 @@ impl SceneView {
     self.features.resolve.set_reference(reference);
   }
 
-  /// This frame's motion for reprojection; on a camera cut the units drop their histories (`ViewRestart::Cut`).
-  pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4) -> ViewMotion {
-    let motion: ViewMotion = self.features.resolve.next_motion(view, jittered);
+  /// This frame's motion for reprojection after the camera's `jumps`, none across one; on a camera cut the units drop
+  /// their histories (`ViewRestart::Cut`).
+  pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {
+    let motion: ViewMotion = self.features.resolve.next_motion(view, jittered, jumps);
 
     if self.features.resolve.is_camera_cut() {
       self.restart_units(ViewRestart::Cut);

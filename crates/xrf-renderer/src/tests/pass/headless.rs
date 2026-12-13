@@ -1,5 +1,5 @@
 use xrf_math::glam;
-use xrf_renderer_contract::{CameraFrame, RenderRect};
+use xrf_renderer_contract::{CameraFrame, CameraJumps, RenderRect};
 use xrf_renderer_core::PipelineCache;
 
 use crate::frame::frame_encoder::FrameEncoder;
@@ -40,6 +40,7 @@ fn draws_sky_over_ground_offscreen() {
     near: 0.1,
     far: 1000.0,
     first_person_field_of_view: None,
+    jumps: CameraJumps::default(),
   };
 
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));

@@ -202,7 +202,9 @@ during a replay.
 
 Each drawn frame tells the jump since the frame before: a snap for a pose within 10 m, and a cut for a farther pose, a
 level entered, a load, and the free camera stood elsewhere or left. Starting the free camera is no jump: it flies on
-from the view.
+from the view. The view hands that jump to the world (`WorldHostView::jump`), so the renderer measures no motion
+across it and starts its histories over on a cut, and the listener crosses it at no speed. Each object drawn tells its
+own teleport since the frame drawn before, a tick no frame drew included.
 
 The actor's own view adds a head bob while moving and a short camera animation when a move starts, from the tree's
 `[bobbing_effector]` and `anims\camera_effects\actor_move`.

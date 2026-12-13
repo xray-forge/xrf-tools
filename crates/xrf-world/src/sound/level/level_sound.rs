@@ -6,7 +6,7 @@ use xrf_audio_scene::{AudioEngineProfile, AudioListener, AudioSceneFrame};
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::{RenderViewSequenceCapture, RenderWorkers};
+use xrf_renderer_contract::{CameraJumps, RenderViewSequenceCapture, RenderViewportId, RenderWorkers};
 
 use crate::contract::sound::report::world_sound_finding::WorldSoundFinding;
 use crate::contract::sound::report::world_sound_report::WorldSoundReport;
@@ -59,6 +59,9 @@ pub(crate) struct LevelSound {
   /// The level's and the audio's clocks, and the listener, as of the last frame.
   clock: SoundClock,
   listener: AudioListener,
+  /// The viewport the listener last followed, and its camera's jumps then; none before the first frame.
+  heard: Option<RenderViewportId>,
+  heard_jumps: CameraJumps,
   is_audible: bool,
   game_time: u32,
   /// Host one-shot sounds queued since the last frame, played at the host's clock.
@@ -102,6 +105,8 @@ impl LevelSound {
       outlet: source.open_sound().map(SoundOutlet::new),
       clock: SoundClock::default(),
       listener: AudioListener::default(),
+      heard: None,
+      heard_jumps: CameraJumps::default(),
       is_audible: false,
       game_time: 0,
       one_shots,
@@ -319,12 +324,18 @@ impl LevelSound {
     }
   }
 
-  /// Moves the listener to the context's camera, with its velocity since the last frame. Its up is made square to where
-  /// it looks, so a pitched camera still hears left from right; looking along the context's up, it keeps its last up.
+  /// Moves the listener to the context's camera, with its velocity since the last frame: none where the camera jumped
+  /// since, or another viewport is heard, which no Doppler shift follows. Its up is made square to where it looks, so a pitched camera still hears
+  /// left from right; looking along the context's up, it keeps its last up.
   fn follow_listener(&mut self, context: &SoundUpdateContext<'_>, delta: Duration) {
     let before: Vec3 = Vec3::from(self.listener.position);
     let seconds: f32 = delta.as_secs_f32();
-    let velocity: Vec3 = if seconds > 0.0 && self.clock.level > Duration::ZERO {
+    let is_jumped: bool =
+      self.heard.replace(context.heard) != Some(context.heard) || context.jumps.find_since(&self.heard_jumps).is_some();
+
+    self.heard_jumps = context.jumps;
+
+    let velocity: Vec3 = if seconds > 0.0 && self.clock.level > Duration::ZERO && !is_jumped {
       (context.eye - before) / seconds
     } else {
       Vec3::ZERO

@@ -1,5 +1,5 @@
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
-use xrf_renderer_contract::{CameraView, RenderAntialiasing, RenderViewOptions};
+use xrf_renderer_contract::{CameraJump, CameraJumps, CameraView, RenderAntialiasing, RenderViewOptions};
 
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
 use crate::feature::image::resolve::fsr::fsr_dispatch::FsrDispatch;
@@ -196,21 +196,59 @@ fn nothing_moves_across_a_cut() {
   let (start, step, landed, after): (CameraView, CameraView, CameraView, CameraView) =
     (at(0.0), at(0.5), at(40.0), at(40.5));
 
-  resolve.next_motion(&start, jittered(&start));
+  resolve.next_motion(&start, jittered(&start), CameraJumps::default());
 
-  let moved = resolve.next_motion(&step, jittered(&step));
+  let moved = resolve.next_motion(&step, jittered(&step), CameraJumps::default());
 
   assert_eq!(moved.previous, start.get_view_projection());
   assert_eq!(moved.jittered_previous, jittered(&start));
 
-  let cut = resolve.next_motion(&landed, jittered(&landed));
+  let cut = resolve.next_motion(&landed, jittered(&landed), CameraJumps::default());
 
   assert_eq!(cut.previous, cut.current);
   assert_eq!(cut.jittered_previous, jittered(&landed));
 
-  let next = resolve.next_motion(&after, jittered(&after));
+  let next = resolve.next_motion(&after, jittered(&after), CameraJumps::default());
 
   assert_eq!(next.previous, landed.get_view_projection());
+}
+
+// A jump its camera declares moves nothing either, however short: a snap keeps the histories, and a cut drops them as
+// a guessed one does; a frame with no new jump is measured from the last frame's cameras.
+#[test]
+fn nothing_moves_across_a_declared_jump_and_only_a_cut_drops_the_histories() {
+  let mut resolve: ResolveFeature = ResolveFeature::default();
+  let at = |x: f32| {
+    CameraView::new(
+      Vec3::new(x, 0.0, 0.0),
+      Mat4::from_translation(Vec3::new(-x, 0.0, 0.0)),
+      60.0,
+      1.0,
+      0.1,
+      100.0,
+    )
+  };
+  let jittered = |view: &CameraView| Mat4::from_translation(Vec3::new(0.001, 0.0, 0.0)) * view.get_view_projection();
+  let mut jumps: CameraJumps = CameraJumps::default();
+
+  resolve.next_motion(&at(0.0), jittered(&at(0.0)), jumps);
+  jumps.count(CameraJump::Snap);
+
+  let snapped = resolve.next_motion(&at(2.0), jittered(&at(2.0)), jumps);
+
+  assert_eq!(snapped.previous, snapped.current);
+  assert!(!resolve.is_camera_cut(), "a snap keeps the histories");
+
+  let moved = resolve.next_motion(&at(2.5), jittered(&at(2.5)), jumps);
+
+  assert_eq!(moved.previous, at(2.0).get_view_projection());
+
+  jumps.count(CameraJump::Cut);
+
+  let cut = resolve.next_motion(&at(3.0), jittered(&at(3.0)), jumps);
+
+  assert_eq!(cut.previous, cut.current);
+  assert!(resolve.is_camera_cut(), "a declared cut under the guess's distance");
 }
 
 // A history kept at the last frame's pre-exposure is brought to this one's: twice the scale, twice the history; one

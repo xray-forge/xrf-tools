@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::RenderMotionPose;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
@@ -53,11 +54,9 @@ impl ZoneSounds {
   ) {
     for zone in &mut self.zones {
       let record: &WorldZoneSound = &zone.record;
-      let place: Vec3 = record
-        .motion
-        .as_deref()
-        .and_then(|motion| states.get_place(motion))
-        .unwrap_or(Vec3::from(record.position));
+      let pose: Option<RenderMotionPose> = record.motion.as_deref().and_then(|motion| states.get_pose(motion));
+      let place: Vec3 = pose.map_or(Vec3::from(record.position), |pose| pose.transform.w_axis.truncate());
+      let velocity: Vec3 = pose.map_or(Vec3::ZERO, |pose| pose.velocity);
       let is_idle_stopped: bool = states.is_idle_stopped(record.id);
       let kind: WorldSoundKind = record.get_kind();
       let start = |emitters: &mut SoundEmitters, playing: &mut Option<u64>, sound: Option<&WorldSound>| {
@@ -107,7 +106,7 @@ impl ZoneSounds {
 
       // `CTorridZone::shedule_Update` moves what it plays with it.
       for id in [zone.idle, zone.disabled].into_iter().flatten() {
-        emitters.set_position(id, place.to_array());
+        emitters.set_position(id, place.to_array(), velocity.to_array());
       }
     }
   }

@@ -6,8 +6,9 @@ use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
-  RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSky, RenderSkyTextures, RenderViewInput,
-  RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorkers, RenderWorld, WeatherTextureKind,
+  CameraJump, CameraJumps, RenderMotionPose, RenderSceneFeedback, RenderSceneFrame, RenderSceneId, RenderSky,
+  RenderSkyTextures, RenderViewInput, RenderViewOptions, RenderViewSequenceCapture, RenderViewportId, RenderWorkers,
+  RenderWorld, WeatherTextureKind,
 };
 
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -62,7 +63,7 @@ impl ZoneStates for NoZones {
     false
   }
 
-  fn get_place(&mut self, _: &str) -> Option<Vec3> {
+  fn get_pose(&mut self, _: &str) -> Option<RenderMotionPose> {
     None
   }
 }
@@ -141,7 +142,10 @@ struct Heard {
   sound: LevelSound,
   sent: Arc<Mutex<Vec<WorldSoundFrame>>>,
   opened: Instant,
+  eye: Vec3,
   forward: Vec3,
+  heard: RenderViewportId,
+  jumps: CameraJumps,
   zones: NoZones,
   // Kept alive while the sounds are read on them.
   workers: RenderWorkers,
@@ -162,7 +166,10 @@ impl Heard {
       sound: LevelSound::start(&source, &workers),
       sent,
       opened: Instant::now(),
+      eye: Vec3::ZERO,
       forward: Vec3::Z,
+      heard: RenderViewportId(1),
+      jumps: CameraJumps::default(),
       zones: NoZones(LevelCampfires::default()),
       workers,
     }
@@ -188,9 +195,11 @@ impl Heard {
       is_audible: true,
       is_held: false,
       is_room_heard: true,
-      eye: Vec3::ZERO,
+      eye: self.eye,
       forward: self.forward,
       up: Vec3::Y,
+      heard: self.heard,
+      jumps: self.jumps,
       game_time: 12 * 3_600_000,
       toggles: Default::default(),
       ambients: None,
@@ -472,6 +481,46 @@ fn sends_the_same_frames_for_two_sequences_from_one_time() {
   assert_eq!(first, second);
 }
 
+/// The listener moves at the camera's speed, and across a jump of the camera at none, a snap's or a cut's, or a change
+/// of the viewport heard, so no sound is pitched by it.
+#[test]
+fn crosses_each_jump_of_the_camera_at_no_speed() {
+  let mut heard: Heard = Heard::new();
+  let speed = |heard: &mut Heard, at: f64, eye: Vec3, jump: Option<CameraJump>| -> f32 {
+    heard.eye = eye;
+
+    if let Some(jump) = jump {
+      heard.jumps.count(jump);
+    }
+
+    heard.advance(Duration::from_secs_f64(at), None);
+
+    let sent: WorldSoundFrame = heard.sent.lock().unwrap().last().cloned().expect("a frame was sent");
+
+    Vec3::from(sent.sound.listener.velocity).length()
+  };
+
+  speed(&mut heard, 1.0, Vec3::ZERO, None);
+  assert!((speed(&mut heard, 1.1, Vec3::X, None) - 10.0).abs() < 1e-3, "a walk");
+  assert_eq!(
+    speed(&mut heard, 1.2, Vec3::new(5.0, 0.0, 0.0), Some(CameraJump::Snap)),
+    0.0
+  );
+  assert_eq!(
+    speed(&mut heard, 1.3, Vec3::new(500.0, 0.0, 0.0), Some(CameraJump::Cut)),
+    0.0
+  );
+  assert!(
+    (speed(&mut heard, 1.4, Vec3::new(501.0, 0.0, 0.0), None) - 10.0).abs() < 1e-3,
+    "on from there"
+  );
+
+  // Another viewport heard, its camera's counts alike, is a jump of the listener all the same.
+  heard.heard = RenderViewportId(2);
+  assert_eq!(speed(&mut heard, 1.5, Vec3::new(900.0, 0.0, 0.0), None), 0.0);
+  assert!((speed(&mut heard, 1.6, Vec3::new(901.0, 0.0, 0.0), None) - 10.0).abs() < 1e-3);
+}
+
 #[test]
 fn hears_from_the_cameras_own_up_as_it_pitches() {
   let mut heard: Heard = Heard::new();
@@ -527,6 +576,8 @@ fn hears_a_strike_on_the_levels_clock_as_far_after_as_it_struck() {
     eye: Vec3::ZERO,
     forward: Vec3::Z,
     up: Vec3::Y,
+    heard: RenderViewportId(1),
+    jumps: CameraJumps::default(),
     game_time: 12 * 3_600_000,
     toggles: Default::default(),
     ambients: None,

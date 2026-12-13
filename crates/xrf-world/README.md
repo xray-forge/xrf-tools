@@ -24,6 +24,10 @@ holds is keyed by `RenderViewportId`.
   Described again from the same start, a camera keeps where it has been moved. `command_camera` and `send_input` move
   it.
 
+  Each frame's camera carries its jumps (`CameraFrame::jumps`): a cut for a new start or kind of camera, a reset, and a
+  host's view taken or let go, and whatever a host declares in `WorldHostView::jump`. The renderer measures no motion
+  across a jump and starts its histories over on a cut; the listener crosses one at no speed.
+
 - **`set_toggles`** sets what plays from the next frame (`WorldToggles`): rain, lightning, wind, campfires, ambient
   effects, which groups of spawned objects stream in, and which sound categories are heard. By default everything
   plays except the objects a new game releases.

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::HashMap;
 use xrf_engine_target::XrayEngine;
-use xrf_math::glam::{Mat4, Vec3};
+use xrf_math::glam::Mat4;
 use xrf_particles::ParticleLibrary;
 use xrf_renderer_contract::{
   AmbientGust, LevelParts, PlacedEffect, RenderEmitter, RenderLevelPart, RenderLevelParticles, RenderMotionPose,
@@ -432,10 +432,7 @@ impl ZoneStates for LevelEffects {
     self.zones.is_idle_stopped(id)
   }
 
-  fn get_place(&mut self, motion: &str) -> Option<Vec3> {
-    self
-      .motions
-      .get_pose(motion)
-      .map(|pose| pose.transform.w_axis.truncate())
+  fn get_pose(&mut self, motion: &str) -> Option<RenderMotionPose> {
+    self.motions.get_pose(motion)
   }
 }

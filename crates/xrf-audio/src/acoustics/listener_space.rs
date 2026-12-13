@@ -8,9 +8,6 @@ impl ListenerSpace {
   /// Metres a second sound travels in air.
   const SPEED_OF_SOUND: f32 = 343.0;
 
-  /// The widest a pitch moves either way, so a camera jumping across a level does not sweep sounds out of hearing.
-  const DOPPLER_LIMIT: f32 = 1.5;
-
   /// The unit vector from `listener` to `position`, in the listener's own space as Steam Audio takes it: `x` right,
   /// `y` up, `-z` ahead. A sound at the listener is ahead.
   pub(crate) fn get_direction(listener: &AudioListener, position: [f32; 3]) -> [f32; 3] {
@@ -29,7 +26,8 @@ impl ListenerSpace {
   }
 
   /// The pitch a sound at `position` moving at `velocity` is heard at, as a factor of its own, the listener moving at
-  /// its own velocity: higher while they close in, lower while they part.
+  /// its own velocity: higher while they close in, lower while they part. Both velocities are declared by whatever
+  /// moves them, none across a jump, so no pitch is held to a limit beyond the speeds' own.
   pub(crate) fn get_doppler(listener: &AudioListener, position: [f32; 3], velocity: [f32; 3]) -> f32 {
     let offset: Vec3 = Vec3::from(position) - Vec3::from(listener.position);
     let length: f32 = offset.dot(offset).sqrt();
@@ -45,10 +43,6 @@ impl ListenerSpace {
     let source_speed: f32 = Vec3::from(velocity).dot(towards).clamp(-limit, limit);
     let factor: f32 = (Self::SPEED_OF_SOUND + listener_speed) / (Self::SPEED_OF_SOUND + source_speed);
 
-    if factor.is_finite() {
-      factor.clamp(1.0 / Self::DOPPLER_LIMIT, Self::DOPPLER_LIMIT)
-    } else {
-      1.0
-    }
+    if factor.is_finite() { factor } else { 1.0 }
   }
 }

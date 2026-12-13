@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_collections::HashSet;
 use xrf_math::glam::{EulerRot, Mat4, Quat, Vec3};
-use xrf_renderer_contract::CameraFrame;
+use xrf_renderer_contract::{CameraFrame, CameraJumps};
 
 use crate::camera::fly_key::FlyKey;
 use crate::camera::wheel_delta::WheelDelta;
@@ -260,6 +260,7 @@ impl FlyCameraController {
       near,
       far,
       first_person_field_of_view: None,
+      jumps: CameraJumps::default(),
     }
   }
 

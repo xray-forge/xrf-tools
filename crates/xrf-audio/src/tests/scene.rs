@@ -31,6 +31,7 @@ fn emitter(id: u64, sound: &str) -> AudioSceneEmitter {
     sound: Arc::from(sound),
     bus: AudioBus::Ambience,
     position: [0.0, 0.0, 4.0],
+    velocity: [0.0; 3],
     start: Duration::ZERO,
     offset: Duration::ZERO,
     stop: None,
@@ -169,7 +170,8 @@ fn places_a_sound_in_the_listeners_own_space() {
   assert!((ListenerSpace::get_direction(&turned, [15.0, 0.0, 10.0])[2] + 1.0).abs() < 1e-6);
 }
 
-// A camera's jump is held to a factor of one and a half.
+// Each speed along the line is held under half the speed of sound, which keeps the pitch finite however fast either
+// is declared to go, a listener's to one and a half, a sound's to two; no further limit holds it.
 #[test]
 fn shifts_the_pitch_of_a_sound_closing_in_or_parting() {
   let listener: AudioListener = AudioListener::default();
@@ -184,7 +186,8 @@ fn shifts_the_pitch_of_a_sound_closing_in_or_parting() {
     ..listener
   };
 
-  assert!(ListenerSpace::get_doppler(&jumping, at, [0.0; 3]) <= 1.5);
+  assert!((ListenerSpace::get_doppler(&jumping, at, [0.0; 3]) - 1.5).abs() < 1e-6);
+  assert!((ListenerSpace::get_doppler(&listener, at, [0.0, 0.0, -5000.0]) - 2.0).abs() < 1e-6);
 }
 
 #[test]

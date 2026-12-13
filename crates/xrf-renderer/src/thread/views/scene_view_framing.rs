@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_renderer_contract::{
-  CameraView, RenderLevelWeather, RenderLighting, RenderRect, RenderSelection, RenderViewOptions,
+  CameraJumps, CameraView, RenderLevelWeather, RenderLighting, RenderRect, RenderSelection, RenderViewOptions,
 };
 
 use crate::viewport::viewport_overlays::ViewportOverlays;
@@ -12,6 +12,8 @@ pub(crate) struct SceneViewFraming<'a> {
   /// first-person place.
   pub view: CameraView,
   pub first_person: Option<f32>,
+  /// The jumps its camera made, which no motion is measured across; a capture's own camera never jumps.
+  pub jumps: CameraJumps,
   /// The whole rectangle it is resolved over, and the sizes it is resolved and drawn at.
   pub rect: RenderRect,
   pub resolved: (u32, u32),

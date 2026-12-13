@@ -3,7 +3,8 @@ use std::time::{Duration, Instant};
 use xrf_dlss::{Dlss, DlssRaySettings, DlssUpscalerSettings};
 use xrf_math::glam::{Mat4, Vec2, Vec3};
 use xrf_renderer_contract::{
-  CameraView, RenderAntialiasing, RenderAppliedReport, RenderDebugView, RenderUpscalingSettings, RenderViewOptions,
+  CameraJump, CameraJumps, CameraView, RenderAntialiasing, RenderAppliedReport, RenderDebugView,
+  RenderUpscalingSettings, RenderViewOptions,
 };
 
 use crate::feature::image::exposure::adaptation::pre_exposure::PreExposure;
@@ -66,8 +67,10 @@ pub(crate) struct ResolveFeature {
   /// The sample of a reference this frame is drawn at, and the samples it takes: unresolved, at that place of the
   /// jitter's sequence.
   reference: Option<(u32, u32)>,
-  /// The last frame's camera, its place and the way it looked, which a cut is told from (`is_cut`).
+  /// The last frame's camera, its place and the way it looked, which an undeclared cut is told from (`is_cut`), and
+  /// its jumps, which a declared one is.
   last_camera: Option<(Vec3, Vec3)>,
+  last_jumps: CameraJumps,
   /// Whether the camera cut away this frame, as its motion was taken (`next_motion`).
   is_camera_cut: bool,
   /// The scale this frame's light is written at and the last frame's, which each resolve is told so a history kept at
@@ -102,6 +105,7 @@ impl Default for ResolveFeature {
       refused_rays: None,
       reference: None,
       last_camera: None,
+      last_jumps: CameraJumps::default(),
       is_camera_cut: false,
       pre_exposure: PreExposure::NONE,
     }
@@ -175,8 +179,9 @@ impl ResolveFeature {
     self.texture_bias
   }
 
-  /// Whether the camera cut away since the last frame: moved or turned further in one frame than any camera travels,
-  /// a teleport or a jump, after which no history leads anywhere true. Keeps this frame's camera for the next.
+  /// Whether the camera seems to have cut away since the last frame: moved or turned further in one frame than any
+  /// camera travels, after which no history leads anywhere true. The backstop for a jump nobody declared. Keeps this
+  /// frame's camera for the next.
   pub(crate) fn is_cut(&mut self, view: &CameraView) -> bool {
     let forward: Vec3 = -view.view.row(2).truncate();
     let is_cut: bool = self.last_camera.is_some_and(|(position, last_forward)| {
@@ -197,19 +202,23 @@ impl ResolveFeature {
     self.reference = reference;
   }
 
-  /// What this frame, seen through `view` and drawn by the `jittered` view projection, measures its motion and
-  /// reprojects by, each last frame's taking this one's place: this frame's own on a first frame and where the camera
-  /// cut away (`is_cut`), so nothing moves across a teleport. The cut is kept for the prepare, which resets the history.
-  pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4) -> ViewMotion {
+  /// What this frame, seen through `view` and drawn by the `jittered` view projection after the camera's `jumps`,
+  /// measures its motion and reprojects by, each last frame's taking this one's place: this frame's own on a first
+  /// frame and across any jump, so nothing moves or streaks across a teleport. A cut, as its camera declared it or as
+  /// `is_cut` guesses one nobody declared, is kept for the prepare, which drops the histories; a snap keeps them.
+  pub(crate) fn next_motion(&mut self, view: &CameraView, jittered: Mat4, jumps: CameraJumps) -> ViewMotion {
     let current: Mat4 = view.get_view_projection();
+    let jump: Option<CameraJump> = jumps.find_since(&self.last_jumps);
+    let is_guessed: bool = self.is_cut(view);
 
-    self.is_camera_cut = self.is_cut(view);
+    self.last_jumps = jumps;
+    self.is_camera_cut = is_guessed || jump == Some(CameraJump::Cut);
 
     let still: ViewMotion = ViewMotion::still(view.view, current, jittered);
     let previous: Option<(Mat4, Mat4)> = self.motion_previous.replace((view.view, current));
     let jittered_previous: Option<Mat4> = self.view_projection_previous.replace(jittered);
 
-    if self.is_camera_cut {
+    if self.is_camera_cut || jump.is_some() {
       return still;
     }
 

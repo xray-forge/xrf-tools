@@ -92,6 +92,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
     sound: Arc::from(sound),
     bus: AudioBus::Ambience,
     position,
+    velocity: [0.0; 3],
     // Started before the sequence, so the sequence joins it mid-sound.
     start: Duration::from_secs(590),
     offset: Duration::ZERO,

@@ -21,6 +21,7 @@ fn emitter(id: u64, sound: &str, position: [f32; 3]) -> AudioSceneEmitter {
     sound: Arc::from(sound),
     bus: AudioBus::Ambience,
     position,
+    velocity: [0.0; 3],
     start: Duration::ZERO,
     offset: Duration::ZERO,
     stop: None,

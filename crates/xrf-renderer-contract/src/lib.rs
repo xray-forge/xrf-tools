@@ -23,6 +23,8 @@ pub use wgpu::SurfaceTargetUnsafe;
 
 pub use crate::camera::camera_frame::CameraFrame;
 pub use crate::camera::camera_frustum::CameraFrustum;
+pub use crate::camera::camera_jump::CameraJump;
+pub use crate::camera::camera_jumps::CameraJumps;
 pub use crate::camera::camera_view::CameraView;
 pub use crate::camera::engine_space::EngineSpace;
 pub use crate::capture::render_capture::RenderCapture;

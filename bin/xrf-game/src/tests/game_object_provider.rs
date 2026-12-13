@@ -605,6 +605,49 @@ fn snaps_a_movable_object_placed_or_new_to_the_latest_tick_as_a_teleport() {
   }
 }
 
+/// A teleport made on a tick no frame drew, or a load, snaps the object there as a teleport on the next frame drawn,
+/// though the two frames it reads moved it no further than a step; drawn again on the same two ticks, it moves on.
+#[test]
+fn snaps_an_object_teleported_or_loaded_since_the_frame_drawn_before_on_ticks_undrawn() {
+  let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();
+  let provider: GameObjectProvider = GameObjectProvider::new(Arc::clone(&frames), object_visuals());
+  let start: Instant = Instant::now();
+  let placed = |x: f32| -> GamePose {
+    GamePose {
+      teleports: ObjectTeleports { count: 1, cuts: 0 },
+      ..dog(0, x)
+    }
+  };
+  let at = |tick: u32| -> Instant { start + TICK * tick };
+  let draw = |tick: u32| -> bool { read_transforms(&provider, at(tick) + TICK / 2)[0].is_teleport };
+
+  frames.publish(at(1), frame(1, vec![dog(0, 0.0)]));
+  frames.publish(at(2), frame(2, vec![dog(0, 0.1)]));
+  assert!(!draw(2));
+
+  frames.publish(at(3), frame(3, vec![placed(5.0)]));
+  frames.publish(at(4), frame(4, vec![placed(5.1)]));
+  assert!(draw(4), "teleported on tick 3, which no frame drew");
+  assert!(!draw(4), "the same two ticks drawn again");
+
+  frames.publish(
+    at(5),
+    LoopFrame {
+      restores: 1,
+      ..frame(5, vec![placed(5.2)])
+    },
+  );
+  frames.publish(
+    at(6),
+    LoopFrame {
+      restores: 1,
+      ..frame(6, vec![placed(5.3)])
+    },
+  );
+  assert!(draw(6), "loaded on tick 5, which no frame drew");
+  assert!(!draw(6));
+}
+
 #[test]
 fn reads_no_transform_of_a_held_static_or_unseen_object() {
   let frames: Arc<LoopSnapshots<GameFrame>> = Arc::default();

@@ -46,6 +46,7 @@ impl SoundEmitters {
         sound: Arc::clone(&play.sound.reference),
         bus: play.kind.get_category().get_bus(),
         position,
+        velocity: [0.0; 3],
         start: play.start,
         offset: play.offset,
         stop: None,
@@ -101,12 +102,14 @@ impl SoundEmitters {
     }
   }
 
-  /// `set_position`: moves a spatial sound, in engine space; a 2D one stays at the listener.
-  pub(crate) fn set_position(&mut self, id: u64, position: [f32; 3]) {
+  /// `set_position`: moves a spatial sound, in engine space, as fast as `velocity` says it goes; a 2D one stays at the
+  /// listener.
+  pub(crate) fn set_position(&mut self, id: u64, position: [f32; 3], velocity: [f32; 3]) {
     if let Some(live) = self.find_mut(id)
       && !live.emitter.is_2d
     {
       live.emitter.position = position;
+      live.emitter.velocity = velocity;
     }
   }
 

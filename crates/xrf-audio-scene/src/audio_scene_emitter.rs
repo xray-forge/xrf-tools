@@ -14,6 +14,9 @@ pub struct AudioSceneEmitter {
   pub bus: AudioBus,
   /// In the scene's space; for a 2D sound, from the listener.
   pub position: [f32; 3],
+  /// How fast it moves, metres a second, as whatever moves it declares: nought for a sound that stands where it plays.
+  /// The pitch shifts by it; across a jump it is the speed along the path, never the leap.
+  pub velocity: [f32; 3],
   /// When it starts playing, on the scene's clock.
   pub start: Duration,
   /// How far into its sound it starts, at its own speed: nought from its first frame.

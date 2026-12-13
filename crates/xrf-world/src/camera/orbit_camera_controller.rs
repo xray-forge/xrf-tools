@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::glam;
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::CameraFrame;
+use xrf_renderer_contract::{CameraFrame, CameraJumps};
 
 use crate::camera::wheel_delta::WheelDelta;
 use crate::contract::camera::world_camera::WorldCamera;
@@ -159,6 +159,7 @@ impl OrbitCameraController {
       near,
       far,
       first_person_field_of_view: None,
+      jumps: CameraJumps::default(),
     }
   }
 

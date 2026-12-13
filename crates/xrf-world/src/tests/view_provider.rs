@@ -2,9 +2,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_math::glam::Vec3;
+use xrf_renderer_contract::{CameraJump, CameraJumps};
 
 use crate::camera::camera_controller::CameraController;
+use crate::camera::camera_driver::CameraDriver;
 use crate::contract::camera::world_camera::WorldCamera;
+use crate::contract::camera::world_camera_command::WorldCameraCommand;
 use crate::host::world_host_camera::WorldHostCamera;
 use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_view::WorldHostView;
@@ -37,6 +40,7 @@ fn draws_the_hosts_camera_in_the_renderers_space() {
     },
     clock: None,
     pause: None,
+    jump: None,
   });
   camera.update(Instant::now(), Duration::from_millis(16), 600.0);
 
@@ -55,7 +59,7 @@ fn hands_the_camera_back_when_one_is_described() {
   let mut camera: CameraController = CameraController::default();
 
   camera.set_provider(Arc::new(HeldViewProvider::default()));
-  assert!(matches!(camera, CameraController::Host(_)));
+  assert!(matches!(camera.driver, CameraDriver::Host(_)));
 
   camera.describe(WorldCamera::Orbit {
     position: [0.0, 0.0, 4.0],
@@ -64,8 +68,67 @@ fn hands_the_camera_back_when_one_is_described() {
     near: 0.1,
     far: 100.0,
   });
-  assert!(matches!(camera, CameraController::Orbit(_)));
+  assert!(matches!(camera.driver, CameraDriver::Orbit(_)));
   assert_eq!(camera.get_clock(), None);
+}
+
+/// The camera's frames count each jump its host declares, and each change of what drives it as a cut, across drivers.
+#[test]
+fn counts_each_jump_declared_or_made_by_a_change_of_driver() {
+  let provider: Arc<HeldViewProvider> = Arc::new(HeldViewProvider::default());
+  let mut camera: CameraController = CameraController::default();
+  let update = |camera: &mut CameraController, jump: Option<CameraJump>| -> CameraJumps {
+    provider.set(WorldHostView {
+      jump,
+      ..WorldHostView::default()
+    });
+    camera.update(Instant::now(), Duration::from_millis(16), 600.0);
+    camera.get_frame().jumps
+  };
+
+  assert_eq!(camera.get_jumps(), CameraJumps::default());
+
+  camera.set_provider(Arc::clone(&provider) as Arc<dyn WorldViewProvider>);
+
+  let hosted: CameraJumps = camera.get_jumps();
+
+  assert_eq!(hosted.find_since(&CameraJumps::default()), Some(CameraJump::Cut));
+  assert_eq!(update(&mut camera, None), hosted, "a move");
+
+  let snapped: CameraJumps = update(&mut camera, Some(CameraJump::Snap));
+
+  assert_eq!(snapped.find_since(&hosted), Some(CameraJump::Snap));
+  assert_eq!(
+    update(&mut camera, Some(CameraJump::Cut)).find_since(&snapped),
+    Some(CameraJump::Cut)
+  );
+
+  let before: CameraJumps = camera.get_jumps();
+
+  camera.release_provider();
+  assert_eq!(
+    camera.get_jumps().find_since(&before),
+    Some(CameraJump::Cut),
+    "back to the world's camera"
+  );
+
+  let released: CameraJumps = camera.get_jumps();
+
+  camera.release_provider();
+  camera.update(Instant::now(), Duration::from_millis(16), 600.0);
+  assert_eq!(
+    camera.get_jumps(),
+    released,
+    "nothing to let go of, and a flight only moves"
+  );
+  camera.command(WorldCameraCommand::Dolly { step: 2.0 });
+  assert_eq!(camera.get_jumps(), released, "a dolly only moves");
+  camera.command(WorldCameraCommand::Reset);
+  assert_eq!(
+    camera.get_jumps().find_since(&released),
+    Some(CameraJump::Cut),
+    "back to its start"
+  );
 }
 
 #[test]

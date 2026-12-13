@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_engine_target::XrayEngine;
-use xrf_math::glam::Vec3;
+use xrf_math::glam::{Mat4, Vec3};
+use xrf_renderer_contract::RenderMotionPose;
 
 use crate::contract::sound::world_sound_kind::WorldSoundKind;
 use crate::host::sound::level::world_zone_sound::WorldZoneSound;
@@ -22,7 +23,7 @@ struct States {
   campfires: LevelCampfires,
   /// The zones whose slow mode stops their idle, by id.
   stopped: HashSet<u16>,
-  places: HashMap<String, Vec3>,
+  poses: HashMap<String, RenderMotionPose>,
 }
 
 impl ZoneStates for States {
@@ -34,8 +35,16 @@ impl ZoneStates for States {
     self.stopped.contains(&id)
   }
 
-  fn get_place(&mut self, motion: &str) -> Option<Vec3> {
-    self.places.get(motion).copied()
+  fn get_pose(&mut self, motion: &str) -> Option<RenderMotionPose> {
+    self.poses.get(motion).copied()
+  }
+}
+
+/// A motion's pose at `place`, going at `velocity`.
+fn pose(place: Vec3, velocity: Vec3) -> RenderMotionPose {
+  RenderMotionPose {
+    transform: Mat4::from_translation(place),
+    velocity,
   }
 }
 
@@ -138,23 +147,26 @@ fn moves_a_torrid_zones_sound_with_its_motion() {
   let mut states: States = States::default();
 
   states
-    .places
-    .insert(String::from("torrid_path"), Vec3::new(1.0, 2.0, 3.0));
+    .poses
+    .insert(String::from("torrid_path"), pose(Vec3::new(1.0, 2.0, 3.0), Vec3::X));
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, Duration::ZERO);
 
   let id: u64 = playing(&emitters, Duration::ZERO)[0].emitter.id;
 
   assert_eq!(playing(&emitters, Duration::ZERO)[0].emitter.position, [1.0, 2.0, 3.0]);
+  assert_eq!(playing(&emitters, Duration::ZERO)[0].emitter.velocity, [1.0, 0.0, 0.0]);
 
   states
-    .places
-    .insert(String::from("torrid_path"), Vec3::new(4.0, 2.0, 3.0));
+    .poses
+    .insert(String::from("torrid_path"), pose(Vec3::new(4.0, 2.0, 3.0), Vec3::NEG_Z));
   zones.update(&mut emitters, XrayEngine::Extended, &mut states, seconds(1));
 
   let moved: Vec<LiveEmitter> = playing(&emitters, seconds(1));
 
   assert_eq!(moved[0].emitter.id, id);
   assert_eq!(moved[0].emitter.position, [4.0, 2.0, 3.0]);
+  // As fast as its motion goes along its path, never the leap from where it stood a frame before.
+  assert_eq!(moved[0].emitter.velocity, [0.0, 0.0, -1.0]);
 }
 
 // Put out, the idle stops half a second into the turn; lit again, the idle waits for the turn's last second.

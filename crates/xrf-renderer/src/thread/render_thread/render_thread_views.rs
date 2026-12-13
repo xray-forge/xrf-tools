@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale, RenderSceneId,
+  CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale, RenderSceneId,
   RenderViewFrame, RenderViewOptions, RenderViewportId,
 };
 
@@ -470,6 +470,7 @@ impl RenderThread {
     let framing: SceneViewFraming<'_> = SceneViewFraming {
       view,
       first_person: world.camera.first_person_field_of_view,
+      jumps: world.camera.jumps,
       rect: *rect,
       resolved,
       drawn: drawn_rect,
@@ -558,6 +559,7 @@ impl RenderThread {
         view,
         // A capture stands its own camera, which nothing the eye holds follows.
         first_person: None,
+        jumps: CameraJumps::default(),
         rect,
         resolved,
         drawn: drawn_rect,
@@ -607,6 +609,7 @@ impl RenderThread {
     let SceneViewFraming {
       view,
       first_person,
+      jumps,
       rect,
       resolved,
       drawn: drawn_rect,
@@ -627,7 +630,7 @@ impl RenderThread {
       gpu.context.dlss.get(),
     );
     let drawn: CameraView = view.jittered(jitter, Vec2::new(drawn_rect.width as f32, drawn_rect.height as f32));
-    let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection());
+    let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
     let selected: Option<StaticSelection> = view_state.resolve_selection(scene, selection).cloned();
     // The parallax occlusion shadows its relief towards the sun, as the view sees it.
     let to_sun: Vec3 = drawn.view.transform_vector3(-lighting.get_sun_direction());

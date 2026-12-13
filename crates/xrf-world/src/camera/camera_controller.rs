@@ -1,11 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_renderer_contract::CameraFrame;
+use xrf_renderer_contract::{CameraFrame, CameraJump, CameraJumps};
 
-use crate::camera::fly_camera_controller::FlyCameraController;
-use crate::camera::host_camera_controller::HostCameraController;
-use crate::camera::orbit_camera_controller::OrbitCameraController;
+use crate::camera::camera_driver::CameraDriver;
 use crate::contract::camera::world_camera::WorldCamera;
 use crate::contract::camera::world_camera_command::WorldCameraCommand;
 use crate::contract::camera::world_camera_pose::WorldCameraPose;
@@ -14,116 +12,86 @@ use crate::host::world_host_clock::WorldHostClock;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_view_provider::WorldViewProvider;
 
-/// Drives a viewport camera from its consumer's description and user input, or from its host's provider.
-#[derive(Clone, Debug)]
-pub(crate) enum CameraController {
-  Fly(FlyCameraController),
-  Orbit(OrbitCameraController),
-  Host(HostCameraController),
-}
-
-impl Default for CameraController {
-  fn default() -> Self {
-    Self::Fly(FlyCameraController::default())
-  }
+/// A viewport's camera: what drives it, and every jump it made since the viewport was made, which its frames carry.
+///
+/// The counts outlive a change of driver, which is itself a cut, so no reader takes a new driver's first frame for a
+/// move from the last one's.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct CameraController {
+  pub(crate) driver: CameraDriver,
+  jumps: CameraJumps,
 }
 
 impl CameraController {
-  /// Applies a description, switching controller kind if needed; a hosted camera returns to the world.
+  /// Applies a description; a new start or kind of camera, or a hosted camera returning to the world, is a cut.
   pub(crate) fn describe(&mut self, description: WorldCamera) {
-    match (self, description) {
-      (Self::Fly(controller), WorldCamera::Fly { .. }) => {
-        controller.describe(description);
-      }
-      (Self::Orbit(controller), WorldCamera::Orbit { .. }) => {
-        controller.describe(description);
-      }
-      (this, WorldCamera::Fly { .. }) => *this = Self::Fly(FlyCameraController::new(description)),
-      (this, WorldCamera::Orbit { .. }) => *this = Self::Orbit(OrbitCameraController::new(description)),
+    if self.driver.describe(description) {
+      self.jumps.count(CameraJump::Cut);
     }
   }
 
-  /// Hands the camera to the host's provider until a description takes it back.
+  /// Hands the camera to the host's provider, a cut, until a description takes it back.
   pub(crate) fn set_provider(&mut self, provider: Arc<dyn WorldViewProvider>) {
-    *self = Self::Host(HostCameraController::new(provider));
+    self.driver.set_provider(provider);
+    self.jumps.count(CameraJump::Cut);
   }
 
-  /// Lets go of the host's provider, the viewport's own default camera taking over; a world camera stays as it is.
+  /// Lets go of the host's provider, the viewport's own default camera taking over with a cut; a world camera stays as
+  /// it is.
   pub(crate) fn release_provider(&mut self) {
-    if let Self::Host(_) = self {
-      *self = Self::default();
+    if self.driver.release_provider() {
+      self.jumps.count(CameraJump::Cut);
     }
   }
 
+  /// Applies a command; a reset to the camera's start is a cut.
   pub(crate) fn command(&mut self, command: WorldCameraCommand) {
-    match self {
-      Self::Fly(controller) => controller.command(command),
-      Self::Orbit(controller) => controller.command(command),
-      Self::Host(_) => {}
+    if self.driver.command(command) {
+      self.jumps.count(CameraJump::Cut);
     }
   }
 
   pub(crate) fn input(&mut self, event: &WorldInputEvent) {
-    match self {
-      Self::Fly(controller) => controller.input(event),
-      Self::Orbit(controller) => controller.input(event),
-      Self::Host(_) => {}
-    }
+    self.driver.input(event);
   }
 
-  /// Advances the camera to `now`, `delta` after the last frame; `height` is the viewport height in CSS pixels.
+  /// Advances the camera to `now`, `delta` after the last frame, counting the jump its host declared; `height` is the
+  /// viewport height in CSS pixels.
   pub(crate) fn update(&mut self, now: Instant, delta: Duration, height: f32) {
-    match self {
-      Self::Fly(controller) => {
-        controller.resize(height);
-        controller.update(delta);
-      }
-      Self::Orbit(controller) => {
-        controller.resize(height);
-        controller.update(delta);
-      }
-      Self::Host(controller) => controller.update(now),
+    if let Some(jump) = self.driver.update(now, delta, height) {
+      self.jumps.count(jump);
     }
   }
 
   /// Takes the wheel speed steps since the last call, positive for faster; only flying cameras have any.
   pub(crate) fn take_speed_steps(&mut self) -> i32 {
-    match self {
-      Self::Fly(controller) => controller.take_speed_steps(),
-      Self::Orbit(_) | Self::Host(_) => 0,
-    }
+    self.driver.take_speed_steps()
   }
 
   /// Returns the game clock of a hosted camera's host; `None` for the world's own cameras.
   pub(crate) fn get_clock(&self) -> Option<WorldHostClock> {
-    match self {
-      Self::Host(controller) => controller.get_clock(),
-      Self::Fly(_) | Self::Orbit(_) => None,
-    }
+    self.driver.get_clock()
   }
 
   /// Returns the pause of a hosted camera's host; the world's own cameras never pause.
   pub(crate) fn get_pause(&self) -> Option<WorldHostPause> {
-    match self {
-      Self::Host(controller) => controller.get_pause(),
-      Self::Fly(_) | Self::Orbit(_) => None,
-    }
+    self.driver.get_pause()
   }
 
   pub(crate) fn get_pose(&self) -> WorldCameraPose {
-    match self {
-      Self::Fly(controller) => controller.get_pose(),
-      Self::Orbit(controller) => controller.get_pose(),
-      Self::Host(controller) => controller.get_pose(),
-    }
+    self.driver.get_pose()
   }
 
-  /// Where it stands and what its lens is this frame.
+  /// Every jump it made since the viewport was made.
+  pub(crate) fn get_jumps(&self) -> CameraJumps {
+    self.jumps
+  }
+
+  /// Where it stands, what its lens is and the jumps it made to stand there this frame.
   pub(crate) fn get_frame(&self) -> CameraFrame {
-    match self {
-      Self::Fly(controller) => controller.get_frame(),
-      Self::Orbit(controller) => controller.get_frame(),
-      Self::Host(controller) => controller.get_frame(),
+    CameraFrame {
+      jumps: self.jumps,
+      ..self.driver.get_frame()
     }
   }
 }

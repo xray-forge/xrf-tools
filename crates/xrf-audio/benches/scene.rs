@@ -91,6 +91,7 @@ fn emitter(id: usize) -> AudioSceneEmitter {
       0.0,
       (row as f32 - ROWS as f32 / 2.0) * SPACING,
     ],
+    velocity: [0.0; 3],
     start: Duration::ZERO,
     offset: Duration::from_millis((id as u64 * 37) % 2000),
     stop: None,

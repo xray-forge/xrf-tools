@@ -424,7 +424,7 @@ impl SceneRender {
     let rate: f32 = if emitter.is_2d {
       frequency
     } else {
-      frequency * ListenerSpace::get_doppler(&self.listener, emitter.position, rendered.velocity)
+      frequency * ListenerSpace::get_doppler(&self.listener, emitter.position, emitter.velocity)
     };
 
     // A voice starting takes the walls as they stand; one playing eases toward each new simulation.

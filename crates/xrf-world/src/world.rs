@@ -499,19 +499,17 @@ impl RenderWorld for World {
       };
       // A viewport drawing a sequence of the scene hears it, at the sequence's times; else the listening viewport hears
       // the scene it shows; a scene it does not show plays on, silent, by its driver.
-      let capturing: Option<&WorldViewport> = scene
-        .viewers
-        .iter()
-        .filter_map(|viewer| self.viewports.get(viewer))
-        .find(|viewer| viewer.sequence.is_some());
+      let capturing: Option<RenderViewportId> = scene.viewers.iter().copied().find(|viewer| {
+        self
+          .viewports
+          .get(viewer)
+          .is_some_and(|viewer| viewer.sequence.is_some())
+      });
       let is_audible: bool = capturing.is_some() || listener.is_some_and(|listener| scene.viewers.contains(&listener));
-      let hearing: &WorldViewport = capturing
-        .or_else(|| {
-          listener
-            .filter(|_| is_audible)
-            .and_then(|listener| self.viewports.get(&listener))
-        })
-        .unwrap_or(driving);
+      let (heard, hearing): (RenderViewportId, &WorldViewport) = capturing
+        .or(listener.filter(|_| is_audible))
+        .and_then(|heard| Some((heard, self.viewports.get(&heard)?)))
+        .unwrap_or((driver, driving));
       let sound: SoundUpdateContext<'_> = SoundUpdateContext {
         scene: *id,
         at: hearing.get_played(now),
@@ -521,6 +519,8 @@ impl RenderWorld for World {
         eye: hearing.eye,
         forward: hearing.look,
         up: Vec3::Y,
+        heard,
+        jumps: hearing.camera.get_jumps(),
         game_time: hearing.get_game_time(),
         toggles: hearing.toggles.sound,
         ambients: hearing
