@@ -18,6 +18,7 @@ pub use crate::project::describe::translation_project_descriptor::TranslationPro
 pub use crate::project::describe::translation_project_mode::TranslationProjectMode;
 pub use crate::project::describe::translation_source::TranslationSource;
 pub use crate::project::describe::translation_source_reader::TranslationSourceReader;
+pub use crate::project::describe::translation_table::TranslationTable;
 pub use crate::project::events::translation_event::TranslationEvent;
 pub use crate::project::events::translation_listener::TranslationListener;
 pub use crate::project::events::translation_run_printer::TranslationRunPrinter;

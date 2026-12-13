@@ -7,6 +7,7 @@ pub(crate) mod translation_project_descriptor;
 pub(crate) mod translation_project_mode;
 pub(crate) mod translation_source;
 pub(crate) mod translation_source_reader;
+pub(crate) mod translation_table;
 
 #[cfg(test)]
 mod tests;

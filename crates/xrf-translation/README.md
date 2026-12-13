@@ -63,6 +63,7 @@ font maps each byte to a glyph, and the font is chosen by prefix.
 | `TranslationFormatter::check_format`                   | JSON sources on host paths  | Reports noncanonical files; `format` fixes  |
 | `TranslationSourceReader`, `TranslationGamedataReader` | Either layout through roots | Describe a project, with findings           |
 | `TranslationEditor`                                    | One file of either kind     | Saves edits in place or as a transaction    |
+| `TranslationTable::read_in`                            | One language's XML tables   | Looks up a game text by its ID              |
 
 - Each roots-based operation has an `_in` twin (`build_roots_in`, `verify_roots_in`, `parse_in`, the readers' `read_in`)
   taking an `XraySearch` you already opened, so archived tables read like loose ones.

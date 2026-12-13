@@ -94,7 +94,7 @@ impl TranslationGamedataReader {
   }
 
   /// Whether an asset in a language directory is a string table the engine would load.
-  fn is_string_table(asset: &XrayAsset) -> bool {
+  pub(crate) fn is_string_table(asset: &XrayAsset) -> bool {
     asset.get_logical_path().has_extension(XrayExtension::Xml)
   }
 
