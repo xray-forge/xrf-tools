@@ -74,8 +74,9 @@ clickable rows). Panels report requests through `take_asked`, and the game appli
 | `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
 
 In the graphics and audio panels, settings are rows one piece draws (`panel/settings/`), each as its group's schema
-describes it: a switch, a slider within its bounds, a list of choices, or a value per entry of a list, one that may be
-unset offering its none word as well. A setting no schema describes is the console's alone, never a row.
+describes it: a switch, a slider within its bounds, a list of choices shown by the labels the game gives, or a value per
+entry of a list, one that may be unset offering its none word as well. A row takes its value typed (`DevtoolsSetting`)
+and asks a change typed, never parsing text; a supplied choice whose words the game has not listed yet shows as text.
 
 ## Checks
 

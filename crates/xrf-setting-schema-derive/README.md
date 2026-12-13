@@ -34,8 +34,7 @@ generic type, a tuple struct and an enum with data are refused.
 
 Each described field is also read and written by its serialized name. One value converts through its type's
 `SettingScalar`: a number or a list (`f32`, `u32`, `Vec<f32>`, an `[f32; N]`), a flag, a choice, a word (`String`), or
-an `Option` of
-one, unset by none; a group is reached through its own `SettingSchema` and is never optional. A unit enum gets its
+an `Option` of one, unset by none; a group is reached through its own `SettingSchema` and is never optional. A unit enum gets its
 `SettingScalar` too, its variants by the names it describes. A skipped field is no setting to either.
 
 ## Checks
