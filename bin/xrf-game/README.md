@@ -152,13 +152,13 @@ The menu bar runs console lines:
 
 `panel <name> [on|off]` opens or closes a panel; `panel` alone lists them. Open panels are forgotten on exit.
 
-| Panel       | Shows                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| `graphics`  | Frame, loop and main-thread timings, render passes, memory, and editable render settings.                    |
-| `alife`     | A-Life state, the 50 nearest online objects and squads, and the 50 newest events. Click a row to inspect it. |
-| `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                     |
-| `inspector` | One object as the registry holds it; for a creature, also what weighs its hits.                              |
-| `audio`     | Volumes, listener, voices, music track choice, ambient channels, mixer and acoustics.                        |
+| Panel       | Shows                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `graphics`  | Frame, loop and main-thread timings, render passes, memory, and editable render settings.                                |
+| `alife`     | A-Life state, the 50 nearest online objects and squads, and the 50 newest events. Click a row to inspect it.             |
+| `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                                 |
+| `inspector` | One object as the registry holds it; for a creature, also what weighs its hits.                                          |
+| `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
 
 In tools mode, a left click on the view selects the object under the cursor in the inspector.
 
@@ -265,7 +265,8 @@ The listing reads each save's front and decodes its thumbnail off the main threa
 - A save written by this build with the same game data proves its load: the state reads back to the digest the save
   recorded, or the load is refused. A save of another build, spawn, level or game data loads with a warning for each
   difference, and entries naming game data this game no longer has are dropped and listed.
-- Saves work while paused. A recording or replay loads only a save of the tick it stands at; neither starts from one.
+- Saves work while paused. A recording keeps each load with the state it put in place, and its replay loads it where it
+  was taken; a replay loads no save of its own until it ends, and neither starts from one.
 
 ## Weather, music and grass
 
@@ -280,7 +281,8 @@ None of these affect the game state; they are never recorded or saved.
 
 ## Recording and replay
 
-A recording lets you reproduce a session exactly, which helps when debugging. It is not a save.
+A recording lets you reproduce a session exactly, which helps when debugging. It is not a save, though it keeps the
+saves the session loaded.
 
 ```powershell
 cargo make run-game --root <tree> --start all --seed 7 --record session.jsonl
@@ -288,7 +290,9 @@ cargo make run-game --root <tree> --replay session.jsonl
 ```
 
 - `--record` writes one JSON value per line: a header (format version, spawn, seed, mode, tick rate), each command
-  with its tick, a state digest every 100 ticks, and the end tick. A crash loses at most a second.
+  with its tick, a state digest every 100 ticks, each load (F9, `load`, the saves window) with the whole save of the
+  state it put in place, and the end tick. After a load the ticks run on from the save's. A crash loses at most a
+  second.
 - `--replay` plays the recorded commands with live input ignored and compares every digest. The log reports
   `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
   mismatch. Live input resumes after the end.
@@ -300,7 +304,8 @@ cargo make run-game --root <tree> --replay session.jsonl
   replay's digests after each load then tell whether the loaded game steps on as the saved one would. A load must
   come back whole: the file reads, the reader skips, defaults and drops nothing, and the loaded state digests as the
   saved one. A load that does not stops the game (exit code 1), naming the fields it parts in and keeping its save
-  beside the recording as `<recording>.tick-<n>.xrfgs`. A replay that ends before its first load is refused.
+  beside the recording as `<recording>.tick-<n>.xrfgs`. A recording's own loads count their ticks again. A replay
+  stepping no tick the period divides is refused.
 
 A recording only replays on the machine and build that made it, since math functions such as `sin` and `exp` differ
 between platforms. The format stays at version 1, with no compatibility promise until the first release. A recording

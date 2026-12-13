@@ -1,11 +1,13 @@
 use std::time::Duration;
 
+use xrf_setting_schema::{SettingField, SettingNumber};
+
 use crate::panel::audio::devtools_audio::DevtoolsAudio;
 use crate::panel::audio::devtools_audio_panel::DevtoolsAudioPanel;
 use crate::panel::audio::devtools_audio_request::DevtoolsAudioRequest;
-use crate::panel::audio::devtools_volume::DevtoolsVolume;
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_panel::DevtoolsPanel;
+use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
@@ -107,11 +109,11 @@ fn create_audio() -> DevtoolsAudio {
   audio
 }
 
-/// Creates silent audio as without a game: volumes and the absence reason only.
-fn create_absent(volumes: Vec<DevtoolsVolume>) -> DevtoolsAudio {
+/// Creates silent audio as without a game: settings and the absence reason only.
+fn create_absent(settings: Vec<DevtoolsSetting>) -> DevtoolsAudio {
   let mut audio: DevtoolsAudio = DevtoolsAudio::default();
 
-  audio.volumes = volumes;
+  audio.settings = settings;
   audio.absent = Some(String::from("No game runs yet: the level is still opening"));
   audio
 }
@@ -208,28 +210,46 @@ fn wraps_a_long_refusal_at_the_width_the_short_lines_and_tables_take() {
   );
 }
 
+/// Returns the audio setting at `path` holding `value`, a fraction between 0 and 1.
+fn create_share(path: &str, value: &str) -> DevtoolsSetting {
+  DevtoolsSetting {
+    path: path.to_owned(),
+    value: value.to_owned(),
+    field: Some(SettingField::Number(SettingNumber {
+      min: 0.0,
+      max: 1.0,
+      is_integer: false,
+      is_optional: false,
+      recommended: None,
+      wasted_above: None,
+    })),
+  }
+}
+
 #[test]
-fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
+fn asks_a_setting_once_its_slider_is_released_drawing_each_by_its_path() {
   let mut panel: DevtoolsAudioPanel = create_panel(create_absent(vec![
-    DevtoolsVolume {
-      name: String::from("master"),
-      value: 1.0,
-    },
-    DevtoolsVolume {
-      name: String::from("music"),
-      value: 0.5,
-    },
+    create_share("audio.volumes.master", "1.0"),
+    create_share("audio.background", "0.5"),
   ]));
   let context: egui::Context = egui::Context::default();
 
   context.all_styles_mut(|style| style.animation_time = 0.0);
 
   let painted: Vec<(String, egui::Rect)> = paint(&mut panel, &context, Vec::new());
-  let at: egui::Pos2 = painted
+
+  assert!(
+    painted.iter().any(|(text, _)| text == "audio.background"),
+    "each setting under its path: {painted:?}"
+  );
+
+  // The slider's rail ends just before its value; dragged from there to far past its least end.
+  let from: egui::Pos2 = painted
     .iter()
-    .find(|(text, _)| text.starts_with("0.5"))
-    .map(|(_, rect)| rect.center())
-    .unwrap_or_else(|| panic!("the music volume is drawn: {painted:?}"));
+    .find(|(text, _)| text == "0.50")
+    .map(|(_, rect)| rect.left_center() + egui::vec2(-12.0, 0.0))
+    .unwrap_or_else(|| panic!("the background share's slider is drawn: {painted:?}"));
+  let to: egui::Pos2 = egui::pos2(0.0, from.y);
   let button = |pos: egui::Pos2, pressed: bool| egui::Event::PointerButton {
     pos,
     button: egui::PointerButton::Primary,
@@ -237,38 +257,31 @@ fn asks_a_volume_once_its_drag_ends_and_shows_the_settings_value_after() {
     modifiers: egui::Modifiers::NONE,
   };
 
-  assert!(
-    painted.iter().any(|(text, _)| text == "music "),
-    "the names in one column: {painted:?}"
-  );
-
   paint(
     &mut panel,
     &context,
-    vec![egui::Event::PointerMoved(at), button(at, true)],
+    vec![egui::Event::PointerMoved(from), button(from, true)],
   );
-
-  for step in 1..=4 {
-    paint(
-      &mut panel,
-      &context,
-      vec![egui::Event::PointerMoved(at + egui::vec2(10.0 * step as f32, 0.0))],
-    );
-  }
+  paint(
+    &mut panel,
+    &context,
+    vec![egui::Event::PointerMoved(from + egui::vec2(-20.0, 0.0))],
+  );
+  paint(&mut panel, &context, vec![egui::Event::PointerMoved(to)]);
 
   assert!(
     panel.get_audio_mut().take_asked().is_empty(),
     "nothing is asked during the drag"
   );
 
-  paint(&mut panel, &context, vec![button(at + egui::vec2(40.0, 0.0), false)]);
+  paint(&mut panel, &context, vec![button(to, false)]);
 
-  let asked: Vec<DevtoolsAudioRequest> = panel.get_audio_mut().take_asked();
-
-  assert_eq!(asked.len(), 1, "one ask once the drag ends: {asked:?}");
-  assert!(
-    matches!(&asked[0], DevtoolsAudioRequest::Volume { name, value } if name == "music" && *value > 0.5),
-    "{asked:?}"
+  assert_eq!(
+    panel.get_audio_mut().take_asked(),
+    [DevtoolsAudioRequest::Setting {
+      path: String::from("audio.background"),
+      value: String::from("0"),
+    }]
   );
 }
 

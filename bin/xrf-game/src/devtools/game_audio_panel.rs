@@ -1,10 +1,11 @@
 use std::time::Duration;
 
-use xrf_audio::{AudioBus, AudioGains, AudioVolumes};
+use xrf_audio::{AudioBus, AudioGains};
 use xrf_game_devtools::{
-  DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioPanel, DevtoolsAudioRequest, DevtoolsPanel, DevtoolsTable,
-  DevtoolsTableColumn, DevtoolsVolume,
+  DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioPanel, DevtoolsAudioRequest, DevtoolsPanel, DevtoolsSetting,
+  DevtoolsTable, DevtoolsTableColumn,
 };
+use xrf_game_settings::{GameAudioSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_world::{
   WorldSoundAcousticsReport, WorldSoundCategory, WorldSoundChannelReport, WorldSoundFinding, WorldSoundKind,
   WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -15,18 +16,21 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::game_console_state::GameConsoleState;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::time::game_clock::GameClock;
 
-/// Game side of the audio panel: volumes from settings, set as the console sets them, and level sound reads at most
-/// four times a second while open. Reads become lines and tables: listener, voices loudest first, music, ambient
-/// channels, mixer and acoustics.
+/// Game side of the audio panel: the audio settings drawn as their schema describes each and set as the console sets
+/// them, and level sound reads at most four times a second while open. Reads become lines and tables: listener, voices
+/// loudest first, music, ambient channels, mixer and acoustics.
 pub(crate) struct GameAudioPanel {
   view: DevtoolsAudioPanel,
   read: GameSoundRead,
+  /// Audio settings last handed over, so the list rebuilds only on change.
+  shown: Option<GameAudioSettings>,
 }
 
 impl Default for GameAudioPanel {
@@ -34,6 +38,7 @@ impl Default for GameAudioPanel {
     Self {
       view: DevtoolsAudioPanel::default(),
       read: GameSoundRead::every(Self::PERIOD),
+      shown: None,
     }
   }
 }
@@ -48,14 +53,14 @@ impl GameAudioPanel {
   /// Message shown without a game.
   const NO_GAME: &'static str = GameConsoleState::NO_GAME;
 
-  /// Settings group of volumes, each named under it.
-  const VOLUMES: &'static str = "audio.volumes";
+  /// The previews bus's volume, which the game never plays and so never lists.
+  const PREVIEWS: &'static str = "audio.volumes.previews";
 
   pub(crate) fn get_view_mut(&mut self) -> &mut DevtoolsAudioPanel {
     &mut self.view
   }
 
-  /// Shows what `heard` found in `audio`, or why nothing; volumes and asks stay.
+  /// Shows what `heard` found in `audio`, or why nothing; settings and asks stay.
   fn show_heard(audio: &mut DevtoolsAudio, heard: &GameSoundHeard) {
     let report: Option<&WorldSoundReport> = heard.report.as_ref();
 
@@ -91,20 +96,12 @@ impl GameAudioPanel {
       .map_or_else(Vec::new, Self::create_acoustics);
   }
 
-  /// Creates the master and per-category volumes from settings, skipping the previews bus the game never uses.
-  fn create_volumes(volumes: &AudioVolumes) -> Vec<DevtoolsVolume> {
-    [
-      ("master", volumes.master),
-      ("music", volumes.music),
-      ("ambience", volumes.ambience),
-      ("world", volumes.world),
-    ]
-    .into_iter()
-    .map(|(name, value)| DevtoolsVolume {
-      name: String::from(name),
-      value,
-    })
-    .collect()
+  /// Lists `store`'s audio settings, the volumes and the background share, but the previews volume.
+  fn list_settings(store: &GameSettingsStore) -> Vec<DevtoolsSetting> {
+    GamePanelSettings::list(store, &[GameSettingsGroup::Audio])
+      .into_iter()
+      .filter(|setting| setting.path != Self::PREVIEWS)
+      .collect()
   }
 
   /// Describes whether and where the level is heard and the game time its schedules read.
@@ -295,11 +292,16 @@ impl GamePanelSource for GameAudioPanel {
     self.get_view_mut()
   }
 
-  /// Fills the panel: volumes always, then a level sound read when due and a game runs, with the data's age.
+  /// Fills the panel: settings relisted only when changed, then a level sound read when due and a game runs, with the
+  /// data's age.
   fn fill(&mut self, context: &GamePanelContext<'_>) {
     let audio: &mut DevtoolsAudio = self.view.get_audio_mut();
+    let settings: &GameAudioSettings = &context.settings.get().audio;
 
-    audio.volumes = Self::create_volumes(&context.settings.get().audio.volumes);
+    if self.shown.as_ref() != Some(settings) {
+      audio.settings = Self::list_settings(context.settings);
+      self.shown = Some(settings.clone());
+    }
 
     let Some(server) = context.audio else {
       Self::show_heard(audio, &GameSoundHeard::default());
@@ -320,7 +322,7 @@ impl GamePanelSource for GameAudioPanel {
       .map(|age| DevtoolsAnswerAge::Answered { age });
   }
 
-  /// Takes released volumes as console lines, bounded as the console bounds them.
+  /// Takes settings set and tracks picked as console lines, bounded as the console bounds them.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     self
       .view
@@ -328,9 +330,7 @@ impl GamePanelSource for GameAudioPanel {
       .take_asked()
       .into_iter()
       .map(|ask| match ask {
-        DevtoolsAudioRequest::Volume { name, value } => {
-          GamePanelAsk::Console(format!("{}.{name} {value:.2}", Self::VOLUMES))
-        }
+        DevtoolsAudioRequest::Setting { path, value } => GamePanelAsk::Console(format!("{path} {value}")),
         DevtoolsAudioRequest::Track(track) => {
           GamePanelAsk::Console(GameMusicCommands::create_set_music_line(track.as_deref()))
         }

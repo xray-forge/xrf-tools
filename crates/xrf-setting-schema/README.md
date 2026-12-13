@@ -2,7 +2,8 @@
 
 Settings described once, beside each field of the type that holds them: what each takes (a flag, a number between
 bounds, a choice, a list) and the code holding a received value to it. Whatever edits settings reads the description
-rather than restating it: the editor's page (`RENDER_FEATURE_SCHEMA` in the bindings) and the game's graphics panel.
+rather than restating it: the editor's page (`RENDER_FEATURE_SCHEMA` in the bindings), the game's graphics and audio
+panels and its console's help.
 
 | Item            | What it is                                                                                   |
 | --------------- | -------------------------------------------------------------------------------------------- |

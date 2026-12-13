@@ -7,6 +7,7 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
+use xrf_setting_schema::SettingField;
 use xrf_world::{
   WorldMusicCommand, WorldSceneSound, WorldSoundAcousticsReport, WorldSoundChannelReport, WorldSoundFinding,
   WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -179,7 +180,7 @@ fn fill_with(
 }
 
 #[test]
-fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
+fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
   let settings: GameSettings = GameSettings::default()
     .with_setting("audio.volumes.music", "0.5")
     .expect("a volume");
@@ -190,10 +191,10 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
     Instant::now(),
     settings,
   );
-  let volumes: Vec<(&str, f32)> = shown
-    .volumes
+  let listed: Vec<(&str, &str)> = shown
+    .settings
     .iter()
-    .map(|volume| (volume.name.as_str(), volume.value))
+    .map(|setting| (setting.path.as_str(), setting.value.as_str()))
     .collect();
 
   assert_eq!(
@@ -203,9 +204,23 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_volumes_to_set() {
   assert_eq!(shown.answer, None, "no read to age");
   assert!(shown.listener.is_empty() && shown.voices.is_empty());
   assert_eq!(
-    volumes,
-    [("master", 1.0), ("music", 0.5), ("ambience", 1.0), ("world", 1.0)],
-    "as the settings hold them, the previews bus left out"
+    listed,
+    [
+      ("audio.background", "0.0"),
+      ("audio.volumes.ambience", "1.0"),
+      ("audio.volumes.master", "1.0"),
+      ("audio.volumes.music", "0.5"),
+      ("audio.volumes.world", "1.0"),
+    ],
+    "as the settings hold them, by path, the previews bus left out"
+  );
+  assert!(
+    shown
+      .settings
+      .iter()
+      .all(|setting| matches!(&setting.field, Some(SettingField::Number(number)) if number.max == 1.0)),
+    "each a share its schema bounds from 0 to 1, drawn as a slider: {:?}",
+    shown.settings
   );
   assert!(shown.tracks.is_empty());
   assert_eq!(
@@ -260,16 +275,16 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
 }
 
 #[test]
-fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
+fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut panels: GamePanels = GamePanels::default();
   let mut console: GameConsole = console();
 
-  for (name, value) in [("music", 0.25), ("master", 0.333)] {
-    panel.get_view_mut().get_audio_mut().ask(DevtoolsAudioRequest::Volume {
-      name: String::from(name),
-      value,
+  for (path, value) in [("audio.volumes.music", "0.25"), ("audio.background", "0.33")] {
+    panel.get_view_mut().get_audio_mut().ask(DevtoolsAudioRequest::Setting {
+      path: String::from(path),
+      value: String::from(value),
     });
   }
 
@@ -279,7 +294,7 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
     .map(|GamePanelAsk::Console(line)| line)
     .collect();
 
-  assert_eq!(lines, ["audio.volumes.music 0.25", "audio.volumes.master 0.33"]);
+  assert_eq!(lines, ["audio.volumes.music 0.25", "audio.background 0.33"]);
   assert!(panel.take_asks().is_empty(), "taken once");
 
   for line in &lines {
@@ -295,7 +310,7 @@ fn makes_each_volume_let_go_the_console_line_that_sets_it_and_the_console_takes_
   }
 
   assert!((store.get().audio.volumes.music - 0.25).abs() < 1e-6);
-  assert!((store.get().audio.volumes.master - 0.33).abs() < 1e-6);
+  assert!((store.get().audio.background - 0.33).abs() < 1e-6);
 }
 
 #[test]

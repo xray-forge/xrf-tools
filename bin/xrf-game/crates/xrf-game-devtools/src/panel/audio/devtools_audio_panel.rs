@@ -4,30 +4,27 @@ use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
-use crate::panel::devtools_drag::DevtoolsDrag;
-use crate::panel::devtools_dragged::DevtoolsDragged;
 use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
+use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
+use crate::panel::settings::devtools_setting_held::DevtoolsSettingHeld;
+use crate::panel::settings::devtools_setting_rows::DevtoolsSettingRows;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 
-/// Audio panel: draggable volumes, read freshness and absence reasons, then collapsible sections for listener and
-/// voices (open initially), music and ambient channels, mixer with refusals and gains, and acoustics. It draws a
-/// game-filled `DevtoolsAudio` and holds only the volume being edited.
+/// Audio panel: the audio settings as settings rows, read freshness and absence reasons, then collapsible sections for
+/// listener and voices (open initially), music and ambient channels, mixer with refusals and gains, and acoustics. It
+/// draws a game-filled `DevtoolsAudio` and holds only the setting being typed or dragged.
 #[derive(Debug, Default)]
 pub struct DevtoolsAudioPanel {
   audio: DevtoolsAudio,
-  /// Volume being dragged or typed in the last build, so it shows instead of the settings value.
-  dragged: Option<DevtoolsDragged>,
+  settings: DevtoolsSettingRows,
 }
 
 impl DevtoolsAudioPanel {
-  /// Volume range from silent to full.
-  const VOLUME_RANGE: std::ops::RangeInclusive<f32> = 0.0..=1.0;
-
-  /// Drag speed: a hundredth of the range per two points.
-  const VOLUME_SPEED: f64 = 0.005;
+  /// Key of the settings rows.
+  const SETTINGS_ID: &'static str = "devtools_audio";
 
   /// Track list choice returning to the level schedule, as `set_music auto` does.
   const AUTO: &'static str = "auto";
@@ -37,41 +34,15 @@ impl DevtoolsAudioPanel {
     &mut self.audio
   }
 
-  /// Draws each volume as a drag value under its name, requesting the value on release.
-  fn show_volumes(
-    &mut self,
-    ui: &mut egui::Ui,
-    dragged: Option<&DevtoolsDragged>,
-    asked: &mut Vec<DevtoolsAudioRequest>,
-  ) {
-    // The names in one column, as wide as the longest.
-    let width: usize = self
-      .audio
-      .volumes
-      .iter()
-      .map(|volume| volume.name.chars().count())
-      .max()
-      .unwrap_or(0);
+  /// Draws the audio settings as rows, `held` being what they held in the last build, asking each value set.
+  fn show_settings(&mut self, ui: &mut egui::Ui, held: &DevtoolsSettingHeld, asked: &mut Vec<DevtoolsAudioRequest>) {
+    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings, held);
 
-    for volume in &self.audio.volumes {
-      ui.horizontal(|ui| {
-        ui.label(format!("{:<width$}", volume.name));
-
-        let drag: DevtoolsDrag<'_> = DevtoolsDrag {
-          key: &volume.name,
-          value: volume.value,
-          range: Self::VOLUME_RANGE,
-          speed: Self::VOLUME_SPEED,
-        };
-
-        if let Some(value) = drag.show(ui, dragged, &mut self.dragged) {
-          asked.push(DevtoolsAudioRequest::Volume {
-            name: volume.name.clone(),
-            value,
-          });
-        }
-      });
-    }
+    asked.extend(
+      changes
+        .into_iter()
+        .map(|DevtoolsSettingChange { path, value }| DevtoolsAudioRequest::Setting { path, value }),
+    );
   }
 
   /// Draws one unwrapped label per line.
@@ -112,7 +83,7 @@ impl DevtoolsAudioPanel {
     DevtoolsMonospace::measure(ui, widest)
   }
 
-  /// Draws the game's sound read under the volumes, returning a picked track request, if any.
+  /// Draws the game's sound read under the settings, returning a picked track request, if any.
   fn show_read(&self, ui: &mut egui::Ui) -> Option<DevtoolsAudioRequest> {
     let audio: &DevtoolsAudio = &self.audio;
     let weak: egui::Color32 = ui.visuals().weak_text_color();
@@ -122,7 +93,7 @@ impl DevtoolsAudioPanel {
       ui.label(egui::RichText::new(answer).color(weak));
     }
 
-    // Short, and the only line under the volumes then, so it never sets the width alone; the track's list still shows,
+    // Short, and the only line under the settings then, so it never sets the width alone; the track's list still shows,
     // drawn disabled under why.
     if let Some(absent) = &audio.absent {
       ui.add(egui::Label::new(egui::RichText::new(absent).color(ui.visuals().warn_fg_color)).extend());
@@ -220,12 +191,11 @@ impl DevtoolsPanel for DevtoolsAudioPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    // Kept only by the drag value held in this build.
-    let dragged: Option<DevtoolsDragged> = self.dragged.take();
+    let held: DevtoolsSettingHeld = self.settings.take_held();
     let mut asked: Vec<DevtoolsAudioRequest> = Vec::new();
 
-    DevtoolsSection::show(ui, "Volumes", true, |ui| {
-      self.show_volumes(ui, dragged.as_ref(), &mut asked);
+    DevtoolsSection::show(ui, "Settings", true, |ui| {
+      self.show_settings(ui, &held, &mut asked);
     });
 
     asked.extend(self.show_read(ui));

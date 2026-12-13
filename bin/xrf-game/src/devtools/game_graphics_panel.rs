@@ -4,13 +4,14 @@ use std::time::{Duration, Instant};
 use xrf_game_console::Pending;
 use xrf_game_devtools::{
   DevtoolsFrameStrip, DevtoolsGraphics, DevtoolsGraphicsPanel, DevtoolsGraphicsRequest, DevtoolsPanel,
-  DevtoolsProcessMemory, DevtoolsSetting, DevtoolsTable,
+  DevtoolsProcessMemory, DevtoolsTable,
 };
-use xrf_game_settings::{GameSettingEntry, GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::RenderMemoryReport;
 
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::timing::game_tick_times::GameTickTimes;
@@ -93,20 +94,6 @@ impl GameGraphicsPanel {
       self.memory_asked = Some(context.now);
     }
   }
-
-  /// Lists `store` settings in the panel groups, by path, each with what its group's schema says it takes.
-  fn list_settings(store: &GameSettingsStore) -> Vec<DevtoolsSetting> {
-    store
-      .get_entries()
-      .into_iter()
-      .filter(|entry| GameSettingsGroup::of_path(&entry.path).is_some_and(|group| Self::GROUPS.contains(&group)))
-      .map(|GameSettingEntry { path, value }| DevtoolsSetting {
-        field: GameSettingsGroup::describe_setting(&path),
-        path,
-        value,
-      })
-      .collect()
-  }
 }
 
 impl GamePanelSource for GameGraphicsPanel {
@@ -140,7 +127,7 @@ impl GamePanelSource for GameGraphicsPanel {
     graphics.set_main(context.main_times.create_table());
 
     if self.shown.as_ref() != Some(store.get()) {
-      graphics.set_settings(Self::list_settings(store));
+      graphics.set_settings(GamePanelSettings::list(store, &Self::GROUPS));
       graphics.set_gpu_timed(store.get().render.is_gpu_timed);
       self.shown = Some(store.get().clone());
     }

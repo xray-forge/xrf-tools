@@ -7,7 +7,7 @@ use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
 use crate::panel::graphics::devtools_graphics_panel::DevtoolsGraphicsPanel;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
-use crate::panel::graphics::devtools_setting::DevtoolsSetting;
+use crate::panel::settings::devtools_setting::DevtoolsSetting;
 
 /// Screen tall enough for every open section, since egui paints only visible content.
 const SCREEN: egui::Vec2 = egui::vec2(1600.0, 4000.0);

@@ -20,5 +20,6 @@ pub(crate) mod devtools_section;
 pub(crate) mod devtools_slider;
 pub(crate) mod graphics;
 pub(crate) mod inspector;
+pub(crate) mod settings;
 pub(crate) mod table;
 pub(crate) mod weather;

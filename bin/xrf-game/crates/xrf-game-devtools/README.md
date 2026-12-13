@@ -71,10 +71,10 @@ clickable rows). Panels report requests through `take_asked`, and the game appli
 | `DevtoolsWeatherPanel`   | Day and weather, cycles, effects, pause and step, time of day and time factor.              |
 | `DevtoolsAlifePanel`     | A-Life state, nearest online objects and squads, the last update and events.                |
 | `DevtoolsInspectorPanel` | The picked object's details, and a creature's health.                                       |
-| `DevtoolsAudioPanel`     | Volumes, level sound, voices, music track, ambient channels, mixer and acoustics.           |
+| `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
 
-In the graphics panel, a setting its group's schema describes is a switch, a slider within its bounds, or a list of
-choices; other settings are text fields.
+In the graphics and audio panels, settings are rows one piece draws (`panel/settings/`): a setting its group's schema
+describes is a switch, a slider within its bounds, or a list of choices; other settings are text fields.
 
 ## Checks
 

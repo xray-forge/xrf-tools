@@ -1,15 +1,15 @@
 use crate::panel::audio::devtools_audio_request::DevtoolsAudioRequest;
-use crate::panel::audio::devtools_volume::DevtoolsVolume;
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
+use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::table::devtools_table::DevtoolsTable;
 
-/// Audio panel data filled by the game, plus its requests: settings volumes, then from the last sound read its
+/// Audio panel data filled by the game, plus its requests: audio settings, then from the last sound read its
 /// freshness, absence reasons, listener, voices, music and selectable tracks, ambient channels, mixer and findings, and
 /// acoustics. Plain data without egui types.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DevtoolsAudio {
-  /// Master and category volumes from settings, with or without a running game.
-  pub volumes: Vec<DevtoolsVolume>,
+  /// Audio settings, the volumes and the background share, each with what it takes, with or without a running game.
+  pub settings: Vec<DevtoolsSetting>,
   /// Read freshness; `None` while no game runs.
   pub answer: Option<DevtoolsAnswerAge>,
   /// Reason no sound shows, such as no game or no level; `None` when a level's sound shows.

@@ -4,10 +4,10 @@ use crate::panel::alife::devtools_alife::DevtoolsAlife;
 use crate::panel::alife::devtools_alife_panel::DevtoolsAlifePanel;
 use crate::panel::audio::devtools_audio::DevtoolsAudio;
 use crate::panel::audio::devtools_audio_panel::DevtoolsAudioPanel;
-use crate::panel::audio::devtools_volume::DevtoolsVolume;
 use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panels::DevtoolsPanels;
+use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::table::devtools_table_column::DevtoolsTableColumn;
 
@@ -120,11 +120,12 @@ pub(super) fn create_audio() -> DevtoolsAudio {
   let rows: Vec<&[&str]> = rows.iter().map(|row| row.as_slice()).collect();
   let mut audio: DevtoolsAudio = DevtoolsAudio::default();
 
-  audio.volumes = ["master", "music", "ambience", "world"]
+  audio.settings = ["master", "music", "ambience", "world"]
     .into_iter()
-    .map(|name| DevtoolsVolume {
-      name: String::from(name),
-      value: 0.5,
+    .map(|name| DevtoolsSetting {
+      path: format!("audio.volumes.{name}"),
+      value: String::from("0.5"),
+      field: None,
     })
     .collect();
   audio.answer = Some(DevtoolsAnswerAge::Answered {

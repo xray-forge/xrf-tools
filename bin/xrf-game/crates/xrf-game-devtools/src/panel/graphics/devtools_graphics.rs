@@ -4,7 +4,7 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryR
 
 use crate::panel::graphics::devtools_frame_strip::DevtoolsFrameStrip;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
-use crate::panel::graphics::devtools_setting::DevtoolsSetting;
+use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 

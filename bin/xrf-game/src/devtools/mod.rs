@@ -7,6 +7,7 @@ pub(crate) mod game_menu_bar_context;
 pub(crate) mod game_panel_ask;
 pub(crate) mod game_panel_context;
 pub(crate) mod game_panel_outline;
+pub(crate) mod game_panel_settings;
 pub(crate) mod game_panel_source;
 pub(crate) mod game_panel_sources;
 pub(crate) mod game_panels;
