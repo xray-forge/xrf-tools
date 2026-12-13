@@ -1,22 +1,13 @@
 use xrf_game_combat::HitKind;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// A creature's wound on one bone, `CWound`: a size for each hit kind that opened it, which the creature bleeds by and
 /// which closes with time.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub struct CreatureWound {
   /// The bone struck, as X-Ray names it; `None` for a hit on no bone.
   pub bone: Option<String>,
   sizes: [f32; HitKind::ALL.len()],
-}
-
-impl StateDigest for CreatureWound {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { bone, sizes } = self;
-
-    bone.digest(hasher);
-    sizes.digest(hasher);
-  }
 }
 
 impl CreatureWound {

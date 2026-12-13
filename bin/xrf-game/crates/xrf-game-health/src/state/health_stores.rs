@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectLifecycle};
 use xrf_game_world::Store;
 
 use crate::wound::creature_wounds::CreatureWounds;
@@ -7,7 +7,7 @@ use crate::wound::creature_wounds::CreatureWounds;
 /// harm until, past which harm reaches it again, each wounded online creature's open wounds, and the tick each creature
 /// was set to no health outside a hit, whose death the next step tells as monolith's update kills a creature no longer
 /// alive (`CEntityAlive::shedule_Update`).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct HealthStores {
   pub spared: Store<u64>,
   pub wounds: Store<CreatureWounds>,
@@ -22,13 +22,5 @@ impl HealthStores {
     self.wounds.forget(lifecycle);
     self.wounds.forget_offline(lifecycle);
     self.killed.forget(lifecycle);
-  }
-}
-
-impl StateDigest for HealthStores {
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.spared.digest(hasher);
-    self.wounds.digest(hasher);
-    self.killed.digest(hasher);
   }
 }

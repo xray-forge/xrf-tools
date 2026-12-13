@@ -1,18 +1,12 @@
 use xrf_game_combat::HitKind;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::wound::creature_wound::CreatureWound;
 
 /// A creature's open wounds, `CEntityCondition`'s wound list: one a bone, in the order they opened.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureWounds {
   wounds: Vec<CreatureWound>,
-}
-
-impl StateDigest for CreatureWounds {
-  fn digest(&self, hasher: &mut StateHasher) {
-    self.wounds.digest(hasher);
-  }
 }
 
 impl CreatureWounds {
