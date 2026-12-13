@@ -1,14 +1,16 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// What a patrol follower does at a point whose only link leads back where it came from, or which has none.
 /// xray16: `EPatrolRouteType`.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case")]
 pub enum PatrolRouteType {
   /// Ends the follow there.
+  #[archived(tag = 0)]
   Stop,
   /// Walks on by the point's first link, back the way it came if that is the only one.
+  #[archived(tag = 1)]
   #[default]
   Continue,
 }
@@ -30,14 +32,5 @@ impl PatrolRouteType {
     Self::ALL
       .into_iter()
       .find(|route_type| route_type.get_name().eq_ignore_ascii_case(name))
-  }
-}
-
-impl StateDigest for PatrolRouteType {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Stop => 0,
-      Self::Continue => 1,
-    });
   }
 }

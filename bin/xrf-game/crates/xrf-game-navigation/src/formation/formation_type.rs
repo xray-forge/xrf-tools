@@ -1,13 +1,14 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::formation::formation_offset::FormationOffset;
 
 /// Shape a squad's followers keep around their commander, each a table of slot offsets in follower order.
 /// xray16: `xr_patrol` formations.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Archived)]
 pub enum FormationType {
   /// A file behind the commander, alternating sides, 1.2 m further back each slot.
+  #[archived(tag = 0)]
   #[default]
   Back,
 }
@@ -51,13 +52,5 @@ impl FormationType {
   /// Returns the offset of slot `index`; `None` past the last slot.
   pub fn get_offset(self, index: u8) -> Option<&'static FormationOffset> {
     self.get_offsets().get(usize::from(index))
-  }
-}
-
-impl StateDigest for FormationType {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Back => 0,
-    });
   }
 }

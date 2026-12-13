@@ -1,22 +1,15 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// How an object's move request stands after navigation's last step (Unreal `EPathFollowingStatus`).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Archived)]
 pub enum MoveStatus {
   /// On its way to the goal.
+  #[archived(tag = 0)]
   Moving,
   /// Within the request's acceptance radius of the goal.
+  #[archived(tag = 1)]
   Reached,
   /// The goal cannot be reached, such as for an object with no place.
+  #[archived(tag = 2)]
   Failed,
-}
-
-impl StateDigest for MoveStatus {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Moving => 0,
-      Self::Reached => 1,
-      Self::Failed => 2,
-    });
-  }
 }

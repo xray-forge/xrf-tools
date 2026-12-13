@@ -1,9 +1,9 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 /// Where a goal source wants an object to go, written for navigation to turn into a move target (Unreal
 /// `FAIMoveRequest`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct MoveRequest {
   /// Engine-space position to reach.
   pub goal: Vec3,
@@ -18,20 +18,4 @@ pub struct MoveRequest {
 impl MoveRequest {
   /// Distance within which a patrol point is reached (`CPatrolPathManager`).
   pub const ACCEPTANCE_RADIUS: f32 = 0.1;
-}
-
-impl StateDigest for MoveRequest {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      goal,
-      level_vertex,
-      speed,
-      acceptance_radius,
-    } = self;
-
-    goal.digest(hasher);
-    level_vertex.digest(hasher);
-    speed.digest(hasher);
-    acceptance_radius.digest(hasher);
-  }
 }

@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
 use xrf_game_world::Store;
 
 use crate::formation::formation_slot::FormationSlot;
@@ -10,7 +10,7 @@ use crate::patrol::patrol_route::PatrolRoute;
 /// Creatures' movement goals and progress in the game world: each patrol follower's route, each formation follower's
 /// slot, each object's move request and how it stood at navigation's last step, and the move target locomotion moves
 /// it toward. Goal sources write the requests, navigation the statuses and targets.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct NavigationStores {
   /// Each patrol follower's place on its patrol. xray16: `CPatrolPathManager`.
   pub routes: Store<PatrolRoute>,
@@ -60,23 +60,5 @@ impl NavigationStores {
     statuses.forget(lifecycle);
     targets.forget_offline(lifecycle);
     targets.forget(lifecycle);
-  }
-}
-
-impl StateDigest for NavigationStores {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      routes,
-      slots,
-      requests,
-      statuses,
-      targets,
-    } = self;
-
-    routes.digest(hasher);
-    slots.digest(hasher);
-    requests.digest(hasher);
-    statuses.digest(hasher);
-    targets.digest(hasher);
   }
 }
