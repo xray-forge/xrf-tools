@@ -1,25 +1,18 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 // todo: move difficulty to one game-wide setting the weapons, death loot and health read; a holder carries it until
 // then.
 /// The game's difficulty, which picks the player's hit power among a weapon's (`ESingleGameDifficulty`); everyone
 /// else hits at the master's.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub enum WeaponDifficulty {
+  #[archived(tag = 0)]
   Novice,
+  #[archived(tag = 1)]
   #[default]
   Stalker,
+  #[archived(tag = 2)]
   Veteran,
+  #[archived(tag = 3)]
   Master,
-}
-
-impl StateDigest for WeaponDifficulty {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Novice => 0,
-      Self::Stalker => 1,
-      Self::Veteran => 2,
-      Self::Master => 3,
-    });
-  }
 }

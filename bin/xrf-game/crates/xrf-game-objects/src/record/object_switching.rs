@@ -1,35 +1,27 @@
 use xrf_spawn::{AlifeClass, AlifeObject};
 
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Online and offline switching as X-Ray decides it (`CSE_ALifeObject::can_switch_online`, `can_switch_offline`, and
 /// `CSE_ALifeDynamicObject`'s `try_switch_*`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum ObjectSwitching {
   /// Online near the actor, offline far away: both flags set.
+  #[archived(tag = 0)]
   ByDistance,
   /// Always online: the offline flag is unset, or the class refuses offline (restrictors, breakables, climables, smart
   /// covers). Dead creatures and empty ammo boxes also stay online, read from their rows as they change.
+  #[archived(tag = 1)]
   AlwaysOnline,
   /// Always offline.
+  #[archived(tag = 2)]
   AlwaysOffline,
   /// Squad, switching with its members (`CSE_ALifeOnlineOfflineGroup`).
+  #[archived(tag = 3)]
   Group,
   /// Never switches: a graph point.
+  #[archived(tag = 4)]
   Never,
-}
-
-impl StateDigest for ObjectSwitching {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::ByDistance => 0,
-      Self::AlwaysOnline => 1,
-      Self::AlwaysOffline => 2,
-      Self::Group => 3,
-      Self::Never => 4,
-    });
-  }
 }
 
 impl ObjectSwitching {

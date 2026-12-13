@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerState, GroundState};
 
@@ -10,8 +10,11 @@ use crate::mode::walk_stance::WalkStance;
 
 /// Walking state between steps: the character controller (`None` before walking or after it stops), stance and motion,
 /// the jump, fall and landing timers, the lean, the ladder it holds, and the last footing.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WalkState {
+  /// Digested as held or not, never its engine number, and never saved: a world never repeats a number, so a controller
+  /// made again in a world rebuilt at a load holds another one though the walk is the same.
+  #[archived(handle)]
   pub character: Option<CharacterControllerId>,
   pub stance: WalkStance,
   /// Ground velocity in m/s, changing at the actor's acceleration.
@@ -122,47 +125,5 @@ impl WalkState {
       speed: impact,
       crash: None,
     })
-  }
-}
-
-impl StateDigest for WalkState {
-  /// Digests whether the actor has a character controller, never its engine number: a world never repeats a number, so
-  /// a controller made again in a world rebuilt at a load holds another one though the walk is the same.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      character,
-      stance,
-      ground_velocity,
-      fall,
-      air_time,
-      is_falling,
-      landing,
-      jump_wait,
-      is_jump_latched,
-      lean,
-      lean_roll,
-      ladder,
-      control,
-      eye,
-      footing,
-      ground_feet,
-    } = self;
-
-    character.is_some().digest(hasher);
-    stance.digest(hasher);
-    ground_velocity.digest(hasher);
-    fall.digest(hasher);
-    air_time.digest(hasher);
-    is_falling.digest(hasher);
-    landing.digest(hasher);
-    jump_wait.digest(hasher);
-    is_jump_latched.digest(hasher);
-    lean.digest(hasher);
-    lean_roll.digest(hasher);
-    ladder.digest(hasher);
-    control.digest(hasher);
-    eye.digest(hasher);
-    footing.digest(hasher);
-    ground_feet.digest(hasher);
   }
 }

@@ -1,10 +1,9 @@
 use xrf_spawn::AlifeClass;
 
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Archived)]
 pub struct ObjectTrader {
   /// Spawn profile (`character_profile`), which picks the specific character.
   pub profile: String,
@@ -16,24 +15,6 @@ pub struct ObjectTrader {
   pub reputation: Option<i32>,
   /// Whether its weapons reload from nothing while it lives (`eTraderFlagInfiniteAmmo`).
   pub is_infinite_ammo: bool,
-}
-
-impl StateDigest for ObjectTrader {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      profile,
-      character,
-      rank,
-      reputation,
-      is_infinite_ammo,
-    } = self;
-
-    profile.digest(hasher);
-    character.digest(hasher);
-    rank.digest(hasher);
-    reputation.digest(hasher);
-    is_infinite_ammo.digest(hasher);
-  }
 }
 
 impl ObjectTrader {

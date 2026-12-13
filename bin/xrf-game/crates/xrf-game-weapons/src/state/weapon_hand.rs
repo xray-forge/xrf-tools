@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId};
 
 use crate::state::weapon_motion_play::WeaponMotionPlay;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
@@ -6,11 +6,13 @@ use crate::state::weapon_state::WeaponState;
 
 /// The firearm the player has drawn and what it is doing, as `CWeaponMagazined` and `CWeaponShotgun` keep it between
 /// frames.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHand {
+  #[archived(required)]
   pub item: ObjectId,
   /// The weapon's section, which names its config.
   pub section: String,
+  #[archived(required)]
   pub state: WeaponState,
   pub motion: Option<WeaponMotionPlay>,
   /// Busy with a motion that takes no other action (`SetPending`).
@@ -59,45 +61,5 @@ impl WeaponHand {
       was_empty: false,
       is_next_mode: false,
     }
-  }
-}
-
-impl StateDigest for WeaponHand {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      item,
-      section,
-      state,
-      motion,
-      is_pending,
-      is_zoomed,
-      is_working,
-      is_single_shot,
-      shot_timer,
-      shots,
-      needs_reload,
-      next_ammo_type,
-      is_clearing_jam,
-      reload_stage,
-      was_empty,
-      is_next_mode,
-    } = self;
-
-    item.digest(hasher);
-    section.digest(hasher);
-    state.digest(hasher);
-    motion.digest(hasher);
-    is_pending.digest(hasher);
-    is_zoomed.digest(hasher);
-    is_working.digest(hasher);
-    is_single_shot.digest(hasher);
-    shot_timer.digest(hasher);
-    shots.digest(hasher);
-    needs_reload.digest(hasher);
-    next_ammo_type.digest(hasher);
-    is_clearing_jam.digest(hasher);
-    reload_stage.digest(hasher);
-    was_empty.digest(hasher);
-    is_next_mode.digest(hasher);
   }
 }

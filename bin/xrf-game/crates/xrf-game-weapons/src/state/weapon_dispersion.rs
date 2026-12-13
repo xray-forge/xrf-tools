@@ -1,10 +1,10 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// The player's dispersion: the crosshair's, easing toward what the weapon and its holder give as
 /// `CFireDispertionController` eases it, from where it stood when the target last changed, linearly, over the weapon's
 /// inertion seconds a radian of the change; and the holder's own share, which a shot adds to the weapon's at once
 /// (`CWeapon::GetFireDispersion`), never eased.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WeaponDispersion {
   /// Radians it eased from, and toward.
   pub start: f32,
@@ -42,23 +42,5 @@ impl WeaponDispersion {
     } else {
       self.start + (self.end - self.start) * (elapsed / length)
     };
-  }
-}
-
-impl StateDigest for WeaponDispersion {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      start,
-      end,
-      started,
-      current,
-      holder,
-    } = self;
-
-    start.digest(hasher);
-    end.digest(hasher);
-    started.digest(hasher);
-    current.digest(hasher);
-    holder.digest(hasher);
   }
 }

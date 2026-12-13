@@ -1,4 +1,5 @@
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, StateDigest, StateHasher, StateReader, StateWriter};
 
 use crate::stores::row_mut::RowMut;
 use crate::stores::store_row::StoreRow;
@@ -8,7 +9,7 @@ use crate::stores::store_row::StoreRow;
 /// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of
 /// a lent row (`RowMut`). Released objects' rows go with `forget`, offline ones' with `forget_offline` for stores of
 /// online objects alone.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Store<T> {
   slots: Vec<Option<StoreRow<T>>>,
   count: usize,
@@ -31,9 +32,68 @@ impl<T: StateDigest> StateDigest for Store<T> {
 
     count.digest(hasher);
 
-    for row in slots.iter().flatten() {
-      row.digest(hasher);
+    for StoreRow {
+      id,
+      changed_tick,
+      value,
+    } in slots.iter().flatten()
+    {
+      id.digest(hasher);
+      changed_tick.digest(hasher);
+      value.digest(hasher);
     }
+  }
+}
+
+impl<T: PartialEq> PartialEq for Store<T> {
+  /// Compares rows with their ids and change ticks, as the digest does: empty slots are room, not content.
+  fn eq(&self, other: &Self) -> bool {
+    self.count == other.count && self.slots.iter().flatten().eq(other.slots.iter().flatten())
+  }
+}
+
+impl<T: Eq> Eq for Store<T> {}
+
+impl<T: Archived> Archived for Store<T> {
+  /// Writes the row count, then each row in id order with its change tick, as its digest does.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    let Self { slots, count } = self;
+
+    writer.begin_sequence(*count);
+
+    for row in slots.iter().flatten() {
+      row.write(writer);
+    }
+
+    writer.end_sequence();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let count: usize = reader.begin_sequence()?;
+    let mut store: Self = Self::default();
+    let mut last: Option<usize> = None;
+
+    for _ in 0..count {
+      let StoreRow {
+        id,
+        changed_tick,
+        value,
+      } = StoreRow::<T>::read(reader)?;
+      let slot: usize = Self::get_slot(id);
+
+      if last.is_some_and(|last| slot <= last) {
+        return Err(XrfError::serialization(format!(
+          "A save's store holds {id} out of id order"
+        )));
+      }
+
+      last = Some(slot);
+      store.insert(id, value, changed_tick);
+    }
+
+    reader.end_sequence()?;
+
+    Ok(store)
   }
 }
 

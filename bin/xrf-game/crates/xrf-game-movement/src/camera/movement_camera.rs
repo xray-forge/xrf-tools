@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_loop::LoopBlend;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::{Quat, Vec3};
 
 use crate::camera::movement_heading::MovementHeading;
 
 /// Game camera position and rotation in engine space; unrotated it looks along `+z` with `+y` up, as in X-Ray.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Archived)]
 pub struct MovementCamera {
   pub position: Vec3,
   pub rotation: Quat,
@@ -76,15 +76,6 @@ impl MovementCamera {
       // Rolling about the view's forward axis by a negative angle tips its top to the right.
       rotation: self.rotation * Quat::from_rotation_z(-roll * 0.25),
     }
-  }
-}
-
-impl StateDigest for MovementCamera {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { position, rotation } = self;
-
-    position.digest(hasher);
-    rotation.digest(hasher);
   }
 }
 

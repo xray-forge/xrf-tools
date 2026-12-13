@@ -19,6 +19,9 @@ pub struct HitBoxSet {
 }
 
 impl HitBoxSet {
+  /// The resource kind a saved body finds its set again by, keyed by the visual.
+  pub const KIND: &'static str = "hit_boxes";
+
   /// The shapes of `skeleton` its bone records give, by bone; a bone without a shape or marked not pickable carries
   /// none, as `CCF_Skeleton::BuildState` leaves it out.
   pub fn new(skeleton: Arc<AnimatedSkeleton>) -> Self {

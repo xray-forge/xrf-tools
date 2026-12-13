@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::event::movement_step::MovementStep;
@@ -8,21 +8,12 @@ use crate::mode::walk_pace::WalkPace;
 /// Ground distance walked since the last footstep, emitting a step every stride of the current pace. Counted every
 /// tick, so no step is lost or doubled. X-Ray times steps by the leg animation (`CStepManager`); without actor
 /// animations the pace stride stands in.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WalkStrides {
   /// Feet on the ground at the last tick; `None` in the air or flying.
   feet: Option<Vec3>,
   /// Ground distance since the last step.
   walked: f32,
-}
-
-impl StateDigest for WalkStrides {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { feet, walked } = self;
-
-    feet.digest(hasher);
-    walked.digest(hasher);
-  }
 }
 
 impl WalkStrides {

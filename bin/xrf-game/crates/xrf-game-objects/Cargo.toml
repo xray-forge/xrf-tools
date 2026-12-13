@@ -12,6 +12,9 @@ path = "src/lib.rs"
 
 [dependencies]
 libm = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-archive-derive = { workspace = true }
 xrf-math = { workspace = true }
 xrf-spawn = { workspace = true }
 

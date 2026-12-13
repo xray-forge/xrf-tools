@@ -91,6 +91,20 @@ fields do not build until digested or excluded with a reason. `IdMap` and `Objec
 the same rows digest the same regardless of insertion order or empty slots. Classes are digested by config name
 (`ClsId::get_class_name`).
 
+## Archive
+
+`Archived` writes a part of the state once for both its digest and its save, and reads a save back by name;
+`#[derive(Archived)]` (`xrf-game-archive-derive`) generates it, and `StateDigest` too for a type without generics, from
+the declaration. A `StateWriter` takes the writing: `DigestWriter` feeds the `StateHasher` bytes above, unchanged, and
+`StateEncoder` writes a save, a name table and then each field under its name's index with its value framed by length,
+so a reader skips what it does not know. `StateReader` reads one back strictly, refusing any difference, as tests do,
+or tolerantly, defaulting a missing field and skipping an unknown one with a `StateReadNote` each. References into game
+data are written by key through a `StateKeySpace` (`StateKeys`), never by index; shared resources read from files, as
+a body's hitbox set, are found again through `StateResources`. The registry saves its tables, refuses a save without
+records, and after a read rebuilds `on_level` from `levels` and reserves every record's slot in `ObjectIds`, so an
+allocator a save lacks never hands out a standing object's slot. `IdMap` compares rows as its digest does, so empty slots a release leaves never make two
+equal tables unequal.
+
 ## New game
 
 `ObjectRegistry::of_spawn` builds a new game's registry from `xrf-spawn`'s `SpawnPlacedObjects`, every readable

@@ -1,6 +1,6 @@
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::ladder::ladder_climb::LadderClimb;
@@ -9,9 +9,10 @@ use crate::ladder::movement_ladder::MovementLadder;
 
 /// Ladder the walking actor holds, by its index among the level's ladders, and how far climbing it got
 /// (`CElevatorState`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct WalkLadder {
   pub index: usize,
+  #[archived(required)]
   pub climb: LadderClimb,
 }
 
@@ -274,14 +275,5 @@ impl WalkLadder {
     } else {
       (upper < reach).then_some(LadderClimb::NearUpper)
     }
-  }
-}
-
-impl StateDigest for WalkLadder {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { index, climb } = self;
-
-    index.digest(hasher);
-    climb.digest(hasher);
   }
 }

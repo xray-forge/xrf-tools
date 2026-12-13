@@ -1,7 +1,10 @@
+use std::any::Any;
 use std::collections::BTreeMap;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
+use xrf_error::{XrfError, XrfResult};
+use xrf_game_objects::StateResources;
 use xrf_job::ReadAhead;
 use xrf_job::parallel::ThreadPool;
 
@@ -88,5 +91,19 @@ impl Debug for HitBoxCache {
       .field("sets", &self.sets)
       .field("materials", &self.materials.len())
       .finish()
+  }
+}
+
+impl StateResources for HitBoxCache {
+  /// Finds a hitbox set by its visual, read now when no creature wore it yet.
+  fn find(&mut self, kind: &'static str, key: &str) -> XrfResult<Arc<dyn Any + Send + Sync>> {
+    if kind != HitBoxSet::KIND {
+      return Err(XrfError::unsupported(format!("Hitbox sets give no {kind}")));
+    }
+
+    self
+      .find_or_read(key)
+      .map(|set| set as Arc<dyn Any + Send + Sync>)
+      .map_err(XrfError::not_found)
   }
 }

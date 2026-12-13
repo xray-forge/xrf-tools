@@ -1,0 +1,42 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::glam::{Quat, Vec3};
+use xrf_spawn::ClsId;
+
+use crate::archive::archived::Archived;
+use crate::archive::state_reader::StateReader;
+use crate::archive::state_writer::StateWriter;
+
+impl Archived for Vec3 {
+  /// Writes `x`, `y`, then `z`.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    self.to_array().write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    <[f32; 3]>::read(reader).map(Self::from_array)
+  }
+}
+
+impl Archived for Quat {
+  /// Writes `x`, `y`, `z`, then `w`.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    self.to_array().write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    <[f32; 4]>::read(reader).map(Self::from_array)
+  }
+}
+
+impl Archived for ClsId {
+  /// Writes its class name, as configs name it.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.write_str(self.get_class_name());
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let name: String = reader.read_str()?;
+
+    Self::from_class_name(&name).ok_or_else(|| XrfError::serialization(format!("A save names class '{name}', unknown")))
+  }
+}

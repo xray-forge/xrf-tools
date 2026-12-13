@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;
@@ -12,7 +12,7 @@ use crate::system::weapon_shooter::WeaponShooter;
 /// it has drawn, its dispersion, the eye's forward at the last step, its recoil, how it moves and aims, which of a
 /// weapon's hit powers its shots carry, and the commands taken since the last step. The player is one holder among
 /// others.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHolder {
   /// `None` with empty hands, another item in hand, or while one shows after the last hid.
   pub hand: Option<WeaponHand>,
@@ -44,27 +44,5 @@ impl WeaponHolder {
       difficulty,
       requests: Vec::new(),
     }
-  }
-}
-
-impl StateDigest for WeaponHolder {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      hand,
-      dispersion,
-      view,
-      recoil,
-      shooter,
-      difficulty,
-      requests,
-    } = self;
-
-    hand.digest(hasher);
-    dispersion.digest(hasher);
-    view.digest(hasher);
-    recoil.digest(hasher);
-    shooter.digest(hasher);
-    difficulty.digest(hasher);
-    requests.digest(hasher);
   }
 }

@@ -69,6 +69,7 @@ mod game_sound_cues;
 mod game_sound_read;
 mod game_sound_reading;
 mod game_state;
+mod game_state_archive;
 mod game_state_digest;
 mod game_state_inventory;
 mod game_state_spawn;

@@ -1,5 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
+use xrf_game_objects::StateKeySpace;
 
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_id::EffectId;
@@ -123,5 +124,19 @@ impl EffectDefinitions {
     }
 
     Ok(())
+  }
+}
+
+impl StateKeySpace for EffectDefinitions {
+  fn get_space(&self) -> &'static str {
+    EffectId::SPACE
+  }
+
+  fn find_key(&self, index: u32) -> Option<&str> {
+    self.get(EffectId::new(index)).map(|definition| definition.key.as_str())
+  }
+
+  fn find_index(&self, key: &str) -> Option<u32> {
+    self.find(key).map(|effect| effect.get_number())
   }
 }

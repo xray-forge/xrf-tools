@@ -1,3 +1,8 @@
+use xrf_error::{XrfError, XrfResult};
+
+use crate::archive::archived::Archived;
+use crate::archive::state_reader::StateReader;
+use crate::archive::state_writer::StateWriter;
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
@@ -25,6 +30,28 @@ impl<T: StateDigest> StateDigest for ObjectTable<T> {
     let Self { rows } = self;
 
     rows.digest(hasher);
+  }
+}
+
+impl<T: Archived> Archived for ObjectTable<T> {
+  /// Writes the row count, then each row with its id in id order, as its digest does.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    let Self { rows } = self;
+
+    rows.write(writer);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let rows: Vec<IdEntry<T>> = Vec::read(reader)?;
+
+    if let Some(pair) = rows.windows(2).find(|pair| pair[0].id >= pair[1].id) {
+      return Err(XrfError::serialization(format!(
+        "A save's object table holds {} out of id order",
+        pair[1].id
+      )));
+    }
+
+    Ok(Self { rows })
   }
 }
 

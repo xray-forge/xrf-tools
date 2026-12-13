@@ -1,5 +1,9 @@
 #![doc = include_str!("../README.md")]
 
+// The archive derive names this crate by path, here as in every crate deriving it.
+extern crate self as xrf_game_objects;
+
+pub(crate) mod archive;
 pub(crate) mod digest;
 pub(crate) mod id;
 pub(crate) mod record;
@@ -8,6 +12,24 @@ pub(crate) mod registry;
 #[cfg(test)]
 mod tests;
 
+/// What the archive derive's code names and its users need not: not an interface of its own.
+#[doc(hidden)]
+pub mod __private {
+  pub use xrf_error::XrfResult;
+}
+
+pub use xrf_game_archive_derive::Archived;
+
+pub use crate::archive::archived::Archived;
+pub use crate::archive::digest_writer::DigestWriter;
+pub use crate::archive::state_encoder::StateEncoder;
+pub use crate::archive::state_key_space::StateKeySpace;
+pub use crate::archive::state_keys::StateKeys;
+pub use crate::archive::state_read_mode::StateReadMode;
+pub use crate::archive::state_read_note::StateReadNote;
+pub use crate::archive::state_reader::StateReader;
+pub use crate::archive::state_resources::StateResources;
+pub use crate::archive::state_writer::StateWriter;
 pub use crate::digest::state_digest::StateDigest;
 pub use crate::digest::state_hasher::StateHasher;
 pub use crate::id::id_map::IdMap;

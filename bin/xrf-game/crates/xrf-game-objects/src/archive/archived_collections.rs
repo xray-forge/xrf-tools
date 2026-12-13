@@ -1,0 +1,158 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use xrf_error::{XrfError, XrfResult};
+
+use crate::archive::archived::Archived;
+use crate::archive::state_reader::StateReader;
+use crate::archive::state_writer::StateWriter;
+
+impl Archived for Arc<str> {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.write_str(self);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    reader.read_str().map(Self::from)
+  }
+}
+
+impl<T: Archived> Archived for Option<T> {
+  /// Writes variant `None` or `Some` with its value, tagged 0 and 1.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    match self {
+      None => {
+        writer.begin_variant("None", 0);
+        writer.end_variant();
+      }
+      Some(value) => {
+        writer.begin_variant("Some", 1);
+        value.write(writer);
+        writer.end_variant();
+      }
+    }
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let value: Self = match reader.begin_variant()? {
+      "None" => None,
+      "Some" => Some(T::read(reader)?),
+      other => return Err(reader.refuse_variant("Option", other)),
+    };
+
+    reader.end_variant()?;
+
+    Ok(value)
+  }
+}
+
+impl<T: Archived> Archived for Vec<T> {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.begin_sequence(self.len());
+
+    for item in self {
+      item.write(writer);
+    }
+
+    writer.end_sequence();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let count: usize = reader.begin_sequence()?;
+    let mut items: Self = Self::with_capacity(count);
+
+    for _ in 0..count {
+      items.push(T::read(reader)?);
+    }
+
+    reader.end_sequence()?;
+
+    Ok(items)
+  }
+}
+
+impl<T: Archived, const N: usize> Archived for [T; N] {
+  /// Writes the items in order; the length is the type's.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.begin_array(N);
+
+    for item in self {
+      item.write(writer);
+    }
+
+    writer.end_array();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    reader.begin_array(N)?;
+
+    let mut items: Vec<T> = Vec::with_capacity(N);
+
+    for _ in 0..N {
+      items.push(T::read(reader)?);
+    }
+
+    reader.end_array()?;
+
+    Self::try_from(items).map_err(|_| XrfError::internal(format!("An array of {N} read another count")))
+  }
+}
+
+impl<T: Archived + Ord> Archived for BTreeSet<T> {
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.begin_sequence(self.len());
+
+    for item in self {
+      item.write(writer);
+    }
+
+    writer.end_sequence();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let count: usize = reader.begin_sequence()?;
+    let mut items: Self = Self::new();
+
+    for _ in 0..count {
+      if !items.insert(T::read(reader)?) {
+        return Err(XrfError::serialization("A save's set holds an item twice"));
+      }
+    }
+
+    reader.end_sequence()?;
+
+    Ok(items)
+  }
+}
+
+impl<K: Archived + Ord, V: Archived> Archived for BTreeMap<K, V> {
+  /// Writes the entry count, then each key and its value in key order.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    writer.begin_sequence(self.len());
+
+    for (key, value) in self {
+      key.write(writer);
+      value.write(writer);
+    }
+
+    writer.end_sequence();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let count: usize = reader.begin_sequence()?;
+    let mut entries: Self = Self::new();
+
+    for _ in 0..count {
+      let key: K = K::read(reader)?;
+      let value: V = V::read(reader)?;
+
+      if entries.insert(key, value).is_some() {
+        return Err(XrfError::serialization("A save's map holds a key twice"));
+      }
+    }
+
+    reader.end_sequence()?;
+
+    Ok(entries)
+  }
+}

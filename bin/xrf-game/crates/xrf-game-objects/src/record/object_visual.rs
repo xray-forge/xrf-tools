@@ -1,24 +1,15 @@
 use std::sync::Arc;
 
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Visual row (`CSE_Visual::visual_name`): the model an object stands in, a creature's the one its body and look are read
 /// from. The spawn names it, a created creature's or item's section does (`visual`), and a picked specific character
 /// replaces a stalker's with its own (`CSE_ALifeTraderAbstract::set_specific_character`).
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Archived)]
 pub struct ObjectVisual {
   /// Model name in the meshes directory, without its extension, as `CSE_Visual::set_visual` keeps it; shared, so the
   /// frames presentation draws from name it without copying.
   pub name: Arc<str>,
-}
-
-impl StateDigest for ObjectVisual {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { name } = self;
-
-    name.as_ref().digest(hasher);
-  }
 }
 
 impl ObjectVisual {

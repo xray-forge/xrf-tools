@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectRegistry, StateHasher};
+use xrf_game_objects::{Archived, ObjectRegistry, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader};
 use xrf_game_vitals::Stamina;
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
@@ -414,4 +414,45 @@ fn digests_a_controller_made_again_in_its_world_as_the_first() {
     StateHasher::hash_of(&walking(first)),
     StateHasher::hash_of(&walking(again))
   );
+}
+
+/// A save never holds a controller, which a load makes again: a walk read back is the walk without it, every other
+/// field whole, its digest differing only in whether it holds one.
+#[test]
+fn reads_a_walk_back_whole_but_its_controller_which_a_load_makes_again() {
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let character: CharacterControllerId = physics
+    .create_character(&CharacterControllerSettings::default(), Vec3::ZERO)
+    .expect("a character");
+  let walk: WalkState = WalkState {
+    character: Some(character),
+    stance: WalkStance::CrouchingLow,
+    ground_velocity: Vec3::new(1.0, 0.0, -2.0),
+    lean: Some(MovementLean::Right),
+    ladder: Some(WalkLadder {
+      index: 3,
+      climb: LadderClimb::Departing {
+        from: Vec3::ONE,
+        seconds: 0.25,
+      },
+    }),
+    ground_feet: Some(Vec3::Y),
+    ..WalkState::default()
+  };
+  let keys: StateKeys<'_> = StateKeys::default();
+  let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
+
+  walk.write(&mut encoder);
+
+  let bytes: Vec<u8> = encoder.finish().expect("a save");
+  let read: WalkState = StateReader::new(&bytes, StateReadMode::Strict, &keys)
+    .and_then(|mut reader| reader.read_whole())
+    .expect("a walk");
+  let without: WalkState = WalkState {
+    character: None,
+    ..walk
+  };
+
+  assert_eq!(read, without);
+  assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&without));
 }

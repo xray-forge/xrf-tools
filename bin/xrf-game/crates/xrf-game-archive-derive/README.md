@@ -1,0 +1,39 @@
+# xrf-game-archive-derive
+
+Derives `xrf_game_objects::Archived` for a game state type: one declaration gives its digest, its save writing and its
+reading back by name, so the three never drift apart. A type without generics also gets `StateDigest` through the
+digest's writing; a generic container keeps its own digest, as its items may not all be archived yet.
+
+| Attribute                                     | On      | Meaning                                                                    |
+| --------------------------------------------- | ------- | -------------------------------------------------------------------------- |
+| none                                          | field   | Saved by name and digested in declaration order                            |
+| `#[archived(transient = "why")]`              | field   | Neither saved nor digested; reads as its default                           |
+| `#[archived(derived = "why")]`                | field   | Digested, never saved; reads as its default for the type's rebuild to fill |
+| `#[archived(handle)]`                         | field   | An `Option` of an engine handle: digested as held or not, never saved      |
+| `#[archived(default = "path")]`               | field   | What a field missing from a save, or never saved, reads as                 |
+| `#[archived(required)]`                       | field   | A saved field a save must hold: no default stands for it                   |
+| `#[archived(tag = N)]`                        | variant | Required: the variant's number in the digest, never its declaration order  |
+| `#[archived(rebuild = "method")]`             | struct  | Calls `Self::method(&mut value)` after reading, to rebuild derived fields  |
+
+A struct's fields are bound by name without `..` in the generated writing, so a new field is saved unless given another
+kind. Fields must be named; a tuple struct, such as an id over a number, writes itself by hand.
+
+```rust,ignore
+use xrf_game_objects::Archived;
+
+#[derive(Archived)]
+#[archived(rebuild = "rebuild_index")]
+struct Holders {
+  parents: Vec<u64>,
+  #[archived(derived = "made from `parents` after a load")]
+  count: usize,
+}
+
+#[derive(Archived)]
+enum Stance {
+  #[archived(tag = 0)]
+  Standing,
+  #[archived(tag = 1)]
+  Crouching { is_low: bool },
+}
+```

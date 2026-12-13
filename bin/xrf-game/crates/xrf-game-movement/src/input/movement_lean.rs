@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// Side the player leans to from cover, X-Ray's lookout (`mcLLookout`, `mcRLookout`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case")]
 pub enum MovementLean {
+  #[archived(tag = 0)]
   Left,
+  #[archived(tag = 1)]
   Right,
 }
 
@@ -16,14 +18,5 @@ impl MovementLean {
       Self::Left => -1.0,
       Self::Right => 1.0,
     }
-  }
-}
-
-impl StateDigest for MovementLean {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Left => 0,
-      Self::Right => 1,
-    });
   }
 }

@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectLifecycle, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
 use xrf_game_world::Store;
 
 use crate::state::weapon_holder::WeaponHolder;
@@ -6,7 +6,7 @@ use crate::state::weapon_item::WeaponItem;
 
 /// The firearms' state in the game world: the clock their motions run on, every holder, and each online firearm's
 /// fire mode and jam once drawn.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct WeaponStores {
   /// Microseconds of loop time stepped, the clock motion starts and ends are on.
   pub now: u64,
@@ -42,15 +42,5 @@ impl WeaponStores {
         holder.recoil = None;
       }
     }
-  }
-}
-
-impl StateDigest for WeaponStores {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { now, holders, items } = self;
-
-    now.digest(hasher);
-    holders.digest(hasher);
-    items.digest(hasher);
   }
 }

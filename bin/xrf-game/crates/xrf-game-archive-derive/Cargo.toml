@@ -1,0 +1,19 @@
+[package]
+name = "xrf-game-archive-derive"
+version = "0.1.0"
+publish = false
+description = "XRF game: derives a state type's archive, its digest, save writing and reading by name, from one declaration"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[lints]
+workspace = true

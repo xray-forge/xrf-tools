@@ -1,31 +1,16 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::input::movement_action::MovementAction;
 use crate::input::movement_input_kind::MovementInputKind;
 use crate::input::movement_lean::MovementLean;
 
 /// Held actions, the sprint toggle and a toggled lean, read by movement modes each step.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct MovementInputState {
   held: [bool; MovementAction::ALL.len()],
   is_sprinting: bool,
   /// Lean the `lookout_toggle` setting's presses left on, kept through a release of every key as X-Ray keeps it.
   toggled_lean: Option<MovementLean>,
-}
-
-impl StateDigest for MovementInputState {
-  /// Digests each action's held state in `MovementAction::ALL` order, then the sprint toggle and the toggled lean.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      held,
-      is_sprinting,
-      toggled_lean,
-    } = self;
-
-    held.digest(hasher);
-    is_sprinting.digest(hasher);
-    toggled_lean.digest(hasher);
-  }
 }
 
 impl MovementInputState {

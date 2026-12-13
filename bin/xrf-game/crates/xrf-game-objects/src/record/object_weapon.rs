@@ -1,9 +1,8 @@
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Weapon row: the magazine and addons a weapon keeps offline as well as online (`CSE_ALifeItemWeapon`). The magazine
 /// holds one ammo type at a time, as a save keeps it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct ObjectWeapon {
   /// Rounds in the magazine (`a_elapsed`).
   pub rounds: u16,
@@ -26,19 +25,5 @@ impl ObjectWeapon {
   /// Whether every addon bit in `addon` is attached.
   pub fn has_addon(&self, addon: u8) -> bool {
     self.addon_flags & addon == addon
-  }
-}
-
-impl StateDigest for ObjectWeapon {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      rounds,
-      ammo_type,
-      addon_flags,
-    } = self;
-
-    rounds.digest(hasher);
-    ammo_type.digest(hasher);
-    addon_flags.digest(hasher);
   }
 }

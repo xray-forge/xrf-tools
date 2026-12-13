@@ -1,16 +1,20 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// Ground pace, which sets step loudness and frequency.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub enum WalkPace {
   /// Accel held.
+  #[archived(tag = 0)]
   Walk,
   /// Default pace.
+  #[archived(tag = 1)]
   #[default]
   Run,
   /// Sprinting forward.
+  #[archived(tag = 2)]
   Sprint,
   /// Crouched, low or not.
+  #[archived(tag = 3)]
   Crouch,
 }
 
@@ -23,16 +27,5 @@ impl WalkPace {
       Self::Sprint => 1.3,
       Self::Crouch => 0.1,
     }
-  }
-}
-
-impl StateDigest for WalkPace {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Walk => 0,
-      Self::Run => 1,
-      Self::Sprint => 2,
-      Self::Crouch => 3,
-    });
   }
 }

@@ -1,13 +1,14 @@
-use xrf_game_objects::{ObjectId, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId};
 use xrf_random::RandomStream;
 
 use crate::config::camera_recoil::CameraRecoil;
 
 /// The player's camera recoil as `CWeaponShotEffector` plays it: each shot climbs the view and swings it either way,
 /// and a returning recoil relaxes back down; each step turns the view by what changed since the last.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct WeaponRecoil {
   /// The firearm whose shots climb it (`m_WeaponID`), and how they do.
+  #[archived(required)]
   pub weapon: ObjectId,
   pub config: CameraRecoil,
   /// Radians the view climbed and swung aside (`m_angle_vert`, `m_angle_horz`).
@@ -124,31 +125,5 @@ impl WeaponRecoil {
   /// A number in `[least, most)` from `stream`, `CRandom::randF`.
   fn draw_between(stream: &mut RandomStream, least: f32, most: f32) -> f32 {
     least + stream.next_f32() * (most - least)
-  }
-}
-
-impl StateDigest for WeaponRecoil {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      weapon,
-      config,
-      vertical,
-      horizontal,
-      turned_vertical,
-      turned_horizontal,
-      is_active,
-      is_single_shot,
-      is_shot_end,
-    } = self;
-
-    weapon.digest(hasher);
-    config.digest(hasher);
-    vertical.digest(hasher);
-    horizontal.digest(hasher);
-    turned_vertical.digest(hasher);
-    turned_horizontal.digest(hasher);
-    is_active.digest(hasher);
-    is_single_shot.digest(hasher);
-    is_shot_end.digest(hasher);
   }
 }

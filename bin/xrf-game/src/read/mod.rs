@@ -1,4 +1,5 @@
 pub(crate) mod alife;
+pub(crate) mod archive;
 pub(crate) mod draw;
 pub(crate) mod events;
 pub(crate) mod find;

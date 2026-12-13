@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
@@ -14,7 +14,7 @@ use crate::movement_config::MovementConfig;
 /// walking state (the physics world's character controller and its strides) and whether it was stood elsewhere since
 /// the last step. What it is asked to do comes from its controller's intent; how each mode moves is the game's
 /// `MovementConfig`.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct Mover {
   pub(crate) camera: MovementCamera,
   pub(crate) mode: MovementMode,
@@ -83,23 +83,5 @@ impl Mover {
     self.camera = MovementCamera::facing(feet + Vec3::Y * eye, heading);
     self.walk = WalkState::default();
     self.strides = WalkStrides::default();
-  }
-}
-
-impl StateDigest for Mover {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      camera,
-      mode,
-      walk,
-      strides,
-      is_teleported,
-    } = self;
-
-    camera.digest(hasher);
-    mode.digest(hasher);
-    walk.digest(hasher);
-    strides.digest(hasher);
-    is_teleported.digest(hasher);
   }
 }

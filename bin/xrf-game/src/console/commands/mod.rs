@@ -18,6 +18,7 @@ pub(crate) mod game_play_commands;
 pub(crate) mod game_render_commands;
 pub(crate) mod game_screenshot_commands;
 pub(crate) mod game_settings_commands;
+pub(crate) mod game_state_commands;
 pub(crate) mod game_time_commands;
 pub(crate) mod game_weapon_commands;
 pub(crate) mod game_weather_commands;

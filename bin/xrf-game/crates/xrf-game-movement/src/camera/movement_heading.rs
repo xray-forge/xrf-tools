@@ -1,24 +1,15 @@
 use std::f32::consts::FRAC_PI_2;
 
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
 /// Camera heading in engine space as yaw and pitch, no roll, in radians: yaw turns from `+z` towards `+x`, pitch lowers
 /// the view.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Archived)]
 pub struct MovementHeading {
   pub yaw: f32,
   pub pitch: f32,
-}
-
-impl StateDigest for MovementHeading {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { yaw, pitch } = self;
-
-    yaw.digest(hasher);
-    pitch.digest(hasher);
-  }
 }
 
 impl MovementHeading {

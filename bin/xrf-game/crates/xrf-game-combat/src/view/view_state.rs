@@ -1,10 +1,10 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// A creature's look as game state beyond where its controller faces it: the turn its weapon's recoil gave the eye, as
 /// `CActor::update_camera` turns the active camera with each shot. The eye faces the controller's heading turned by
 /// it, so a kick changes aim with no presentation running; presentation only smooths it between ticks. Radians of
 /// pitch, positive lowering the view, and of yaw, positive turning from `+z` toward `+x`.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct ViewState {
   pub pitch: f32,
   pub yaw: f32,
@@ -24,14 +24,5 @@ impl ViewState {
       pitch: self.pitch + (next.pitch - self.pitch) * alpha,
       yaw: self.yaw + (next.yaw - self.yaw) * alpha,
     }
-  }
-}
-
-impl StateDigest for ViewState {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { pitch, yaw } = self;
-
-    pitch.digest(hasher);
-    yaw.digest(hasher);
   }
 }

@@ -1,9 +1,9 @@
 use xrf_game_config::ConfigReader;
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// How a firearm's shots climb and swing the player's view, `CameraRecoil` as `CWeapon::Load` and `LoadFireParams` read
 /// it from the `cam_*` keys, or the `zoom_cam_*` ones while aiming. Every angle is in radians, read in degrees.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct CameraRecoil {
   /// Radians a second the climb relaxes by while returning (`cam_relax_speed`).
   pub relax_speed: f32,
@@ -84,29 +84,5 @@ impl CameraRecoil {
   /// The magnitude of required angle `key`, at least `least` as X-Ray raises a zero one.
   fn read_least(section: &mut ConfigReader<'_, '_>, key: &str, least: f32) -> f32 {
     section.require_or::<f32>(key, 0.0).to_radians().abs().max(least)
-  }
-}
-
-impl StateDigest for CameraRecoil {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      relax_speed,
-      dispersion,
-      dispersion_increment,
-      dispersion_fraction,
-      max_vertical,
-      max_horizontal,
-      step_horizontal,
-      is_returning,
-    } = self;
-
-    relax_speed.digest(hasher);
-    dispersion.digest(hasher);
-    dispersion_increment.digest(hasher);
-    dispersion_fraction.digest(hasher);
-    max_vertical.digest(hasher);
-    max_horizontal.digest(hasher);
-    step_horizontal.digest(hasher);
-    is_returning.digest(hasher);
   }
 }

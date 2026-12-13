@@ -1,17 +1,8 @@
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Online row: the object is near enough the actor for online systems (models, physics, AI).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct ObjectOnline {
   /// Tick it went online.
   pub since: u64,
-}
-
-impl StateDigest for ObjectOnline {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { since } = self;
-
-    since.digest(hasher);
-  }
 }

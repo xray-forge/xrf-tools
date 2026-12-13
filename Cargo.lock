@@ -9421,6 +9421,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-archive-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "xrf-game-attributes"
 version = "0.1.0"
 dependencies = [
@@ -9679,6 +9688,9 @@ name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "xrf-collections",
+ "xrf-error",
+ "xrf-game-archive-derive",
  "xrf-math",
  "xrf-spawn",
 ]
@@ -9814,6 +9826,7 @@ dependencies = [
 name = "xrf-game-world"
 version = "0.1.0"
 dependencies = [
+ "xrf-error",
  "xrf-game-objects",
  "xrf-math",
  "xrf-random",

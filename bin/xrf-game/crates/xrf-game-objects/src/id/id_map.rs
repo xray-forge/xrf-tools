@@ -1,3 +1,8 @@
+use xrf_error::{XrfError, XrfResult};
+
+use crate::archive::archived::Archived;
+use crate::archive::state_reader::StateReader;
+use crate::archive::state_writer::StateWriter;
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 use crate::id::id_entry::IdEntry;
@@ -6,7 +11,7 @@ use crate::id::object_id::ObjectId;
 /// Dense table of values by object id: lookups index directly and iteration runs in id order, the same every run, which
 /// deterministic steps rely on. Values keep their ids, so stale ids find nothing. Only the registry adds and removes
 /// rows; others read or change values in place.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct IdMap<T> {
   slots: Vec<Option<IdEntry<T>>>,
   count: usize,
@@ -21,6 +26,16 @@ impl<T> Default for IdMap<T> {
   }
 }
 
+impl<T: PartialEq> PartialEq for IdMap<T> {
+  /// Compares rows with their ids, as the digest does: empty slots, such as a released last row leaves, are room, not
+  /// content.
+  fn eq(&self, other: &Self) -> bool {
+    self.count == other.count && self.slots.iter().flatten().eq(other.slots.iter().flatten())
+  }
+}
+
+impl<T: Eq> Eq for IdMap<T> {}
+
 impl<T: StateDigest> StateDigest for IdMap<T> {
   /// Writes the row count, then each row with its id in id order, so tables with the same rows digest alike regardless
   /// of empty slots.
@@ -32,6 +47,45 @@ impl<T: StateDigest> StateDigest for IdMap<T> {
     for entry in slots.iter().flatten() {
       entry.digest(hasher);
     }
+  }
+}
+
+impl<T: Archived> Archived for IdMap<T> {
+  /// Writes the row count, then each row with its id in id order, as its digest does.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    let Self { slots, count } = self;
+
+    writer.begin_sequence(*count);
+
+    for entry in slots.iter().flatten() {
+      entry.write(writer);
+    }
+
+    writer.end_sequence();
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let count: usize = reader.begin_sequence()?;
+    let mut map: Self = Self::default();
+    let mut last: Option<usize> = None;
+
+    for _ in 0..count {
+      let IdEntry { id, value } = IdEntry::<T>::read(reader)?;
+      let slot: usize = id.get_slot();
+
+      if last.is_some_and(|last| slot <= last) {
+        return Err(XrfError::serialization(format!(
+          "A save's id table holds {id} out of id order"
+        )));
+      }
+
+      last = Some(slot);
+      map.insert(id, value);
+    }
+
+    reader.end_sequence()?;
+
+    Ok(map)
   }
 }
 

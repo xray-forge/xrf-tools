@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
 use xrf_game_world::Store;
 
 use crate::body::creature_bodies_context::CreatureBodiesContext;
@@ -16,7 +16,7 @@ use crate::hit_box::hit_box_set::HitBoxSet;
 /// A creature that names no visual, or whose visual's skeleton does not read, has its reason kept and said at warning
 /// level instead, never left silently unhittable; it is tried again once it comes back online. A creature with a body
 /// changing its visual online is given the new one's set.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureBodies {
   bodies: Store<CreatureBody>,
   /// Why each online creature without a body has none.
@@ -67,15 +67,6 @@ impl CreatureBodies {
         .is_some_and(|visual| visual.name != body.visual),
       None => !self.missing.contains(id),
     }
-  }
-}
-
-impl StateDigest for CreatureBodies {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self { bodies, missing } = self;
-
-    bodies.digest(hasher);
-    missing.digest(hasher);
   }
 }
 

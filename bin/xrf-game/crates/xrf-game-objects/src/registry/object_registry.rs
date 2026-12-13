@@ -2,8 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObject, SpawnPlacedObjects};
 
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;
@@ -32,8 +31,14 @@ use crate::registry::object_release::ObjectRelease;
 /// add a table, not a record field. Its methods log what they create, release and switch (`take_lifecycle`). Rows and
 /// relations change only through its methods, which keep tables, indexes and counts consistent; places change only by
 /// `move_to` or `teleport_to`, names by `set_name`, and schedule values in place (`get_schedules_mut`).
-#[derive(Clone, Debug, Default, PartialEq)]
+///
+/// Its digest takes every table in id order, indexes included, so indexes out of sync with their tables show; a save
+/// keeps the tables and a load rebuilds the indexes from them.
+#[derive(Clone, Debug, Default, PartialEq, Archived)]
+#[archived(rebuild = "rebuild")]
 pub struct ObjectRegistry {
+  /// What every object is: a save without records holds no game.
+  #[archived(required)]
   records: IdMap<ObjectRecord>,
   creatures: IdMap<ObjectCreature>,
   ammo: IdMap<ObjectAmmo>,
@@ -62,58 +67,32 @@ pub struct ObjectRegistry {
   /// digest with it.
   children: IdMap<Vec<ObjectId>>,
   /// Objects on each level in id order, the index of `levels`.
+  #[archived(derived = "the index of `levels`, rebuilt from it after a load")]
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,
   ids: ObjectIds,
   /// What its methods did to objects since the game state last took it to hand on to the systems.
+  #[archived(
+    transient = "taken and handed on within the step or command that wrote it, telling nothing the tables do not"
+  )]
   lifecycle: ObjectLifecycle,
 }
 
-impl StateDigest for ObjectRegistry {
-  /// Digests every table in id order, indexes included, so indexes out of sync with their tables show.
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      records,
-      creatures,
-      ammo,
-      items,
-      weapons,
-      boxes,
-      schedules,
-      groups,
-      members,
-      traders,
-      visuals,
-      used_characters,
-      online,
-      teleports,
-      levels,
-      parents,
-      children,
-      on_level,
-      ids,
-      // Taken and handed on within the step or command that wrote it, so it tells nothing the tables do not.
-      lifecycle: _,
-    } = self;
+impl ObjectRegistry {
+  /// Rebuilds what a save leaves out from the tables read: the level index from `levels`, and every record's slot
+  /// reserved in `ids` as an insert reserves it, so an allocator a save lacks or holds stale never hands out the slot
+  /// of an object that stands. A save written whole changes nothing here.
+  fn rebuild(&mut self) {
+    let mut on_level: BTreeMap<u8, BTreeSet<ObjectId>> = BTreeMap::new();
 
-    records.digest(hasher);
-    creatures.digest(hasher);
-    ammo.digest(hasher);
-    items.digest(hasher);
-    weapons.digest(hasher);
-    boxes.digest(hasher);
-    schedules.digest(hasher);
-    groups.digest(hasher);
-    members.digest(hasher);
-    traders.digest(hasher);
-    visuals.digest(hasher);
-    used_characters.digest(hasher);
-    online.digest(hasher);
-    teleports.digest(hasher);
-    levels.digest(hasher);
-    parents.digest(hasher);
-    children.digest(hasher);
-    on_level.digest(hasher);
-    ids.digest(hasher);
+    for (id, level) in self.levels.iter() {
+      on_level.entry(*level).or_default().insert(id);
+    }
+
+    self.on_level = on_level;
+
+    for (id, _) in self.records.iter() {
+      self.ids.reserve(id);
+    }
   }
 }
 

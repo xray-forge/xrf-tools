@@ -1,6 +1,11 @@
 use std::cmp::Ordering;
 use std::fmt::{self, Display, Formatter};
 
+use xrf_error::{XrfError, XrfResult};
+
+use crate::archive::archived::Archived;
+use crate::archive::state_reader::StateReader;
+use crate::archive::state_writer::StateWriter;
 use crate::digest::state_digest::StateDigest;
 use crate::digest::state_hasher::StateHasher;
 
@@ -91,6 +96,21 @@ impl StateDigest for ObjectId {
     let Self(raw) = self;
 
     raw.digest(hasher);
+  }
+}
+
+impl Archived for ObjectId {
+  /// Writes the raw number.
+  fn write<W: StateWriter>(&self, writer: &mut W) {
+    let Self(raw) = self;
+
+    writer.write_u64(*raw);
+  }
+
+  fn read(reader: &mut StateReader<'_>) -> XrfResult<Self> {
+    let raw: u64 = reader.read_u64()?;
+
+    Self::of_raw(raw).ok_or_else(|| XrfError::serialization(format!("A save holds object id {raw}, past 53 bits")))
   }
 }
 

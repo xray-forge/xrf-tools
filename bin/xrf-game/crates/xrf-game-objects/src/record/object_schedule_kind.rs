@@ -1,27 +1,19 @@
 use xrf_spawn::AlifeClass;
 
-use crate::digest::state_digest::StateDigest;
-use crate::digest::state_hasher::StateHasher;
+use crate::Archived;
 
 /// Kind of offline-updated object, deciding when it needs updates as X-Ray's `need_update` implementations do.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub enum ObjectScheduleKind {
   /// Stalker or monster (`CSE_ALifeMonsterAbstract`): updated while offline, directly controlled and alive.
+  #[archived(tag = 0)]
   Creature,
   /// Smart terrain or Clear Sky faction (`CSE_ALifeSmartZone`): updated while offline and directly controlled.
+  #[archived(tag = 1)]
   SmartZone,
   /// Squad (`CSE_ALifeOnlineOfflineGroup`): updated while offline, with members updated through it.
+  #[archived(tag = 2)]
   Group,
-}
-
-impl StateDigest for ObjectScheduleKind {
-  fn digest(&self, hasher: &mut StateHasher) {
-    hasher.write_tag(match self {
-      Self::Creature => 0,
-      Self::SmartZone => 1,
-      Self::Group => 2,
-    });
-  }
 }
 
 impl ObjectScheduleKind {

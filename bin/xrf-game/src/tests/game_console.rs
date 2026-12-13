@@ -546,6 +546,22 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
 }
 
 #[test]
+fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_same() {
+  let mut played: Played = Played::running(LoopSession::default());
+  let answer: ConsoleAnswer = wait_answer(&mut played.ask("state_check"));
+
+  assert!(!answer.is_failed, "{answer:?}");
+  assert!(answer.lines[0].contains("the world copies in"), "{answer:?}");
+  assert_eq!(answer.lines.len(), 7, "{answer:?}");
+  assert!(
+    answer.lines[1..]
+      .iter()
+      .all(|line| line.ends_with("reads back the same")),
+    "{answer:?}"
+  );
+}
+
+#[test]
 fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let names: Vec<String> = played
@@ -604,6 +620,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "set_weather_fx",
       "spawn",
       "start",
+      "state_check",
       "status",
       "step",
       "stop",
