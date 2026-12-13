@@ -215,13 +215,13 @@ fn create_share(path: &str, value: &str) -> DevtoolsSetting {
   DevtoolsSetting {
     path: path.to_owned(),
     value: Some(value.to_owned()),
-    field: Some(SettingField::from(SettingKind::Number(SettingNumber {
+    field: SettingField::from(SettingKind::Number(SettingNumber {
       min: 0.0,
       max: 1.0,
       is_integer: false,
       recommended: None,
       wasted_above: None,
-    }))),
+    })),
   }
 }
 

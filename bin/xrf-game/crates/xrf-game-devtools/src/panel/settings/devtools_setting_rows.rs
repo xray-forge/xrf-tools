@@ -3,23 +3,18 @@ use xrf_setting_schema::{SettingKind, SettingNumber};
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
-use crate::panel::devtools_draft::DevtoolsDraft;
 use crate::panel::devtools_drag::DevtoolsDrag;
 use crate::panel::devtools_dragged::DevtoolsDragged;
-use crate::panel::devtools_field::DevtoolsField;
 use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_slider::DevtoolsSlider;
 use crate::panel::settings::devtools_setting::DevtoolsSetting;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
-use crate::panel::settings::devtools_setting_held::DevtoolsSettingHeld;
 
 /// A panel's settings drawn as rows of a path and a control for what each takes, as its schema describes it: a switch,
 /// a bounded slider, a list of choices or a bounded value per entry of a list, one that may be unset offering its none
-/// word as well; else text applied on Enter. It holds only the setting being typed or dragged.
+/// word as well. It holds only the value being dragged.
 #[derive(Debug, Default)]
 pub(crate) struct DevtoolsSettingRows {
-  /// Draft of the field focused in the last build, by setting path.
-  editing: Option<DevtoolsDraft>,
   /// Value of the slider or list entry held in the last build, by its key, so it shows instead of the setting's value
   /// until released.
   dragged: Option<DevtoolsDragged>,
@@ -29,35 +24,33 @@ impl DevtoolsSettingRows {
   /// Maximum rows height in points; the rest scrolls.
   const HEIGHT: f32 = 320.0;
 
-  /// Extra field width in characters beyond the longest value, for typing longer ones.
+  /// Extra control width in characters beyond the longest value, so a value a slider shows wider still fits.
   const VALUE_ROOM: usize = 4;
 
   /// Points a list entry is dragged across for its whole range.
   const ENTRY_DRAG: f32 = 400.0;
 
-  /// Takes what the last build held, at the start of a panel's build. Only a row drawn in this build keeps it again, so
-  /// a draft never outlives its field: shut away in a closed section or gone, a setting is drawn from the store's value.
-  pub(crate) fn take_held(&mut self) -> DevtoolsSettingHeld {
-    DevtoolsSettingHeld {
-      editing: self.editing.take(),
-      dragged: self.dragged.take(),
-    }
+  /// Takes the value the last build dragged, at the start of a panel's build. Only a row drawn in this build keeps it
+  /// again, so a drag never outlives its control: shut away in a closed section or gone, a setting is drawn from the
+  /// store's value.
+  pub(crate) fn take_dragged(&mut self) -> Option<DevtoolsDragged> {
+    self.dragged.take()
   }
 
-  /// Draws `settings` as rows under `id`, each keyed by its path, `held` being what the last build held. Returns the
-  /// settings set or unset.
+  /// Draws `settings` as rows under `id`, each keyed by its path, `dragged` being the value the last build dragged.
+  /// Returns the settings set or unset.
   pub(crate) fn show(
     &mut self,
     ui: &mut egui::Ui,
     id: &str,
     settings: &[DevtoolsSetting],
-    held: &DevtoolsSettingHeld,
+    dragged: Option<&DevtoolsDragged>,
   ) -> Vec<DevtoolsSettingChange> {
     let mut changes: Vec<DevtoolsSettingChange> = Vec::new();
-    // Every field as wide as the longest value, so none is cut; a list's entries are each as wide as their own.
+    // Every control as wide as the longest value, so none is cut; a list's entries are each as wide as their own.
     let longest: usize = settings
       .iter()
-      .filter(|setting| !matches!(Self::get_kind(setting), Some(SettingKind::List { .. })))
+      .filter(|setting| !matches!(setting.field.kind, SettingKind::List { .. }))
       .map(|setting| Self::get_shown(setting).chars().count())
       .max()
       .unwrap_or(0);
@@ -74,10 +67,7 @@ impl DevtoolsSettingRows {
             for setting in settings {
               ui.label(&setting.path);
 
-              let last: (Option<&DevtoolsDraft>, Option<&DevtoolsDragged>) =
-                (held.editing.as_ref(), held.dragged.as_ref());
-
-              if let Some(value) = Self::show_value(ui, setting, width, last, (&mut self.editing, &mut self.dragged)) {
+              if let Some(value) = Self::show_value(ui, setting, width, dragged, &mut self.dragged) {
                 changes.push(DevtoolsSettingChange {
                   path: setting.path.clone(),
                   value,
@@ -92,55 +82,47 @@ impl DevtoolsSettingRows {
     changes
   }
 
-  /// Returns the kind of value `setting` takes, where its schema describes it.
-  fn get_kind(setting: &DevtoolsSetting) -> Option<&SettingKind> {
-    setting.field.as_ref().map(|field| &field.kind)
-  }
-
   /// Returns the text `setting` shows: its value, or its none word while unset.
   fn get_shown(setting: &DevtoolsSetting) -> &str {
     setting
       .value
       .as_deref()
-      .or_else(|| setting.field.as_ref().and_then(|field| field.none.as_deref()))
+      .or(setting.field.none.as_deref())
       .unwrap_or_default()
   }
 
   /// Draws `setting`'s value as what it takes: a switch for a flag, a slider for a number, a list for a choice and a
-  /// value per entry for a list, one that may be unset offering its none word as well; a text field for the rest or a
-  /// value its kind cannot read. `last` holds the previous build's draft and dragged value, `next` receives this
-  /// build's. Returns the value set, or `Some(None)` where it is unset.
+  /// value per entry for a list, one that may be unset offering its none word as well. A value its kind cannot read,
+  /// which no console line writes, shows as it stands. `last` holds the previous build's dragged value, `next` receives
+  /// this build's. Returns the value set, or `Some(None)` where it is unset.
   fn show_value(
     ui: &mut egui::Ui,
     setting: &DevtoolsSetting,
     width: f32,
-    last: (Option<&DevtoolsDraft>, Option<&DevtoolsDragged>),
-    next: (&mut Option<DevtoolsDraft>, &mut Option<DevtoolsDragged>),
+    last: Option<&DevtoolsDragged>,
+    next: &mut Option<DevtoolsDragged>,
   ) -> Option<Option<String>> {
     let key: &str = &setting.path;
     let value: Option<&str> = setting.value.as_deref();
-    let none: Option<&str> = setting.field.as_ref().and_then(|field| field.none.as_deref());
 
-    match (Self::get_kind(setting), none) {
-      (Some(SettingKind::Number(number)), Some(none)) if let Ok(value) = value.map(str::parse::<f32>).transpose() => {
-        Self::show_optional_number(ui, key, number, (value, none), width, last.1, next.1)
+    match (&setting.field.kind, setting.field.none.as_deref()) {
+      (SettingKind::Number(number), Some(none)) if let Ok(value) = value.map(str::parse::<f32>).transpose() => {
+        Self::show_optional_number(ui, key, number, (value, none), width, last, next)
       }
-      (Some(SettingKind::Flag), Some(none)) => {
+      (SettingKind::Flag, Some(none)) => {
         let values: [String; 2] = [true.to_string(), false.to_string()];
 
         Self::show_optional_choice(ui, key, &values, (value, none), width)
       }
-      (Some(SettingKind::Choice { values }), Some(none)) => {
-        Self::show_optional_choice(ui, key, values, (value, none), width)
-      }
-      (Some(SettingKind::Flag), None) if let Some(Ok(mut is_on)) = value.map(str::parse::<bool>) => ui
+      (SettingKind::Choice { values }, Some(none)) => Self::show_optional_choice(ui, key, values, (value, none), width),
+      (SettingKind::Flag, None) if let Some(Ok(mut is_on)) = value.map(str::parse::<bool>) => ui
         .checkbox(&mut is_on, Self::get_shown(setting))
         .changed()
         .then(|| Some(is_on.to_string())),
-      (Some(SettingKind::Number(number)), None) if let Some(Ok(value)) = value.map(str::parse::<f32>) => {
-        Self::show_number(ui, key, number, value, width, last.1, next.1).map(Some)
+      (SettingKind::Number(number), None) if let Some(Ok(value)) = value.map(str::parse::<f32>) => {
+        Self::show_number(ui, key, number, value, width, last, next).map(Some)
       }
-      (Some(SettingKind::Choice { values }), None) if let Some(value) = value => {
+      (SettingKind::Choice { values }, None) if let Some(value) = value => {
         let list: DevtoolsCombo<'_> = DevtoolsCombo {
           key,
           names: values,
@@ -154,19 +136,13 @@ impl DevtoolsSettingRows {
           _ => None,
         }
       }
-      (Some(&SettingKind::List { min, max, least, most }), None)
-        if let Some(Ok(entries)) = value.map(Self::parse_list) =>
-      {
-        Self::show_list(ui, key, &entries, (min, max), (least, most), last.1, next.1).map(Some)
+      (&SettingKind::List { min, max, least, most }, None) if let Some(Ok(entries)) = value.map(Self::parse_list) => {
+        Self::show_list(ui, key, &entries, (min, max), (least, most), last, next).map(Some)
       }
       _ => {
-        let field: DevtoolsField<'_> = DevtoolsField {
-          key,
-          value: Self::get_shown(setting),
-          width,
-        };
+        ui.label(Self::get_shown(setting));
 
-        field.show(ui, last.0, next.0).map(Some)
+        None
       }
     }
   }

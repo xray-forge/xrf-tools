@@ -1,5 +1,6 @@
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
+use crate::panel::devtools_dragged::DevtoolsDragged;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
@@ -8,7 +9,6 @@ use crate::panel::graphics::devtools_graphics::DevtoolsGraphics;
 use crate::panel::graphics::devtools_graphics_request::DevtoolsGraphicsRequest;
 use crate::panel::graphics::devtools_graphics_tables::DevtoolsGraphicsTables;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
-use crate::panel::settings::devtools_setting_held::DevtoolsSettingHeld;
 use crate::panel::settings::devtools_setting_rows::DevtoolsSettingRows;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
@@ -69,13 +69,13 @@ impl DevtoolsGraphicsPanel {
     });
   }
 
-  /// Draws the settings as rows, `held` being what they held in the last build, requesting each value set as a console
-  /// line.
-  fn show_settings(&mut self, ui: &mut egui::Ui, held: &DevtoolsSettingHeld) {
+  /// Draws the settings as rows, `dragged` being the value the last build dragged, requesting each value set as a
+  /// console line.
+  fn show_settings(&mut self, ui: &mut egui::Ui, dragged: Option<&DevtoolsDragged>) {
     let changes: Vec<DevtoolsSettingChange> =
       self
         .settings
-        .show(ui, Self::SETTINGS_ID, self.graphics.get_settings(), held);
+        .show(ui, Self::SETTINGS_ID, self.graphics.get_settings(), dragged);
 
     for DevtoolsSettingChange { path, value } in changes {
       self.graphics.ask(DevtoolsGraphicsRequest::Setting { path, value });
@@ -89,7 +89,7 @@ impl DevtoolsPanel for DevtoolsGraphicsPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    let held: DevtoolsSettingHeld = self.settings.take_held();
+    let dragged: Option<DevtoolsDragged> = self.settings.take_dragged();
 
     DevtoolsSection::show(ui, "Frame times", true, |ui| {
       DevtoolsFrameStripView::show(ui, self.graphics.get_strip());
@@ -143,7 +143,7 @@ impl DevtoolsPanel for DevtoolsGraphicsPanel {
       });
     });
     DevtoolsSection::show(ui, "Settings", false, |ui| {
-      self.show_settings(ui, &held);
+      self.show_settings(ui, dragged.as_ref());
     });
   }
 }

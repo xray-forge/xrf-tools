@@ -172,7 +172,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
       .get_settings()
       .iter()
       .find(|setting| setting.path == path)
-      .and_then(|setting| setting.field.clone())
+      .map(|setting| setting.field.clone())
   };
   let find_kind = |path: &str| find_field(path).map(|field| field.kind);
 
@@ -190,10 +190,7 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
       .get_settings()
       .iter()
       .filter(|setting| setting.path.starts_with("world."))
-      .all(|setting| matches!(
-        setting.field.as_ref().map(|field| &field.kind),
-        Some(SettingKind::Number(_))
-      )),
+      .all(|setting| matches!(setting.field.kind, SettingKind::Number(_))),
     "the world's settings are numbers its schema bounds, drawn as sliders"
   );
   assert_eq!(find_kind("render.is_gpu_timed"), Some(SettingKind::Flag));
@@ -213,11 +210,6 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
     find_kind("render.time_slice_budget"),
     Some(SettingKind::Number(_))
   ));
-  assert_eq!(
-    find_field("render.gpu"),
-    None,
-    "nor an adapter the machine names, which no kind describes"
-  );
   assert!(matches!(
     find_field("view.corrections.gamma"),
     Some(SettingField { kind: SettingKind::Number(number), is_tuning: true, .. }) if number.min == 0.5
@@ -242,6 +234,30 @@ fn lists_each_setting_with_what_its_schema_says_it_takes() {
     "the look's and the weather's tunables, described and marked"
   );
   assert!(find_field("view.sun_tint").is_some_and(|field| !field.is_tuning));
+}
+
+#[test]
+fn lists_every_setting_of_its_groups_but_the_adapter_no_schema_describes() {
+  let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
+  let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
+  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
+
+  panel.fill(&lend(&store, &frame_times, None));
+
+  let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
+  let left_out: Vec<String> = store
+    .get_entries()
+    .into_iter()
+    .map(|entry| entry.path)
+    .filter(|path| {
+      ["render.", "view.", "upscaling.", "world."]
+        .iter()
+        .any(|group| path.starts_with(group))
+    })
+    .filter(|path| !graphics.get_settings().iter().any(|setting| &setting.path == path))
+    .collect();
+
+  assert_eq!(left_out, ["render.gpu"], "the console's alone");
 }
 
 #[test]

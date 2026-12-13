@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+
 use crate::panel::alife::devtools_alife::DevtoolsAlife;
 use crate::panel::alife::devtools_alife_panel::DevtoolsAlifePanel;
 use crate::panel::audio::devtools_audio::DevtoolsAudio;
@@ -125,7 +127,13 @@ pub(super) fn create_audio() -> DevtoolsAudio {
     .map(|name| DevtoolsSetting {
       path: format!("audio.volumes.{name}"),
       value: Some(String::from("0.5")),
-      field: None,
+      field: SettingField::from(SettingKind::Number(SettingNumber {
+        min: 0.0,
+        max: 1.0,
+        is_integer: false,
+        recommended: None,
+        wasted_above: None,
+      })),
     })
     .collect();
   audio.answer = Some(DevtoolsAnswerAge::Answered {

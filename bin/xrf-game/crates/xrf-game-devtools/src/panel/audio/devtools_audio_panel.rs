@@ -4,12 +4,12 @@ use crate::panel::devtools_answer_age::DevtoolsAnswerAge;
 use crate::panel::devtools_combo::DevtoolsCombo;
 use crate::panel::devtools_combo_empty::DevtoolsComboEmpty;
 use crate::panel::devtools_combo_pick::DevtoolsComboPick;
+use crate::panel::devtools_dragged::DevtoolsDragged;
 use crate::panel::devtools_monospace::DevtoolsMonospace;
 use crate::panel::devtools_panel::DevtoolsPanel;
 use crate::panel::devtools_panel_kind::DevtoolsPanelKind;
 use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::settings::devtools_setting_change::DevtoolsSettingChange;
-use crate::panel::settings::devtools_setting_held::DevtoolsSettingHeld;
 use crate::panel::settings::devtools_setting_rows::DevtoolsSettingRows;
 use crate::panel::table::devtools_table_view::DevtoolsTableView;
 
@@ -34,9 +34,14 @@ impl DevtoolsAudioPanel {
     &mut self.audio
   }
 
-  /// Draws the audio settings as rows, `held` being what they held in the last build, asking each value set.
-  fn show_settings(&mut self, ui: &mut egui::Ui, held: &DevtoolsSettingHeld, asked: &mut Vec<DevtoolsAudioRequest>) {
-    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings, held);
+  /// Draws the audio settings as rows, `dragged` being the value the last build dragged, asking each value set.
+  fn show_settings(
+    &mut self,
+    ui: &mut egui::Ui,
+    dragged: Option<&DevtoolsDragged>,
+    asked: &mut Vec<DevtoolsAudioRequest>,
+  ) {
+    let changes: Vec<DevtoolsSettingChange> = self.settings.show(ui, Self::SETTINGS_ID, &self.audio.settings, dragged);
 
     asked.extend(
       changes
@@ -191,11 +196,11 @@ impl DevtoolsPanel for DevtoolsAudioPanel {
   }
 
   fn show(&mut self, ui: &mut egui::Ui) {
-    let held: DevtoolsSettingHeld = self.settings.take_held();
+    let dragged: Option<DevtoolsDragged> = self.settings.take_dragged();
     let mut asked: Vec<DevtoolsAudioRequest> = Vec::new();
 
     DevtoolsSection::show(ui, "Settings", true, |ui| {
-      self.show_settings(ui, &held, &mut asked);
+      self.show_settings(ui, dragged.as_ref(), &mut asked);
     });
 
     asked.extend(self.show_read(ui));

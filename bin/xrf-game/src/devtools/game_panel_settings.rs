@@ -7,22 +7,23 @@ use xrf_setting_schema::SettingField;
 pub(crate) struct GamePanelSettings;
 
 impl GamePanelSettings {
-  /// Lists `store`'s settings in `groups`, in the store's order, one its schema says may be unset holding no value
-  /// while it is.
+  /// Lists `store`'s settings in `groups` that their schema describes, in the store's order, one its schema says may be
+  /// unset holding no value while it is. One no schema describes, as the adapter the machine names, is the console's
+  /// alone.
   pub(crate) fn list(store: &GameSettingsStore, groups: &[GameSettingsGroup]) -> Vec<DevtoolsSetting> {
     store
       .get_entries()
       .into_iter()
       .filter(|entry| GameSettingsGroup::of_path(&entry.path).is_some_and(|group| groups.contains(&group)))
-      .map(|GameSettingEntry { path, value }| {
-        let field: Option<SettingField> = GameSettingsGroup::describe_setting(&path);
-        let is_unset: bool = value == GameSettings::UNSET && field.as_ref().is_some_and(|field| field.none.is_some());
+      .filter_map(|GameSettingEntry { path, value }| {
+        let field: SettingField = GameSettingsGroup::describe_setting(&path)?;
+        let is_unset: bool = value == GameSettings::UNSET && field.none.is_some();
 
-        DevtoolsSetting {
+        Some(DevtoolsSetting {
           value: (!is_unset).then_some(value),
           field,
           path,
-        }
+        })
       })
       .collect()
   }

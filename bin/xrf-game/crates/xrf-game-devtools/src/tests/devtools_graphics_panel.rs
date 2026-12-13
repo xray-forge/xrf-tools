@@ -55,16 +55,8 @@ impl Drawn {
       ..RenderFrameReport::default()
     })));
     graphics.set_settings(vec![
-      DevtoolsSetting {
-        path: String::from("render.texture_lod"),
-        value: Some(String::from("0")),
-        field: None,
-      },
-      DevtoolsSetting {
-        path: String::from("view.shadows.resolution"),
-        value: Some(String::from("2048")),
-        field: None,
-      },
+      create_setting("render.texture_lod", "0", create_whole(0.0, 4.0)),
+      create_setting("view.shadows.resolution", "2048", create_whole(256.0, 8192.0)),
     ]);
 
     let context: egui::Context = egui::Context::default();
@@ -118,11 +110,6 @@ impl Drawn {
     }
   }
 
-  /// Returns whether a panel field has the keyboard after the last frame.
-  fn has_keyboard(&self) -> bool {
-    self.context.memory(|memory| memory.focused().is_some())
-  }
-
   /// Returns whether the last frame painted `text`.
   fn has_text(&self, text: &str) -> bool {
     self.texts.iter().any(|(painted, _)| painted == text)
@@ -165,19 +152,6 @@ impl Drawn {
 
     self.run(vec![egui::Event::PointerMoved(at), button(true)]);
     self.run(vec![button(false)]);
-  }
-
-  /// Presses and releases `key` in one frame.
-  fn press(&mut self, key: egui::Key) {
-    let event = |pressed: bool| egui::Event::Key {
-      key,
-      physical_key: Some(key),
-      pressed,
-      repeat: false,
-      modifiers: egui::Modifiers::NONE,
-    };
-
-    self.run(vec![event(true), event(false)]);
   }
 }
 
@@ -249,58 +223,21 @@ fn asks_for_the_passes_timed_as_its_switch_is_clicked() {
 }
 
 #[test]
-fn asks_for_a_setting_typed_into_its_field_once_enter_is_pressed() {
-  let mut drawn: Drawn = Drawn::new();
-
-  drawn.click("Settings");
-  drawn.click("2048");
-
-  assert!(drawn.has_keyboard(), "the clicked field has the keyboard");
-
-  drawn.press(egui::Key::End);
-
-  for _ in 0..4 {
-    drawn.press(egui::Key::Backspace);
-  }
-
-  // Its outer spaces go, as the console's line drops them.
-  drawn.run(vec![egui::Event::Text(String::from(" 1024 "))]);
-
-  assert!(
-    drawn.panel.get_graphics_mut().take_asked().is_empty(),
-    "nothing is asked while typing"
-  );
-
-  drawn.press(egui::Key::Enter);
-
-  assert!(!drawn.has_keyboard(), "Enter gives the keyboard back");
-  assert_eq!(
-    drawn.panel.get_graphics_mut().take_asked(),
-    [DevtoolsGraphicsRequest::Setting {
-      path: String::from("view.shadows.resolution"),
-      value: Some(String::from("1024")),
-    }]
-  );
-}
-
-#[test]
-fn shows_the_longest_setting_whole_in_its_field() {
+fn shows_the_longest_setting_whole_in_its_control() {
   let long: &str = "anisotropic, 16 samples at most";
   let mut drawn: Drawn = Drawn::new();
 
   // In its window, which offers no more width than its other content took.
   drawn.windows = Some(DevtoolsPanels::default());
   drawn.panel.get_graphics_mut().set_settings(vec![
-    DevtoolsSetting {
-      path: String::from("render.texture_lod"),
-      value: Some(String::from("0")),
-      field: None,
-    },
-    DevtoolsSetting {
-      path: String::from("render.texture_filtering"),
-      value: Some(String::from(long)),
-      field: None,
-    },
+    create_setting("render.texture_lod", "0", create_whole(0.0, 4.0)),
+    create_setting(
+      "render.texture_filtering",
+      long,
+      SettingKind::Choice {
+        values: vec![String::from("bilinear"), long.to_owned()],
+      },
+    ),
   ]);
 
   // egui lays a new window out over its first builds.
@@ -316,52 +253,17 @@ fn shows_the_longest_setting_whole_in_its_field() {
 }
 
 #[test]
-fn asks_nothing_for_a_field_emptied_and_entered() {
+fn shows_a_value_its_kind_cannot_read_as_it_stands_and_asks_nothing_for_it() {
   let mut drawn: Drawn = Drawn::new();
 
+  drawn.panel.get_graphics_mut().set_settings(vec![create_setting(
+    "render.texture_lod",
+    "fast",
+    create_whole(0.0, 4.0),
+  )]);
   drawn.click("Settings");
-  drawn.click("2048");
-  drawn.press(egui::Key::End);
+  drawn.click("fast");
 
-  for _ in 0..4 {
-    drawn.press(egui::Key::Backspace);
-  }
-
-  drawn.press(egui::Key::Enter);
-
-  assert!(!drawn.has_keyboard());
-  assert!(drawn.panel.get_graphics_mut().take_asked().is_empty());
-}
-
-#[test]
-fn types_no_more_once_the_field_is_no_longer_drawn() {
-  let mut drawn: Drawn = Drawn::new();
-
-  drawn.click("Settings");
-  drawn.click("2048");
-  drawn.run(vec![egui::Event::Text(String::from("4"))]);
-
-  assert!(drawn.has_keyboard());
-
-  // Its section shut: the field is not drawn, so the console's line may take the keyboard back.
-  drawn.click("Settings");
-
-  assert!(!drawn.has_keyboard(), "a shut section types no more");
-
-  // Its setting gone from the list while typed into.
-  drawn.click("Settings");
-  drawn.click("2048");
-
-  assert!(drawn.has_keyboard());
-
-  drawn.panel.get_graphics_mut().set_settings(vec![DevtoolsSetting {
-    path: String::from("render.texture_lod"),
-    value: Some(String::from("0")),
-    field: None,
-  }]);
-  drawn.run(Vec::new());
-
-  assert!(!drawn.has_keyboard(), "a setting gone types no more");
   assert!(drawn.panel.get_graphics_mut().take_asked().is_empty());
 }
 
@@ -370,7 +272,7 @@ fn create_setting(path: &str, value: &str, kind: SettingKind) -> DevtoolsSetting
   DevtoolsSetting {
     path: path.to_owned(),
     value: Some(value.to_owned()),
-    field: Some(SettingField::from(kind)),
+    field: SettingField::from(kind),
   }
 }
 
@@ -380,11 +282,22 @@ fn create_optional(path: &str, value: Option<&str>, kind: SettingKind, none: &st
   DevtoolsSetting {
     path: path.to_owned(),
     value: value.map(str::to_owned),
-    field: Some(SettingField {
+    field: SettingField {
       none: Some(none.to_owned()),
       ..SettingField::from(kind)
-    }),
+    },
   }
+}
+
+/// Returns the kind of a whole number between `min` and `max`.
+fn create_whole(min: f32, max: f32) -> SettingKind {
+  SettingKind::Number(SettingNumber {
+    min,
+    max,
+    is_integer: true,
+    recommended: None,
+    wasted_above: None,
+  })
 }
 
 /// Returns a setting request for `value` at `path`.

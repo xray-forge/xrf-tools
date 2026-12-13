@@ -223,7 +223,7 @@ fn says_no_game_runs_and_reads_nothing_but_shows_the_settings_to_set() {
     shown
       .settings
       .iter()
-      .all(|setting| matches!(setting.field.as_ref().map(|field| &field.kind), Some(SettingKind::Number(number)) if number.max == 1.0)),
+      .all(|setting| matches!(&setting.field.kind, SettingKind::Number(number) if number.max == 1.0)),
     "each a share its schema bounds from 0 to 1, drawn as a slider: {:?}",
     shown.settings
   );
