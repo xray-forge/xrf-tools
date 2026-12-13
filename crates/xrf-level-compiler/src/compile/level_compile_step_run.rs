@@ -33,3 +33,15 @@ pub enum LevelCompileStepRun {
     graph: Report,
   },
 }
+
+impl LevelCompileStepRun {
+  /// The GPU that traced the step's rays, none where the CPU did or the step traces none.
+  pub fn get_gpu(&self) -> Option<&str> {
+    match self {
+      Self::DetailLighter { gpu, .. } | Self::LightBaker { gpu, .. } | Self::AiMapCompiler { gpu, .. } => {
+        gpu.as_deref()
+      }
+      Self::GeometryCompiler { .. } => None,
+    }
+  }
+}

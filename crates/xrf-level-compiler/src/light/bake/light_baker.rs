@@ -7,6 +7,7 @@ use xrf_fs::FileSource;
 use xrf_geometry::{BvhTracer, XrlcTracer};
 use xrf_level::{BuildCformFile, BuildCformRaycastFace, BuildPrjFile};
 
+use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::split::geometry_cut::GeometryCut;
@@ -77,51 +78,61 @@ impl LightBaker {
         textures: level.texture_files,
       })
     };
-    let welded: BuildCformFile = GeometryRayModel::build_welded(mesh, project, shaders)?;
-    let hemispheres: Vec<f32> = LightHemisphere::of(
-      mesh,
-      &sources.hemi,
-      &XrlcTracer::of_triangles(welded.get_triangles()),
-      &load(&welded.raycast_faces)?,
-    );
+    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
+    let hemispheres: Vec<f32> = phases.time("hemispheres", || -> XrfResult<Vec<f32>> {
+      let welded: BuildCformFile = GeometryRayModel::build_welded(mesh, project, shaders)?;
+
+      Ok(LightHemisphere::of(
+        mesh,
+        &sources.hemi,
+        &XrlcTracer::of_triangles(welded.get_triangles()),
+        &load(&welded.raycast_faces)?,
+      ))
+    })?;
     // The vertex passes trace through xrLC's own ray model, the lightmaps through the tree the GPU mirrors.
     let vertex_tracer: XrlcTracer = XrlcTracer::of_triangles(ray_model.get_triangles());
     let shadows: ShadowMaterials = load(&ray_model.raycast_faces)?;
     level.job.check_cancelled()?;
 
-    let vertices: Vec<LightColor> =
-      LightVertices::of(mesh, normals, shaders, &hemispheres, &sources, &vertex_tracer, &shadows);
+    let vertices: Vec<LightColor> = phases.time("vertex light", || {
+      LightVertices::of(mesh, normals, shaders, &hemispheres, &sources, &vertex_tracer, &shadows)
+    });
 
     level.job.check_cancelled()?;
 
-    let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
-    let models: LightModels = LightModels::of(&LightModelsInput {
-      project,
-      shaders,
-      lights: &sources,
-      model_shadows: &load(&model_faces.faces)?,
-      model_starts: &model_faces.starts,
-      tracer: &vertex_tracer,
-      shadows: &shadows,
-      samples: level.quality.get_model_samples(&project.params),
+    let models: LightModels = phases.time("model light", || -> XrfResult<LightModels> {
+      let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
+
+      LightModels::of(&LightModelsInput {
+        project,
+        shaders,
+        lights: &sources,
+        model_shadows: &load(&model_faces.faces)?,
+        model_starts: &model_faces.starts,
+        tracer: &vertex_tracer,
+        shadows: &shadows,
+        samples: level.quality.get_model_samples(&project.params),
+      })
     })?;
 
     drop(vertex_tracer);
     level.job.check_cancelled()?;
 
-    let tracer: BvhTracer = ray_model.build_tracer();
-    let scene: LightChartScene<'_> = LightChartScene::of(
-      mesh,
-      normals,
-      project,
-      shaders,
-      level.textures,
-      level
-        .quality
-        .get_pixels_per_meter(project.params.lightmap_pixels_per_meter),
-      level.quality.get_jitter_samples(project.params.lightmap_jitter_samples),
-    );
-    let GeometryCut { splits, charts } = GeometrySplits::cut(mesh, shaders, Some(&scene));
+    let tracer: BvhTracer = phases.time("ray tree", || ray_model.build_tracer());
+    let scene: LightChartScene<'_> = phases.time("chart scene", || {
+      LightChartScene::of(
+        mesh,
+        normals,
+        project,
+        shaders,
+        level.textures,
+        level
+          .quality
+          .get_pixels_per_meter(project.params.lightmap_pixels_per_meter),
+        level.quality.get_jitter_samples(project.params.lightmap_jitter_samples),
+      )
+    });
+    let GeometryCut { splits, charts } = phases.time("charts", || GeometrySplits::cut(mesh, shaders, Some(&scene)));
     let ray_faces: Vec<Option<u32>> = GeometryRayModel::get_static_faces(mesh, normals, shaders);
     let lighter: LightChartLighter<'_> = LightChartLighter {
       scene: &scene,
@@ -135,10 +146,10 @@ impl LightBaker {
       rms_zero: 4_u32.midpoint(project.params.lightmap_rms_zero),
       rms_shrink: 8_u32.midpoint(project.params.lightmap_rms),
     };
-    let backend: LightmapBackend = LightmapBackend::start(&tracing, &lighter)?;
-    let lit: Vec<LitChart> = backend.light_charts(&lighter, &charts, level.job)?;
-    let atlas: LightmapAtlas = LightmapAtlas::pack(&charts, &lit, &scene);
-    let lightmaps: LightmapImages = atlas.compose_all(&lit);
+    let backend: LightmapBackend = phases.time("backend start", || LightmapBackend::start(&tracing, &lighter))?;
+    let lit: Vec<LitChart> = phases.time("chart light", || backend.light_charts(&lighter, &charts, level.job))?;
+    let atlas: LightmapAtlas = phases.time("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
+    let lightmaps: LightmapImages = phases.time("pages", || atlas.compose_all(&lit));
 
     drop(lit);
 
@@ -146,18 +157,20 @@ impl LightBaker {
     let implicit_maps: Vec<ImplicitMap> = if project.params.is_draft() {
       Vec::new()
     } else {
-      Self::get_implicit_maps(
-        &backend,
-        &ImplicitLighter {
-          lighter: &lighter,
-          coordinates: &coordinates.faces,
-          job: level.job,
-        },
-        mesh,
-        project,
-        level.textures,
-        level.texture_files,
-      )?
+      phases.time("implicit maps", || {
+        Self::get_implicit_maps(
+          &backend,
+          &ImplicitLighter {
+            lighter: &lighter,
+            coordinates: &coordinates.faces,
+            job: level.job,
+          },
+          mesh,
+          project,
+          level.textures,
+          level.texture_files,
+        )
+      })?
     };
     let stats: LightBakeStats = LightBakeStats {
       charts: charts.len(),
@@ -177,6 +190,7 @@ impl LightBaker {
           stats,
           gpu: backend.get_name(),
           duration: started.elapsed(),
+          phases: phases.into_phases(),
         },
       },
     })

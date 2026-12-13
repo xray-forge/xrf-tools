@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
@@ -8,6 +9,8 @@ use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::incremental_compile::IncrementalCompile;
+use crate::compile::level_part_timing::LevelPartTiming;
+use crate::compile::level_step_timing::LevelStepTiming;
 use crate::compile::recorded_unit::RecordedUnit;
 use crate::compile::settled_level::SettledLevel;
 use crate::compile::settled_unit::SettledUnit;
@@ -25,11 +28,14 @@ pub(crate) struct LevelCompile<'a> {
   pub(crate) plan: &'a CompilePlan,
   pub(crate) packer: LevelPacker<'a>,
   pub(crate) incremental: &'a IncrementalCompile<'a>,
+  /// When the compile started, which a part's timing counts from.
+  pub(crate) started: Instant,
 }
 
 impl LevelCompile<'_> {
-  /// What became of each part of the level `planned`, in order, and what its build left out of the scene. A part refused
-  /// ends the level, as those after it read what it makes; so does a build never compiled and not built now.
+  /// What became of each part of the level `planned`, in order, what its build left out of the scene, and when each
+  /// part settled. A part refused ends the level, as those after it read what it makes; so does a build never compiled
+  /// and not built now. A part left stale is not timed.
   ///
   /// # Errors
   ///
@@ -45,18 +51,37 @@ impl LevelCompile<'_> {
       }
 
       let recorded: RecordedUnit<'p> = RecordedUnit::of_part(planned, part);
+
+      xrf_profiler::scope!("compile level part", &recorded.key);
+
+      let started: Instant = Instant::now();
       // The parts before it, as they stand before this one is built.
       let given: HashMap<RecordPath, FileDigest> = handoff.given.clone();
       let outcome: CompiledUnit = self
         .incremental
         .settle(&recorded, &given, || self.build(planned, part, &mut handoff))?;
       let is_refused: bool = matches!(outcome, CompiledUnit::Refused(_));
+      let timing: LevelPartTiming = LevelPartTiming {
+        level: level.clone(),
+        part: part.as_str().to_owned(),
+        start: started.duration_since(self.started),
+        duration: started.elapsed(),
+        steps: std::mem::take(&mut handoff.steps),
+      };
+
+      // A part left stale did nothing to time.
+      let is_stale: bool = matches!(outcome, CompiledUnit::Stale { .. });
 
       handoff.push(SettledUnit {
         unit: &planned.unit,
         key: recorded.key,
         outcome,
+        duration: timing.duration,
       });
+
+      if !is_stale {
+        handoff.timings.push(timing);
+      }
 
       if is_refused {
         break;
@@ -66,6 +91,7 @@ impl LevelCompile<'_> {
     Ok(SettledLevel {
       units: handoff.settled,
       incomplete: handoff.incomplete,
+      timings: handoff.timings,
     })
   }
 
@@ -94,7 +120,7 @@ impl LevelCompile<'_> {
         Err(refusal) => return Ok(CompiledUnit::Refused(refusal)),
       },
     };
-    let packed: PackedLevel = match packed {
+    let mut packed: PackedLevel = match packed {
       Ok(packed) => packed,
       Err(error) => {
         // A compile stopped is no level that does not compile.
@@ -103,6 +129,8 @@ impl LevelCompile<'_> {
         return Ok(CompiledUnit::Refused(AssetRefusal::new(level, error.to_string())));
       }
     };
+
+    handoff.steps.extend(packed.steps.drain(..).map(LevelStepTiming::from));
 
     if let Some(output) = packed
       .outputs
@@ -201,12 +229,14 @@ impl LevelCompile<'_> {
           let maker: LevelPart = LevelPart::find_maker(name)
             .ok_or_else(|| XrfError::internal(format!("no part of a level makes {name}")))?;
 
+          // Its time counts in the part it was built again for.
           match self.build(planned, maker, handoff)? {
             CompiledUnit::Refused(refusal) => return Ok(Err(refusal)),
             outcome => handoff.push(SettledUnit {
               unit: &planned.unit,
               key: maker.get_key(level),
               outcome,
+              duration: Duration::ZERO,
             }),
           }
 
@@ -268,6 +298,10 @@ struct LevelHandoff<'p> {
   held: HashMap<String, Vec<u8>>,
   /// What the build left out of the scene.
   incomplete: Vec<AssetRefusal>,
+  /// The steps of the parts built since the last part settled, which that part's timing takes.
+  steps: Vec<LevelStepTiming>,
+  /// When each part settled and how long it took.
+  timings: Vec<LevelPartTiming>,
 }
 
 impl<'p> LevelHandoff<'p> {

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use xrf_level_compiler::LevelCompileStepReport;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::level::level_output::LevelOutput;
@@ -15,4 +16,6 @@ pub(crate) struct PackedLevel {
   pub(crate) reads: BTreeMap<XrayLogicalPath, FileDigest>,
   /// What of the scene the build left out.
   pub(crate) incomplete: Vec<AssetRefusal>,
+  /// The compile's steps it ran, none for the build.
+  pub(crate) steps: Vec<LevelCompileStepReport>,
 }

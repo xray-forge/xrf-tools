@@ -9,6 +9,7 @@ use xrf_shaders::ShaderCompilerFile;
 
 use crate::compile::compiler_output::CompilerOutput;
 use crate::compile::level_compile_context::LevelCompileContext;
+use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::geometry::level::geometry_level::GeometryLevel;
@@ -61,7 +62,7 @@ impl GeometryStep {
 
     job.check_cancelled()?;
 
-    let compiled: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
+    let mut compiled: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
       project,
       library,
       textures: &textures,
@@ -73,6 +74,25 @@ impl GeometryStep {
 
     job.check_cancelled()?;
 
+    let mut phases: LevelCompilePhases = LevelCompilePhases::of(std::mem::take(&mut compiled.phases));
+    let files: BTreeMap<String, Vec<u8>> = phases.time("files", || Self::encode_files(&compiled))?;
+
+    Ok(GeometryStepRun {
+      output: LevelCompileStepOutput {
+        run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
+        files,
+        phases: phases.into_phases(),
+      },
+      bake: compiled.light,
+    })
+  }
+
+  /// The files of the compiled level, by their paths in the level's directory, each lightmap and implicit map encoded.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file does not encode.
+  fn encode_files(compiled: &GeometryLevel) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     let collision = compiled.get_collision_file()?;
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
@@ -124,13 +144,7 @@ impl GeometryStep {
       }
     }
 
-    Ok(GeometryStepRun {
-      output: LevelCompileStepOutput {
-        run: LevelCompileStepRun::GeometryCompiler { stats: compiled.stats },
-        files,
-      },
-      bake: compiled.light,
-    })
+    Ok(files)
   }
 
   /// A lightmap texture as BC3 with no mips, the DXT5 of `CLightmap::Save` and the implicit maps.

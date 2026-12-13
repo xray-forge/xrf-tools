@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
@@ -13,8 +14,10 @@ use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_unit::CompileUnit;
 use crate::compile::compiled_unit::CompiledUnit;
 use crate::compile::game_spawn_compile::GameSpawnCompile;
+use crate::compile::gamedata_compile_result::GamedataCompileResult;
 use crate::compile::incremental_compile::IncrementalCompile;
 use crate::compile::level_compile::LevelCompile;
+use crate::compile::level_part_timing::LevelPartTiming;
 use crate::compile::recorded_unit::RecordedUnit;
 use crate::compile::settled_level::SettledLevel;
 use crate::compile::settled_unit::SettledUnit;
@@ -32,6 +35,8 @@ pub(crate) struct CompileRun<'a> {
   pub(crate) incremental: IncrementalCompile<'a>,
   pub(crate) writer: AssetTreeWriter<'a>,
   pub(crate) packer: LevelPacker<'a>,
+  /// When the compile started, which the timings of its levels' parts count from.
+  pub(crate) started: Instant,
 }
 
 impl<'a> CompileRun<'a> {
@@ -40,21 +45,37 @@ impl<'a> CompileRun<'a> {
 
   /// What became of each unit of the plan, in the order of [`CompilePlan::list`] but for each level, which settles as
   /// its parts. The files and the levels compile at once, as no level reads what a file unit writes; the spawns follow,
-  /// as each is built from its levels. What a level's build left out of it is added to `incomplete`.
+  /// as each is built from its levels. What a level's build left out of it is added to `result`'s incomplete, and when
+  /// each level's part settled to its timings.
   ///
   /// # Errors
   ///
   /// Returns an error when a file cannot be read or staged, or the job is cancelled.
-  pub(crate) fn settle(&self, incomplete: &mut Vec<AssetRefusal>) -> XrfResult<Vec<SettledUnit<'a>>> {
+  pub(crate) fn settle(&self, result: &mut GamedataCompileResult) -> XrfResult<Vec<SettledUnit<'a>>> {
     let job: &JobHandle = self.packer.job;
     let scope: JobScope = job.enter("compile", Some(self.plan.count() as u64));
-    let (files, levels) = join(|| self.settle_files(&scope), || self.settle_levels(&scope));
+    let (files, levels) = join(
+      || {
+        xrf_profiler::scope!("compile files");
+        self.settle_files(&scope)
+      },
+      || {
+        xrf_profiler::scope!("compile levels");
+        self.settle_levels(&scope)
+      },
+    );
     let mut compiled: Vec<SettledUnit<'a>> = files?;
 
     for level in levels? {
       compiled.extend(level.units);
-      incomplete.extend(level.incomplete);
+      result.incomplete.extend(level.incomplete);
+      result.timings.level_parts.extend(level.timings);
     }
+
+    result
+      .timings
+      .level_parts
+      .sort_by_key(|timing: &LevelPartTiming| timing.start);
 
     let spawns: GameSpawnCompile<'_> = GameSpawnCompile {
       source: self.source,
@@ -67,12 +88,14 @@ impl<'a> CompileRun<'a> {
 
     for spawn in &self.plan.spawns {
       job.check_cancelled()?;
+      xrf_profiler::scope!("compile spawn", spawn.unit.asset.as_str());
 
+      let started: Instant = Instant::now();
       let outcome: CompiledUnit = self
         .incremental
         .settle(&RecordedUnit::from(spawn), &spawns.written, || spawns.compile(spawn))?;
 
-      compiled.push(SettledUnit::of(spawn, outcome));
+      compiled.push(SettledUnit::of(spawn, outcome, started.elapsed()));
       scope.advance();
     }
 
@@ -92,13 +115,14 @@ impl<'a> CompileRun<'a> {
       .map(|unit| {
         self.packer.job.check_cancelled()?;
 
+        let started: Instant = Instant::now();
         let outcome: CompiledUnit = self
           .incremental
           .settle(&RecordedUnit::from(unit), &none, || self.compile_unit(unit))?;
 
         scope.advance();
 
-        Ok(SettledUnit::of(unit, outcome))
+        Ok(SettledUnit::of(unit, outcome, started.elapsed()))
       })
       .collect()
   }
@@ -112,6 +136,7 @@ impl<'a> CompileRun<'a> {
       plan: self.plan,
       packer: self.packer,
       incremental: &self.incremental,
+      started: self.started,
     };
     let levels: &'a [CompileUnit] = &self.plan.levels;
 

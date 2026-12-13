@@ -48,6 +48,7 @@ const COMPILED: GamedataCompileSummary = {
     removed: [],
     stale: [],
     replacedSpawns: [],
+    timings: { rules: {}, levelParts: [] },
   },
 };
 

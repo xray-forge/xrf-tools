@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
@@ -52,6 +53,7 @@ impl GamedataCompiler {
     gamedata: &Path,
     options: &GamedataCompileOptions,
   ) -> XrfResult<GamedataCompileResult> {
+    let started: Instant = Instant::now();
     let trees: CompileTrees = CompileTrees::open(rawdata, gamedata)?;
 
     Self::ensure_profile(gamedata, trees.record.as_ref(), options.profile)?;
@@ -85,9 +87,10 @@ impl GamedataCompiler {
         dxc: options.dxc.as_deref(),
         job: &options.job,
       },
+      started,
     };
     let mut result: GamedataCompileResult = GamedataCompileResult::default();
-    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut result.incomplete)?;
+    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut result)?;
     let mut record: BuildRecord = BuildRecord {
       tool: options.tool.clone(),
       profile: options.profile,
@@ -100,8 +103,19 @@ impl GamedataCompiler {
       unit: planned,
       key,
       outcome,
+      duration,
     } in compiled
     {
+      // A level's parts are timed as its parts, and a unit left stale did nothing to time.
+      if planned.rule != AssetRule::Level && !matches!(outcome, CompiledUnit::Stale { .. }) {
+        result
+          .timings
+          .rules
+          .entry(planned.rule)
+          .or_default()
+          .count(&planned.asset, duration);
+      }
+
       let unit: BuildUnit = match outcome {
         CompiledUnit::Built { record: unit, writes } => {
           let tally: &mut AssetTally = result.rules.entry(planned.rule).or_default();

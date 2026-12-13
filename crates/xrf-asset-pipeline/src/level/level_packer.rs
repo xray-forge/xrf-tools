@@ -151,6 +151,7 @@ impl LevelPacker<'_> {
     let mut packed: PackedLevel = Self::pack(level, part, compiled.files)?;
 
     packed.reads = reads.into_reads();
+    packed.steps = compiled.report.steps;
 
     Ok(packed)
   }
@@ -162,6 +163,7 @@ impl LevelPacker<'_> {
       handed: BTreeMap::new(),
       reads: BTreeMap::new(),
       incomplete: Vec::new(),
+      steps: Vec::new(),
     };
 
     for (name, bytes) in files {

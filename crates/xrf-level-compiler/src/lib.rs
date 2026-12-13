@@ -19,6 +19,7 @@ pub use crate::ai::ai_map_covers::AiMapCovers;
 pub use crate::ai::ai_map_guid::AiMapGuid;
 pub use crate::ai::ai_map_request::AiMapRequest;
 pub use crate::compile::level_compilation::LevelCompilation;
+pub use crate::compile::level_compile_phase::LevelCompilePhase;
 pub use crate::compile::level_compile_report::LevelCompileReport;
 pub use crate::compile::level_compile_request::LevelCompileRequest;
 pub use crate::compile::level_compile_settings::LevelCompileSettings;

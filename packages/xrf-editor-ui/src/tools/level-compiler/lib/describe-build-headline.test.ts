@@ -12,11 +12,13 @@ const COMPILE: LevelCompileReport = {
       step: "geometry",
       duration: 1000,
       run: { kind: "geometryCompiler", stats: { visuals: 1, triangles: 2, trees: 0, progressive: 0, sectors: 1 } },
+      phases: [{ name: "mesh", duration: 400 }],
     },
     {
       step: "details",
       duration: 500,
       run: { kind: "detailLighter", slots: { unplanted: 0, emptied: 0, untouched: 0, lit: 1 }, gpu: null },
+      phases: [],
     },
   ],
 };

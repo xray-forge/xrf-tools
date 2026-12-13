@@ -17,7 +17,9 @@ The crates converting one kind of asset, such as `xrf-object-rawdata` and `xrf-l
   `GamedataTargets` build only the units of some rules or levels, with the levels a game spawn among them is built
   from; a unit left out stays, and is named stale where it is not up to date. A compile that only checks builds and
   writes nothing, so it can guard a commit. Orphans are named, and deleted only where `clean` asks. A game spawn
-  written over another is named, as games saved with the old one do not load.
+  written over another is named, as games saved with the old one do not load. The result's `timings` say where the
+  time went: each rule's units summed with its slowest, and each level part settled, when it started and its steps
+  with their phases. A unit left stale is not timed.
 - `GamedataCompiler::survey` counts each kind's and level's units as up to date, stale or never built, as a compile that
   only checks would find them, so a tool can offer what to build; it creates nothing. A level counts once, as its least
   current part stands.

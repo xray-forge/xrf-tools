@@ -8132,12 +8132,14 @@ dependencies = [
  "xrf-object-rawdata",
  "xrf-ogf",
  "xrf-particles",
+ "xrf-profiler",
  "xrf-shaders",
  "xrf-spawn",
  "xrf-spawn-builder",
  "xrf-testing",
  "xrf-text",
  "xrf-thm",
+ "xrf-units",
  "xrf-vfs",
 ]
 
@@ -10041,11 +10043,13 @@ dependencies = [
  "xrf-level",
  "xrf-math",
  "xrf-ogf",
+ "xrf-profiler",
  "xrf-renderer-core",
  "xrf-report",
  "xrf-shaders",
  "xrf-testing",
  "xrf-thm",
+ "xrf-units",
 ]
 
 [[package]]

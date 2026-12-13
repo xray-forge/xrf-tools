@@ -11,6 +11,7 @@ use xrf_cli_core::terminal::CliJob;
 use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 
+use crate::compile::timings_printer::TimingsPrinter;
 use crate::findings_printer::FindingsPrinter;
 
 /// Compiles a whole rawdata tree into the gamedata the game loads.
@@ -150,6 +151,8 @@ impl GenericCommand for CompileCommand {
     for path in &result.removed {
       xrf_output::info!(output, "Deleted {path}, which no file of the rawdata gives");
     }
+
+    TimingsPrinter::print(&output, &result.timings);
 
     if matches.get_flag("check") {
       xrf_output::success!(

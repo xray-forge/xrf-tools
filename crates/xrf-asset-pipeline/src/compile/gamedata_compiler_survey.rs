@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
@@ -8,6 +9,7 @@ use crate::compile::compile_run::CompileRun;
 use crate::compile::compile_selection::CompileSelection;
 use crate::compile::compile_trees::CompileTrees;
 use crate::compile::compiled_unit::CompiledUnit;
+use crate::compile::gamedata_compile_result::GamedataCompileResult;
 use crate::compile::gamedata_compiler::GamedataCompiler;
 use crate::compile::gamedata_survey::GamedataSurvey;
 use crate::compile::gamedata_survey_row::GamedataSurveyRow;
@@ -61,8 +63,9 @@ impl GamedataCompiler {
         dxc: None,
         job,
       },
+      started: Instant::now(),
     };
-    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut Vec::new())?;
+    let compiled: Vec<SettledUnit<'_>> = run.settle(&mut GamedataCompileResult::default())?;
     // A level settles as its parts, one after another; it counts once, as its least current part stands.
     let mut units: Vec<(&AssetUnit, &CompiledUnit)> = Vec::with_capacity(compiled.len());
 

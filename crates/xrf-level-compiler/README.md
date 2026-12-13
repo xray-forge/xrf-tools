@@ -51,7 +51,9 @@ writes what it made, so a refusal writes nothing. `LevelCompiler::check_before_b
 
 In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the compile with
 `XrfError::Cancelled`. The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time and what ran it
-(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any.
+(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any. The geometry and light steps also
+time their phases in order (`LevelCompilePhase`: the mesh, the ray model, the visuals; the hemispheres, the model light,
+the chart light), each marked as a profiler scope while it runs, as each step is.
 
 ## Geometry and light
 

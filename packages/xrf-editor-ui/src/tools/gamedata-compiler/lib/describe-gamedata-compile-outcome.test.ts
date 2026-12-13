@@ -26,6 +26,7 @@ function compiled(patch: Partial<GamedataCompileResult> = {}): GamedataCompileSu
       removed: [],
       stale: [],
       replacedSpawns: [],
+      timings: { rules: {}, levelParts: [] },
       ...patch,
     },
   };

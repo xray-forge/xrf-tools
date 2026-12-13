@@ -59,6 +59,13 @@ export type GeometryLevelStats = {
   sectors: number;
 };
 
+/** One phase of a compile's step, and how long it ran. */
+export type LevelCompilePhase = {
+  name: string;
+  /** How long it ran. */
+  duration: number;
+};
+
 /** What a level's compile ran (`LevelCompiler::compile`), as the front-ends report it. */
 export type LevelCompileReport = {
   /** The level's directory. */
@@ -124,9 +131,11 @@ export type LevelCompileStep = `${ELevelCompileStep}`;
 /** One step a compile ran. */
 export type LevelCompileStepReport = {
   step: LevelCompileStep;
-  /** How long it ran, in milliseconds. */
+  /** How long it ran. */
   duration: number;
   run: LevelCompileStepRun;
+  /** Its phases in order, where it times them: the geometry's and the light's. */
+  phases: Array<LevelCompilePhase>;
 };
 
 /** Every `kind` the `LevelCompileStepRun` union is told apart by, so a switch or a comparison names one. */

@@ -31,11 +31,13 @@ xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-particles = { workspace = true }
+xrf-profiler = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-spawn-builder = { workspace = true }
 xrf-text = { workspace = true }
 xrf-thm = { workspace = true }
+xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]

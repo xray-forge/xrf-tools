@@ -16,6 +16,8 @@ use xrf_ogf::{
   OgfModelType, OgfSlideWindow, OgfSwiContainerChunk, OgfSwiDataChunk, OgfTreeColor, OgfTreeDefinitionChunk,
 };
 
+use crate::compile::level_compile_phase::LevelCompilePhase;
+use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::geometry::collision::geometry_collision::GeometryCollision;
 use crate::geometry::collision::geometry_ray_model::GeometryRayModel;
 use crate::geometry::hierarchy::geometry_bounds::GeometryBounds;
@@ -73,6 +75,8 @@ pub(crate) struct GeometryLevel {
   pub(crate) stats: GeometryLevelStats,
   /// How the light was baked, for the light step's report; none for the neutral light.
   pub(crate) light: Option<LightBake>,
+  /// The compile's phases in order, the bake's apart in `light`.
+  pub(crate) phases: Vec<LevelCompilePhase>,
 }
 
 impl GeometryLevel {
@@ -103,17 +107,25 @@ impl GeometryLevel {
       ..
     } = *request;
     let scope: JobScope = job.enter(Self::PROGRESS_PHASES, Some(Self::PHASES));
+    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
     let shaders: CompilerShaders = CompilerShaders::resolve(project, library)?;
-    let mut mesh: GeometryMesh = GeometryMesh::load(project)?;
+    let mesh: GeometryMesh = phases.time("mesh", || -> XrfResult<GeometryMesh> {
+      let mut mesh: GeometryMesh = GeometryMesh::load(project)?;
 
-    mesh.optimize(project.params.weld_distance)?;
-    mesh.tessellate();
+      mesh.optimize(project.params.weld_distance)?;
+      mesh.tessellate();
 
-    let normals: GeometryNormals = GeometryNormals::of(&mesh);
-    let collision: LevelCformGeometry = GeometryCollision::build(&mesh, project, &shaders)?;
-    let coordinates: GeometryBaseCoordinates = GeometryBaseCoordinates::of(&mesh, &normals);
-    let tangents: GeometryTangents = GeometryTangents::of(&mesh, &normals, &coordinates);
-    let ray_model: BuildCformFile = GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)?;
+      Ok(mesh)
+    })?;
+    let normals: GeometryNormals = phases.time("normals", || GeometryNormals::of(&mesh));
+    let collision: LevelCformGeometry =
+      phases.time("collision", || GeometryCollision::build(&mesh, project, &shaders))?;
+    let coordinates: GeometryBaseCoordinates =
+      phases.time("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
+    let tangents: GeometryTangents = phases.time("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates));
+    let ray_model: BuildCformFile = phases.time("ray model", || {
+      GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)
+    })?;
     let lights: LevelLightsFile = LightLayers::build(project, quality)?;
 
     Self::finish_phase(job, &scope)?;
@@ -133,29 +145,36 @@ impl GeometryLevel {
 
         (splits, Some(light))
       }
-      None => (GeometrySplits::cut(&mesh, &shaders, None).splits, None),
+      None => (
+        phases.time("splits", || GeometrySplits::cut(&mesh, &shaders, None).splits),
+        None,
+      ),
     };
 
     Self::finish_phase(job, &scope)?;
 
-    // Splits on one lightmap page only are joined, so the light decides the visuals.
-    splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
+    let visuals: GeometryVisuals = phases.time("visuals", || {
+      // Splits on one lightmap page only are joined, so the light decides the visuals.
+      splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
 
-    let visuals: GeometryVisuals = GeometryVisuals::build(&GeometryVisualsRequest {
-      mesh: &mesh,
-      normals: &normals,
-      coordinates: &coordinates,
-      tangents: &tangents,
-      splits: &splits,
-      project,
-      shaders: &shaders,
-      textures,
-      lights: light.as_ref().map(|light| light.vertices.as_slice()),
-      lightmaps: light.as_ref().map(|light| &light.faces),
+      GeometryVisuals::build(&GeometryVisualsRequest {
+        mesh: &mesh,
+        normals: &normals,
+        coordinates: &coordinates,
+        tangents: &tangents,
+        splits: &splits,
+        project,
+        shaders: &shaders,
+        textures,
+        lights: light.as_ref().map(|light| light.vertices.as_slice()),
+        lightmaps: light.as_ref().map(|light| &light.faces),
+      })
     })?;
-    let models: GeometryModels =
-      GeometryModels::build(project, &shaders, textures, light.as_ref().map(|light| &light.models))?;
-    let hierarchy: GeometryHierarchy = GeometryHierarchy::build(&visuals, &models, project)?;
+    let models: GeometryModels = phases.time("models", || {
+      GeometryModels::build(project, &shaders, textures, light.as_ref().map(|light| &light.models))
+    })?;
+    let hierarchy: GeometryHierarchy =
+      phases.time("hierarchy", || GeometryHierarchy::build(&visuals, &models, project))?;
 
     Self::finish_phase(job, &scope)?;
 
@@ -166,8 +185,15 @@ impl GeometryLevel {
     let mut geometry: LevelGeomPacker = LevelGeomPacker::default();
     let mut fast: LevelGeomPacker = LevelGeomPacker::default();
     let mut slide_windows: Vec<LevelGeomSlideWindowItem> = Vec::new();
-    let packed_models: Vec<Vec<GeometryPackedVisual>> = models.pack(&mut geometry, &mut slide_windows)?;
-    let packed_visuals: Vec<GeometryPackedVisual> = visuals.pack(&mut geometry, &mut fast)?;
+    let (packed_models, packed_visuals) = phases.time(
+      "buffers",
+      || -> XrfResult<(Vec<Vec<GeometryPackedVisual>>, Vec<GeometryPackedVisual>)> {
+        Ok((
+          models.pack(&mut geometry, &mut slide_windows)?,
+          visuals.pack(&mut geometry, &mut fast)?,
+        ))
+      },
+    )?;
     let mut table: GeometryShaderTable = GeometryShaderTable::default();
 
     // An empty first entry, then the glows', then the visuals' as they are saved, as xrLC orders the table.
@@ -399,6 +425,7 @@ impl GeometryLevel {
       implicit_maps,
       stats,
       light,
+      phases: phases.into_phases(),
     })
   }
 

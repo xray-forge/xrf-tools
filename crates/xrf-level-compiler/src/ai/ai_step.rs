@@ -77,6 +77,7 @@ impl AiStep {
         graph: checked.report,
       },
       files: BTreeMap::from([(String::from(Self::OUTPUT), compiled.map.get_bytes()?)]),
+      phases: Vec::new(),
     })
   }
 

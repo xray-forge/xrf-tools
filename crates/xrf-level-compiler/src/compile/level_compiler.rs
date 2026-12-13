@@ -180,6 +180,9 @@ impl LevelCompiler {
         textures,
         settings,
       };
+
+      xrf_profiler::scope!("level compile step", step.get_name());
+
       let started: Instant = Instant::now();
       let (duration, output): (Duration, LevelCompileStepOutput) = match step {
         LevelCompileStep::Geometry => {
@@ -204,6 +207,7 @@ impl LevelCompiler {
                 gpu: bake.gpu,
               },
               files: BTreeMap::new(),
+              phases: bake.phases,
             },
           )
         }
@@ -224,8 +228,9 @@ impl LevelCompiler {
       files.extend(output.files);
       reports.push(LevelCompileStepReport {
         step: *step,
-        duration: u64::try_from(duration.as_millis()).unwrap_or(u64::MAX),
+        duration,
         run: output.run,
+        phases: output.phases,
       });
       scope.advance();
     }

@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use xrf_vfs::XrayLogicalPath;
 
+use crate::compile::gamedata_compile_timings::GamedataCompileTimings;
 use crate::rule::{AssetRefusal, AssetRule};
 use crate::tree::AssetTally;
 
@@ -29,6 +30,8 @@ pub struct GamedataCompileResult {
   /// The game spawns written over another, with which no game saved on the one before loads.
   #[cfg_attr(feature = "typescript-bindings", specta(type = Vec<String>))]
   pub replaced_spawns: Vec<XrayLogicalPath>,
+  /// Where the compile's time went.
+  pub timings: GamedataCompileTimings,
 }
 
 impl GamedataCompileResult {

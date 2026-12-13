@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::compile::level_compile_phase::LevelCompilePhase;
 use crate::light::bake::light_bake_stats::LightBakeStats;
 
 /// How a level's light was baked, for the light step's report.
@@ -10,4 +11,6 @@ pub(crate) struct LightBake {
   pub(crate) gpu: Option<String>,
   /// How long the bake took, within its geometry compile.
   pub(crate) duration: Duration,
+  /// The bake's phases in order.
+  pub(crate) phases: Vec<LevelCompilePhase>,
 }

@@ -224,9 +224,9 @@ impl CompileCommand {
 
       xrf_output::info!(
         output,
-        "{}: {run} in {:.1} s",
+        "{}: {run} in {}",
         step.step.get_name(),
-        step.duration as f64 / 1000.0
+        xrf_units::format_duration(step.duration)
       );
     }
 

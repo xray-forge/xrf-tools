@@ -8,6 +8,7 @@ use crate::compile::{
 };
 use crate::decompile::GamedataDecompiler;
 use crate::record::{BuildFile, BuildRecord, BuildUnit, FileDigest, RawdataRecord, RecordPath};
+use crate::rule::AssetRule;
 use crate::tests::fixtures::Trees;
 
 #[test]
@@ -163,6 +164,17 @@ fn builds_the_targets_alone_and_names_what_it_leaves_stale() -> XrfResult {
       "configs\\system.ltx: configs/system.ltx changed",
       "levels\\l02\\level.ltx: levels/l02/level.ltx changed"
     ]
+  );
+  assert_eq!(
+    Vec::from_iter(
+      targeted
+        .timings
+        .rules
+        .iter()
+        .map(|(rule, timing)| (*rule, timing.units))
+    ),
+    [(AssetRule::Kept, 3)],
+    "it times what it built or found up to date, never what it leaves stale"
   );
   assert_eq!(
     fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,

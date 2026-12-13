@@ -1,5 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { LevelCompilePhase, LevelCompileStep } from "#/types/xrf-level-compiler";
+
 /** One file a run, or the rule with a form for it, did not take, with why. */
 export type AssetRefusal = {
   path: string;
@@ -27,6 +29,18 @@ export enum EAssetRule {
 
 /** Every `EAssetRule` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type AssetRule = `${EAssetRule}`;
+
+/** How long a compile took over the units of one rule. */
+export type AssetRuleTiming = {
+  /** How many units settled. */
+  units: number;
+  /** Their times summed: work, which runs on many threads at once, not the wall time it took. */
+  duration: number;
+  /** The unit that took longest, none where no unit settled. */
+  slowest: string | null;
+  /** How long it took. */
+  slowestDuration: number;
+};
 
 /** How many files one rule made of a run's inputs. */
 export type AssetTally = {
@@ -56,6 +70,16 @@ export type GamedataCompileResult = {
   stale: Array<AssetRefusal>;
   /** The game spawns written over another, with which no game saved on the one before loads. */
   replacedSpawns: Array<string>;
+  /** Where the compile's time went. */
+  timings: GamedataCompileTimings;
+};
+
+/** Where a compile's time went: the units of each rule, and each part of each level. */
+export type GamedataCompileTimings = {
+  /** The units of each rule but the levels', which settle as their parts. */
+  rules: Partial<{ [key in AssetRule]: AssetRuleTiming }>;
+  /** Each part of each level settled, in the order they started. */
+  levelParts: Array<LevelPartTiming>;
 };
 
 /** What a decompile of a whole gamedata came to. */
@@ -127,4 +151,30 @@ export type GamedataTargets = {
   rules: Array<AssetRule>;
   /** The levels by the names of their directories, each with every unit in its directory. */
   levels: Array<string>;
+};
+
+/** When one part of a level settled in a compile and how long it took, with the steps it ran. */
+export type LevelPartTiming = {
+  level: string;
+  /** The part's name, as a record's unit carries it. */
+  part: string;
+  /** When it started, from the compile's start. */
+  start: number;
+  /** How long it took, a part built again for it included. */
+  duration: number;
+  /** The steps it ran, none where it was left up to date or is the build. */
+  steps: Array<LevelStepTiming>;
+};
+
+/**
+ * How long one step of a level's part ran, where its rays were traced, and its phases: its report without what the
+ * step made.
+ */
+export type LevelStepTiming = {
+  step: LevelCompileStep;
+  /** How long it ran. */
+  duration: number;
+  /** The GPU that traced its rays, none where the CPU did or it traced none. */
+  gpu: string | null;
+  phases: Array<LevelCompilePhase>;
 };
