@@ -1,26 +1,12 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// The `power_loss` of what a creature wears in its outfit, helmet and backpack slots, each `None` for an empty slot,
 /// which `CEntityCondition::HitPowerEffect` turns into the share of a walk's or a jump's cost it takes.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct WornPowerLoss {
   pub outfit: Option<f32>,
   pub helmet: Option<f32>,
   pub backpack: Option<f32>,
-}
-
-impl StateDigest for WornPowerLoss {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      outfit,
-      helmet,
-      backpack,
-    } = self;
-
-    outfit.digest(hasher);
-    helmet.digest(hasher);
-    backpack.digest(hasher);
-  }
 }
 
 impl WornPowerLoss {

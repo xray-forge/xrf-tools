@@ -1,8 +1,8 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 /// Stamina's settings from the actor's condition section (`CActorCondition::LoadCondition`). Powers are shares of full
 /// stamina; rates are per game second. Defaults are Anomaly's `[actor_condition]`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct StaminaConfig {
   /// Spent a second walking (`walk_power`).
   pub walk_power: f32,
@@ -58,47 +58,5 @@ impl Default for StaminaConfig {
       limp_begin: 0.18,
       limp_end: 0.29,
     }
-  }
-}
-
-impl StateDigest for StaminaConfig {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      walk_power,
-      stand_power,
-      jump_power,
-      run_factor,
-      sprint_factor,
-      satiety_restore,
-      walk_weight_power,
-      jump_weight_power,
-      overweight_walk_factor,
-      overweight_jump_factor,
-      max_walk_weight,
-      sprint_begin,
-      sprint_end,
-      walk_begin,
-      walk_end,
-      limp_begin,
-      limp_end,
-    } = self;
-
-    walk_power.digest(hasher);
-    stand_power.digest(hasher);
-    jump_power.digest(hasher);
-    run_factor.digest(hasher);
-    sprint_factor.digest(hasher);
-    satiety_restore.digest(hasher);
-    walk_weight_power.digest(hasher);
-    jump_weight_power.digest(hasher);
-    overweight_walk_factor.digest(hasher);
-    overweight_jump_factor.digest(hasher);
-    max_walk_weight.digest(hasher);
-    sprint_begin.digest(hasher);
-    sprint_end.digest(hasher);
-    walk_begin.digest(hasher);
-    walk_end.digest(hasher);
-    limp_begin.digest(hasher);
-    limp_end.digest(hasher);
   }
 }

@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 
 use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
@@ -7,7 +7,7 @@ use crate::stamina::stamina_load::StaminaLoad;
 /// A creature's stamina (xray16: power) from 0 to 1 with its latches and load, as `CActorCondition` keeps it, a row of
 /// the world; its settings are the game's `StaminaConfig`. Each latch switches on below its threshold and off only
 /// above a higher one, so the creature cannot flicker at a boundary.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct Stamina {
   value: f32,
   /// Unable to sprint or jump (`m_bCantSprint`).
@@ -33,26 +33,6 @@ impl Default for Stamina {
       is_overloaded: false,
       load: StaminaLoad::default(),
     }
-  }
-}
-
-impl StateDigest for Stamina {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      value,
-      is_winded,
-      is_exhausted,
-      is_limping,
-      is_overloaded,
-      load,
-    } = self;
-
-    value.digest(hasher);
-    is_winded.digest(hasher);
-    is_exhausted.digest(hasher);
-    is_limping.digest(hasher);
-    is_overloaded.digest(hasher);
-    load.digest(hasher);
   }
 }
 
