@@ -13,6 +13,9 @@ use crate::store::save_name::SaveName;
 use crate::store::save_read::SaveRead;
 use crate::store::save_slot::SaveSlot;
 
+// todo: Put the store behind a storage interface with a few implementations, these files, a platform's cloud (Steam
+//  Cloud) and a console's save containers, each keeping a slot whole, as Unreal's `ISaveGameSystem` and the Xbox GDK's
+//  game saves do; slots, names and the file's layout stay as they are.
 /// The directory saves are kept in, one file per save and beside each the save it replaced. A file is named by its
 /// [`SaveSlot`], an id of the store's; the player's [`SaveName`] is in its header, which lists and finds it.
 ///

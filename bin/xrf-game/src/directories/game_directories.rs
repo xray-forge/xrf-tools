@@ -84,6 +84,8 @@ impl GameDirectories {
       .map(|directory| directory.join(Self::SCREENSHOTS_DIRECTORY))
   }
 
+  // todo: Keep saves where each system keeps them, Windows' Saved Games folder and macOS's Application Support, one
+  //  folder per profile, keeping `appdata` for development runs.
   /// Returns the saves directory in the best own directory, if any.
   pub fn get_saves_directory(&self) -> Option<PathBuf> {
     self
