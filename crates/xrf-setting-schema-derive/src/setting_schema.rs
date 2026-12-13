@@ -1,5 +1,5 @@
 use proc_macro2::{Ident, TokenStream};
-use quote::quote;
+use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 use syn::punctuated::Punctuated;
 use syn::{
@@ -19,7 +19,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
   }
 
   let schema: TokenStream = quote!(::xrf_setting_schema);
-  let body: TokenStream = match &input.data {
+  match &input.data {
     Data::Struct(DataStruct {
       fields: Fields::Named(fields),
       ..
@@ -36,53 +36,105 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
       };
       let mut entries: Vec<TokenStream> = Vec::new();
       let mut holds: Vec<TokenStream> = Vec::new();
+      let mut access: GroupAccess = GroupAccess::default();
 
       for field in &fields.named {
-        if let Some(FieldCode { entry, hold }) = describe_field(field, is_camel_case, &schema)? {
+        if let Some(FieldCode {
+          entry,
+          hold,
+          access: field_access,
+        }) = describe_field(field, is_camel_case, &schema)?
+        {
           entries.push(entry);
           holds.push(hold);
+          access.push(field_access);
         }
       }
 
-      quote! {
-        fn describe() -> #schema::SettingNode {
-          let mut group: ::std::collections::BTreeMap<::std::string::String, #schema::SettingNode> =
-            ::std::collections::BTreeMap::new();
+      let access: TokenStream = access.expand(&schema);
 
-          #(#entries)*
-          #schema::SettingNode::Group(group)
-        }
+      Ok(quote! {
+        impl #schema::SettingSchema for #name {
+          fn describe() -> #schema::SettingNode {
+            let mut group: ::std::collections::BTreeMap<::std::string::String, #schema::SettingNode> =
+              ::std::collections::BTreeMap::new();
 
-        fn hold_to_bounds(&mut self) {
-          #(#holds)*
+            #(#entries)*
+            #schema::SettingNode::Group(group)
+          }
+
+          fn hold_to_bounds(&mut self) {
+            #(#holds)*
+          }
+
+          #access
         }
-      }
+      })
     }
-    // A choice is held by its type: serde reads no other value into it.
+    // A choice is held by its type: serde reads no other value into it. It is one setting's value, so it converts as a
+    // number does (`SettingScalar`), its variants by the names it describes.
     Data::Enum(choices) => {
-      let values: Vec<String> = list_choices(input, choices)?;
+      let choices: Vec<Choice> = list_choices(input, choices)?;
+      let values: Vec<&String> = choices.iter().map(|choice| &choice.value).collect();
+      let variants: Vec<&Ident> = choices.iter().map(|choice| &choice.variant).collect();
+      let value: TokenStream = quote!(::std::option::Option<#schema::SettingValue>);
 
-      quote! {
-        fn describe() -> #schema::SettingNode {
-          #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Choice {
-            values: ::std::vec![#(::std::string::String::from(#values)),*],
-          }))
+      Ok(quote! {
+        impl #schema::SettingSchema for #name {
+          fn describe() -> #schema::SettingNode {
+            #schema::SettingNode::Field(#schema::SettingField::from(#schema::SettingKind::Choice {
+              values: ::std::vec![#(::std::string::String::from(#values)),*],
+            }))
+          }
+
+          fn visit_settings(
+            &self,
+            keys: &mut ::std::vec::Vec<&'static str>,
+            visit: &mut dyn ::std::ops::FnMut(&[&'static str], #value),
+          ) {
+            visit(keys, #schema::SettingScalar::to_setting_value(self));
+          }
+
+          fn read_setting(&self, keys: &[&str]) -> ::std::result::Result<#value, #schema::SettingRefusal> {
+            #schema::SettingAccess::read_scalar(self, keys)
+          }
+
+          fn write_setting(
+            &mut self,
+            keys: &[&str],
+            value: #value,
+          ) -> ::std::result::Result<(), #schema::SettingRefusal> {
+            #schema::SettingAccess::write_scalar(self, keys, value)
+          }
         }
-      }
-    }
-    _ => {
-      return Err(Error::new_spanned(
-        name,
-        "`SettingSchema` can only be derived for a struct with named fields or an enum of unit variants",
-      ));
-    }
-  };
 
-  Ok(quote! {
-    impl #schema::SettingSchema for #name {
-      #body
+        impl #schema::SettingScalar for #name {
+          fn to_setting_value(&self) -> #value {
+            ::std::option::Option::Some(#schema::SettingValue::Choice(::std::string::String::from(match self {
+              #(Self::#variants => #values,)*
+            })))
+          }
+
+          fn from_setting_value(value: #value) -> ::std::result::Result<Self, #schema::SettingRefusal> {
+            match value {
+              ::std::option::Option::Some(#schema::SettingValue::Choice(word)) => match word.as_str() {
+                #(#values => ::std::result::Result::Ok(Self::#variants),)*
+                _ => ::std::result::Result::Err(#schema::SettingRefusal::Choice { value: word }),
+              },
+              ::std::option::Option::Some(_) => {
+                ::std::result::Result::Err(#schema::SettingRefusal::Kind { expected: "a choice" })
+              }
+              ::std::option::Option::None => ::std::result::Result::Err(#schema::SettingRefusal::NotOptional),
+            }
+          }
+        }
+      })
     }
-  })
+    _ => Err(Error::new_spanned(
+      name,
+      "`SettingSchema` can only be derived for a struct with named fields or an enum of unit variants",
+    )),
+  }
 }
 
 /// How one field is described, read from its `#[setting(..)]`.
@@ -127,6 +179,100 @@ struct FieldCode {
   entry: TokenStream,
   /// The statement holding the field to that description.
   hold: TokenStream,
+  access: FieldAccess,
+}
+
+/// The code reading and writing one described field by keys.
+struct FieldAccess {
+  /// The statements visiting its settings under its serialized name.
+  visit: TokenStream,
+  /// The match arm reading the setting at the keys left past its serialized name.
+  read: TokenStream,
+  /// The match arm writing the setting at the keys left past its serialized name.
+  write: TokenStream,
+}
+
+/// A unit variant of a choice and its value as serde writes it.
+struct Choice {
+  variant: Ident,
+  value: String,
+}
+
+/// A struct's typed access by keys, gathered field by field: each field's visit in turn, and its read and write matched
+/// by its serialized name.
+#[derive(Default)]
+struct GroupAccess {
+  visits: Vec<TokenStream>,
+  reads: Vec<TokenStream>,
+  writes: Vec<TokenStream>,
+}
+
+impl GroupAccess {
+  /// Adds a described field's visit, read and write.
+  fn push(&mut self, FieldAccess { visit, read, write }: FieldAccess) {
+    self.visits.push(visit);
+    self.reads.push(read);
+    self.writes.push(write);
+  }
+
+  /// The struct's `visit_settings`, `read_setting` and `write_setting`, a name no field has refused.
+  fn expand(&self, schema: &TokenStream) -> TokenStream {
+    let Self { visits, reads, writes } = self;
+    // A struct whose fields are all skipped visits nothing and matches no key past its first.
+    let is_empty: bool = visits.is_empty();
+    let name = |used: &str| {
+      if is_empty {
+        format_ident!("_{used}")
+      } else {
+        format_ident!("{used}")
+      }
+    };
+    let (keys, visit, written): (Ident, Ident, Ident) = (name("keys"), name("visit"), name("value"));
+    let rest: TokenStream = if is_empty { quote!(..) } else { quote!(rest @ ..) };
+    let value: TokenStream = quote!(::std::option::Option<#schema::SettingValue>);
+    let result: TokenStream = quote!(::std::result::Result<#value, #schema::SettingRefusal>);
+    let unknown: TokenStream = quote! {
+      _ => ::std::result::Result::Err(#schema::SettingRefusal::Unknown {
+        key: ::std::string::String::from(*key),
+      }),
+    };
+
+    quote! {
+      fn visit_settings(
+        &self,
+        #keys: &mut ::std::vec::Vec<&'static str>,
+        #visit: &mut dyn ::std::ops::FnMut(&[&'static str], #value),
+      ) {
+        #(#visits)*
+      }
+
+      fn read_setting(&self, keys: &[&str]) -> #result {
+        let [key, #rest] = keys else {
+          return ::std::result::Result::Err(#schema::SettingRefusal::Group);
+        };
+
+        match *key {
+          #(#reads)*
+          #unknown
+        }
+      }
+
+      fn write_setting(
+        &mut self,
+        keys: &[&str],
+        #written: #value,
+      ) -> ::std::result::Result<(), #schema::SettingRefusal> {
+        let [key, #rest] = keys else {
+          return ::std::result::Result::Err(#schema::SettingRefusal::Group);
+        };
+
+        match *key {
+          #(#writes)*
+          #unknown
+        }
+      }
+    }
+  }
 }
 
 /// The code of one field, named as serde writes it; none for a field skipped, which no kind of the schema's holds or
@@ -162,6 +308,22 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
     (None, Some(none)) => return Err(Error::new_spanned(none, "`none = ..` is for an `Option` setting")),
     _ => {}
   }
+
+  // One value converts through its type's `SettingScalar`: a number, a list, or an `Option` of a flag or a choice, a
+  // group never being optional. Anything else is a flag, a choice or a group reached through its type's schema.
+  let access: FieldAccess = match (&described, inner) {
+    (Described::Number(_) | Described::List(_), _) | (Described::ByType, Some(_)) => FieldAccess {
+      visit: quote!(visit(keys, #schema::SettingScalar::to_setting_value(&self.#ident));),
+      read: quote!(#schema::SettingAccess::read_scalar(&self.#ident, rest)),
+      write: quote!(#schema::SettingAccess::write_scalar(&mut self.#ident, rest, value)),
+    },
+    (Described::ByType, None) => FieldAccess {
+      visit: quote!(#schema::SettingSchema::visit_settings(&self.#ident, keys, visit);),
+      read: quote!(#schema::SettingSchema::read_setting(&self.#ident, rest)),
+      write: quote!(#schema::SettingSchema::write_setting(&mut self.#ident, rest, value)),
+    },
+  };
+  let FieldAccess { visit, read, write } = access;
 
   let (node, hold): (TokenStream, TokenStream) = match described {
     Described::Number(bounds) => {
@@ -285,6 +447,15 @@ fn describe_field(field: &Field, is_camel_case: bool, schema: &TokenStream) -> s
       group.insert(::std::string::String::from(#key), #node);
     },
     hold,
+    access: FieldAccess {
+      visit: quote! {
+        keys.push(#key);
+        #visit
+        keys.pop();
+      },
+      read: quote!(#key => #read,),
+      write: quote!(#key => #write,),
+    },
   }))
 }
 
@@ -417,7 +588,7 @@ fn read_setting(field: &Field) -> syn::Result<Option<FieldSetting>> {
 }
 
 /// Each unit variant's name as serde writes it: its `#[serde(rename = "..")]`, or the enum's `rename_all` applied.
-fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<String>> {
+fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<Choice>> {
   let rule: Option<LitStr> = read_serde_string(&input.attrs, "rename_all")?;
 
   choices
@@ -428,16 +599,17 @@ fn list_choices(input: &DeriveInput, choices: &DataEnum) -> syn::Result<Vec<Stri
         return Err(Error::new_spanned(variant, "a choice's variants carry no data"));
       }
 
-      if let Some(renamed) = read_serde_string(&variant.attrs, "rename")? {
-        return Ok(renamed.value());
-      }
-
       let name: String = variant.ident.unraw().to_string();
+      let value: String = match (read_serde_string(&variant.attrs, "rename")?, &rule) {
+        (Some(renamed), _) => renamed.value(),
+        (None, None) => name,
+        (None, Some(rule)) => apply_rename_rule(rule, &name)?,
+      };
 
-      match &rule {
-        None => Ok(name),
-        Some(rule) => apply_rename_rule(rule, &name),
-      }
+      Ok(Choice {
+        variant: variant.ident.clone(),
+        value,
+      })
     })
     .collect()
 }

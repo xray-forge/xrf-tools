@@ -5,13 +5,21 @@ bounds, a choice, a list) and the code holding a received value to it. Whatever 
 rather than restating it: the editor's page (`RENDER_FEATURE_SCHEMA` in the bindings), the game's graphics and audio
 panels and its console's help.
 
-| Item            | What it is                                                                            |
-| --------------- | ------------------------------------------------------------------------------------- |
-| `SettingSchema` | The trait (`describe`, `hold_to_bounds`) and its derive, re-exported under one name   |
-| `SettingNode`   | A field, or a group of nodes by serialized name                                       |
-| `SettingField`  | One setting: its kind, what none means where it may be unset, whether it is a tunable |
-| `SettingKind`   | What kind of value it takes: `Flag`, `Number`, `Choice` or a `List` of fewest to most |
-| `SettingNumber` | A number's bounds, whether it is whole, its recommended range and waste point         |
+| Item             | What it is                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `SettingSchema`  | The trait (`describe`, `hold_to_bounds`, typed access by keys) and its derive           |
+| `SettingNode`    | A field, or a group of nodes by serialized name                                         |
+| `SettingField`   | One setting: its kind, what none means where it may be unset, whether it is a tunable   |
+| `SettingKind`    | What kind of value it takes: `Flag`, `Number`, `Choice` or a `List` of fewest to most   |
+| `SettingNumber`  | A number's bounds, whether it is whole, its recommended range and waste point           |
+| `SettingValue`   | A value a setting holds: a flag, a whole number, a fraction, a choice's value or a list |
+| `SettingEntry`   | One setting listed: its keys and its value, none while unset                            |
+| `SettingRefusal` | Why keys name no setting or a value is not one it takes                                 |
+
+Every setting the description holds is also read and written as a `SettingValue` by its keys, the same serialized
+names `SettingNode::find_field` takes: `list_settings` and `visit_settings` list them in declared order,
+`read_setting` reads one, `write_setting` writes one as given and `set_setting` writes it, holds the settings to their
+bounds and answers what it now holds. A write refused changes nothing; none unsets only an optional setting.
 
 Derive it as `#[derive(SettingSchema)]` with `use xrf_setting_schema::SettingSchema;`, the field attributes as
 [xrf-setting-schema-derive](../xrf-setting-schema-derive/README.md) sets them out. The `typescript-bindings` feature

@@ -3,12 +3,13 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
+use crate::{
+  SettingEntry, SettingField, SettingKind, SettingNode, SettingNumber, SettingRefusal, SettingSchema, SettingValue,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 enum Quality {
-  #[expect(dead_code, reason = "described as a choice, never built")]
   Low,
   #[serde(rename = "ultra")]
   High,
@@ -70,6 +71,27 @@ fn tuning(kind: SettingKind) -> SettingNode {
     is_tuning: true,
     ..SettingField::from(kind)
   })
+}
+
+fn create_settings() -> Settings {
+  Settings {
+    is_on: true,
+    quality: Quality::High,
+    preferred: None,
+    share: 0.5,
+    limit: Some(60),
+    widths: vec![1.0, 1.5],
+    tint: [0.25, 0.5, 1.0],
+    look: Look {
+      is_bloomed: false,
+      scale: 2.0,
+    },
+    seed: 7,
+  }
+}
+
+fn choice(value: &str) -> SettingValue {
+  SettingValue::Choice(String::from(value))
 }
 
 #[test]
@@ -173,4 +195,168 @@ fn holds_numbers_lists_arrays_and_set_optional_numbers_to_their_bounds() {
 
   assert_eq!(settings.limit, None, "none stays none");
   assert_eq!(settings.preferred, None);
+}
+
+#[test]
+fn lists_each_setting_by_its_keys_and_value_in_declared_order_leaving_one_skipped() {
+  let entry = |keys: &[&'static str], value: Option<SettingValue>| SettingEntry {
+    keys: keys.to_vec(),
+    value,
+  };
+
+  assert_eq!(
+    create_settings().list_settings(),
+    [
+      entry(&["isOn"], Some(SettingValue::Flag(true))),
+      entry(&["quality"], Some(choice("ultra"))),
+      entry(&["preferred"], None),
+      entry(&["share"], Some(SettingValue::Fraction(0.5))),
+      entry(&["limit"], Some(SettingValue::Whole(60))),
+      entry(&["widths"], Some(SettingValue::List(vec![1.0, 1.5]))),
+      entry(&["tint"], Some(SettingValue::List(vec![0.25, 0.5, 1.0]))),
+      entry(&["look", "isBloomed"], Some(SettingValue::Flag(false))),
+      entry(&["look", "scale"], Some(SettingValue::Fraction(2.0))),
+    ]
+  );
+}
+
+#[test]
+fn reads_each_setting_by_the_keys_that_find_its_field_in_the_description() {
+  let settings: Settings = create_settings();
+  let described: SettingNode = Settings::describe();
+
+  for SettingEntry { keys, value } in settings.list_settings() {
+    assert!(
+      described.find_field(keys.iter().copied()).is_some(),
+      "{keys:?} described"
+    );
+    assert_eq!(settings.read_setting(&keys), Ok(value), "{keys:?}");
+  }
+}
+
+#[test]
+fn writes_a_typed_value_into_each_kind_and_unsets_an_optional_one() {
+  let mut settings: Settings = create_settings();
+
+  settings
+    .write_setting(&["isOn"], Some(SettingValue::Flag(false)))
+    .unwrap();
+  settings.write_setting(&["quality"], Some(choice("low"))).unwrap();
+  settings.write_setting(&["preferred"], Some(choice("ultra"))).unwrap();
+  settings
+    .write_setting(&["share"], Some(SettingValue::Whole(1)))
+    .unwrap();
+  settings.write_setting(&["limit"], None).unwrap();
+  settings
+    .write_setting(&["widths"], Some(SettingValue::List(vec![0.5])))
+    .unwrap();
+  settings
+    .write_setting(&["tint"], Some(SettingValue::List(vec![1.0, 1.0, 1.0])))
+    .unwrap();
+  settings
+    .write_setting(&["look", "scale"], Some(SettingValue::Fraction(0.5)))
+    .unwrap();
+
+  assert_eq!(
+    settings,
+    Settings {
+      is_on: false,
+      quality: Quality::Low,
+      preferred: Some(Quality::High),
+      share: 1.0,
+      limit: None,
+      widths: vec![0.5],
+      tint: [1.0; 3],
+      look: Look {
+        is_bloomed: false,
+        scale: 0.5,
+      },
+      seed: 7,
+    }
+  );
+
+  settings
+    .write_setting(&["limit"], Some(SettingValue::Fraction(30.0)))
+    .unwrap();
+
+  assert_eq!(settings.limit, Some(30), "a whole fraction is a whole number");
+}
+
+#[test]
+fn refuses_keys_naming_no_setting_and_values_it_does_not_take_leaving_the_settings_as_they_were() {
+  let mut settings: Settings = create_settings();
+  let refusals: [(&[&str], Option<SettingValue>, SettingRefusal); 10] = [
+    (
+      &["nothing"],
+      None,
+      SettingRefusal::Unknown {
+        key: String::from("nothing"),
+      },
+    ),
+    (
+      &["seed"],
+      Some(SettingValue::Whole(1)),
+      SettingRefusal::Unknown {
+        key: String::from("seed"),
+      },
+    ),
+    (&["look"], Some(SettingValue::Flag(true)), SettingRefusal::Group),
+    (
+      &["share", "more"],
+      Some(SettingValue::Fraction(1.0)),
+      SettingRefusal::PastValue {
+        key: String::from("more"),
+      },
+    ),
+    (&["share"], None, SettingRefusal::NotOptional),
+    (&["quality"], None, SettingRefusal::NotOptional),
+    (
+      &["isOn"],
+      Some(choice("on")),
+      SettingRefusal::Kind { expected: "a flag" },
+    ),
+    (
+      &["preferred"],
+      Some(choice("medium")),
+      SettingRefusal::Choice {
+        value: String::from("medium"),
+      },
+    ),
+    (
+      &["limit"],
+      Some(SettingValue::Fraction(1.5)),
+      SettingRefusal::NotWhole { value: 1.5 },
+    ),
+    (
+      &["tint"],
+      Some(SettingValue::List(vec![1.0])),
+      SettingRefusal::Length { length: 3, given: 1 },
+    ),
+  ];
+
+  for (keys, value, refusal) in refusals {
+    assert_eq!(settings.write_setting(keys, value), Err(refusal), "{keys:?}");
+  }
+
+  assert_eq!(settings, create_settings());
+  assert_eq!(
+    settings.write_setting(&["limit"], Some(SettingValue::Whole(-1))),
+    Err(SettingRefusal::Range { value: -1 })
+  );
+  assert_eq!(settings.read_setting(&[]), Err(SettingRefusal::Group));
+}
+
+#[test]
+fn sets_a_value_held_to_its_bounds_and_answers_what_it_now_holds() {
+  let mut settings: Settings = create_settings();
+
+  assert_eq!(
+    settings.set_setting(&["limit"], Some(SettingValue::Whole(1000))),
+    Ok(Some(SettingValue::Whole(360)))
+  );
+  assert_eq!(
+    settings.set_setting(&["look", "scale"], Some(SettingValue::Fraction(f32::NAN))),
+    Ok(Some(SettingValue::Fraction(0.0))),
+    "not a number is the least"
+  );
 }

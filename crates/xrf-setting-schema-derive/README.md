@@ -29,6 +29,11 @@ Beside any but `skip`:
 A unit enum is a choice of its variants as serde writes them (a variant's `rename`, or the enum's `rename_all`). A
 generic type, a tuple struct and an enum with data are refused.
 
+Each described field is also read and written by its serialized name. One value converts through its type's
+`SettingScalar`: a number or a list (`f32`, `u32`, `Vec<f32>`, an `[f32; N]`), a flag, a choice, or an `Option` of
+one, unset by none; a group is reached through its own `SettingSchema` and is never optional. A unit enum gets its
+`SettingScalar` too, its variants by the names it describes. A skipped field is no setting to either.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-setting-schema-derive -p xrf-setting-schema`. The expansion is in
