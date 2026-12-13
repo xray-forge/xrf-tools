@@ -15,6 +15,7 @@ use crate::thread::copies::capture_copy::CaptureCopy;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::copies::record_copy::RecordCopy;
 use crate::thread::gpu::running_gpu::RunningGpu;
+use crate::thread::gpu::submitted_frame::SubmittedFrame;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::thread::views::scene_recorder::SceneRecorder;
 use crate::viewport::render_viewport::RenderViewport;
@@ -128,7 +129,7 @@ impl RenderThread {
 
   /// Submits the frame's own encoder, the graph's command buffers and the frame's span, timing the phases from
   /// `recording` on, the windows' acquire waits (`waited`) apart; asks for the timers back. Answers the graph's encode
-  /// groups as executed.
+  /// groups as executed, with the submission.
   pub(super) fn submit_frame(
     &mut self,
     running: &mut RunningGpu,
@@ -137,7 +138,7 @@ impl RenderThread {
     recording: Instant,
     waited: Duration,
     phases: &mut FramePhases,
-  ) -> Vec<ExecutedGroup> {
+  ) -> SubmittedFrame {
     let RunningGpu {
       gpu,
       runtime,
@@ -165,16 +166,20 @@ impl RenderThread {
 
     let submitting: Instant = Instant::now();
 
-    {
+    let index: Option<wgpu::SubmissionIndex> = {
       xrf_profiler::scope!("submit");
 
-      gpu.context.queue.submit(commands);
-    }
+      gpu.context.queue.submit(commands)
+    };
+
     phases.submit = submitting.elapsed();
     runtime.timer.request(device, &gpu.context.queue);
     frame_span.request();
 
-    executed.groups
+    SubmittedFrame {
+      groups: executed.groups,
+      index,
+    }
   }
 
   /// Ends each submitted view frame: keeps its history, requests its stats, pick and captures back, and advances its
@@ -257,10 +262,10 @@ impl RenderThread {
     }
   }
 
-  /// Presents each window, and notes the frame in its viewports with its own acquire, present and interval: `cpu` the
-  /// frame's time on the render thread, the acquire waits apart, `span` the GPU's latest read back. A limited rate
-  /// presents at the frame's due however long its work took, so frames are shown evenly; how long this one took from
-  /// its start sets how far ahead of its due the next starts.
+  /// Presents each window, one composed unseen only counted, and notes the frame in its viewports with its own acquire,
+  /// present and interval: `cpu` the frame's time on the render thread, the acquire waits apart, `span` the GPU's
+  /// latest read back. A limited rate presents at the frame's due however long its work took, so frames are shown
+  /// evenly; how long this one took from its start sets how far ahead of its due the next starts.
   pub(super) fn present_windows(
     &mut self,
     queue: &wgpu::Queue,
@@ -274,12 +279,14 @@ impl RenderThread {
     self.pacer.wait_for_present();
 
     for window in windows {
-      let Some(image) = window.image else {
+      // A window composed unseen is counted as drawn, as it shows; nothing of it is presented.
+      if !window.has_target() {
         continue;
-      };
+      }
+
       let presenting: Instant = Instant::now();
 
-      {
+      if let Some(image) = window.image {
         xrf_profiler::scope!("present");
 
         queue.present(image);

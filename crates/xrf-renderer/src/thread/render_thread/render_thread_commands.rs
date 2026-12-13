@@ -54,6 +54,7 @@ impl RenderThread {
       }
       RenderCommand::Settings { settings } => self.change_settings(settings),
       RenderCommand::Background { is_background } => self.is_background = is_background,
+      RenderCommand::DrawHidden { is_drawn } => self.is_drawn_hidden = is_drawn,
       RenderCommand::Options { id, options } => self.edit_viewport(id, |viewport| viewport.set_options(*options)),
       RenderCommand::Overlays { id, overlays, scene } => {
         self.edit_viewport(id, |viewport| viewport.set_overlays(overlays, scene));

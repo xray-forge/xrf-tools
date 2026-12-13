@@ -201,3 +201,23 @@ fn takes_a_run_as_attended_unless_a_bridge_a_replay_to_its_end_or_a_shader_expor
     assert_eq!(parse(&words).is_attended(), is_attended, "{words:?}");
   }
 }
+
+#[test]
+fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to() {
+  for (arguments, is_drawn) in [
+    (json!({ "root": "r" }), true),
+    (json!({ "root": "r", "draw_hidden": true }), true),
+    (json!({ "root": "r", "draw_hidden": false }), false),
+  ] {
+    let launch: GameLaunch = GameLaunch::of(&arguments).expect("the arguments read");
+    let words: Vec<String> = ["xrf-game".to_string()]
+      .into_iter()
+      .chain(launch.create_command_line())
+      .collect();
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+
+    assert_eq!(parse(&words).draw_hidden, is_drawn, "{arguments}");
+  }
+
+  assert!(!parse(&["xrf-game"]).draw_hidden, "a player's run draws nothing hidden");
+}

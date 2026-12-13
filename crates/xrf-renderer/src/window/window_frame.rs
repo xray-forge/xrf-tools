@@ -14,6 +14,7 @@ use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
 use crate::window::window_backdrop::WindowBackdrop;
+use crate::window::window_composition::WindowComposition;
 use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
@@ -24,9 +25,8 @@ use crate::window::window_viewport::WindowViewport;
 pub(crate) struct WindowFrame {
   pub key: u64,
   pub target: DisplayTarget,
-  /// Whether it shows anything this frame: one minimised or sized to nothing draws only its viewports' captures, which
-  /// draw into textures of their own, and takes no image.
-  pub is_shown: bool,
+  /// What it is composed into this frame.
+  pub composition: WindowComposition,
   /// Size in device pixels this frame; zero when it shows nothing.
   pub width: u32,
   pub height: u32,
@@ -50,7 +50,7 @@ impl WindowFrame {
     Self {
       key,
       target: window.get_target(),
-      is_shown: false,
+      composition: WindowComposition::Skipped,
       width: 0,
       height: 0,
       is_copyable: window.is_copyable(),
@@ -61,6 +61,11 @@ impl WindowFrame {
       acquire: Duration::ZERO,
       acquire_ahead: Duration::ZERO,
     }
+  }
+
+  /// Whether it has something to compose into this frame: its image, or its stand-in.
+  pub(crate) fn has_target(&self) -> bool {
+    self.image.is_some() || self.composition == WindowComposition::Unseen
   }
 
   /// Whether it draws the viewport `id` this frame.

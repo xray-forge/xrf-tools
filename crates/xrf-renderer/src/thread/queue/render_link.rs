@@ -16,6 +16,8 @@ pub(crate) struct RenderLink {
   pub settings: RenderSettings,
   /// Whether the application was last said to be in the background, which a thread started next is told first.
   pub is_background: bool,
+  /// Whether hidden windows were last said to be drawn, which a thread started next is told first.
+  pub is_drawn_hidden: bool,
   /// The shader overrides a thread started next draws with.
   pub shader_overrides: BTreeMap<String, String>,
   /// The thread started last, which may still be letting its GPU go after it stopped taking commands; the next thread

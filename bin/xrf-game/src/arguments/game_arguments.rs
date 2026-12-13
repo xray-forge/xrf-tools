@@ -85,6 +85,11 @@ pub struct GameArguments {
   /// agent-driven run holds its pose until `window_input on`; close and resize work either way.
   #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
   pub window_input: GameWindowInputArgument,
+  /// Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads
+  /// settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background
+  /// frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing.
+  #[arg(long)]
+  pub draw_hidden: bool,
   /// Writes the shaders compiled into the game as `.wgsl` files to the directory named, `gamedata\shaders\xrf` under
   /// the tree without one, and quits: the sources a file of the same path under the tree's `shaders\xrf` overrides.
   #[arg(long, value_name = "DIRECTORY", num_args = 0..=1)]

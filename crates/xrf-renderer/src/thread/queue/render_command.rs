@@ -45,6 +45,12 @@ pub enum RenderCommand {
   Background {
     is_background: bool,
   },
+  /// Says whether a hidden window's viewports are still drawn: composed into an image of the window's size in place of
+  /// its own, which is neither taken nor presented, paced by the background limit while no window drawn shows, so their
+  /// views settle and are captured as if it showed. Kept for threads started later, as settings are.
+  DrawHidden {
+    is_drawn: bool,
+  },
   Options {
     id: RenderViewportId,
     options: Box<RenderViewOptions>,

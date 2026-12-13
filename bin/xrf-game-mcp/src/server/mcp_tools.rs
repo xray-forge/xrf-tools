@@ -141,11 +141,13 @@ impl McpTools {
           Leave it on when the user asked for help in a game they play or will test after your setup, or hand it back \
           once the scene is set with game_console `window_input on`. A person at the machine can take the input back \
           with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
-          (`windowInput`). Contradictions (`replay` with `load`, `spawn`, `mode` or `seed`, which a replay takes from \
-          its recording, or with `record` naming the same file; `load` with `spawn` or `seed`, which the save names; \
-          `seed`, `record` or `paused` with no `spawn`, `load` or `replay`; `fast_forward` without `replay`) and \
-          values past their bounds are refused before a game starts. To check a recording replays to its digests, \
-          game_verify_replay does it in one call.",
+          (`windowInput`). The window is drawn while covered, or minimised on macOS, so loads settle and game_capture \
+          answers wherever it is, at the background frame rate; pass `draw_hidden` false only for a run a person \
+          watches as a player would. Contradictions (`replay` with `load`, `spawn`, `mode` or `seed`, which a replay \
+          takes from its recording, or with `record` naming the same file; `load` with `spawn` or `seed`, which the \
+          save names; `seed`, `record` or `paused` with no `spawn`, `load` or `replay`; `fast_forward` without \
+          `replay`) and values past their bounds are refused before a game starts. To check a recording replays to \
+          its digests, game_verify_replay does it in one call.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -191,6 +193,12 @@ impl McpTools {
               "enum": ["on", "off"],
               "description": "Whether the window's keyboard and mouse play: `on` unless given; `off` for tests, \
                 checks, measurements and captures"
+            },
+            "draw_hidden": {
+              "type": "boolean",
+              "description": "Whether the window's frames are drawn while it is covered, or minimised on macOS, \
+                presenting nothing, so loads settle and captures answer wherever it is: true unless given; false \
+                draws nothing hidden, as a player's run does"
             }
           },
           "required": ["root"],
@@ -249,9 +257,10 @@ impl McpTools {
         "name": "game_read",
         "description": "Read, as JSON, what a developer panel shows: `status` (`flow`: `menu` with no game, `loading` \
           or `playing`, `menuOpen`: whether the menu shows, over a game it holds paused (`menu`); with no game loop \
-          only these and `windowInput`; then level, tick, time of day and factor, the actor's camera, `view` \
-          (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a replay plays, \
-          `windowInput` `on` or `off`, `drawn`: what `draw` draws into the view, `debugView`: the picture \
+          only these, `windowInput` and `drawHidden`; then level, tick, time of day and factor, the actor's camera, \
+          `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a replay plays, \
+          `windowInput` `on` or `off`, `drawHidden`: whether the window is drawn while covered, or minimised on \
+          macOS, so captures answer then, `drawn`: what `draw` draws into the view, `debugView`: the picture \
           `debug_view` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
           `pauseReasons` the names of the reasons that pause it (`developer`, `menu`), `untilTick` the tick a step \
           holds still at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \

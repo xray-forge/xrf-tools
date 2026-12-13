@@ -17,6 +17,7 @@ use crate::thread::gpu::gpu_sources::GpuSources;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::kept_pipelines::KeptPipelines;
 use crate::thread::gpu::running_gpu::RunningGpu;
+use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 
 /// GPU while its passes build on another thread, about three seconds. It can already draw window UI overlays (a native
@@ -130,6 +131,7 @@ impl StartingGpu {
       surfaces,
       is_level_cache_saved: false,
       reflex: ReflexPacer::default(),
+      unpresented: UnpresentedLatency::default(),
     })
   }
 

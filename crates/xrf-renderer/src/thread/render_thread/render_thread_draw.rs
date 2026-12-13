@@ -6,7 +6,7 @@ use xrf_collections::{HashMap, HashSet};
 use xrf_error::XrfResult;
 use xrf_reflex::ReflexMarker;
 use xrf_renderer_contract::{RenderFrameRate, RenderRect, RenderViewportId};
-use xrf_renderer_core::{ExecutedGraph, ExecutedGroup, GraphReport, PipelineCache};
+use xrf_renderer_core::{ExecutedGraph, GraphReport, PipelineCache};
 
 use super::RenderThread;
 use crate::capture::record::record_shot::RecordShot;
@@ -26,6 +26,7 @@ use crate::pass::window::ui_overlay_pass::UiOverlayPass;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::thread::gpu::gpu_state::GpuState;
 use crate::thread::gpu::running_gpu::RunningGpu;
+use crate::thread::gpu::submitted_frame::SubmittedFrame;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 use crate::thread::record::frame_recorder::FrameRecorder;
 use crate::thread::retry_backoff::RetryBackoff;
@@ -35,6 +36,7 @@ use crate::thread::views::scene_recorder::SceneRecorder;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
+use crate::window::window_composition::WindowComposition;
 use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
@@ -145,8 +147,9 @@ impl RenderThread {
     }
   }
 
-  /// Readies each window drawn this frame: swapchain configured for its current size (recreated if new or lost),
-  /// viewport layout, and page backdrop. Images are acquired later.
+  /// Readies each window drawn this frame: swapchain configured for its current size (recreated if new or lost), or its
+  /// stand-in where it is hidden and hidden windows are drawn; viewport layout, and page backdrop. Images are acquired
+  /// later.
   fn ready_windows(&mut self, running: &mut RunningGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let RunningGpu { gpu, surfaces, .. } = running;
     let frame_rate: RenderFrameRate = self.settings.frame_rate;
@@ -174,7 +177,13 @@ impl RenderThread {
       let Some(window) = surfaces.swapchains.get_mut(key) else {
         continue;
       };
-      let size: Option<(u32, u32)> = window.ready(&gpu.context, &frame_rate);
+      let shown: Option<(u32, u32)> = window.ready(&gpu.context, &frame_rate);
+      // Hidden, it is composed into its stand-in where hidden windows are drawn.
+      let unseen: Option<(u32, u32)> = match shown {
+        None if self.is_drawn_hidden => window.ready_stand_in(&gpu.context.device),
+        _ => None,
+      };
+      let size: Option<(u32, u32)> = shown.or(unseen);
       let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, size);
       let Some((width, height)) = size else {
         if !drawn.is_empty() {
@@ -215,7 +224,13 @@ impl RenderThread {
           .is_ok();
 
       windows.push(WindowFrame {
-        is_shown: true,
+        composition: if unseen.is_some() {
+          WindowComposition::Unseen
+        } else {
+          WindowComposition::Shown
+        },
+        // A stand-in is always copied out of.
+        is_copyable: unseen.is_some() || window.is_copyable(),
         width,
         height,
         clear: backdrop.get_clear(),
@@ -396,13 +411,24 @@ impl RenderThread {
         return false;
       }
     };
-    let waited: Duration = windows.iter().map(|window| window.acquire).sum();
-    let groups: Vec<ExecutedGroup> = self.submit_frame(running, executed, encoder, recording, waited, &mut phases);
+    let acquired: Duration = windows.iter().map(|window| window.acquire).sum();
+    let SubmittedFrame { groups, index }: SubmittedFrame =
+      self.submit_frame(running, executed, encoder, recording, acquired, &mut phases);
+    // A frame presenting nothing has no swapchain to hold it back.
+    let is_unpresented: bool = windows.iter().all(|window| window.image.is_none());
+    let held: Duration = match index.filter(|_| is_unpresented) {
+      Some(index) => running.unpresented.hold(&running.gpu.context.device, index),
+      None => {
+        running.unpresented.release();
+
+        Duration::ZERO
+      }
+    };
 
     running.reflex.mark(self.latency_frame, ReflexMarker::RenderSubmitEnd);
     self.end_view_frames(frames, copies);
 
-    let cpu: Duration = started.elapsed().saturating_sub(waited);
+    let cpu: Duration = started.elapsed().saturating_sub(acquired + held);
 
     running.reflex.mark(self.latency_frame, ReflexMarker::PresentStart);
     self.present_windows(&running.gpu.context.queue, windows, phases, cpu, span, &groups);
@@ -588,13 +614,26 @@ impl RenderThread {
   }
 
   /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface
-  /// gave none. A window showing nothing draws its viewports' captures alone and takes none.
+  /// gave none. A window not composed draws its viewports' captures alone and takes none; one composed unseen draws
+  /// into its stand-in and takes none either.
   fn acquire_images(surfaces: &WindowSurfaces, windows: &mut [WindowFrame]) -> Vec<Option<wgpu::TextureView>> {
     windows
       .iter_mut()
       .map(|window| {
-        if let Some(surface) = surfaces.swapchains.get(&window.key).filter(|_| window.is_shown) {
-          window.acquire(surface);
+        let surface: Option<&RenderWindow> = surfaces.swapchains.get(&window.key);
+
+        match window.composition {
+          WindowComposition::Skipped => {}
+          WindowComposition::Shown => {
+            if let Some(surface) = surface {
+              window.acquire(surface);
+            }
+          }
+          WindowComposition::Unseen => {
+            return surface
+              .and_then(RenderWindow::get_stand_in)
+              .map(|image| image.create_view(&Default::default()));
+          }
         }
 
         window

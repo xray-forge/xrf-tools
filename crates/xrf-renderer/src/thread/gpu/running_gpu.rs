@@ -6,6 +6,7 @@ use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::timing::pacing::reflex_pacer::ReflexPacer;
 use crate::frame::timing::span::frame_span_timer::FrameSpanTimer;
 use crate::thread::gpu::gpu_state::GpuState;
+use crate::thread::gpu::unpresented_latency::UnpresentedLatency;
 use crate::thread::gpu::window_surfaces::WindowSurfaces;
 
 /// Running GPU after its passes are built (`StartingGpu::finish`): everything created on it plus frame state, released
@@ -25,6 +26,8 @@ pub(crate) struct RunningGpu {
   pub surfaces: WindowSurfaces,
   /// Whether driver pipelines were saved once a level first became ready.
   pub is_level_cache_saved: bool,
+  /// What holds drawn frames presenting nothing to a swapchain's latency.
+  pub unpresented: UnpresentedLatency,
 }
 
 impl RunningGpu {

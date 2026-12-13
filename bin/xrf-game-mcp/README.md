@@ -58,6 +58,8 @@ did not pass (`The replay parted from its recording ...`), or a sentence naming 
 `record` its recording starts from that save. With no `spawn`, `load` or `replay` the game opens on its menu, and
 `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
 captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
+The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads settle and captures answer with its
+window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`.
 `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
 
 `game_verify_replay` starts the game on a `replay` with `--fast-forward`, `--exit-at-end` and window input off, waits up

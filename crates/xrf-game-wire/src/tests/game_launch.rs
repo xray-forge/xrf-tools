@@ -25,8 +25,8 @@ fn starts_the_root_and_spawn_alone_with_every_other_option_the_games_default() {
   assert_eq!(started.check(), None);
   assert_eq!(
     started.create_command_line(),
-    ["--root=C:/Games/anomaly", "--start=all"],
-    "no window input passed: the game's own default, on"
+    ["--root=C:/Games/anomaly", "--start=all", "--draw-hidden"],
+    "no window input passed: the game's own default, on; a hidden window drawn, as an agent captures it anywhere"
   );
 }
 
@@ -37,7 +37,7 @@ fn opens_the_menu_with_the_root_alone() {
   assert_eq!(opened.check(), None);
   assert_eq!(
     opened.create_command_line(),
-    ["--root=C:/Games/anomaly", "--preset=high"]
+    ["--root=C:/Games/anomaly", "--preset=high", "--draw-hidden"]
   );
 }
 
@@ -70,13 +70,20 @@ fn makes_each_typed_field_the_option_it_names() {
       "--set=view.shadows.resolution = 2048",
       "--record=C:/runs/walk.jsonl",
       "--paused",
-      "--window-input=off"
+      "--window-input=off",
+      "--draw-hidden"
     ]
   );
   assert_eq!(
     launch(json!({ "root": "r", "spawn": "l", "mode": "fly", "window_input": "on", "paused": false }))
       .create_command_line(),
-    ["--root=r", "--start=l", "--mode=fly", "--window-input=on"]
+    [
+      "--root=r",
+      "--start=l",
+      "--mode=fly",
+      "--window-input=on",
+      "--draw-hidden"
+    ]
   );
 }
 
@@ -88,7 +95,12 @@ fn starts_a_replay_by_its_recording_alone() {
   assert_eq!(replay.check(), None);
   assert_eq!(
     replay.create_command_line(),
-    ["--root=C:/Games/anomaly", "--replay=C:/runs/walk.jsonl", "--paused"]
+    [
+      "--root=C:/Games/anomaly",
+      "--replay=C:/runs/walk.jsonl",
+      "--paused",
+      "--draw-hidden"
+    ]
   );
 }
 
@@ -110,7 +122,8 @@ fn fast_forwards_a_replay_and_exits_at_its_end() {
       "--replay=a.jsonl",
       "--fast-forward",
       "--exit-at-end",
-      "--window-input=off"
+      "--window-input=off",
+      "--draw-hidden"
     ]
   );
 }
@@ -122,7 +135,7 @@ fn saves_and_loads_a_replays_state_back_every_so_many_ticks() {
   assert_eq!(heavy.check(), None);
   assert_eq!(
     heavy.create_command_line(),
-    ["--root=r", "--replay=a.jsonl", "--save-every=100"]
+    ["--root=r", "--replay=a.jsonl", "--save-every=100", "--draw-hidden"]
   );
 }
 
@@ -144,7 +157,8 @@ fn opens_a_save_at_once_and_records_the_game_from_it() {
       "--load=C:/runs/quick.xrfgs",
       "--mode=walk",
       "--record=C:/runs/from-quick.jsonl",
-      "--paused"
+      "--paused",
+      "--draw-hidden"
     ]
   );
 }
@@ -156,7 +170,7 @@ fn records_a_replay_again_into_a_new_file() {
   assert_eq!(again.check(), None);
   assert_eq!(
     again.create_command_line(),
-    ["--root=r", "--record=b.jsonl", "--replay=a.jsonl"]
+    ["--root=r", "--record=b.jsonl", "--replay=a.jsonl", "--draw-hidden"]
   );
 }
 
@@ -164,7 +178,10 @@ fn records_a_replay_again_into_a_new_file() {
 fn keeps_a_value_starting_with_a_dash_its_options_own_word() {
   let started: GameLaunch = launch(json!({ "root": "--mcp", "spawn": "-all" }));
 
-  assert_eq!(started.create_command_line(), ["--root=--mcp", "--start=-all"]);
+  assert_eq!(
+    started.create_command_line(),
+    ["--root=--mcp", "--start=-all", "--draw-hidden"]
+  );
 }
 
 #[test]
@@ -346,5 +363,30 @@ fn refuses_each_value_past_its_bound() {
     launch(json!({ "root": "r", "spawn": "l", "seed": GameLaunch::MOST_SEED })).check(),
     None,
     "the largest seed itself is taken"
+  );
+}
+
+#[test]
+fn draws_a_hidden_window_unless_told_not_to() {
+  for (draw_hidden, is_drawn) in [(None, true), (Some(true), true), (Some(false), false)] {
+    let mut arguments: Value = json!({ "root": "r" });
+
+    if let Some(draw_hidden) = draw_hidden {
+      arguments["draw_hidden"] = json!(draw_hidden);
+    }
+
+    let started: GameLaunch = launch(arguments);
+
+    assert_eq!(started.is_drawn_hidden(), is_drawn, "{draw_hidden:?}");
+    assert_eq!(
+      started.create_command_line().contains(&String::from("--draw-hidden")),
+      is_drawn,
+      "{draw_hidden:?}"
+    );
+  }
+
+  assert!(
+    GameLaunch::of(&json!({ "root": "r", "draw_hidden": "yes" })).is_err(),
+    "a mistyped value is refused"
   );
 }

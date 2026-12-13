@@ -38,6 +38,8 @@ pub(crate) struct RenderWindow {
   skipped: Cell<(u32, &'static str)>,
   /// What its page's backdrop is painted with, once it is.
   backdrop: Option<WindowBackdrop>,
+  /// The image it is composed into while hidden and drawn anyway (`ready_stand_in`), let go once it shows again.
+  stand_in: Option<wgpu::Texture>,
 }
 
 impl RenderWindow {
@@ -70,6 +72,7 @@ impl RenderWindow {
       is_lost: Cell::new(false),
       skipped: Cell::new((0, "")),
       backdrop: None,
+      stand_in: None,
       host,
       surface,
       format,
@@ -145,6 +148,8 @@ impl RenderWindow {
       return None;
     }
 
+    self.stand_in = None;
+
     let present_mode: wgpu::PresentMode = self.get_present_mode(frame_rate);
 
     if self.configured.get() != Some((width, height, present_mode)) {
@@ -152,6 +157,47 @@ impl RenderWindow {
     }
 
     Some((width, height))
+  }
+
+  /// Readies the image the window is composed into while hidden in place of its own, which is neither taken from its
+  /// swapchain nor presented: of its client size and its swapchain's format, made again at a new size, and copied out
+  /// of as its own image is for a capture. Answers the size; `None` while the window is sized to nothing.
+  pub(crate) fn ready_stand_in(&mut self, device: &wgpu::Device) -> Option<(u32, u32)> {
+    let (width, height) = self.host.get_client_size();
+
+    if width == 0 || height == 0 {
+      return None;
+    }
+
+    let is_sized: bool = self
+      .stand_in
+      .as_ref()
+      .is_some_and(|image| image.width() == width && image.height() == height);
+
+    if !is_sized {
+      self.stand_in = Some(device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("hidden window"),
+        size: wgpu::Extent3d {
+          width,
+          height,
+          depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: self.format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+      }));
+    }
+
+    Some((width, height))
+  }
+
+  /// The image a hidden window is composed into (`ready_stand_in`), while it has one.
+  pub(crate) fn get_stand_in(&self) -> Option<&wgpu::Texture> {
+    self.stand_in.as_ref()
   }
 
   /// How its swapchain presents at `frame_rate`: waiting for vsync, or else as soon as drawn where the surface allows.

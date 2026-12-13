@@ -62,6 +62,9 @@ pub(crate) struct RenderThread {
   settings: RenderSettings,
   /// Whether the application is in the background, which paces frames by the frame rate's background limit.
   is_background: bool,
+  /// Whether a hidden window's viewports are still drawn, into an image in place of its own
+  /// (`RenderCommand::DrawHidden`).
+  is_drawn_hidden: bool,
   workers: RenderWorkers,
   /// Where this thread runs and the pool its frame's parallel work runs on, as `settings.thread_affinity` asks.
   frame_threads: FrameThreads,
@@ -150,6 +153,7 @@ impl RenderThread {
       link,
       settings,
       is_background: false,
+      is_drawn_hidden: false,
       frame_threads: FrameThreads::new(&workers),
       workers,
       libraries,
@@ -297,19 +301,23 @@ impl RenderThread {
     }
   }
 
-  /// The frame rate frames are paced by now: the background limit's while the application is in the background.
-  fn get_frame_rate(&self) -> RenderFrameRate {
-    self.settings.frame_rate.get_applied(self.is_background)
+  /// The frame rate frames are paced by now: the background limit's while the application is in the background, or
+  /// while hidden windows are drawn and every window is hidden, as nobody sees those frames.
+  pub(crate) fn get_frame_rate(&self) -> RenderFrameRate {
+    let is_unseen: bool =
+      self.is_drawn_hidden && !self.hosts.is_empty() && self.hosts.values().all(|host| host.is_hidden());
+
+    self.settings.frame_rate.get_applied(self.is_background || is_unseen)
   }
 
   /// Whether any viewport has somewhere to be drawn now, or captures, which draws into textures of its own whether or
   /// not its window shows anything: a frame is due each turn, rather than a wait.
-  fn is_drawing(&self) -> bool {
+  pub(crate) fn is_drawing(&self) -> bool {
     self.viewports.values().any(|viewport| self.is_drawn(viewport))
   }
 
-  /// Whether `viewport` is drawn now: it captures, or its window lays it out somewhere and shows. A viewport not drawn
-  /// prepares no view, so none of its cuts settles meanwhile.
+  /// Whether `viewport` is drawn now: it captures, or its window lays it out somewhere and shows, or is drawn hidden
+  /// (`is_drawn_hidden`). A viewport not drawn prepares no view, so none of its cuts settles meanwhile.
   fn is_drawn(&self, viewport: &RenderViewport) -> bool {
     let host: Option<&Arc<dyn RenderWindowHost>> = self.hosts.get(&viewport.get_window());
 
@@ -317,7 +325,7 @@ impl RenderThread {
       || host.is_some_and(|host| {
         let (width, height) = host.get_client_size();
 
-        !host.is_hidden() && viewport.get_drawn_rect(width, height).is_some()
+        (self.is_drawn_hidden || !host.is_hidden()) && viewport.get_drawn_rect(width, height).is_some()
       })
   }
 }

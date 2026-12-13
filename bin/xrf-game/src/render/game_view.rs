@@ -61,6 +61,8 @@ pub struct GameView {
   is_volumes_shown: AtomicBool,
   /// Debug view shown instead of the finished frame, kept across settings updates.
   debug_view: Mutex<RenderDebugView>,
+  /// Whether the window is drawn while hidden (`draw_hidden`).
+  is_drawn_hidden: AtomicBool,
 }
 
 impl GameView {
@@ -109,6 +111,7 @@ impl GameView {
       weather: Arc::new(Mutex::new(None)),
       is_volumes_shown: AtomicBool::new(false),
       debug_view: Mutex::new(RenderDebugView::Final),
+      is_drawn_hidden: AtomicBool::new(false),
     }
   }
 
@@ -195,6 +198,18 @@ impl GameView {
     });
     self.lock_world().set_settings(settings.world.clone());
     self.send_options(settings);
+  }
+
+  /// Draws the window's frames while it is hidden, as if it showed, from the next frame: nothing of them is presented,
+  /// and they are paced by the background limit while it is hidden (`RenderCommand::DrawHidden`).
+  pub fn draw_hidden(&self) {
+    self.is_drawn_hidden.store(true, Ordering::Release);
+    self.queue.send(RenderCommand::DrawHidden { is_drawn: true });
+  }
+
+  /// Returns whether the window is drawn while hidden (`draw_hidden`).
+  pub fn is_drawn_hidden(&self) -> bool {
+    self.is_drawn_hidden.load(Ordering::Acquire)
   }
 
   /// Paces frames by the background limit from the next frame while `is_background`, by the limit otherwise.

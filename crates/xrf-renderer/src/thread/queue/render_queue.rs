@@ -134,6 +134,7 @@ impl RenderQueue {
     match &command {
       RenderCommand::Settings { settings } => link.settings = *settings,
       RenderCommand::Background { is_background } => link.is_background = *is_background,
+      RenderCommand::DrawHidden { is_drawn } => link.is_drawn_hidden = *is_drawn,
       RenderCommand::ShaderOverrides { modules } => link.shader_overrides.clone_from(modules),
       _ => {}
     }
@@ -224,6 +225,10 @@ impl RenderQueue {
     // Told before anything else, so its first frame is paced as the application stands; the channel keeps the order.
     if link.is_background {
       let _ = sender.send(RenderCommand::Background { is_background: true });
+    }
+
+    if link.is_drawn_hidden {
+      let _ = sender.send(RenderCommand::DrawHidden { is_drawn: true });
     }
 
     link.sender = Some(sender.clone());

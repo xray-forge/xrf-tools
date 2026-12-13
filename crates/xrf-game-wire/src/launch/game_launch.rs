@@ -7,11 +7,12 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
 /// once or the save file opened at once (`load`), movement mode, seed, replay or record file, start paused, a replay
-/// fast-forwarded, ending the game or saved and loaded back every so many ticks, preset, run settings and window input.
-/// Unset fields keep the game's defaults: no game started, flying, a clock seed, running, a replay at the game's rate
-/// played on past its end, the settings file, and window input on. Values are bounded and contradictions refused before
-/// any process starts (`check`, the game's own rules in [`GameLaunchOptions`]); the game starts with an argument list,
-/// never a shell (`create_command_line`).
+/// fast-forwarded, ending the game or saved and loaded back every so many ticks, preset, run settings, window input and
+/// a hidden window drawn. Unset fields keep the game's defaults: no game started, flying, a clock seed, running, a
+/// replay at the game's rate played on past its end, the settings file, and window input on; but a hidden window is
+/// drawn unless `draw_hidden` is false, as an agent captures the game wherever its window is. Values are bounded and
+/// contradictions refused before any process starts (`check`, the game's own rules in [`GameLaunchOptions`]); the game
+/// starts with an argument list, never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -50,6 +51,9 @@ pub struct GameLaunch {
   pub sets: Vec<String>,
   /// Whether window input plays; on when unset.
   pub window_input: Option<GameLaunchWindowInput>,
+  /// Whether the window's frames are drawn while it is hidden, covered or minimised on macOS, so loads settle and
+  /// captures answer wherever it is (`--draw-hidden`); on unless false, a player's own run drawing nothing hidden.
+  pub draw_hidden: Option<bool>,
 }
 
 impl GameLaunch {
@@ -151,8 +155,14 @@ impl GameLaunch {
         .window_input
         .map(|window_input| format!("--window-input={}", window_input.get_name())),
     );
+    line.extend(self.is_drawn_hidden().then(|| String::from("--draw-hidden")));
 
     line
+  }
+
+  /// Returns whether the game draws its window while hidden: unless `draw_hidden` is false.
+  pub fn is_drawn_hidden(&self) -> bool {
+    self.draw_hidden != Some(false)
   }
 
   /// Returns which start options these name, for the rules the game applies to its own command line too.

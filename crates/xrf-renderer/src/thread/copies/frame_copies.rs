@@ -30,7 +30,7 @@ impl FrameCopies {
       } else {
         windows
           .iter()
-          .any(|window| window.image.is_some() && window.is_drawn(viewport))
+          .any(|window| window.has_target() && window.is_drawn(viewport))
       };
 
       if is_kept {

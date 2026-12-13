@@ -31,6 +31,8 @@ pub(crate) struct GamePresentationStatus {
   pub is_window_input: bool,
   /// Whether the game is in the background: its window unfocused, minimised or hidden while window input plays.
   pub is_background: bool,
+  /// Whether the window is drawn while hidden (`--draw-hidden`).
+  pub is_drawn_hidden: bool,
 }
 
 impl GamePresentationStatus {
@@ -48,6 +50,7 @@ impl GamePresentationStatus {
       tools: GamePresentationStatusTools::read(&context.panels),
       is_window_input: context.window_input.is_playing(),
       is_background: context.background.is_background(&context.window_input),
+      is_drawn_hidden: context.view.is_drawn_hidden(),
     }
   }
 

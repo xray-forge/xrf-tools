@@ -11,6 +11,7 @@ use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::window::display_target::DisplayTarget;
+use crate::window::window_composition::WindowComposition;
 use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
@@ -85,7 +86,7 @@ impl RenderThread {
         .collect();
 
       windows.push(WindowFrame {
-        is_shown: true,
+        composition: WindowComposition::Shown,
         width,
         height,
         clear: self.get_window_backdrop(key).get_clear(),

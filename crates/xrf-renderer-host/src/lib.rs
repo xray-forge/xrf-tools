@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod disk_cache_store;
+pub(crate) mod process_activity;
 pub(crate) mod renderer_libraries;
 pub(crate) mod shader_overrides;
 #[cfg(test)]
@@ -9,6 +10,7 @@ pub(crate) mod texture;
 pub(crate) mod window_host;
 
 pub use crate::disk_cache_store::DiskCacheStore;
+pub use crate::process_activity::ProcessActivity;
 pub use crate::renderer_libraries::RendererLibraries;
 pub use crate::shader_overrides::ShaderOverrides;
 pub use crate::texture::resolved_texture::ResolvedTexture;

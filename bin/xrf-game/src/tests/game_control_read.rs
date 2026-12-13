@@ -1030,6 +1030,7 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
   let mut shown: GameStatusShown = show(presentation_status(None));
 
   shown.presentation_status.is_window_input = false;
+  shown.presentation_status.is_drawn_hidden = true;
 
   let status: Value =
     answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(None), || shown.clone()))
@@ -1037,10 +1038,10 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
 
   assert_eq!(
     status,
-    json!({ "flow": "menu", "menuOpen": true, "windowInput": "off", "background": false })
+    json!({ "flow": "menu", "menuOpen": true, "windowInput": "off", "background": false, "drawHidden": true })
   );
 
-  // A game played holds the same four among the rest, its menu open or not.
+  // A game played holds the same five among the rest, its menu open or not.
   let game: GameLoop<GameState> = start(state());
   let played: Value = read_status(&game, &show_nothing());
 
@@ -1048,6 +1049,7 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
   assert_eq!(played["menuOpen"], false);
   assert_eq!(played["windowInput"], "on");
   assert_eq!(played["background"], false);
+  assert_eq!(played["drawHidden"], false);
 }
 
 #[test]

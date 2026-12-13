@@ -186,6 +186,19 @@ off:
 Agents turn input off for tests and captures, so input reaching the focused window cannot move the player. The status
 read reports the state as `windowInput`.
 
+## Hidden window
+
+On macOS a window covered by others, minimised or on another Space shows nothing. By default the game then draws
+nothing. A load ends once the level is ready rather than on its first settled frame. A capture of the window waits for
+it to show and fails after 10 s, and a `clean` capture is refused.
+
+`--draw-hidden` keeps drawing a hidden window's frames into an image of the window's size, at the background frame rate,
+and presents none of them. Loads settle and captures answer as if the window showed. Meanwhile the game holds a process
+activity, so macOS does not throttle it while covered (App Nap). The MCP bridge starts the game with it, and the status
+read reports it as `drawHidden`.
+
+On Windows only a minimised window is hidden. It has no client area, so it draws nothing either way.
+
 ## Free camera
 
 `free_camera [on|off]` starts a free flight from the current view, or ends it. Escape also ends it. While flying:

@@ -11,6 +11,7 @@ use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_job::ExecutionRequest;
 use xrf_renderer::EmbeddedShaders;
+use xrf_renderer_host::ProcessActivity;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
@@ -93,6 +94,17 @@ impl GameRun {
       GameScreenshotWriter::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
 
     let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
+
+    // Held while the run lasts: an agent waits on a covered window's frames, which App Nap would slow.
+    let _activity: Option<ProcessActivity> = arguments.draw_hidden.then(|| {
+      app.view.draw_hidden();
+      log::info!(
+        "The window is drawn while hidden, at the background frame rate, and presents nothing meanwhile; the process \
+         is kept from being throttled while its window is covered"
+      );
+
+      ProcessActivity::hold("Drawing a hidden window for an agent driving the game")
+    });
     // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends: a panic in play
     // is held until the renderer has let go of the window, then goes on, so the process still ends as a panic does.
     let played: thread::Result<XrfResult<GameRunEnd>> = {

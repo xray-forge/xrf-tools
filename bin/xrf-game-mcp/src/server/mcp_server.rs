@@ -37,7 +37,9 @@ impl McpServer {
     leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
     keyboard and mouse back with game_console `window_input on` once a scene is set. A person at the machine can take \
     them back with Ctrl+Shift+F10, so a pose may move after that: game_read `status` tells whether window input \
-    plays (`windowInput`). Call game_errors after each step \
+    plays (`windowInput`). A game this bridge starts is drawn while its window is covered, or minimised on macOS, \
+    so loads settle and captures answer wherever the window is (`drawHidden` in game_read `status`); one attached \
+    to draws so only when started with `--draw-hidden`. Call game_errors after each step \
     of a check, passing its mark as `after`, and read game_log after a failure: both read the log from disk. Wait for \
     a tick, game time, a log line or the game's flow with game_wait rather than sleeping, passing the console line \
     that should meet it as its `console`; `pause` and `step` in game_console hold the game still and step it. To walk, hold the key \
