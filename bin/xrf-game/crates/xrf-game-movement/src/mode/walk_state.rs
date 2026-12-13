@@ -126,7 +126,8 @@ impl WalkState {
 }
 
 impl StateDigest for WalkState {
-  /// Digests the actor by its engine number only, so the same walk in two worlds digests the same.
+  /// Digests whether the actor has a character controller, never its engine number: a world never repeats a number, so
+  /// a controller made again in a world rebuilt at a load holds another one though the walk is the same.
   fn digest(&self, hasher: &mut StateHasher) {
     let Self {
       character,
@@ -147,7 +148,7 @@ impl StateDigest for WalkState {
       ground_feet,
     } = self;
 
-    character.map(CharacterControllerId::get_raw).digest(hasher);
+    character.is_some().digest(hasher);
     stance.digest(hasher);
     ground_velocity.digest(hasher);
     fall.digest(hasher);

@@ -57,7 +57,9 @@ pub struct ObjectRegistry {
   levels: IdMap<u8>,
   /// Holder of each held object, as a stalker holds an item.
   parents: IdMap<ObjectId>,
-  /// Held objects of each holder in insertion order, the index of `parents`.
+  /// Held objects of each holder in insertion order, the index of `parents`. State to keep whole rather than
+  /// an index to rebuild: rebuilt from `parents`, which walks in id order, a re-parented item would move and the
+  /// digest with it.
   children: IdMap<Vec<ObjectId>>,
   /// Objects on each level in id order, the index of `levels`.
   on_level: BTreeMap<u8, BTreeSet<ObjectId>>,

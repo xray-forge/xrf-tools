@@ -5,7 +5,7 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRegistry, StateHasher};
 use xrf_game_vitals::Stamina;
 use xrf_math::glam::{Quat, Vec3};
-use xrf_physics::{CharacterControllerSettings, PhysicsWorld};
+use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
 use crate::camera::movement_heading::MovementHeading;
@@ -371,8 +371,8 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
   );
 }
 
-/// A walking actor's id includes its world, so the same walk in two worlds is never `==`, but the digest uses only the
-/// engine number and agrees.
+/// A walking actor's id includes its world, so the same walk in two worlds is never `==`, but the digest takes only
+/// whether there is a controller and agrees.
 #[test]
 fn digests_the_same_walk_in_two_physics_worlds_alike() {
   let walked = || -> TestMover {
@@ -389,4 +389,29 @@ fn digests_the_same_walk_in_two_physics_worlds_alike() {
   assert!(first.get_walk().character.is_some());
   assert_ne!(first, second);
   assert_eq!(StateHasher::hash_of(&first), StateHasher::hash_of(&second));
+}
+
+/// A world never repeats a controller's number, so the controller a load makes again holds another one; the walk still
+/// digests the same, or a loaded game could never digest as the one saved.
+#[test]
+fn digests_a_controller_made_again_in_its_world_as_the_first() {
+  let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
+  let settings: CharacterControllerSettings = CharacterControllerSettings::default();
+  let first: CharacterControllerId = physics.create_character(&settings, Vec3::ZERO).expect("a character");
+
+  physics.remove_character(first).expect("a removal");
+
+  let again: CharacterControllerId = physics.create_character(&settings, Vec3::ZERO).expect("a character");
+  let walking = |character: CharacterControllerId| -> WalkState {
+    WalkState {
+      character: Some(character),
+      ..WalkState::default()
+    }
+  };
+
+  assert_ne!(first.get_raw(), again.get_raw());
+  assert_eq!(
+    StateHasher::hash_of(&walking(first)),
+    StateHasher::hash_of(&walking(again))
+  );
 }

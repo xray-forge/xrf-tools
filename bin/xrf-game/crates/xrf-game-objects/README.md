@@ -35,8 +35,8 @@ system: the game state owns it and lends each system what it needs as context (`
 - `may_go_offline` reads these tables (dead creatures and empty boxes stay online), and so does `needs_update`, X-Ray's
   `need_update` for offline A-Life updates; squad members never need it, since their squad is updated instead.
 - Relations are tables with indexes, never record fields: each object's level with each level's objects in id order
-  (`get_level_objects`, `count_on_level`), and each object's holder with each holder's objects (`get_parent`,
-  `get_children`). Squads use the groups table (`ObjectGroup`: members, commander first, and assigned smart terrain) and
+  (`get_level_objects`, `count_on_level`), and each object's holder with each holder's objects in insertion order
+  (`get_parent`, `get_children`), an order kept whole as state, since id order would lose it. Squads use the groups table (`ObjectGroup`: members, commander first, and assigned smart terrain) and
   the members table (`ObjectMember`: each member's squad).
 - The online table (`ObjectOnline`) records who is online since which tick. `bring_online` and `take_offline` switch
   an object with everything it holds and a squad with its members, as X-Ray's `add_online` and the group's
