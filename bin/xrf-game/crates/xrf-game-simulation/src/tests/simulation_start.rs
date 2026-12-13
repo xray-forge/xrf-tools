@@ -151,6 +151,36 @@ fn creates_each_start_squad_then_its_members_at_its_smart_and_assigns_it() {
 }
 
 #[test]
+fn reads_the_start_from_xrf_engines_place_where_anomalys_is_missing() {
+  let smarts: Vec<SmartSpawn> = vec![SmartSpawn {
+    name: String::from("zat_sim_1"),
+    custom_data: String::from("[smart_terrain]\n"),
+  }];
+  let config: SimulationConfig = SimulationConfig::read(
+    &TextSource::new(
+      SYSTEM,
+      &[
+        (
+          "managers\\simulation\\simulation.ltx",
+          "[start_position_zaton]\nstalker_novice = zat_sim_1\n",
+        ),
+        (
+          "managers\\simulation\\squad_behaviours.ltx",
+          "[stalker]\nresource = 2\n",
+        ),
+        ("managers\\simulation\\simulation_objects_props.ltx", ""),
+      ],
+    ),
+    &[String::from("zaton")],
+    &smarts,
+  );
+
+  assert_eq!(config.get_start().len(), 1);
+  assert_eq!(config.count_behaviours(), 1);
+  assert!(config.get_issues().is_empty(), "{:?}", config.get_issues());
+}
+
+#[test]
 fn draws_the_same_members_for_the_same_seed_and_others_for_another() {
   let config: SimulationConfig = config("[start_position_zaton]\nstalker_novice = zat_base, zat_sim_1\n");
   let sections = |objects: &ObjectRegistry| -> Vec<String> {

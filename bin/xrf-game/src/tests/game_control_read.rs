@@ -368,7 +368,7 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "world",
     "previews",
   ];
-  const COUNTS_AND_IDS: [&str; 27] = [
+  const COUNTS_AND_IDS: [&str; 29] = [
     "moreMatched",
     "dropped",
     "actorLevel",
@@ -394,6 +394,8 @@ fn find_unitless(reading: &Value) -> Vec<String> {
     "rank",
     "reputation",
     "rounds",
+    "magazineRounds",
+    "ammoType",
     "activeSlot",
     "forward",
   ];

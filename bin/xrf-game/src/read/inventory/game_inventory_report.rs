@@ -42,12 +42,20 @@ impl GameInventoryReport {
       .map(|item| item.section.len())
       .max()
       .unwrap_or_default();
+    // An id with a generation runs past six digits; the column widens to the longest so the sections stay aligned.
+    let ids: usize = inventory
+      .items
+      .iter()
+      .map(|item| item.id.get_raw().to_string().len())
+      .max()
+      .unwrap_or_default()
+      .max(6);
 
     lines.extend(inventory.items.iter().map(|item| {
       let uses: String = item.describe_uses().map(|uses| format!("  {uses}")).unwrap_or_default();
 
       format!(
-        "{:>6}  {:sections$}  {:<7}  {:>6.2} kg{uses}",
+        "{:>ids$}  {:sections$}  {:<7}  {:>6.2} kg{uses}",
         item.id.get_raw(),
         item.section,
         item.describe_place(),

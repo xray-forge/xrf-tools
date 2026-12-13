@@ -6,7 +6,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
-  ObjectSwitching, ObjectTrader,
+  ObjectSwitching, ObjectTrader, ObjectWeapon,
 };
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -188,6 +188,18 @@ fn reads_one_object_with_its_relations_schedule_and_concern_tables() {
     item.describe_schedule(),
     ["A-Life never updates it offline: it has no schedule row"]
   );
+
+  let rifle: GameInspectObject = GameInspectObject {
+    ammo: None,
+    weapon: Some(ObjectWeapon {
+      rounds: 30,
+      ammo_type: 1,
+      addon_flags: 0,
+    }),
+    ..item
+  };
+
+  assert_eq!(rifle.describe_concerns(), ["30 rounds loaded of ammo type 1"]);
 
   let squad: GameInspectObject = read(&stepper, GameInspectTarget::Id(added.squad))
     .object

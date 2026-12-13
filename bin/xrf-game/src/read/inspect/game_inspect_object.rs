@@ -3,7 +3,8 @@ use std::fmt::Display;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
 use xrf_game_inventory::ItemPlace;
 use xrf_game_objects::{
-  ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching, ObjectTrader,
+  ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
+  ObjectTrader, ObjectWeapon,
 };
 use xrf_math::glam::Vec3;
 
@@ -37,6 +38,8 @@ pub(crate) struct GameInspectObject {
   pub motion: Option<CreatureMotion>,
   pub trader: Option<ObjectTrader>,
   pub ammo: Option<ObjectAmmo>,
+  /// A firearm's magazine; `None` for an object that keeps none.
+  pub weapon: Option<ObjectWeapon>,
   /// Where the object lies in its holder's inventory; `None` for one no owner holds.
   pub place: Option<ItemPlace>,
   /// The object's own inventory; `None` for one that keeps none.
@@ -163,7 +166,8 @@ impl GameInspectObject {
     ]
   }
 
-  /// Returns the concern table lines: creature health, trader profile, character, rank and reputation, or ammo rounds.
+  /// Returns the concern table lines: creature health, trader profile, character, rank, reputation and infinite ammo,
+  /// ammo rounds, or a firearm's magazine.
   pub(crate) fn describe_concerns(&self) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
@@ -186,10 +190,21 @@ impl GameInspectObject {
         Self::describe_option(trader.rank),
         Self::describe_option(trader.reputation)
       ));
+
+      if trader.is_infinite_ammo {
+        lines.push(String::from("infinite ammo: reloads from nothing while alive"));
+      }
     }
 
     if let Some(ammo) = &self.ammo {
       lines.push(format!("{} rounds left", ammo.rounds));
+    }
+
+    if let Some(weapon) = &self.weapon {
+      lines.push(format!(
+        "{} rounds loaded of ammo type {}",
+        weapon.rounds, weapon.ammo_type
+      ));
     }
 
     if let Some(inventory) = &self.inventory {

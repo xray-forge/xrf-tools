@@ -77,6 +77,7 @@ impl GameInspectRead {
       motion: motions.get(id).cloned(),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
+      weapon: objects.get_weapons().get(id).copied(),
       place: inventory.get_place(id),
       inventory: InventoryOwner::of_class(AlifeClass::from_cls_id(&record.class)).map(|_| GameInspectInventory {
         active_slot: inventory.get_active_slot(id),

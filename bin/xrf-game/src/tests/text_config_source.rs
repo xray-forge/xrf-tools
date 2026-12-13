@@ -40,7 +40,7 @@ impl ConfigSource for TextConfigSource {
     let text: &String = self
       .files
       .get(path)
-      .ok_or_else(|| XrfError::invalid(format!("no file '{path}'")))?;
+      .ok_or_else(|| XrfError::not_found(format!("no file '{path}'")))?;
 
     Self::resolve(path, text)
   }

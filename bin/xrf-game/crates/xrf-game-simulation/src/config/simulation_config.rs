@@ -31,10 +31,21 @@ pub struct SimulationConfig {
 }
 
 impl SimulationConfig {
-  /// Start squad config path under `configs`.
-  pub const START_FILE: &'static str = "misc\\simulation.ltx";
-  pub const BEHAVIOURS_FILE: &'static str = "misc\\squad_behaviours.ltx";
-  pub const PROPS_FILE: &'static str = "misc\\simulation_objects_props.ltx";
+  /// Start squad config under `configs`, in the places trees keep it: Anomaly's `misc`, then xrf-engine's
+  /// `managers\simulation`; the first held is read (`ConfigSource::read_first`).
+  pub const START_FILES: [&'static str; 2] = ["misc\\simulation.ltx", "managers\\simulation\\simulation.ltx"];
+
+  /// Squad behaviour config under `configs`, in the places trees keep it.
+  pub const BEHAVIOURS_FILES: [&'static str; 2] = [
+    "misc\\squad_behaviours.ltx",
+    "managers\\simulation\\squad_behaviours.ltx",
+  ];
+
+  /// Simulation object props config under `configs`, in the places trees keep it.
+  pub const PROPS_FILES: [&'static str; 2] = [
+    "misc\\simulation_objects_props.ltx",
+    "managers\\simulation\\simulation_objects_props.ltx",
+  ];
 
   /// Issue location of unimplemented condlist functions.
   const CONDLISTS: &'static str = "the simulation's condlists";
@@ -43,10 +54,10 @@ impl SimulationConfig {
   pub fn read(source: &dyn ConfigSource, levels: &[String], smarts: &[SmartSpawn]) -> Self {
     let mut config: Self = Self::default();
 
-    config.behaviours = config.read_sections(source, Self::BEHAVIOURS_FILE, |section| {
+    config.behaviours = config.read_sections(source, &Self::BEHAVIOURS_FILES, |section| {
       Some(SquadBehaviour::read(section))
     });
-    config.props = config.read_sections(source, Self::PROPS_FILE, SimulationProps::read);
+    config.props = config.read_sections(source, &Self::PROPS_FILES, SimulationProps::read);
 
     for smart in smarts {
       if let Some(read) = config.read_smart(source, smart) {
@@ -54,11 +65,8 @@ impl SimulationConfig {
       }
     }
 
-    match source.read_file(Self::START_FILE) {
-      Ok(file) => config.start = config.read_start(&file, levels),
-      Err(error) => config
-        .issues
-        .push_file(Self::START_FILE, format!("does not read: {error}")),
+    if let Some(file) = config.read_first(source, &Self::START_FILES) {
+      config.start = config.read_start(&file, levels);
     }
 
     config.read_squads(source.get_system());
@@ -159,20 +167,28 @@ impl SimulationConfig {
     &self.issues
   }
 
-  /// Reads every section of the config at `path` with `read`; failures are issues.
+  /// Reads the config the tree holds first of `paths`; `None` with an issue on all its places when none is held or the
+  /// one held does not resolve.
+  fn read_first(&mut self, source: &dyn ConfigSource, paths: &[&str]) -> Option<ConfigFile> {
+    source
+      .read_first(paths)
+      .inspect_err(|error| {
+        self
+          .issues
+          .push_file(&paths.join(" or "), format!("does not read: {error}"));
+      })
+      .ok()
+  }
+
+  /// Reads every section of the config the tree holds first of `paths` with `read`; failures are issues.
   fn read_sections<T>(
     &mut self,
     source: &dyn ConfigSource,
-    path: &str,
+    paths: &[&str],
     read: impl Fn(&mut ConfigReader<'_, '_>) -> Option<T>,
   ) -> BTreeMap<String, T> {
-    let file: ConfigFile = match source.read_file(path) {
-      Ok(file) => file,
-      Err(error) => {
-        self.issues.push_file(path, format!("does not read: {error}"));
-
-        return BTreeMap::new();
-      }
+    let Some(file) = self.read_first(source, paths) else {
+      return BTreeMap::new();
     };
     let names: Vec<&str> = file.get_section_names().collect();
 
@@ -271,17 +287,20 @@ impl SimulationConfig {
       }
     }
 
-    lines.into_iter().filter(|line| self.has_smart(line)).collect()
+    lines
+      .into_iter()
+      .filter(|line| self.has_smart(file.get_path(), line))
+      .collect()
   }
 
-  /// Returns whether a start squad's smart has a config; an issue when not, where vanilla aborts.
-  fn has_smart(&mut self, line: &StartSquad) -> bool {
+  /// Returns whether a start squad's smart has a config; an issue on start file `path` when not, where vanilla aborts.
+  fn has_smart(&mut self, path: &str, line: &StartSquad) -> bool {
     if self.smarts.contains_key(&line.smart) {
       return true;
     }
 
     self.issues.push(ConfigIssue {
-      file: String::from(Self::START_FILE),
+      file: String::from(path),
       section: None,
       key: Some(line.squad.clone()),
       message: format!("names smart terrain '{}', which has no config", line.smart),

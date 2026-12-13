@@ -10,7 +10,7 @@ The logic is vanilla's for every tree, while config values come from each tree.
 `SimulationConfig::read` reads once per game start through `xrf-game-config`'s `ConfigSource`, with a `ConfigReader`
 per section:
 
-- Start squads (`StartSquad`) from `misc\simulation.ltx`: vanilla's `[start_position_<level>]` sections in graph order,
+- Start squads (`StartSquad`) from `simulation.ltx`: vanilla's `[start_position_<level>]` sections in graph order,
   each line a squad and its smarts. Trees without them use Anomaly's per-smart sections of squad and count lines.
 - Every squad section the start and respawns name (`SquadDescription`, `squad_descr*.ltx` via `system.ltx`): faction,
   fixed and weighted random members with their count (`SquadSize`), spawn point, script target and behaviour. Also each
@@ -20,8 +20,10 @@ per section:
   stalker or trader a trader row of its profile with a specific character picked (`SimulationCharacters`).
   `SimulationStart::create` then runs its `made` callback on the member before the next object takes an id, where the
   game gives supplies as `create_npc`'s `spawn_supplies` does.
-- Behaviour target weights (`SquadBehaviour`, `misc\squad_behaviours.ltx`) and simulation object props
-  (`SimulationProps`, `misc\simulation_objects_props.ltx`, with the `sim_avail` condlist).
+- Behaviour target weights (`SquadBehaviour`, `squad_behaviours.ltx`) and simulation object props (`SimulationProps`,
+  `simulation_objects_props.ltx`, with the `sim_avail` condlist).
+- The three files stand under `misc` (Anomaly) or `managers\simulation` (xrf-engine); each is read from the first place
+  the tree holds (`ConfigSource::read_first`), an issue naming both when neither is held or the one held is broken.
 - Each smart terrain's `SmartConfig` from custom data or its `cfg` file: kind, squad number, population condlist,
   respawn sections (`SmartRespawn`), respawn radius and idle time, and arrival distance. Inputs come from
   `SmartSpawn::of_spawn`, every `se_smart_terrain` in the spawn.

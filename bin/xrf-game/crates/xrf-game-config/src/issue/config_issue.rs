@@ -3,7 +3,8 @@ use std::fmt::{self, Display, Formatter};
 /// Config value that did not read as the game reads it: location (file, section, key) and message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigIssue {
-  /// Path under `configs`, such as `misc\simulation.ltx`, or the text's origin.
+  /// Path under `configs`, such as `misc\simulation.ltx`, the places a config was looked for joined by `or`, or the
+  /// text's origin.
   pub file: String,
   /// Section; `None` for a file issue.
   pub section: Option<String>,

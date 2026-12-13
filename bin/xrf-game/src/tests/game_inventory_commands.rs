@@ -139,4 +139,16 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
   assert_eq!(lines[2], "    13  bread     ruck       0.30 kg  2 uses left");
   assert_eq!(lines[3], "Quick slot 1: bread x1");
   assert!(GameInventoryReport::default().describe().is_err());
+
+  let mut made: GameInventoryReport = report;
+
+  made.inventory.items[1].id = ObjectId::new(13, 1).expect("an id");
+
+  let lines: Vec<String> = made.describe().expect("an owner");
+
+  assert_eq!(
+    lines[1], "        12  wpn_ak74  slot 3     3.20 kg",
+    "the column widens to an id with a generation"
+  );
+  assert_eq!(lines[2], "4294967309  bread     ruck       0.30 kg  2 uses left");
 }

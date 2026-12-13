@@ -74,8 +74,14 @@ pub(crate) struct GameInspectReading<'a> {
   pub rank: Option<i32>,
   /// Trader reputation; null when none.
   pub reputation: Option<i32>,
+  /// Whether the trader reloads from nothing while alive; null for a non-trader.
+  pub is_infinite_ammo: Option<bool>,
   /// Ammunition rounds; null for non-ammunition.
   pub rounds: Option<u16>,
+  /// Rounds in a firearm's magazine; null for an object that keeps none.
+  pub magazine_rounds: Option<u16>,
+  /// The loaded ammo type, an index into the firearm's `ammo_class`; null for an object that keeps none.
+  pub ammo_type: Option<u8>,
   /// Place in the holder's inventory: `slot <n>`, `belt` or `ruck`; null when no owner holds it.
   pub item_place: Option<String>,
   /// Own inventory; null for an object that keeps none.
@@ -118,7 +124,10 @@ impl<'a> GameInspectReading<'a> {
       character: object.trader.as_ref().and_then(|trader| trader.character.as_deref()),
       rank: object.trader.as_ref().and_then(|trader| trader.rank),
       reputation: object.trader.as_ref().and_then(|trader| trader.reputation),
+      is_infinite_ammo: object.trader.as_ref().map(|trader| trader.is_infinite_ammo),
       rounds: object.ammo.map(|ammo| ammo.rounds),
+      magazine_rounds: object.weapon.map(|weapon| weapon.rounds),
+      ammo_type: object.weapon.map(|weapon| weapon.ammo_type),
       item_place: object.place.map(|place| place.to_string()),
       inventory: object.inventory.as_ref(),
     }

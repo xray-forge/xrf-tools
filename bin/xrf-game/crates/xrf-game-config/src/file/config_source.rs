@@ -1,4 +1,4 @@
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 
 use crate::file::config_file::ConfigFile;
 
@@ -12,6 +12,27 @@ pub trait ConfigSource {
   ///
   /// # Errors
   ///
-  /// Returns an error when the tree lacks it or it does not resolve.
+  /// Returns `XrfError::NotFound` when the tree lacks it, another error when it does not resolve.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile>;
+
+  /// Reads a config that trees keep in different places, such as Anomaly's `misc\simulation.ltx` and xrf-engine's
+  /// `managers\simulation\simulation.ltx`, from the first of `paths` the tree holds; a held one that does not resolve
+  /// ends the search, so a broken file is never hidden behind a missing one.
+  ///
+  /// # Errors
+  ///
+  /// Returns the first held place's error when it does not resolve, else `XrfError::NotFound` naming every place.
+  fn read_first(&self, paths: &[&str]) -> XrfResult<ConfigFile> {
+    for path in paths {
+      match self.read_file(path) {
+        Err(XrfError::NotFound { .. }) => continue,
+        read => return read,
+      }
+    }
+
+    Err(XrfError::not_found(format!(
+      "the tree holds none of {}",
+      paths.join(", ")
+    )))
+  }
 }

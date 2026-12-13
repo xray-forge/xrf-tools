@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 
 use xrf_game_config::{Condlist, ConfigReader};
 
-/// Simulation object target props (`misc\simulation_objects_props.ltx`, per smart terrain, squad section or actor):
-/// target kind values such as `resource = 2`, and availability (`sim_avail`, a condlist, `true` when absent).
+/// Simulation object target props (`simulation_objects_props.ltx` under `misc` or `managers\simulation`, per smart
+/// terrain, squad section or actor): target kind values such as `resource = 2`, and availability (`sim_avail`, a
+/// condlist, `true` when absent).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimulationProps {
   pub available: Condlist,

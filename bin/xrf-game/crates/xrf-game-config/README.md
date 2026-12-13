@@ -5,7 +5,9 @@ becomes an issue naming where it failed, never a silent fallback. Systems expose
 `ConfigFile` and import neither `xrf-ltx` nor their own parser. Condlists are read here too (`Condlist` and its parts).
 
 - `ConfigSource` provides configs from game start: `system.ltx`, resolved once, and other configs by path under
-  `configs`. The game's `GameConfigs` reads the tree in its dialect; tests use text.
+  `configs`. The game's `GameConfigs` reads the tree in its dialect; tests use text. A missing config is
+  `XrfError::NotFound`, so `read_first` reads one trees keep in different places from the first held, and a broken one
+  ends the search rather than hiding behind a missing one.
 - `ConfigFile` is one config, either a shared resolution or plain text such as custom data. `read_section` reads a
   section if present; `require_section` records an issue when a needed one is missing.
 - `ConfigReader` reads a section's keys as `ConfigValue`s: numbers (`f32`, `u32`), flags (`on`, `yes`, `true`, `1` and
