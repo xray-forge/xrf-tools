@@ -145,10 +145,13 @@ fn exports_the_planes_xrai_saves_into_the_level() {
   assert_eq!(
     (
       LevelAiMapConversion::save_plane(34923),
-      LevelAiMapConversion::decompile(&header(1, -5.0, 5.0), [LevelAiNode {
-        plane: 34923,
-        ..node((0, 0), 0, [u32::MAX; 4])
-      }])
+      LevelAiMapConversion::decompile(
+        &header(1, -5.0, 5.0),
+        [LevelAiNode {
+          plane: 34923,
+          ..node((0, 0), 0, [u32::MAX; 4])
+        }]
+      )
       .nodes[0]
         .plane
     ),

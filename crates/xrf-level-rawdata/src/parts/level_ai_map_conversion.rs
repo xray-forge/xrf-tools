@@ -150,7 +150,9 @@ impl LevelAiMapConversion {
 
   /// The plane xrAI saves from an exported `plane` (`xrLoad`, then `xrSaveNodes`).
   pub(crate) fn save_plane(plane: u16) -> u16 {
-    Vector3d::from_compressed_normal(plane).normalize().to_compressed_normal()
+    Vector3d::from_compressed_normal(plane)
+      .normalize()
+      .to_compressed_normal()
   }
 
   /// A height of the tool's box `from` repacked across the export's box `to`, as `PackPosition` does but in double
