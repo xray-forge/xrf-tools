@@ -127,6 +127,29 @@ fn saves_and_loads_a_replays_state_back_every_so_many_ticks() {
 }
 
 #[test]
+fn opens_a_save_at_once_and_records_the_game_from_it() {
+  let opened: GameLaunch = launch(json!({
+    "root": "r",
+    "load": "C:/runs/quick.xrfgs",
+    "mode": "walk",
+    "record": "C:/runs/from-quick.jsonl",
+    "paused": true
+  }));
+
+  assert_eq!(opened.check(), None);
+  assert_eq!(
+    opened.create_command_line(),
+    [
+      "--root=r",
+      "--load=C:/runs/quick.xrfgs",
+      "--mode=walk",
+      "--record=C:/runs/from-quick.jsonl",
+      "--paused"
+    ]
+  );
+}
+
+#[test]
 fn records_a_replay_again_into_a_new_file() {
   let again: GameLaunch = launch(json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl" }));
 
@@ -161,7 +184,7 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
     (json!({ "spawn": "all" }), "missing field `root`"),
     (
       json!({ "root": "r", "seed": 7 }),
-      "'seed' is of the game started at once: name its 'spawn' too",
+      "'seed' is of the game started at once: name its 'spawn' or 'load' too",
     ),
     (
       json!({ "root": "r", "record": "b.jsonl" }),
@@ -208,6 +231,22 @@ fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
       "'seed' cannot go with 'replay'",
     ),
     (
+      json!({ "root": "r", "replay": "a.jsonl", "load": "q.xrfgs" }),
+      "'load' cannot go with 'replay': a replay starts as its recording did",
+    ),
+    (
+      json!({ "root": "r", "load": "q.xrfgs", "spawn": "all" }),
+      "'spawn' cannot go with 'load': the save names its spawn",
+    ),
+    (
+      json!({ "root": "r", "load": "q.xrfgs", "seed": 7 }),
+      "'seed' cannot go with 'load': the save names its seed",
+    ),
+    (
+      json!({ "root": "r", "load": "q.xrfgs", "save_every": 100 }),
+      "'save_every' is of a replay: name its 'replay' too",
+    ),
+    (
       json!({ "root": "r", "spawn": "l", "mode": "swim" }),
       "unknown variant `swim`",
     ),
@@ -247,6 +286,10 @@ fn refuses_each_value_past_its_bound() {
     (
       json!({ "root": long_path, "spawn": "l" }),
       "'root' is 1025 characters long, past the 1024".to_owned(),
+    ),
+    (
+      json!({ "root": "r", "load": long_path }),
+      "'load' is 1025 characters long, past the 1024".to_owned(),
     ),
     (
       json!({ "root": "r", "spawn": long_name }),

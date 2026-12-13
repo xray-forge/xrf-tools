@@ -130,22 +130,22 @@ impl McpTools {
     json!([
       {
         "name": "game_start",
-        "description": "Start the native game on an X-Ray game tree and wait until it stands ready, up to 300 s: \
-          with `spawn` a new game starts from that spawn at once and is ready once its level shows; without it the game \
-          opens on its menu, and game_console `start <spawn>` starts one later. A first run compiles shaders for a \
-          while, and a game not ready by then is stopped. One game at a time. Unset, each option is the game's \
-          default: the camera \
-          flies (`mode` `fly`), a new seed is made from the clock and logged, the game runs, the settings file's \
-          preset and values hold, and the window's keyboard and mouse play. Pass `window_input` `off` when testing, \
-          checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, \
-          and off only this bridge's input plays. Leave it on when the user asked for help in a game they play or \
-          will test after your setup, or hand it back once the scene is set with game_console `window_input on`. A \
-          person at the machine can take the input back with Ctrl+Shift+F10, after which the pose may move; \
-          game_read `status` tells whether it plays (`windowInput`). \
-          Contradictions (`replay` with `spawn`, `mode` or `seed`, which a replay takes from its recording, or with \
-          `record` naming the same file; `seed`, `record` or `paused` with neither `spawn` nor `replay`; \
-          `fast_forward` without `replay`) and values past their bounds are refused before a game starts. To check a \
-          recording replays to its digests, game_verify_replay does it in one call.",
+        "description": "Start the native game on an X-Ray game tree and wait until it stands ready, up to 300 s: with \
+          `spawn` a new game starts from that spawn at once and is ready once its level shows, with `load` the game \
+          opens from that save file alike; without either the game opens on its menu, and game_console `start <spawn>` \
+          starts one later. A first run compiles shaders for a while, and a game not ready by then is stopped. One \
+          game at a time. Unset, each option is the game's default: the camera flies (`mode` `fly`), a new seed is \
+          made from the clock and logged, the game runs, the settings file's preset and values hold, and the window's \
+          keyboard and mouse play. Pass `window_input` `off` when testing, checking, measuring or capturing: input \
+          reaching the focused window has moved the player in earlier runs, and off only this bridge's input plays. \
+          Leave it on when the user asked for help in a game they play or will test after your setup, or hand it back \
+          once the scene is set with game_console `window_input on`. A person at the machine can take the input back \
+          with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
+          (`windowInput`). Contradictions (`replay` with `load`, `spawn`, `mode` or `seed`, which a replay takes from \
+          its recording, or with `record` naming the same file; `load` with `spawn` or `seed`, which the save names; \
+          `seed`, `record` or `paused` with no `spawn`, `load` or `replay`; `fast_forward` without `replay`) and \
+          values past their bounds are refused before a game starts. To check a recording replays to its digests, \
+          game_verify_replay does it in one call.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -157,6 +157,8 @@ impl McpTools {
               "description": "The spawn a new game starts from at once, by name under the tree's `spawns`, as `all`; \
                 its actor's level is the level shown"
             },
+            "load": path("A save file the game opens from at once, its spawn and seed its own; with `record`, the \
+              recording starts from it"),
             "mode": {
               "type": "string",
               "enum": ["fly", "walk"],

@@ -4,6 +4,8 @@
 pub struct GameLaunchOptions<'a> {
   /// Whether a spawn is started at once.
   pub is_spawn_named: bool,
+  /// Whether a save file is opened at once, its spawn and seed its own.
+  pub is_load_named: bool,
   /// Whether a movement mode is named.
   pub is_mode_named: bool,
   /// Whether a seed is named.
@@ -23,10 +25,10 @@ pub struct GameLaunchOptions<'a> {
 }
 
 impl GameLaunchOptions<'_> {
-  /// Returns why these options cannot go together, if so: a replay recorded again into its own file, a spawn, mode or
-  /// seed beside a replay, which takes them from its recording; saves loaded back every no tick, or beside a replay
-  /// recorded again, whose partings are expected; a replay's option with no replay; or a seed, record or pause with no
-  /// game started.
+  /// Returns why these options cannot go together, if so: a replay recorded again into its own file, a save, spawn,
+  /// mode or seed beside a replay, which takes them from its recording; a spawn or seed beside a save, which names its
+  /// own; saves loaded back every no tick, or beside a replay recorded again, whose partings are expected; a replay's
+  /// option with no replay; or a seed, record or pause with no game started.
   pub fn check(&self) -> Option<String> {
     match self.replay {
       Some(replay) => self.check_replay(replay),
@@ -53,6 +55,12 @@ impl GameLaunchOptions<'_> {
       ));
     }
 
+    if self.is_load_named {
+      return Some(String::from(
+        "'load' cannot go with 'replay': a replay starts as its recording did",
+      ));
+    }
+
     [
       ("spawn", self.is_spawn_named),
       ("mode", self.is_mode_named),
@@ -65,8 +73,23 @@ impl GameLaunchOptions<'_> {
     })
   }
 
-  /// Returns why an option given with no replay needs one, or a game started at once, if so.
+  /// Returns why an option given with no replay needs one, or a game started at once, or names what a save names, if
+  /// so.
   fn check_without_replay(&self) -> Option<String> {
+    if self.is_load_named {
+      let named: Option<String> = [
+        ("spawn", "its spawn", self.is_spawn_named),
+        ("seed", "its seed", self.is_seed_named),
+      ]
+      .into_iter()
+      .find(|(_, _, is_named)| *is_named)
+      .map(|(name, own, _)| format!("'{name}' cannot go with 'load': the save names {own}"));
+
+      if named.is_some() {
+        return named;
+      }
+    }
+
     let replays: Option<String> = [
       ("fast_forward", self.is_fast_forward),
       ("exit_at_end", self.is_exit_at_end),
@@ -76,7 +99,7 @@ impl GameLaunchOptions<'_> {
     .find(|(_, is_named)| *is_named)
     .map(|(name, _)| format!("'{name}' is of a replay: name its 'replay' too"));
 
-    if replays.is_some() || self.is_spawn_named {
+    if replays.is_some() || self.is_spawn_named || self.is_load_named {
       return replays;
     }
 
@@ -87,6 +110,6 @@ impl GameLaunchOptions<'_> {
     ]
     .into_iter()
     .find(|(_, is_named)| *is_named)
-    .map(|(name, _)| format!("'{name}' is of the game started at once: name its 'spawn' too"))
+    .map(|(name, _)| format!("'{name}' is of the game started at once: name its 'spawn' or 'load' too"))
   }
 }

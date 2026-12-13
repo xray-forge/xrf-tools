@@ -550,6 +550,12 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     ),
     (
       "game_start",
+      "/properties/load",
+      "maxLength",
+      GameLaunch::LONGEST_PATH as f64,
+    ),
+    (
+      "game_start",
       "/properties/record",
       "maxLength",
       GameLaunch::LONGEST_PATH as f64,

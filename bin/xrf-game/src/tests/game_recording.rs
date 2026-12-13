@@ -508,6 +508,113 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
   std::fs::remove_file(&file).expect("the recording is removed");
 }
 
+/// A session opened from a save is recorded with the state it started from, and its replay opens from that state and
+/// follows the recording digest for digest, as `--load <save> --record` and then `--replay` do.
+#[test]
+fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_from_there() {
+  const SAVED_AT: u64 = 300;
+  let file: PathBuf = recording_file("from-save");
+  let codec: GameSaveCodec = save_codec();
+  let save: Vec<u8> = {
+    let mut stepper: LoopStepper<GameState> = stepper();
+
+    while stepper.get_time().tick < SAVED_AT {
+      let tick: u64 = stepper.get_time().tick;
+
+      stepper.step(commands_at(tick)).expect("a step");
+    }
+
+    codec
+      .encode(SAVED_AT, stepper.get_state(), "Quick save")
+      .expect("a save")
+  };
+  // Opened as a session from a save is: a new game, the save loaded in place before its first step.
+  let open = || {
+    let mut stepper: LoopStepper<GameState> = stepper();
+
+    stepper
+      .restore(SAVED_AT, |state: &mut GameState| {
+        codec.load(SAVED_AT, state, &save).map(|_| ())
+      })
+      .expect("the save loads");
+
+    stepper
+  };
+  let recorded: GameStateDigest = {
+    let mut recorder: GameRecorder = recorder(&file, &header());
+    let mut stepper: LoopStepper<GameState> = open();
+
+    recorder.record_start(SAVED_AT, stepper.get_state());
+
+    while stepper.get_time().tick < TICKS {
+      let tick: u64 = stepper.get_time().tick;
+      let commands: Vec<GameCommand> = commands_at(tick);
+
+      recorder.on_commands(tick, &commands);
+      stepper.step(commands).expect("a step");
+      recorder.on_step(&stepper);
+    }
+
+    GameStateDigest::of(TICKS, stepper.get_state())
+  };
+  let mut read: GameReplay = GameReplay::read(&file).expect("the recording reads back");
+
+  assert_eq!(read.get_start(), SAVED_AT);
+  assert_eq!(
+    read.list_spans(),
+    [Range {
+      start: SAVED_AT,
+      end: TICKS
+    }]
+  );
+  assert!(
+    GameReplay::read(&file)
+      .expect("the recording reads back")
+      .into_session(load_next_level, None, &codec)
+      .is_err(),
+    "a replay from a save opens from it, never from a new game"
+  );
+
+  let started: Vec<u8> = read.take_saved().expect("the save it started from");
+  let GameReplaySession { session, verdict } = read.into_session(load_next_level, None, &codec).expect("a session");
+  let LoopSession { replay, observer, .. } = session;
+  let mut replay: LoopReplay<GameState> = replay.expect("a replay");
+  let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("its check");
+  let mut stepper: LoopStepper<GameState> = stepper();
+
+  stepper
+    .restore(SAVED_AT, |state: &mut GameState| {
+      codec.load(SAVED_AT, state, &started).map(|_| ())
+    })
+    .expect("the save it started from loads");
+  assert_eq!(replay.count_restores(), 0);
+
+  while !replay.is_ended(stepper.get_time().tick) {
+    let tick: u64 = stepper.get_time().tick;
+    let commands: Vec<GameCommand> = replay.take_at(tick).collect();
+
+    observer.on_commands(tick, &commands);
+    stepper.step(commands).expect("a step");
+    observer.on_step(&stepper);
+  }
+
+  let digests: usize = (TICKS / GameStateDigest::INTERVAL - SAVED_AT / GameStateDigest::INTERVAL) as usize;
+
+  assert_eq!(
+    verdict.get().copied(),
+    Some(GameReplayVerdict {
+      end: TICKS,
+      matched: digests,
+      recorded: digests,
+      parted_at: None,
+      is_recorded_again: false,
+    })
+  );
+  assert_eq!(GameStateDigest::of(TICKS, stepper.get_state()), recorded);
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+}
+
 #[test]
 fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   const ENTERED_AT: u64 = 120;

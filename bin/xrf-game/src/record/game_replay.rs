@@ -24,10 +24,13 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_state::GameState;
 
-/// Recording read back for replay: the session start, the commands by tick and state digests recorded from it, then
-/// each load the session took with those recorded after it.
+/// Recording read back for replay: the session start, a new game or the save it opened from, the commands by tick and
+/// state digests recorded from it, then each load the session took with those recorded after it.
 pub struct GameReplay {
   header: GameRecordingHeader,
+  /// The whole save file the session started from, until the session opening the replay takes it; `None` for a new
+  /// game.
+  saved: Option<Vec<u8>>,
   /// The part from the session's start to its first load or its end.
   first: GameReplayPart,
   loads: Vec<GameRecordedLoad>,
@@ -55,12 +58,14 @@ impl GameReplay {
   pub fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
-    // A recording starts a new game at its first tick.
+    // A recording starts a new game at its first tick, or a save opened there.
+    let mut saved: Option<Vec<u8>> = None;
     let mut first: GameReplayPart = GameReplayPart::default();
     let mut loads: Vec<GameRecordedLoad> = Vec::new();
     let mut end: u64 = 0;
 
     for line in lines {
+      let is_first: bool = loads.is_empty();
       // Lines after a load are its part's.
       let part: &mut GameReplayPart = loads.last_mut().map_or(&mut first, |load| &mut load.after);
 
@@ -95,6 +100,15 @@ impl GameReplay {
             ))
           })?;
 
+          // A load before the first step opens the session from its save, as a recording from a save starts.
+          if is_first && tick == 0 && saved.is_none() && part.commands.is_empty() && part.digests.is_empty() {
+            saved = Some(save);
+            part.start = to;
+            end = to;
+
+            continue;
+          }
+
           loads.push(GameRecordedLoad {
             tick,
             save,
@@ -113,8 +127,9 @@ impl GameReplay {
     let parts = || std::iter::once(&first).chain(loads.iter().map(|load| &load.after));
 
     log::info!(
-      "Recording '{}' read: {} commands, {} state digests and {} loads, to tick {end}",
+      "Recording '{}' read: {}{} commands, {} state digests and {} loads, to tick {end}",
       file.display(),
+      if saved.is_some() { "from a save, " } else { "" },
       parts().map(|part| part.commands.len()).sum::<usize>(),
       parts().map(|part| part.digests.len()).sum::<usize>(),
       loads.len(),
@@ -122,6 +137,7 @@ impl GameReplay {
 
     Ok(Self {
       header,
+      saved,
       first,
       loads,
       end,
@@ -130,6 +146,17 @@ impl GameReplay {
 
   pub fn get_header(&self) -> &GameRecordingHeader {
     &self.header
+  }
+
+  /// Takes the whole save file the session started from, which the session opening the replay loads before the loop
+  /// starts; `None` for a session started as a new game.
+  pub(crate) fn take_saved(&mut self) -> Option<Vec<u8>> {
+    self.saved.take()
+  }
+
+  /// Returns the tick the session starts at: 0 for a new game, else the tick of the save it opened.
+  pub fn get_start(&self) -> u64 {
+    self.first.start
   }
 
   /// Returns the end tick of the recording, in its last part.
@@ -153,13 +180,20 @@ impl GameReplay {
   ///
   /// # Errors
   ///
-  /// Returns `load`'s error for a level that does not build, or an error for commands out of tick order.
+  /// Returns `load`'s error for a level that does not build, an error for commands out of tick order, or an internal
+  /// one for a recording from a save whose save no one took (`take_saved`), as the replay would not start from it.
   pub(crate) fn into_session(
     self,
     mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
     recorder: Option<GameRecorder>,
     codec: &GameSaveCodec,
   ) -> XrfResult<GameReplaySession> {
+    if self.saved.is_some() {
+      return Err(XrfError::internal(
+        "a replay from a save turned into a session before its save was taken to open it",
+      ));
+    }
+
     let loads: usize = self.loads.len();
     let mut digests: Vec<BTreeMap<u64, String>> = Vec::with_capacity(loads + 1);
     let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands, &mut load)?);

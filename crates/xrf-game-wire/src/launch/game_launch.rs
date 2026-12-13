@@ -6,28 +6,32 @@ use crate::launch::game_launch_options::GameLaunchOptions;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
-/// once, movement mode, seed, replay or record file, start paused, a replay fast-forwarded, ending the game or saved and
-/// loaded back every so many ticks, preset, run settings and window input. Unset fields keep the game's defaults: no game started, flying, a clock seed,
-/// running, a replay at the game's rate played on past its end, the settings file, and window input on. Values are
-/// bounded and contradictions refused before any process starts (`check`, the game's own rules in
-/// [`GameLaunchOptions`]); the game starts with an argument list, never a shell (`create_command_line`).
+/// once or the save file opened at once (`load`), movement mode, seed, replay or record file, start paused, a replay
+/// fast-forwarded, ending the game or saved and loaded back every so many ticks, preset, run settings and window input.
+/// Unset fields keep the game's defaults: no game started, flying, a clock seed, running, a replay at the game's rate
+/// played on past its end, the settings file, and window input on. Values are bounded and contradictions refused before
+/// any process starts (`check`, the game's own rules in [`GameLaunchOptions`]); the game starts with an argument list,
+/// never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
   /// Game tree root directory.
   pub root: String,
-  /// Spawn a new game starts from at once (`all`), passed as `--start`; `None` starts no game, or the replay's.
+  /// Spawn a new game starts from at once (`all`), passed as `--start`; `None` starts no game, or the replay's or
+  /// save's.
   pub spawn: Option<String>,
+  /// Save file a game opens from at once, its spawn and seed its own, passed as `--load`.
+  pub load: Option<String>,
   /// Movement mode; flying when unset.
   pub mode: Option<GameLaunchMode>,
   /// Seed of the game `spawn` starts; from the clock when unset.
   pub seed: Option<u64>,
   /// Recording to replay, supplying spawn, seed and mode.
   pub replay: Option<String>,
-  /// File to record the game `spawn` starts to, overwritten; beside `replay`, the replay recorded again to its end
-  /// with this build's state digests.
+  /// File to record the game `spawn` or `load` starts to, overwritten; beside `replay`, the replay recorded again to
+  /// its end with this build's state digests.
   pub record: Option<String>,
-  /// Whether the game `spawn` or `replay` starts is held at its first tick.
+  /// Whether the game `spawn`, `load` or `replay` starts is held at its first tick.
   #[serde(default, rename = "paused")]
   pub is_paused: bool,
   /// Whether the replay's ticks step back to back rather than at the game's rate, until its end.
@@ -49,7 +53,7 @@ pub struct GameLaunch {
 }
 
 impl GameLaunch {
-  /// Maximum path length in characters for root, replay and record.
+  /// Maximum path length in characters for root, load, replay and record.
   pub const LONGEST_PATH: usize = 1_024;
 
   /// Maximum spawn or preset name length in characters.
@@ -97,6 +101,7 @@ impl GameLaunch {
       .or_else(|| {
         [
           ("spawn", self.spawn.as_deref(), Self::LONGEST_NAME),
+          ("load", self.load.as_deref(), Self::LONGEST_PATH),
           ("replay", self.replay.as_deref(), Self::LONGEST_PATH),
           ("record", self.record.as_deref(), Self::LONGEST_PATH),
           ("preset", self.preset.as_deref(), Self::LONGEST_NAME),
@@ -130,6 +135,7 @@ impl GameLaunch {
     let mut line: Vec<String> = vec![format!("--root={}", self.root)];
 
     line.extend(self.spawn.iter().map(|spawn| format!("--start={spawn}")));
+    line.extend(self.load.iter().map(|file| format!("--load={file}")));
     line.extend(self.mode.map(|mode| format!("--mode={}", mode.get_name())));
     line.extend(self.seed.map(|seed| format!("--seed={seed}")));
     line.extend(self.preset.iter().map(|preset| format!("--preset={preset}")));
@@ -153,6 +159,7 @@ impl GameLaunch {
   pub fn get_options(&self) -> GameLaunchOptions<'_> {
     GameLaunchOptions {
       is_spawn_named: self.spawn.is_some(),
+      is_load_named: self.load.is_some(),
       is_mode_named: self.mode.is_some(),
       is_seed_named: self.seed.is_some(),
       replay: self.replay.as_deref(),

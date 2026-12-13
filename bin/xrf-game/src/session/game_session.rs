@@ -23,7 +23,7 @@ use xrf_game_loop::{LoopRoundTrip, LoopSession};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_save::{SaveHeader, SaveRead};
+use xrf_game_save::{SaveFile, SaveHeader, SaveRead};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_weapons::WeaponConfigs;
@@ -143,9 +143,9 @@ impl GameSession {
     let (seed, saved): (u64, Option<Arc<SaveRead>>) = match &request.game {
       GameLoadSource::New { seed } => (*seed, None),
       GameLoadSource::Saved { name: _, read } => {
-        if request.recording.is_some() {
+        if let Some(GameRecordingRequest::Replay { .. }) = &request.recording {
           return Err(XrfError::unsupported(
-            "a recording or replay starts from a new game, not from a save",
+            "a replay starts as its recording did, not from a save",
           ));
         }
 
@@ -157,7 +157,7 @@ impl GameSession {
     let started: Instant = Instant::now();
     // First, so a recording that cannot be written or does not read, or a replay of another spawn, stops the load before
     // the level is read; the replay before the recorder, so one that does not read leaves no new file.
-    let (replay, record): (Option<GameReplay>, Option<&PathBuf>) = match &request.recording {
+    let (mut replay, record): (Option<GameReplay>, Option<&PathBuf>) = match &request.recording {
       Some(GameRecordingRequest::Record(file)) => (None, Some(file)),
       Some(GameRecordingRequest::Replay { file, record, .. }) => (Some(GameReplay::read(file)?), record.as_ref()),
       None => (None, None),
@@ -322,12 +322,36 @@ impl GameSession {
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&save_context),
     };
-    let tick: u64 = match saved {
+    // A replay of a session that started from a save opens from the save its recording kept.
+    let replayed_start: Option<SaveFile> = replay
+      .as_mut()
+      .and_then(GameReplay::take_saved)
+      .map(|bytes| SaveFile::decode(&bytes))
+      .transpose()?;
+    let opened: Option<&SaveFile> = saved.as_ref().map(|read| &read.file).or(replayed_start.as_ref());
+    let tick: u64 = match opened {
       None => 0,
-      Some(read) => Self::load_saved(&mut state, &read, &save_context)?,
+      Some(file) => Self::load_saved(&mut state, file, &save_context)?,
     };
+
+    if let Some(replay) = &replay
+      && tick != replay.get_start()
+    {
+      return Err(XrfError::invalid(format!(
+        "the recording starts at tick {} from a save of tick {tick}",
+        replay.get_start()
+      )));
+    }
+
+    let mut recorder: Option<GameRecorder> = recording.map(|file| GameRecorder::new(file, codec.clone()));
+
+    // A recording of a session from a save keeps the state it started from, for its replay to open from.
+    if let (Some(recorder), Some(_)) = (&mut recorder, opened) {
+      recorder.record_start(tick, &state);
+    }
+
     let spans: Option<Vec<Range<u64>>> = replay.as_ref().map(GameReplay::list_spans);
-    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recording, replay, &levels, &codec)?;
+    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels, &codec)?;
 
     loop_session.round_trip = Self::create_round_trip(request, spans.as_deref(), codec)?;
 
@@ -354,16 +378,16 @@ impl GameSession {
     })
   }
 
-  /// Loads the save `read` into the new game's `state` on level `level_name`, logging what the load says of it, and
+  /// Loads the save `file` into the new game's `state` on the level it opened, logging what the load says of it, and
   /// returns the tick it was saved at, which the loop steps on from.
   ///
   /// # Errors
   ///
   /// Returns an error when the save does not load: its body does not read or prove, or it stands on another level
   /// than the one its spawn starts on, which loads only once saves travel between levels.
-  fn load_saved(state: &mut GameState, read: &SaveRead, context: &GameSaveContext) -> XrfResult<u64> {
-    let header: &SaveHeader = &read.file.header;
-    let load: GameSaveLoad = GameSaveLoad::apply(state, header, &read.file.body, context)?;
+  fn load_saved(state: &mut GameState, file: &SaveFile, context: &GameSaveContext) -> XrfResult<u64> {
+    let header: &SaveHeader = &file.header;
+    let load: GameSaveLoad = GameSaveLoad::apply(state, header, &file.body, context)?;
 
     for difference in &load.differences {
       log::warn!("{difference}");
@@ -383,8 +407,8 @@ impl GameSession {
   }
 
   /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests with
-  /// each level it enters built by `levels`, recorded again to `recording` when given; live and recorded to
-  /// `recording`; or live and unwatched. Loads are kept and taken as `codec` writes and reads them. It starts under the
+  /// each level it enters built by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`;
+  /// or live and unwatched. The replay takes its loads as `codec` reads them. It starts under the
   /// developer pause and fast-forwards its replay when the request says so.
   ///
   /// # Errors
@@ -392,12 +416,11 @@ impl GameSession {
   /// Returns an error for a level the replay enters that does not build.
   fn open_loop_session(
     request: &GameLoadRequest,
-    recording: Option<GameRecordingFile>,
+    recorder: Option<GameRecorder>,
     replay: Option<GameReplay>,
     levels: &GameLevelLoader,
     codec: &GameSaveCodec,
   ) -> XrfResult<(LoopSession<GameState>, Option<GameReplayVerdictSlot>)> {
-    let recorder: Option<GameRecorder> = recording.map(|file| GameRecorder::new(file, codec.clone()));
     let (session, verdict): (LoopSession<GameState>, Option<GameReplayVerdictSlot>) = match (replay, recorder) {
       (Some(replay), recorder) => {
         let GameReplaySession { session, verdict } = replay.into_session(|name| levels.load(name), recorder, codec)?;

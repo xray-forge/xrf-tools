@@ -1,10 +1,13 @@
 use std::borrow::Cow;
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use clap::Parser;
 use xrf_directories::InstallLayout;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
+use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::GamePreset;
 use xrf_game_wire::GameLaunchOptions;
 
@@ -29,6 +32,10 @@ pub struct GameArguments {
   /// the one its actor stands on. Without it the game starts with no game running.
   #[arg(long, value_name = "SPAWN")]
   pub start: Option<String>,
+  /// Save file to open a game from at once, as the saves window opens one with no game running: its spawn and seed are
+  /// the save's, so naming them is refused. With `--record`, the recording starts from it.
+  #[arg(long, value_name = "FILE")]
+  pub load: Option<PathBuf>,
   /// Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the
   /// game; input ending quits.
   #[arg(long)]
@@ -47,9 +54,9 @@ pub struct GameArguments {
   /// and logged.
   #[arg(long)]
   pub seed: Option<u64>,
-  /// Recording file of the game `--start` begins, created anew: every command with its tick and a state digest each
-  /// simulated second, until that game ends. Beside `--replay`, the replay is recorded again to its end with this
-  /// build's digests, the way to keep a recording whose digests a change to the state moved.
+  /// Recording file of the game `--start` or `--load` begins, created anew: every command with its tick and a state
+  /// digest each simulated second, until that game ends. Beside `--replay`, the replay is recorded again to its end
+  /// with this build's digests, the way to keep a recording whose digests a change to the state moved.
   #[arg(long, value_name = "FILE")]
   pub record: Option<PathBuf>,
   /// Recording file to replay on the same tree, ignoring input until its end and logging digest mismatches, then
@@ -70,8 +77,8 @@ pub struct GameArguments {
   /// each load tell whether the loaded game steps on as the saved one would. Not with `--record`.
   #[arg(long, value_name = "TICKS")]
   pub save_every: Option<u64>,
-  /// Starts the game `--start` or `--replay` begins paused at the first tick until `pause off`, the Pause key or
-  /// `step`; a replay is then stepped from its start.
+  /// Starts the game `--start`, `--load` or `--replay` begins paused at the first tick until `pause off`, the Pause key
+  /// or `step`; a replay is then stepped from its start.
   #[arg(long)]
   pub paused: bool,
   /// Whether window keyboard, mouse and gamepads play from the start. `off` leaves only control endpoint input, so an
@@ -131,13 +138,14 @@ impl GameArguments {
     }
   }
 
-  /// Returns the game the command line starts at once: `--start`'s spawn with seed, recording and pause, or for a
-  /// replay the recording header's game; `None` when it starts none.
+  /// Returns the game the command line starts at once: `--start`'s spawn with seed, recording and pause, `--load`'s
+  /// save on its spawn with recording and pause, or for a replay the recording header's game; `None` when it starts
+  /// none.
   ///
   /// # Errors
   ///
   /// Returns an error when no tree is found, the arguments conflict (`check`), the spawn name is no name, or the replay
-  /// header cannot be read.
+  /// header or the save does not read.
   pub fn read_start(&self) -> XrfResult<Option<GameLoadRequest>> {
     let tree: PathBuf = self.read_tree()?;
 
@@ -165,6 +173,30 @@ impl GameArguments {
       }));
     }
 
+    if let Some(file) = &self.load {
+      let read: SaveRead = Self::read_save(file)?;
+      let spawn: String = read.file.header.origin.spawn.clone();
+
+      if let Some(reason) = GameFileSystem::check_spawn_name(&spawn) {
+        return Err(XrfError::invalid(format!(
+          "the save '{}' names no spawn: {reason}",
+          file.display()
+        )));
+      }
+
+      return Ok(Some(GameLoadRequest {
+        tree,
+        spawn,
+        game: GameLoadSource::Saved {
+          name: read.file.header.name.clone(),
+          read: Arc::new(read),
+        },
+        mode: self.read_mode(),
+        recording: self.record.clone().map(GameRecordingRequest::Record),
+        is_paused: self.paused,
+      }));
+    }
+
     let Some(spawn) = self.start.clone() else {
       return Ok(None);
     };
@@ -183,6 +215,27 @@ impl GameArguments {
     }))
   }
 
+  /// Reads the save file `file` that `--load` opens.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the file when it cannot be read or is not a save.
+  fn read_save(file: &Path) -> XrfResult<SaveRead> {
+    let bytes: Vec<u8> = fs::read(file).map_err(|error| {
+      XrfError::io(
+        format!("the save '{}' cannot be read: {error}", file.display()),
+        error.kind(),
+      )
+    })?;
+    let file: SaveFile = SaveFile::decode(&bytes)
+      .map_err(|error| XrfError::invalid(format!("the save '{}' does not read: {error}", file.display())))?;
+
+    Ok(SaveRead {
+      file,
+      backup_reason: None,
+    })
+  }
+
   /// Returns why the start options cannot go together, if so, by the rules the bridge's `game_start` applies
   /// ([`GameLaunchOptions::check`]), so both refuse in the same words.
   pub(crate) fn check(&self) -> Option<String> {
@@ -191,6 +244,7 @@ impl GameArguments {
 
     GameLaunchOptions {
       is_spawn_named: self.start.is_some(),
+      is_load_named: self.load.is_some(),
       is_mode_named: self.mode.is_some(),
       is_seed_named: self.seed.is_some(),
       replay: replay.as_deref(),

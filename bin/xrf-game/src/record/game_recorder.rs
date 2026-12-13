@@ -12,17 +12,17 @@ use crate::save::game_save_codec::GameSaveCodec;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Recorder that writes a session to its file as the loop steps it: each command with its tick, a state digest at an
-/// interval, each load with the state it put in place as a whole save file, and the end tick on drop or at the tick it
-/// ends at. Data is flushed at each digest, so a crash loses at most a second. A write failure ends the recording with
-/// one log line while the game plays on.
+/// Recorder that writes a session to its file as the loop steps it: the save it started from, if any, each command with
+/// its tick, a state digest at an interval, each load with the state it put in place as a whole save file, and the end
+/// tick on drop or at the tick it ends at. Data is flushed at each digest, so a crash loses at most a second. A write
+/// failure ends the recording with one log line while the game plays on.
 pub struct GameRecorder {
   file: GameRecordingFile,
   /// Writes the state a load put in place.
   codec: GameSaveCodec,
   /// Current session tick.
   tick: u64,
-  /// Loads recorded.
+  /// Loads recorded, the save the session started from aside.
   loads: usize,
   /// Where the recording ends: the tick, once as many loads as given are recorded; `None` to record until dropped.
   end: Option<GameRecorderEnd>,
@@ -53,6 +53,42 @@ impl GameRecorder {
     self.end = Some(end);
 
     self
+  }
+
+  /// Records the state a session from a save starts from, at tick `tick`, as a load before its first step, from which
+  /// its replay opens. It counts no load: a replay recorded again opens from it too.
+  pub(crate) fn record_start(&mut self, tick: u64, state: &GameState) {
+    if let Some(bytes) = self.record_load(0, tick, state, "Started from") {
+      log::info!("Recorded the save the session started from, at tick {tick}, {bytes} bytes");
+    }
+  }
+
+  /// Writes the load at tick `from` of `state`, now at tick `to`, as the save named `name`, returning its size in
+  /// bytes; `None` when the recording has ended, or ends here as the save is not written.
+  fn record_load(&mut self, from: u64, to: u64, state: &GameState, name: &str) -> Option<usize> {
+    if !self.file.is_open() {
+      return None;
+    }
+
+    match self.codec.encode(to, state, name) {
+      Ok(save) => {
+        self.record(&GameRecordingLine::Load {
+          tick: from,
+          to,
+          save: UrlBase64::encode(&save),
+        });
+        self.tick = to;
+
+        Some(save.len())
+      }
+      Err(error) => {
+        self.stop(&format!(
+          "the state a load put in place at tick {from} not written: {error}"
+        ));
+
+        None
+      }
+    }
   }
 
   /// Writes `line`; on failure ends the recording and logs the reason.
@@ -156,32 +192,11 @@ impl LoopObserver<GameState> for GameRecorder {
   }
 
   fn on_restore(&mut self, from: u64, stepper: &LoopStepper<GameState>) {
-    if !self.file.is_open() {
-      return;
-    }
-
     let to: u64 = stepper.get_time().tick;
 
-    match self
-      .codec
-      .encode(to, stepper.get_state(), &format!("Loaded at tick {from}"))
-    {
-      Ok(save) => {
-        self.record(&GameRecordingLine::Load {
-          tick: from,
-          to,
-          save: UrlBase64::encode(&save),
-        });
-        self.tick = to;
-        self.loads += 1;
-        log::info!(
-          "Recorded the load at tick {from} of the state saved at tick {to}, {} bytes",
-          save.len()
-        );
-      }
-      Err(error) => self.stop(&format!(
-        "the state a load put in place at tick {from} not written: {error}"
-      )),
+    if let Some(bytes) = self.record_load(from, to, stepper.get_state(), &format!("Loaded at tick {from}")) {
+      self.loads += 1;
+      log::info!("Recorded the load at tick {from} of the state saved at tick {to}, {bytes} bytes");
     }
   }
 }

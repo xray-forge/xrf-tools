@@ -54,8 +54,9 @@ did not pass (`The replay parted from its recording ...`), or a sentence naming 
 | `game_quit`          | Quits the game.                                                                           |
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line option, checked before a process starts
-([Launch](../../crates/xrf-game-wire/README.md#launch)). With neither `spawn` nor `replay` the game opens on its menu,
-and `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
+([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with
+`record` its recording starts from that save. With no `spawn`, `load` or `replay` the game opens on its menu, and
+`game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
 captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
 `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
 

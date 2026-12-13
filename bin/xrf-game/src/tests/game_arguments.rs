@@ -54,6 +54,22 @@ fn names_each_start_option_to_the_rules_the_bridge_applies() {
       vec!["--replay", "a.jsonl", "--record", "b.jsonl", "--save-every", "100"],
       json!({ "replay": "a.jsonl", "record": "b.jsonl", "save_every": 100 }),
     ),
+    (
+      vec!["--replay", "a.jsonl", "--load", "q.xrfgs"],
+      json!({ "replay": "a.jsonl", "load": "q.xrfgs" }),
+    ),
+    (
+      vec!["--load", "q.xrfgs", "--start", "all"],
+      json!({ "load": "q.xrfgs", "spawn": "all" }),
+    ),
+    (
+      vec!["--load", "q.xrfgs", "--seed", "7"],
+      json!({ "load": "q.xrfgs", "seed": 7 }),
+    ),
+    (
+      vec!["--load", "q.xrfgs", "--record", "b.jsonl", "--paused", "--mode", "walk"],
+      json!({ "load": "q.xrfgs", "record": "b.jsonl", "paused": true, "mode": "walk" }),
+    ),
     (vec!["--save-every", "100"], json!({ "save_every": 100 })),
     (vec!["--fast-forward"], json!({ "fast_forward": true })),
     (vec!["--exit-at-end"], json!({ "exit_at_end": true })),
@@ -85,6 +101,24 @@ fn names_each_start_option_to_the_rules_the_bridge_applies() {
       .is_err_and(|error| error.to_string().contains("'spawn' cannot go with 'replay'")),
     "refused before the recording is read"
   );
+}
+
+#[test]
+fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
+  let missing: String = parse(&[
+    "xrf-game",
+    "--root",
+    "r",
+    "--load",
+    "missing.xrfgs",
+    "--record",
+    "b.jsonl",
+  ])
+  .read_start()
+  .expect_err("no such save")
+  .to_string();
+
+  assert!(missing.contains("the save 'missing.xrfgs' cannot be read"), "{missing}");
 }
 
 #[test]

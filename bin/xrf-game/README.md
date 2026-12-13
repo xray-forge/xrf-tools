@@ -22,11 +22,12 @@ cargo make run-game --root C:\Games\anomaly --start all
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--root <path>`                | The game tree: an installation with archives, a directory of volumes, or loose `gamedata`. Defaults to the directory holding `xrf-game.exe`.    |
 | `--start <spawn>`              | Starts a new game from `spawns\<spawn>.spawn` at once. The spawn is a name, not a path, and must contain an actor.                              |
+| `--load <file>`                | Opens a game from a save file at once, on the save's spawn with its seed.                                                                       |
 | `--mode walk\|fly`             | Walks on the level collision (default) or flies a free camera.                                                                                  |
 | `--seed <number>`              | Seeds every random draw of the started game. Without it, the seed comes from the clock and is logged.                                           |
 | `--preset <name>`              | Starts from a settings preset.                                                                                                                  |
 | `--set <path>=<value>`         | Overrides one setting for this run without saving it. Repeatable.                                                                               |
-| `--record <file>`              | Records the started game. See [Recording and replay](#recording-and-replay).                                                                    |
+| `--record <file>`              | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                                          |
 | `--replay <file>`              | Replays a recording on the same tree, taking its spawn, seed and mode from the file.                                                            |
 | `--fast-forward`               | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
 | `--exit-at-end`                | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
@@ -37,12 +38,13 @@ cargo make run-game --root C:\Games\anomaly --start all
 | `--window-input on\|off`       | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
 | `--export-shaders [directory]` | Writes the built-in shaders as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree) and exits.                                        |
 
-Without `--start` or `--replay`, the game opens on its [menu](#the-menu). Without `--mcp` or `--listen`, it reads no
+Without `--start`, `--load` or `--replay`, the game opens on its [menu](#the-menu). Without `--mcp` or `--listen`, it reads no
 endpoint input and opens no port.
 
 The game refuses contradictory options, by the same rules as the bridge's `game_start` (`GameArguments::check`):
 
-- `--replay` together with `--start`, `--mode`, `--seed`, or a `--record` naming the replayed file;
+- `--replay` together with `--load`, `--start`, `--mode`, `--seed`, or a `--record` naming the replayed file;
+- `--load` together with `--start` or `--seed`, which the save names;
 - `--seed`, `--record` or `--paused` when no game starts;
 - `--fast-forward`, `--exit-at-end` or `--save-every` without `--replay`;
 - `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing.
@@ -266,7 +268,8 @@ The listing reads each save's front and decodes its thumbnail off the main threa
   recorded, or the load is refused. A save of another build, spawn, level or game data loads with a warning for each
   difference, and entries naming game data this game no longer has are dropped and listed.
 - Saves work while paused. A recording keeps each load with the state it put in place, and its replay loads it where it
-  was taken; a replay loads no save of its own until it ends, and neither starts from one.
+  was taken; a replay loads no save of its own until it ends. A recording of a game opened from a save starts from that
+  save, and so does its replay.
 
 ## Weather, music and grass
 
@@ -286,10 +289,12 @@ saves the session loaded.
 
 ```powershell
 cargo make run-game --root <tree> --start all --seed 7 --record session.jsonl
+cargo make run-game --root <tree> --load quicksave_1.xrfgs --record session.jsonl
 cargo make run-game --root <tree> --replay session.jsonl
 ```
 
-- `--record` writes one JSON value per line: a header (format version, spawn, seed, mode, tick rate), each command
+- `--record` writes one JSON value per line: a header (format version, spawn, seed, mode, tick rate), the whole save
+  the game opened from with `--load`, if any, each command
   with its tick, a state digest every 100 ticks, each load (F9, `load`, the saves window) with the whole save of the
   state it put in place, and the end tick. After a load the ticks run on from the save's. A crash loses at most a
   second.
