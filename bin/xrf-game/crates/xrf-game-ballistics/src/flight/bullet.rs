@@ -1,5 +1,5 @@
 use xrf_game_combat::Shot;
-use xrf_game_objects::{ObjectId, StateDigest, StateHasher};
+use xrf_game_objects::{Archived, ObjectId};
 use xrf_math::glam::Vec3;
 
 use crate::flight::bullet_density::BulletDensity;
@@ -7,9 +7,11 @@ use crate::flight::bullet_trajectory::BulletTrajectory;
 
 /// A bullet in flight (`SBullet`): where it stands and heads on its trajectory, how fast, how far it flew of its
 /// range, and what it carries into what it meets.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Archived)]
 pub struct Bullet {
+  #[archived(required)]
   pub weapon: ObjectId,
+  #[archived(required)]
   pub owner: ObjectId,
   /// The round's ammo section.
   pub ammo: String,
@@ -61,47 +63,5 @@ impl Bullet {
       has_ricocheted: false,
       density: None,
     }
-  }
-}
-
-impl StateDigest for Bullet {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      weapon,
-      owner,
-      ammo,
-      position,
-      direction,
-      speed,
-      max_speed,
-      trajectory,
-      life_time,
-      distance,
-      max_distance,
-      power,
-      impulse,
-      armor_piercing,
-      is_ricochet_allowed,
-      has_ricocheted,
-      density,
-    } = self;
-
-    weapon.digest(hasher);
-    owner.digest(hasher);
-    ammo.digest(hasher);
-    position.digest(hasher);
-    direction.digest(hasher);
-    speed.digest(hasher);
-    max_speed.digest(hasher);
-    trajectory.digest(hasher);
-    life_time.digest(hasher);
-    distance.digest(hasher);
-    max_distance.digest(hasher);
-    power.digest(hasher);
-    impulse.digest(hasher);
-    armor_piercing.digest(hasher);
-    is_ricochet_allowed.digest(hasher);
-    has_ricocheted.digest(hasher);
-    density.digest(hasher);
   }
 }

@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateDigest, StateHasher};
+use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;
@@ -6,7 +6,7 @@ use crate::config::ballistics_config::BallisticsConfig;
 /// The arc a bullet flies from where it last started, as `Level_Bullet_Manager.cpp` gives it: air resistance takes
 /// its start velocity down linearly until, a tenth of a second short of it running out, the bullet only falls on with
 /// what it has left. Times are seconds since the start; a bullet fired straight up or down falls by gravity alone.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Archived)]
 pub struct BulletTrajectory {
   pub start_position: Vec3,
   /// Metres a second.
@@ -118,17 +118,5 @@ impl BulletTrajectory {
 
     self.start_position + self.start_velocity * time - self.start_velocity * (config.air_resistance * half_square)
       + config.get_gravity() * half_square
-  }
-}
-
-impl StateDigest for BulletTrajectory {
-  fn digest(&self, hasher: &mut StateHasher) {
-    let Self {
-      start_position,
-      start_velocity,
-    } = self;
-
-    start_position.digest(hasher);
-    start_velocity.digest(hasher);
   }
 }
