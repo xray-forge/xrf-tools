@@ -1,70 +1,49 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use xrf_game_config::{ConfigIssues, ConfigReader, ConfigSource};
+use xrf_game_body::SkeletonSource;
+use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_visual::{AnimatedSkeleton, AnimationClipInfo};
-use xrf_world::WorldLevelSource;
 
 use crate::host::game_configs::GameConfigs;
-use crate::visual::game_hands::GameHands;
 
 /// Reads the firearms a new game runs from the tree's configs, their hud motions timed by the motions of the hands
-/// `[actor_hud_05]` draws, as `player_hud::load_default` loads them, and those hands as the first-person view draws them.
+/// `[actor_hud_05]` draws, as `player_hud::load_default` loads them.
 pub(crate) struct GameWeaponConfigs;
 
 impl GameWeaponConfigs {
-  /// The hands' keys naming a bone a weapon hangs from.
-  const ANCHOR_PREFIX: &'static str = "ancor_";
-
-  /// Reads every firearm section of `configs` with the hands' motions `source` reads, and the hands; firearms keep no
-  /// timed motion where the hands do not read, each state then lasting the missing motion's time.
-  pub(crate) fn read(configs: &GameConfigs, source: &dyn WorldLevelSource) -> (WeaponConfigs, GameHands) {
+  /// Reads every firearm section of `configs` with the motions of the hands' model, whose skeleton `skeletons` reads;
+  /// firearms keep no timed motion where the hands do not read, each state then lasting the missing motion's time.
+  pub(crate) fn read(configs: &GameConfigs, skeletons: &dyn SkeletonSource) -> WeaponConfigs {
     let started: Instant = Instant::now();
-    let hands: GameHands = Self::read_hands(configs);
-    let motions: HandsMotions = Self::read_motions(&hands, source);
+    let motions: HandsMotions = Self::read_hands_visual(configs)
+      .map_or_else(HandsMotions::default, |visual| Self::read_motions(&visual, skeletons));
     let weapons: WeaponConfigs = WeaponConfigs::read(configs.get_system(), &motions);
 
     log::info!("Weapons read in {:.1?}", started.elapsed());
 
-    (weapons, hands)
+    weapons
   }
 
-  /// The hands' model and their anchor bones in key order, as `player_hud::load` walks its section's lines.
-  fn read_hands(configs: &GameConfigs) -> GameHands {
+  /// The hands' model, as `player_hud::load` reads its section, each issue with it said as a warning; `None` where it
+  /// names none.
+  fn read_hands_visual(configs: &GameConfigs) -> Option<String> {
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let hands: GameHands = configs
+    let visual: Option<String> = configs
       .get_system()
       .require_section(HandsMotions::DEFAULT_SECTION, &mut issues)
-      .map(|mut section| Self::read_hands_section(&mut section))
-      .unwrap_or_default();
+      .and_then(|mut section| section.require::<String>(HandsMotions::VISUAL_KEY));
 
     for issue in &issues {
       log::warn!("Weapon hands: {issue}");
     }
 
-    hands
+    visual
   }
 
-  fn read_hands_section(section: &mut ConfigReader<'_, '_>) -> GameHands {
-    // The keys come sorted, as an ini section holds its lines.
-    GameHands {
-      anchors: section
-        .get_keys()
-        .into_iter()
-        .filter(|key| key.starts_with(Self::ANCHOR_PREFIX))
-        .filter_map(|key| section.get_text(key))
-        .map(Arc::from)
-        .collect(),
-      visual: section.require::<String>(HandsMotions::VISUAL_KEY).map(Arc::from),
-    }
-  }
-
-  fn read_motions(hands: &GameHands, source: &dyn WorldLevelSource) -> HandsMotions {
-    let Some(visual) = hands.visual.as_deref() else {
-      return HandsMotions::default();
-    };
-    let skeleton: Arc<AnimatedSkeleton> = match source.read_animations(visual) {
+  fn read_motions(visual: &str, skeletons: &dyn SkeletonSource) -> HandsMotions {
+    let skeleton: Arc<AnimatedSkeleton> = match skeletons.read_skeleton(visual) {
       Ok(skeleton) => skeleton,
       Err(error) => {
         log::warn!("Weapon hands '{visual}' play no motion, so no weapon state is timed: {error}");

@@ -13,8 +13,8 @@ use xrf_game_alife::{AlifeConfig, AlifeData};
 use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
-use xrf_game_body::HitBoxCache;
-use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
+use xrf_game_body::{HitBoxCache, SkeletonSource};
+use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache, ShellSource};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
@@ -42,8 +42,7 @@ use crate::host::game_player_config::GamePlayerConfig;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
-use crate::level::game_shell_source::GameShellSource;
-use crate::level::game_skeleton_source::GameSkeletonSource;
+use crate::level::game_visual_source::GameVisualSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::phase::game_channels::GameChannels;
@@ -82,6 +81,7 @@ use crate::state::game_stores::GameStores;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
+use crate::visual::game_hands::GameHands;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 
@@ -240,10 +240,15 @@ impl GameSession {
       patrols: Arc::clone(&data.patrols),
       graph: Arc::clone(&data.graph),
     };
-    let (weapons, hands) = GameWeaponConfigs::read(configs, &*source);
-    let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, (&source, materials), pool);
-    let shells: ShellCache = Self::read_shells(&start.objects, &source, pool);
-    let weapons: Arc<WeaponConfigs> = Arc::new(weapons);
+    // Bodies, props' shells and the hands' motions read visuals through this first level's source for the whole game.
+    let visuals: Arc<GameVisualSource> = Arc::new(GameVisualSource {
+      source: Arc::clone(&source),
+    });
+    let skeletons: Arc<dyn SkeletonSource> = Arc::<GameVisualSource>::clone(&visuals);
+    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(configs, &*skeletons));
+    let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
+    let shells: ShellCache = Self::read_shells(&start.objects, visuals, pool);
+    let hands: GameHands = GameHands::of_system(configs.get_system());
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(Arc::clone(&weapons), hands));
     let mut state: GameState = GameState {
       world: GameWorld {
@@ -509,19 +514,18 @@ impl GameSession {
     }
   }
 
-  /// The hitbox cache over the level `source`'s skeletons, its bone materials named by `materials`' ids, with the
+  /// The hitbox cache over the skeletons `skeletons` reads, its bone materials named by `materials`' ids, with the
   /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none, and later
   /// ones read ahead there.
   fn read_hit_boxes(
     objects: &ObjectRegistry,
-    (source, materials): (&Arc<dyn WorldLevelSource>, &GameMtlFile),
+    skeletons: Arc<dyn SkeletonSource>,
+    materials: &GameMtlFile,
     pool: &Arc<ThreadPool>,
   ) -> HitBoxCache {
     let started: Instant = Instant::now();
     let mut hit_boxes: HitBoxCache = HitBoxCache::new(
-      Arc::new(GameSkeletonSource {
-        source: Arc::clone(source),
-      }),
+      skeletons,
       materials
         .materials
         .iter()
@@ -551,14 +555,11 @@ impl GameSession {
     hit_boxes
   }
 
-  /// The shell cache over the level `source`'s visuals, with the visual of every prop `objects` holds online read at once
+  /// The shell cache over the visuals `visuals` reads, with the visual of every prop `objects` holds online read at once
   /// on `pool`, so the first steps read none, and later ones read ahead there.
-  fn read_shells(objects: &ObjectRegistry, source: &Arc<dyn WorldLevelSource>, pool: &Arc<ThreadPool>) -> ShellCache {
+  fn read_shells(objects: &ObjectRegistry, visuals: Arc<dyn ShellSource>, pool: &Arc<ThreadPool>) -> ShellCache {
     let started: Instant = Instant::now();
-    let mut shells: ShellCache = ShellCache::new(Arc::new(GameShellSource {
-      source: Arc::clone(source),
-    }))
-    .with_pool(Arc::clone(pool));
+    let mut shells: ShellCache = ShellCache::new(visuals).with_pool(Arc::clone(pool));
 
     pool.install(|| {
       xrf_profiler::scope!("load shells");
