@@ -2,21 +2,30 @@
 //! `[package.metadata.xrf]`, and a crate names only the tiers its tier's row allows, by normal, dev and build edges
 //! alike. The crates are the packages `cargo metadata` finds below this crate's directory, this one included; one with
 //! no tier or an unknown one fails, so a new crate cannot go unchecked.
+//!
+//! The simulation's tiers build with no window: walked over normal dependencies alone, through every workspace
+//! package, the closure of their crates reaches no crate of a windowed family. `cargo metadata --no-deps` lists only
+//! the workspace's packages, so a third-party crate is seen only where a workspace package declares it: one pulled in
+//! by another third-party crate alone is not seen.
 
+use std::collections::VecDeque;
 use std::fmt::{self, Display, Formatter};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::Value;
 
-/// A tier's row: the tiers its crates may name, the rule it keeps, and the fixes for an edge it refuses, best first.
+/// A tier's row: the tiers its crates may name, the rule it keeps, the fixes for an edge it refuses, best first, and
+/// whether its crates build with no window.
 struct Tier {
   name: &'static str,
   names: &'static [&'static str],
   rule: &'static str,
   fixes: &'static [&'static str],
+  headless: bool,
 }
 
 /// The tiers, each a row; a new tier is one more.
@@ -29,6 +38,7 @@ const TIERS: &[Tier] = &[
       "moving what it needs into a foundation crate;",
       "declaring the crate in the tier of what it names, once it is no longer foundation.",
     ],
+    headless: true,
   },
   Tier {
     name: "vocabulary",
@@ -38,6 +48,7 @@ const TIERS: &[Tier] = &[
       "moving what both share into a foundation crate;",
       "merging the two crates, if they always change together.",
     ],
+    headless: true,
   },
   Tier {
     name: "system",
@@ -48,6 +59,7 @@ const TIERS: &[Tier] = &[
       "a small trait the calling crate owns and the state answers, as `HolderInventory`;",
       "merging the two crates, if they always change together.",
     ],
+    headless: true,
   },
   Tier {
     name: "composition",
@@ -57,6 +69,7 @@ const TIERS: &[Tier] = &[
       "moving what both read into a vocabulary or foundation crate;",
       "having presentation, tools or the root read the state, never the state them.",
     ],
+    headless: true,
   },
   Tier {
     name: "presentation",
@@ -66,6 +79,7 @@ const TIERS: &[Tier] = &[
       "moving what both use into a presentation crate;",
       "having the root hand it in through a type the presentation crate owns.",
     ],
+    headless: false,
   },
   Tier {
     name: "tools",
@@ -82,6 +96,7 @@ const TIERS: &[Tier] = &[
       "moving what it needs from the root into a crate of a tier it names;",
       "having the root hand it in through a type the tools crate owns.",
     ],
+    headless: false,
   },
   Tier {
     name: "root",
@@ -96,11 +111,26 @@ const TIERS: &[Tier] = &[
     ],
     rule: "The root names every tier.",
     fixes: &[],
+    headless: false,
   },
 ];
 
 /// The manifest table declaring a crate's tier, under the key `tier`.
 const TIER_TABLE: &str = "[package.metadata.xrf]";
+
+/// The crate families that open a window, draw or play sound, each a crate's name or the start of one before a `-`.
+const WINDOWED: &[&str] = &[
+  "xrf-renderer",
+  "xrf-audio",
+  "xrf-world",
+  "xrf-level-source",
+  "xrf-session",
+  "sdl3",
+  "egui",
+  "wgpu",
+  "naga",
+  "cpal",
+];
 
 impl Tier {
   fn find(name: &str) -> Option<&'static Self> {
@@ -359,6 +389,123 @@ impl Display for TierViolation<'_> {
   }
 }
 
+/// The workspace's packages and the names of their normal dependencies, a third-party crate only a name.
+struct DependencyGraph {
+  packages: Vec<DependencyNode>,
+}
+
+struct DependencyNode {
+  name: String,
+  dependencies: Vec<String>,
+}
+
+/// The shortest path of normal dependencies from a crate of a headless tier to a windowed crate, the start first.
+struct WindowedPath<'a> {
+  tier: &'static Tier,
+  path: Vec<&'a str>,
+}
+
+impl DependencyGraph {
+  /// Every package of `metadata` with its normal dependencies, a platform's own included.
+  fn read(metadata: &CargoMetadata) -> Self {
+    Self {
+      packages: metadata
+        .packages
+        .iter()
+        .map(|package| DependencyNode {
+          name: package.name.clone(),
+          dependencies: package
+            .dependencies
+            .iter()
+            .filter(|dependency| dependency.kind.is_none())
+            .map(|dependency| dependency.name.clone())
+            .collect(),
+        })
+        .collect(),
+    }
+  }
+
+  /// Whether `name` is a windowed family's crate: the family's name, or it followed by `-` and more.
+  fn is_windowed(name: &str) -> bool {
+    WINDOWED.iter().any(|family| {
+      name
+        .strip_prefix(family)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+    })
+  }
+
+  /// The shortest path from `start` to each windowed crate its normal closure reaches, walked breadth first and never
+  /// on through a windowed crate; a crate the graph does not hold is a leaf.
+  fn find_windowed<'a>(&'a self, start: &'a str) -> Vec<Vec<&'a str>> {
+    let mut seen: Vec<&str> = vec![start];
+    let mut pending: VecDeque<Vec<&str>> = VecDeque::from([vec![start]]);
+    let mut paths: Vec<Vec<&str>> = Vec::new();
+
+    while let Some(path) = pending.pop_front() {
+      let last: &str = path[path.len() - 1];
+      let Some(node) = self.packages.iter().find(|node| node.name == last) else {
+        continue;
+      };
+
+      for dependency in &node.dependencies {
+        if seen.contains(&dependency.as_str()) {
+          continue;
+        }
+
+        seen.push(dependency);
+
+        let mut next: Vec<&str> = path.clone();
+
+        next.push(dependency);
+
+        if Self::is_windowed(dependency) {
+          paths.push(next);
+        } else {
+          pending.push_back(next);
+        }
+      }
+    }
+
+    paths
+  }
+}
+
+impl CrateGraph {
+  /// Every path from a crate of a headless tier to a windowed crate over `dependencies`, by crate in the graph's
+  /// order; a crate of no known tier is left to its tier's check.
+  fn find_windowed<'a>(&'a self, dependencies: &'a DependencyGraph) -> Vec<WindowedPath<'a>> {
+    let mut paths: Vec<WindowedPath<'a>> = Vec::new();
+
+    for node in &self.crates {
+      let Some(tier) = node.tier.as_deref().and_then(Tier::find).filter(|tier| tier.headless) else {
+        continue;
+      };
+
+      paths.extend(
+        dependencies
+          .find_windowed(&node.name)
+          .into_iter()
+          .map(|path| WindowedPath { tier, path }),
+      );
+    }
+
+    paths
+  }
+}
+
+impl Display for WindowedPath<'_> {
+  fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    write!(
+      formatter,
+      "{} ({}) -> {}\n  The simulation builds with no window: move the piece that needs it into presentation, or split \
+       its data into a crate that names no window.",
+      self.path[0],
+      self.tier.name,
+      self.path[1..].join(" -> ")
+    )
+  }
+}
+
 impl CrateNode {
   /// A crate of a synthetic graph, of `tier` unless `None`, with no edges yet.
   fn fixture(name: &str, tier: Option<&str>) -> Self {
@@ -446,10 +593,38 @@ fn game_root() -> &'static Path {
   Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
+impl CargoMetadata {
+  /// The workspace's metadata, read once for every test of the real graph.
+  fn read_game() -> &'static Self {
+    static METADATA: OnceLock<CargoMetadata> = OnceLock::new();
+
+    METADATA.get_or_init(|| Self::read(game_root()))
+  }
+}
+
 impl CrateGraph {
   /// The real graph: the workspace's packages below this crate's directory.
   fn read_game() -> Self {
-    Self::read(&CargoMetadata::read(game_root()), game_root())
+    Self::read(CargoMetadata::read_game(), game_root())
+  }
+
+  /// The messages of the graph's paths to a windowed crate over `dependencies`.
+  fn list_windowed(&self, dependencies: &DependencyGraph) -> Vec<String> {
+    self
+      .find_windowed(dependencies)
+      .iter()
+      .map(ToString::to_string)
+      .collect()
+  }
+}
+
+impl DependencyNode {
+  /// A package of a synthetic graph with its normal dependencies.
+  fn fixture(name: &str, dependencies: &[&str]) -> Self {
+    Self {
+      name: String::from(name),
+      dependencies: dependencies.iter().copied().map(String::from).collect(),
+    }
   }
 }
 
@@ -649,4 +824,100 @@ fn refuses_a_crate_with_no_tier_or_an_unknown_one_and_leaves_its_edges_to_it() {
        system, composition, presentation, tools, root",
     ]
   );
+}
+
+#[test]
+fn keeps_the_simulation_tiers_clear_of_every_windowed_crate() {
+  let paths: Vec<String> = CrateGraph::read_game().list_windowed(&DependencyGraph::read(CargoMetadata::read_game()));
+
+  assert!(
+    paths.is_empty(),
+    "The simulation's crates reach a windowed crate:\n{}",
+    paths.join("\n")
+  );
+}
+
+#[test]
+fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
+  let graph: CrateGraph = CrateGraph {
+    crates: vec![
+      CrateNode::fixture("xrf-game-alpha", Some("system")),
+      CrateNode::fixture("xrf-game-state", Some("composition")),
+      CrateNode::fixture("xrf-game-view", Some("presentation")),
+    ],
+  };
+  let dependencies: DependencyGraph = DependencyGraph {
+    packages: vec![
+      DependencyNode::fixture("xrf-game-alpha", &["xrf-shared"]),
+      DependencyNode::fixture("xrf-game-state", &["xrf-game-alpha", "xrf-plain"]),
+      DependencyNode::fixture("xrf-game-view", &["egui"]),
+      DependencyNode::fixture("xrf-plain", &["log"]),
+      DependencyNode::fixture("xrf-shared", &["log", "egui"]),
+    ],
+  };
+
+  assert_eq!(
+    graph.list_windowed(&dependencies),
+    vec![
+      "xrf-game-alpha (system) -> xrf-shared -> egui
+  The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
+       crate that names no window.",
+      "xrf-game-state (composition) -> xrf-game-alpha -> xrf-shared -> egui
+  The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
+       crate that names no window.",
+    ]
+  );
+}
+
+#[test]
+fn matches_a_windowed_family_by_its_name_or_its_name_and_a_dash() {
+  for name in [
+    "egui",
+    "xrf-renderer",
+    "xrf-renderer-core",
+    "xrf-audio-scene",
+    "sdl3-sys",
+    "wgpu-types",
+  ] {
+    assert!(DependencyGraph::is_windowed(name), "{name} is windowed");
+  }
+
+  for name in [
+    "xrf-worldgen",
+    "xrf-game-world",
+    "egui_extras",
+    "xrf-renderers",
+    "nagare",
+    "xrf-sessions",
+  ] {
+    assert!(!DependencyGraph::is_windowed(name), "{name} is not windowed");
+  }
+}
+
+#[test]
+fn walks_only_normal_edges_toward_a_window() {
+  let metadata: CargoMetadata = serde_json::from_str(
+    r#"{"packages": [
+      {"name": "xrf-game-alpha", "manifest_path": "/workspace/bin/xrf-game/crates/xrf-game-alpha/Cargo.toml",
+       "metadata": {"xrf": {"tier": "system"}},
+       "dependencies": [
+         {"name": "egui", "kind": "dev", "target": null},
+         {"name": "xrf-renderer", "kind": "build", "target": null},
+         {"name": "xrf-tool", "kind": "dev", "target": null}]},
+      {"name": "xrf-game-beta", "manifest_path": "/workspace/bin/xrf-game/crates/xrf-game-beta/Cargo.toml",
+       "metadata": {"xrf": {"tier": "system"}},
+       "dependencies": [{"name": "sdl3", "kind": null, "target": "cfg(windows)"}]},
+      {"name": "xrf-tool", "manifest_path": "/workspace/crates/xrf-tool/Cargo.toml", "metadata": null,
+       "dependencies": [{"name": "wgpu", "kind": null, "target": null}]}
+    ]}"#,
+  )
+  .expect("a metadata fixture");
+  let graph: CrateGraph = CrateGraph::read(&metadata, Path::new("/workspace/bin/xrf-game"));
+  let paths: Vec<String> = graph
+    .find_windowed(&DependencyGraph::read(&metadata))
+    .iter()
+    .map(|path| path.path.join(" -> "))
+    .collect();
+
+  assert_eq!(paths, vec!["xrf-game-beta -> sdl3"]);
 }

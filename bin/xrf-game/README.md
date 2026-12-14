@@ -411,7 +411,8 @@ Data lives for one of three spans:
 - **The level:** the physics world, obstacles, navigation grid and the level view. `jump_to_level` replaces it.
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
-`tier`, and `src/tests/game_crate_tiers.rs` fails on a crate with no tier or one naming a tier its own may not.
+`tier`, and `src/tests/game_crate_tiers.rs` fails on a crate with no tier, one naming a tier its own may not, or one of
+the four simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui).
 
 **Foundation**, naming only foundation crates:
 
