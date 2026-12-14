@@ -1,0 +1,9 @@
+//! A new game as the tree's spawn places it: the spawn read in one pass, the start it gives, and what objects take from
+//! it (ladders, custom data, supplies), indexed by spawn id.
+
+pub(crate) mod game_custom_data;
+pub(crate) mod game_ladders;
+pub(crate) mod game_spawn;
+pub(crate) mod game_spawn_start;
+pub(crate) mod game_supplies;
+pub(crate) mod spawn_id_index;

@@ -2,7 +2,7 @@
 
 use xrf_game_objects::ObjectRecord;
 
-use crate::visual::spawn_id_index::SpawnIdIndex;
+use crate::spawn::spawn_id_index::SpawnIdIndex;
 
 /// Spawn value: name and carried spawn id.
 struct Packet {

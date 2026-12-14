@@ -7,7 +7,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 
-use crate::session::game_custom_data::GameCustomData;
+use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{self, LEVEL, record, state};
 use crate::tests::text_config_source::TextConfigSource;

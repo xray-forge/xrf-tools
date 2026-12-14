@@ -6,7 +6,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_spawn::ClsId;
 
 use crate::host::game_file_system::GameFileSystem;
-use crate::session::game_spawn::GameSpawn;
+use crate::spawn::game_spawn::GameSpawn;
 
 /// New game's start as its spawn places it, read before the level: the spawn, its objects in the registry, the player
 /// (the spawn's actor) and the level the actor stands on, which the load opens, as X-Ray's `start` takes the level from

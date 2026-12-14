@@ -12,4 +12,3 @@ pub(crate) mod game_object_visuals;
 pub(crate) mod game_player_hud;
 pub(crate) mod game_shot_light;
 pub(crate) mod game_spawn_mark;
-pub(crate) mod spawn_id_index;

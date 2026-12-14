@@ -31,6 +31,7 @@ pub(crate) mod screenshot;
 pub(crate) mod script;
 pub(crate) mod session;
 pub(crate) mod sound;
+pub(crate) mod spawn;
 pub(crate) mod state;
 #[cfg(test)]
 mod tests;

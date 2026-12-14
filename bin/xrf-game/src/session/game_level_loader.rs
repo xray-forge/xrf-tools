@@ -13,8 +13,8 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
-use crate::session::game_ladders::GameLadders;
 use crate::session::game_level_map::GameLevelMap;
+use crate::spawn::game_ladders::GameLadders;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 

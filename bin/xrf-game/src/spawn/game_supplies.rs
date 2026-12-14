@@ -6,7 +6,7 @@ use xrf_game_inventory::{InventoryMut, SupplyList, SupplyRoll};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::session::game_custom_data::GameCustomData;
+use crate::spawn::game_custom_data::GameCustomData;
 
 /// What each stalker and trader is made holding, at a new game or created in play, as
 /// `CSE_ALifeTraderAbstract::spawn_supplies` and `CSE_ALifeObject::spawn_supplies` do on registering or creating one: a

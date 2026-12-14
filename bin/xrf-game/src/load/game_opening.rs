@@ -20,8 +20,8 @@ use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_session::GameSession;
-use crate::session::game_spawn_start::GameSpawnStart;
 use crate::sound::game_sound::GameSound;
+use crate::spawn::game_spawn_start::GameSpawnStart;
 
 /// Game opening on its own thread while the main thread draws the loading view: builds the run's host unless one is
 /// handed over (sending it at once), reads the spawn and the actor's level, sends the level's picture, then opens the

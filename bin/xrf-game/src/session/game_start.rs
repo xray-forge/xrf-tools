@@ -18,8 +18,8 @@ use xrf_game_sound::MaterialSoundsConfig;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::input::game_controls::GameControls;
 use crate::script::resolved_hooks::ResolvedHooks;
-use crate::session::game_custom_data::GameCustomData;
-use crate::session::game_ladders::GameLadders;
+use crate::spawn::game_custom_data::GameCustomData;
+use crate::spawn::game_ladders::GameLadders;
 use crate::time::game_clock::GameClock;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 

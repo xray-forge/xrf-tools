@@ -21,7 +21,7 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 
 use crate::host::game_configs::GameConfigs;
-use crate::session::game_custom_data::GameCustomData;
+use crate::spawn::game_custom_data::GameCustomData;
 
 /// What the game reads from the tree and no step decides, left out of saves and digests: a load reads it again, and
 /// any run reads the same. The rule crates keep no state of their own and read their configs here.

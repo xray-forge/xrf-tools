@@ -2,7 +2,7 @@ use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectId;
 use xrf_game_simulation::{SimulationCharacters, SimulationCreature};
 
-use crate::session::game_supplies::GameSupplies;
+use crate::spawn::game_supplies::GameSupplies;
 use crate::state::game_state::GameState;
 
 impl GameState {

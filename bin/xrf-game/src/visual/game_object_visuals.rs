@@ -11,12 +11,12 @@ use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
 use crate::host::game_configs::GameConfigs;
+use crate::spawn::spawn_id_index::SpawnIdIndex;
 use crate::state::game_pose::GamePose;
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_spawn_mark::GameSpawnMark;
-use crate::visual::spawn_id_index::SpawnIdIndex;
 
 /// Presentation's rule for drawing online objects, one for every object whether the spawn placed it or play made it:
 /// each stands in the visual its frame pose wears (`ObjectRegistry::get_visuals`), by its class. A creature stands

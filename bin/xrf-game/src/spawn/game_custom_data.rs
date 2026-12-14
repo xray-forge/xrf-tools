@@ -4,7 +4,7 @@ use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_game_objects::ObjectRecord;
 use xrf_spawn::{AlifeObject, SpawnPlacedObjects};
 
-use crate::visual::spawn_id_index::SpawnIdIndex;
+use crate::spawn::spawn_id_index::SpawnIdIndex;
 
 /// Every object's custom data, as `CSE_ALifeObject::spawn_ini` gives it: a spawn object's packet's, else the file its
 /// section names under `custom_data`. Kept apart from the spawn A-Life takes over, and read at the start, so the rules

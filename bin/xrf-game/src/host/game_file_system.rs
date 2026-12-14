@@ -18,7 +18,7 @@ use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
 use crate::host::game_configs::GameConfigs;
-use crate::session::game_spawn::GameSpawn;
+use crate::spawn::game_spawn::GameSpawn;
 
 /// Mounted X-Ray game tree: roots mounted as the tools mount them (installation, volumes or loose files), the file
 /// system host for every read, and the target engine.
