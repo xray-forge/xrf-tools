@@ -3,6 +3,7 @@ use quote::{format_ident, quote};
 use syn::{Error, Fields};
 
 use crate::archived_fields::ArchivedFields;
+use crate::archived_type::ArchivedType;
 
 /// What a variant carries: nothing, named fields written as a struct by name, or a tuple's fields written in order
 /// inside the variant, as a wrapped value is: a tuple's fields have no names, so a save keeps them only as declared.
@@ -54,9 +55,10 @@ impl ArchivedPayload {
       Self::Unit => TokenStream::new(),
       Self::Named(fields) => fields.expand_write(),
       Self::Unnamed(count) => {
+        let archive: TokenStream = ArchivedType::get_crate_path();
         let bindings: Vec<Ident> = Self::get_bindings(*count);
 
-        quote! { #( ::xrf_game_objects::Archived::write(#bindings, writer); )* }
+        quote! { #( #archive::Archived::write(#bindings, writer); )* }
       }
     }
   }
@@ -67,7 +69,8 @@ impl ArchivedPayload {
       Self::Unit => constructor.clone(),
       Self::Named(fields) => fields.expand_read(owner, constructor),
       Self::Unnamed(count) => {
-        let reads = (0..*count).map(|_| quote! { ::xrf_game_objects::Archived::read(reader)? });
+        let archive: TokenStream = ArchivedType::get_crate_path();
+        let reads = (0..*count).map(|_| quote! { #archive::Archived::read(reader)? });
 
         quote! { #constructor( #(#reads),* ) }
       }

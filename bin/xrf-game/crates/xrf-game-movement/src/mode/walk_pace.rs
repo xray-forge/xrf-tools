@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Ground pace, which sets step loudness and frequency.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]

@@ -1,5 +1,6 @@
+use xrf_game_archive::Archived;
 use xrf_game_contract::Shot;
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::flight::bullet_density::BulletDensity;

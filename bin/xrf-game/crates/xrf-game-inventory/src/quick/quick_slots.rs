@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// An owner's quick slots, X-Ray's `g_quick_use_slots` (console `slot_0` to `slot_3`, saved with the actor), numbered
 /// from 1 as their keys `quick_use_1` to `quick_use_4` are: the item section each names, which its key uses one of. A

@@ -1,8 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_archive::{Archived, StateReader, StateWriter};
 
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
 use crate::id::id_entry::IdEntry;
 use crate::id::object_id::ObjectId;
 use crate::registry::object_lifecycle::ObjectLifecycle;

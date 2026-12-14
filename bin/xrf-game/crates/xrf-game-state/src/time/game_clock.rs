@@ -1,7 +1,7 @@
 use std::time::Duration;
 
+use xrf_game_archive::Archived;
 use xrf_game_config::ConfigReader;
-use xrf_game_objects::Archived;
 
 /// Game day clock: start time of day and game seconds per simulated second, from `[alife]` `start_time` and
 /// `time_factor`.

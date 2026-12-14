@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_archive::{Archived, StateWriter};
 use xrf_game_movement::Movement;
-use xrf_game_objects::{Archived, StateWriter};
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;

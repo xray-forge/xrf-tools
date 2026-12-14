@@ -1,4 +1,5 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
+
 use crate::id::object_id::ObjectId;
 
 /// Id table value with its id, so lookups by an older generation of the slot find nothing.

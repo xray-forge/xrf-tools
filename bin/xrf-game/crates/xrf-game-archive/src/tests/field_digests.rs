@@ -1,7 +1,7 @@
 //! Field digests name the fields two states part in, by their path of names, an item of a list in its field's.
 
 use crate::Archived as ArchivedDerive;
-use crate::archive::field_digests::FieldDigests;
+use crate::digest::field_digests::FieldDigests;
 
 #[derive(Clone, Debug, Default, PartialEq, ArchivedDerive)]
 struct Wheel {

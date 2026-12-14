@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::config::ballistics_config::BallisticsConfig;

@@ -1,16 +1,16 @@
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
-use crate::archive::state_keys::StateKeys;
-use crate::archive::state_varint::StateVarint;
-use crate::archive::state_wire::StateWire;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::state_writer::StateWriter;
+use crate::encoding::state_varint::StateVarint;
+use crate::encoding::state_wire::StateWire;
+use crate::reference::state_keys::StateKeys;
 
 /// A save's writing: a name table, then the value, each field under a header naming it by its index in the table and
-/// how its value is framed ([`StateWire`]). Integers are varints, signed ones zigzagged; floats their bits; text, bytes,
-/// structs, sequences and variants a varint byte length then their bytes, so a reader skips what it does not know.
-/// Keys of game data and variant names go through the name table too, so each is written once however often it is
-/// referred to.
+/// how its value is framed ([`StateWire`]). Integers are varints, signed ones zigzagged; floats their bits; text,
+/// bytes, structs, sequences and variants a varint byte length then their bytes, so a reader skips what it does not
+/// know. Keys of game data and variant names go through the name table too, so each is written once however often it
+/// is referred to.
 pub struct StateEncoder<'a> {
   keys: &'a StateKeys<'a>,
   indexes: HashMap<&'a str, u64>,

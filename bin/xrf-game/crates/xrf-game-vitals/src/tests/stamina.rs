@@ -1,9 +1,10 @@
 use std::time::Duration;
 
+use xrf_game_archive::StateHasher;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_contract::{MovementCapabilities, StaminaActivity, StaminaExertion};
-use xrf_game_objects::{ObjectId, StateHasher};
+use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;

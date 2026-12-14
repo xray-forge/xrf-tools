@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
+use xrf_game_archive::{StateEncoder, StateKeys, StateReadNote};
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementCommand, MovementInput, WalkStance};
-use xrf_game_objects::{StateEncoder, StateKeys, StateReadNote};
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SavePlayer};
 
 use crate::fixtures::fixture_states::{patrol_state, save_context, squad_state, walking_state};

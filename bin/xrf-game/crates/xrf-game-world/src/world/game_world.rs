@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectId, ObjectRegistry};
+use xrf_game_archive::Archived;
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::random::random_streams::RandomStreams;
 

@@ -2,8 +2,9 @@ use std::convert::Infallible;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_game_archive::Archived;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
-use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
 use xrf_game_world::{Online, Store};
 
 use crate::body::creature_bodies_context::CreatureBodiesContext;

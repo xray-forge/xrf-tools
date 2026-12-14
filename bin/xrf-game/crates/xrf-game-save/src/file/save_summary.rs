@@ -1,7 +1,7 @@
 use std::io::Read;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{StateKeys, StateReadMode, StateReader};
+use xrf_game_archive::{StateKeys, StateReadMode, StateReader};
 
 use crate::file::save_preamble::SavePreamble;
 use crate::header::save_header::SaveHeader;

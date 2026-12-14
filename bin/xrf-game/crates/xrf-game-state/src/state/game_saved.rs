@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_game_objects::{Archived, StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources};
+use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReadNote, StateReader, StateResources};
 use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// What a controller asks of the firearm in hand, as `CWeapon::Action` takes its key commands; recorded, so a replay
 /// asks alike. A firearm busy with a motion ignores what it cannot take then, as X-Ray does.

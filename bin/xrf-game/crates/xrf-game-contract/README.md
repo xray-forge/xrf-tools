@@ -13,9 +13,10 @@ nothing else.
 Never here: a config or its read, a store or a group of stores, a system or its context, a hook, a call trait (which
 belongs to the crate calling it), presentation text, or a type only one crate names.
 
-Its normal dependencies come only from `xrf-game-objects` (ids and the paths the `Archived` derive writes), `xrf-math`
-and `serde`. It never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system
-crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary crate depends on another.
+Its normal dependencies come only from `xrf-game-objects` (ids), `xrf-game-archive` (the paths the `Archived` derive
+writes), `xrf-math` and `serde`. It never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`,
+`xrf-game-hooks` or any system crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary crate
+depends on another.
 
 ## Intent
 

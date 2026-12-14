@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{Archived, StateReader, StateWriter};
+use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 /// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
 /// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only within

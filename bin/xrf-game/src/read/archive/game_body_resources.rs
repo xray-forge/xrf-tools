@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_archive::StateResources;
 use xrf_game_body::{CreatureBodies, HitBoxSet};
-use xrf_game_objects::StateResources;
 
 /// The hitbox sets a running game's bodies already wear, by visual: what a check reading a save back on the loop thread
 /// finds them by, as a load reads them through the game's cache.

@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use crate::Archived;
+use xrf_game_archive::Archived;
+
 use crate::id::object_id::ObjectId;
 
 /// Id allocator. Freed slots are reused before new ones, lowest first, so tables stay dense and order repeats every

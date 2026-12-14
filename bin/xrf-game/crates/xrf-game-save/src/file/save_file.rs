@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{Archived, StateEncoder, StateKeys};
+use xrf_game_archive::{Archived, StateEncoder, StateKeys};
 
 use crate::file::save_compression::SaveCompression;
 use crate::file::save_preamble::SavePreamble;

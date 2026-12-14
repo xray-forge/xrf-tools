@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use xrf_game_archive::Archived;
 use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObject, SpawnPlacedObjects};
 
-use crate::Archived;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;

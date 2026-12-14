@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::archived::Archived;
+use crate::archived::state_writer::StateWriter;
+use crate::encoding::state_reader::StateReader;
 
 impl Archived for Arc<str> {
   fn write<W: StateWriter>(&self, writer: &mut W) {

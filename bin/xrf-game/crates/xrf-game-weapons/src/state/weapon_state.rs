@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// What a drawn firearm is doing, `CHudItem` and `CWeapon`'s states; a hidden one is no longer drawn. A motion may end
 /// as a state other than the weapon's own: the fire mode switch plays in idle and ends as `SwitchMode`.

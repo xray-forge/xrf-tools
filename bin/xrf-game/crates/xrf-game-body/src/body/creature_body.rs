@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_objects::{Archived, StateReader, StateWriter};
+use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 use crate::hit_box::hit_box_set::HitBoxSet;
 

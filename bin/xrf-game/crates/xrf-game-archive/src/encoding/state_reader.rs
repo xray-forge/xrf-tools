@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 
-use crate::archive::archived::Archived;
-use crate::archive::state_keys::StateKeys;
-use crate::archive::state_read_mode::StateReadMode;
-use crate::archive::state_read_note::StateReadNote;
-use crate::archive::state_resources::StateResources;
-use crate::archive::state_varint::StateVarint;
-use crate::archive::state_wire::StateWire;
+use crate::archived::archived::Archived;
+use crate::encoding::state_read_mode::StateReadMode;
+use crate::encoding::state_read_note::StateReadNote;
+use crate::encoding::state_varint::StateVarint;
+use crate::encoding::state_wire::StateWire;
+use crate::reference::state_keys::StateKeys;
+use crate::reference::state_resources::StateResources;
 
 /// Reads a save [`crate::StateEncoder`] wrote back into values, by field name: an [`Archived`] type asks for its fields
 /// and this answers what the save holds. Every length and count is checked against the bytes left before it is used,

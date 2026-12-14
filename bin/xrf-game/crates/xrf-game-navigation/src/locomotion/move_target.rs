@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 /// Point locomotion moves an object toward this step, written by navigation (Mass `FMassMoveTargetFragment`).

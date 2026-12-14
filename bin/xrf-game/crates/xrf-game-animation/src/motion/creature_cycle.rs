@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The cycle a creature plays: idle, walking or running by how fast it moves, or the death motion it fell by, held on
 /// its last frame as the corpse's pose.

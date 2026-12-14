@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::header::save_moment::SaveMoment;
 use crate::header::save_part::SavePart;

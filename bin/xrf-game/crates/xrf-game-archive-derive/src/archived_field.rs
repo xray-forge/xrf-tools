@@ -6,6 +6,7 @@ use syn::{Error, Field, LitStr, Path, Type};
 
 use crate::archived_field_kind::ArchivedFieldKind;
 use crate::archived_missing::ArchivedMissing;
+use crate::archived_type::ArchivedType;
 
 /// One named field, what it is to a save and the digest, and what it reads as when a save lacks it.
 pub(crate) struct ArchivedField {
@@ -127,10 +128,11 @@ impl ArchivedField {
         }
       }
       ArchivedFieldKind::Derived => {
+        let archive: TokenStream = ArchivedType::get_crate_path();
         let value: TokenStream = self.expand_value_write();
 
         quote! {
-            if ::xrf_game_objects::StateWriter::is_digest(writer) {
+            if #archive::StateWriter::is_digest(writer) {
                 writer.write_field(#name);
                 #value
             }
@@ -157,9 +159,10 @@ impl ArchivedField {
     let slot: Ident = self.get_slot();
     let name: &str = &self.name;
     let renamed_from: &[String] = &self.renamed_from;
+    let archive: TokenStream = ArchivedType::get_crate_path();
     let value: TokenStream = match self.is_bytes {
       true => quote! { reader.read_bytes()? },
-      false => quote! { ::xrf_game_objects::Archived::read(reader)? },
+      false => quote! { #archive::Archived::read(reader)? },
     };
 
     self.is_saved().then(|| {
@@ -207,10 +210,11 @@ impl ArchivedField {
   /// Writes the bound field's value: whole as bytes for a blob, else as its type writes itself.
   fn expand_value_write(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
+    let archive: TokenStream = ArchivedType::get_crate_path();
 
     match self.is_bytes {
-      true => quote! { ::xrf_game_objects::StateWriter::write_bytes(writer, #ident); },
-      false => quote! { ::xrf_game_objects::Archived::write(#ident, writer); },
+      true => quote! { #archive::StateWriter::write_bytes(writer, #ident); },
+      false => quote! { #archive::Archived::write(#ident, writer); },
     }
   }
 

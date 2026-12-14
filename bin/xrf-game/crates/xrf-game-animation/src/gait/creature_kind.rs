@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_spawn::{AlifeClass, ClsId};
 
 use crate::motion::creature_cycle::CreatureCycle;

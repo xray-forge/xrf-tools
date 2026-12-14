@@ -2,9 +2,8 @@
 
 Game objects as X-Ray's object registry, kept in tables keyed by id. It is the one store all game systems share. It is
 data, not a system: the game state owns it and lends each system what it needs through the system's context, never
-through lookups.
-
-The crate also holds the encoding every saved part of the state uses, for both saves and the replay digest.
+through lookups. Its types are archived for saves and the replay digest through
+[xrf-game-archive](../xrf-game-archive/README.md).
 
 ## Ids and tables
 
@@ -85,28 +84,11 @@ saved.
 avoids reusing ids because its 16-bit ids have no generation, and still runs out. Created objects are named as X-Ray
 names them: the section and the slot, padded to four digits.
 
-## Archive and digest
+## Saves and digest
 
-`Archived` writes a part of the state once for both its digest and its save, and reads a save back by name.
-`#[derive(Archived)]` ([xrf-game-archive-derive](../xrf-game-archive-derive/README.md)) generates it from the type's
-declaration, so a new field is saved and digested unless marked otherwise, and no digest is written by hand.
-
-- **`DigestWriter`** feeds a 64-bit `StateHasher`, leaving out names and shape. Integers are little-endian, lengths are
-  `u64`, floats are hashed by their bits (so `-0.0` and `0.0` differ and every NaN is one value), and enum variants use
-  explicit numbers, never declaration order. Only ordered collections can be hashed. Any change to the encoding breaks
-  kept recordings.
-- **`FieldDigests`** keeps a digest per field path (`world.stores.movers.value.camera.position`), list items folded
-  into their field's, so two states that digest apart tell which fields differ. It is slower than the digest and used
-  only once a check has failed.
-- **`StateEncoder`** writes a save: a name table, then each field under its name's index, framed by length, so a reader
-  can skip what it does not know.
-- **`StateReader`** reads a save strictly, refusing any difference (as tests do), or tolerantly, defaulting missing
-  fields and skipping unknown ones with a `StateReadNote` each.
-- References into game data are written by key through a `StateKeySpace`, never by index. Shared resources read from
-  files, such as a body's hit boxes, are found again through `StateResources`.
-
-`IdMap` and `ObjectTable` write rows in id order and refuse a save out of order, so the same rows always digest the
-same. Classes are written by config name. After reading, the registry rebuilds its level index and reserves every
+Records, tables and the registry are `Archived` ([xrf-game-archive](../xrf-game-archive/README.md)), derived or by
+hand. `IdMap` and `ObjectTable` write rows in id order and refuse a save out of order, so the same rows always digest
+the same. Classes are written by config name. After reading, the registry rebuilds its level index and reserves every
 record's slot, so a save without an allocator never hands out a slot already in use.
 
 ## New game

@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
+use xrf_game_archive::StateKeySpace;
 use xrf_game_attributes::{AttributeBase, AttributeId, AttributeRegistry};
-use xrf_game_objects::StateKeySpace;
 
 use crate::definition::effect_definition::EffectDefinition;
 use crate::definition::effect_id::EffectId;

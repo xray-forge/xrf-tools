@@ -1,6 +1,6 @@
 use std::f32::consts::{FRAC_1_SQRT_2, PI};
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::ladder::ladder_climb::LadderClimb;

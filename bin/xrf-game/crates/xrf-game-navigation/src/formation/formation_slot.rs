@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 
 use crate::formation::formation_type::FormationType;
 

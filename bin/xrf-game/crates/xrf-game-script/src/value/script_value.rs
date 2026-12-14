@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 /// A value a script keeps on an object: the Lua values mods store per object, a table ordered by key so its saves and

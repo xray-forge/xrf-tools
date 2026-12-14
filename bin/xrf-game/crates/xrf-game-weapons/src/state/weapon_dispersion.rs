@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The player's dispersion: the crosshair's, easing toward what the weapon and its holder give as
 /// `CFireDispertionController` eases it, from where it stood when the target last changed, linearly, over the weapon's

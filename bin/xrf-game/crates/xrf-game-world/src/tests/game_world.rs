@@ -1,6 +1,5 @@
-use xrf_game_objects::{
-  Archived, ObjectId, ObjectRegistry, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader,
-};
+use xrf_game_archive::{Archived, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::random::random_streams::RandomStreams;
 use crate::tests::fixtures::record;

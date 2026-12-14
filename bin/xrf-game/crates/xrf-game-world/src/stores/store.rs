@@ -1,7 +1,8 @@
 use std::marker::PhantomData;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, StateReader, StateWriter};
+use xrf_game_archive::{Archived, StateReader, StateWriter};
+use xrf_game_objects::{ObjectId, ObjectLifecycle};
 
 use crate::stores::offline_policy::OfflinePolicy;
 use crate::stores::row_mut::RowMut;

@@ -2,9 +2,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_spawn::ClsId;
 
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::archived::Archived;
+use crate::archived::state_writer::StateWriter;
+use crate::encoding::state_reader::StateReader;
 
 impl Archived for Vec3 {
   /// Writes `x`, `y`, then `z`.

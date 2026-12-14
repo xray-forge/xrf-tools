@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::patrol::patrol_route_type::PatrolRouteType;
 

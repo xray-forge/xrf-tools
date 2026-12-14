@@ -1,6 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_spawn::AlifeClass;
-
-use crate::Archived;
 
 /// Kind of offline-updated object, deciding when it needs updates as X-Ray's `need_update` implementations do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]

@@ -1,5 +1,6 @@
+use xrf_game_archive::Archived;
 use xrf_game_contract::MovementHeading;
-use xrf_game_objects::{Archived, TeleportCause};
+use xrf_game_objects::TeleportCause;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 

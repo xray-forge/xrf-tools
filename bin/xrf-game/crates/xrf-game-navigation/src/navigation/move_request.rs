@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 /// Where a goal source wants an object to go, written for navigation to turn into a move target (Unreal

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::gait::creature_kind::CreatureKind;
 use crate::motion::creature_cycle::CreatureCycle;

@@ -19,6 +19,11 @@ pub(crate) struct ArchivedType {
 }
 
 impl ArchivedType {
+  /// The crate the generated code names, `xrf-game-archive`, by its fixed path.
+  pub(crate) fn get_crate_path() -> TokenStream {
+    quote!(::xrf_game_archive)
+  }
+
   /// Reads the type `input` declares.
   ///
   /// # Errors
@@ -71,6 +76,7 @@ impl ArchivedType {
   /// `Archived`, with every type parameter bound by it.
   pub(crate) fn expand(&self) -> TokenStream {
     let ident: &Ident = &self.ident;
+    let archive: TokenStream = Self::get_crate_path();
     let mut generics: Generics = self.generics.clone();
     let parameters: Vec<Ident> = generics
       .type_params()
@@ -81,21 +87,21 @@ impl ArchivedType {
       generics
         .make_where_clause()
         .predicates
-        .push(parse_quote! { #parameter: ::xrf_game_objects::Archived });
+        .push(parse_quote! { #parameter: #archive::Archived });
     }
 
     let (impl_generics, type_generics, where_clause) = generics.split_for_impl();
     let write: TokenStream = self.expand_write();
     let read: TokenStream = self.expand_read();
     quote! {
-        impl #impl_generics ::xrf_game_objects::Archived for #ident #type_generics #where_clause {
-            fn write<W: ::xrf_game_objects::StateWriter>(&self, writer: &mut W) {
+        impl #impl_generics #archive::Archived for #ident #type_generics #where_clause {
+            fn write<W: #archive::StateWriter>(&self, writer: &mut W) {
                 #write
             }
 
             fn read(
-                reader: &mut ::xrf_game_objects::StateReader<'_>,
-            ) -> ::xrf_game_objects::__private::XrfResult<Self> {
+                reader: &mut #archive::StateReader<'_>,
+            ) -> #archive::__private::XrfResult<Self> {
                 #read
             }
         }

@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 /// Where a creature stood at the last step, the speed of its next step measured from it.

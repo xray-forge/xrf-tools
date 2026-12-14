@@ -1,5 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_game_contract::WeaponCommand;
-use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;

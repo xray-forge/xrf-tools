@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 
 /// A dead stalker's body waiting to be released, and the tick it died at (`IReleaseDescriptor`, whose death time saves
 /// keep here).

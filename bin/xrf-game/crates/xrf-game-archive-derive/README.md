@@ -1,6 +1,6 @@
 # xrf-game-archive-derive
 
-Derives `xrf_game_objects::Archived` for a game state type: one declaration gives its digest, its save writing and its
+Derives `xrf_game_archive::Archived` for a game state type: one declaration gives its digest, its save writing and its
 reading back by name, so the three never drift apart: `StateHasher::hash_of` digests any archived value through its
 writing.
 
@@ -21,7 +21,7 @@ kind. A struct's fields must be named; a tuple struct, such as an id over a numb
 variant writes its fields in order inside the variant, so a save keeps them only as declared.
 
 ```rust,ignore
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 #[derive(Archived)]
 #[archived(rebuild = "rebuild_index")]

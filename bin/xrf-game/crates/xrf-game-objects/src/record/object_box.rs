@@ -1,4 +1,4 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Inventory box row (`CSE_ALifeInventoryBox`): whether it opens and whether items may be put in, as its spawn packet
 /// gives them and scripts set them (`set_closed`, `set_can_take`). What it holds is the registry's children.

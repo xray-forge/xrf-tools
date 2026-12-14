@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Where a shotgun's shell-by-shell reload stands, `CWeaponShotgun::m_sub_state`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]

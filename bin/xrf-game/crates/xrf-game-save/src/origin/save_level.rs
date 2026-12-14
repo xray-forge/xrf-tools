@@ -1,6 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The level a save stood on: its name and a fingerprint of the files it was built from, so a load tells a rebuilt
 /// level from the same one.

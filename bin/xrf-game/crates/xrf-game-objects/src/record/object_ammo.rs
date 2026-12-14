@@ -1,4 +1,4 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Ammo box row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]

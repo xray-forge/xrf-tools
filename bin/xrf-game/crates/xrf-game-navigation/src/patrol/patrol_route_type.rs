@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// What a patrol follower does at a point whose only link leads back where it came from, or which has none.
 /// xray16: `EPatrolRouteType`.

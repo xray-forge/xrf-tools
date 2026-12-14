@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::StateHasher;
+use xrf_game_archive::StateHasher;
 
 /// The fixed front of a save file, little-endian: the magic, the layout's format, the lengths of the header, thumbnail
 /// and body, the body's raw length, then a hash of the body and one of everything before the body. It alone has a

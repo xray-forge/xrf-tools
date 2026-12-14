@@ -1,4 +1,5 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
+
 use crate::id::object_id::ObjectId;
 
 /// Squad row (`CSE_ALifeOnlineOfflineGroup`): members, commander first, and assigned smart terrain

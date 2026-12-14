@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// When a save was made, in the game and on the wall clock.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]

@@ -4,7 +4,7 @@ use std::fmt::{self, Debug, Formatter};
 use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::StateResources;
+use xrf_game_archive::StateResources;
 use xrf_job::ReadAhead;
 use xrf_job::parallel::ThreadPool;
 

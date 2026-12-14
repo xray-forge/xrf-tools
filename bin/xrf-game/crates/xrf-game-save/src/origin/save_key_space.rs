@@ -1,5 +1,5 @@
 use xrf_collections::HashSet;
-use xrf_game_objects::{Archived, StateKeySpace};
+use xrf_game_archive::{Archived, StateKeySpace};
 
 /// One key space a save names game data by, as `effects`, with every key the game held in it: a load compares them
 /// with its own to say which the save names that this game no longer has.

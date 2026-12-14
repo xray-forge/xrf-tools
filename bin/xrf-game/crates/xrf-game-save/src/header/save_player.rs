@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The player as a list of saves shows it.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]

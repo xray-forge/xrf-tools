@@ -1,5 +1,5 @@
+use xrf_game_archive::{Archived, StateHandle};
 use xrf_game_contract::MovementLean;
-use xrf_game_objects::{Archived, StateHandle};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerState, GroundState};
 

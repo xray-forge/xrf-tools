@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateHasher};
+use xrf_game_archive::StateHasher;
+use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 

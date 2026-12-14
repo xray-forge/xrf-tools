@@ -1,4 +1,4 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Weapon row: the magazine and addons a weapon keeps offline as well as online (`CSE_ALifeItemWeapon`). The magazine
 /// holds one ammo type at a time, as a save keeps it.

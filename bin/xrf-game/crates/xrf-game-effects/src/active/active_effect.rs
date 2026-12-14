@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::definition::effect_id::EffectId;
 

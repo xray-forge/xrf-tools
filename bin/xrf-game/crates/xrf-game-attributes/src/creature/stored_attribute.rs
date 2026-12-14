@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::attribute::attribute_id::AttributeId;
 

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Visual row (`CSE_Visual::visual_name`): the model an object stands in, a creature's the one its body and look are read
 /// from. The spawn names it, a created creature's or item's section does (`visual`), and a picked specific character

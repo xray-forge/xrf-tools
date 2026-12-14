@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_math::glam::{Quat, Vec3};
 
-use crate::archive::archived::Archived;
+use crate::archived::archived::Archived;
 use crate::digest::state_hasher::StateHasher;
 
 fn hash_of<T: Archived>(value: &T) -> u64 {

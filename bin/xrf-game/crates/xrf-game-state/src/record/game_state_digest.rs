@@ -1,6 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_objects::{Archived, DigestWriter, StateHasher};
+use xrf_game_archive::{Archived, DigestWriter, StateHasher};
 
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;

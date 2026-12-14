@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
-use crate::archive::digest_writer::DigestWriter;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::state_writer::StateWriter;
+use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;
 
 /// A digest kept for each field apart, by its path of names from the root (`world.stores.movers`), the items of a

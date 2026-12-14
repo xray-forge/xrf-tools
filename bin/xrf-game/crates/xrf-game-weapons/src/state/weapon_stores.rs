@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
+use xrf_game_archive::Archived;
+use xrf_game_objects::{ObjectId, ObjectLifecycle};
 use xrf_game_world::{Online, Store};
 
 use crate::state::weapon_holder::WeaponHolder;

@@ -1,4 +1,4 @@
-use xrf_game_objects::{StateEncoder, StateKeys, StateReadMode, StateReader};
+use xrf_game_archive::{StateEncoder, StateKeys, StateReadMode, StateReader};
 
 use crate::fixtures::fixture_states::state;
 use crate::state::game_state::GameState;

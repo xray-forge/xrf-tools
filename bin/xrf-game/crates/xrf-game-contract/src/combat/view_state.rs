@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// A creature's look as game state beyond where its controller faces it: the turn its weapon's recoil gave the eye, as
 /// `CActor::update_camera` turns the active camera with each shot. The eye faces the controller's heading turned by

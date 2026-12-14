@@ -1,5 +1,5 @@
+use xrf_game_archive::StateHasher;
 use xrf_game_contract::{SoundCue, SoundCueKind};
-use xrf_game_objects::StateHasher;
 use xrf_math::glam::Vec3;
 
 use crate::tests::fixture_sounds::FixtureSounds;

@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
+use xrf_game_archive::Archived;
+use xrf_game_objects::{IdMap, ObjectId, ObjectRegistry, ObjectSchedule};
 
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
 

@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use xrf_collections::HashMap;
-use xrf_game_objects::StateKeySpace;
+use xrf_game_archive::StateKeySpace;
 
 use crate::attribute::attribute_definition::AttributeDefinition;
 use crate::attribute::attribute_id::AttributeId;

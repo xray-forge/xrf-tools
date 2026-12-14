@@ -1,7 +1,7 @@
 use xrf_build_info::BuildInfo;
+use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_effects::EffectDefinitions;
-use xrf_game_objects::StateKeys;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
 
 use crate::state::game_static_data::GameStaticData;

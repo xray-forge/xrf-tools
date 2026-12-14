@@ -1,6 +1,6 @@
-mod field_digests;
 mod fixtures;
 mod id_map;
+mod object_archive;
 mod object_digest;
 mod object_id;
 mod object_ids;
@@ -9,5 +9,3 @@ mod object_registry;
 mod object_table;
 mod object_teleports;
 mod object_visual;
-mod state_archive;
-mod state_hasher;

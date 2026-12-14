@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use xrf_game_archive::StateHasher;
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectRegistry, ObjectSwitching, StateHasher};
+use xrf_game_objects::{ObjectRegistry, ObjectSwitching};
 use xrf_math::glam::Vec3;
 
 use crate::alife::Alife;

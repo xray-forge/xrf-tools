@@ -1,6 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_spawn::{AlifeClass, AlifeObject};
-
-use crate::Archived;
 
 /// Online and offline switching as X-Ray decides it (`CSE_ALifeObject::can_switch_online`, `can_switch_offline`, and
 /// `CSE_ALifeDynamicObject`'s `try_switch_*`).

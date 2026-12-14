@@ -1,4 +1,4 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Inventory item row: what every item keeps of its own (`CSE_ALifeInventoryItem`).
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]

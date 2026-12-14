@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The `power_loss` of what a creature wears in its outfit, helmet and backpack slots, each `None` for an empty slot,
 /// which `CEntityCondition::HitPowerEffect` turns into the share of a walk's or a jump's cost it takes.

@@ -9343,6 +9343,7 @@ dependencies = [
  "xrf-fs",
  "xrf-game-alife",
  "xrf-game-animation",
+ "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-body",
  "xrf-game-collision",
@@ -9400,6 +9401,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-hooks",
  "xrf-game-loop",
@@ -9414,11 +9416,23 @@ name = "xrf-game-animation"
 version = "0.1.0"
 dependencies = [
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",
  "xrf-random",
+ "xrf-spawn",
+]
+
+[[package]]
+name = "xrf-game-archive"
+version = "0.1.0"
+dependencies = [
+ "xrf-collections",
+ "xrf-error",
+ "xrf-game-archive-derive",
+ "xrf-math",
  "xrf-spawn",
 ]
 
@@ -9437,6 +9451,7 @@ version = "0.1.0"
 dependencies = [
  "xrf-collections",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-objects",
 ]
 
@@ -9445,6 +9460,7 @@ name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-loop",
@@ -9463,6 +9479,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
@@ -9514,6 +9531,7 @@ name = "xrf-game-contract"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "xrf-game-archive",
  "xrf-game-objects",
  "xrf-math",
 ]
@@ -9524,6 +9542,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-hooks",
  "xrf-game-objects",
@@ -9551,6 +9570,7 @@ dependencies = [
  "log",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-loop",
@@ -9590,6 +9610,7 @@ dependencies = [
  "log",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
@@ -9615,6 +9636,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-collections",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-hooks",
  "xrf-game-objects",
@@ -9660,6 +9682,7 @@ dependencies = [
  "log",
  "serde",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-loop",
@@ -9681,6 +9704,7 @@ dependencies = [
  "serde",
  "uuid",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-graph",
  "xrf-game-loop",
@@ -9697,9 +9721,8 @@ name = "xrf-game-objects"
 version = "0.1.0"
 dependencies = [
  "libm",
- "xrf-collections",
  "xrf-error",
- "xrf-game-archive-derive",
+ "xrf-game-archive",
  "xrf-math",
  "xrf-spawn",
 ]
@@ -9734,7 +9757,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-fs",
- "xrf-game-objects",
+ "xrf-game-archive",
  "xrf-testing",
  "zstd",
 ]
@@ -9743,6 +9766,7 @@ dependencies = [
 name = "xrf-game-script"
 version = "0.1.0"
 dependencies = [
+ "xrf-game-archive",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",
@@ -9786,6 +9810,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-hooks",
@@ -9814,6 +9839,7 @@ dependencies = [
  "xrf-error",
  "xrf-game-alife",
  "xrf-game-animation",
+ "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-ballistics",
  "xrf-game-body",
@@ -9866,6 +9892,7 @@ name = "xrf-game-vitals"
 version = "0.1.0"
 dependencies = [
  "log",
+ "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-contract",
@@ -9881,6 +9908,7 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-hooks",
@@ -9907,6 +9935,7 @@ name = "xrf-game-world"
 version = "0.1.0"
 dependencies = [
  "xrf-error",
+ "xrf-game-archive",
  "xrf-game-objects",
  "xrf-math",
  "xrf-random",

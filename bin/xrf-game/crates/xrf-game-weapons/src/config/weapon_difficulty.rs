@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 // todo: move difficulty to one game-wide setting the weapons, death loot and health read; a holder carries it until
 // then.

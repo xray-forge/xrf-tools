@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// How an object's move request stands after navigation's last step (Unreal `EPathFollowingStatus`).
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Archived)]

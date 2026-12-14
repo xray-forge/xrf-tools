@@ -1,4 +1,4 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
 
 /// Creature row for stalkers, monsters and the actor.
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]

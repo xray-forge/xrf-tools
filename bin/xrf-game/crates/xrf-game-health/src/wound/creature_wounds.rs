@@ -1,5 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_game_contract::HitKind;
-use xrf_game_objects::Archived;
 
 use crate::wound::creature_wound::CreatureWound;
 

@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Actor stance, one per X-Ray actor box.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]

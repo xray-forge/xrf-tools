@@ -1,4 +1,4 @@
-use crate::archive::state_writer::StateWriter;
+use crate::archived::state_writer::StateWriter;
 use crate::digest::state_hasher::StateHasher;
 
 /// The digest's writing: values in order into a [`StateHasher`], names and shape ignored, so equal states digest the

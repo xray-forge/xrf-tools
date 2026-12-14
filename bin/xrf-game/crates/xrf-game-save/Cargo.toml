@@ -15,7 +15,7 @@ log = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
-xrf-game-objects = { workspace = true }
+xrf-game-archive = { workspace = true }
 # The body's compression: one zstd frame carrying its size and checksum.
 zstd = { version = "0.13.3", default-features = false }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Player movement mode; [`crate::MovementModes`] holds how each moves.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]

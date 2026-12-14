@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_archive::Archived;
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopBlend;
-use xrf_game_objects::Archived;
 use xrf_math::glam::{Quat, Vec3};
 
 /// Game camera position and rotation in engine space; unrotated it looks along `+z` with `+y` up, as in X-Ray.

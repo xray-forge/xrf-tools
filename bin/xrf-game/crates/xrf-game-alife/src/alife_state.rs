@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_objects::{Archived, ObjectLifecycle, ObjectRegistry};
+use xrf_game_archive::Archived;
+use xrf_game_objects::{ObjectLifecycle, ObjectRegistry};
 
 use crate::alife_status::AlifeStatus;
 use crate::schedule::alife_schedule::AlifeSchedule;

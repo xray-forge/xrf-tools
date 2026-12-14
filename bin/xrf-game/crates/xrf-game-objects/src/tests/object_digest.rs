@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use xrf_game_archive::StateHasher;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::digest::state_hasher::StateHasher;
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
 use crate::id::object_ids::ObjectIds;

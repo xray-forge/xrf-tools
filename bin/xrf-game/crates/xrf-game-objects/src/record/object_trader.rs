@@ -1,6 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_spawn::AlifeClass;
-
-use crate::Archived;
 
 /// Trader row of stalkers, traders and the actor (`CSE_ALifeTraderAbstract`).
 #[derive(Clone, Debug, Eq, PartialEq, Archived)]

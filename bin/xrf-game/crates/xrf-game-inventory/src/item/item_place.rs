@@ -1,7 +1,7 @@
 use std::fmt::{self, Display, Formatter};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Where a held item is, X-Ray's `SInvItemPlace`: in one of its owner's slots, on the belt, or in the ruck.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]

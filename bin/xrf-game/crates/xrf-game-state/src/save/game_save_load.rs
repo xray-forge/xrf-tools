@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_objects::StateReadNote;
+use xrf_game_archive::StateReadNote;
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
 
 use crate::record::game_state_digest::GameStateDigest;

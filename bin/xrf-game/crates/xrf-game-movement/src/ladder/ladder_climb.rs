@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 /// Stage of climbing a ladder the actor holds (`CElevatorState::Estate`); letting go of it (`clbNoLadder`) drops the

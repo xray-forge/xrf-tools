@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use xrf_error::XrfResult;
 
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::archived::Archived;
+use crate::archived::state_writer::StateWriter;
+use crate::encoding::state_reader::StateReader;
 
 /// Archives a number or flag through the writer's and reader's methods for its type.
 macro_rules! archive_scalars {

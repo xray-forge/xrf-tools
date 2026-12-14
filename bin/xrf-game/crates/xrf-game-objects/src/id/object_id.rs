@@ -2,10 +2,7 @@ use std::cmp::Ordering;
 use std::fmt::{self, Display, Formatter};
 
 use xrf_error::{XrfError, XrfResult};
-
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
+use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 /// Object id, the key of every table: a registry slot and its generation in 53 bits (index in the low 32, generation in
 /// the next 21), so it fits a Lua double and JSON exactly. The generation lets freed slots be reused without stale ids

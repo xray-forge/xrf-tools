@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 use xrf_random::RandomStream;
 
 use crate::random::random_key::RandomKey;

@@ -1,4 +1,5 @@
-use crate::Archived;
+use xrf_game_archive::Archived;
+
 use crate::record::object_schedule_kind::ObjectScheduleKind;
 
 /// Schedule row: A-Life updates the object while offline (`CSE_ALifeSchedulable`) when

@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// How a modifier changes an attribute's current value, Unreal's `EGameplayModOp`: every addition to the base first,
 /// then every factor.

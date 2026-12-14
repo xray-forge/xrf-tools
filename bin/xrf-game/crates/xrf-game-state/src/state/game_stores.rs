@@ -1,5 +1,6 @@
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
+use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
@@ -11,7 +12,7 @@ use xrf_game_inventory::InventoryStores;
 use xrf_game_loop::LoopSystem;
 use xrf_game_movement::Mover;
 use xrf_game_navigation::NavigationStores;
-use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
+use xrf_game_objects::{ObjectId, ObjectLifecycle};
 use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;

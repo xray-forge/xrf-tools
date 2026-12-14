@@ -1,8 +1,7 @@
+use xrf_game_archive::{Archived, StateHasher};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::archive::archived::Archived;
-use crate::digest::state_hasher::StateHasher;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_switching::ObjectSwitching;
 

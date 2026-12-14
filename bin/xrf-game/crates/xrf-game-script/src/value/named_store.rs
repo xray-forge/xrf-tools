@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::value::script_value::ScriptValue;
 

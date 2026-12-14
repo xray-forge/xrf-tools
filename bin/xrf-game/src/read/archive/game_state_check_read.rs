@@ -1,9 +1,9 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
+use xrf_game_archive::StateKeys;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_objects::StateKeys;
 use xrf_game_state::{GameProgress, GameState, GameStores};
 use xrf_game_world::GameWorld;
 

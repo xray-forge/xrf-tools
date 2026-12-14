@@ -2,10 +2,10 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
-use xrf_game_objects::StateHasher;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};

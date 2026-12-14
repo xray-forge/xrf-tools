@@ -1,4 +1,4 @@
-use xrf_game_objects::{Archived, StateEncoder, StateKeys, StateReadMode, StateReader};
+use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateReader};
 
 use crate::file::save_preamble::SavePreamble;
 use crate::tests::sample;

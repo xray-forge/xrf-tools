@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 use crate::intent::movement_action::MovementAction;
 use crate::intent::movement_input_kind::MovementInputKind;

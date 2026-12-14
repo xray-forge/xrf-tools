@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectLifecycle};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectLifecycle;
 use xrf_game_world::{Persistent, Store};
 
 use crate::binder::script_binder::ScriptBinder;

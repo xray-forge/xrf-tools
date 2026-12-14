@@ -1,6 +1,6 @@
 use xrf_error::{XrfError, XrfResult};
 
-use crate::archive::state_key_space::StateKeySpace;
+use crate::reference::state_key_space::StateKeySpace;
 
 /// The key spaces a save writes and reads references through, one per table of game data.
 #[derive(Default)]

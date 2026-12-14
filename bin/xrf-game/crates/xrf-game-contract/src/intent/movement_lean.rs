@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// Side the player leans to from cover, X-Ray's lookout (`mcLLookout`, `mcRLookout`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]

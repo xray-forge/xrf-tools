@@ -12,6 +12,7 @@ path = "src/lib.rs"
 
 [dependencies]
 xrf-error = { workspace = true }
+xrf-game-archive = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-loop = { workspace = true }

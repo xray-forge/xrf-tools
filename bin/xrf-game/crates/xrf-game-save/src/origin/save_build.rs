@@ -1,6 +1,6 @@
 use std::fmt::{self, Display, Formatter};
 
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 
 /// The build that wrote a save, as `xrf-build-info` records a binary.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]

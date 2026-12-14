@@ -1,5 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_game_config::ConfigReader;
-use xrf_game_objects::Archived;
 
 /// How a firearm's shots climb and swing the player's view, `CameraRecoil` as `CWeapon::Load` and `LoadFireParams` read
 /// it from the `cam_*` keys, or the `zoom_cam_*` ones while aiming. Every angle is in radians, read in degrees.

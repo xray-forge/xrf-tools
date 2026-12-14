@@ -1,7 +1,7 @@
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeObject, ClsId};
 
-use crate::Archived;
 use crate::id::object_id::ObjectId;
 use crate::record::object_switching::ObjectSwitching;
 

@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 
-/// LEB128 varints, as a save writes counts, integers and indexes: seven bits a byte, low first, the top bit set on every
-/// byte but the last. Signed values are zigzagged first, so small negatives stay short.
+/// LEB128 varints, as a save writes counts, integers and indexes: seven bits a byte, low first, the top bit set on
+/// every byte but the last. Signed values are zigzagged first, so small negatives stay short.
 pub(crate) struct StateVarint;
 
 impl StateVarint {

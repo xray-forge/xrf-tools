@@ -416,7 +416,8 @@ The game's crates, in `crates/`:
 | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [xrf-game-state](crates/xrf-game-state/README.md)                   | The simulation composed: state, phases, recording, saves.         |
 | [xrf-game-loop](crates/xrf-game-loop/README.md)                     | The fixed-rate loop, pausing, recording, frames for presentation. |
-| [xrf-game-objects](crates/xrf-game-objects/README.md)               | The object registry, ids, and the save and digest encoding.       |
+| [xrf-game-objects](crates/xrf-game-objects/README.md)               | The object registry and ids.                                      |
+| [xrf-game-archive](crates/xrf-game-archive/README.md)               | The save and digest encoding every saved part of the state uses.  |
 | [xrf-game-world](crates/xrf-game-world/README.md)                   | The world state: per-object stores and random streams.            |
 | [xrf-game-config](crates/xrf-game-config/README.md)                 | Typed config reading with logged issues.                          |
 | [xrf-game-hooks](crates/xrf-game-hooks/README.md)                   | Typed hooks that scripts can replace.                             |

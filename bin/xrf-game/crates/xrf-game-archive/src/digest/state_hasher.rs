@@ -1,5 +1,5 @@
-use crate::archive::archived::Archived;
-use crate::archive::digest_writer::DigestWriter;
+use crate::archived::archived::Archived;
+use crate::digest::digest_writer::DigestWriter;
 
 /// State digest hash, identical on every machine, build and run. Encoding rules belong to [`DigestWriter`]; this only
 /// folds bytes.

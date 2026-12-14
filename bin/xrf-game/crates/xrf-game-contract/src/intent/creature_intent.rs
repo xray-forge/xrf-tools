@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 
 use crate::combat::shot_aim::ShotAim;
 use crate::intent::movement_heading::MovementHeading;

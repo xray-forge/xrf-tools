@@ -1,4 +1,4 @@
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::Vec3;
 
 /// Where a shot leaves from and toward, in engine space, as `CWeapon::FireTrace` takes its holder's fire point and

@@ -1,8 +1,8 @@
 use std::f32::consts::FRAC_PI_4;
 
 use xrf_error::XrfResult;
+use xrf_game_archive::StateHandle;
 use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputState, StaminaActivity};
-use xrf_game_objects::StateHandle;
 use xrf_math::glam::Vec3;
 use xrf_physics::{
   CharacterControllerId, CharacterControllerSettings, CharacterControllerState, GroundState, PhysicsWorld,

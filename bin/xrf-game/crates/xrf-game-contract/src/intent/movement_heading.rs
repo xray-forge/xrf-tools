@@ -1,7 +1,7 @@
 use std::f32::consts::FRAC_PI_2;
 
 use serde::{Deserialize, Serialize};
-use xrf_game_objects::Archived;
+use xrf_game_archive::Archived;
 use xrf_math::glam::{EulerRot, Quat, Vec3};
 
 /// Camera heading in engine space as yaw and pitch, no roll, in radians: yaw turns from `+z` towards `+x`, pitch lowers

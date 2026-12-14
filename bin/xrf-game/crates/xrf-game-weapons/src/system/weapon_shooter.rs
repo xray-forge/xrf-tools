@@ -1,5 +1,5 @@
+use xrf_game_archive::Archived;
 use xrf_game_contract::ShotAim;
-use xrf_game_objects::Archived;
 
 /// How a holder moves as a step reads it, what `CActor::GetWeaponAccuracy` reads of its state: its speed, where it
 /// looks from and toward, which its shots fire along and whose change from the last step turns its view

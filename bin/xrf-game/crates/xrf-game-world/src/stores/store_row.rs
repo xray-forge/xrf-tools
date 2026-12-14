@@ -1,4 +1,5 @@
-use xrf_game_objects::{Archived, ObjectId};
+use xrf_game_archive::Archived;
+use xrf_game_objects::ObjectId;
 
 /// A store's value with its object's id and the tick it last changed on, so lookups by an older generation of the
 /// slot find nothing.

@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
 
-use crate::archive::archived::Archived;
-use crate::archive::state_reader::StateReader;
-use crate::archive::state_writer::StateWriter;
+use crate::archived::archived::Archived;
+use crate::archived::state_writer::StateWriter;
+use crate::encoding::state_reader::StateReader;
 
 /// An engine object the game's state holds by the engine's number, as a walker's physics controller. The number means
 /// nothing outside the engine's world, so a save and the digest keep only whether one is held; a load reads a held one
