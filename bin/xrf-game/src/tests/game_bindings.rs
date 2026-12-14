@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
@@ -5,7 +6,10 @@ use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, Movement
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_game_weapons::WeaponCommand;
+use xrf_testing::GeneratedTree;
 
+use crate::host::game_configs::GameConfigs;
+use crate::host::game_file_system::GameFileSystem;
 use crate::input::game_action::GameAction;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
@@ -266,4 +270,15 @@ fn leaves_the_mouse_to_the_look_and_reads_losing_focus_as_letting_go() {
     bindings.read(&event(PlatformEventKind::Focused { is_focused: true })),
     None
   );
+}
+
+#[test]
+fn takes_call_of_pripyats_controls_from_a_tree_holding_no_default_controls() {
+  let root: PathBuf = GeneratedTree::fill("game/controls-absent", &[("configs/system.ltx", "[actor]\n")]).unwrap();
+  let configs: GameConfigs = GameFileSystem::mount(&root).unwrap().open_configs().unwrap();
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues).unwrap();
+
+  assert_eq!(controls, GameControls::default());
+  assert!(issues.iter().next().is_none());
 }

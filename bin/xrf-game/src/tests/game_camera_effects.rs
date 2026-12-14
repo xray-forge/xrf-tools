@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xrf_anm::{AnmChannel, AnmFile};
 use xrf_game_combat::ViewState;
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementHeading, MovementInputKind, MovementInputState, MovementMode, WalkPace,
@@ -26,6 +27,21 @@ const FRAME: f32 = 1.0 / 60.0;
 
 /// Anomaly's walking control acceleration in m/s².
 const WALK_CONTROL: f32 = 11.5;
+
+#[test]
+fn keeps_anomalys_head_bob_and_says_so_where_bobbing_effector_is_missing() {
+  let file: ConfigFile = ConfigFile::parse("system.ltx", "[actor]\n").expect("the config reads");
+  let mut issues: ConfigIssues = ConfigIssues::default();
+
+  assert_eq!(
+    GameHeadBobConfig::of_system(&file, &mut issues),
+    GameHeadBobConfig::default()
+  );
+  assert_eq!(
+    issues.iter().map(ToString::to_string).collect::<Vec<String>>(),
+    vec!["system.ltx [bobbing_effector]: is missing"]
+  );
+}
 
 #[test]
 fn bobs_the_view_only_while_the_keys_move_the_actor_fading_in_and_out() {

@@ -1,3 +1,4 @@
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectId;
 use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_math::glam::Vec3;
@@ -21,6 +22,38 @@ fn cue(kind: SoundCueKind) -> SoundCue {
     position: Vec3::new(42.0, 0.5, 0.0),
     volume: 0.9,
   }
+}
+
+/// A `system.ltx` of `text`.
+fn system(text: &str) -> ConfigFile {
+  ConfigFile::parse("system.ltx", text).expect("the config reads")
+}
+
+#[test]
+fn reads_the_first_person_volumes_from_hud_sound() {
+  let file: ConfigFile = system("[hud_sound]\nhud_step_sound_vol_k = 0.21\nhud_sound_vol_k = 0.6\n");
+  let mut issues: ConfigIssues = ConfigIssues::default();
+
+  assert_eq!(
+    GameSoundCues::of_system(&file, &mut issues),
+    GameSoundCues::new(0.21, 0.6)
+  );
+  assert!(issues.iter().next().is_none());
+}
+
+#[test]
+fn plays_at_full_volume_where_hud_sound_or_a_key_of_it_is_absent() {
+  let mut issues: ConfigIssues = ConfigIssues::default();
+
+  assert_eq!(
+    GameSoundCues::of_system(&system("[actor]\n"), &mut issues),
+    GameSoundCues::new(1.0, 1.0)
+  );
+  assert_eq!(
+    GameSoundCues::of_system(&system("[hud_sound]\nhud_sound_vol_k = 0.6\n"), &mut issues),
+    GameSoundCues::new(1.0, 0.6)
+  );
+  assert!(issues.iter().next().is_none(), "an absent section or key is no issue");
 }
 
 #[test]

@@ -9393,6 +9393,7 @@ dependencies = [
  "xrf-session",
  "xrf-setting-schema",
  "xrf-spawn",
+ "xrf-testing",
  "xrf-text",
  "xrf-translation",
  "xrf-units",
