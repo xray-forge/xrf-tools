@@ -2,6 +2,7 @@ use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 
 use crate::read::alife::game_alife_lists::GameAlifeLists;
@@ -10,7 +11,6 @@ use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
 use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
 
 /// A-Life read: registry state and up to `rows` nearest online objects and squads with online members, sorted on the
 /// loop thread by squared distance and id. `alife_status` asks for no rows; the A-Life panel asks for lists.

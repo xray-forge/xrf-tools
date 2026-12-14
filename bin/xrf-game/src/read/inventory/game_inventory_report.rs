@@ -1,4 +1,4 @@
-use crate::state::game_inventory_frame::GameInventoryFrame;
+use xrf_game_state::GameInventoryFrame;
 
 /// An owner's inventory as `inventory` reads it: who, its inventory as the window shows it, and for the player the
 /// weight it stops walking past. `None` names no owner the read found.

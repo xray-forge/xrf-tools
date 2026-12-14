@@ -8,6 +8,8 @@ use xrf_game_objects::{
   ObjectAmmo, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind,
   ObjectSwitching, ObjectTrader, ObjectWeapon,
 };
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -16,8 +18,6 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{LEVEL, record, state};
 
 /// Ids of the objects `field` adds to the test field.
 struct Added {

@@ -1,8 +1,9 @@
 //! How a run's end reads on the exit line: a quit exits 0 saying why, from where a `quit` line came; a replay says it
 //! ended with its verdict's code.
 
+use xrf_game_state::GameReplayVerdict;
+
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 

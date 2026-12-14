@@ -1,11 +1,10 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_state::{GameState, GameStatus};
 use xrf_math::glam::Vec3;
 
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
-use crate::state::game_status::GameStatus;
 
 /// `status` read: the game state the bridge status reports.
 pub(crate) struct GameStatusRead;

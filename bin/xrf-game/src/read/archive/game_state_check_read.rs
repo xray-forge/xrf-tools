@@ -4,15 +4,13 @@ use std::time::{Duration, Instant};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::StateKeys;
+use xrf_game_state::{GameProgress, GameState, GameStores};
 use xrf_game_world::GameWorld;
 
 use crate::read::archive::game_body_resources::GameBodyResources;
 use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_report::GameStateCheckReport;
 use crate::read::game_read::GameRead;
-use crate::state::game_progress::GameProgress;
-use crate::state::game_state::GameState;
-use crate::state::game_stores::GameStores;
 
 /// `state_check`: copies the world as a save's snapshot would, timing it, then writes every part a save keeps as a save
 /// of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a tick, shows on a real

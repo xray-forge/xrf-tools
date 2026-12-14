@@ -3,9 +3,9 @@ use std::sync::Arc;
 
 use xrf_anm::AnmFile;
 use xrf_error::XrfResult;
+use xrf_game_state::GameFileSystem;
 use xrf_vfs::XraySearch;
 
-use crate::host::game_file_system::GameFileSystem;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 

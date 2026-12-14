@@ -2,14 +2,13 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::MovementCommand;
 use xrf_game_objects::ObjectId;
+use xrf_game_state::fixtures::fixture_states::latest_frame;
+use xrf_game_state::{GameFrame, GameLookTarget};
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_look_target::GameLookTarget;
-use crate::tests::fixture_states::latest_frame;
 
 /// Creates the latest frame looking at `looked_at`.
 fn frame(looked_at: Option<GameLookTarget>) -> GameFrame {

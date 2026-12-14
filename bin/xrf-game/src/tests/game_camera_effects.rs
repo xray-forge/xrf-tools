@@ -12,11 +12,10 @@ use xrf_game_movement::{
   WalkStance,
 };
 use xrf_game_objects::{ObjectId, ObjectTeleports};
+use xrf_game_state::{GameFrame, GameInventoryFrame};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
-use crate::state::game_frame::GameFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;

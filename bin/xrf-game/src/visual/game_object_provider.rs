@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use xrf_game_animation::CreatureMotion;
 use xrf_game_loop::{LoopBlend, LoopFrame, LoopRead, LoopSnapshots};
+use xrf_game_state::{GameFrame, GamePose};
 use xrf_math::Vector3d;
 use xrf_math::glam::Mat4;
 use xrf_renderer_contract::EngineSpace;
@@ -15,8 +16,6 @@ use xrf_world::{
   WorldObjectMobility, WorldObjectProvider, WorldObjectRead,
 };
 
-use crate::state::game_frame::GameFrame;
-use crate::state::game_pose::GamePose;
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;

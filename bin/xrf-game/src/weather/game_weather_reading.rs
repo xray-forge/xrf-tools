@@ -1,8 +1,7 @@
 use serde::Serialize;
 use xrf_game_loop::LoopFrame;
+use xrf_game_state::{GameClock, GameFrame};
 
-use crate::state::game_frame::GameFrame;
-use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_report_reading::GameWeatherReportReading;
 use crate::weather::game_weather_shown::GameWeatherShown;

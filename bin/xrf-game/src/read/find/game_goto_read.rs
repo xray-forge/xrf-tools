@@ -1,12 +1,12 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::GameState;
 
 use crate::read::find::game_goto_object::GameGotoObject;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
-use crate::state::game_state::GameState;
 
 /// `goto` read: where object `id` is shown (its own or its outermost holder's place), its graph level and the actor's.
 /// The console places the free camera from it on the main thread, so nothing reaches the loop.

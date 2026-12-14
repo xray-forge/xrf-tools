@@ -1,4 +1,5 @@
 use serde::Serialize;
+use xrf_game_state::GameStatus;
 
 use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 use crate::read::game_camera_reading::GameCameraReading;
@@ -12,7 +13,6 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 use crate::read::presentation_status::game_recording_reading::GameRecordingReading;
 use crate::read::presentation_status::game_sim_state_reading::GameSimStateReading;
 use crate::read::presentation_status::game_tools_reading::GameToolsReading;
-use crate::state::game_status::GameStatus;
 use crate::timing::game_main_times_reading::GameMainTimesReading;
 use crate::timing::game_tick_times_reading::GameTickTimesReading;
 

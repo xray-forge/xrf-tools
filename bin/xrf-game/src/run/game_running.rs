@@ -10,6 +10,10 @@ use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
+use xrf_game_state::{
+  GameCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest, GameReplayVerdict, GameReplayVerdictSlot,
+  GameSaveContext, GameSaveLoad, GameSaveSnapshot, GameSession, GameState,
+};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
@@ -25,22 +29,11 @@ use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::render::game_view::GameView;
-use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_restored::GameSaveRestored;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::screen::game_screen::GameScreen;
-use crate::session::game_level_loader::GameLevelLoader;
-use crate::session::game_recording_request::GameRecordingRequest;
-use crate::session::game_session::GameSession;
 use crate::sound::game_sound_cues::GameSoundCues;
-use crate::state::game_command::GameCommand;
-use crate::state::game_event::GameEvent;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;

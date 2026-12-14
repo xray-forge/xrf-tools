@@ -5,12 +5,11 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_save::{QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveName, SaveSlot, SaveStore};
+use xrf_game_state::{GameSaveContext, GameSaveSnapshot};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_listing::GameSaveListing;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_written::GameSaveWritten;
 

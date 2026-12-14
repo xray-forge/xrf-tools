@@ -19,6 +19,8 @@ use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_overlay::OverlayBuildTimes;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
+use xrf_game_state::{GamePauseReason, GameState};
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
@@ -60,9 +62,6 @@ use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use crate::tests::fixtures::{StubView, create_lent, presentation_status, presentation_status_game};
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;

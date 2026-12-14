@@ -8,6 +8,8 @@ use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -18,8 +20,6 @@ use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 use crate::tests::fixtures::{StubView, create_lent};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

@@ -3,9 +3,8 @@ use std::time::Duration;
 use serde::Serialize;
 use xrf_game_loop::{LoopClock, LoopFrame};
 use xrf_game_movement::{MovementAction, MovementMode, WalkPace, WalkStance};
+use xrf_game_state::GameFrame;
 use xrf_physics::GroundState;
-
-use crate::state::game_frame::GameFrame;
 
 /// Player movement as agents read it from the last two loop frames: mode, walking stance, gait and ground contact,
 /// speed and held actions. Speed is the feet distance between the two frames over their ticks (10 ms each), vertical

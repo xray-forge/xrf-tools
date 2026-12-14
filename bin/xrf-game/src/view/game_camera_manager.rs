@@ -5,11 +5,11 @@ use xrf_game_combat::ViewState;
 use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
 use xrf_game_objects::TeleportKind;
+use xrf_game_state::GameFrame;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 
 use crate::input::game_control_rotation::GameControlRotation;
-use crate::state::game_frame::GameFrame;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;

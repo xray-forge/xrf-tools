@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_platform::PlatformEvent;
+use xrf_game_state::GameCommand;
 use xrf_game_weapons::WeaponCommand;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -19,7 +20,6 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
-use crate::state::game_command::GameCommand;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the

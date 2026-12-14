@@ -5,15 +5,12 @@ use xrf_game_effects::{
 };
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_objects::ObjectCreature;
+use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state};
+use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameEvent, GameState};
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
-use crate::state::game_condition_frame::GameConditionFrame;
-use crate::state::game_effect_frame::GameEffectFrame;
-use crate::state::game_event::GameEvent;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{STEP, player_id, state};
 
 #[test]
 fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {

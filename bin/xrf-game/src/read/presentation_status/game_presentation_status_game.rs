@@ -3,10 +3,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_loop::{LoopFrame, LoopPace, LoopRead};
+use xrf_game_state::{GameFrame, GameRecordingRequest};
 
 use crate::run::game_running::GameRunning;
-use crate::session::game_recording_request::GameRecordingRequest;
-use crate::state::game_frame::GameFrame;
 
 /// Running game state as presentation holds it, copied from main thread state and the loop snapshots without asking the
 /// loop: level, seed, simulation state, weather cycle, latest frames, and recording or replay.

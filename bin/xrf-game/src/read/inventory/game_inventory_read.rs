@@ -2,11 +2,11 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_inventory::InventoryOwner;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::GameState;
 use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
-use crate::state::game_state::GameState;
 
 /// `inventory` read: what `owner` holds, the player when `None`, with its weights. It walks the owner's children once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

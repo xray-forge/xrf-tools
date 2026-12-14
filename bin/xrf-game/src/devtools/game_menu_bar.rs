@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
+use xrf_game_state::GamePauseReason;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_draw_commands::GameDrawCommands;
@@ -16,7 +17,6 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::state::game_pause_reason::GamePauseReason;
 
 /// Game side of the tools menu bar: builds its menus while tools mode is on, handing them over only when changed, and
 /// returns clicks as console lines run as tool lines. Menus: General (save, window input, screenshots, quit), Panels

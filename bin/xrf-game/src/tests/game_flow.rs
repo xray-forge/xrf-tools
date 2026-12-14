@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use xrf_game_movement::MovementMode;
+use xrf_game_state::{GameLoadRequest, GameLoadSource};
 
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -13,8 +14,6 @@ use crate::load::game_opened::GameOpened;
 use crate::load::game_opening::GameOpening;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);

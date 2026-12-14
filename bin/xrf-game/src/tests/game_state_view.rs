@@ -9,6 +9,10 @@ use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementHeading};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
+use xrf_game_state::fixtures::fixture_states::{
+  LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, stepper, travel_state,
+};
+use xrf_game_state::{GameCommand, GameFrame, GameState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
@@ -19,12 +23,6 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{
-  LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, stepper, travel_state,
-};
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;
 

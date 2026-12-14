@@ -7,6 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
+use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -40,9 +41,6 @@ use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
-use crate::state::game_command::GameCommand;
 use crate::timing::game_main_times::GameMainTimes;
 
 /// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), open panels,

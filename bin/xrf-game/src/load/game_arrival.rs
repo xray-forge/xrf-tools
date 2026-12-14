@@ -1,9 +1,9 @@
 use std::sync::mpsc::Receiver;
 
 use xrf_game_loop::LoopAnswer;
+use xrf_game_state::GameError;
 
 use crate::load::game_travel_level::GameTravelLevel;
-use crate::state::game_error::GameError;
 
 /// Level read for a level change and waiting on the loop: shown once the loop entered it.
 pub(crate) struct GameArrival {

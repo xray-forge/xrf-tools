@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use xrf_game_state::GameFrame;
 use xrf_game_weapons::{
   HudMotion, WeaponBoneVisibility, WeaponConfig, WeaponConfigs, WeaponFirePoint, WeaponHand, WeaponHudConfig,
   WeaponHudPlacement,
@@ -14,7 +15,6 @@ use xrf_world::{
   WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
-use crate::state::game_frame::GameFrame;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_hud_offset::GameHudOffset;
 use crate::visual::game_muzzle::GameMuzzle;

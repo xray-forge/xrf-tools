@@ -7,6 +7,8 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsWeather, DevtoolsWeatherRequest};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::fixtures::fixture_states::state;
+use xrf_game_state::{GamePauseReason, GameState};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
@@ -17,9 +19,6 @@ use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::state;
 use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;

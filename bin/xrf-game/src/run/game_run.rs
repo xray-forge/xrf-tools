@@ -9,6 +9,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::GameLoadRequest;
 use xrf_job::ExecutionRequest;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ProcessActivity;
@@ -33,7 +34,6 @@ use crate::run::game_startup::GameStartup;
 use crate::save::game_saves::GameSaves;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::session::game_load_request::GameLoadRequest;
 
 /// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
 /// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,

@@ -1,7 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_loop::{GameLoop, LoopStepper};
-
-use crate::state::game_state::GameState;
+use xrf_game_state::GameState;
 
 /// Read of the running game asked by the console or a developer panel. It runs on the loop thread between two ticks and
 /// returns a typed report that the main thread turns into console lines or a panel.

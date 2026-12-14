@@ -1,11 +1,12 @@
 use std::sync::mpsc::Sender;
 
+use xrf_game_state::GameLoadSource;
+
 use crate::save::game_load_ask::GameLoadAsk;
 use crate::save::game_save_ask::GameSaveAsk;
 use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_saves_listed::GameSavesListed;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::session::game_load_source::GameLoadSource;
 
 /// Effect a console line asks of play beyond settings and the running game, applied after the line runs.
 #[derive(Debug)]

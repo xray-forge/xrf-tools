@@ -1,4 +1,5 @@
-use crate::record::game_replay_verdict::GameReplayVerdict;
+use xrf_game_state::GameReplayVerdict;
+
 use crate::run::game_quit_reason::GameQuitReason;
 
 /// How a game run ended without failing: a quit by the player or an agent, or the end of a replay asked to end the run

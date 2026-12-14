@@ -9,16 +9,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::GamePreset;
+use xrf_game_state::{
+  GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay,
+};
 use xrf_game_wire::GameLaunchOptions;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
-use crate::host::game_file_system::GameFileSystem;
-use crate::record::game_recording_header::GameRecordingHeader;
-use crate::record::game_replay::GameReplay;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
-use crate::session::game_recording_request::GameRecordingRequest;
 
 /// Game command line: game tree, the game started at once, movement mode and per-run settings over the settings file.
 #[derive(Clone, Debug, Default, Parser)]

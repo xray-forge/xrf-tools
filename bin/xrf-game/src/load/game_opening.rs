@@ -8,12 +8,10 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
+use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSpawnStart};
 use xrf_level_source::LevelAudio;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::host::game_configs::GameConfigs;
-use crate::host::game_file_system::GameFileSystem;
-use crate::host::game_host::GameHost;
 use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -21,9 +19,7 @@ use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
-use crate::session::game_load_request::GameLoadRequest;
 use crate::sound::game_sound::GameSound;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 
 /// Game opening on its own thread while the main thread draws the loading view: builds the run's host unless one is
 /// handed over (sending it at once), reads the spawn and the actor's level, sends the level's picture, then opens the

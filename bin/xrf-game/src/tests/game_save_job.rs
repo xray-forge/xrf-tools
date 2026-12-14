@@ -7,13 +7,12 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveLevel, SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
+use xrf_game_state::fixtures::fixture_states::{save_context, squad_state};
+use xrf_game_state::{GameSaveSnapshot, GameState};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_job::GameSaveJob;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_written::GameSaveWritten;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{save_context, squad_state};
 use crate::tests::fixtures::temporary_directory;
 
 /// Runs a job saving `game` into `store` under `name`, with no frame for its thumbnail.

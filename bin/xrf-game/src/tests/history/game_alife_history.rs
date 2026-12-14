@@ -5,11 +5,10 @@ use xrf_game_alife::{AlifeEvent, AlifeStatus, AlifeSwitchDirection};
 use xrf_game_hooks::ObjectEvent;
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GameEvent, GameState};
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::state::game_event::GameEvent;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

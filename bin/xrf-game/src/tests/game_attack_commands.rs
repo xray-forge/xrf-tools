@@ -1,5 +1,6 @@
+use xrf_game_state::GameAttackCommand;
+
 use crate::console::commands::game_attack_commands::GameAttackCommands;
-use crate::state::game_attack_command::GameAttackCommand;
 
 #[test]
 fn reads_an_attack_order_for_the_player_unless_a_target_or_off_is_named() {

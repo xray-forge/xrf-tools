@@ -6,10 +6,10 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
+use xrf_game_state::{GameFileSystem, GameLevelEntry, GameLevelLoader};
 use xrf_level_source::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
-use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_level::GameLevel;
 use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -18,8 +18,6 @@ use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
-use crate::session::game_level_loader::GameLevelLoader;
-use crate::state::game_level_entry::GameLevelEntry;
 
 /// Level change reading on its own thread while the main thread draws the loading view and the loop holds: the level
 /// for the world and, when the game enters it, its simulated part (`GameLevelLoader::load`), each on the pool at once.

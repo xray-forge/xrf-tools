@@ -1,16 +1,15 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_state::{GameFileSystem, GameLoadSource};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::host::game_file_system::GameFileSystem;
 use crate::read::game_status_read::GameStatusRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::session::game_load_source::GameLoadSource;
 
 /// Console commands for play as a whole: starting a game from a spawn and stopping it, as X-Ray's `start` and
 /// `disconnect`, the menu, quitting, status and hook points.

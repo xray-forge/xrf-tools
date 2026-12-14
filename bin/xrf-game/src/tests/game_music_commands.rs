@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::fixtures::fixture_states::{CommandCount, state};
+use xrf_game_state::{GameCommand, GameState};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport, WorldSoundReport};
 
@@ -17,9 +19,6 @@ use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::state::game_command::GameCommand;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{CommandCount, state};
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, lend_play};
 use crate::weather::game_weather::GameWeather;
 

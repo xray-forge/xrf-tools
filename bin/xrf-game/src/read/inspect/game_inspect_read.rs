@@ -4,10 +4,10 @@ use xrf_game_health::Health;
 use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::{GameCreatureEquipment, GameState};
 use xrf_game_world::Store;
 use xrf_spawn::AlifeClass;
 
-use crate::hit::game_creature_equipment::GameCreatureEquipment;
 use crate::read::game_read::GameRead;
 use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
@@ -16,7 +16,6 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
-use crate::state::game_state::GameState;
 
 /// Inspect read of one registry object by id or slot, with relations, schedule and concern rows, and bounded children
 /// and squad members. Asked by the inspector and by console `inspect`.

@@ -1,14 +1,13 @@
 use std::sync::Arc;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
+use xrf_game_state::{GameFrame, GameState};
 use xrf_game_wire::GameWaitUntil;
 use xrf_logging::LogWatch;
 
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
 
 /// Wait goal made absolute when taken: a tick, game time in milliseconds since start, a log watch armed then, or a flow
 /// stage.

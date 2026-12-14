@@ -2,6 +2,7 @@ use xrf_game_devtools::{
   DevtoolsPanel, DevtoolsTable, DevtoolsTableColumn, DevtoolsWeather, DevtoolsWeatherPanel, DevtoolsWeatherRequest,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
 use xrf_world::WorldWeatherReport;
 
 use crate::console::commands::game_pace_commands::GamePaceCommands;
@@ -12,9 +13,6 @@ use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::time::game_clock::GameClock;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_report_text::GameWeatherReportText;

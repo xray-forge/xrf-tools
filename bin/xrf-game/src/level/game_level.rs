@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementCamera;
+use xrf_game_state::GameFileSystem;
 use xrf_level_source::{
   LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
   SelectedLevel,
@@ -11,8 +12,6 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::EngineSpace;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
 use xrf_vfs::{XrayRevision, XraySearch};
-
-use crate::host::game_file_system::GameFileSystem;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {

@@ -10,6 +10,7 @@ use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_settings::GameSettings;
+use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason};
 
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_arrival::GameArrival;
@@ -27,10 +28,6 @@ use crate::load::game_travelled::GameTravelled;
 use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
-use crate::state::game_command::GameCommand;
-use crate::state::game_pause_reason::GamePauseReason;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Main thread flow between window frames: no game, the menu showing, a game loading, drawing its view over the window

@@ -1,9 +1,8 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopPaceTaken, LoopStepTaken};
+use xrf_game_state::{GamePauseReason, GameState};
 
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
 
 /// Loop lent to pace commands: the developer pause, the menu's hold and steps. None changes state, so none is recorded
 /// and all work during replays; each answers once the loop takes it.

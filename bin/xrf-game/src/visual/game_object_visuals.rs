@@ -4,15 +4,13 @@ use xrf_collections::HashMap;
 use xrf_game_animation::CreatureKind;
 use xrf_game_config::ConfigSource;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::{GameConfigs, GamePose, SpawnIdIndex};
 use xrf_level_source::{LevelSpawnCategory, LevelSpawnRelease};
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::RenderSpawnGroup;
 use xrf_spawn::{AlifeClass, AlifeObject, SpawnPlacedObjects};
 use xrf_world::WorldObjectMobility;
 
-use crate::host::game_configs::GameConfigs;
-use crate::spawn::spawn_id_index::SpawnIdIndex;
-use crate::state::game_pose::GamePose;
 use crate::visual::game_drawn_stand::GameDrawnStand;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;

@@ -1,7 +1,4 @@
-use crate::state::game_condition_frame::GameConditionFrame;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_quick_frame::GameQuickFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
+use xrf_game_state::{GameConditionFrame, GameFrame, GameQuickFrame, GameWeaponFrame};
 
 /// What the HUD shows of a frame: the drawn firearm, the player's condition and its quick slots naming a section.
 #[derive(Clone, Copy, Debug, Default)]

@@ -2,6 +2,7 @@
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
+use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameQuickFrame};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
@@ -10,9 +11,6 @@ use crate::catalog::game_item_category::GameItemCategory;
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_item_frame::GameItemFrame;
-use crate::state::game_quick_frame::GameQuickFrame;
 
 const PLAYER: u64 = 7;
 

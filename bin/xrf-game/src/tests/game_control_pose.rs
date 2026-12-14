@@ -2,15 +2,13 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::control::game_control_pose::GameControlPose;
 use crate::control::game_control_read::GameControlRead;
-use crate::state::game_command::GameCommand;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

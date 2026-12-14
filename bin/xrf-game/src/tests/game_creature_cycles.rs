@@ -10,16 +10,12 @@ use xrf_game_combat::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
+use xrf_game_state::fixtures::fixture_states;
+use xrf_game_state::{GameFrame, GameInventoryFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 use xrf_world::{WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
 
-use crate::state::game_frame::GameFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_pose::GamePose;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states;
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_provider::GameObjectProvider;
 

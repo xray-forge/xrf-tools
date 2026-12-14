@@ -9,6 +9,8 @@ use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, Devt
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::fixtures::fixture_states::{CommandCount, start_loop, state};
+use xrf_game_state::{GameStart, GameState};
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console::GameConsole;
@@ -24,9 +26,6 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::spawn::game_start::GameStart;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{CommandCount, start_loop, state};
 use crate::tests::fixtures::{console, create_lent, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 

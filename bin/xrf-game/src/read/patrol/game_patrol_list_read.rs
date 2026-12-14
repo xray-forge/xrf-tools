@@ -2,12 +2,12 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 
 use crate::read::game_read::GameRead;
 use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
-use crate::state::game_state::GameState;
 
 /// `patrol_list` read: up to `rows` spawn patrols whose first point lies on the actor's level, by the straight distance
 /// from the actor to their nearest point, then by name. It walks the patrols once.

@@ -3,10 +3,10 @@ use std::time::Instant;
 
 use xrf_game_loop::{LoopRead, LoopSnapshots};
 use xrf_game_objects::TeleportKind;
+use xrf_game_state::GameFrame;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldHostView, WorldViewProvider};
 
-use crate::state::game_frame::GameFrame;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;

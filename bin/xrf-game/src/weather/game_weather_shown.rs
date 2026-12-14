@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use xrf_game_loop::LoopFrame;
+use xrf_game_state::GameFrame;
 use xrf_world::WorldWeatherReport;
 
 use crate::devtools::game_panel_context::GamePanelContext;
-use crate::state::game_frame::GameFrame;
 
 /// Current day and weather read without waiting from what a build lends: the latest loop frame with time of day, factor
 /// and tick, and the latest view weather report. The weather panel and the control endpoint both read it, so they

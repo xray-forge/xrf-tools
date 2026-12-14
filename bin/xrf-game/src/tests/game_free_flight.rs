@@ -2,9 +2,9 @@ use std::f32::consts::FRAC_PI_2;
 use std::time::{Duration, Instant};
 
 use xrf_game_movement::{FlyMode, MovementAction, MovementCamera};
+use xrf_game_state::fixtures::fixture_states::{assert_near, press_kind};
 use xrf_math::glam::Vec3;
 
-use crate::tests::fixture_states::{assert_near, press_kind};
 use crate::view::game_free_flight::GameFreeFlight;
 
 #[test]

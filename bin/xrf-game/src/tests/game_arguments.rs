@@ -2,12 +2,10 @@ use std::path::PathBuf;
 
 use clap::Parser;
 use serde_json::{Value, json};
+use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_wire::GameLaunch;
 
 use crate::arguments::game_arguments::GameArguments;
-use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
-use crate::session::game_recording_request::GameRecordingRequest;
 
 /// Parses the command line `words`.
 fn parse(words: &[&str]) -> GameArguments {

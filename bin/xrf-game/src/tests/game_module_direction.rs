@@ -1,57 +1,282 @@
-//! The direction the crate's modules depend in, read from its own sources: each layer names its modules and files,
-//! the only ones of the crate it may name, and the crates it may not. A path is caught wherever it is named: a `use`
-//! at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file.
+//! The direction the crate's modules depend in, read from its own sources: each layer names its modules and crates,
+//! which no file outside the layer may name but its listed exceptions, each a file and the path it still names. A path
+//! is caught wherever it is named: a `use` at any depth, grouped or `pub`, and a qualified path in an expression or a
+//! type, `super::` resolved by file. An exception that no longer names its path fails too, so the list only shrinks.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// One layer of the crate: its top-level `modules`, the single `files` of other modules it holds, which together are
-/// all of the crate it may name, the `refused_crates` it may not name at all, and the `refused_families`, each a crate
-/// and every crate whose name starts with it and an underscore.
+/// One layer of the crate, which the rest of the crate never depends on: its top-level `modules` and the `crates` it
+/// owns, which no file outside it names, and the `exceptions`, files outside it that still do.
 struct Layer {
   name: &'static str,
   modules: &'static [&'static str],
-  files: &'static [&'static str],
-  refused_crates: &'static [&'static str],
-  refused_families: &'static [&'static str],
+  crates: &'static [&'static str],
+  exceptions: &'static [Exception],
 }
 
-/// Crates that draw, play, take input or are the developer tools, which the simulation never names.
-const PRESENTATION_CRATES: &[&str] = &[
-  "xrf_world",
-  "xrf_level_source",
-  "xrf_audio",
-  "xrf_session",
-  "xrf_game_overlay",
-  "xrf_game_ui",
-  "xrf_game_platform",
-  "xrf_game_settings",
-  "xrf_game_devtools",
-  "egui",
-  "eframe",
-  "sdl3",
-  "wgpu",
-];
-
-/// The renderer and every crate named after it, which the simulation never names.
-const PRESENTATION_FAMILIES: &[&str] = &["xrf_renderer"];
+/// A file outside a layer that may still name it, by every path starting with `path`: `crate::<module>::<file>` for
+/// one of the layer's files, or the name of one of its crates.
+struct Exception {
+  file: &'static str,
+  path: &'static str,
+}
 
 /// The layers, each a row; a new layer is one more.
 const LAYERS: &[Layer] = &[Layer {
-  name: "simulation",
-  modules: &[
-    "creature", "hit", "host", "phase", "record", "script", "session", "spawn", "state", "time",
+  name: "developer tools",
+  modules: &["control", "devtools", "draw", "memory", "screenshot", "timing"],
+  crates: &["xrf_game_devtools", "xrf_game_endpoint"],
+  exceptions: &[
+    Exception {
+      file: "console/commands/game_camera_commands.rs",
+      path: "crate::control::game_control_pose",
+    },
+    Exception {
+      file: "console/commands/game_camera_commands.rs",
+      path: "crate::control::game_control_stood",
+    },
+    Exception {
+      file: "console/commands/game_draw_commands.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "console/commands/game_draw_commands.rs",
+      path: "crate::draw::game_debug_view",
+    },
+    Exception {
+      file: "console/commands/game_draw_commands.rs",
+      path: "crate::draw::game_draw_kind",
+    },
+    Exception {
+      file: "console/commands/game_input_commands.rs",
+      path: "xrf_game_endpoint",
+    },
+    Exception {
+      file: "console/commands/game_loop_commands.rs",
+      path: "crate::timing::game_tick_times",
+    },
+    Exception {
+      file: "console/commands/game_panel_commands.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "console/commands/game_panel_commands.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "console/commands/game_screenshot_commands.rs",
+      path: "crate::screenshot::file",
+    },
+    Exception {
+      file: "console/commands/game_screenshot_commands.rs",
+      path: "crate::screenshot::game_screenshot_answer",
+    },
+    Exception {
+      file: "console/commands/game_screenshot_commands.rs",
+      path: "crate::screenshot::game_screenshot_ask",
+    },
+    Exception {
+      file: "console/commands/game_screenshot_commands.rs",
+      path: "crate::screenshot::game_screenshot_kind",
+    },
+    Exception {
+      file: "console/context/game_console_play.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "console/context/game_console_play.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "console/game_console_effect.rs",
+      path: "crate::screenshot::game_screenshot_ask",
+    },
+    Exception {
+      file: "console/game_console_state.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "console/game_console_state.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "console/game_console_state.rs",
+      path: "crate::timing::game_tick_times",
+    },
+    Exception {
+      file: "input/game_window_input.rs",
+      path: "xrf_game_endpoint",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::memory::game_memory_watch",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::screenshot::file",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::screenshot::game_screenshot_ask",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::screenshot::game_screenshot_job",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::screenshot::game_screenshot_metadata",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::screenshot::game_screenshot_writer",
+    },
+    Exception {
+      file: "layer/game_layer_context.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_menu_bar",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_menu_bar_context",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_panel_context",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_panel_sources",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_readout_lines",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::draw::game_draw_context",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::draw::game_drawing",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::memory::game_process_memory",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::screenshot::game_screenshot_kind",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::timing::game_tick_times",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "overlay/game_overlay_build.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "overlay/game_overlay_content.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "overlay/game_overlay_host.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "read/draw/game_draw_read.rs",
+      path: "crate::draw::game_draw_kind",
+    },
+    Exception {
+      file: "read/game_memory_reading.rs",
+      path: "crate::memory::game_process_memory",
+    },
+    Exception {
+      file: "read/game_status_measured.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "read/game_status_measured.rs",
+      path: "crate::timing::game_tick_times",
+    },
+    Exception {
+      file: "read/game_status_reading.rs",
+      path: "crate::timing::game_main_times_reading",
+    },
+    Exception {
+      file: "read/game_status_reading.rs",
+      path: "crate::timing::game_tick_times_reading",
+    },
+    Exception {
+      file: "read/presentation_status/game_presentation_status_tools.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "read/presentation_status/game_presentation_status_tools.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "read/presentation_status/game_presentation_status_view.rs",
+      path: "crate::draw::game_debug_view",
+    },
+    Exception {
+      file: "read/presentation_status/game_presentation_status_view.rs",
+      path: "crate::draw::game_draw_kind",
+    },
+    Exception {
+      file: "read/presentation_status/game_tools_reading.rs",
+      path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "render/game_frame_reading.rs",
+      path: "crate::memory::game_process_memory",
+    },
+    Exception {
+      file: "run/game_play.rs",
+      path: "crate::timing::game_main_lap",
+    },
+    Exception {
+      file: "run/game_play.rs",
+      path: "crate::timing::game_main_part",
+    },
+    Exception {
+      file: "run/game_run.rs",
+      path: "crate::control::game_control",
+    },
+    Exception {
+      file: "run/game_run.rs",
+      path: "crate::control::game_wait_log",
+    },
+    Exception {
+      file: "run/game_run.rs",
+      path: "crate::screenshot::file",
+    },
+    Exception {
+      file: "run/game_run.rs",
+      path: "crate::screenshot::game_screenshot_writer",
+    },
+    Exception {
+      file: "run/game_run.rs",
+      path: "xrf_game_endpoint",
+    },
+    Exception {
+      file: "weather/game_weather_shown.rs",
+      path: "crate::devtools::game_panel_context",
+    },
   ],
-  files: &[
-    "save/game_save_codec.rs",
-    "save/game_save_context.rs",
-    "save/game_save_load.rs",
-    "save/game_save_proof.rs",
-    "save/game_save_round_trip.rs",
-    "save/game_save_snapshot.rs",
-  ],
-  refused_crates: PRESENTATION_CRATES,
-  refused_families: PRESENTATION_FAMILIES,
 }];
 
 /// The crate's test modules, which compose every layer and are checked by none.
@@ -409,35 +634,39 @@ impl PathFinder<'_> {
 impl Layer {
   /// Whether `file`, relative to the sources, belongs to the layer.
   fn holds(&self, file: &str) -> bool {
-    self.files.contains(&file)
-      || file
-        .split('/')
-        .next()
-        .is_some_and(|module| self.modules.contains(&module))
+    file
+      .split('/')
+      .next()
+      .is_some_and(|module| self.modules.contains(&module))
   }
 
-  /// Why the layer may not name `path`, as the edge it would make; `None` where it may.
-  fn refuse(&self, path: &NamedPath) -> Option<String> {
+  /// The path into the layer that `path` names, written as an exception names it (`crate::draw::game_draw_kind::…`,
+  /// `xrf_game_devtools`); `None` where it names nothing of the layer.
+  fn reach(&self, path: &NamedPath) -> Option<String> {
     let segments: Vec<&str> = path.segments.iter().map(String::as_str).collect();
 
     match segments.as_slice() {
-      ["::", name] => (self.refused_crates.contains(name)
-        || self
-          .refused_families
-          .iter()
-          .any(|family| name == family || name.starts_with(&format!("{family}_"))))
-      .then(|| format!("{} -> {name}", self.name)),
-      [] => None,
-      [module, rest @ ..] => {
-        let file: Option<String> = rest.first().map(|file| format!("{module}/{file}.rs"));
-
-        if self.modules.contains(module) || file.as_deref().is_some_and(|file| self.files.contains(&file)) {
-          return None;
-        }
-
-        Some(format!("{} -> crate::{}", self.name, segments.join("::")))
-      }
+      ["::", name] => self.crates.contains(name).then(|| String::from(*name)),
+      [module, ..] if self.modules.contains(module) => Some(format!("crate::{}", segments.join("::"))),
+      _ => None,
     }
+  }
+
+  /// Whether an exception lets `file` name `reached`.
+  fn is_excepted(&self, file: &str, reached: &str) -> bool {
+    self
+      .exceptions
+      .iter()
+      .any(|exception| exception.file == file && exception.covers(reached))
+  }
+}
+
+impl Exception {
+  /// Whether the exception's path is `reached` or a path `reached` goes on below.
+  fn covers(&self, reached: &str) -> bool {
+    reached
+      .strip_prefix(self.path)
+      .is_some_and(|rest| rest.is_empty() || rest.starts_with("::"))
   }
 }
 
@@ -477,8 +706,13 @@ fn module_of(file: &str) -> Vec<String> {
   module
 }
 
-/// Every path `source`, the file `file` of the crate, names that `layer` refuses.
-fn find_violations(layer: &Layer, file: &str, source: &str) -> Vec<Violation> {
+/// Every path into `layer` that `source`, the file `file` of the crate, names, excepted or not; none for a file of the
+/// layer itself.
+fn find_reaches(layer: &Layer, file: &str, source: &str) -> Vec<Violation> {
+  if layer.holds(file) {
+    return Vec::new();
+  }
+
   let tokens: Vec<Token> = Lexer::read(source);
   let finder: PathFinder<'_> = PathFinder {
     tokens: &tokens,
@@ -489,12 +723,20 @@ fn find_violations(layer: &Layer, file: &str, source: &str) -> Vec<Violation> {
     .find()
     .iter()
     .filter_map(|path| {
-      layer.refuse(path).map(|edge| Violation {
+      layer.reach(path).map(|reached| Violation {
         file: String::from(file),
         line: path.line,
-        edge,
+        edge: reached,
       })
     })
+    .collect()
+}
+
+/// Every path into `layer` that `source`, the file `file` of the crate, names and no exception lets it.
+fn find_violations(layer: &Layer, file: &str, source: &str) -> Vec<Violation> {
+  find_reaches(layer, file, source)
+    .into_iter()
+    .filter(|violation| !layer.is_excepted(file, &violation.edge))
     .collect()
 }
 
@@ -502,31 +744,59 @@ fn src() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
 }
 
+/// Reads `file` of the crate's sources, given as an exception names it.
+fn read_source(src: &Path, file: &str) -> String {
+  fs::read_to_string(src.join(file)).expect("a source reads")
+}
+
 #[test]
-fn names_from_each_layer_only_its_own_modules_and_no_crate_it_refuses() {
+fn names_each_layer_only_from_its_own_modules_and_its_listed_exceptions() {
   let src: PathBuf = src();
-  let mut violations: Vec<Violation> = Vec::new();
+  let mut lines: Vec<String> = Vec::new();
 
   for source in read_sources(&src) {
     let file: String = source.to_string_lossy().replace('\\', "/");
+    let text: String = read_source(&src, &file);
 
-    for layer in LAYERS.iter().filter(|layer| layer.holds(&file)) {
-      let text: String = fs::read_to_string(src.join(&source)).expect("a source reads");
-
-      violations.extend(find_violations(layer, &file, &text));
+    for layer in LAYERS {
+      lines.extend(find_violations(layer, &file, &text).iter().map(|violation| {
+        format!(
+          "src/{}:{}: -> {} ({})",
+          violation.file, violation.line, violation.edge, layer.name
+        )
+      }));
     }
   }
 
-  let lines: Vec<String> = violations
-    .iter()
-    .map(|violation| format!("src/{}:{}: {}", violation.file, violation.line, violation.edge))
-    .collect();
-
   assert!(
     lines.is_empty(),
-    "{} paths cross a layer; move the type into the layer, or have the composition pass it in as an input:\n{}",
+    "{} paths name a layer from outside it; move the code into the layer, or have the layer reach what it needs \
+     through the game's own types:\n{}",
     lines.len(),
     lines.join("\n")
+  );
+}
+
+#[test]
+fn keeps_only_exceptions_whose_file_still_names_their_path() {
+  let src: PathBuf = src();
+  let mut stale: Vec<String> = Vec::new();
+
+  for layer in LAYERS {
+    for exception in layer.exceptions {
+      let reaches: Vec<Violation> = find_reaches(layer, exception.file, &read_source(&src, exception.file));
+
+      if !reaches.iter().any(|reach| exception.covers(&reach.edge)) {
+        stale.push(format!("src/{}: {} ({})", exception.file, exception.path, layer.name));
+      }
+    }
+  }
+
+  assert!(
+    stale.is_empty(),
+    "{} exceptions no longer name their path; remove them from the layer's list:\n{}",
+    stale.len(),
+    stale.join("\n")
   );
 }
 
@@ -543,36 +813,48 @@ fn names_in_each_layer_only_modules_and_files_that_exist() {
       );
     }
 
-    for file in layer.files {
+    for exception in layer.exceptions {
       assert!(
-        src.join(file).is_file(),
-        "layer {} names file {file}, which the crate does not hold",
-        layer.name
+        src.join(exception.file).is_file(),
+        "layer {} excepts file {}, which the crate does not hold",
+        layer.name,
+        exception.file
       );
     }
   }
 }
 
+/// A layer of the self-test alone: module `tools` and crate `xrf_tools`, which `kept/game_kept.rs` may still name by
+/// `crate::tools::game_kept_tool`.
+const FIXTURE_LAYER: Layer = Layer {
+  name: "tools",
+  modules: &["tools"],
+  crates: &["xrf_tools"],
+  exceptions: &[Exception {
+    file: "kept/game_kept.rs",
+    path: "crate::tools::game_kept_tool",
+  }],
+};
+
 #[test]
 fn finds_a_path_named_in_each_way_a_source_can_name_it() {
-  let layer: &Layer = &LAYERS[0];
   let source: &str = "\
-use crate::state::game_state::GameState;
-pub use crate::view::game_view::GameView;
-use crate::{spawn::game_start::GameStart, input::game_controls::GameControls};
-use crate::save::{game_save_codec::GameSaveCodec, game_save_job::GameSaveJob};
-use super::super::hud::game_hud::GameHud;
-// use crate::overlay::game_overlay::GameOverlay;
+use xrf_tools_wire::ToolsWire;
+pub use crate::tools::game_tool::GameTool;
+use crate::{view::game_view::GameView, tools::game_panel::GamePanel};
+use crate::tools::{game_panels::GamePanels, game_readout::GameReadout};
+use super::super::tools::game_menu::GameMenu;
+// use crate::tools::game_hidden::GameHidden;
 fn read() {
-  use crate::sound::game_sound::GameSound;
-  let text: &str = \"crate::visual::game_hands::GameHands\";
-  let source: Box<dyn xrf_world::WorldLevelSource> = todo!();
-  let _ = crate::level::game_level::GameLevel::list_levels;
-  let _: xrf_renderer_contract::EngineSpace = ::egui::Id::NULL;
+  use crate::tools::game_sound::GameSound;
+  let text: &str = \"crate::tools::game_text::GameText\";
+  let source: Box<dyn xrf_tools::ToolsSource> = todo!();
+  let _ = crate::tools::game_level::GameLevel::list_levels;
+  let _: xrf_tools::Space = ::xrf_tools::Id::NULL;
   let _ = 'a';
 }
 ";
-  let edges: Vec<String> = find_violations(layer, "state/game_state_start.rs", source)
+  let edges: Vec<String> = find_violations(&FIXTURE_LAYER, "view/game_view_target.rs", source)
     .into_iter()
     .map(|violation| format!("{}: {}", violation.line, violation.edge))
     .collect();
@@ -580,15 +862,38 @@ fn read() {
   assert_eq!(
     edges,
     vec![
-      "2: simulation -> crate::view::game_view::GameView",
-      "3: simulation -> crate::input::game_controls::GameControls",
-      "4: simulation -> crate::save::game_save_job::GameSaveJob",
-      "5: simulation -> crate::hud::game_hud::GameHud",
-      "8: simulation -> crate::sound::game_sound::GameSound",
-      "10: simulation -> xrf_world",
-      "11: simulation -> crate::level::game_level::GameLevel::list_levels",
-      "12: simulation -> xrf_renderer_contract",
-      "12: simulation -> egui",
+      "2: crate::tools::game_tool::GameTool",
+      "3: crate::tools::game_panel::GamePanel",
+      "4: crate::tools::game_panels::GamePanels",
+      "4: crate::tools::game_readout::GameReadout",
+      "5: crate::tools::game_menu::GameMenu",
+      "8: crate::tools::game_sound::GameSound",
+      "10: xrf_tools",
+      "11: crate::tools::game_level::GameLevel::list_levels",
+      "12: xrf_tools",
+      "12: xrf_tools",
     ]
   );
+  assert!(
+    find_violations(&FIXTURE_LAYER, "tools/game_tool.rs", source).is_empty(),
+    "a file of the layer names it freely"
+  );
+
+  // An exception lets its own file name its path and what lies below it, nothing beside it, and no other file.
+  let kept: &str = "\
+use crate::tools::game_kept_tool::GameKeptTool;
+use crate::tools::game_kept_tool::game_kept_part::GameKeptPart;
+use crate::tools::game_kept_tools::GameKeptTools;
+use xrf_tools::ToolsWire;
+";
+  let edges: Vec<String> = find_violations(&FIXTURE_LAYER, "kept/game_kept.rs", kept)
+    .into_iter()
+    .map(|violation| format!("{}: {}", violation.line, violation.edge))
+    .collect();
+
+  assert_eq!(
+    edges,
+    vec!["3: crate::tools::game_kept_tools::GameKeptTools", "4: xrf_tools"]
+  );
+  assert_eq!(find_violations(&FIXTURE_LAYER, "other/game_other.rs", kept).len(), 4);
 }

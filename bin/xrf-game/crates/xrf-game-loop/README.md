@@ -1,7 +1,8 @@
 # xrf-game-loop
 
 The game loop: it steps the game state at a fixed rate on its own thread and publishes the data presentation reads. It
-knows nothing about gameplay; the game composes its systems into one `LoopState`, which the loop steps.
+knows nothing about gameplay; [xrf-game-state](../xrf-game-state/README.md) composes the game's systems into one
+`LoopState`, `GameState`, which the loop steps.
 
 ## Stepping
 

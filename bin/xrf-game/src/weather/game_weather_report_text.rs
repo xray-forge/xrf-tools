@@ -1,6 +1,5 @@
+use xrf_game_state::GameClock;
 use xrf_world::WorldWeatherReport;
-
-use crate::time::game_clock::GameClock;
 
 /// Weather report text, as console `weather` and the weather panel show it.
 pub(crate) struct GameWeatherReportText;

@@ -3,13 +3,11 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use xrf_game_loop::{LoopFrame, LoopStepper};
 use xrf_game_movement::{FlyMode, MovementAction, MovementCamera, MovementCommand, WalkMode};
+use xrf_game_state::fixtures::fixture_states::{press, state, walking_state};
+use xrf_game_state::{GameCommand, GameFrame, GameState};
 use xrf_math::glam::Vec3;
 
 use crate::read::movement::game_movement_reading::GameMovementReading;
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{press, state, walking_state};
 
 /// Steps `state` `ticks` times, the first taking `commands`.
 fn stepped(state: GameState, commands: Vec<GameCommand>, ticks: u32) -> LoopStepper<GameState> {

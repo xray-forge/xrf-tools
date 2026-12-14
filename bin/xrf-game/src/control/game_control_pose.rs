@@ -3,14 +3,13 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::{MovementCamera, MovementCommand, MovementHeading};
+use xrf_game_state::{GameCommand, GameState};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_control_stood::GameControlStood;
-use crate::state::game_command::GameCommand;
-use crate::state::game_state::GameState;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_target::GameViewTarget;
 

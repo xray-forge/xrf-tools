@@ -1,11 +1,10 @@
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
+use xrf_game_state::{GameConfigs, GameSpawnStart};
 
-use crate::host::game_configs::GameConfigs;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::sound::game_sound_cues::GameSoundCues;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 

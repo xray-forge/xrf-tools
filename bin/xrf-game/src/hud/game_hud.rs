@@ -1,10 +1,8 @@
+use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameQuickFrame};
 use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud_frame::GameHudFrame;
-use crate::state::game_condition_frame::GameConditionFrame;
-use crate::state::game_effect_frame::GameEffectFrame;
-use crate::state::game_quick_frame::GameQuickFrame;
 
 /// The player's heads-up display, built from a frame on the main thread: the wire crosshair while a firearm is drawn
 /// and not aimed, a text readout of its rounds loaded and carried, fire mode and ammo, and the player's condition as

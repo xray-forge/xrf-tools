@@ -5,6 +5,7 @@ use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::GameSettingsStore;
+use xrf_game_state::GameState;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
@@ -18,7 +19,6 @@ use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;

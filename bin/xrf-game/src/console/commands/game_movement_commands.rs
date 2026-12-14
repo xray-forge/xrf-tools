@@ -1,9 +1,9 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 use xrf_game_movement::MovementCommand;
+use xrf_game_state::GameCommand;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::state::game_command::GameCommand;
 
 /// Console commands for player movement, each sent through the loop so it is recorded and replayed.
 pub(crate) struct GameMovementCommands;

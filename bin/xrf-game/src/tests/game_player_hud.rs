@@ -7,6 +7,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_config::ConfigFile;
+use xrf_game_state::fixtures::fixture_states;
+use xrf_game_state::{GameFrame, GameWeaponFrame};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
@@ -15,9 +17,6 @@ use xrf_world::{
   WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
 };
 
-use crate::state::game_frame::GameFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixture_states;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_player_hud::GamePlayerHud;
 

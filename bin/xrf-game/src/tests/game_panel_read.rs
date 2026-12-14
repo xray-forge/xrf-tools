@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_objects::ObjectId;
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 
 use crate::read::game_panel_read::GamePanelRead;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

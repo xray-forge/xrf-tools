@@ -3,8 +3,9 @@
 The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start`
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
-The library holds everything except `main`, so the game's arguments, files, bindings, view, systems and run are all
-tested. Settings live in [xrf-game-settings](crates/xrf-game-settings/README.md).
+The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. The binary's library
+holds the rest except `main`, so the game's arguments, files, bindings, view, presentation and run are all tested.
+Settings live in [xrf-game-settings](crates/xrf-game-settings/README.md).
 
 ## Quick start
 
@@ -335,7 +336,7 @@ A recording only replays on the machine and build that made it, since math funct
 between platforms. The format stays at version 1, with no compatibility promise until the first release. A recording
 covers one game and ends when it stops.
 
-`src/tests/game_state_digest.rs` pins the digest of a fixed flight. When it changes, record kept replays again.
+`crates/xrf-game-state/src/tests/game_state_digest.rs` pins the digest of a fixed flight. When it changes, record kept replays again.
 
 ## Shader overrides
 
@@ -413,6 +414,7 @@ The game's crates, in `crates/`:
 
 | Crate                                                               | Role                                                              |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [xrf-game-state](crates/xrf-game-state/README.md)                   | The simulation composed: state, phases, recording, saves.         |
 | [xrf-game-loop](crates/xrf-game-loop/README.md)                     | The fixed-rate loop, pausing, recording, frames for presentation. |
 | [xrf-game-objects](crates/xrf-game-objects/README.md)               | The object registry, ids, and the save and digest encoding.       |
 | [xrf-game-world](crates/xrf-game-world/README.md)                   | The world state: per-object stores and random streams.            |
@@ -472,5 +474,6 @@ Every reading follows the same rules, which tests enforce:
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game` from the repository root, or `cargo make check-game` for every game crate's tests
-and Clippy. Opening, drawing and closing a level are checked by running the game on a tree.
+Run `cargo test --locked -p xrf-game` from the repository root for the binary's tests, `cargo test --locked
+-p xrf-game-state` for the simulation's and its digest pins, or `cargo make check-game` for every game crate's tests and
+Clippy. Opening, drawing and closing a level are checked by running the game on a tree.

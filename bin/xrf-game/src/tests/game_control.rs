@@ -9,6 +9,8 @@ use log::{Level, Record};
 use serde_json::Value;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GamePauseReason, GameState};
 use xrf_game_wire::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
@@ -26,9 +28,6 @@ use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

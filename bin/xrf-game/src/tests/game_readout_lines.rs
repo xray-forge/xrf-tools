@@ -3,14 +3,14 @@ use std::time::Instant;
 
 use xrf_game_loop::LoopPace;
 use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_state::GamePauseReason;
+use xrf_game_state::fixtures::fixture_states::latest_frame;
 use xrf_math::glam::Vec3;
 
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::tests::fixture_states::latest_frame;
 use crate::tests::fixtures::{presentation_status, presentation_status_game};
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;

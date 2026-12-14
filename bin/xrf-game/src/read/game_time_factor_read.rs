@@ -1,9 +1,8 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
+use xrf_game_state::{GameState, GameStatus};
 
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
-use crate::state::game_status::GameStatus;
 
 /// `al_time_factor` read without a value: game seconds per simulated second.
 pub(crate) struct GameTimeFactorRead;

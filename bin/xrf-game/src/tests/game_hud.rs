@@ -4,17 +4,14 @@
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_state::fixtures::fixture_states;
+use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameQuickFrame, GameWeaponFrame};
 use xrf_game_ui::{UiCrosshair, UiHud};
 use xrf_math::glam::Vec4;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
-use crate::state::game_condition_frame::GameConditionFrame;
-use crate::state::game_effect_frame::GameEffectFrame;
-use crate::state::game_quick_frame::GameQuickFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixture_states;
 
 /// A HUD frame with `weapon` drawn and nothing else.
 fn of_weapon(weapon: &GameWeaponFrame) -> GameHudFrame<'_> {

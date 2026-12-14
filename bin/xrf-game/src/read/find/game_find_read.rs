@@ -1,6 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 
 use crate::read::alife::game_alife_near::GameAlifeNear;
@@ -8,7 +9,6 @@ use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_find_row::GameFindRow;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
 
 /// Find read: registry objects on any level whose name, section, class name or story id contains `text` (ASCII
 /// case-insensitive) or whose id it is, up to `rows`. Actor-level matches come first by distance (ties by id), then the

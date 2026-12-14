@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
+use xrf_game_state::{GameCommand, GameError, GameFrame, GameState};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::context::game_console_camera::GameConsoleCamera;
@@ -22,10 +23,6 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::state::game_command::GameCommand;
-use crate::state::game_error::GameError;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 

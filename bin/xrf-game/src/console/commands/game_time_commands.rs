@@ -1,11 +1,10 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_state::{GameCommand, GameTimeCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_time_factor_read::GameTimeFactorRead;
 use crate::read::game_time_of_day_read::GameTimeOfDayRead;
-use crate::state::game_command::GameCommand;
-use crate::time::game_time_command::GameTimeCommand;
 
 /// Console commands for game time. Changes go through the loop, so they are recorded, replayed and refused during
 /// replays; reads happen between ticks.

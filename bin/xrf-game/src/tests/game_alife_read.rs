@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -10,8 +12,6 @@ use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{LEVEL, record, state};
 
 /// Places `record` on the test level and returns its id.
 fn create(objects: &mut ObjectRegistry, record: ObjectRecord) -> ObjectId {

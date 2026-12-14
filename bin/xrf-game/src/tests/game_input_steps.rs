@@ -4,6 +4,8 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
 use xrf_game_overlay::OverlayView;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
+use xrf_game_state::fixtures::fixture_states::walking_state;
+use xrf_game_state::{GameCommand, GameFrame, GameState};
 use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
 
@@ -15,10 +17,6 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::overlay::game_overlay_build::GameOverlayBuild;
 use crate::overlay::game_overlay_host::GameOverlayHost;
 use crate::overlay::game_overlay_taken::GameOverlayTaken;
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::walking_state;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Input sensitivity in radians per mouse count.

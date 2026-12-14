@@ -7,6 +7,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs, ItemPlace};
 use xrf_game_loop::{LoopFrame, LoopState};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_state::fixtures::fixture_states::{latest_frame, player_id, record, state};
+use xrf_game_state::{GameFrame, GameInventoryFrame, GameItemFrame, GameLookTarget, GameSearchFrame, GameState};
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -16,13 +18,6 @@ use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_item_frame::GameItemFrame;
-use crate::state::game_look_target::GameLookTarget;
-use crate::state::game_search_frame::GameSearchFrame;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{latest_frame, player_id, record, state};
 
 /// A rifle for slot 3.
 const RIFLE: &str = "wpn_test";

@@ -3,6 +3,7 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
+use xrf_game_state::GameConfigs;
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_translation::TranslationTable;
 use xrf_vfs::XraySearch;
@@ -10,7 +11,6 @@ use xrf_vfs::XraySearch;
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_category::GameItemCategory;
 use crate::catalog::game_item_picture::GameItemPicture;
-use crate::host::game_configs::GameConfigs;
 
 /// Every item section a tree can make, as the developer tools and the player's screens show them: by category, then
 /// name, each with its name and description in the tree's language and its picture's cells on the sheet. Read once per

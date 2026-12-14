@@ -8,6 +8,8 @@ use std::time::Duration;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_spawn::ClsId;
 
@@ -18,8 +20,6 @@ use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{LEVEL, player_id, record, state};
 
 /// Level other than the shown one.
 const ELSEWHERE: u8 = 3;

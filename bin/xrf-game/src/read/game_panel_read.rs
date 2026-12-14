@@ -3,9 +3,9 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::Pending;
 use xrf_game_loop::GameLoop;
+use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
 
 /// Developer panel read of the running game: at most one snapshot in flight, never waited on, plus the last report and
 /// when it came. A read lost to a stopped loop is flagged, and a new game loop is asked afresh.

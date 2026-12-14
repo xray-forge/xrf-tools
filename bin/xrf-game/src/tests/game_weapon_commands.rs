@@ -1,10 +1,10 @@
 //! The `weapon` console command's account of the drawn firearm.
 
+use xrf_game_state::GameWeaponFrame;
+use xrf_game_state::fixtures::fixture_states;
 use xrf_game_weapons::{WeaponMotionPlay, WeaponState};
 
 use crate::console::commands::game_weapon_commands::GameWeaponCommands;
-use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixture_states;
 
 #[test]
 fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil() {

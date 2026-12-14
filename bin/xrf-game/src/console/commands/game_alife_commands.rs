@@ -1,6 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_state::{GameCommand, GameSpawnCommand};
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -8,8 +9,6 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::find::game_find_read::GameFindRead;
-use crate::state::game_command::GameCommand;
-use crate::state::game_spawn_command::GameSpawnCommand;
 
 /// Console commands for A-Life: state reads between loop ticks, the event history presentation keeps, and the spawn of
 /// a monster through the loop.

@@ -12,6 +12,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayFrame, OverlayHold, OverlayHolds, OverlayToast, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
+use xrf_game_state::{GameCommand, GameFrame};
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
@@ -55,8 +56,6 @@ use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 

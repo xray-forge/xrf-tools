@@ -1,9 +1,9 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_hooks::HookListing;
 use xrf_game_loop::LoopStepper;
+use xrf_game_state::GameState;
 
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
 
 /// Hooks read: every resolved hook, in name order, with its kind and whether it still holds the system default. It
 /// copies names and flags and calls no function.

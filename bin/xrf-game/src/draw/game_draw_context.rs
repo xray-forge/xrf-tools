@@ -3,12 +3,11 @@ use std::time::Instant;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
 use xrf_game_settings::GameSettings;
+use xrf_game_state::{GameFrame, GameState};
 
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// State lent to drawing for one build: drawn kinds, debug view, outlined object, running loop, latest frame and object

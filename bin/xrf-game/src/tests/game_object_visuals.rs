@@ -7,12 +7,12 @@ use std::sync::Arc;
 
 use xrf_game_animation::CreatureKind;
 use xrf_game_objects::{ObjectId, ObjectTeleports};
+use xrf_game_state::GamePose;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderSpawnCategory, RenderSpawnGroup};
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_world::WorldObjectMobility;
 
-use crate::state::game_pose::GamePose;
 use crate::visual::game_idle_poses::GameIdlePoses;
 use crate::visual::game_object_visual::GameObjectVisual;
 use crate::visual::game_object_visuals::GameObjectVisuals;

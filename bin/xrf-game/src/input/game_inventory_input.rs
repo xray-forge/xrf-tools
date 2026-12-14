@@ -1,10 +1,9 @@
 use xrf_game_inventory::InventoryCommand;
+use xrf_game_state::{GameFrame, GameLookTarget};
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::screen::game_screen::GameScreen;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_look_target::GameLookTarget;
 
 /// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
 /// (`CActor::PickupModeUpdate_COD`) or searches the holder looked at in the search window; drop drops the item in hand;

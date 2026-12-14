@@ -4,14 +4,14 @@ use std::time::{Duration, Instant};
 use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::state;
 
 use crate::devtools::game_alife_panel::GameAlifePanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::state;
 use crate::tests::fixtures::create_lent;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

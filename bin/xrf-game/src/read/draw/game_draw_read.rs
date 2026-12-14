@@ -5,6 +5,7 @@ use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -13,7 +14,6 @@ use crate::read::draw::game_draw_report::GameDrawReport;
 use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 use crate::read::game_read::GameRead;
-use crate::state::game_state::GameState;
 
 /// Drawing read: per drawn kind, the state it draws on the shown level, copied between ticks through a snapshot that
 /// moves no tick and is never recorded. Each walk covers one registry table or the level's objects; the graph is

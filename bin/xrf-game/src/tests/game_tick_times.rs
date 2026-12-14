@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use xrf_game_loop::{LoopState, LoopTiming, LoopTimings};
+use xrf_game_state::GameState;
 
-use crate::state::game_state::GameState;
 use crate::tests::fixtures::micros;
 use crate::timing::game_tick_times::GameTickTimes;
 

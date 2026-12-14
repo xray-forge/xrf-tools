@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use xrf_game_devtools::{DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopTiming, LoopTimings};
-
-use crate::state::game_state::GameState;
+use xrf_game_state::GameState;
 
 /// Loop tick costs read once from what the loop publishes beside its pace (`LoopSnapshots::get_timings`), never from
 /// the state: whole tick, step, each system and frame assembly, with latest, mean and worst over the last second and

@@ -4,15 +4,13 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
+use xrf_game_state::{GameClock, GameFrame, GameState};
 use xrf_logging::LogEntry;
 
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
-use crate::time::game_clock::GameClock;
 
 /// Wait taken by the control endpoint, polled each frame and on loop or log wakes. Tick and time goals fail at once
 /// when the loop is stopped or stands still short of them; every goal fails at its timeout. A met goal is held until

@@ -2,11 +2,11 @@ use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
+use xrf_game_state::GameCommand;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
-use crate::state::game_command::GameCommand;
 
 /// Console commands for inventories, the player's unless an owner id is given. Changes go through the loop, so they are
 /// recorded, replayed and refused during replays; the listing reads between ticks.

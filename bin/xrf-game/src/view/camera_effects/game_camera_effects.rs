@@ -5,9 +5,9 @@ use std::time::Instant;
 use xrf_anm::AnmFile;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementMode};
+use xrf_game_state::GameFrame;
 use xrf_physics::GroundState;
 
-use crate::state::game_frame::GameFrame;
 use crate::view::camera_effects::game_camera_animation::GameCameraAnimation;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::view::camera_effects::game_head_bob::GameHeadBob;

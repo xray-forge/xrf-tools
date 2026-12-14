@@ -1,13 +1,13 @@
 use std::time::Instant;
 
 use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_state::GameFrame;
 
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::state::game_frame::GameFrame;
 
 /// Game state as presentation holds it at one instant: flow and menu, running game, view, developer tools, window input
 /// and whether the game is in the background. Built once on the main thread and rendered by the status read, capture

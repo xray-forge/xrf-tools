@@ -1,7 +1,7 @@
 use xrf_game_movement::{MovementCamera, MovementMode, WalkPace, WalkStance};
+use xrf_game_state::GameFrame;
 use xrf_math::glam::Vec3;
 
-use crate::state::game_frame::GameFrame;
 use crate::view::camera_effects::game_camera_shake::GameCameraShake;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 

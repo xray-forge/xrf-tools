@@ -1,11 +1,9 @@
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
+use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameQuickFrame};
 
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_item_frame::GameItemFrame;
-use crate::state::game_quick_frame::GameQuickFrame;
 
 const PLAYER: Option<u64> = Some(7);
 

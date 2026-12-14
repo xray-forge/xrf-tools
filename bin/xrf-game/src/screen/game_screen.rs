@@ -1,6 +1,5 @@
 use xrf_game_objects::ObjectId;
-
-use crate::state::game_frame::GameFrame;
+use xrf_game_state::GameFrame;
 
 /// A player's screen taking clicks over the game, one at a time, as X-Ray's actor menu shows one mode at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

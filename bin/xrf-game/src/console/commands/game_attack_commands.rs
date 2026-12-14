@@ -1,11 +1,10 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_state::{GameAttackCommand, GameCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_command::GameCommand;
 
 /// Console command ordering a creature to attack with the firearm in its hands. Orders go through the loop, so they are
 /// recorded, replayed and refused during replays.

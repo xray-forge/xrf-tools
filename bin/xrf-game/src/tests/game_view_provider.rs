@@ -8,16 +8,12 @@ use xrf_game_movement::{
   MovementInputState, MovementMode, WalkStance,
 };
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
+use xrf_game_state::fixtures::fixture_states::{assert_near, press_kind, state};
+use xrf_game_state::{GameCommand, GameFrame, GameInventoryFrame, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
 
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_pause_reason::GamePauseReason;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{assert_near, press_kind, state};
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;

@@ -1,0 +1,77 @@
+[package]
+name = "xrf-game-state"
+version = "0.1.0"
+publish = false
+description = "XRF game: the simulation's composition: state, phases, commands, recording, the save codec, a game built from a tree"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+xrf-build-info = { workspace = true }
+xrf-character = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dltx = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-alife = { workspace = true }
+xrf-game-animation = { workspace = true }
+xrf-game-attributes = { workspace = true }
+xrf-game-ballistics = { workspace = true }
+xrf-game-body = { workspace = true }
+xrf-game-collision = { workspace = true }
+xrf-game-combat = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-death = { workspace = true }
+xrf-game-effects = { workspace = true }
+xrf-game-graph = { workspace = true }
+xrf-game-health = { workspace = true }
+xrf-game-hooks = { workspace = true }
+xrf-game-inventory = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-movement = { workspace = true }
+xrf-game-navigation = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-game-save = { workspace = true }
+xrf-game-script = { workspace = true }
+xrf-game-simulation = { workspace = true }
+xrf-game-sound = { workspace = true }
+xrf-game-vitals = { workspace = true }
+xrf-game-weapons = { workspace = true }
+xrf-game-wire = { workspace = true }
+xrf-game-world = { workspace = true }
+xrf-gamemtl = { workspace = true }
+xrf-job = { workspace = true }
+xrf-level = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
+xrf-math = { workspace = true }
+xrf-physics = { workspace = true }
+xrf-profiler = { workspace = true }
+xrf-random = { workspace = true }
+xrf-spawn = { workspace = true }
+xrf-text = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
+
+[dev-dependencies]
+xrf-game-body = { workspace = true, features = ["fixtures"] }
+xrf-game-collision = { workspace = true, features = ["fixtures"] }
+xrf-job = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
+
+[features]
+# Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns
+# this on.
+fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures"]
+
+[lints]
+workspace = true

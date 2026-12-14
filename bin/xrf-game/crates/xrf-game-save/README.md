@@ -1,8 +1,9 @@
 # xrf-game-save
 
 The game's save files: what a save says of itself, how its file is laid out, and the directory that keeps saves with a
-backup of each. It holds the game's state as encoded bytes and knows nothing of what they mean; the game encodes the
-state with `GameState::write_saved` and reads it back by name.
+backup of each. It holds the game's state as encoded bytes and knows nothing of what they mean;
+[xrf-game-state](../xrf-game-state/README.md)'s save codec encodes the state with `GameState::write_saved` and reads
+it back by name.
 
 ## The file
 

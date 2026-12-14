@@ -1,9 +1,6 @@
 use xrf_game_inventory::InventoryCommand;
+use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameSearchFrame};
 use xrf_game_ui::{UiSearch, UiSearchAction, UiSearchItem};
-
-use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_item_frame::GameItemFrame;
-use crate::state::game_search_frame::GameSearchFrame;
 
 /// The search window over the frame: `xrf-game-ui`'s model of a holder searched beside the player's inventory, and the
 /// inventory commands each click asks for.

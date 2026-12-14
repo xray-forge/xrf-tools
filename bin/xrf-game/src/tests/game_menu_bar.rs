@@ -6,6 +6,7 @@ use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuItem, DevtoolsPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_game_state::GamePauseReason;
 
 use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::game_console::GameConsole;
@@ -16,7 +17,6 @@ use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
-use crate::state::game_pause_reason::GamePauseReason;
 use crate::tests::fixtures::{NOTHING_DRAWN, console, lend_play};
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;

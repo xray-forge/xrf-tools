@@ -6,12 +6,11 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_hooks::{HookKind, HookListing};
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectRegistry;
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GameStart, GameState};
 
 use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
-use crate::spawn::game_start::GameStart;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 use crate::tests::fixtures::{console, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 

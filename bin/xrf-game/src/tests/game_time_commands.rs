@@ -1,5 +1,6 @@
+use xrf_game_state::fixtures::fixture_states::time_of_day_ms;
+
 use crate::console::commands::game_time_commands::GameTimeCommands;
-use crate::tests::fixture_states::time_of_day_ms;
 
 #[test]
 fn reads_a_time_of_day_as_hours_and_minutes_and_nothing_else() {

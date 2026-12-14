@@ -3,14 +3,12 @@ use std::thread::JoinHandle;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_objects::StateKeys;
+use xrf_game_state::fixtures::fixture_states::{patrol_state, squad_state, state, walking_state};
+use xrf_game_state::{GameProgress, GameState, GameStores};
 use xrf_game_world::GameWorld;
 
 use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_read::GameStateCheckRead;
-use crate::state::game_progress::GameProgress;
-use crate::state::game_state::GameState;
-use crate::state::game_stores::GameStores;
-use crate::tests::fixture_states::{patrol_state, squad_state, state, walking_state};
 
 /// Every part of a squad's, a patrol's and a walker's world reads back strictly writing the same save.
 #[test]

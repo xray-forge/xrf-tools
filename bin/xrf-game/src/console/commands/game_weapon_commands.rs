@@ -1,12 +1,10 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_state::{GameCommand, GameFrame, GameWeaponFrame};
 use xrf_game_weapons::{WeaponCommand, WeaponHand, WeaponMotionPlay};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::hud::game_hud::GameHud;
-use crate::state::game_command::GameCommand;
-use crate::state::game_frame::GameFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
 
 /// Console command for the player's drawn firearm: it shows the weapon as the latest frame holds it, or works it as
 /// its keys do. Actions go through the loop, so they are recorded, replayed and refused during replays.

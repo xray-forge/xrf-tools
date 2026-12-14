@@ -1,11 +1,10 @@
 use std::sync::{Arc, Weak};
 
 use xrf_game_loop::{GameLoop, LoopSession, LoopSnapshots};
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GameFrame, GameState};
 use xrf_world::WorldHostCamera;
 
-use crate::state::game_frame::GameFrame;
-use crate::state::game_state::GameState;
-use crate::tests::fixture_states::{start_loop, state};
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_provider::GameViewProvider;
 

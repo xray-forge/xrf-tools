@@ -6,6 +6,7 @@ use xrf_game_devtools::{
   DevtoolsTable, DevtoolsTableColumn,
 };
 use xrf_game_settings::{GameAudioSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_game_state::GameClock;
 use xrf_world::{
   WorldSoundAcousticsReport, WorldSoundCategory, WorldSoundChannelReport, WorldSoundFinding, WorldSoundKind,
   WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
@@ -21,7 +22,6 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::sound::game_music_report_text::GameMusicReportText;
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
-use crate::time::game_clock::GameClock;
 
 /// Game side of the audio panel: the audio settings drawn as their schema describes each and set as the console sets
 /// them, and level sound reads at most four times a second while open. Reads become lines and tables: listener, voices

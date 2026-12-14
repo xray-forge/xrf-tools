@@ -2,13 +2,12 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
+use xrf_game_state::{GameFileSystem, GameHost};
 use xrf_level_source::LevelAudio;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ShaderOverrides;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::host::game_file_system::GameFileSystem;
-use crate::host::game_host::GameHost;
 
 /// What presentation keeps for every game and level beside the game's own host: the audio server, the tree's shader
 /// overrides and its item catalog. It outlives each game and level, like the window and renderer (`GameApp`).
