@@ -5,6 +5,7 @@ mod geometry;
 #[cfg(feature = "gpu")]
 mod gpu;
 mod light;
+mod ray;
 mod shadow;
 mod sources;
 mod textures;

@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use xrf_math::glam::Vec3;
 
 use crate::ray::facing::Facing;
@@ -16,16 +18,14 @@ pub(crate) trait FaceWalk {
   /// the visitor returns true.
   fn walk(&self, ray: &Ray, visit: impl FnMut(u32, &mut f32) -> bool);
 
-  /// [`crate::Tracer::for_each_hit_facing`].
-  fn walk_hits(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit)) {
+  /// [`crate::Tracer::try_for_each_hit_facing`].
+  fn walk_hits(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit) -> ControlFlow<()>) {
     let triangles: &[Triangle] = self.get_triangles();
 
     self.walk(ray, |face, _| {
-      if let Some(crossing) = triangles[face as usize].cross(ray, facing) {
-        visit(TraceHit::new(face, crossing));
-      }
-
-      false
+      triangles[face as usize]
+        .cross(ray, facing)
+        .is_some_and(|crossing| visit(TraceHit::new(face, crossing)).is_break())
     });
   }
 

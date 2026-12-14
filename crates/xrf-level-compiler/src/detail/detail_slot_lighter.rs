@@ -112,9 +112,7 @@ impl DetailSlotLighter<'_> {
           });
         }
         RayGroup::Single { ray, index, .. } => {
-          tracer.for_each_hit(ray, |hit| {
-            transmittances[*index as usize] *= rules.get_transmittance(shadows.get_opacity(&hit));
-          });
+          transmittances[*index as usize] = rules.trace(tracer, ray, |hit| shadows.get_opacity(hit)).transmittance;
         }
       }
     }

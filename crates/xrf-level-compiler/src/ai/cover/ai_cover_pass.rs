@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_geometry::{Ray, Tracer};
+use xrf_geometry::Ray;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_math::glam::Vec3;
@@ -178,13 +178,13 @@ impl AiCoverPass {
           let trace = |height: f32| {
             Self::sum_covers(query.list.iter().filter(|other| **other != *node).map(|other| {
               let (ray, sector) = Self::aim(base, &vertices[*other as usize].position, height);
-              let mut transmittance: f32 = 1.0;
 
-              tracer.for_each_hit(&ray, |hit| {
-                transmittance *= RayRules::COVERS.get_transmittance(shadows.get_opacity(&hit));
-              });
-
-              (sector, transmittance)
+              (
+                sector,
+                RayRules::COVERS
+                  .trace(tracer, &ray, |hit| shadows.get_opacity(hit))
+                  .transmittance,
+              )
             }))
           };
           let covers: AiNodeCovers = AiNodeCovers {

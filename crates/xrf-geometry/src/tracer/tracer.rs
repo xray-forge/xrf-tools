@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use xrf_math::glam::Vec3;
 
 use crate::ray::facing::Facing;
@@ -27,7 +29,16 @@ pub trait Tracer {
 
   /// Visits every face a ray meets within its range on the side or sides `facing` names: the engine's ray query with
   /// `OPT_CULL` for [`Facing::Front`] and without it for [`Facing::Both`], all results kept.
-  fn for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit));
+  fn for_each_hit_facing(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit)) {
+    self.try_for_each_hit_facing(ray, facing, |hit| {
+      visit(hit);
+      ControlFlow::Continue(())
+    });
+  }
+
+  /// [`Self::for_each_hit_facing`] until the visitor breaks, in the order the tracer visits faces: for a query whose
+  /// answer one hit settles, such as a shadow ray a face stops whole.
+  fn try_for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit) -> ControlFlow<()>);
 
   /// [`Self::for_each_hit`] for many rays at once, each hit with the index of its ray in `rays`: faster where the rays
   /// run close together, such as one point set's rays toward one light.

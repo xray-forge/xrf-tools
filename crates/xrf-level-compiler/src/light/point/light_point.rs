@@ -11,6 +11,7 @@ use crate::light::point::light_term::LightTerm;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_rules::RayRules;
+use crate::ray::ray_transmission::RayTransmission;
 use crate::shadow::shadow_materials::ShadowMaterials;
 
 /// The SDK's `LightPoint`: what each light gives a point with a normal, scaled by how much its shadow ray lets through
@@ -186,20 +187,12 @@ impl LightPoint {
           continue;
         }
 
-        let mut transmittance: f32 = 1.0;
-        let mut stopper: Option<u32> = None;
+        let RayTransmission {
+          transmittance,
+          occluder,
+        } = rules.trace(tracer, &ray, &opacity);
 
-        tracer.for_each_hit_facing(&ray, rules.facing, |hit| {
-          let stops: f32 = opacity(&hit);
-
-          if stops >= 1.0 && stopper.is_none() {
-            stopper = Some(hit.face);
-          }
-
-          transmittance *= rules.get_transmittance(stops);
-        });
-
-        if let (Some(occluders), Some(face)) = (occluders.as_deref_mut(), stopper) {
+        if let (Some(occluders), Some(face)) = (occluders.as_deref_mut(), occluder) {
           occluders.set(*role, number, face);
         }
 

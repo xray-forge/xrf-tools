@@ -13,3 +13,4 @@ pub(crate) mod ray_model;
 pub(crate) mod ray_rules;
 pub(crate) mod ray_scene;
 pub(crate) mod ray_tracing;
+pub(crate) mod ray_transmission;

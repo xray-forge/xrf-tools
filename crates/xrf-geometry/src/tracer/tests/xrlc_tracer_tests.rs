@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use xrf_math::glam::Vec3;
 
 use crate::ray::ray::Ray;
@@ -139,6 +141,36 @@ fn visits_the_faces_above_each_split_first() {
 
   assert_eq!(order, vec![3, 2, 1, 0]);
   assert_eq!(tracer.nodes.len(), 3);
+}
+
+#[test]
+fn ends_the_walk_at_the_hit_its_visitor_breaks_on() {
+  let tracer: XrlcTracer = XrlcTracer::of_triangles(
+    (0..4)
+      .map(|x| {
+        let x: f32 = x as f32;
+
+        Triangle::new([Vec3::new(x, 0.0, 0.0), Vec3::new(x, 1.0, 0.0), Vec3::new(x, 0.0, 1.0)])
+      })
+      .collect(),
+  );
+  let mut order: Vec<u32> = Vec::new();
+
+  tracer.try_for_each_hit_facing(
+    &Ray::new(Vec3::new(-1.0, 0.25, 0.25), Vec3::X, 10.0),
+    crate::ray::facing::Facing::Both,
+    |hit| {
+      order.push(hit.face);
+
+      if hit.face == 2 {
+        ControlFlow::Break(())
+      } else {
+        ControlFlow::Continue(())
+      }
+    },
+  );
+
+  assert_eq!(order, vec![3, 2]);
 }
 
 // The box's middle, `5`, leaves the face at `10` alone above it; the corners' mean, `4.75`, would add the face at `5`.

@@ -1,3 +1,4 @@
+use std::ops::ControlFlow;
 use std::time::Duration;
 
 use obvhs::BvhBuildParams;
@@ -130,7 +131,7 @@ impl Tracer for BvhTracer {
     self.triangles[face as usize]
   }
 
-  fn for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit)) {
+  fn try_for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit) -> ControlFlow<()>) {
     self.walk_hits(ray, facing, visit);
   }
 

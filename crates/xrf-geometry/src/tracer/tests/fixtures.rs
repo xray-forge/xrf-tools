@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use xrf_math::glam::Vec3;
 
 use crate::ray::facing::Facing;
@@ -31,8 +33,8 @@ impl Tracer for BruteTracer {
     self.triangles[face as usize]
   }
 
-  fn for_each_hit_facing(&self, ray: &Ray, facing: Facing, visit: impl FnMut(TraceHit)) {
-    self.hits(ray, facing).for_each(visit);
+  fn try_for_each_hit_facing(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit) -> ControlFlow<()>) {
+    let _ = self.hits(ray, facing).try_for_each(&mut visit);
   }
 
   fn for_each_packet_hit(&self, rays: &[Ray], mut visit: impl FnMut(usize, TraceHit)) {

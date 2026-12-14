@@ -1,6 +1,9 @@
-use xrf_geometry::Facing;
+use std::ops::ControlFlow;
+
+use xrf_geometry::{Facing, Ray, TraceHit, Tracer};
 
 use crate::ray::ray_alpha::RayAlpha;
+use crate::ray::ray_transmission::RayTransmission;
 
 /// The rules a shadow ray follows through the ray model, shared by the CPU's tracing and the GPU's: which sides of a
 /// face stop it, how much an alpha texel lets through, whether it passes its point's own face, and whether a face the
@@ -56,6 +59,33 @@ impl RayRules {
       RayAlpha::Linear => 1.0 - opacity,
       RayAlpha::Squared => 1.0 - opacity * opacity,
     }
+  }
+
+  /// `ray` walked through `tracer`'s faces by these rules, each face stopping the share `opacity` gives it, in `[0, 1]`.
+  ///
+  /// The walk ends at the first face stopping the ray whole: its transmittance is `0`, which no later face changes, so
+  /// the answer is the full walk's on every tracer.
+  pub(crate) fn trace(self, tracer: &impl Tracer, ray: &Ray, opacity: impl Fn(&TraceHit) -> f32) -> RayTransmission {
+    let mut transmission: RayTransmission = RayTransmission {
+      transmittance: 1.0,
+      occluder: None,
+    };
+
+    tracer.try_for_each_hit_facing(ray, self.facing, |hit| {
+      let stops: f32 = opacity(&hit);
+
+      transmission.transmittance *= self.get_transmittance(stops);
+
+      if stops >= 1.0 {
+        transmission.occluder = Some(hit.face);
+
+        return ControlFlow::Break(());
+      }
+
+      ControlFlow::Continue(())
+    });
+
+    transmission
   }
 
   /// The rules as the shader reads them.

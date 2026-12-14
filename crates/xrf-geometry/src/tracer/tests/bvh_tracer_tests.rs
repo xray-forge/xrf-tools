@@ -1,5 +1,8 @@
+use std::ops::ControlFlow;
+
 use xrf_math::glam::{Vec3, Vec3A};
 
+use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
 use crate::tracer::bvh_tracer::BvhTracer;
 use crate::tracer::tests::fixtures::{every_hit, faces_in_box, floor};
@@ -103,6 +106,21 @@ fn meets_every_front_face_along_a_ray() {
     "the floor above the origin is behind it"
   );
   assert!(every_hit(&tracer, &Ray::new(Vec3::new(1.0, -1.0, 2.0), Vec3::Y, 10.0)).is_empty());
+}
+
+#[test]
+fn ends_the_walk_at_the_hit_its_visitor_breaks_on() {
+  let tracer: BvhTracer = floors(&[0.0, 1.0, 2.0]);
+  let ray: Ray = Ray::new(Vec3::new(1.0, 4.0, 2.0), Vec3::NEG_Y, 10.0);
+  let mut visited: Vec<TraceHit> = Vec::new();
+
+  tracer.try_for_each_hit_facing(&ray, Facing::Front, |hit| {
+    visited.push(hit);
+    ControlFlow::Break(())
+  });
+
+  assert_eq!(visited.len(), 1);
+  assert!(every_hit(&tracer, &ray).contains(&visited[0]));
 }
 
 #[test]
