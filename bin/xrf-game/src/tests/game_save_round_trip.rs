@@ -5,6 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xrf_build_info::build_info;
 use xrf_game_combat::ViewState;
 use xrf_game_loop::LoopRoundTrip;
 
@@ -21,7 +22,11 @@ fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRo
     every,
     parts,
     GameSaveCodec {
-      context: Arc::new(GameSaveContext::new(String::from("all"), &state.static_data)),
+      context: Arc::new(GameSaveContext::new(
+        String::from("all"),
+        &state.static_data,
+        &build_info!(),
+      )),
     },
     PathBuf::from("records").join("walk.jsonl"),
   )

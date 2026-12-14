@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
+use xrf_build_info::build_info;
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpan,
   LoopSpans, LoopState, LoopStepper,
@@ -253,7 +254,11 @@ fn walks_to_the_same_digests_with_its_state_saved_and_loaded_back_every_70_ticks
     70,
     &[Range { start: 0, end: TICKS }],
     GameSaveCodec {
-      context: Arc::new(GameSaveContext::new(String::from("all"), &state.static_data)),
+      context: Arc::new(GameSaveContext::new(
+        String::from("all"),
+        &state.static_data,
+        &build_info!(),
+      )),
     },
     recording_file("round-trip"),
   );

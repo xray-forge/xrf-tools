@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
+use xrf_build_info::build_info;
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
@@ -967,7 +968,11 @@ pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut Ob
 /// Creates the codec a walking state's session saves with, as a recorder keeps its loads.
 pub(crate) fn save_codec() -> GameSaveCodec {
   GameSaveCodec {
-    context: Arc::new(GameSaveContext::new(String::from("all"), &walking_state().static_data)),
+    context: Arc::new(GameSaveContext::new(
+      String::from("all"),
+      &walking_state().static_data,
+      &build_info!(),
+    )),
   }
 }
 

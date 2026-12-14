@@ -1,4 +1,4 @@
-use xrf_build_info::{BuildInfo, build_info};
+use xrf_build_info::BuildInfo;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_objects::StateKeys;
@@ -18,10 +18,8 @@ pub(crate) struct GameSaveContext {
 }
 
 impl GameSaveContext {
-  /// Creates the context of a session started from `spawn` with `static_data`, built by this binary.
-  pub(crate) fn new(spawn: String, static_data: &GameStaticData) -> Self {
-    let build: BuildInfo = build_info!();
-
+  /// Creates the context of a session started from `spawn` with `static_data`, run by the binary `build` names.
+  pub(crate) fn new(spawn: String, static_data: &GameStaticData, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),

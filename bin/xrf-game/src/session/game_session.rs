@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use rayon::ThreadPool;
+use xrf_build_info::build_info;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
@@ -318,7 +319,11 @@ impl GameSession {
       )));
     }
 
-    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(request.spawn.clone(), &state.static_data));
+    let save_context: Arc<GameSaveContext> = Arc::new(GameSaveContext::new(
+      request.spawn.clone(),
+      &state.static_data,
+      &build_info!(),
+    ));
     let codec: GameSaveCodec = GameSaveCodec {
       context: Arc::clone(&save_context),
     };

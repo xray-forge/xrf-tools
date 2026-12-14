@@ -6,6 +6,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use xrf_build_info::build_info;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_save::{
   SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveSlot, SaveStore,
@@ -24,7 +25,7 @@ use crate::tests::fixtures::{screenshot_frame, squad_state, temporary_directory}
 /// 640 x 400 frame.
 fn write_save(store: &SaveStore, name: &str) {
   let game: GameState = squad_state();
-  let context: GameSaveContext = GameSaveContext::new(String::from("all"), &game.static_data);
+  let context: GameSaveContext = GameSaveContext::new(String::from("all"), &game.static_data, &build_info!());
   let file: SaveFile = SaveFile {
     header: SaveHeader {
       name: String::from(name),

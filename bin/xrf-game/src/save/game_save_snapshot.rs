@@ -4,7 +4,6 @@ use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SaveP
 
 use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_listing::GameSaveListing;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
@@ -63,9 +62,9 @@ impl GameSaveSnapshot {
     }
   }
 
-  /// Returns the header of a save of this snapshot named `name`, made by a session of `context`, with the digest of
-  /// the state it keeps.
-  pub(crate) fn create_header(&self, context: &GameSaveContext, name: &SaveName) -> SaveHeader {
+  /// Returns the header of a save of this snapshot named `name`, made by a session of `context` and written at
+  /// `written_unix_ms`, with the digest of the state it keeps.
+  pub(crate) fn create_header(&self, context: &GameSaveContext, name: &SaveName, written_unix_ms: u64) -> SaveHeader {
     SaveHeader {
       name: name.to_string(),
       origin: context.create_origin(self.level.clone()),
@@ -73,7 +72,7 @@ impl GameSaveSnapshot {
         tick: self.tick,
         game_ms: self.game_ms,
         time_of_day_s: self.time_of_day_s,
-        written_unix_ms: GameSaveListing::get_now_unix_ms(),
+        written_unix_ms,
       },
       player: self.player.clone(),
       seed: self.seed,

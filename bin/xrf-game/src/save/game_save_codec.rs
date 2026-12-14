@@ -17,6 +17,10 @@ pub(crate) struct GameSaveCodec {
 }
 
 impl GameSaveCodec {
+  /// Written time of a save no player lists: the codec's saves live in a recording or a round trip, never in the store
+  /// whose listing reads the time, so they read no clock and the same state writes the same bytes.
+  pub(crate) const UNLISTED_WRITTEN_UNIX_MS: u64 = 0;
+
   /// Writes `state`, standing at `tick` between two ticks, as a save file named `name`.
   ///
   /// # Errors
@@ -27,7 +31,7 @@ impl GameSaveCodec {
     let name: SaveName = SaveName::new(name)?;
 
     SaveFile {
-      header: snapshot.create_header(&self.context, &name),
+      header: snapshot.create_header(&self.context, &name, Self::UNLISTED_WRITTEN_UNIX_MS),
       thumbnail: Vec::new(),
       body: snapshot.saved.encode(&self.context.get_keys())?,
     }

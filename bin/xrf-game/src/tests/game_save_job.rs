@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
+use xrf_build_info::build_info;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveLevel, SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
 use xrf_renderer_contract::RenderCapture;
@@ -45,7 +46,11 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>) -> GameSaveWrit
   GameSaveJob {
     snapshot,
     frame,
-    context: Arc::new(GameSaveContext::new(String::from("all"), &game.static_data)),
+    context: Arc::new(GameSaveContext::new(
+      String::from("all"),
+      &game.static_data,
+      &build_info!(),
+    )),
     store: store.clone(),
     name: name.map(|name| SaveName::new(name).expect("a name")),
     asked: Instant::now(),

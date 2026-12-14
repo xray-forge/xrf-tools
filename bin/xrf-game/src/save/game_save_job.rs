@@ -9,6 +9,7 @@ use xrf_renderer_contract::RenderCapture;
 
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_context::GameSaveContext;
+use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_written::GameSaveWritten;
@@ -47,7 +48,7 @@ impl GameSaveJob {
     let encoded: Duration = self.asked.elapsed();
     let raw_bytes: usize = body.len();
     let (slot, name): (SaveSlot, SaveName) = self.find_slot()?;
-    let header: SaveHeader = snapshot.create_header(&self.context, &name);
+    let header: SaveHeader = snapshot.create_header(&self.context, &name, GameSaveListing::get_now_unix_ms());
     let thumbnail: Vec<u8> = self.read_thumbnail();
     let bytes: Vec<u8> = SaveFile {
       header,
