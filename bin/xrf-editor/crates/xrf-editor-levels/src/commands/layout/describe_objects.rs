@@ -3,7 +3,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_level_source::LevelObjectsDescription;
+use xrf_level_presentation::LevelObjectsDescription;
 
 use crate::level::{LevelAnswer, SelectedLevels};
 

@@ -8,7 +8,7 @@ import {
   LevelPatrolLink,
   LevelRestriction,
   LevelSoundWindow,
-} from "@xrf/ipc/types/xrf-level-source";
+} from "@xrf/ipc/types/xrf-level-presentation";
 import { Vector3d } from "@xrf/ipc/types/xrf-math";
 import { toPoint3 } from "@xrf/math";
 import { assertExhaustive, Maybe, Nullable } from "@xrf/types";

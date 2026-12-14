@@ -4,7 +4,8 @@ use xrf_audio::AudioServer;
 use xrf_collections::HashMap;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
-use xrf_level_source::{LevelAudio, LevelRenderSource, SelectedLevel};
+use xrf_level_presentation::{LevelAudio, LevelRenderSource};
+use xrf_level_source::SelectedLevel;
 
 /// The source each level session is drawn from, while anything draws it: every viewport showing a snapshot shares
 /// one, and a commit moving the session moves its scene onto the next. A clone holds the same sources.

@@ -70,6 +70,7 @@ README is also its crate's rustdoc page.
 | -------------------------------------------------- | ----------------------------------------------------------- |
 | [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
 | [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
+| [xrf-level-source](xrf-level-source/README.md)     | Open a compiled level for a host as data, part by part      |
 | [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
 | [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |
 | [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
@@ -78,14 +79,15 @@ README is also its crate's rustdoc page.
 
 ### Rendering
 
-| Crate                                                    | Purpose                                                                    |
-| -------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [xrf-renderer](xrf-renderer/README.md)                   | Draw viewports into the application's windows on one GPU and render thread |
-| [xrf-renderer-contract](xrf-renderer-contract/README.md) | What the renderer is told and tells back: settings, reports, host traits   |
-| [xrf-renderer-core](xrf-renderer-core/README.md)         | The frame graph and wgpu-level core a renderer builds on, format-agnostic  |
-| [xrf-renderer-derive](xrf-renderer-derive/README.md)     | The derives `xrf-renderer-core` re-exports                                 |
-| [xrf-world](xrf-world/README.md)                         | Run what moves in a level each frame and hand it to the renderer           |
-| [xrf-dlss](xrf-dlss/README.md)                           | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none      |
+| Crate                                                      | Purpose                                                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [xrf-renderer](xrf-renderer/README.md)                     | Draw viewports into the application's windows on one GPU and render thread   |
+| [xrf-renderer-contract](xrf-renderer-contract/README.md)   | What the renderer is told and tells back: settings, reports, host traits     |
+| [xrf-renderer-core](xrf-renderer-core/README.md)           | The frame graph and wgpu-level core a renderer builds on, format-agnostic    |
+| [xrf-renderer-derive](xrf-renderer-derive/README.md)       | The derives `xrf-renderer-core` re-exports                                   |
+| [xrf-world](xrf-world/README.md)                           | Run what moves in a level each frame and hand it to the renderer             |
+| [xrf-level-presentation](xrf-level-presentation/README.md) | Draw and play an opened level: its render source, sound, objects and helpers |
+| [xrf-dlss](xrf-dlss/README.md)                             | NVIDIA DLSS for the renderer's views; without the `sdk` feature, none        |
 
 ### Sound
 

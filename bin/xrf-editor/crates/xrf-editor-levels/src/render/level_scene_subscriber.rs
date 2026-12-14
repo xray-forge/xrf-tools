@@ -3,7 +3,8 @@ use std::sync::{Arc, MutexGuard};
 use xrf_editor_core::assets::{AssetChangeEvent, AssetChangeSubscriber, AssetMountState};
 use xrf_editor_core::session::{SessionChange, SessionRootChange, SessionSnapshot};
 use xrf_editor_render::WorldState;
-use xrf_level_source::{LevelRenderParts, LevelRenderSource, LevelReport, SelectedLevel};
+use xrf_level_presentation::{LevelPresentationReport, LevelRenderParts, LevelRenderSource};
+use xrf_level_source::SelectedLevel;
 use xrf_renderer_contract::{LevelParts, RenderSceneId};
 use xrf_world::{World, WorldLevelSource};
 
@@ -33,12 +34,12 @@ impl LevelSceneSubscriber {
         SceneStep::Reload(LevelRenderParts::select_reload(&change.stale_parts))
       }
       SessionRootChange::Deriving => {
-        LevelReport::follow_deriving(&shown.get_level().source);
+        LevelPresentationReport::follow_deriving(&shown.get_level().source);
 
         return;
       }
       SessionRootChange::Stale | SessionRootChange::Failed { .. } => {
-        LevelReport::follow_kept(&shown.get_level().source, change.revision.get());
+        LevelPresentationReport::follow_kept(&shown.get_level().source, change.revision.get());
 
         return;
       }
@@ -71,7 +72,7 @@ impl LevelSceneSubscriber {
       self.shown.set_source(&source);
     }
 
-    LevelReport::followed(
+    LevelPresentationReport::followed(
       &source.get_level().source,
       change.revision.get(),
       scene,

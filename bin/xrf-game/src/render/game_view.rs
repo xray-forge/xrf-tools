@@ -11,7 +11,7 @@ use xrf_error::XrfResult;
 use xrf_game_overlay::{OverlayFrame, OverlayViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
-use xrf_level_source::LevelObjectKind;
+use xrf_level_presentation::LevelObjectKind;
 use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
   RenderCapture, RenderDebugView, RenderDeviceReport, RenderFrameReport, RenderHelperOptions, RenderLoadReport,

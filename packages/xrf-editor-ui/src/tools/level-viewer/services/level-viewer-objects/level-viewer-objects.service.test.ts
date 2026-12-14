@@ -2,7 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
-import { LevelObjectsDescription, LevelSpawnObjectDetails } from "@xrf/ipc/types/xrf-level-source";
+import { LevelObjectsDescription } from "@xrf/ipc/types/xrf-level-presentation";
+import { LevelSpawnObjectDetails } from "@xrf/ipc/types/xrf-level-source";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 
 import { ILevelViewContainerDescriptor, mockLevelViewContainer } from "@/core/level/fixtures/level-container";

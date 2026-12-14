@@ -4,7 +4,7 @@ import {
   LevelObjectKind,
   LevelObjectKindEntry,
   LevelObjectsDescription,
-} from "@xrf/ipc/types/xrf-level-source";
+} from "@xrf/ipc/types/xrf-level-presentation";
 import { Nullable } from "@xrf/types";
 import { ITreeNode } from "@xrf/ui/tree";
 

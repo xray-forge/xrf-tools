@@ -4,7 +4,7 @@ import { waitFor } from "@testing-library/react";
 import { Container, EventBus, WireEvent } from "@wirestate/core";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands } from "@xrf/ipc/testing";
-import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-source";
+import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-presentation";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 
 import { mockLevelViewContainer } from "@/core/level/fixtures/level-container";

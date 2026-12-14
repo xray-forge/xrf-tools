@@ -7,13 +7,12 @@ import { SESSION_CHANGE_EVENT } from "@xrf/ipc/session";
 import { IpcCommandAnswer, mockInvoke, mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
 import { EXrayEngineChoice } from "@xrf/ipc/types/xrf-engine-target";
+import { ELevelObjectId, LevelObjectsDescription } from "@xrf/ipc/types/xrf-level-presentation";
 import {
-  ELevelObjectId,
   LEVEL_ENVIRONMENT_PART,
   LEVEL_GEOMETRY_PART,
   LEVEL_MAP_PART,
   LEVEL_SPAWN_PART,
-  LevelObjectsDescription,
 } from "@xrf/ipc/types/xrf-level-source";
 import { SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 

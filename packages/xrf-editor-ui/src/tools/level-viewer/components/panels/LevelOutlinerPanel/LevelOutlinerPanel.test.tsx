@@ -12,10 +12,10 @@ import {
   ELevelObjectKind,
   ELevelPlacementDetails,
   ELevelPlacementFile,
-  LEVEL_SPAWN_PART,
   LevelObject,
   LevelObjectsDescription,
-} from "@xrf/ipc/types/xrf-level-source";
+} from "@xrf/ipc/types/xrf-level-presentation";
+import { LEVEL_SPAWN_PART } from "@xrf/ipc/types/xrf-level-source";
 
 import { mockLevelRenderBindings } from "@/core/level/fixtures/level-render";
 import {

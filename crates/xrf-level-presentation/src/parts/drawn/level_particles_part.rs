@@ -1,0 +1,293 @@
+use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::time::Instant;
+
+use xrf_collections::HashMap;
+use xrf_error::{XrfError, XrfResult};
+use xrf_level::{LevelPsStaticFile, LevelPsStaticPlacement};
+use xrf_level_source::{
+  LevelEnvironmentPart, LevelSource, LevelSpawnPart, LevelSpawnVisualsPart, LevelTextureReference, SelectedLevel,
+};
+use xrf_ltx::{Ltx, Section};
+use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
+use xrf_math::Vector3d;
+use xrf_particles::{ParticleLibrary, ParticlesFile};
+use xrf_renderer_contract::{RenderParticlePlacement, RenderParticleSource};
+use xrf_session::{SessionPart, SessionSnapshot};
+use xrf_spawn::{AlifeObject, AlifeObjectInherited, AlifeObjectItemArtefact, AlifeObjectMotion, ClsId};
+use xrf_vfs::XraySearch;
+use xrf_visual::{VisualRestPose, VisualTransform};
+
+use crate::parts::PackedLevelParticles;
+use crate::report::LevelPresentationReport;
+use crate::weather::LevelWorldAmbients;
+
+/// Change event name of the particles part.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub(crate) const LEVEL_PARTICLES_PART: &str = "particles";
+
+/// Inputs of a level's particle systems: the game library, `level.ps_static`, and effect shaders and textures; the
+/// renderer holds the systems.
+pub struct LevelParticlesPart;
+
+impl SessionPart for LevelParticlesPart {
+  type Value = ();
+
+  const NAME: &'static str = LEVEL_PARTICLES_PART;
+
+  const IS_POOLED: bool = false;
+}
+
+impl LevelParticlesPart {
+  /// `eGameIDSingle`, the game type a planted system needs to play in single player.
+  const SINGLE_PLAYER: u16 = 1;
+
+  /// Height `CLevel::Load_GameSpecific_After` lifts planted systems by.
+  const PLANTED_LIFT: f32 = 0.01;
+
+  /// Reads the particle library and places the level's planted, zone and artefact systems with every effect's surface,
+  /// recording inputs.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the library cannot be read; a missing `level.ps_static` or spawn plants nothing.
+  pub(crate) fn pack(
+    current: &SessionSnapshot<SelectedLevel>,
+    search: &XraySearch,
+    sections: Option<&Ltx>,
+  ) -> XrfResult<PackedLevelParticles> {
+    current
+      .parts
+      .record_read::<Self, _>(search, |search| Self::pack_recorded(current, search, sections))
+  }
+
+  /// Places a `level.ps_static` system, lifted off the ground.
+  pub(crate) fn place_planted(placement: &LevelPsStaticPlacement) -> RenderParticlePlacement {
+    let mut transform: [f32; 16] = placement.transform.values;
+
+    // The `Fmatrix` rows are the columns of a column-major matrix; the translation is the last.
+    transform[13] += Self::PLANTED_LIFT;
+
+    RenderParticlePlacement {
+      source: RenderParticleSource::Static {
+        name: placement.effect.clone(),
+      },
+      transform,
+      motion: None,
+    }
+  }
+
+  /// Packs the particle systems, reading everything through `search`.
+  fn pack_recorded(
+    current: &SessionSnapshot<SelectedLevel>,
+    search: &XraySearch,
+    sections: Option<&Ltx>,
+  ) -> XrfResult<PackedLevelParticles> {
+    let started: Instant = Instant::now();
+    let library: ParticleLibrary = Self::read_library(search)?;
+    let mut placements: Vec<RenderParticlePlacement> = Self::read_planted(&current.source, search)?;
+
+    // todo: Play the systems of space restrictors whose logic starts in `sr_particle` (`name` at `path`'s points, after
+    //  each point's delay, `looped` or once), as the b53 steam field's do; condition switches would stay unread.
+
+    // Without the configs no zone or artefact names its particles; their reader has said why.
+    match (LevelSpawnPart::get(current, search), sections) {
+      (Ok(spawn), Some(sections)) => LevelSpawnVisualsPart::with_reader(current, search, |visuals| {
+        let mut pose_visual = |name: &str| visuals.get(name).ok().and_then(|it| it.rest.clone());
+
+        placements.extend(spawn.list_kept().filter_map(|it| {
+          Self::place_zone(it, sections).or_else(|| Self::place_artefact(it, sections, &mut pose_visual))
+        }));
+      }),
+      (Err(error), _) => LevelPresentationReport::missing_zone_particles(&current.source, &error),
+      (Ok(_), None) => {}
+    }
+
+    // A level whose configs cannot be read has said why with its weather.
+    let ambient_particles: Vec<String> = LevelEnvironmentPart::get(current, search)
+      .map(|environment| LevelWorldAmbients::list_particles(&environment.catalog))
+      .unwrap_or_default();
+    let scope: XrayTextureScope = current.source.get_texture_scope();
+    let resolver: XraySurfaceResolver = XraySurfaceResolver::open(search, scope.clone());
+    let mut surfaces: HashMap<String, XraySurfaceDescriptor> = HashMap::new();
+    let mut references: BTreeSet<String> = BTreeSet::new();
+
+    Self::report_unknown_effects(&library, &placements, &ambient_particles);
+
+    // Every effect is described, as `CPSLibrary::OnCreate` makes each one's shader: what plays at a host's sockets, a
+    // shot's flame or a hit's spark, is named by the game, not the level. An effect without a sprite draws nothing.
+    for (name, effect) in library.list_effects() {
+      let Some(sprite) = effect.sprite.as_ref() else {
+        continue;
+      };
+      let textures: Vec<String> = sprite.list_textures();
+
+      references.extend(textures.iter().cloned());
+      surfaces.insert(name.to_owned(), resolver.describe(&sprite.shader_name, &textures));
+    }
+
+    LevelPresentationReport::particles(&current.source, &library, placements.len(), surfaces.len(), started);
+
+    Ok(PackedLevelParticles {
+      textures: references
+        .into_iter()
+        .map(|reference| LevelTextureReference::locate(&scope, search, reference))
+        .collect(),
+      library,
+      placements,
+      surfaces,
+    })
+  }
+
+  fn read_library(search: &XraySearch) -> XrfResult<ParticleLibrary> {
+    search
+      .read(ParticlesFile::FILE_NAME)
+      .and_then(ParticlesFile::read_from_bytes)
+      .map(ParticleLibrary::from)
+      .map_err(|error| XrfError::invalid(format!("Failed to read '{}': {error}", ParticlesFile::FILE_NAME)))
+  }
+
+  /// Reads the single-player systems the level plants, lifted a centimetre (`CLevel::Load_GameSpecific_After`).
+  fn read_planted(source: &LevelSource, search: &XraySearch) -> XrfResult<Vec<RenderParticlePlacement>> {
+    let Some(bytes) = source.read_optional_file(search, LevelPsStaticFile::FILE_NAME)? else {
+      return Ok(Vec::new());
+    };
+    let file: LevelPsStaticFile = LevelPsStaticFile::read_from_bytes(bytes)
+      .map_err(|error| source.create_read_error(LevelPsStaticFile::FILE_NAME, &error))?;
+
+    Ok(
+      file
+        .placements
+        .iter()
+        .filter(|placement| {
+          placement
+            .game_types
+            .is_none_or(|types| types & Self::SINGLE_PLAYER != 0)
+        })
+        .map(Self::place_planted)
+        .collect(),
+    )
+  }
+
+  /// Places a zone's idle particles at its `XFORM` (`CCustomZone::PlayIdleParticles`); torrid zones move them along
+  /// their motion, and campfires switch them.
+  fn place_zone(object: &AlifeObject, sections: &Ltx) -> Option<RenderParticlePlacement> {
+    object.inherited.get_custom_zone()?;
+
+    let section: &Section = sections.section(&object.header.section)?;
+    let read = |key: &str| {
+      section
+        .get(key)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+    };
+    let idle: String = read("idle_particles")?;
+    let source: RenderParticleSource = match (
+      read("class").as_deref().and_then(ClsId::from_class_name) == Some(ClsId::ZCFire),
+      read("disabled_particles"),
+      read("enabling_particles"),
+    ) {
+      (true, Some(disabled), Some(enabling)) => RenderParticleSource::Campfire {
+        id: object.header.id,
+        idle,
+        disabled,
+        enabling,
+      },
+      _ => RenderParticleSource::Zone {
+        id: object.header.id,
+        idle,
+      },
+    };
+
+    Some(RenderParticlePlacement {
+      source,
+      transform: VisualTransform::of_spawn(&object.header.position, &object.header.direction)
+        .mirrored()
+        .to_matrix(),
+      motion: object
+        .inherited
+        .get_zone_motion()
+        .and_then(AlifeObjectMotion::get_name)
+        .map(str::to_owned),
+    })
+  }
+
+  /// Places an artefact's `particles` at its visual's root bone, upright as `CParticlesPlayer::StartParticles` orients
+  /// them (`CArtefact::net_Spawn`). Returns `None` while held; `pose_visual` returns a visual's rest pose, and without
+  /// one the effect plays at the object origin.
+  pub(crate) fn place_artefact(
+    object: &AlifeObject,
+    sections: &Ltx,
+    pose_visual: &mut dyn FnMut(&str) -> Option<Arc<VisualRestPose>>,
+  ) -> Option<RenderParticlePlacement> {
+    if !matches!(object.inherited, AlifeObjectInherited::CseAlifeItemArtefact(_)) || object.header.has_parent() {
+      return None;
+    }
+
+    let section: &Section = sections.section(&object.header.section)?;
+    let idle: String = section
+      .get("particles")
+      .map(str::trim)
+      .filter(|value| !value.is_empty())?
+      .to_owned();
+    let object_transform: VisualTransform =
+      VisualTransform::of_spawn(&object.header.position, &object.header.direction);
+    // `LoadParticles` falls back to the root bone at no offset; both spaces are the renderer's.
+    let root: Option<Vector3d> = object
+      .inherited
+      .get_visual()
+      .and_then(pose_visual)
+      .and_then(|pose| pose.get_root().map(|bone| object_transform.apply_to_point(&bone.c)));
+    let at: Vector3d = root.unwrap_or(object_transform.c);
+
+    // todo: Play at each bone a visual's `particle_bones` user data names, at its offset, as `LoadParticles` reads
+    //  them; every artefact read so far names none, so it plays at its root alone.
+    Some(RenderParticlePlacement {
+      source: RenderParticleSource::Artefact {
+        idle,
+        is_detector_hidden: AlifeObjectItemArtefact::is_detector_hidden(section),
+      },
+      // Mirrored through `z` from the renderer's space into the engine's, which the simulation runs in.
+      transform: Self::get_upright_transform(&Vector3d::new(at.x, at.y, -at.z)),
+      motion: None,
+    })
+  }
+
+  /// Returns the column-major engine transform at `position` with its third axis up, as `generate_orthonormal_basis`
+  /// builds it: `i` along `+x`, `j` along `-z`.
+  fn get_upright_transform(position: &Vector3d) -> [f32; 16] {
+    [
+      1.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, position.x, position.y, position.z, 1.0,
+    ]
+  }
+
+  /// Tells the names placements and ambients play that are neither an effect nor a group of the library.
+  fn report_unknown_effects(
+    library: &ParticleLibrary,
+    placements: &[RenderParticlePlacement],
+    ambient_particles: &[String],
+  ) {
+    let names = placements
+      .iter()
+      .flat_map(|placement| match &placement.source {
+        RenderParticleSource::Static { name } => vec![name.as_str()],
+        RenderParticleSource::Zone { idle, .. } | RenderParticleSource::Artefact { idle, .. } => vec![idle.as_str()],
+        RenderParticleSource::Campfire {
+          idle,
+          disabled,
+          enabling,
+          ..
+        } => vec![idle.as_str(), disabled.as_str(), enabling.as_str()],
+      })
+      .chain(ambient_particles.iter().map(String::as_str));
+
+    let unknown: BTreeSet<&str> = names
+      .filter(|name| library.get_effect(name).is_none() && library.get_group(name).is_none())
+      .collect();
+
+    if !unknown.is_empty() {
+      LevelPresentationReport::unknown_particles(&unknown.into_iter().collect::<Vec<&str>>());
+    }
+  }
+}

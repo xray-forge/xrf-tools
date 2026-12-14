@@ -37,7 +37,7 @@ impl LevelGeometryPart {
   /// # Errors
   ///
   /// Returns the `level.geom` read error, repeated on later requests.
-  pub(crate) fn get(
+  pub fn get(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
   ) -> XrfResult<Arc<LevelGeomSource<InMemoryChunkDataSource>>> {

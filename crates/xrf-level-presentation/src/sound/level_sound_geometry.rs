@@ -1,0 +1,99 @@
+use std::sync::Arc;
+
+use xrf_audio::{AudioMaterial, AudioSceneGeometry, AudioSceneMesh};
+use xrf_collections::HashMap;
+use xrf_error::XrfResult;
+use xrf_gamemtl::{GameMtlAcoustics, GameMtlFile, GameMtlMaterial};
+use xrf_level::{LevelCformFace, LevelCformGeometry};
+use xrf_level_source::{LevelCollisionPart, LevelReport, SelectedLevel};
+use xrf_session::SessionSnapshot;
+use xrf_vfs::{XraySearch, XrayVfsHost};
+
+/// Geometry sound travels through: collision triangles with their material acoustics (`SGameMtl::MtlAcoustics` or the
+/// engine's named set), read on the audio simulation thread. Passable faces such as bushes are left out.
+pub(crate) struct LevelSoundGeometry {
+  level: Arc<SessionSnapshot<SelectedLevel>>,
+  host: Arc<XrayVfsHost>,
+}
+
+impl LevelSoundGeometry {
+  pub(crate) fn new(level: Arc<SessionSnapshot<SelectedLevel>>, host: Arc<XrayVfsHost>) -> Self {
+    Self { level, host }
+  }
+
+  /// Reads game materials by id; empty when the library is unreadable, so faces use the default.
+  fn read_materials(search: &XraySearch) -> HashMap<u16, GameMtlMaterial> {
+    match search
+      .read(GameMtlFile::FILE_NAME)
+      .and_then(GameMtlFile::read_from_bytes)
+    {
+      Ok(library) => library
+        .materials
+        .into_iter()
+        .filter_map(|material| Some((u16::try_from(material.id).ok()?, material)))
+        .collect(),
+      Err(error) => {
+        LevelReport::unreadable_materials(GameMtlFile::FILE_NAME, &error);
+
+        HashMap::new()
+      }
+    }
+  }
+
+  fn get_material(acoustics: GameMtlAcoustics) -> AudioMaterial {
+    AudioMaterial {
+      absorption: acoustics.absorption,
+      scattering: acoustics.scattering,
+      transmission: acoustics.transmission,
+    }
+  }
+}
+
+impl AudioSceneGeometry for LevelSoundGeometry {
+  fn read_mesh(&self) -> XrfResult<AudioSceneMesh> {
+    let search: XraySearch = self.host.search(&self.level.roots)?;
+    let geometry: LevelCformGeometry = LevelCollisionPart::read_geometry(&self.level.source, &search)?;
+    let library: HashMap<u16, GameMtlMaterial> = Self::read_materials(&search);
+    // Each kept face's game material id, mapped to its mesh material index.
+    let mut indices: HashMap<u16, u32> = HashMap::new();
+    let mut mesh: AudioSceneMesh = AudioSceneMesh {
+      vertices: geometry
+        .get_vertices()
+        .iter()
+        .map(|vertex| [vertex.x, vertex.y, vertex.z])
+        .collect(),
+      ..AudioSceneMesh::default()
+    };
+
+    for face in geometry.get_faces() {
+      let material: Option<&GameMtlMaterial> = library.get(&face.material);
+
+      if material.is_some_and(GameMtlMaterial::is_passable) {
+        continue;
+      }
+
+      let LevelCformFace { vertices, .. } = face;
+      let index: u32 = *indices.entry(face.material).or_insert_with(|| {
+        mesh
+          .materials
+          .push(material.map_or_else(AudioMaterial::default, |material| {
+            Self::get_material(material.get_acoustics())
+          }));
+
+        mesh.materials.len() as u32 - 1
+      });
+
+      mesh.triangles.push(*vertices);
+      mesh.material_indices.push(index);
+    }
+
+    log::info!(
+      "The level's sound is shaped by {} of its collision form's {} triangles, in {} materials",
+      mesh.triangles.len(),
+      geometry.get_faces().len(),
+      mesh.materials.len()
+    );
+
+    Ok(mesh)
+  }
+}

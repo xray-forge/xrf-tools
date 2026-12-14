@@ -7,6 +7,7 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
+use xrf_level_presentation::convert_texture_reference;
 use xrf_level_source::SpawnVisual;
 use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
 use xrf_renderer_contract::{
@@ -14,7 +15,7 @@ use xrf_renderer_contract::{
   RenderLoadFailure, RenderSpawnCategory, RenderSpawnLighting, RenderSpawnModel, RenderSpawnModels, RenderSpawnObject,
   StaticObjectHemisphere,
 };
-use xrf_renderer_host::{ResolvedTexture, TextureResolver};
+use xrf_renderer_host::TextureResolver;
 use xrf_vfs::XraySearch;
 use xrf_visual::{LightsDescription, SectorPackage, VisualPoser};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
@@ -108,7 +109,9 @@ impl SceneRenderSource {
   /// The model of the spawn points drawn as `visual`, in its rest pose, its textures registered with the resolver as a
   /// level's spawned models' are.
   fn pose_visual(&self, name: &str, visual: &SpawnVisual) -> RenderSpawnModel {
-    self.textures.extend(visual.textures.iter().map(ResolvedTexture::from));
+    self
+      .textures
+      .extend(visual.textures.iter().map(convert_texture_reference));
 
     RenderSpawnModel {
       name: name.to_owned(),

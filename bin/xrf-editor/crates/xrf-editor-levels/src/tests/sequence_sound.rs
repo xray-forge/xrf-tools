@@ -10,7 +10,7 @@ use xrf_audio::{
 };
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_level_source::{SequenceSoundFrame, SequenceSoundTee};
+use xrf_level_presentation::{SequenceSoundFrame, SequenceSoundTee};
 use xrf_renderer_contract::RenderSequenceCapture;
 use xrf_testing::GeneratedResources;
 

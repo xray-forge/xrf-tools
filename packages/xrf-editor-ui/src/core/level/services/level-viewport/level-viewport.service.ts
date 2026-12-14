@@ -1,6 +1,6 @@
 import { Injectable, OnDeactivation } from "@wirestate/core";
 import { BoundAction, Computed, RefObservable } from "@wirestate/mobx";
-import { LevelObject } from "@xrf/ipc/types/xrf-level-source";
+import { LevelObject } from "@xrf/ipc/types/xrf-level-presentation";
 import { Nullable } from "@xrf/types";
 
 import { toLevelObjectKey } from "@/core/level/lib/objects/level-object-kinds";

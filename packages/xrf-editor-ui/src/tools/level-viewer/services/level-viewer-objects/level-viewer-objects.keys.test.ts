@@ -3,7 +3,7 @@ import { Container } from "@wirestate/core";
 import { runInAction } from "@wirestate/mobx";
 import { ELevelsCommand } from "@xrf/ipc/commands/levels";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
-import { LevelObject } from "@xrf/ipc/types/xrf-level-source";
+import { LevelObject } from "@xrf/ipc/types/xrf-level-presentation";
 
 import { KeybindCommandsService } from "@/core/commands";
 import {

@@ -31,7 +31,7 @@ impl LevelObjectMotionsPart {
   /// # Errors
   ///
   /// Returns an error when the motion is not an `.anm` file, is missing, or cannot be read.
-  pub(crate) fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch, name: &str) -> XrfResult<AnmFile> {
+  pub fn read(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch, name: &str) -> XrfResult<AnmFile> {
     current
       .parts
       .record_read::<Self, _>(search, |search| Self::read_recorded(&current.source, search, name))

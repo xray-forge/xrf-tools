@@ -1,4 +1,4 @@
-import { LevelObjectKind, LevelObjectKindEntry } from "@xrf/ipc/types/xrf-level-source";
+import { LevelObjectKind, LevelObjectKindEntry } from "@xrf/ipc/types/xrf-level-presentation";
 import { ERenderHelperIcon, RenderHelperIcon } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";

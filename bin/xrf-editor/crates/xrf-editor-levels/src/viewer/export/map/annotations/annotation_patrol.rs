@@ -1,4 +1,4 @@
-use xrf_level_source::{LevelObject, LevelObjectPatrol};
+use xrf_level_presentation::{LevelObject, LevelObjectPatrol};
 
 use crate::viewer::export::map::annotations::{AnnotationOutline, AnnotationPoint};
 

@@ -9,7 +9,7 @@ use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSpawnStart};
-use xrf_level_source::LevelAudio;
+use xrf_level_presentation::LevelAudio;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::level::game_loading_picture::GameLoadingPicture;

@@ -43,6 +43,7 @@ xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 # The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
 xrf-level-compiler = { workspace = true, features = ["gpu"] }
+xrf-level-presentation = { workspace = true }
 xrf-level-rawdata = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-light-anim = { workspace = true }
@@ -85,6 +86,7 @@ xrf-editor-core = { workspace = true, features = ["fixtures"] }
 # Writes a scene's text parts as the editor saves them, groups and broken saves among them.
 xrf-ini = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-level-presentation = { workspace = true, features = ["fixtures"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
@@ -104,6 +106,7 @@ typescript-bindings = [
   "xrf-job/typescript-bindings",
   "xrf-level/typescript-bindings",
   "xrf-level-compiler/typescript-bindings",
+  "xrf-level-presentation/typescript-bindings",
   "xrf-level-rawdata/typescript-bindings",
   "xrf-level-source/typescript-bindings",
   "xrf-ltx-project/typescript-bindings",

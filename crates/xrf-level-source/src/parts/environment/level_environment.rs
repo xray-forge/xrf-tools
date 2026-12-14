@@ -80,7 +80,7 @@ impl LevelEnvironment {
   }
 
   /// Returns the source the level's cycles are read against, with textures found in `search`.
-  pub(crate) fn get_source<'a>(&'a self, current: &SelectedLevel, search: &'a XraySearch) -> LevelWeatherSource<'a> {
+  pub fn get_source<'a>(&'a self, current: &SelectedLevel, search: &'a XraySearch) -> LevelWeatherSource<'a> {
     LevelWeatherSource {
       catalog: &self.catalog,
       search,

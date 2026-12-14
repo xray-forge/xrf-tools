@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::directories::EditorDirectories;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::{Renderer, WorldState};
-use xrf_level_source::LevelAudio;
+use xrf_level_presentation::LevelAudio;
 use xrf_renderer::SequenceEvent;
 
 use crate::render::ShownLevels;

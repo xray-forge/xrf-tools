@@ -5,11 +5,11 @@ use image::RgbaImage;
 use uuid::Uuid;
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
-use xrf_level_source::{
-  LEVEL_OBJECT_KINDS, LevelMapArea, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectPlacement,
-  LevelObjectShape, LevelObjectSources, LevelObjectsDescription, LevelPlacementDetails, LevelPlacementFile, LevelSpawn,
-  fixtures,
+use xrf_level_presentation::{
+  LEVEL_OBJECT_KINDS, LevelObject, LevelObjectId, LevelObjectKind, LevelObjectPlacement, LevelObjectShape,
+  LevelObjectSources, LevelObjectsDescription, LevelPlacementDetails, LevelPlacementFile,
 };
+use xrf_level_source::{LevelMapArea, LevelSpawn, fixtures};
 use xrf_math::{Affine3d, Sphere, Vector3d};
 use xrf_spawn::{
   AlifeLevelChanger, AlifeObject, AlifeObjectAbstract, AlifeObjectInherited, AlifeObjectSpaceRestrictor, ClsId,

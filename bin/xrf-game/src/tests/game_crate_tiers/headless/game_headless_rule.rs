@@ -56,6 +56,7 @@ fn matches_a_windowed_family_by_its_name_or_its_name_and_a_dash() {
     "xrf-renderer",
     "xrf-renderer-core",
     "xrf-audio-scene",
+    "xrf-level-presentation",
     "sdl3-sys",
     "wgpu-types",
   ] {
@@ -68,7 +69,8 @@ fn matches_a_windowed_family_by_its_name_or_its_name_and_a_dash() {
     "egui_extras",
     "xrf-renderers",
     "nagare",
-    "xrf-sessions",
+    "xrf-session",
+    "xrf-level-source",
   ] {
     assert!(!DependencyGraph::is_windowed(name), "{name} is not windowed");
   }

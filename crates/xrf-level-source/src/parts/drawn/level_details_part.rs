@@ -35,10 +35,7 @@ impl LevelDetailsPart {
   /// # Errors
   ///
   /// Returns an error when the detail library or collision form cannot be read.
-  pub(crate) fn pack(
-    current: &SessionSnapshot<SelectedLevel>,
-    search: &XraySearch,
-  ) -> XrfResult<Option<PackedLevelDetails>> {
+  pub fn pack(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Option<PackedLevelDetails>> {
     current
       .parts
       .record_read::<Self, _>(search, |search| Self::pack_recorded(&current.source, search))

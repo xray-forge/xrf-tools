@@ -29,7 +29,7 @@ impl SessionPart for LevelLightsPart {
 impl LevelLightsPart {
   /// Collects the open level's lights, recording their inputs. Without a readable spawn only the level's own lights
   /// remain; without configs zones are unlit and lamps keep their spawn flags.
-  pub(crate) fn pack(
+  pub fn pack(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
     sections: Option<&Ltx>,

@@ -30,7 +30,7 @@ impl LevelCollisionPart {
   /// # Errors
   ///
   /// Returns the collision form read error, repeated on later requests.
-  pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<BvhTracer>> {
+  pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<BvhTracer>> {
     current
       .parts
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search))
@@ -41,7 +41,7 @@ impl LevelCollisionPart {
   /// # Errors
   ///
   /// Returns an error when the collision form cannot be read.
-  pub(crate) fn read_geometry(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelCformGeometry> {
+  pub fn read_geometry(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelCformGeometry> {
     LevelCformFile::read_geometry_from_bytes(source.read_file(search, LevelCformFile::FILE_NAME)?)
       .map_err(|error| source.create_read_error(LevelCformFile::FILE_NAME, &error))
   }

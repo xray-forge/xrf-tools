@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-source";
+import { ELevelObjectKind } from "@xrf/ipc/types/xrf-level-presentation";
 
 import { DEFAULT_LEVEL_HELPER_OPTIONS } from "@/core/level/lib/objects/level-helper-options";
 import {

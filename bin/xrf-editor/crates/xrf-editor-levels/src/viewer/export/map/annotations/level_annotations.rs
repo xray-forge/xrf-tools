@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use xrf_editor_core::session::SessionSnapshot;
 use xrf_error::XrfResult;
-use xrf_level_source::{LevelGraphPart, LevelObjectsDescription, SelectedLevel};
+use xrf_level_presentation::LevelObjectsDescription;
+use xrf_level_source::{LevelGraphPart, SelectedLevel};
 use xrf_spawn::SpawnLevelGraph;
 use xrf_vfs::XraySearch;
 

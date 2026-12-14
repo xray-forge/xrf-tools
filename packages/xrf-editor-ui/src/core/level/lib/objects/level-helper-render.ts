@@ -3,7 +3,7 @@ import {
   LEVEL_SOUND_EMITTERS_HELPER_KIND,
   LevelObject,
   LevelObjectKindEntry,
-} from "@xrf/ipc/types/xrf-level-source";
+} from "@xrf/ipc/types/xrf-level-presentation";
 import { RenderHelperOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 import { Nullable } from "@xrf/types";
 

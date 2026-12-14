@@ -9,7 +9,8 @@ use xrf_game_state::{
   GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSession, GameSessionParts, GameSessionRead,
   GameSessionReadContext,
 };
-use xrf_level_source::{LevelEnvironment, LevelRenderSource};
+use xrf_level_presentation::LevelRenderSource;
+use xrf_level_source::LevelEnvironment;
 use xrf_world::WorldLevelSource;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;

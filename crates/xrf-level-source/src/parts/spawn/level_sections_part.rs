@@ -32,7 +32,7 @@ impl LevelSectionsPart {
   /// # Errors
   ///
   /// Returns the spawn or config read error, repeated on later requests.
-  pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<Ltx>> {
+  pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> XrfResult<Arc<Ltx>> {
     current.parts.get_or_record::<Self>(search, |search| {
       let spawn: Arc<LevelSpawn> = LevelSpawnPart::get(current, search)?;
 
@@ -41,7 +41,7 @@ impl LevelSectionsPart {
   }
 
   /// Returns the open level's sections if already read.
-  pub(crate) fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Ltx>> {
+  pub fn find(current: &SessionSnapshot<SelectedLevel>) -> Option<Arc<Ltx>> {
     current.parts.get::<Self>()?.ok()
   }
 

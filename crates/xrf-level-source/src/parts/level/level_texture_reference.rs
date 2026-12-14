@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
-use xrf_renderer_host::ResolvedTexture;
 use xrf_vfs::{XrayResolution, XraySearch};
 
 /// Texture named by a level's shader table, and its resolution.
@@ -75,15 +74,5 @@ impl LevelTextureReference {
     resolution
       .get_asset()
       .map(|asset| asset.get_logical_path().as_str().to_owned())
-  }
-}
-
-impl From<&LevelTextureReference> for ResolvedTexture {
-  /// Converts to a resolved reference for the renderer's texture resolver.
-  fn from(texture: &LevelTextureReference) -> Self {
-    Self {
-      reference: texture.reference.clone(),
-      logical_path: texture.logical_path.clone(),
-    }
   }
 }

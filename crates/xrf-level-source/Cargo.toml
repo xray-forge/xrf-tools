@@ -9,12 +9,10 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-image = { workspace = true, features = ["png", "tga"] }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-anm = { workspace = true }
-xrf-audio = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-engine-target = { workspace = true }
@@ -32,36 +30,21 @@ xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
-xrf-particles = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-renderer-contract = { workspace = true }
-xrf-renderer-host = { workspace = true }
 xrf-session = { workspace = true }
-xrf-shaders = { workspace = true }
-xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-units = { workspace = true }
 xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
-xrf-world = { workspace = true }
 
 [dev-dependencies]
-xrf-bench = { workspace = true }
 xrf-dltx = { workspace = true }
-xrf-ini = { workspace = true }
-xrf-job = { workspace = true, features = ["testing"] }
 xrf-level-source = { workspace = true, features = ["fixtures"] }
 xrf-material = { workspace = true, features = ["fixtures"] }
-xrf-session = { workspace = true, features = ["fixtures"] }
 xrf-shaders = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 xrf-thm = { workspace = true }
-
-# Listing a level's objects and their helpers, over a spawn built from the crate's fixtures.
-[[bench]]
-name = "objects"
-harness = false
 
 [features]
 # Test builders a host's tests share with this crate's: levels, searches, catalogs and spawned objects.
@@ -75,12 +58,10 @@ typescript-bindings = [
   "xrf-level/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-math/typescript-bindings",
-  "xrf-renderer-contract/typescript-bindings",
   "xrf-session/typescript-bindings",
   "xrf-spawn/typescript-bindings",
   "xrf-vfs/typescript-bindings",
   "xrf-visual/typescript-bindings",
-  "xrf-world/typescript-bindings",
 ]
 
 [lints]

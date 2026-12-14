@@ -1,4 +1,4 @@
-use xrf_level_source::{LevelObject, LevelObjectKind, LevelObjectShape, LevelObjectVolume, LevelRestriction};
+use xrf_level_presentation::{LevelObject, LevelObjectKind, LevelObjectShape, LevelObjectVolume, LevelRestriction};
 use xrf_spawn::SpawnLevelGraph;
 
 use crate::viewer::export::map::annotations::{AnnotationOutline, AnnotationPoint};

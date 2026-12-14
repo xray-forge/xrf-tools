@@ -6,13 +6,8 @@ import { ERenderCommand } from "@xrf/ipc/commands/render";
 import { SESSION_CHANGE_EVENT } from "@xrf/ipc/session";
 import { listMockInvokeCalls, mockInvoke, mockIpcCommands, resetMockChannels, resetMockInvoke } from "@xrf/ipc/testing";
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
-import {
-  ELevelObjectId,
-  LEVEL_GEOMETRY_PART,
-  LEVEL_SPAWN_PART,
-  LEVEL_SURFACES_PART,
-  LevelObject,
-} from "@xrf/ipc/types/xrf-level-source";
+import { ELevelObjectId, LevelObject } from "@xrf/ipc/types/xrf-level-presentation";
+import { LEVEL_GEOMETRY_PART, LEVEL_SPAWN_PART, LEVEL_SURFACES_PART } from "@xrf/ipc/types/xrf-level-source";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
 import { ERenderLevelHit, ERenderSelectionTarget, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 

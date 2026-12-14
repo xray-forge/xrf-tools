@@ -1,4 +1,4 @@
-import { LevelObject, LevelObjectsDescription } from "@xrf/ipc/types/xrf-level-source";
+import { LevelObject, LevelObjectsDescription } from "@xrf/ipc/types/xrf-level-presentation";
 import { XraySurfaceDescriptor } from "@xrf/ipc/types/xrf-material";
 import { ERenderLevelHit, RenderLevelHit } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IPoint3, toXraySpace } from "@xrf/math";

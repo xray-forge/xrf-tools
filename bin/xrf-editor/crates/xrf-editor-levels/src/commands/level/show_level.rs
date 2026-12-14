@@ -6,7 +6,8 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
-use xrf_level_source::{LevelRenderSource, LevelReport, SelectedLevel};
+use xrf_level_presentation::{LevelPresentationReport, LevelRenderSource};
+use xrf_level_source::SelectedLevel;
 use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
@@ -41,7 +42,7 @@ pub(crate) async fn levels_show_level(
 
       reloads.watch(&level.roots);
       renderer.override_shaders(&assets.search(&level.roots)?);
-      LevelReport::showing(&level.source, viewport);
+      LevelPresentationReport::showing(&level.source, viewport);
 
       let shown: ShownLevels = ShownLevels::clone(&shown);
       let assets: AssetMountState = AssetMountState::clone(&assets);

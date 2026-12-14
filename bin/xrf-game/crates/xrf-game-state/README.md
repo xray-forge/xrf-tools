@@ -44,11 +44,11 @@ identity of its own and never reaches for a pool it was not given.
 
 ## Dependencies
 
-The crate never names a window, input, renderer, world, level source, session cache, audio, overlay, UI, settings,
-console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`,
-`xrf-world`, `xrf-level-source`, `xrf-session`, `xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`,
-`xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or `xrf-game-endpoint`. Its thread pool comes through
-`xrf-job`.
+The crate never names a window, input, renderer, world, level source, level presentation, session cache, audio,
+overlay, UI, settings, console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`,
+`xrf-renderer*`, `xrf-world`, `xrf-level-source`, `xrf-level-presentation`, `xrf-session`, `xrf-game-platform`,
+`xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or
+`xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
 
 ## Fixtures
 

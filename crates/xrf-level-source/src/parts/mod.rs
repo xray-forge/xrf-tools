@@ -9,17 +9,14 @@ mod level;
 mod spawn;
 
 pub use console::LevelConsolePart;
-pub use drawn::{
-  LevelAiMapPart, LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, LevelParticlesPart, PackedLevelDetails,
-  PackedLevelLights, PackedLevelParticles,
-};
+pub use drawn::{LevelDetailsPart, LevelLightsPart, LevelObjectMotionsPart, PackedLevelDetails, PackedLevelLights};
 pub use environment::{LevelEnvironment, LevelEnvironmentPart, LevelWeatherPart};
 pub use level::{
   LevelCollisionPart, LevelGeometryPart, LevelMapArea, LevelMapDescription, LevelMapPart, LevelPlacements,
   LevelPlacementsPart, LevelSurfacesPart, LevelTextureReference, LevelTexturesPart,
 };
 pub use spawn::{
-  LevelGraphPart, LevelHemiPart, LevelSectionsPart, LevelSpawn, LevelSpawnObjectHemi, LevelSpawnPart,
-  LevelSpawnVisualsPart, LevelStart, LevelStartOrigin, LevelStartPart, NamedSpawnVisual,
+  LevelGraphPart, LevelSectionsPart, LevelSpawn, LevelSpawnPart, LevelSpawnVisualsPart, LevelStart, LevelStartOrigin,
+  LevelStartPart,
 };
 pub(crate) use spawn::{LevelSpawnChunks, LevelStartCandidate, ResolvedConfigs};

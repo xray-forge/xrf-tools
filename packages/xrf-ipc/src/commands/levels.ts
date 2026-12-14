@@ -33,12 +33,12 @@ import { CaptureOutcome } from "#/types/xrf-editor-render";
 import { WeatherCycleId } from "#/types/xrf-environment";
 import { JobProgress } from "#/types/xrf-job";
 import { LevelCompileRequest } from "#/types/xrf-level-compiler";
+import { LevelObjectsDescription } from "#/types/xrf-level-presentation";
 import { LevelBuildRequest, LevelDecompileRequest } from "#/types/xrf-level-rawdata";
 import {
   LevelConsoleDefaults,
   LevelEntry,
   LevelMapDescription,
-  LevelObjectsDescription,
   LevelSpawnObjectDetails,
   LevelStart,
   LevelTextureReference,

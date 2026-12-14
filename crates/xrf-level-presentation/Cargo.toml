@@ -1,0 +1,70 @@
+[package]
+name = "xrf-level-presentation"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+log = { workspace = true }
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+xrf-anm = { workspace = true }
+xrf-audio = { workspace = true }
+xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-engine-target = { workspace = true }
+xrf-environment = { workspace = true }
+xrf-error = { workspace = true }
+xrf-gamemtl = { workspace = true }
+xrf-geometry = { workspace = true }
+xrf-ipc = { workspace = true, optional = true }
+xrf-job = { workspace = true }
+xrf-level = { workspace = true }
+xrf-level-source = { workspace = true }
+xrf-light-anim = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-particles = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-session = { workspace = true }
+xrf-sound = { workspace = true }
+xrf-spawn = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
+xrf-world = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+xrf-level-source = { workspace = true, features = ["fixtures"] }
+xrf-material = { workspace = true, features = ["fixtures"] }
+
+# Listing a level's objects and their helpers, over a spawn built from the data crate's fixtures.
+[[bench]]
+name = "objects"
+harness = false
+
+[features]
+# Test reads a host's tests share: whether a following render source shares its textures.
+fixtures = []
+# Emits TypeScript mirrors of the serialized types. Nothing in a normal build turns this on.
+typescript-bindings = [
+  "specta",
+  "xrf-ipc",
+  "xrf-level/typescript-bindings",
+  "xrf-level-source/typescript-bindings",
+  "xrf-math/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
+  "xrf-spawn/typescript-bindings",
+  "xrf-visual/typescript-bindings",
+]
+
+[lints]
+workspace = true

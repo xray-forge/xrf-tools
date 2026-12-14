@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { ELevelObjectShape, ELevelRestriction, LevelObject } from "@xrf/ipc/types/xrf-level-source";
+import { ELevelObjectShape, ELevelRestriction, LevelObject } from "@xrf/ipc/types/xrf-level-presentation";
 
 import { mockLevelObject, mockLevelPatrol } from "@/core/level/fixtures/level.mocks";
 import {

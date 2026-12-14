@@ -6,6 +6,7 @@ import { levelsCommands } from "@xrf/ipc/commands/levels";
 import { isSessionMovedPast, SessionPartResource } from "@xrf/ipc/session";
 import { SessionChange } from "@xrf/ipc/types/xrf-editor-core";
 import { LevelOpenRequest } from "@xrf/ipc/types/xrf-editor-levels";
+import { LevelObjectsDescription } from "@xrf/ipc/types/xrf-level-presentation";
 import {
   LEVEL_MAP_PART,
   LEVEL_PLACEMENTS_PART,
@@ -14,7 +15,6 @@ import {
   LEVEL_SURFACES_PART,
   LEVEL_TEXTURES_PART,
   LevelMapDescription,
-  LevelObjectsDescription,
   LevelSource,
   LevelStart,
   LevelTextureReference,

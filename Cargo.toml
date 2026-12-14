@@ -159,6 +159,7 @@ xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
 xrf-job = { path = "crates/xrf-job" }
 xrf-level = { path = "crates/xrf-level" }
 xrf-level-compiler = { path = "crates/xrf-level-compiler" }
+xrf-level-presentation = { path = "crates/xrf-level-presentation" }
 xrf-level-rawdata = { path = "crates/xrf-level-rawdata" }
 xrf-level-source = { path = "crates/xrf-level-source" }
 xrf-light-anim = { path = "crates/xrf-light-anim" }

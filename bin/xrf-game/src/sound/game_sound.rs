@@ -1,7 +1,7 @@
 use xrf_audio::{AudioAcoustics, AudioEngineSettings, AudioEvent, AudioOutputChoice, AudioServer};
 use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
-use xrf_level_source::LevelAudio;
+use xrf_level_presentation::LevelAudio;
 
 /// Game sound: the audio server the shown level plays through on the default output, with Steam Audio acoustics when
 /// the library is found and dry otherwise.

@@ -4,7 +4,7 @@ import {
   ELevelObjectKind,
   LevelObject,
   LevelObjectsDescription,
-} from "@xrf/ipc/types/xrf-level-source";
+} from "@xrf/ipc/types/xrf-level-presentation";
 import { ITreeNode } from "@xrf/ui/tree";
 
 import { mockLevelObject, mockLevelPatrol, mockLevelVolumeObject } from "@/core/level/fixtures/level.mocks";

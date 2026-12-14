@@ -19,7 +19,7 @@ impl LevelConfigs {
   pub(crate) const DIRECTORY: &'static str = "configs";
 
   /// Returns the configs `level` reads.
-  pub(crate) fn of(level: &SelectedLevel) -> Self {
+  pub fn of(level: &SelectedLevel) -> Self {
     Self {
       roots: level.roots.clone(),
       dialect: Arc::clone(&level.dialect),
@@ -31,7 +31,7 @@ impl LevelConfigs {
   /// # Errors
   ///
   /// Returns an error when the configs directory cannot be named.
-  pub(crate) fn open(&self, search: &XraySearch) -> XrfResult<LtxProject> {
+  pub fn open(&self, search: &XraySearch) -> XrfResult<LtxProject> {
     LtxProject::open_lean_at_search_opt(
       self.roots.describe(),
       search,

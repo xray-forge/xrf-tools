@@ -1,4 +1,4 @@
-//! Log messages for reading and showing levels.
+//! Log messages for reading levels.
 
 mod level_report;
 mod named_surface;

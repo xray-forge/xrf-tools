@@ -8980,6 +8980,7 @@ dependencies = [
  "xrf-job",
  "xrf-level",
  "xrf-level-compiler",
+ "xrf-level-presentation",
  "xrf-level-rawdata",
  "xrf-level-source",
  "xrf-light-anim",
@@ -9372,6 +9373,7 @@ dependencies = [
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-job",
+ "xrf-level-presentation",
  "xrf-level-source",
  "xrf-logging",
  "xrf-ltx",
@@ -10134,6 +10136,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-level-presentation"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "specta",
+ "xrf-anm",
+ "xrf-audio",
+ "xrf-bench",
+ "xrf-chunk",
+ "xrf-collections",
+ "xrf-engine-target",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-gamemtl",
+ "xrf-geometry",
+ "xrf-ipc",
+ "xrf-job",
+ "xrf-level",
+ "xrf-level-source",
+ "xrf-light-anim",
+ "xrf-ltx",
+ "xrf-ltx-project",
+ "xrf-material",
+ "xrf-math",
+ "xrf-particles",
+ "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-session",
+ "xrf-sound",
+ "xrf-spawn",
+ "xrf-units",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-world",
+]
+
+[[package]]
 name = "xrf-level-rawdata"
 version = "0.1.0"
 dependencies = [
@@ -10168,13 +10208,10 @@ dependencies = [
 name = "xrf-level-source"
 version = "0.1.0"
 dependencies = [
- "image",
  "log",
  "serde",
  "specta",
  "xrf-anm",
- "xrf-audio",
- "xrf-bench",
  "xrf-chunk",
  "xrf-collections",
  "xrf-dltx",
@@ -10184,7 +10221,6 @@ dependencies = [
  "xrf-extension",
  "xrf-gamemtl",
  "xrf-geometry",
- "xrf-ini",
  "xrf-ipc",
  "xrf-job",
  "xrf-level",
@@ -10195,13 +10231,9 @@ dependencies = [
  "xrf-material",
  "xrf-math",
  "xrf-ogf",
- "xrf-particles",
  "xrf-profiler",
- "xrf-renderer-contract",
- "xrf-renderer-host",
  "xrf-session",
  "xrf-shaders",
- "xrf-sound",
  "xrf-spawn",
  "xrf-testing",
  "xrf-text",
@@ -10209,7 +10241,6 @@ dependencies = [
  "xrf-units",
  "xrf-vfs",
  "xrf-visual",
- "xrf-world",
 ]
 
 [[package]]

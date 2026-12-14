@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_level_source::LevelSoundReport;
+use xrf_level_presentation::LevelSoundReport;
 use xrf_world::WorldSceneSound;
 
 use crate::sound::game_sound_heard::GameSoundHeard;

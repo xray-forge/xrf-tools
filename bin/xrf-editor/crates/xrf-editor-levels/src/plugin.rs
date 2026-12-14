@@ -6,7 +6,8 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::SessionScopes;
 use xrf_editor_render::WorldState;
-use xrf_level_source::{LevelRenderParts, OpenedLevel};
+use xrf_level_presentation::LevelRenderParts;
+use xrf_level_source::OpenedLevel;
 
 use crate::level::SelectedLevels;
 use crate::render::{LevelSceneSubscriber, ShownLevels};

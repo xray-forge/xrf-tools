@@ -7,7 +7,7 @@ use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
 use xrf_game_state::{GameFileSystem, GameLevelEntry, GameLevelLoader};
-use xrf_level_source::LevelRenderSource;
+use xrf_level_presentation::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
 use crate::level::game_level::GameLevel;

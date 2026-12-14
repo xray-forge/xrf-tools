@@ -31,7 +31,7 @@ impl SessionPart for LevelSpawnVisualsPart {
 impl LevelSpawnVisualsPart {
   /// Runs `read` with a reader of the open level's spawned visuals, recording reads as this part's inputs. The reader
   /// looks beside the level first and resolves textures in the level's scope.
-  pub(crate) fn with_reader<T>(
+  pub fn with_reader<T>(
     current: &SessionSnapshot<SelectedLevel>,
     search: &XraySearch,
     read: impl FnOnce(&SpawnVisualReader) -> T,

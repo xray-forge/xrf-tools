@@ -1,5 +1,5 @@
 use xrf_geometry::ConvexHull2d;
-use xrf_level_source::LevelObjectShape;
+use xrf_level_presentation::LevelObjectShape;
 use xrf_math::Vector3d;
 use xrf_math::glam::DVec2;
 use xrf_visual::VisualTransform;

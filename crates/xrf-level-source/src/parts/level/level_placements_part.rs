@@ -37,7 +37,7 @@ impl SessionPart for LevelPlacementsPart {
 
 impl LevelPlacementsPart {
   /// Returns the open level's placements, each file read through `search` on first request.
-  pub(crate) fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<LevelPlacements> {
+  pub fn get(current: &SessionSnapshot<SelectedLevel>, search: &XraySearch) -> Arc<LevelPlacements> {
     current.parts.get_or_record::<Self>(search, |search| {
       let source: &LevelSource = &current.source;
 

@@ -6,10 +6,12 @@ import {
   ELevelObjectKind,
   ELevelObjectShape,
   ELevelRestriction,
-  LevelMapDescription,
   LevelObject,
   LevelObjectId,
   LevelObjectSpawn,
+} from "@xrf/ipc/types/xrf-level-presentation";
+import {
+  LevelMapDescription,
   LevelStart,
   LevelTextureReference,
   SelectedLevelDescription,

@@ -6,9 +6,9 @@ Level Editor scene, the source a level is built from, opens and shows the same w
 its `.object`. A scene builds into a level, and a level decompiles into a scene, as jobs.
 
 Formats come from other crates: level files from `xrf-level`, the spawn from `xrf-spawn`, weather from
-`xrf-environment`, scenes from `xrf-editable-level` and scene objects from `xrf-object-visual`. Level parts, objects,
-weather, sound and render source live in `xrf-level-source`, which knows nothing of the application; this plugin holds
-what the application adds.
+`xrf-environment`, scenes from `xrf-editable-level` and scene objects from `xrf-object-visual`. A level's data parts
+and weather live in `xrf-level-source`, and its objects, sound, drawn parts and render source in
+`xrf-level-presentation`; both know nothing of the application, and this plugin holds what the application adds.
 
 ## Layout
 
@@ -51,7 +51,8 @@ what the application adds.
     locates one object.
   - `sound/`: describes the shown level's sound, and plays its music by hand.
   - The viewer's commands are in `viewer/commands/`.
-- `report`: what the plugin logs of its scenes (`SceneReport`); a level's lines are `LevelReport`'s.
+- `report`: what the plugin logs of its scenes (`SceneReport`); a level's lines are `LevelReport`'s and
+  `LevelPresentationReport`'s.
 - `plugin` and `ipc`: `LevelsPlugin` and its command domain.
 - `tests/`: the crate's tests and scene fixtures; level builders are `xrf_level_source::fixtures`.
 

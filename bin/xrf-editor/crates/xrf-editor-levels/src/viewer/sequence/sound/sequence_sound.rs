@@ -8,7 +8,7 @@ use xrf_audio::{
   OfflineSession,
 };
 use xrf_editor_core::TauriResult;
-use xrf_level_source::{SequenceSoundFrame, SequenceSoundTee};
+use xrf_level_presentation::{SequenceSoundFrame, SequenceSoundTee};
 use xrf_renderer_contract::RenderSequenceCapture;
 
 use crate::viewer::sequence::{SequenceSoundChunk, SequenceSoundOutcome};
