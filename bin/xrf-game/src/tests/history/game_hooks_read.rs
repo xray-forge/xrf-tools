@@ -9,7 +9,7 @@ use xrf_game_objects::ObjectRegistry;
 
 use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
-use crate::session::game_session::GameSession;
+use crate::spawn::game_start::GameStart;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
@@ -17,7 +17,7 @@ use crate::view::game_camera_manager::GameCameraManager;
 /// Creates the test game with every hook the game resolves at start.
 fn hooked() -> GameState {
   GameState {
-    hooks: GameSession::create_hooks().expect("the game's hooks"),
+    hooks: GameStart::create_hooks().expect("the game's hooks"),
     ..state()
   }
 }
@@ -36,7 +36,7 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
   let game: GameLoop<GameState> = start_loop(hooked(), LoopSession::default());
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &camera_manager, "hooks"));
-  let registered: Vec<HookListing> = GameSession::create_hooks().expect("the game's hooks").list();
+  let registered: Vec<HookListing> = GameStart::create_hooks().expect("the game's hooks").list();
 
   assert!(!answer.is_failed, "{answer:?}");
   assert_eq!(

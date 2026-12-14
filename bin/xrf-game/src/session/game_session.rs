@@ -1,4 +1,3 @@
-use std::fmt::Display;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -6,27 +5,20 @@ use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
-use xrf_character::Characters;
-use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{AlifeConfig, AlifeData};
-use xrf_game_animation::{AnimationConfig, CreatureDeathMotions, CreatureGait, CreatureGaits};
-use xrf_game_attributes::AttributeRegistry;
-use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
+use xrf_game_alife::AlifeData;
+use xrf_game_animation::AnimationConfig;
+use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{HitBoxCache, SkeletonSource};
-use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache, ShellSource};
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
-use xrf_game_effects::EffectDefinitions;
-use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
-use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
+use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
+use xrf_game_config::ConfigSource;
+use xrf_game_health::CreatureVisualConfigs;
 use xrf_game_loop::{LoopRoundTrip, LoopSession};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes, Mover};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig};
-use xrf_game_objects::{ObjectId, ObjectRegistry};
+use xrf_game_objects::ObjectRegistry;
 use xrf_game_save::{SaveFile, SaveHeader, SaveRead};
-use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
-use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
+use xrf_game_sound::MaterialSoundTable;
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -34,17 +26,16 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
-use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
-use crate::host::game_player_config::GamePlayerConfig;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
 use crate::level::game_visual_source::GameVisualSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_presentation_start::GamePresentationStart;
 use crate::phase::game_channels::GameChannels;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_file::GameRecordingFile;
@@ -56,22 +47,17 @@ use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
-use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
-use crate::script::script_module::ScriptModule;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_map::GameLevelMap;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
-use crate::session::game_start::GameStart;
 use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::sound::game_sound_cues::GameSoundCues;
-use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_ladders::GameLadders;
-use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
-use crate::spawn::game_supplies::GameSupplies;
+use crate::spawn::game_start::GameStart;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -80,7 +66,6 @@ use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
-use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
@@ -125,9 +110,6 @@ pub struct GameSession {
 }
 
 impl GameSession {
-  /// Maximum simulation config issue lines logged before the rest are only counted.
-  const LOGGED_ISSUES: usize = 10;
-
   /// Opens what `request` asks from `spawn` with the run's `host`: the actor's level, the new game, level physics and
   /// navigation grid, read in parallel on `pool` with each stage reported to `progress`.
   ///
@@ -185,6 +167,7 @@ impl GameSession {
     // together, so each reads on the pool at once.
     let mut level: Option<XrfResult<GameLevel>> = None;
     let mut start: Option<XrfResult<GameStart>> = None;
+    let mut presentation: Option<GamePresentationStart> = None;
     let mut physics: Option<XrfResult<PhysicsWorld>> = None;
     let mut map: Option<XrfResult<GameLevelMap>> = None;
 
@@ -198,7 +181,21 @@ impl GameSession {
       scope.spawn(|_| {
         start = Some(progress.run(GameLoadStage::Game, || {
           xrf_profiler::scope!("load new game");
-          Self::read_start(tree, configs, spawn, seed)
+          // Presentation's first, from the spawn as it placed its objects, before the game's start picks them.
+          let read: GamePresentationStart = GamePresentationStart::read(configs, &spawn)?;
+          let game: GameStart = GameStart::read(tree, configs, spawn, seed)?;
+
+          log::info!(
+            "{} objects wear a visual, {} spawn-placed ones marked beyond their class, {} traders of {} specific \
+             characters",
+            game.objects.get_visuals().len(),
+            read.object_visuals.count_marks(),
+            game.objects.get_traders().len(),
+            game.objects.get_used_characters().len()
+          );
+          presentation = Some(read);
+
+          Ok(game)
         }));
       });
       scope.spawn(|_| {
@@ -217,6 +214,7 @@ impl GameSession {
     let unread = || XrfError::internal("a part of the level was not read");
     let level: GameLevel = level.ok_or_else(unread)??;
     let start: GameStart = start.ok_or_else(unread)??;
+    let presentation: GamePresentationStart = presentation.ok_or_else(unread)?;
     let physics: PhysicsWorld = physics.ok_or_else(unread)??;
     let map: GameLevelMap = map.ok_or_else(unread)??;
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
@@ -229,7 +227,7 @@ impl GameSession {
     }));
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.head_bob)?;
+    let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, presentation.head_bob)?;
     let data: &AlifeData = &start.alife.data;
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
     let all_ladders: Arc<GameLadders> = Arc::new(start.ladders);
@@ -372,11 +370,11 @@ impl GameSession {
       environment: level.get_environment().cloned(),
       source,
       state,
-      sound_cues: start.sound_cues,
+      sound_cues: presentation.sound_cues,
       camera_effects,
-      crosshair: start.crosshair,
-      controls: start.controls,
-      object_visuals: Arc::new(start.object_visuals),
+      crosshair: presentation.crosshair,
+      controls: presentation.controls,
+      object_visuals: Arc::new(presentation.object_visuals),
       player_hud,
       loop_session,
       recording: request.recording.clone(),
@@ -501,19 +499,6 @@ impl GameSession {
     Ok(Some(Box::new(round_trip)))
   }
 
-  /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and the count of the rest.
-  fn log_issues<T: Display>(subject: &str, issues: impl ExactSizeIterator<Item = T>) {
-    let count: usize = issues.len();
-
-    for issue in issues.take(Self::LOGGED_ISSUES) {
-      log::warn!("{subject}: {issue}");
-    }
-
-    if count > Self::LOGGED_ISSUES {
-      log::warn!("{subject}: {} more issues", count - Self::LOGGED_ISSUES);
-    }
-  }
-
   /// The hitbox cache over the skeletons `skeletons` reads, its bone materials named by `materials`' ids, with the
   /// visual of every creature `objects` holds online read at once on `pool`, so the first steps read none, and later
   /// ones read ahead there.
@@ -574,302 +559,5 @@ impl GameSession {
     );
 
     shells
-  }
-
-  /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.
-  fn read_gaits(locomotion: &LocomotionConfig) -> CreatureGaits {
-    CreatureGaits::new(
-      locomotion
-        .iter()
-        .map(|(section, settings)| {
-          (
-            String::from(section),
-            CreatureGait {
-              walk_speed: settings.max_walk_speed,
-              run_speed: settings.max_run_speed,
-            },
-          )
-        })
-        .collect(),
-    )
-  }
-
-  /// Returns the death motions each creature section `locomotion` walks names, from its `random_death_animations`.
-  fn read_death_motions(system: &ConfigFile, locomotion: &LocomotionConfig) -> CreatureDeathMotions {
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let death_motions: CreatureDeathMotions = CreatureDeathMotions::new(
-      locomotion
-        .iter()
-        .filter_map(|(section, _)| {
-          let motions: Vec<Arc<str>> = system
-            .read_section(section, &mut issues)?
-            .read_names(CreatureDeathMotions::RANDOM_KEY)
-            .into_iter()
-            .map(Arc::from)
-            .collect();
-
-          (!motions.is_empty()).then(|| (String::from(section), motions))
-        })
-        .collect(),
-    );
-
-    log::info!(
-      "{} of {} walking creature sections name death motions",
-      death_motions.len(),
-      locomotion.len()
-    );
-
-    death_motions
-  }
-
-  /// Resolves every hook the game calls from the scripts loaded, each system's default where no script replaces it.
-  /// No script runtime loads scripts yet, so every hook holds its default.
-  ///
-  /// # Errors
-  ///
-  /// Returns an invalid error for a script function no hook of its shape takes.
-  pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
-    ResolvedHooks::resolve(&ScriptModule::default())
-  }
-
-  /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
-  /// objects and simulation start squads including the player, and A-Life from the tree `[alife]` over the spawn graph
-  /// and simulation configs. The game starts on the actor's level with every draw keyed by `seed`.
-  fn read_start(
-    tree: &GameFileSystem,
-    configs: &GameConfigs,
-    start: GameSpawnStart,
-    seed: u64,
-  ) -> XrfResult<GameStart> {
-    let GameSpawnStart {
-      spawn,
-      mut objects,
-      player,
-      level,
-      ..
-    } = start;
-    let level_name: &str = &level.name;
-    let graph_level: Option<u8> = Some(level.id);
-    let mut issues: ConfigIssues = ConfigIssues::default();
-    let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
-    let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
-    let sound_cues: GameSoundCues = GameSoundCues::of_system(configs.get_system(), &mut issues);
-    let head_bob: GameHeadBobConfig = GameHeadBobConfig::of_system(configs.get_system(), &mut issues);
-    let crosshair: GameCrosshairConfig = GameCrosshairConfig::of_system(configs.get_system(), &mut issues);
-    let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
-    let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
-    let health: HealthConfigs = HealthConfigs::read(configs.get_system());
-    let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
-    let attributes: AttributeRegistry = AttributeRegistry::default();
-    let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes);
-    let locomotion: LocomotionConfig = LocomotionConfig::read(configs.get_system(), &mut issues);
-    let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
-    let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
-    let mut inventory_stores: InventoryStores = InventoryStores::default();
-    let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues)?;
-    let death_loot: DeathLootConfig = configs.read_death_loot(&mut issues);
-    let body_release: BodyReleaseConfig = configs.read_body_release(&mut issues);
-
-    log::info!("Locomotion: {} creature sections walk", locomotion.len());
-    log::info!(
-      "Death loot: {} items kept, {} sections of drops or multipliers, counts for {} difficulties",
-      death_loot.count_kept(),
-      death_loot.count_sections(),
-      death_loot.count_difficulties()
-    );
-    log::info!(
-      "Body release: past {} corpses, those lain {:?} beyond {} m of the player go",
-      body_release.max_bodies,
-      body_release.idle_after_death,
-      body_release.min_distance
-    );
-    let read: Instant = Instant::now();
-    let characters: Arc<Characters> = Arc::new(configs.read_characters(&mut issues));
-
-    log::info!(
-      "Characters: {} specific characters and {} profiles, read in {:.1?}",
-      characters.get_characters().len(),
-      characters.get_profiles().len(),
-      read.elapsed()
-    );
-    Self::log_issues("Config", issues.iter());
-
-    log::info!(
-      "A-Life switches objects online within {} m and offline beyond {} m, every {:?}; the day starts at {:.0} s \
-       past midnight, {} game seconds a second",
-      settings.get_online_distance(),
-      settings.get_offline_distance(),
-      settings.get_update_interval(),
-      clock.start_time,
-      clock.factor
-    );
-
-    let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&spawn.placed, &objects, configs);
-    let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
-    let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
-    let data: AlifeData = Self::read_alife_data(configs, spawn);
-    let hooks: ResolvedHooks = Self::create_hooks()?;
-    let engine: XrayEngine = tree.get_engine().engine;
-    let picker: SimulationCharacters<'_> = SimulationCharacters {
-      characters: &characters,
-      hooks: &hooks.characters,
-      engine,
-      seed,
-    };
-    let supplies: GameSupplies<'_> = GameSupplies {
-      characters: &characters,
-      custom_data: &custom_data,
-      graph: &data.graph,
-      seed,
-    };
-    let picked: Instant = Instant::now();
-    // The spawn's traders are registered before the start squads are made, each picking as it is and then supplied, as
-    // `CALifeSimulatorBase::create` calls `spawn_supplies` on each spawn object.
-    let spawn_issues: Vec<String> = picker.pick_all(&mut objects);
-    let (spawn_made, spawn_supply_issues): (usize, Vec<String>) = supplies.give(
-      (
-        &mut objects,
-        InventoryMut {
-          config: &inventory,
-          items: &items,
-          stores: &mut inventory_stores,
-          tick: 0,
-        },
-      ),
-      player,
-    );
-
-    log::info!(
-      "The spawn's {} traders picked their specific characters and were made with {spawn_made} items, {} issues, in \
-       {:.1?}",
-      objects.get_traders().len(),
-      spawn_issues.len() + spawn_supply_issues.len(),
-      picked.elapsed()
-    );
-    Self::log_issues("Characters", spawn_issues.iter());
-    Self::log_issues("Supplies", spawn_supply_issues.iter());
-
-    let created: Instant = Instant::now();
-    let mut start_made: usize = 0;
-    // Each start member is supplied as it is created, so its items take the ids after it, as `create_npc`'s do.
-    let report: SimulationStartReport = SimulationStart {
-      config: &data.simulation,
-      graph: &data.graph,
-      patrols: &data.patrols,
-      functions: &hooks.functions,
-      characters: &picker,
-      seed,
-    }
-    .create(&mut objects, &mut |objects: &mut ObjectRegistry, member: ObjectId| {
-      let (made, issues): (usize, Vec<String>) = supplies.give_one(
-        (
-          objects,
-          InventoryMut {
-            config: &inventory,
-            items: &items,
-            stores: &mut inventory_stores,
-            tick: 0,
-          },
-        ),
-        member,
-      );
-
-      start_made += made;
-      issues
-    });
-    let on_level: usize = graph_level.map_or(0, |level| {
-      objects
-        .get_groups()
-        .iter()
-        .filter(|(id, _)| objects.get_level(*id) == Some(level))
-        .count()
-    });
-
-    log::info!(
-      "New game starts {} squads of {} members made with {start_made} items, {on_level} squads on '{level_name}', {} \
-       issues, in {:.1?}",
-      report.squads,
-      report.members,
-      report.issues.len(),
-      created.elapsed()
-    );
-    Self::log_issues("Start", report.issues.iter());
-
-    let gaits: CreatureGaits = Self::read_gaits(&locomotion);
-    let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
-
-    log::info!(
-      "{} objects wear a visual, {} spawn-placed ones marked beyond their class, {} traders of {} specific characters",
-      objects.get_visuals().len(),
-      object_visuals.count_marks(),
-      objects.get_traders().len(),
-      objects.get_used_characters().len()
-    );
-
-    Ok(GameStart {
-      objects,
-      player,
-      alife: AlifeConfig { settings, data },
-      clock,
-      hooks,
-      graph_level,
-      ladders,
-      player_config,
-      sound_cues,
-      head_bob,
-      crosshair,
-      material_sounds,
-      ballistics,
-      health,
-      creature_shapes,
-      attributes,
-      effects,
-      locomotion,
-      gaits,
-      death_motions,
-      inventory,
-      items,
-      inventory_stores,
-      controls,
-      object_visuals,
-      death_loot,
-      body_release,
-      custom_data,
-      characters,
-      engine,
-    })
-  }
-
-  /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart
-  /// terrains.
-  fn read_alife_data(configs: &GameConfigs, spawn: GameSpawn) -> AlifeData {
-    let started: Instant = Instant::now();
-    let levels: Vec<String> = spawn
-      .graph
-      .get_levels()
-      .iter()
-      .map(|level| level.name.clone())
-      .collect();
-    let simulation: SimulationConfig = SimulationConfig::read(configs, &levels, &SmartSpawn::of_spawn(&spawn.placed));
-
-    log::info!(
-      "Simulation: {} smart terrains, {} squad sections, {} start squads, {} behaviours, {} props, {} issues, read in \
-       {:.1?}",
-      simulation.get_smarts().len(),
-      simulation.get_squads().len(),
-      simulation.get_start().len(),
-      simulation.count_behaviours(),
-      simulation.count_props(),
-      simulation.get_issues().len(),
-      started.elapsed()
-    );
-
-    Self::log_issues("Simulation", simulation.get_issues().iter());
-
-    AlifeData {
-      graph: Arc::new(spawn.graph),
-      patrols: Arc::new(spawn.patrols),
-      simulation: Arc::new(simulation),
-    }
   }
 }

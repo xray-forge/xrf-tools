@@ -24,7 +24,7 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::session::game_session::GameSession;
+use crate::spawn::game_start::GameStart;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{CommandCount, console, create_lent, run_line, start_loop, state, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
@@ -260,7 +260,7 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
   let game: GameLoop<GameState> = start_loop(
     GameState {
-      hooks: GameSession::create_hooks().expect("the game's hooks"),
+      hooks: GameStart::create_hooks().expect("the game's hooks"),
       ..state()
     },
     LoopSession {

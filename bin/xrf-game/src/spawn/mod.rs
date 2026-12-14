@@ -5,5 +5,6 @@ pub(crate) mod game_custom_data;
 pub(crate) mod game_ladders;
 pub(crate) mod game_spawn;
 pub(crate) mod game_spawn_start;
+pub(crate) mod game_start;
 pub(crate) mod game_supplies;
 pub(crate) mod spawn_id_index;
