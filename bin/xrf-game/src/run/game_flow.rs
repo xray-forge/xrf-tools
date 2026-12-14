@@ -11,7 +11,6 @@ use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_settings::GameSettings;
 
-use crate::host::game_host::GameHost;
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_arrival::GameArrival;
 use crate::load::game_load_progress::GameLoadProgress;
@@ -20,8 +19,10 @@ use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening::GameOpening;
+use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel::GameTravel;
 use crate::load::game_travel_level::GameTravelLevel;
+use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
 use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
@@ -47,7 +48,7 @@ pub(crate) struct GameFlow {
   /// Whether a level change holds the running game's loop, released once its level streamed in or the change failed.
   is_held_for_travel: bool,
   /// Run's host: the mounted tree, configs, materials and audio, kept from the first load that built it.
-  host: Option<Arc<GameHost>>,
+  host: Option<Arc<GamePresentationHost>>,
   /// Tree every game of the run is started on.
   tree: PathBuf,
   /// Movement mode a game started by name plays in.
@@ -220,10 +221,13 @@ impl GameFlow {
     log::info!("Moving the game to level '{name}'");
 
     let travel: GameTravel = GameTravel::start(
-      running.get_levels().clone(),
-      name.clone(),
-      entered,
-      running.get_seed(),
+      GameTravelRequest {
+        levels: running.get_levels().clone(),
+        host: Arc::clone(running.get_host()),
+        name: name.clone(),
+        entered,
+        seed: running.get_seed(),
+      },
       Arc::clone(&self.pool),
       Arc::clone(&progress),
       self.waker.clone(),
@@ -413,7 +417,7 @@ impl GameFlow {
   }
 
   /// Returns the run's host once a load built it, kept over the menu and every later game.
-  pub(crate) fn get_host(&self) -> Option<&Arc<GameHost>> {
+  pub(crate) fn get_host(&self) -> Option<&Arc<GamePresentationHost>> {
     self.host.as_ref()
   }
 

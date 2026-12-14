@@ -19,6 +19,7 @@ use crate::level::game_level::GameLevel;
 use crate::level::game_visual_source::GameVisualSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_start::GamePresentationStart;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_level_map::GameLevelMap;
@@ -41,7 +42,7 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// loop.
 pub(crate) struct GameOpenedSession {
   pub(crate) session: GameSession,
-  pub(crate) host: Arc<GameHost>,
+  pub(crate) host: Arc<GamePresentationHost>,
   /// Level source for the world.
   pub(crate) source: Arc<dyn WorldLevelSource>,
   /// Level environment for weather presentation; `None` when it does not read.
@@ -70,7 +71,7 @@ impl GameOpenedSession {
   /// collision, or a session that does not open (`GameSession::open`).
   pub(crate) fn open(
     request: &GameLoadRequest,
-    host: Arc<GameHost>,
+    host: Arc<GamePresentationHost>,
     spawn: GameSpawnStart,
     pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
@@ -87,9 +88,10 @@ impl GameOpenedSession {
 
     // Kept apart from the spawn, which the new game's read takes.
     let level_name: &str = &spawn.level.name.clone();
-    let tree: &GameFileSystem = host.get_file_system();
-    let materials: &GameMtlFile = host.get_materials();
-    let configs: &GameConfigs = host.get_configs();
+    let game_host: &Arc<GameHost> = host.get_host();
+    let tree: &GameFileSystem = game_host.get_file_system();
+    let materials: &GameMtlFile = game_host.get_materials();
+    let configs: &GameConfigs = game_host.get_configs();
     // The level, the new game and the level's physics read different files and share nothing until the state is put
     // together, so each reads on the pool at once.
     let mut level: Option<XrfResult<GameLevel>> = None;
@@ -160,7 +162,7 @@ impl GameOpenedSession {
     let session: GameSession = GameSession::open(
       request,
       GameSessionParts {
-        host: Arc::clone(&host),
+        host: Arc::clone(game_host),
         start,
         camera: level.get_start_camera(),
         skeletons: Arc::<GameVisualSource>::clone(&visuals),

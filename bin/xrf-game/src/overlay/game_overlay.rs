@@ -33,13 +33,13 @@ use crate::devtools::game_panel_sources::GamePanelSources;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
-use crate::host::game_host::GameHost;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::load::game_presentation_host::GamePresentationHost;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::overlay::game_overlay_build::GameOverlayBuild;
 use crate::overlay::game_overlay_host::GameOverlayHost;
@@ -506,12 +506,12 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // which the readout shows too. A click on the view the last build saw is lent once, to a panel that picks while
     // open, else let go.
     let open: &BTreeSet<DevtoolsPanelKind> = &status.tools.panels;
-    let host: Option<&Arc<GameHost>> = context.flow.get_host();
+    let host: Option<&Arc<GamePresentationHost>> = context.flow.get_host();
 
     // Item pictures the last build drew, asked of the worker or leased as decoded, for the panels and screens alike.
     self.item_icons.update(
       host.map(|host| host.get_items()),
-      || host.and_then(|host| host.get_file_system().search().ok()),
+      || host.and_then(|host| host.get_host().get_file_system().search().ok()),
       self.host.get_images(),
     );
 

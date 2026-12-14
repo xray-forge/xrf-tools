@@ -8,7 +8,6 @@ use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::StateHasher;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
-use xrf_level_source::LevelSource;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::host::game_file_system::GameFileSystem;
@@ -129,10 +128,7 @@ impl GameLevelLoader {
   /// Returns an error when the map is present but unreadable.
   pub(crate) fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
     let started: Instant = Instant::now();
-    let source: LevelSource = LevelSource::Asset {
-      logical_path: format!("{}\\{level_name}", LevelSource::LEVELS_DIRECTORY),
-    };
-    let Some(bytes) = source.read_optional_file(&tree.search()?, LevelAiFile::FILE_NAME)? else {
+    let Some(bytes) = tree.read_ai_map(level_name)? else {
       log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");
 
       return Ok(GameLevelMap {
@@ -146,10 +142,15 @@ impl GameLevelLoader {
       hasher.write_bytes(&bytes);
       hasher.get_hash()
     };
-    let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes)
-      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
-    let grid: NavigationGrid = NavigationGrid::new(file.header, nodes)
-      .map_err(|error| source.create_read_error(LevelAiFile::FILE_NAME, &error))?;
+    let unread = |error: XrfError| {
+      XrfError::invalid(format!(
+        "Failed to read '{}' of level '{}\\{level_name}': {error}",
+        LevelAiFile::FILE_NAME,
+        GameFileSystem::LEVELS_DIRECTORY
+      ))
+    };
+    let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes).map_err(unread)?;
+    let grid: NavigationGrid = NavigationGrid::new(file.header, nodes).map_err(unread)?;
 
     log::info!(
       "Navigation grid: '{level_name}' has {} AI map nodes, {:.1} MB kept, read in {:.1?}",

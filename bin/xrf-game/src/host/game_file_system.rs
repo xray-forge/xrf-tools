@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,14 +7,14 @@ use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEn
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_gamemtl::GameMtlFile;
-use xrf_level::{LevelCformFile, LevelCformGeometry};
-use xrf_level_source::{LevelEntry, LevelSource};
+use xrf_level::{LevelAiFile, LevelCformFile, LevelCformGeometry};
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
-use xrf_renderer::EmbeddedShaders;
-use xrf_renderer_host::ShaderOverrides;
 use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
-use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
+use xrf_vfs::{
+  XrayAsset, XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch, XrayVfs,
+  XrayVfsHost,
+};
 
 use crate::host::game_configs::GameConfigs;
 use crate::spawn::game_spawn::GameSpawn;
@@ -45,6 +44,9 @@ impl GameFileSystem {
 
   /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
+
+  /// Directory the levels are kept under, each in its own by name.
+  pub const LEVELS_DIRECTORY: &'static str = "levels";
 
   /// Mounts the tree at `root`, detecting its kind and engine.
   ///
@@ -166,9 +168,29 @@ impl GameFileSystem {
   pub fn read_collision(&self, name: &str) -> XrfResult<LevelCformGeometry> {
     LevelCformFile::read_geometry_from_bytes(self.search()?.read(&format!(
       "{}\\{name}\\{}",
-      LevelSource::LEVELS_DIRECTORY,
+      Self::LEVELS_DIRECTORY,
       LevelCformFile::FILE_NAME
     ))?)
+  }
+
+  /// Reads the AI map of level `name` (`levels\<name>\level.ai`) as its bytes, from the first search path holding it;
+  /// `None` for a level without one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree cannot be searched, or the map is refused or does not read.
+  pub fn read_ai_map(&self, name: &str) -> XrfResult<Option<Vec<u8>>> {
+    let search: XraySearch = self.search()?;
+    let logical_path: XrayLogicalPath =
+      XrayLogicalPath::new(&format!("{}\\{name}", Self::LEVELS_DIRECTORY))?.join(LevelAiFile::FILE_NAME)?;
+    let found: Option<XrayAsset> = search
+      .find(logical_path.as_str())
+      .map_err(|error| XrfError::invalid(format!("Rejected level file '{logical_path}': {error}")))?;
+
+    found
+      .map(|asset| search.read_asset(&asset))
+      .transpose()
+      .map_err(|error| XrfError::invalid(format!("Failed to read level file '{logical_path}': {error}")))
   }
 
   /// Reads the game material library (`gamemtl.xr`) that level faces name materials in.
@@ -178,31 +200,5 @@ impl GameFileSystem {
   /// Returns an error when the library is missing or does not parse.
   pub fn read_materials(&self) -> XrfResult<GameMtlFile> {
     GameMtlFile::read_from_bytes(self.search()?.read(GameMtlFile::FILE_NAME)?)
-  }
-
-  /// Reads the tree's shader sources under `shaders\xrf`, by module name (`ShaderOverrides`).
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the tree cannot be searched or a file found cannot be read.
-  pub fn read_shader_overrides(&self) -> XrfResult<BTreeMap<String, String>> {
-    ShaderOverrides::read(&self.search()?, EmbeddedShaders::list_names())
-  }
-
-  /// Lists the names of levels with geometry, in order.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the levels cannot be listed.
-  pub fn list_levels(&self) -> XrfResult<Vec<String>> {
-    let mut names: Vec<String> = LevelEntry::list(&self.search()?)?
-      .into_iter()
-      .filter(|entry| entry.has_geometry)
-      .map(|entry| entry.name)
-      .collect();
-
-    names.sort();
-
-    Ok(names)
   }
 }

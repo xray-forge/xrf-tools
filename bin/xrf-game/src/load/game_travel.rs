@@ -10,12 +10,13 @@ use xrf_level_source::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
 use crate::host::game_file_system::GameFileSystem;
-use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
 use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
+use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -30,22 +31,25 @@ pub(crate) struct GameTravel {
 }
 
 impl GameTravel {
-  /// Starts reading graph level `name` with `levels` on `pool`, its simulated part too unless the loop `entered` it
-  /// already after that many levels, reporting to `progress` and waking the main thread through `waker` for each
-  /// message. `seed` picks the loading picture.
+  /// Starts reading the level `request` asks for on `pool`, reporting to `progress` and waking the main thread through
+  /// `waker` for each message.
   ///
   /// # Errors
   ///
   /// Returns an error when the thread cannot start.
   pub(crate) fn start(
-    levels: GameLevelLoader,
-    name: String,
-    entered: Option<u32>,
-    seed: u64,
+    request: GameTravelRequest,
     pool: Arc<ThreadPool>,
     progress: Arc<GameLoadProgress>,
     waker: Waker,
   ) -> XrfResult<Self> {
+    let GameTravelRequest {
+      levels,
+      host,
+      name,
+      entered,
+      seed,
+    } = request;
     let is_entering: bool = entered.is_none();
     let (sender, events) = mpsc::channel::<GameTravelled>();
 
@@ -69,7 +73,7 @@ impl GameTravel {
           tell(GameTravelled::Picture(image));
         }
 
-        let level: XrfResult<GameTravelLevel> = Self::read(&levels, name, is_entering, &pool, &progress);
+        let level: XrfResult<GameTravelLevel> = Self::read(&levels, &host, name, is_entering, &pool, &progress);
 
         tell(GameTravelled::Level(Box::new(level)));
       })?;
@@ -103,16 +107,17 @@ impl GameTravel {
     }
   }
 
-  /// Reads level `name` for the world, and its simulated part when `is_entering`, at once on `pool`.
+  /// Reads level `name` for the world, heard through `host`'s audio, and its simulated part when `is_entering`, at
+  /// once on `pool`.
   fn read(
     levels: &GameLevelLoader,
+    host: &GamePresentationHost,
     name: String,
     is_entering: bool,
     pool: &ThreadPool,
     progress: &GameLoadProgress,
   ) -> XrfResult<GameTravelLevel> {
-    let host: &Arc<GameHost> = levels.get_host();
-    let tree: &GameFileSystem = host.get_file_system();
+    let tree: &GameFileSystem = levels.get_host().get_file_system();
     let (level, entry): (XrfResult<GameLevel>, XrfResult<Option<GameLevelEntry>>) = pool.join(
       || {
         progress.run(GameLoadStage::Level, || {

@@ -17,12 +17,12 @@ use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::host::game_host::GameHost;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
 use crate::load::game_opened_session::GameOpenedSession;
+use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
@@ -66,7 +66,7 @@ pub(crate) struct GameRunning {
   controls: GameControls,
   bindings: GameBindings,
   /// Run host, shared with the flow, which keeps it for the next game; read by the developer panels for audio.
-  host: Arc<GameHost>,
+  host: Arc<GamePresentationHost>,
   /// View target, drawn by the view provider and deciding where the player's steps are heard from.
   camera_manager: Arc<GameCameraManager>,
   /// Object visuals shared with the world object provider, which the developer tools read to tell drawn objects from
@@ -420,6 +420,11 @@ impl GameRunning {
   }
 
   /// Returns the audio server of the shown level, kept by the run host.
+  /// Returns the run's host, whose audio the shown level plays through.
+  pub(crate) fn get_host(&self) -> &Arc<GamePresentationHost> {
+    &self.host
+  }
+
   pub(crate) fn get_audio(&self) -> &AudioServer {
     &self.host.get_audio().server
   }

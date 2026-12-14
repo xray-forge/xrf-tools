@@ -4,7 +4,8 @@ use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementCamera;
 use xrf_level_source::{
-  LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel, SelectedLevel,
+  LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
+  SelectedLevel,
 };
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::EngineSpace;
@@ -24,13 +25,30 @@ impl GameLevel {
   /// Camera height above the origin in metres when the level names no start.
   const FALLBACK_HEIGHT: f32 = 2.0;
 
+  /// Lists the names of `tree`'s levels with geometry, in order.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the levels cannot be listed.
+  pub fn list_levels(tree: &GameFileSystem) -> XrfResult<Vec<String>> {
+    let mut names: Vec<String> = LevelEntry::list(&tree.search()?)?
+      .into_iter()
+      .filter(|entry| entry.has_geometry)
+      .map(|entry| entry.name)
+      .collect();
+
+    names.sort();
+
+    Ok(names)
+  }
+
   /// Opens level `name` of `tree`, fanning reads out on `pool`.
   ///
   /// # Errors
   ///
   /// Returns an error when the level is unknown or its files do not read.
   pub fn open(tree: &GameFileSystem, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
-    let levels: Vec<String> = tree.list_levels()?;
+    let levels: Vec<String> = Self::list_levels(tree)?;
 
     if !levels.iter().any(|level| level == name) {
       return Err(XrfError::not_found(format!(
