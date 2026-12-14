@@ -1,6 +1,7 @@
 use std::time::Instant;
 
-use xrf_game_movement::{FlyMode, MovementCamera, MovementHeading, MovementInputKind, MovementInputState};
+use xrf_game_contract::{MovementHeading, MovementInputKind, MovementInputState};
+use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_math::glam::Vec3;
 
 /// Free camera flight owned by presentation: pose, held input and speed at the last change, and when it was. Between

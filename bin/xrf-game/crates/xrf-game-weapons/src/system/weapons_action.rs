@@ -1,7 +1,8 @@
+use xrf_game_contract::WeaponCommand;
+
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_reload_stage::WeaponReloadStage;
 use crate::state::weapon_state::WeaponState;

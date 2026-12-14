@@ -1,4 +1,4 @@
-use xrf_game_movement::MovementHeading;
+use xrf_game_contract::MovementHeading;
 
 use crate::save::game_save_loaded::GameSaveLoaded;
 

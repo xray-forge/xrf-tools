@@ -1,6 +1,6 @@
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::LoopFrame;
-use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementMode, WalkPace, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;

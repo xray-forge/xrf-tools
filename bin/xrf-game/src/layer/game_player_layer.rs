@@ -2,10 +2,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
-use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_contract::{MovementInputKind, WeaponCommand};
+use xrf_game_movement::{MovementCommand, MovementInput};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_state::GameCommand;
-use xrf_game_weapons::WeaponCommand;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;

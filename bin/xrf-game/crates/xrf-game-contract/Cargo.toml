@@ -2,7 +2,7 @@
 name = "xrf-game-contract"
 version = "0.1.0"
 publish = false
-description = "XRF game: what systems tell each other, the shots weapons fire, the hits creatures take and the sounds objects make"
+description = "XRF game: what systems tell each other, what controllers ask of bodies, the shots weapons fire, the hits creatures take and the sounds objects make"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -11,6 +11,7 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+serde = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }
 

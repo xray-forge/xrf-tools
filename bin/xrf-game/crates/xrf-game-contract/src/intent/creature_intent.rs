@@ -1,12 +1,14 @@
-use xrf_game_contract::ShotAim;
-use xrf_game_movement::{MovementHeading, MovementInputState};
 use xrf_game_objects::{Archived, ObjectId};
-use xrf_game_weapons::WeaponCommand;
+
+use crate::combat::shot_aim::ShotAim;
+use crate::intent::movement_heading::MovementHeading;
+use crate::intent::movement_input_state::MovementInputState;
+use crate::intent::weapon_command::WeaponCommand;
 
 /// What a creature's controller asks its body, as Unreal's `AController` drives a `APawn` through its input and
 /// control rotation: the movement keys held, the heading to face, where to aim its firearm, and the firearm commands
-/// and item uses given since the last tick. The player's input writes the player's row and AI controllers write theirs, and the
-/// body's systems read each the same way, so the player is one creature among others.
+/// and item uses given since the last tick. The player's input writes the player's row and AI controllers write theirs,
+/// and the body's systems read each the same way, so the player is one creature among others.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureIntent {
   /// The movement keys held, which a body's step may let go of, as an exhausted sprint stops.

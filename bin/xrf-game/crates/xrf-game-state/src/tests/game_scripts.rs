@@ -9,12 +9,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use uuid::Uuid;
-use xrf_game_contract::Hit;
+use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopObserver, LoopStepper};
-use xrf_game_movement::{
-  MovementAction, MovementCommand, MovementEvent, MovementInput, MovementInputKind, MovementMode,
-};
+use xrf_game_movement::{MovementCommand, MovementEvent, MovementInput, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
 use xrf_game_world::{Persistent, Store};

@@ -1,4 +1,3 @@
-pub(crate) mod weapon_command;
 pub(crate) mod weapon_dispersion;
 pub(crate) mod weapon_hand;
 pub(crate) mod weapon_holder;

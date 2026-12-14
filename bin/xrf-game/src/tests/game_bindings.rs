@@ -2,11 +2,11 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
-use xrf_game_movement::{MovementAction, MovementCommand, MovementInput, MovementInputKind, MovementLean};
+use xrf_game_contract::{MovementAction, MovementInputKind, MovementLean, WeaponCommand};
+use xrf_game_movement::{MovementCommand, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_game_state::{GameConfigs, GameFileSystem};
-use xrf_game_weapons::WeaponCommand;
 use xrf_testing::GeneratedTree;
 
 use crate::input::game_action::GameAction;

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_contract::WeaponCommand;
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::PatrolCommand;
-use xrf_game_weapons::WeaponCommand;
 
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_level_entry::GameLevelEntry;

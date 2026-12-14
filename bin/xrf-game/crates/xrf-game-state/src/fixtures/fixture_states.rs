@@ -20,7 +20,7 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_collision::{CreatureShapes, Obstacles, ShellCache};
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
@@ -28,8 +28,7 @@ use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{
-  MovementAction, MovementCamera, MovementCommand, MovementConfig, MovementInput, MovementInputKind,
-  MovementInputState, MovementMode, Mover, WalkMode, WalkStance,
+  MovementCamera, MovementCommand, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance,
 };
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};

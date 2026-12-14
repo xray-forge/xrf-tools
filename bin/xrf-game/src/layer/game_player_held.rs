@@ -1,4 +1,4 @@
-use xrf_game_movement::{MovementInputKind, MovementInputState};
+use xrf_game_contract::{MovementInputKind, MovementInputState};
 
 use crate::layer::game_player_sent::GamePlayerSent;
 use crate::layer::game_player_taken::GamePlayerTaken;

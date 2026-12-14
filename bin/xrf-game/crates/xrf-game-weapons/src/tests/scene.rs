@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{Shot, SoundCue, ViewState};
+use xrf_game_contract::{Shot, SoundCue, ViewState, WeaponCommand};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -13,7 +13,6 @@ use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
-use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;

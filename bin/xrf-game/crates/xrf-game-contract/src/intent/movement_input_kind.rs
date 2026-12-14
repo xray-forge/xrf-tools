@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-use crate::input::movement_action::MovementAction;
-use crate::input::movement_lean::MovementLean;
+use crate::intent::movement_action::MovementAction;
+use crate::intent::movement_lean::MovementLean;
 
-/// Player input already mapped through bindings, so movement never sees keys or devices. Look direction comes from
-/// presentation as a heading (`MovementCommand::Face`), never mouse counts.
+/// Player input already mapped through bindings, so movement never sees keys or devices. Look direction is no input
+/// kind: it comes as a `MovementHeading`, never mouse counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MovementInputKind {

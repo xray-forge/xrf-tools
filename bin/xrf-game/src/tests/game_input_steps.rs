@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
+use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput};
 use xrf_game_overlay::OverlayView;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_state::fixtures::fixture_states::walking_state;

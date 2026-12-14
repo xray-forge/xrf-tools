@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use serde::Serialize;
+use xrf_game_contract::MovementAction;
 use xrf_game_loop::{LoopClock, LoopFrame};
-use xrf_game_movement::{MovementAction, MovementMode, WalkPace, WalkStance};
+use xrf_game_movement::{MovementMode, WalkPace, WalkStance};
 use xrf_game_state::GameFrame;
 use xrf_physics::GroundState;
 

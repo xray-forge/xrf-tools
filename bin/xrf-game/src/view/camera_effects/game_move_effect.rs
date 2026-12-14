@@ -1,4 +1,5 @@
-use xrf_game_movement::{MovementAction, WalkPace};
+use xrf_game_contract::MovementAction;
+use xrf_game_movement::WalkPace;
 use xrf_game_state::GameFrame;
 
 /// Camera animation played as the walking actor starts a move (`g_cl_CheckControls`), from

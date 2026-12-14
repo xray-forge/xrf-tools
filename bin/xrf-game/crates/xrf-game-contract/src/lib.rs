@@ -1,12 +1,23 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod combat;
+pub(crate) mod intent;
 pub(crate) mod sound;
+
+#[cfg(test)]
+mod tests;
 
 pub use crate::combat::hit::Hit;
 pub use crate::combat::hit_kind::HitKind;
 pub use crate::combat::shot::Shot;
 pub use crate::combat::shot_aim::ShotAim;
 pub use crate::combat::view_state::ViewState;
+pub use crate::intent::creature_intent::CreatureIntent;
+pub use crate::intent::movement_action::MovementAction;
+pub use crate::intent::movement_heading::MovementHeading;
+pub use crate::intent::movement_input_kind::MovementInputKind;
+pub use crate::intent::movement_input_state::MovementInputState;
+pub use crate::intent::movement_lean::MovementLean;
+pub use crate::intent::weapon_command::WeaponCommand;
 pub use crate::sound::sound_cue::SoundCue;
 pub use crate::sound::sound_cue_kind::SoundCueKind;

@@ -1,8 +1,9 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopPace;
-use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_movement::MovementCamera;
 use xrf_game_state::GamePauseReason;
 use xrf_game_state::fixtures::fixture_states::latest_frame;
 use xrf_math::glam::Vec3;

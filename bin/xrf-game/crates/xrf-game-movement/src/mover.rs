@@ -1,9 +1,9 @@
+use xrf_game_contract::MovementHeading;
 use xrf_game_objects::{Archived, TeleportCause};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::walk_stance::WalkStance;

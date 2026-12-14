@@ -1,10 +1,9 @@
+use xrf_game_contract::{MovementHeading, MovementInputState};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{Stamina, StaminaExertion};
 use xrf_physics::PhysicsWorld;
 
-use crate::camera::movement_heading::MovementHeading;
 use crate::event::mover_event::MoverEvent;
-use crate::input::movement_input_state::MovementInputState;
 use crate::ladder::movement_ladder::MovementLadder;
 use crate::movement_config::MovementConfig;
 use crate::mover::Mover;

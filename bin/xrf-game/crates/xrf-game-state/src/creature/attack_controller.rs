@@ -1,12 +1,10 @@
-use xrf_game_contract::ShotAim;
+use xrf_game_contract::{CreatureIntent, ShotAim, WeaponCommand};
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_weapons::WeaponCommand;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 
 use crate::creature::attack_order::AttackOrder;
-use crate::creature::creature_intent::CreatureIntent;
 
 /// A fixed controller for creatures told to attack, standing in for their decision layer: each living attacker aims
 /// from its eye at its living target's chest and pulls its trigger once a period from the tick it was told, releasing

@@ -6,7 +6,8 @@ a time (the eye, the `MovementMode`, and the walking state with its physics char
 
 Each step's `MovementContext` lends:
 
-- the mover, and what its controller asks: the held `MovementInputState` and the heading, already turned by any recoil;
+- the mover, and what its controller asks: the held `MovementInputState` and the `MovementHeading`, already turned by
+  any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
 - its stamina ([xrf-game-vitals](../xrf-game-vitals/README.md)), whose limits it obeys;
 - the physics world, the level's ladders, the object registry and the game's time factor;
 - where to send `MoverEvent`s, and the `StaminaExertion` it writes for vitals to spend.
@@ -22,14 +23,15 @@ released or offline movers from the physics world.
   `+z` towards `+x`) and pitch (down, clamped short of vertical), and no roll. It interpolates between ticks for
   presentation.
 - **`MovementCommand`** is what presentation and the control endpoint tell the player:
-  - `MovementInput`: an action pressed or released, or all actions released, already mapped through bindings;
+  - `MovementInput`: the contract's `MovementInputKind` (an action pressed or released, a lean toggled, or all actions
+    released, already mapped through bindings) with its time;
   - `Face`: the absolute view heading. Movement never integrates the mouse itself;
   - `SetCamera`: a pose. A walking actor is removed and recreated under the camera, with no stride counted for the jump.
     `Mover::stand` refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the
     physics world's frame, where the walking step could not make it; a flyer is posed anywhere;
   - `ToggleMode`: switch between flying and walking (noclip). `Mover::toggle_mode` refuses a walk there likewise.
-- **`MovementInputState`** holds the held actions, the sprint toggle (as Call of Pripyat's `g_sprint_toggle on`) and the
-  toggled lean (as `g_lookout_toggle`: a press leans that way or stands up, and releasing all keys keeps it).
+- The game applies each input to the creature's `MovementInputState`, which holds the held actions, the sprint toggle
+  and the toggled lean. A step reads it and may let go of the sprint, as stopping does.
 
 ## Modes
 

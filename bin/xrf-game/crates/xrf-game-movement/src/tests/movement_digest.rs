@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, MovementLean};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   Archived, ObjectId, ObjectRegistry, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader,
@@ -11,12 +12,7 @@ use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
-use crate::input::movement_action::MovementAction;
 use crate::input::movement_input::MovementInput;
-use crate::input::movement_input_kind::MovementInputKind;
-use crate::input::movement_input_state::MovementInputState;
-use crate::input::movement_lean::MovementLean;
 use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::fly_mode::FlyMode;

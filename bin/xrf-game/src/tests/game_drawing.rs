@@ -7,9 +7,9 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};

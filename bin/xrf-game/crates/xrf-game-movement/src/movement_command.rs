@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_contract::MovementHeading;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::input::movement_input::MovementInput;
 
 /// External movement change, applied between steps.

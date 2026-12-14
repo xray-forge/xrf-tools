@@ -9513,6 +9513,7 @@ dependencies = [
 name = "xrf-game-contract"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "xrf-game-objects",
  "xrf-math",
 ]
@@ -9659,6 +9660,7 @@ dependencies = [
  "serde",
  "xrf-error",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-vitals",

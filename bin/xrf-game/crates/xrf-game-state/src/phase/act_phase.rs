@@ -1,20 +1,16 @@
 use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeValues;
 use xrf_game_collision::ObstaclesContext;
-use xrf_game_contract::{ShotAim, ViewState};
+use xrf_game_contract::{CreatureIntent, MovementAction, MovementHeading, MovementInputState, ShotAim, ViewState};
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
-use xrf_game_movement::{
-  Movement, MovementAction, MovementContext, MovementHeading, MovementInputState, MovementMode, Mover, WalkStance,
-  WalkState,
-};
+use xrf_game_movement::{Movement, MovementContext, MovementMode, Mover, WalkStance, WalkState};
 use xrf_game_objects::ObjectId;
 use xrf_game_vitals::{Stamina, StaminaExertion, StaminaLoad};
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
 use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
 
-use crate::creature::creature_intent::CreatureIntent;
 use crate::phase::act_system::ActSystem;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;

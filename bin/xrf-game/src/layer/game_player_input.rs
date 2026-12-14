@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_movement::{MovementCommand, MovementInput, MovementInputKind};
+use xrf_game_contract::MovementInputKind;
+use xrf_game_movement::{MovementCommand, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;

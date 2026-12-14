@@ -1,4 +1,5 @@
 use xrf_error::XrfResult;
+use xrf_game_contract::{MovementHeading, MovementInputState};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{Archived, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateHasher};
 use xrf_game_vitals::{Stamina, StaminaExertion};
@@ -7,11 +8,9 @@ use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::mover_event::MoverEvent;
-use crate::input::movement_input_state::MovementInputState;
 use crate::ladder::movement_ladder::MovementLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;

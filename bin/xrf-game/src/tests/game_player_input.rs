@@ -1,8 +1,7 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_movement::{
-  MovementAction, MovementCamera, MovementCommand, MovementInput, MovementInputKind, MovementInputState,
-};
+use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState};
+use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_math::glam::Vec3;
 

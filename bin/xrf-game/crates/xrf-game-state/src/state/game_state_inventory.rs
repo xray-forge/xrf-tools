@@ -1,4 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
+use xrf_game_contract::CreatureIntent;
 use xrf_game_inventory::{
   Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk,
 };
@@ -6,7 +7,6 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
 use xrf_game_world::{GameWorld, Online, Store};
 
-use crate::creature::creature_intent::CreatureIntent;
 use crate::state::game_inventory_world::GameInventoryWorld;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;

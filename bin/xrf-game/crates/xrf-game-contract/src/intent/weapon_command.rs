@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_objects::Archived;
 
-/// What the player asks of the firearm in hand, as `CWeapon::Action` takes its key commands; recorded, so a replay asks
-/// alike. A firearm busy with a motion ignores what it cannot take then, as X-Ray does.
+/// What a controller asks of the firearm in hand, as `CWeapon::Action` takes its key commands; recorded, so a replay
+/// asks alike. A firearm busy with a motion ignores what it cannot take then, as X-Ray does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Archived)]
 #[serde(rename_all = "snake_case")]
 pub enum WeaponCommand {

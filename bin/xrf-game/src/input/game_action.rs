@@ -1,6 +1,6 @@
-use xrf_game_movement::{MovementAction, MovementCommand, MovementLean};
+use xrf_game_contract::{MovementAction, MovementLean, WeaponCommand};
+use xrf_game_movement::MovementCommand;
 use xrf_game_settings::GameBindingSettings;
-use xrf_game_weapons::WeaponCommand;
 
 use crate::input::game_binding_press::GameBindingPress;
 

@@ -1,8 +1,8 @@
+use xrf_game_contract::WeaponCommand;
 use xrf_game_objects::ObjectId;
 
 use crate::config::weapon_kind::WeaponKind;
 use crate::event::weapon_event_kind::WeaponEventKind;
-use crate::state::weapon_command::WeaponCommand;
 use crate::system::weapons::Weapons;
 use crate::tests::fixtures::{BUCK, FMJ, PUMP, RIFLE};
 use crate::tests::scene::Scene;

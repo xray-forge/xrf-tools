@@ -1,10 +1,9 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper};
 use xrf_game_movement::{
-  MovementAction, MovementCamera, MovementCommand, MovementError, MovementHeading, MovementInput, MovementInputKind,
-  MovementInputState, MovementMode, WalkMode, WalkStance,
+  MovementCamera, MovementCommand, MovementError, MovementInput, MovementMode, WalkMode, WalkStance,
 };
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{

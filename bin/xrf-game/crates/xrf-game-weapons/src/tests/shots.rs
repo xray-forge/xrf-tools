@@ -1,9 +1,8 @@
-use xrf_game_contract::{Shot, ShotAim};
+use xrf_game_contract::{Shot, ShotAim, WeaponCommand};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::state::weapon_command::WeaponCommand;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::tests::fixtures::{BUCK, PUMP, RIFLE};
 use crate::tests::scene::Scene;

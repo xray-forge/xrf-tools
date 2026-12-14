@@ -1,10 +1,9 @@
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{ViewState, WeaponCommand};
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::camera_recoil::CameraRecoil;
-use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::tests::fixtures::{PUMP, RIFLE, configs};
 use crate::tests::scene::Scene;

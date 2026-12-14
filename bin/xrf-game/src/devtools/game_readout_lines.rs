@@ -1,5 +1,6 @@
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{LoopFrame, LoopPace};
-use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_movement::MovementCamera;
 use xrf_game_state::{GameClock, GameFrame};
 use xrf_math::glam::Vec3;
 

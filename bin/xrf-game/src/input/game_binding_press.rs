@@ -1,5 +1,5 @@
+use xrf_game_contract::WeaponCommand;
 use xrf_game_movement::MovementCommand;
-use xrf_game_weapons::WeaponCommand;
 
 /// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, a weapon command, or a
 /// screenshot, quick save or quick load the overlay takes first so it works in tools mode and paused.

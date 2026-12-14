@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use xrf_game_contract::MovementAction;
 use xrf_game_loop::{LoopFrame, LoopStepper};
-use xrf_game_movement::{FlyMode, MovementAction, MovementCamera, MovementCommand, WalkMode};
+use xrf_game_movement::{FlyMode, MovementCamera, MovementCommand, WalkMode};
 use xrf_game_state::fixtures::fixture_states::{press, state, walking_state};
 use xrf_game_state::{GameCommand, GameFrame, GameState};
 use xrf_math::glam::Vec3;

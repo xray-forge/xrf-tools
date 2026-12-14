@@ -5,14 +5,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpans,
   LoopState, LoopStepper,
 };
-use xrf_game_movement::{
-  MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
-  MoverEvent,
-};
+use xrf_game_movement::{MovementCommand, MovementEvent, MovementInput, MovementMode, MoverEvent};
 use xrf_game_wire::GameLaunch;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;

@@ -1,8 +1,9 @@
 use std::time::Instant;
 
 use serde_json::{Value, json};
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementHeading};
+use xrf_game_movement::{MovementCamera, MovementCommand};
 use xrf_game_state::{GameCommand, GameState};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;

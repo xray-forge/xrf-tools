@@ -1,8 +1,8 @@
+use xrf_game_contract::WeaponCommand;
 use xrf_game_objects::Archived;
 use xrf_math::glam::Vec3;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;

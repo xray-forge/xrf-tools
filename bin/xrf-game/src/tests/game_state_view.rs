@@ -5,8 +5,9 @@ use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
-use xrf_game_movement::{MovementAction, MovementCamera, MovementCommand, MovementHeading};
+use xrf_game_movement::{MovementCamera, MovementCommand};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_game_state::fixtures::fixture_states::{

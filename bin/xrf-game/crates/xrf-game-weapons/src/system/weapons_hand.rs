@@ -1,3 +1,4 @@
+use xrf_game_contract::WeaponCommand;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::RowMut;
 
@@ -81,7 +82,7 @@ impl Weapons<'_> {
   }
 
   /// Takes one command for the drawn weapon; none drawn ignores it.
-  pub(crate) fn act(&mut self, command: crate::state::weapon_command::WeaponCommand, context: &mut HolderContext<'_>) {
+  pub(crate) fn act(&mut self, command: WeaponCommand, context: &mut HolderContext<'_>) {
     let Some(mut hand) = self.hand.take() else {
       return;
     };

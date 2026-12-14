@@ -3,7 +3,7 @@ use xrf_game_animation::AnimationStores;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{CreatureIntent, ViewState};
 use xrf_game_death::Corpses;
 use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
@@ -19,7 +19,6 @@ use xrf_game_weapons::{WeaponDifficulty, WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, Store};
 
 use crate::creature::attack_order::AttackOrder;
-use crate::creature::creature_intent::CreatureIntent;
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers ask, their moving
 /// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their attribute

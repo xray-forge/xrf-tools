@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementHeading, MovementInputKind, ViewState};
 use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
-use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
+use xrf_game_movement::MovementCamera;
 use xrf_game_objects::TeleportKind;
 use xrf_game_state::GameFrame;
 use xrf_math::glam::Vec3;

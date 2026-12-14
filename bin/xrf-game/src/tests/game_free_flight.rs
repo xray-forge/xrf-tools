@@ -1,7 +1,8 @@
 use std::f32::consts::FRAC_PI_2;
 use std::time::{Duration, Instant};
 
-use xrf_game_movement::{FlyMode, MovementAction, MovementCamera};
+use xrf_game_contract::MovementAction;
+use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_state::fixtures::fixture_states::{assert_near, press_kind};
 use xrf_math::glam::Vec3;
 

@@ -7,13 +7,13 @@ use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_contract::{Shot, ShotAim};
+use xrf_game_contract::{MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDuration, EffectId, EffectStacking, StackPolicy,
 };
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
-use xrf_game_movement::{MovementAction, MovementCommand, MovementHeading};
+use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::{
   MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
 };
@@ -24,7 +24,6 @@ use xrf_game_sound::{
   MaterialSoundsContext,
 };
 use xrf_game_vitals::StaminaConfig;
-use xrf_game_weapons::WeaponCommand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;

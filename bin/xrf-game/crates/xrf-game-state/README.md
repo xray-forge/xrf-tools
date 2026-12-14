@@ -12,9 +12,10 @@ replay it without presentation.
   and `GameFrame` what a tick publishes for presentation to draw.
 - **The phases** (`phase/`, named by `GameSystem`) run each tick in order: intake, think, act, resolve, simulate, the
   scripts' update, publish. Systems hand each other what a tick did only through the tick's channels.
-- **Creatures** (`creature/`) are the intents and the attack controller; **hits** (`hit/`) adapt the creature crates to
-  the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved hooks, callbacks and the object
-  API a script sees.
+- **Creatures** (`creature/`) are the attack orders and the attack controller, which writes them into the creatures'
+  `CreatureIntent` rows ([xrf-game-contract](../xrf-game-contract/README.md)); **hits** (`hit/`) adapt the creature
+  crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved hooks, callbacks and
+  the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
 - **Recording** (`record/`): `GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back
   and `GameReplayCheck` compares each `GameStateDigest`, ending in a `GameReplayVerdict`.

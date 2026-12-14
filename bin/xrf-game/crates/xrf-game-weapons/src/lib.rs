@@ -36,7 +36,6 @@ pub use crate::hud::hud_motions::HudMotions;
 pub use crate::hud::weapon_fire_point::WeaponFirePoint;
 pub use crate::hud::weapon_hud_config::WeaponHudConfig;
 pub use crate::hud::weapon_hud_placement::WeaponHudPlacement;
-pub use crate::state::weapon_command::WeaponCommand;
 pub use crate::state::weapon_dispersion::WeaponDispersion;
 pub use crate::state::weapon_hand::WeaponHand;
 pub use crate::state::weapon_holder::WeaponHolder;

@@ -2,13 +2,12 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
-use xrf_game_contract::{Hit, HitKind, ViewState};
+use xrf_game_contract::{Hit, HitKind, MovementHeading, ViewState};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementCommand, MovementCrash, MovementError, MovementEvent, MovementHeading, MovementMode, Mover,
-  WalkState,
+  Movement, MovementCommand, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{

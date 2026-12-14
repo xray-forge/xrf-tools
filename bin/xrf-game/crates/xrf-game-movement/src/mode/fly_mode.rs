@@ -1,10 +1,9 @@
 use std::time::Duration;
 
+use xrf_game_contract::{MovementAction, MovementInputState};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::input::movement_action::MovementAction;
-use crate::input::movement_input_state::MovementInputState;
 
 /// Free spectator camera that flies through everything: forward and back along the view, sideways along its right, up
 /// and down vertically.

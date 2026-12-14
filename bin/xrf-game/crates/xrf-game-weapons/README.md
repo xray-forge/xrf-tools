@@ -25,9 +25,9 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **The hand** follows the inventory's active slot: a firearm leaving it hides first, then the new one shows. The state
   machine (`WeaponState`) covers showing, idle, fire, reload, hiding, switching mode, and starting and ending aim. Each
   state ends when its HUD motion ends, on the system's own microsecond clock, never on presentation's.
-- **Commands** (`WeaponCommand`: trigger and sights pressed or released, reload, next ammo type, next or previous fire
-  mode) are always accepted and wait for the next step, which acts on them in order. One the weapon cannot act on then
-  is ignored, as X-Ray ignores a key.
+- **Commands** (the contract's `WeaponCommand`: trigger and sights pressed or released, reload, next ammo type, next or
+  previous fire mode) are always accepted and wait for the next step, which acts on them in order. One the weapon
+  cannot act on then is ignored, as X-Ray ignores a key.
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
   `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
   fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its

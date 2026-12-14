@@ -1,12 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopStepper};
-use xrf_game_movement::{
-  MovementAction, MovementCamera, MovementCommand, MovementHeading, MovementInput, MovementInputKind,
-  MovementInputState, MovementMode, WalkStance,
-};
+use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_game_state::fixtures::fixture_states::{assert_near, press_kind, state};
 use xrf_game_state::{GameCommand, GameFrame, GameInventoryFrame, GamePauseReason, GameState};

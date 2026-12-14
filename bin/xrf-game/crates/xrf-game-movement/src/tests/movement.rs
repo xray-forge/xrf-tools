@@ -1,6 +1,7 @@
 use std::f32::consts::FRAC_PI_2;
 use std::time::Duration;
 
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_vitals::{Stamina, StaminaActivity, StaminaExertion};
@@ -9,11 +10,8 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::event::movement_event::MovementEvent;
-use crate::input::movement_action::MovementAction;
 use crate::input::movement_input::MovementInput;
-use crate::input::movement_input_kind::MovementInputKind;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
 use crate::mode::walk_mode::WalkMode;

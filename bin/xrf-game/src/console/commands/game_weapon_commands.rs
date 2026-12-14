@@ -1,6 +1,7 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_contract::WeaponCommand;
 use xrf_game_state::{GameCommand, GameFrame, GameWeaponFrame};
-use xrf_game_weapons::{WeaponCommand, WeaponHand, WeaponMotionPlay};
+use xrf_game_weapons::{WeaponHand, WeaponMotionPlay};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;

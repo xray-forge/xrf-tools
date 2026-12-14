@@ -1,6 +1,7 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopStepper;
-use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_movement::MovementCamera;
 use xrf_game_state::{GameState, GameStatus};
 use xrf_math::glam::Vec3;
 

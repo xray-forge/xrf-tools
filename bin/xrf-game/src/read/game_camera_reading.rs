@@ -1,5 +1,6 @@
 use serde::Serialize;
-use xrf_game_movement::{MovementCamera, MovementHeading};
+use xrf_game_contract::MovementHeading;
+use xrf_game_movement::MovementCamera;
 
 /// Camera as agents read it: position in metres, unit forward in engine space, and heading and pitch in degrees as the
 /// readout shows them.

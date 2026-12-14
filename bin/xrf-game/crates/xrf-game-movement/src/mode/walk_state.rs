@@ -1,9 +1,9 @@
+use xrf_game_contract::MovementLean;
 use xrf_game_objects::{Archived, StateHandle};
 use xrf_math::glam::Vec3;
 use xrf_physics::{CharacterControllerId, CharacterControllerState, GroundState};
 
 use crate::event::movement_landing::MovementLanding;
-use crate::input::movement_lean::MovementLean;
 use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::walk_stance::WalkStance;

@@ -4,8 +4,9 @@ use std::time::Instant;
 
 use xrf_audio::AudioServer;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
-use xrf_game_movement::{MovementEvent, MovementHeading, MoverEvent};
+use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};

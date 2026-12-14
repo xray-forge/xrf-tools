@@ -1,4 +1,4 @@
-use xrf_game_movement::MovementInputKind;
+use xrf_game_contract::MovementInputKind;
 
 /// Player input taken into the loop channel, with the latest frame tick at send time, which bounds the taking tick.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -1,4 +1,4 @@
-use xrf_game_movement::MovementInputState;
+use xrf_game_contract::MovementInputState;
 
 /// What the loop took by its latest frame: tick and actor input state.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

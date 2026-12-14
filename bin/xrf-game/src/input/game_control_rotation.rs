@@ -1,6 +1,6 @@
 use std::sync::{Mutex, PoisonError};
 
-use xrf_game_movement::MovementHeading;
+use xrf_game_contract::MovementHeading;
 
 /// Player control rotation owned by presentation. The main thread turns it per mouse event, the render thread reads it
 /// as late as possible, and the simulation receives the whole heading each changed frame, never raw counts. The view a

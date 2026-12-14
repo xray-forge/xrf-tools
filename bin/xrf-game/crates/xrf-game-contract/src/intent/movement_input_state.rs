@@ -1,8 +1,8 @@
 use xrf_game_objects::Archived;
 
-use crate::input::movement_action::MovementAction;
-use crate::input::movement_input_kind::MovementInputKind;
-use crate::input::movement_lean::MovementLean;
+use crate::intent::movement_action::MovementAction;
+use crate::intent::movement_input_kind::MovementInputKind;
+use crate::intent::movement_lean::MovementLean;
 
 /// Held actions, the sprint toggle and a toggled lean, read by movement modes each step.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]

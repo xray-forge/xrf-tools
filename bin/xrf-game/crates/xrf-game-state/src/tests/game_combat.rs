@@ -6,11 +6,11 @@
 use std::time::Duration;
 
 use xrf_game_ballistics::BulletHit;
-use xrf_game_contract::{Hit, Shot, ViewState};
+use xrf_game_contract::{Hit, Shot, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
-use xrf_game_weapons::{WeaponCommand, WeaponEventKind};
+use xrf_game_weapons::WeaponEventKind;
 
 use crate::creature::attack_controller::AttackController;
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};

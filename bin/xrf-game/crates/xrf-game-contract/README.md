@@ -17,6 +17,20 @@ Its normal dependencies come only from `xrf-game-objects` (ids and the paths the
 and `serde`. It never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system
 crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary crate depends on another.
 
+## Intent
+
+- **`CreatureIntent`**: what a creature's controller asks its body each tick, as Unreal's `AController` drives an
+  `APawn`: the movement keys held, the heading to face, where to aim its firearm, and the firearm commands and item
+  uses given since the last tick. The player's input and AI controllers write it alike, and the body's systems read it.
+- **`MovementInputState`**: the held `MovementAction`s, the sprint toggle (as Call of Pripyat's `g_sprint_toggle on`)
+  and the toggled lean (as `g_lookout_toggle`: a press leans that way or stands up, and releasing every key keeps it).
+  `apply` takes a `MovementInputKind` (a press or release, a lean toggle, or every key released), and `get_lean` gives
+  the `MovementLean` asked for, none for both sides at once.
+- **`MovementHeading`**: a yaw and a pitch in engine space, with no roll. `of` gives a direction's heading, `turned`
+  turns it with pitch clamped short of vertical, and `get_rotation` gives its rotation.
+- **`WeaponCommand`**: what a controller asks of the firearm in hand: the trigger or sights pressed or released, a
+  reload, the next ammo type, or the next or previous fire mode.
+
 ## Combat
 
 - **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,

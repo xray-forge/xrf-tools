@@ -1,3 +1,4 @@
+use xrf_game_contract::WeaponCommand;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, RowMut, Store};
@@ -8,7 +9,6 @@ use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
-use crate::state::weapon_command::WeaponCommand;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_holder::WeaponHolder;

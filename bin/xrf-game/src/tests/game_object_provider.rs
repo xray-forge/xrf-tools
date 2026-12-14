@@ -6,9 +6,9 @@ use std::f32::consts::PI;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::ViewState;
+use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, LoopState, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectTeleports, ObjectVisual};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GameInventoryFrame, GamePauseReason, GamePose, GameState};

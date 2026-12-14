@@ -1,11 +1,9 @@
 use std::time::Duration;
 
+use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState};
 use xrf_math::glam::Vec3;
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::input::movement_action::MovementAction;
-use crate::input::movement_input_kind::MovementInputKind;
-use crate::input::movement_input_state::MovementInputState;
 use crate::mode::fly_mode::FlyMode;
 
 const SECOND: Duration = Duration::from_secs(1);

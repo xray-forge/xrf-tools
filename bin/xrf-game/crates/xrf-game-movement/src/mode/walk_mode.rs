@@ -1,6 +1,7 @@
 use std::f32::consts::FRAC_PI_4;
 
 use xrf_error::XrfResult;
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputState};
 use xrf_game_objects::StateHandle;
 use xrf_game_vitals::{Stamina, StaminaActivity};
 use xrf_math::glam::Vec3;
@@ -9,15 +10,12 @@ use xrf_physics::{
 };
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::collision::collision_material::CollisionMaterial;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_crash::MovementCrash;
 use crate::event::movement_event::MovementEvent;
 use crate::event::movement_jump::MovementJump;
 use crate::event::movement_landing::MovementLanding;
-use crate::input::movement_action::MovementAction;
-use crate::input::movement_input_state::MovementInputState;
 use crate::ladder::ladder_climber::LadderClimber;
 use crate::ladder::walk_ladder::WalkLadder;
 use crate::mode::movement_footing::MovementFooting;

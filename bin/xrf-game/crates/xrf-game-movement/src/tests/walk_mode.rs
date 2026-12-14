@@ -3,6 +3,7 @@ use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_game_vitals::{Stamina, StaminaConfig, StaminaExertion};
@@ -13,7 +14,6 @@ use xrf_math::glam::{Mat3, Vec3};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::camera::movement_camera::MovementCamera;
-use crate::camera::movement_heading::MovementHeading;
 use crate::collision::collision_material::CollisionMaterial;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_crash::MovementCrash;
@@ -21,11 +21,7 @@ use crate::event::movement_event::MovementEvent;
 use crate::event::movement_jump::MovementJump;
 use crate::event::movement_landing::MovementLanding;
 use crate::event::movement_step::MovementStep;
-use crate::input::movement_action::MovementAction;
 use crate::input::movement_input::MovementInput;
-use crate::input::movement_input_kind::MovementInputKind;
-use crate::input::movement_input_state::MovementInputState;
-use crate::input::movement_lean::MovementLean;
 use crate::ladder::ladder_climb::LadderClimb;
 use crate::ladder::movement_ladder::MovementLadder;
 use crate::mode::movement_footing::MovementFooting;
@@ -901,23 +897,6 @@ fn refuses_a_lean_to_both_sides_and_in_a_jump() {
     Some(MovementLean::Left),
     "a lean again on its feet"
   );
-}
-
-#[test]
-fn toggles_a_lean_off_and_across_and_keeps_it_when_every_key_goes() {
-  let mut input: MovementInputState = MovementInputState::default();
-
-  input.apply(MovementInputKind::ToggleLean(MovementLean::Left));
-  assert_eq!(input.get_lean(), Some(MovementLean::Left));
-
-  input.apply(MovementInputKind::ReleaseAll);
-  assert_eq!(input.get_lean(), Some(MovementLean::Left));
-
-  input.apply(MovementInputKind::ToggleLean(MovementLean::Right));
-  assert_eq!(input.get_lean(), Some(MovementLean::Right));
-
-  input.apply(MovementInputKind::ToggleLean(MovementLean::Right));
-  assert_eq!(input.get_lean(), None);
 }
 
 /// Creates a ladder 4 m high and 0.6 m wide on the floor, its 10 cm thin box grown backwards to 40 cm, its front at

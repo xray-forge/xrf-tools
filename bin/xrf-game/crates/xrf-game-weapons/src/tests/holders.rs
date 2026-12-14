@@ -1,10 +1,9 @@
-use xrf_game_contract::Shot;
+use xrf_game_contract::{Shot, WeaponCommand};
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
 use crate::config::weapon_difficulty::WeaponDifficulty;
-use crate::state::weapon_command::WeaponCommand;
 use crate::tests::fixtures::RIFLE;
 use crate::tests::scene::Scene;
 
