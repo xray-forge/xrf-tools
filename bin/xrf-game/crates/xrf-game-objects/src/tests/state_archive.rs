@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
 use crate::archive::archived::Archived;
 use crate::archive::digest_writer::DigestWriter;
@@ -143,6 +144,17 @@ fn reads_a_registry_back_whole_with_its_indexes_rebuilt_and_its_digest_kept() {
   assert_eq!(read, registry);
   assert_eq!(StateHasher::hash_of(&read), StateHasher::hash_of(&registry));
   assert_eq!(read.count_on_level(108), registry.count_on_level(108));
+}
+
+/// Pins the bytes a save of a whole registry writes by their digest, so a change to how any record, table or index is
+/// written shows here.
+#[test]
+fn writes_a_registry_as_the_save_bytes_its_digest_pins() {
+  let mut hasher: StateHasher = StateHasher::default();
+
+  hasher.write_bytes(&encode(&registry()));
+
+  assert_eq!(hasher.get_hash(), 0x3dc2_a295_5ddb_09dd);
 }
 
 /// Digests each value through the archive's digest writing and through the hand digests it replaced the bytes of.
@@ -573,4 +585,80 @@ fn drops_an_entry_naming_a_key_the_game_no_longer_has() {
   let mut strict: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Strict, &keys).expect("a name table");
 
   assert!(strict.read_whole::<Afflictions>().is_err());
+}
+
+/// One field of each form a save writes a value in.
+#[derive(ArchivedDerive)]
+struct Wires {
+  count: u32,
+  offset: i16,
+  weight: f32,
+  ratio: f64,
+  label: String,
+  #[archived(bytes)]
+  saved: Vec<u8>,
+  #[archived(required)]
+  effect: EffectRef,
+  #[archived(required)]
+  stance: Stance,
+  places: Vec<Place>,
+  position: Vec3,
+  controller: StateHandle<u32>,
+  elapsed: Duration,
+  #[archived(required)]
+  class: ClsId,
+}
+
+/// Pins the bytes a save writes for one field of each wire form: a varint, a zigzagged negative, an `f32`'s and an
+/// `f64`'s bits, text, a byte blob, a key by its name, struct, tuple and unit variants by their names, a sequence, an
+/// array, a held handle, a `Duration` and a class by its name. The bytes expected are the name table, the value's
+/// length, then each field's header and value on a line of its own.
+#[test]
+fn writes_each_wire_form_as_the_bytes_a_save_holds() {
+  let effects: Effects = Effects(vec!["bleeding", "psy"]);
+  let keys: StateKeys<'_> = StateKeys::default().with(&effects);
+  let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
+
+  Wires {
+    count: 300,
+    offset: -3,
+    weight: 1.5,
+    ratio: -0.25,
+    label: String::from("walker"),
+    saved: vec![1, 250],
+    effect: EffectRef(1),
+    stance: Stance::Crouching {
+      depth: 0.5,
+      is_low: true,
+    },
+    places: vec![Place::Pair(7, true), Place::Ruck],
+    position: Vec3::new(1.0, -2.0, 0.5),
+    controller: StateHandle::Bound(17),
+    elapsed: Duration::from_micros(1_500_250),
+    class: ClsId::SActor,
+  }
+  .write(&mut encoder);
+
+  let bytes: Vec<u8> = encoder.finish().expect("a save");
+
+  assert_eq!(
+    bytes,
+    b"\
+    \x15\x05count\x06offset\x06weight\x05ratio\x05label\x05saved\x06effect\x03psy\x06stance\x09Crouching\x05depth\
+    \x06is_low\x06places\x04Pair\x04Ruck\x08position\x0acontroller\x07elapsed\x07seconds\x0bnanoseconds\x05class\
+    \x59\
+    \x00\xac\x02\
+    \x04\x05\
+    \x09\x00\x00\xc0\x3f\
+    \x0e\x00\x00\x00\x00\x00\x00\xd0\xbf\
+    \x13\x06walker\
+    \x17\x02\x01\xfa\
+    \x18\x07\
+    \x23\x09\x09\x07\x29\x00\x00\x00\x3f\x2c\x01\
+    \x33\x07\x02\x03\x0d\x07\x01\x01\x0e\
+    \x3f\x0d\x03\x00\x00\x80\x3f\x00\x00\x00\xc0\x00\x00\x00\x3f\
+    \x40\x01\
+    \x47\x08\x48\x01\x4c\x90\xeb\xc4\xee\x01\
+    \x53\x07S_ACTOR"
+  );
 }
