@@ -8,13 +8,11 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelCformFile, LevelCformGeometry};
+use xrf_level_source::LevelSource;
 use xrf_ltx::LtxDialect;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
-use xrf_vfs::{
-  XrayAsset, XrayAssetType, XrayCachePolicy, XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch, XrayVfs,
-  XrayVfsHost,
-};
+use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
 use crate::host::game_configs::GameConfigs;
 use crate::spawn::game_spawn::GameSpawn;
@@ -180,17 +178,14 @@ impl GameFileSystem {
   ///
   /// Returns an error when the tree cannot be searched, or the map is refused or does not read.
   pub fn read_ai_map(&self, name: &str) -> XrfResult<Option<Vec<u8>>> {
-    let search: XraySearch = self.search()?;
-    let logical_path: XrayLogicalPath =
-      XrayLogicalPath::new(&format!("{}\\{name}", Self::LEVELS_DIRECTORY))?.join(LevelAiFile::FILE_NAME)?;
-    let found: Option<XrayAsset> = search
-      .find(logical_path.as_str())
-      .map_err(|error| XrfError::invalid(format!("Rejected level file '{logical_path}': {error}")))?;
+    Self::create_level_source(name).read_optional_file(&self.search()?, LevelAiFile::FILE_NAME)
+  }
 
-    found
-      .map(|asset| search.read_asset(&asset))
-      .transpose()
-      .map_err(|error| XrfError::invalid(format!("Failed to read level file '{logical_path}': {error}")))
+  /// Returns where level `name` of the tree is read from, `levels\<name>`, whose files the level's reads name.
+  pub(crate) fn create_level_source(name: &str) -> LevelSource {
+    LevelSource::Asset {
+      logical_path: format!("{}\\{name}", Self::LEVELS_DIRECTORY),
+    }
   }
 
   /// Reads the game material library (`gamemtl.xr`) that level faces name materials in.

@@ -143,11 +143,7 @@ impl GameLevelLoader {
       hasher.get_hash()
     };
     let unread = |error: XrfError| {
-      XrfError::invalid(format!(
-        "Failed to read '{}' of level '{}\\{level_name}': {error}",
-        LevelAiFile::FILE_NAME,
-        GameFileSystem::LEVELS_DIRECTORY
-      ))
+      GameFileSystem::create_level_source(level_name).create_read_error(LevelAiFile::FILE_NAME, &error)
     };
     let (file, nodes): (LevelAiFile, LevelAiNodes) = LevelAiFile::read_with_nodes_from_bytes(bytes).map_err(unread)?;
     let grid: NavigationGrid = NavigationGrid::new(file.header, nodes).map_err(unread)?;
