@@ -31,6 +31,14 @@ crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary 
 - **`WeaponCommand`**: what a controller asks of the firearm in hand: the trigger or sights pressed or released, a
   reload, the next ammo type, or the next or previous fire mode.
 
+## Movement
+
+- **`StaminaExertion`**: what a creature's body did over a tick that costs stamina, as movement tells vitals: its
+  `StaminaActivity` over the tick's game seconds (X-Ray's `ConditionWalk` and `ConditionStand`) and whether it jumped
+  (`ConditionJump`). `of_creature` gives a tick of standing for no game time, which costs nothing.
+- **`StaminaActivity`**: what the body did over the step: standing (also in the air or anything not on foot), walking
+  with accelerate held, running or sprinting.
+
 ## Combat
 
 - **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,

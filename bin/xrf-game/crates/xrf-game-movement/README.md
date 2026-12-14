@@ -10,7 +10,8 @@ Each step's `MovementContext` lends:
   any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
 - its stamina ([xrf-game-vitals](../xrf-game-vitals/README.md)), whose limits it obeys;
 - the physics world, the level's ladders, the object registry and the game's time factor;
-- where to send `MoverEvent`s, and the `StaminaExertion` it writes for vitals to spend.
+- where to send `MoverEvent`s, and the `StaminaExertion` ([xrf-game-contract](../xrf-game-contract/README.md)) it
+  writes for vitals to spend.
 
 Each step writes the creature's feet position to the registry: as a move, or as a teleport for its cause when the
 mover was posed or recovered from a fall out of the level since the last step. Movement knows nothing about graph levels. On a new game or level entry, the game teleports

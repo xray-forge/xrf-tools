@@ -1,12 +1,12 @@
 use std::time::Duration;
 
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributeChange, CreatureAttributes};
+use xrf_game_contract::StaminaExertion;
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
 use crate::stamina::stamina_config::StaminaConfig;
-use crate::stamina::stamina_exertion::StaminaExertion;
 use crate::stamina::stamina_loss::StaminaLoss;
 
 /// What a vitals step reads and writes: the stamina and metabolism settings, the attributes the game knows and each

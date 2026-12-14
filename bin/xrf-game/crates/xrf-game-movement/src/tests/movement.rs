@@ -1,10 +1,10 @@
 use std::f32::consts::FRAC_PI_2;
 use std::time::Duration;
 
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, StaminaActivity, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
-use xrf_game_vitals::{Stamina, StaminaActivity, StaminaExertion};
+use xrf_game_vitals::Stamina;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;

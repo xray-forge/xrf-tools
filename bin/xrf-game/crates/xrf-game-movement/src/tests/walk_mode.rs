@@ -3,10 +3,10 @@ use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean};
+use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
-use xrf_game_vitals::{Stamina, StaminaConfig, StaminaExertion};
+use xrf_game_vitals::{Stamina, StaminaConfig};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;

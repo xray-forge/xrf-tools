@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
-use xrf_game_contract::{MovementHeading, MovementInputState};
+use xrf_game_contract::{MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{Archived, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateHasher};
-use xrf_game_vitals::{Stamina, StaminaExertion};
+use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;

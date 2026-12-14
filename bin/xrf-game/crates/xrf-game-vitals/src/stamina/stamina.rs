@@ -1,6 +1,6 @@
+use xrf_game_contract::StaminaActivity;
 use xrf_game_objects::Archived;
 
-use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
 use crate::stamina::stamina_load::StaminaLoad;
 

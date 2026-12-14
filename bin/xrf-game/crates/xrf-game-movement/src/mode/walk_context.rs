@@ -1,6 +1,7 @@
 use std::time::Duration;
 
-use xrf_game_vitals::{Stamina, StaminaExertion};
+use xrf_game_contract::StaminaExertion;
+use xrf_game_vitals::Stamina;
 use xrf_physics::PhysicsWorld;
 
 use crate::collision::collision_materials::CollisionMaterials;

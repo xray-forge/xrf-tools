@@ -2,6 +2,7 @@
 
 pub(crate) mod combat;
 pub(crate) mod intent;
+pub(crate) mod movement;
 pub(crate) mod sound;
 
 #[cfg(test)]
@@ -19,5 +20,7 @@ pub use crate::intent::movement_input_kind::MovementInputKind;
 pub use crate::intent::movement_input_state::MovementInputState;
 pub use crate::intent::movement_lean::MovementLean;
 pub use crate::intent::weapon_command::WeaponCommand;
+pub use crate::movement::stamina_activity::StaminaActivity;
+pub use crate::movement::stamina_exertion::StaminaExertion;
 pub use crate::sound::sound_cue::SoundCue;
 pub use crate::sound::sound_cue_kind::SoundCueKind;

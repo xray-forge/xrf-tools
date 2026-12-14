@@ -20,9 +20,10 @@ higher one:
 1. **Metabolism** (`satiety_v`, `alcohol_v`): before any exertion, every creature with a stamina row grows hungrier
    over the tick's game time while fed, and its alcohol level changes by its rate. Both stay between 0 and 1 in the
    attribute row. A starved, sober creature is left alone.
-2. **Exertion:** `Vitals::step` takes the tick's `StaminaExertion`s (what each mover did over game time, and whether it
-   jumped). Walking spends by activity, standing restores, and a jump spends once. Satiety restores power by
-   `satiety_power_v`, as modifiers change it, times the satiety left after hunger.
+2. **Exertion:** `Vitals::step` takes the tick's `StaminaExertion`s from
+   [xrf-game-contract](../xrf-game-contract/README.md) (what each mover did over game time, and whether it jumped).
+   Walking spends by activity, standing restores, and a jump spends once. Satiety restores power by `satiety_power_v`,
+   as modifiers change it, times the satiety left after hunger.
 3. **Hits:** each `StaminaLoss` costs the hit's power times the condition's `power_hit_part` (radiation excepted), as
    health reports it.
 4. **Instant changes** to stamina (`CreatureAttributeChange` of `power`) apply last.

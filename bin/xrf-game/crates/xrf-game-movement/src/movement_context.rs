@@ -1,6 +1,6 @@
-use xrf_game_contract::{MovementHeading, MovementInputState};
+use xrf_game_contract::{MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_vitals::{Stamina, StaminaExertion};
+use xrf_game_vitals::Stamina;
 use xrf_physics::PhysicsWorld;
 
 use crate::event::mover_event::MoverEvent;

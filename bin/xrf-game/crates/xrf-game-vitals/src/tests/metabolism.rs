@@ -5,14 +5,13 @@ use xrf_game_attributes::{
   ModifierOperation,
 };
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{StaminaActivity, StaminaExertion};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
-use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
-use crate::stamina::stamina_exertion::StaminaExertion;
 use crate::system::vitals::Vitals;
 use crate::system::vitals_context::VitalsContext;
 

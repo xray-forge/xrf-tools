@@ -1,6 +1,6 @@
 use xrf_game_objects::ObjectId;
 
-use crate::stamina::stamina_activity::StaminaActivity;
+use crate::movement::stamina_activity::StaminaActivity;
 
 /// What a creature's body did over a tick that costs stamina, as its movement tells vitals: the activity over the
 /// tick's game seconds (`ConditionWalk`, `ConditionStand`) and whether it jumped (`ConditionJump`).

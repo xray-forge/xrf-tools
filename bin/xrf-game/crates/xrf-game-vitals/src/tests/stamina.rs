@@ -2,14 +2,13 @@ use std::time::Duration;
 
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{StaminaActivity, StaminaExertion};
 use xrf_game_objects::{ObjectId, StateHasher};
 use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
-use crate::stamina::stamina_activity::StaminaActivity;
 use crate::stamina::stamina_config::StaminaConfig;
-use crate::stamina::stamina_exertion::StaminaExertion;
 use crate::stamina::stamina_load::StaminaLoad;
 use crate::stamina::stamina_loss::StaminaLoss;
 use crate::stamina::worn_power_loss::WornPowerLoss;
