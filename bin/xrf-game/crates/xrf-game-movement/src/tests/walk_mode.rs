@@ -3,10 +3,9 @@ use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_4, FRAC_PI_8, PI};
 use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, StaminaExertion};
+use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementLean};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
-use xrf_game_vitals::{Stamina, StaminaConfig};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
 use xrf_math::Vector3d;
@@ -78,25 +77,22 @@ struct Stepped {
   events: Vec<MovementEvent>,
 }
 
-/// Steps `movement` `ticks` ticks with full stamina, returning the final player record and every event.
+/// Steps `movement` `ticks` ticks with every move permitted, returning the final player record and every event.
 fn stepped(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -> Stepped {
   stepped_in(
     movement,
     physics,
     StepWorld {
-      stamina: &mut Stamina::default(),
-      config: &StaminaConfig::default(),
+      capabilities: MovementCapabilities::default(),
       ladders: &[],
     },
     ticks,
   )
 }
 
-/// What a test's steps lend movement beyond physics: the stamina its exertions spend by the settings, as vitals
-/// spends them after each step, and the ladders it climbs.
+/// What a test's steps lend movement beyond physics: what the body may do and the ladders it climbs.
 struct StepWorld<'a> {
-  stamina: &'a mut Stamina,
-  config: &'a StaminaConfig,
+  capabilities: MovementCapabilities,
   ladders: &'a [MovementLadder],
 }
 
@@ -104,11 +100,7 @@ struct StepWorld<'a> {
 fn stepped_in(
   movement: &mut TestMover,
   physics: &mut PhysicsWorld,
-  StepWorld {
-    stamina,
-    config,
-    ladders,
-  }: StepWorld<'_>,
+  StepWorld { capabilities, ladders }: StepWorld<'_>,
   ticks: usize,
 ) -> Stepped {
   let time: LoopTime = LoopTime::new(Duration::from_millis(10));
@@ -116,7 +108,7 @@ fn stepped_in(
   let mut events: Vec<MovementEvent> = Vec::new();
 
   for _ in 0..ticks {
-    let exertion: StaminaExertion = movement
+    movement
       .step(
         &time,
         TestWorld {
@@ -124,23 +116,12 @@ fn stepped_in(
           ladders,
           objects: &mut objects,
           look: MovementHeading::default(),
-          stamina: &*stamina,
+          capabilities,
           time_factor: 1.0,
           events: &mut events,
         },
       )
       .expect("a step");
-
-    if exertion.jumped {
-      stamina.jump(config);
-    }
-
-    // A creature without attributes is fully fed, so it restores what full satiety gives.
-    stamina.spend(
-      config,
-      (exertion.activity, exertion.game_seconds),
-      config.satiety_restore,
-    );
   }
 
   Stepped {
@@ -630,20 +611,10 @@ fn a_landing_past_the_least_crash_speed_hurts_by_its_share_of_the_way_to_the_mos
 }
 
 #[test]
-fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() {
-  let speed_with = |stamina: f32, actions: &[MovementAction]| -> (f32, Stepped) {
+fn capabilities_stop_a_sprint_a_run_a_jump_and_every_move() {
+  let speed_with = |capabilities: MovementCapabilities, actions: &[MovementAction]| -> (f32, Stepped) {
     let mut physics: PhysicsWorld = floor();
     let mut movement: TestMover = walking();
-    let config: StaminaConfig = StaminaConfig {
-      stand_power: 0.0,
-      satiety_restore: 0.0,
-      walk_power: 0.0,
-      jump_power: 0.0,
-      ..StaminaConfig::default()
-    };
-    let mut tired: Stamina = Stamina::default();
-
-    tired.set_value(stamina, &config);
 
     for action in actions {
       movement.apply(press(*action, true));
@@ -653,8 +624,7 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
       &mut movement,
       &mut physics,
       StepWorld {
-        stamina: &mut tired,
-        config: &config,
+        capabilities,
         ladders: &[],
       },
       200,
@@ -663,58 +633,38 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
 
     (speed, ran)
   };
-  let sprint: [MovementAction; 2] = [MovementAction::Sprint, MovementAction::Forward];
-
-  assert!((speed_with(1.0, &sprint).0 - 5.76).abs() < 0.05);
-  // Limping under 0.18 neither runs nor sprints: a walk, its toggle kept.
-  assert!((speed_with(0.15, &sprint).0 - 1.15).abs() < 0.02, "limping walks");
-  // Under 0.0015 no key moves it.
-  assert!(
-    speed_with(0.001, &[MovementAction::Forward]).0 < 0.01,
-    "exhausted stands"
-  );
-  assert!(
-    !speed_with(0.05, &[MovementAction::Up])
+  let jumps = |capabilities: MovementCapabilities| -> bool {
+    speed_with(capabilities, &[MovementAction::Up])
       .1
       .events
       .iter()
-      .any(|event| matches!(event, MovementEvent::Jump(_))),
-    "winded does not jump"
-  );
-
-  // Sprinting spends at sprint_k over a run's cost at accel_k.
-  let spent = |actions: &[MovementAction]| -> f32 {
-    let mut physics: PhysicsWorld = floor();
-    let mut movement: TestMover = walking();
-    let mut stamina: Stamina = Stamina::default();
-
-    for action in actions {
-      movement.apply(press(*action, true));
-    }
-
-    stepped_in(
-      &mut movement,
-      &mut physics,
-      StepWorld {
-        stamina: &mut stamina,
-        config: &StaminaConfig {
-          stand_power: 0.0,
-          satiety_restore: 0.0,
-          ..StaminaConfig::default()
-        },
-        ladders: &[],
-      },
-      300,
-    );
-
-    1.0 - stamina.get_value()
+      .any(|event| matches!(event, MovementEvent::Jump(_)))
   };
-  let config: StaminaConfig = StaminaConfig::default();
-  let ratio: f32 = spent(&sprint) / spent(&[MovementAction::Forward]);
+  let free: MovementCapabilities = MovementCapabilities::default();
+  let sprint: [MovementAction; 2] = [MovementAction::Sprint, MovementAction::Forward];
+  let no_sprint: MovementCapabilities = MovementCapabilities {
+    can_sprint: false,
+    ..free
+  };
+  let no_run: MovementCapabilities = MovementCapabilities { can_run: false, ..free };
+  let no_walk: MovementCapabilities = MovementCapabilities {
+    can_walk: false,
+    ..free
+  };
 
+  assert!((speed_with(free, &sprint).0 - 5.76).abs() < 0.05, "a sprint");
+  // A sprint refused runs, its toggle kept.
+  assert!((speed_with(no_sprint, &sprint).0 - 2.77).abs() < 0.02, "a run");
+  // A run refused neither runs nor sprints: a walk.
+  assert!((speed_with(no_run, &sprint).0 - 1.15).abs() < 0.02, "a walk");
+  assert!(speed_with(no_walk, &[MovementAction::Forward]).0 < 0.01, "no move");
+  assert!(jumps(free), "a jump");
   assert!(
-    (ratio - config.sprint_factor / config.run_factor).abs() < 0.1,
-    "sprint over run spends {ratio}"
+    !jumps(MovementCapabilities {
+      can_jump: false,
+      ..free
+    }),
+    "no jump"
   );
 }
 
@@ -915,8 +865,7 @@ fn climbed(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) -
     movement,
     physics,
     StepWorld {
-      stamina: &mut Stamina::default(),
-      config: &StaminaConfig::default(),
+      capabilities: MovementCapabilities::default(),
       ladders: &[ladder()],
     },
     ticks,

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
-use xrf_game_contract::{StaminaActivity, StaminaExertion};
+use xrf_game_contract::{MovementCapabilities, StaminaActivity, StaminaExertion};
 use xrf_game_objects::{ObjectId, StateHasher};
 use xrf_game_world::{Online, Store};
 
@@ -251,6 +251,52 @@ fn stops_the_actor_past_its_walk_weight_and_its_equipments_addition() {
   assert!(carrying(101.0, 0.0).is_overloaded());
   assert!(!carrying(101.0, 0.0).can_walk());
   assert!(carrying(101.0, 10.0).can_walk());
+}
+
+#[test]
+fn its_capabilities_follow_each_latch_and_the_load() {
+  let config: StaminaConfig = StaminaConfig::default();
+  let at = |value: f32| -> MovementCapabilities {
+    let mut stamina: Stamina = Stamina::default();
+
+    stamina.set_value(value, &config);
+
+    MovementCapabilities::from(&stamina)
+  };
+  let free: MovementCapabilities = MovementCapabilities::default();
+
+  // A mover with no stamina row moves as one at rest does.
+  assert_eq!(MovementCapabilities::from(&Stamina::default()), free);
+  // Limping under limping_power_begin 0.18: no run, still a sprint and a jump.
+  assert_eq!(at(0.15), MovementCapabilities { can_run: false, ..free });
+  // Winded under cant_sprint_power_begin 0.08, and limping too.
+  assert_eq!(
+    at(0.05),
+    MovementCapabilities {
+      can_run: false,
+      can_sprint: false,
+      can_jump: false,
+      ..free
+    }
+  );
+  // Exhausted under cant_walk_power_begin 0.0015: nothing at all.
+  assert_eq!(
+    at(0.001),
+    MovementCapabilities {
+      can_walk: false,
+      can_run: false,
+      can_sprint: false,
+      can_jump: false,
+    }
+  );
+  // Overloaded at full stamina: no move, every other latch off.
+  assert_eq!(
+    MovementCapabilities::from(&carrying(101.0, 0.0)),
+    MovementCapabilities {
+      can_walk: false,
+      ..free
+    }
+  );
 }
 
 #[test]

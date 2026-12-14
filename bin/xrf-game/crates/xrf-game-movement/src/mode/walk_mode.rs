@@ -1,9 +1,8 @@
 use std::f32::consts::FRAC_PI_4;
 
 use xrf_error::XrfResult;
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputState, StaminaActivity};
+use xrf_game_contract::{MovementAction, MovementCapabilities, MovementHeading, MovementInputState, StaminaActivity};
 use xrf_game_objects::StateHandle;
-use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 use xrf_physics::{
   CharacterControllerId, CharacterControllerSettings, CharacterControllerState, GroundState, PhysicsWorld,
@@ -135,8 +134,8 @@ impl WalkMode {
 
   /// Moves the actor in the context's physics along `camera`'s heading by the held input for the step, creating it at
   /// the camera's feet when `state` has none, writes what it did to the context's exertion for stamina to spend, and
-  /// pushes a jump or a landing to the context's events. Stamina refuses a sprint, a run, a jump or any move as
-  /// monolith's does, and a lean refuses a run.
+  /// pushes a jump or a landing to the context's events. The context's capabilities refuse a sprint, a run, a jump
+  /// or any move as monolith's stamina does, and a lean refuses a run.
   /// A ladder of the context's the actor touches is held and climbed as `CElevatorState` climbs it: along its run at
   /// the climbing factor, without gravity, standing, walking and never jumping. The camera ends at the actor's upright
   /// eye with its heading kept; the lean bends only the drawn view (`MovementCamera::leaned`).
@@ -152,7 +151,7 @@ impl WalkMode {
     WalkContext {
       physics,
       ladders,
-      stamina,
+      capabilities,
       step,
       time_factor,
       materials,
@@ -183,20 +182,20 @@ impl WalkMode {
     self.change_stance(input, state, physics, character, before.ground)?;
     state.lean_to(input.get_lean(), self.lean_angle, seconds);
 
-    let acceleration: f32 = self.get_acceleration(input, state, stamina);
+    let acceleration: f32 = self.get_acceleration(input, state, capabilities);
     // Along the ground, whatever the pitch: yaw turns `+z` towards `+x`, so the right of a heading is its forward
     // turned a quarter further.
     let (sin, cos): (f32, f32) = heading.yaw.sin_cos();
     let forward: Vec3 = Vec3::new(sin, 0.0, cos);
     let right: Vec3 = Vec3::new(cos, 0.0, -sin);
     // A sprint counts a sideways key half, so a sprinting diagonal leans forward (`g_cl_CheckControls`).
-    let sideways: f32 = if Self::is_sprinting(input, state, stamina) {
+    let sideways: f32 = if Self::is_sprinting(input, state, capabilities) {
       Self::SPRINT_SIDEWAYS
     } else {
       1.0
     };
-    // An exhausted actor's move keys do nothing (`CanMove`).
-    let can_move: bool = stamina.can_walk();
+    // The move keys of an actor that may not walk, as an exhausted one, do nothing (`CanMove`).
+    let can_move: bool = capabilities.can_walk;
     let keyed: Vec3 = if can_move {
       (forward * input.get_axis(MovementAction::Forward, MovementAction::Back)
         + right * input.get_axis(MovementAction::Right, MovementAction::Left) * sideways)
@@ -261,7 +260,7 @@ impl WalkMode {
       GroundState::OnGround if state.fall <= 0.0 => {
         state.jump_wait = (state.jump_wait - seconds).max(0.0);
 
-        if is_jump_held && can_move && stamina.can_jump() && Self::can_jump(state) {
+        if is_jump_held && can_move && capabilities.can_jump && Self::can_jump(state) {
           state.is_jump_latched = true;
           state.jump_wait = WalkState::JUMP_WAIT;
           exertion.jumped = true;
@@ -322,7 +321,7 @@ impl WalkMode {
     }
 
     let eye: f32 = self.get_eye_height(state.stance);
-    let pace: WalkPace = Self::get_pace(input, state, stamina);
+    let pace: WalkPace = Self::get_pace(input, state, capabilities);
     let speed: f32 = climb.map_or(state.ground_velocity.length(), Vec3::length);
 
     exertion.activity = Self::get_activity(pace, direction, speed);
@@ -418,14 +417,19 @@ impl WalkMode {
   /// unless accel, back factors backwards, crouch, climb, strafe and sprint factors. Sprint holds only while running
   /// forward standing off a ladder and is toggled off otherwise, except while a released crouch waits for room to
   /// stand.
-  fn get_acceleration(&self, input: &mut MovementInputState, state: &WalkState, stamina: &Stamina) -> f32 {
+  fn get_acceleration(
+    &self,
+    input: &mut MovementInputState,
+    state: &WalkState,
+    capabilities: MovementCapabilities,
+  ) -> f32 {
     let forward: f32 = input.get_axis(MovementAction::Forward, MovementAction::Back);
     let side: f32 = input.get_axis(MovementAction::Right, MovementAction::Left);
     let is_crouched: bool = state.stance != WalkStance::Standing;
-    let is_running: bool = Self::is_running(input, state, stamina);
+    let is_running: bool = Self::is_running(input, state, capabilities);
     let is_standing_up: bool = is_crouched && !input.is_held(MovementAction::Down);
 
-    // The toggle follows the keys alone: limping or winded keeps it for when stamina returns.
+    // The toggle follows the keys alone: a run or sprint refused keeps it for when the body may again.
     let is_sprint_kept: bool =
       forward > 0.0 && !input.is_held(MovementAction::Accel) && !is_crouched && !state.is_climbing();
 
@@ -443,7 +447,7 @@ impl WalkMode {
     } else {
       1.0
     };
-    let is_sprinting: bool = Self::is_sprinting(input, state, stamina);
+    let is_sprinting: bool = Self::is_sprinting(input, state, capabilities);
     let crouch: f32 = if is_crouched { self.crouch } else { 1.0 };
     let climb: f32 = if state.is_climbing() { self.climb } else { 1.0 };
     let sprint: f32 = if is_sprinting { self.sprint } else { 1.0 };
@@ -463,33 +467,33 @@ impl WalkMode {
   /// Share of a sideways key a sprint counts (`g_cl_CheckControls`).
   const SPRINT_SIDEWAYS: f32 = 0.5;
 
-  /// Returns whether the sprint factor applies: toggled on, standing, and both a run and stamina allowing a sprint
-  /// (`CanSprint`). A toggle kept through a crouch waiting to stand, a lean, or while winded adds nothing until they
-  /// pass.
-  fn is_sprinting(input: &MovementInputState, state: &WalkState, stamina: &Stamina) -> bool {
+  /// Returns whether the sprint factor applies: toggled on, standing, and both a run and `capabilities` allowing a
+  /// sprint (`CanSprint`). A toggle kept through a crouch waiting to stand, a lean, or a refused sprint adds nothing
+  /// until they pass.
+  fn is_sprinting(input: &MovementInputState, state: &WalkState, capabilities: MovementCapabilities) -> bool {
     input.is_sprinting()
       && state.stance == WalkStance::Standing
-      && Self::can_run(state, stamina)
-      && stamina.can_sprint()
+      && Self::can_run(state, capabilities)
+      && capabilities.can_sprint
   }
 
   /// Returns whether the actor runs: accel not held and running allowed.
-  fn is_running(input: &MovementInputState, state: &WalkState, stamina: &Stamina) -> bool {
-    !input.is_held(MovementAction::Accel) && Self::can_run(state, stamina)
+  fn is_running(input: &MovementInputState, state: &WalkState, capabilities: MovementCapabilities) -> bool {
+    !input.is_held(MovementAction::Accel) && Self::can_run(state, capabilities)
   }
 
-  /// Returns whether running is allowed: not climbing (`isActorAccelerated`), not leaning (`CanRun`) and stamina not
-  /// limping (`CanAccelerate`).
-  fn can_run(state: &WalkState, stamina: &Stamina) -> bool {
-    !state.is_climbing() && state.lean.is_none() && stamina.can_run()
+  /// Returns whether running is allowed: not climbing (`isActorAccelerated`), not leaning (`CanRun`) and `capabilities`
+  /// allowing a run (`CanAccelerate`).
+  fn can_run(state: &WalkState, capabilities: MovementCapabilities) -> bool {
+    !state.is_climbing() && state.lean.is_none() && capabilities.can_run
   }
 
-  fn get_pace(input: &MovementInputState, state: &WalkState, stamina: &Stamina) -> WalkPace {
+  fn get_pace(input: &MovementInputState, state: &WalkState, capabilities: MovementCapabilities) -> WalkPace {
     if state.stance != WalkStance::Standing {
       WalkPace::Crouch
-    } else if Self::is_sprinting(input, state, stamina) {
+    } else if Self::is_sprinting(input, state, capabilities) {
       WalkPace::Sprint
-    } else if Self::is_running(input, state, stamina) {
+    } else if Self::is_running(input, state, capabilities) {
       WalkPace::Run
     } else {
       WalkPace::Walk

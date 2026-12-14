@@ -16,6 +16,7 @@ mod game_recording;
 mod game_save_round_trip;
 mod game_saved;
 mod game_scripts;
+mod game_stamina;
 mod game_state;
 mod game_state_archive;
 mod game_state_digest;

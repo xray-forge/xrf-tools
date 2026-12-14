@@ -18,7 +18,6 @@ xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
-xrf-game-vitals = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-math = { workspace = true }

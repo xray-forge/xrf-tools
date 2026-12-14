@@ -2,13 +2,14 @@ use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeValues;
 use xrf_game_collision::ObstaclesContext;
 use xrf_game_contract::{
-  CreatureIntent, MovementAction, MovementHeading, MovementInputState, ShotAim, StaminaExertion, ViewState,
+  CreatureIntent, MovementAction, MovementCapabilities, MovementHeading, MovementInputState, ShotAim, StaminaExertion,
+  ViewState,
 };
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{Movement, MovementContext, MovementMode, Mover, WalkStance, WalkState};
 use xrf_game_objects::ObjectId;
-use xrf_game_vitals::{Stamina, StaminaLoad};
+use xrf_game_vitals::StaminaLoad;
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
 use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
@@ -107,8 +108,9 @@ impl GameState {
     Ok(())
   }
 
-  /// Moves every mover as its intent asks, weighing first what its owner carries and wears: one without an intent
-  /// holds no key and faces where its eye does, one without stamina is never tired.
+  /// Moves every mover as its intent asks, weighing first what its owner carries and wears, then handing movement what
+  /// its stamina lets it do: one without an intent holds no key and faces where its eye does, one without stamina is
+  /// never tired.
   fn step_movers(&mut self, time: &LoopTime, phase: &ActPhase) -> XrfResult<()> {
     let GameWorld {
       objects,
@@ -125,7 +127,6 @@ impl GameState {
       ..
     } = &mut self.world;
     let time_factor: f32 = self.progress.time.get_clock().factor;
-    let rested: Stamina = Stamina::default();
     let inventory: Inventory<'_> = Inventory {
       config: &self.static_data.inventory,
       items: &self.static_data.items,
@@ -142,6 +143,9 @@ impl GameState {
         row.set_load(load, &self.static_data.stamina);
       }
 
+      let capabilities: MovementCapabilities = stamina
+        .get(id)
+        .map_or_else(MovementCapabilities::default, MovementCapabilities::from);
       let (mut input, heading): (MovementInputState, MovementHeading) = intents.get(id).map_or(
         (MovementInputState::default(), mover.get_camera().get_heading()),
         |intent| (intent.input, intent.heading),
@@ -157,7 +161,7 @@ impl GameState {
           mover: &mut mover,
           input: &mut input,
           heading: heading.turned(look.yaw, look.pitch),
-          stamina: stamina.get(id).unwrap_or(&rested),
+          capabilities,
           physics: &mut self.level.physics,
           ladders: &self.level.ladders,
           objects,

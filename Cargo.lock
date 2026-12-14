@@ -9663,7 +9663,6 @@ dependencies = [
  "xrf-game-contract",
  "xrf-game-loop",
  "xrf-game-objects",
- "xrf-game-vitals",
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-level",

@@ -33,6 +33,9 @@ crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary 
 
 ## Movement
 
+- **`MovementCapabilities`**: what a creature's body may do in a step, as Unreal's `FMovementProperties` says what a
+  pawn can do: move at all, run, sprint and jump. Movement obeys it; the composition makes it from what limits the
+  body, such as the creature's stamina. The default permits all four, as a mover with no stamina row is never tired.
 - **`StaminaExertion`**: what a creature's body did over a tick that costs stamina, as movement tells vitals: its
   `StaminaActivity` over the tick's game seconds (X-Ray's `ConditionWalk` and `ConditionStand`) and whether it jumped
   (`ConditionJump`). `of_creature` gives a tick of standing for no game time, which costs nothing.

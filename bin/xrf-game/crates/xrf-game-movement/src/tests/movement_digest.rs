@@ -1,12 +1,13 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, MovementLean};
+use xrf_game_contract::{
+  MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, MovementInputState, MovementLean,
+};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   Archived, ObjectId, ObjectRegistry, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader,
 };
-use xrf_game_vitals::Stamina;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
@@ -65,7 +66,7 @@ fn walk(movement: &mut TestMover, physics: &mut PhysicsWorld, ticks: usize) {
           ladders: &[],
           objects: &mut objects,
           look: MovementHeading::default(),
-          stamina: &Stamina::default(),
+          capabilities: MovementCapabilities::default(),
           time_factor: 1.0,
           events: &mut Vec::new(),
         },

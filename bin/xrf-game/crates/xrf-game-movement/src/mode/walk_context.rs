@@ -1,7 +1,6 @@
 use std::time::Duration;
 
-use xrf_game_contract::StaminaExertion;
-use xrf_game_vitals::Stamina;
+use xrf_game_contract::{MovementCapabilities, StaminaExertion};
 use xrf_physics::PhysicsWorld;
 
 use crate::collision::collision_materials::CollisionMaterials;
@@ -9,12 +8,12 @@ use crate::event::movement_event::MovementEvent;
 use crate::ladder::movement_ladder::MovementLadder;
 
 /// What a walking step acts on beyond the mover's camera, input and state: the physics world and the level's ladders,
-/// the creature's stamina, whose latches it obeys, the step's length in loop time and in game time, the materials'
+/// what the creature's body may do, which it obeys, the step's length in loop time and in game time, the materials'
 /// crash factors, where a jump or a landing goes, and the exertion it writes for stamina to spend.
 pub(crate) struct WalkContext<'a> {
   pub physics: &'a mut PhysicsWorld,
   pub ladders: &'a [MovementLadder],
-  pub stamina: &'a Stamina,
+  pub capabilities: MovementCapabilities,
   pub step: Duration,
   /// Game seconds a loop second, which stamina spends by.
   pub time_factor: f32,

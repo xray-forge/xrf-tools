@@ -44,7 +44,7 @@ impl Movement {
       mover,
       input,
       heading,
-      stamina,
+      capabilities,
       physics,
       ladders,
       objects,
@@ -112,7 +112,7 @@ impl Movement {
           WalkContext {
             physics,
             ladders,
-            stamina,
+            capabilities,
             step: time.step,
             time_factor,
             materials: &config.materials,

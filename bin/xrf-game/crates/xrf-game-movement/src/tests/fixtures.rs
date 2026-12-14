@@ -1,8 +1,7 @@
 use xrf_error::XrfResult;
-use xrf_game_contract::{MovementHeading, MovementInputState, StaminaExertion};
+use xrf_game_contract::{MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{Archived, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, StateHasher};
-use xrf_game_vitals::Stamina;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 use xrf_spawn::ClsId;
@@ -41,7 +40,7 @@ pub(crate) struct TestWorld<'a> {
   pub objects: &'a mut ObjectRegistry,
   /// Yaw and pitch the eye faces past the controller's heading, as a recoil kicked the view.
   pub look: MovementHeading,
-  pub stamina: &'a Stamina,
+  pub capabilities: MovementCapabilities,
   pub time_factor: f32,
   pub events: &'a mut Vec<MovementEvent>,
 }
@@ -97,7 +96,7 @@ impl TestMover {
       ladders,
       objects,
       look,
-      stamina,
+      capabilities,
       time_factor,
       events,
     } = world;
@@ -112,7 +111,7 @@ impl TestMover {
         mover: &mut self.mover,
         input: &mut self.input,
         heading: self.heading.turned(look.yaw, look.pitch),
-        stamina,
+        capabilities,
         physics,
         ladders,
         objects,

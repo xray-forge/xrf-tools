@@ -1,4 +1,4 @@
-use xrf_game_contract::StaminaActivity;
+use xrf_game_contract::{MovementCapabilities, StaminaActivity};
 use xrf_game_objects::Archived;
 
 use crate::stamina::stamina_config::StaminaConfig;
@@ -160,6 +160,19 @@ impl Stamina {
       false
     } else {
       is_on
+    }
+  }
+}
+
+impl From<&Stamina> for MovementCapabilities {
+  /// What `stamina`'s latches and load let its creature do: move unless exhausted or overloaded, run unless limping,
+  /// sprint and jump unless winded.
+  fn from(stamina: &Stamina) -> Self {
+    Self {
+      can_walk: stamina.can_walk(),
+      can_run: stamina.can_run(),
+      can_sprint: stamina.can_sprint(),
+      can_jump: stamina.can_jump(),
     }
   }
 }

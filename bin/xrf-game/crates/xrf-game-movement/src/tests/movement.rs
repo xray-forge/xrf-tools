@@ -1,10 +1,11 @@
 use std::f32::consts::FRAC_PI_2;
 use std::time::Duration;
 
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, StaminaActivity, StaminaExertion};
+use xrf_game_contract::{
+  MovementAction, MovementCapabilities, MovementHeading, MovementInputKind, StaminaActivity, StaminaExertion,
+};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
-use xrf_game_vitals::Stamina;
 use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
@@ -88,7 +89,7 @@ fn step_once(movement: &mut TestMover, physics: &mut PhysicsWorld, objects: &mut
         ladders: &[],
         objects,
         look: MovementHeading::default(),
-        stamina: &Stamina::default(),
+        capabilities: MovementCapabilities::default(),
         time_factor: 1.0,
         events: &mut events,
       },
@@ -147,7 +148,7 @@ fn faces_the_presented_heading_turned_by_the_look_and_keeps_the_heading() {
         ladders: &[],
         objects: &mut objects,
         look,
-        stamina: &Stamina::default(),
+        capabilities: MovementCapabilities::default(),
         time_factor: 1.0,
         events: &mut Vec::new(),
       },
@@ -271,7 +272,7 @@ fn tells_stamina_what_the_body_did_instead_of_spending_it() {
         ladders: &[],
         objects: &mut objects,
         look: MovementHeading::default(),
-        stamina: &Stamina::default(),
+        capabilities: MovementCapabilities::default(),
         time_factor: 10.0,
         events: &mut Vec::new(),
       },
@@ -290,7 +291,7 @@ fn tells_stamina_what_the_body_did_instead_of_spending_it() {
         ladders: &[],
         objects: &mut objects,
         look: MovementHeading::default(),
-        stamina: &Stamina::default(),
+        capabilities: MovementCapabilities::default(),
         time_factor: 10.0,
         events: &mut Vec::new(),
       },

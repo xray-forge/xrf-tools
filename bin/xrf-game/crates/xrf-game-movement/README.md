@@ -8,7 +8,8 @@ Each step's `MovementContext` lends:
 
 - the mover, and what its controller asks: the held `MovementInputState` and the `MovementHeading`, already turned by
   any recoil, both from [xrf-game-contract](../xrf-game-contract/README.md);
-- its stamina ([xrf-game-vitals](../xrf-game-vitals/README.md)), whose limits it obeys;
+- its `MovementCapabilities`, what the body may do, which it obeys and never asks why: the game makes them from the
+  creature's stamina ([xrf-game-vitals](../xrf-game-vitals/README.md));
 - the physics world, the level's ladders, the object registry and the game's time factor;
 - where to send `MoverEvent`s, and the `StaminaExertion` ([xrf-game-contract](../xrf-game-contract/README.md)) it
   writes for vitals to spend.
@@ -50,15 +51,16 @@ Each step applies the heading first, then moves.
 - **`MovementModes`** keeps every mode's settings, so toggling noclip never loses the walking settings. The actor enters
   the physics world on its first walking step and leaves it when it starts flying.
 
-## Stances and stamina
+## Stances and capabilities
 
 - **Jump:** Up jumps at `jump_speed`. The eye sits `camera_height_factor` up the collision box.
 - **Crouch:** Down crouches to `ph_box1`'s height, or `ph_box2`'s with accelerate held, slowed by `crouch_coef`. It
   works only on the ground and where the shorter capsule fits. Releasing stands up once there is room. A crouching actor
   cannot jump or sprint, and the eye eases to the new height.
-- **Stamina** limits the keys as X-Ray's `CanMove`, `CanJump`, `CanRun` and `CanSprint` do: exhausted, the move keys do
-  nothing; below the sprint threshold, no sprinting or jumping; limping, walking only. Each step reports its activity
-  and any jump as exertion, which vitals spends after the tick's hits.
+- **Capabilities** limit the keys as X-Ray's `CanMove`, `CanJump`, `CanRun` and `CanSprint` do: with no walk, the move
+  keys do nothing; with no sprint, no sprinting; with no jump, no jumping; with no run, walking only. A sprint toggle
+  refused is kept for when the body may sprint again. Each step reports its activity and any jump as exertion, which
+  vitals spends before the tick's hits.
 - `WalkState::control` keeps the acceleration the keys pushed with, which the camera effects read.
 
 ## Jumping, falling and landing
@@ -108,8 +110,8 @@ The level collision has no ladder shape, so the ladder being climbed blocks push
 - The registry's teleports tell presentation whether to interpolate the camera, snap it, or cut.
 - Step faults, such as the physics world refusing the actor, are returned and stop the loop.
 
-The crate depends on the loop, the object registry, the world's stores, stamina and the physics world, never on another
-system.
+The crate depends on the loop, the object registry, the world's stores, the contract and the physics world, never on
+another system.
 
 ## Checks
 

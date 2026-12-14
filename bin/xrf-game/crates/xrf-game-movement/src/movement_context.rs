@@ -1,6 +1,5 @@
-use xrf_game_contract::{MovementHeading, MovementInputState, StaminaExertion};
+use xrf_game_contract::{MovementCapabilities, MovementHeading, MovementInputState, StaminaExertion};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_vitals::Stamina;
 use xrf_physics::PhysicsWorld;
 
 use crate::event::mover_event::MoverEvent;
@@ -9,7 +8,7 @@ use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 
 /// One mover's step: the movers' settings, the creature and its mover row, what its controller asks (the held input,
-/// which a step may turn a sprint off in, and the heading it faces), its stamina, whose latches it obeys, the physics
+/// which a step may turn a sprint off in, and the heading it faces), what its body may do, which it obeys, the physics
 /// world and the level's ladders, the object registry, whose position of the creature it writes as a move or teleport,
 /// the game's time factor, the event destination and the exertion it writes for stamina to spend.
 pub struct MovementContext<'a> {
@@ -19,7 +18,7 @@ pub struct MovementContext<'a> {
   pub input: &'a mut MovementInputState,
   /// Where the eye and the walk face: the controller's heading turned by any kick the view took.
   pub heading: MovementHeading,
-  pub stamina: &'a Stamina,
+  pub capabilities: MovementCapabilities,
   pub physics: &'a mut PhysicsWorld,
   pub ladders: &'a [MovementLadder],
   pub objects: &'a mut ObjectRegistry,
