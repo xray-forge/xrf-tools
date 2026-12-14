@@ -56,7 +56,7 @@ impl GameSession {
   ///
   /// Returns an error for a save or a replay's saved start that does not load, a replay that does not start where its
   /// recording did, or a player the game holds no record of.
-  pub fn open(read: GameSessionRead, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
+  pub(crate) fn open(read: GameSessionRead, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
     let GameSessionRead {
       ref request,
       host,

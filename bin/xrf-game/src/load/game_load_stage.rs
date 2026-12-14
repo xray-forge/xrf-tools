@@ -66,6 +66,7 @@ impl From<GameSessionReadStage> for GameLoadStage {
   fn from(stage: GameSessionReadStage) -> Self {
     match stage {
       GameSessionReadStage::Start => Self::Game,
+      GameSessionReadStage::Level => Self::Level,
       GameSessionReadStage::Physics => Self::Physics,
     }
   }

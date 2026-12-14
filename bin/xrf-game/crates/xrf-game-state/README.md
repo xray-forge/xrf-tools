@@ -25,7 +25,9 @@ game, record it and replay it without presentation.
 - **A game from a tree**: `GameHost` holds the tree, its configs and materials; `GameSpawnStart` reads a spawn as a
   new game places it; `GameSessionRead` reads what a session opens from (the recording, the new game's start, the
   level's physics and AI map), telling a `GameSessionReadObserver` of its stages; `GameSession` opens the state, its
-  loop session and recording over that read; `GameLevelLoader` builds each later level's physics and map.
+  loop session and recording over that read; `GameSessionOpening` is the one opening every run makes, reading the
+  level beside that read and answering a `GameLevelSession`; `GameLevelLoader` builds each later level's physics and
+  map.
 - **The played level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
   player start and weather; `GameLevel::list_levels` names the tree's levels. `GameSessionParts::of_level` builds a
   session's parts from it: the start camera, and one visual source for bodies' skeletons and props' shells that reads
@@ -33,18 +35,21 @@ game, record it and replay it without presentation.
 
 ## Opening a game
 
-A caller opens a game in three calls: `GameSpawnStart::read` for the spawn, `GameSessionRead::read` with the request,
-the host, the spawn and a `GameSessionReadContext` (the pool it reads on and its observer), then `GameSession::open`
-with that read and the `GameSessionParts` only the caller can give, which `GameSessionParts::of_level` builds from a
-`GameLevel` the caller opened. The recording opens first, so a recording that does not read or write stops the read
-before any level file is read; the start then reads beside the level's physics and AI map.
+A run opens a game in two calls: `GameSpawnStart::read` for the spawn, then `GameSessionOpening::open` with the request,
+the host, the spawn and the caller's build, on a `GameSessionReadContext` (the pool it reads on and its observer). It
+reads the actor's `GameLevel` beside `GameSessionRead::read` and opens `GameSession::open` over both with
+`GameSessionParts::of_level`, answering the session and the level the caller presents it by (`GameLevelSession`). The
+recording opens first, so a recording that does not read or write stops the read before any of the simulation's level
+files is read; the start then reads beside the level's physics and AI map. The read's error is told before the
+level's. The opening is the crate's only way in: the read, the parts and `GameSession::open` are its own, and its
+tests open through them with fixture parts.
 
 ## Inputs
 
-The binary hands in the parts a session opens with (`GameSessionParts`): the start camera, the skeleton and shell
-sources a game's hit boxes and shells read from (`xrf-game-body`'s `SkeletonSource`, `xrf-game-collision`'s
-`ShellSource`), and the build identity its saves name; and the thread pool it reads on. A played game builds the parts
-from its `GameLevel`, a test from fixtures. The crate reads no build identity of its own and never reaches for a pool
+A session opens with `GameSessionParts`: the start camera, the skeleton and shell sources a game's hit boxes and shells
+read from (`xrf-game-body`'s `SkeletonSource`, `xrf-game-collision`'s `ShellSource`), and the build identity its saves
+name. The opening builds them from its `GameLevel` and the build its caller hands in, with the thread pool it reads
+on; a test builds them from fixtures. The crate reads no build identity of its own and never reaches for a pool
 it was not given.
 
 ## Dependencies

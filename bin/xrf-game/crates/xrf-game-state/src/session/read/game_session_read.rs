@@ -11,7 +11,6 @@ use crate::session::game_level_map::GameLevelMap;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
-use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::read::game_session_recording::GameSessionRecording;
 use crate::spawn::game_spawn_start::GameSpawnStart;
@@ -20,7 +19,7 @@ use crate::spawn::game_start::GameStart;
 /// What the simulation read to open a session from a spawn's start, before the session is put together: the request,
 /// the run's host, the replay and recording it asked for, the new game's start, and the level's physics and AI map.
 /// `GameSession::open` takes it.
-pub struct GameSessionRead {
+pub(crate) struct GameSessionRead {
   pub(crate) request: GameLoadRequest,
   pub(crate) host: Arc<GameHost>,
   pub(crate) recording: GameSessionRecording,
@@ -37,7 +36,7 @@ impl GameSessionRead {
   /// # Errors
   ///
   /// Returns the recording's error, else the start's, the physics' or the map's, in that order.
-  pub fn read(
+  pub(crate) fn read(
     request: &GameLoadRequest,
     host: Arc<GameHost>,
     spawn: GameSpawnStart,
@@ -64,7 +63,7 @@ impl GameSessionRead {
           || {
             xrf_job::parallel::join(
               || {
-                Self::run_stage(observer, GameSessionReadStage::Physics, || {
+                GameSessionReadStage::Physics.run(observer, || {
                   xrf_profiler::scope!("load physics");
                   GameLevelLoader::read_physics(tree, &level_name, host.get_materials())
                 })
@@ -77,7 +76,7 @@ impl GameSessionRead {
             )
           },
           || {
-            Self::run_stage(observer, GameSessionReadStage::Start, || {
+            GameSessionReadStage::Start.run(observer, || {
               xrf_profiler::scope!("load new game");
               Self::read_start(tree, configs, spawn, seed)
             })
@@ -120,16 +119,5 @@ impl GameSessionRead {
     );
 
     Ok(start)
-  }
-
-  /// Runs `work` as `stage`, telling `observer` it began and then that it finished, whatever `work` returns.
-  fn run_stage<T>(observer: &dyn GameSessionReadObserver, stage: GameSessionReadStage, work: impl FnOnce() -> T) -> T {
-    observer.begin(stage);
-
-    let done: T = work();
-
-    observer.finish(stage);
-
-    done
   }
 }

@@ -1,6 +1,6 @@
 //! A game opened from a tree the test writes, with no window, as the binary opens one: the recording opened, the
-//! spawn's start, the level's physics and AI map read, then the session over them. The spawn's start is built in
-//! memory, so no spawn file is read.
+//! spawn's start, the level's physics and AI map read, then the session over them; and the simulation's one opening,
+//! which reads the level beside them. The spawn's start is built in memory, so no spawn file is read.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -28,10 +28,12 @@ use crate::host::game_host::GameHost;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
+use crate::session::game_session_opening::GameSessionOpening;
 use crate::session::game_session_parts::GameSessionParts;
 use crate::session::read::game_session_read::GameSessionRead;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
@@ -169,6 +171,25 @@ impl OpeningTree {
       &self.pool,
     )
   }
+
+  /// Opens the game `request` asks for from `spawn` through the simulation's one opening, as the binary opens one: the
+  /// level read beside the simulation's read, every stage told to the tree's [`StageLog`], by the tests' build.
+  ///
+  /// # Errors
+  ///
+  /// Returns the opening's error.
+  fn open_with_level(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameLevelSession> {
+    GameSessionOpening {
+      request,
+      host: Arc::clone(&self.host),
+      spawn,
+      build: test_build(),
+    }
+    .open(GameSessionReadContext {
+      pool: &self.pool,
+      observer: &self.stages,
+    })
+  }
 }
 
 /// A stage of the read begun or finished, as an observer is told it.
@@ -185,7 +206,7 @@ struct StageLog {
 }
 
 impl StageLog {
-  /// Lists what the observer was told of `stage`, in order, apart from the other stage, which reads beside it.
+  /// Lists what the observer was told of `stage`, in order, apart from the other stages, which read beside it.
   fn list(&self, stage: GameSessionReadStage) -> Vec<StageEvent> {
     self
       .events
@@ -427,4 +448,73 @@ fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_colli
       "{stage:?}"
     );
   }
+}
+
+/// The opening reads the level beside the simulation's read and tells its stage; a tree holding no level files fails
+/// the level's read alone, its error naming the level.
+#[test]
+fn tells_the_level_stage_and_answers_the_levels_error_for_a_tree_without_the_level() {
+  let tree: OpeningTree = OpeningTree::write("no-level");
+  let refusal: String = tree
+    .open_with_level(&request(&tree, None), spawn_start(SPAWN_GUID))
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(
+    refusal.contains(&format!("the tree has no level '{LEVEL_NAME}'")),
+    "{refusal}"
+  );
+
+  for stage in [
+    GameSessionReadStage::Start,
+    GameSessionReadStage::Level,
+    GameSessionReadStage::Physics,
+  ] {
+    assert_eq!(
+      tree.stages.list(stage),
+      [StageEvent::Began(stage), StageEvent::Finished(stage)],
+      "{stage:?}"
+    );
+  }
+}
+
+/// The simulation's read's error is the one told when the level fails beside it: a replay of another spawn, refused
+/// before the start or the physics read, though the level's read ran and failed.
+#[test]
+fn answers_the_simulations_read_error_before_the_levels() {
+  let tree: OpeningTree = OpeningTree::write("opening-other-spawn");
+  let file: PathBuf = tree.get_recording("other");
+
+  drop(
+    tree
+      .open(
+        &request(&tree, Some(GameRecordingRequest::Record(file.clone()))),
+        spawn_start(OTHER_SPAWN_GUID),
+      )
+      .expect("the other spawn's game opens"),
+  );
+
+  let refused: OpeningTree = OpeningTree::write("opening-other-spawn-refused");
+  let refusal: String = refused
+    .open_with_level(&request(&refused, Some(replay(&file))), spawn_start(SPAWN_GUID))
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(
+    refusal.contains(&format!(
+      "the recording was made from spawn '{SPAWN}' of GUID {OTHER_SPAWN_GUID}, and this tree's is {SPAWN_GUID}"
+    )),
+    "{refusal}"
+  );
+  assert!(refused.stages.list(GameSessionReadStage::Start).is_empty());
+  assert!(refused.stages.list(GameSessionReadStage::Physics).is_empty());
+  assert_eq!(
+    refused.stages.list(GameSessionReadStage::Level),
+    [
+      StageEvent::Began(GameSessionReadStage::Level),
+      StageEvent::Finished(GameSessionReadStage::Level)
+    ]
+  );
 }

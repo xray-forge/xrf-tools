@@ -6,7 +6,7 @@ use xrf_build_info::build_info;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::{
-  GameConfigs, GameFileSystem, GameHost, GameLevel, GameLoadRequest, GameSession, GameSessionParts, GameSessionRead,
+  GameConfigs, GameFileSystem, GameHost, GameLevelSession, GameLoadRequest, GameSession, GameSessionOpening,
   GameSessionReadContext,
 };
 use xrf_level_presentation::LevelRenderSource;
@@ -16,7 +16,6 @@ use xrf_world::WorldLevelSource;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::sound::game_sound_cues::GameSoundCues;
@@ -51,14 +50,13 @@ pub(crate) struct GameOpenedSession {
 }
 
 impl GameOpenedSession {
-  /// Opens what `request` asks from `start`'s spawn with the run's host: the actor's level read on `pool` beside the
-  /// simulation's read (the recording, the new game, the level's physics and AI map), each stage reported to
-  /// `progress`, then the session over them.
+  /// Opens what `request` asks from `start`'s spawn with the run's host, by this build: the simulation's opening on
+  /// `pool` (the session and the actor's level read at once), each stage reported to `progress`, then what presentation
+  /// shows the session by: the level's drawn source, the camera effects and the player's hands.
   ///
   /// # Errors
   ///
-  /// Returns the simulation's read's error (a recording that cannot be written or does not read, an unreadable config
-  /// or collision), else the level's, else a session that does not open (`GameSession::open`).
+  /// Returns the simulation's opening's error (`GameSessionOpening::open`), else camera effects that do not read.
   pub(crate) fn open(
     request: &GameLoadRequest,
     start: GameOpeningStart,
@@ -71,36 +69,22 @@ impl GameOpenedSession {
       spawn,
       presentation,
     } = start;
-    // Kept apart from the spawn, which the simulation's read takes.
-    let level_name: &str = &spawn.level.name.clone();
+    // Kept apart from the spawn, which the opening takes.
+    let level_name: String = spawn.level.name.clone();
     let game_host: &Arc<GameHost> = host.get_host();
     let tree: &GameFileSystem = game_host.get_file_system();
     let configs: &GameConfigs = game_host.get_configs();
-    // The level and the simulation's read share nothing until the session is put together, so both read on the pool
-    // at once; the simulation's read opens the recording first and then reads its own parts at once.
-    let (read, level): (XrfResult<GameSessionRead>, XrfResult<GameLevel>) = pool.join(
-      || {
-        GameSessionRead::read(
-          request,
-          Arc::clone(game_host),
-          spawn,
-          GameSessionReadContext {
-            pool,
-            observer: progress,
-          },
-        )
-      },
-      || {
-        progress.run(GameLoadStage::Level, || {
-          xrf_profiler::scope!("load level");
-          GameLevel::open(tree, level_name, pool)
-        })
-      },
-    );
-    // The simulation's read first, so a recording that cannot be written or does not read, or a replay of another
-    // spawn, is the error told.
-    let read: GameSessionRead = read?;
-    let level: GameLevel = level?;
+    let GameLevelSession { session, level } = GameSessionOpening {
+      request,
+      host: Arc::clone(game_host),
+      spawn,
+      build: build_info!(),
+    }
+    .open(GameSessionReadContext {
+      pool,
+      observer: progress,
+    })?;
+    // The level's drawn source shares the visuals the session's bodies and shells read through.
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
       xrf_profiler::scope!("load level source");
       LevelRenderSource::new(
@@ -110,9 +94,6 @@ impl GameOpenedSession {
       )
     }));
     let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, presentation.head_bob)?;
-    // Bodies, props' shells and the hands' motions read visuals through this first level for the whole game, sharing
-    // the visuals its source reads.
-    let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, tree, build_info!()), pool)?;
     let hands: GameHands = GameHands::of_system(configs.get_system());
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(
       Arc::clone(&session.state.static_data.weapons),

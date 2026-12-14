@@ -115,7 +115,8 @@ impl GameLoadProgress {
   }
 }
 
-/// Shows the simulation's read as the load's own stages: its start as the new game's, its physics as the collision's.
+/// Shows the simulation's opening as the load's own stages: its start as the new game's, its level as the level's, its
+/// physics as the collision's.
 impl GameSessionReadObserver for GameLoadProgress {
   fn begin(&self, stage: GameSessionReadStage) {
     Self::begin(self, GameLoadStage::from(stage));
