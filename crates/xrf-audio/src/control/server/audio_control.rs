@@ -1,14 +1,13 @@
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
-use xrf_audio_scene::AudioBus;
+use xrf_audio_scene::{AudioBus, AudioGains};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::acoustics::audio_spatialization::AudioSpatialization;
 use crate::acoustics::scene::simulation_pace::SimulationPace;
 use crate::control::engine::audio_engine::AudioEngine;
-use crate::control::server::audio_gains::AudioGains;
 use crate::control::server::control_request::ControlRequest;
 use crate::control::server::control_runtime::ControlRuntime;
 use crate::control::server::control_scene::ControlScene;

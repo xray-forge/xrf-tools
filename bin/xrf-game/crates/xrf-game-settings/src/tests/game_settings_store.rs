@@ -86,7 +86,10 @@ fn holds_each_volume_between_silent_and_full_as_an_audio_change() {
 fn starts_every_volume_full_as_the_mixer_does() {
   let settings = GamePreset::High.get_settings();
 
-  assert_eq!(settings.audio.volumes.get_gains(), xrf_audio::AudioGains::default());
+  assert_eq!(
+    settings.audio.volumes.get_gains(),
+    xrf_audio_scene::AudioGains::default()
+  );
 }
 
 #[test]
@@ -94,7 +97,10 @@ fn starts_silent_in_the_background_and_holds_its_share_between_silent_and_full()
   let mut store: GameSettingsStore = GameSettingsStore::new(GamePreset::High.get_settings(), Vec::new());
 
   assert_eq!(store.get().audio.get_gains(true).master, 0.0);
-  assert_eq!(store.get().audio.get_gains(false), xrf_audio::AudioGains::default());
+  assert_eq!(
+    store.get().audio.get_gains(false),
+    xrf_audio_scene::AudioGains::default()
+  );
 
   let mut set = |path: &str, value: &str| store.set(path, value).map(|entry| entry.value);
 

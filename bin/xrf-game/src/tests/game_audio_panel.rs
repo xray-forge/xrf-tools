@@ -1,7 +1,8 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport, AudioServer, AudioVolumes};
+use xrf_audio::{AudioAcousticsReport, AudioEmitterReport, AudioSceneReport, AudioServer};
+use xrf_audio_scene::AudioVolumes;
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};

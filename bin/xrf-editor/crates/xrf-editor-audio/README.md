@@ -8,7 +8,7 @@ are `xrf-audio`. This crate knows no domain: the archives plugin, for one, opens
 
 - `focus/`: `AudioFocus`, the focused windows; it sets the server's gains from the settings' volumes, silencing the
   master in the background when the settings say so.
-- `settings/`: `AudioSettings` (device, `xrf-audio`'s `AudioVolumes`, background mute and the resulting gains) and
+- `settings/`: `AudioSettings` (device, `xrf-audio-scene`'s `AudioVolumes`, background mute and the resulting gains) and
   `AudioSettingsStore`, which keeps them in the backend's preferences under `audio.settings`, so they apply before any
   page loads.
 - `preview/`: `PreviewTransports`, the previews open on the server's Previews bus by `xrf_audio::AudioTransportId`, each

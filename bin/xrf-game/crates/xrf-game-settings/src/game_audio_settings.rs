@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_audio::{AudioGains, AudioVolumes};
+use xrf_audio_scene::{AudioGains, AudioVolumes};
 use xrf_setting_schema::SettingSchema;
 
 /// Game sound volumes, the audio crate's contract as the desktop app keeps it, each from 0 to 1, in place of X-Ray's

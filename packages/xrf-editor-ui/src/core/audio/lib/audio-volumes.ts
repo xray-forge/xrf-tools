@@ -1,4 +1,4 @@
-import { AudioVolumes } from "@xrf/ipc/types/xrf-audio";
+import { AudioVolumes } from "@xrf/ipc/types/xrf-audio-scene";
 import { saturate } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 

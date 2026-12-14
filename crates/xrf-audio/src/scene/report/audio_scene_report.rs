@@ -1,4 +1,5 @@
-use crate::control::server::audio_gains::AudioGains;
+use xrf_audio_scene::AudioGains;
+
 use crate::scene::report::audio_acoustics_report::AudioAcousticsReport;
 use crate::scene::report::audio_emitter_report::AudioEmitterReport;
 use crate::scene::report::audio_scene_finding::AudioSceneFinding;

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame};
+use xrf_audio_scene::{AudioBus, AudioEngineProfile, AudioGains, AudioListener, AudioSceneEmitter, AudioSceneFrame};
 use xrf_collections::HashMap;
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
@@ -13,7 +13,6 @@ use crate::acoustics::scene::simulation_pace::SimulationPace;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 use crate::control::audio_play::AudioPlay;
 use crate::control::engine::audio_engine::AudioEngine;
-use crate::control::server::audio_gains::AudioGains;
 use crate::decode::stream::sound_stream_start::SoundStreamStart;
 use crate::decode::stream::stream_control::StreamControl;
 use crate::scene::host::audio_scene_geometry::AudioSceneGeometry;

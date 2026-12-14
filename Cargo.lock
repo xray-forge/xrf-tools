@@ -8172,6 +8172,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-collections",
+ "xrf-setting-schema",
 ]
 
 [[package]]
@@ -8816,6 +8817,7 @@ dependencies = [
  "tauri",
  "tauri-specta",
  "xrf-audio",
+ "xrf-audio-scene",
  "xrf-collections",
  "xrf-directories",
  "xrf-editor-core",
@@ -9330,6 +9332,7 @@ dependencies = [
  "xrf-animation-envelope",
  "xrf-anm",
  "xrf-audio",
+ "xrf-audio-scene",
  "xrf-build-info",
  "xrf-cache",
  "xrf-character",
@@ -9764,7 +9767,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "xrf-audio",
+ "xrf-audio-scene",
  "xrf-error",
  "xrf-ltx",
  "xrf-renderer-contract",

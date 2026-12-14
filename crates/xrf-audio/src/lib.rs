@@ -12,7 +12,7 @@ pub(crate) mod voice;
 
 // What a host tells the audio of a scene, so a host playing one names it here beside the server it plays through.
 pub use xrf_audio_scene::{
-  AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
+  AudioBus, AudioEngineProfile, AudioGains, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
 };
 
 pub use crate::acoustics::audio_acoustics::AudioAcoustics;
@@ -22,9 +22,7 @@ pub use crate::control::audio_play::AudioPlay;
 pub use crate::control::engine::audio_engine::AudioEngine;
 pub use crate::control::engine::audio_engine_parts::AudioEngineParts;
 pub use crate::control::engine::audio_engine_settings::AudioEngineSettings;
-pub use crate::control::server::audio_gains::AudioGains;
 pub use crate::control::server::audio_server::AudioServer;
-pub use crate::control::server::audio_volumes::AudioVolumes;
 pub use crate::control::server::events::audio_event::AudioEvent;
 pub use crate::control::server::events::audio_event_sink::AudioEventSink;
 pub use crate::control::transport::audio_transport::AudioTransport;

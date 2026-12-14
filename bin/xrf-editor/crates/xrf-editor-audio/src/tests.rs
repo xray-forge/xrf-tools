@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use xrf_audio::{
   AudioBus, AudioEngineParts, AudioEngineSettings, AudioOutputChoice, AudioServer, AudioSpatialization,
-  AudioTransportPlayback, AudioVolumes,
+  AudioTransportPlayback,
 };
+use xrf_audio_scene::AudioVolumes;
 
 use crate::focus::AudioFocus;
 use crate::preview::{PreviewEvents, PreviewTransports};

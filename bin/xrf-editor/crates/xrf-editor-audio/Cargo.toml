@@ -19,6 +19,7 @@ xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 # The application always ships Steam Audio, as `cargo make fetch-sdks` places it.
 xrf-audio = { workspace = true, features = ["steam-audio"] }
+xrf-audio-scene = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-setting-schema = { workspace = true }
 
@@ -34,6 +35,7 @@ typescript-bindings = [
   "specta",
   "tauri-specta",
   "xrf-audio/typescript-bindings",
+  "xrf-audio-scene/typescript-bindings",
   "xrf-collections/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
 ]

@@ -1,10 +1,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use xrf_audio_scene::AudioBus;
+use xrf_audio_scene::{AudioBus, AudioGains};
 
 use crate::control::engine::audio_engine_parts::AudioEngineParts;
-use crate::control::server::audio_gains::AudioGains;
 use crate::control::server::audio_server::AudioServer;
 use crate::control::server::events::audio_event::AudioEvent;
 use crate::control::transport::audio_transport_command::AudioTransportCommand;

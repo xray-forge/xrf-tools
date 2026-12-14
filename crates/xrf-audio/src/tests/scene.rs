@@ -2,7 +2,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_audio_scene::{
-  AudioBus, AudioEngineProfile, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
+  AudioBus, AudioEngineProfile, AudioGains, AudioListener, AudioSceneEmitter, AudioSceneFrame, AudioSceneProducer,
+  AudioVolumes,
 };
 use xrf_collections::HashMap;
 
@@ -10,8 +11,6 @@ use crate::acoustics::distance_curve::DistanceCurve;
 use crate::acoustics::listener_space::ListenerSpace;
 use crate::acoustics::scene::source_acoustics::SourceAcoustics;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
-use crate::control::server::audio_gains::AudioGains;
-use crate::control::server::audio_volumes::AudioVolumes;
 use crate::output::offline::offline_session::OfflineSession;
 use crate::scene::host::audio_asset_source::AudioAssetSource;
 use crate::scene::render::bank::banked_sound::BankedSound;

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
-use xrf_audio::{AudioGains, AudioOutputChoice, AudioSpatialization, AudioVolumes};
+use xrf_audio::{AudioGains, AudioOutputChoice, AudioSpatialization};
+use xrf_audio_scene::AudioVolumes;
 use xrf_editor_core::preferences::PreferenceKey;
 use xrf_setting_schema::SettingSchema;
 

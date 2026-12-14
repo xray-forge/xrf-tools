@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use xrf_audio_scene::{AudioBus, AudioSceneProducer};
+use xrf_audio_scene::{AudioBus, AudioGains, AudioSceneProducer};
 use xrf_error::{XrfError, XrfResult};
 
 use crate::acoustics::audio_acoustics::AudioAcoustics;
@@ -13,7 +13,6 @@ use crate::control::engine::audio_engine::AudioEngine;
 use crate::control::engine::audio_engine_parts::AudioEngineParts;
 use crate::control::engine::audio_engine_settings::AudioEngineSettings;
 use crate::control::server::audio_control::AudioControl;
-use crate::control::server::audio_gains::AudioGains;
 use crate::control::server::control_request::ControlRequest;
 use crate::control::server::control_runtime::ControlRuntime;
 use crate::control::server::events::audio_event_sink::AudioEventSink;

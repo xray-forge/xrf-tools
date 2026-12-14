@@ -4,7 +4,8 @@ The messages a host sends to describe a scene's sound, with no audio device, dec
 
 [xrf-world](../xrf-world/README.md) fills them as it schedules a level's sound; [xrf-audio](../xrf-audio/README.md)
 plays them and re-exports these types. A crate that only schedules sound depends on this one and stays free of the
-device and decoders.
+device and decoders, as does one that only keeps the volumes a host persists: `AudioVolumes`, each bus's from 0 to 1,
+and the `AudioGains` the mixer takes from them.
 
 ## What a frame holds
 

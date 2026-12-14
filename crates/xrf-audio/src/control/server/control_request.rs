@@ -2,12 +2,11 @@ use std::sync::Arc;
 use std::sync::mpsc::SyncSender;
 use std::time::Duration;
 
-use xrf_audio_scene::AudioSceneConsumer;
+use xrf_audio_scene::{AudioGains, AudioSceneConsumer};
 use xrf_error::XrfResult;
 
 use crate::acoustics::audio_spatialization::AudioSpatialization;
 use crate::control::audio_error::AudioError;
-use crate::control::server::audio_gains::AudioGains;
 use crate::control::transport::audio_transport::AudioTransport;
 use crate::control::transport::audio_transport_command::AudioTransportCommand;
 use crate::control::transport::audio_transport_id::AudioTransportId;

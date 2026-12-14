@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
-use xrf_audio_scene::AudioBus;
 use xrf_setting_schema::SettingSchema;
 
-use crate::control::server::audio_gains::AudioGains;
+use crate::audio_bus::AudioBus;
+use crate::audio_gains::AudioGains;
 
 /// Linear volume per category under the master, from 0 (silent) to 1 (as recorded), held there by its schema (NaN as
 /// silence). Hosts persist it and turn it into mixer gains.

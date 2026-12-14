@@ -13,7 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
-xrf-audio = { workspace = true }
+xrf-audio-scene = { workspace = true }
 xrf-error = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-renderer-contract = { workspace = true }

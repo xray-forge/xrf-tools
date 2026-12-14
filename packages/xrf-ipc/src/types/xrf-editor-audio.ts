@@ -1,6 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { AudioOutputChoice, AudioSpatialization, AudioVolumes } from "#/types/xrf-audio";
+import { AudioOutputChoice, AudioSpatialization } from "#/types/xrf-audio";
+import { AudioVolumes } from "#/types/xrf-audio-scene";
 
 /**
  * How the application plays sound, kept by the backend between runs so it holds before any page loads; stored

@@ -1,7 +1,6 @@
-use xrf_audio_scene::AudioBus;
-
-use crate::control::server::audio_gains::AudioGains;
-use crate::control::server::audio_volumes::AudioVolumes;
+use crate::audio_bus::AudioBus;
+use crate::audio_gains::AudioGains;
+use crate::audio_volumes::AudioVolumes;
 
 fn volumes() -> AudioVolumes {
   AudioVolumes {

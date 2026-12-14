@@ -121,6 +121,7 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+xrf-audio-scene = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
