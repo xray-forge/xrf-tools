@@ -18,8 +18,10 @@ impl HealthStores {
   /// Forgets the spans and pending deaths of released creatures, and the wounds of those released or gone offline, as
   /// an offline creature keeps no condition.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    self.spared.forget(lifecycle);
-    self.wounds.forget(lifecycle);
-    self.killed.forget(lifecycle);
+    let Self { spared, wounds, killed } = self;
+
+    spared.forget(lifecycle);
+    wounds.forget(lifecycle);
+    killed.forget(lifecycle);
   }
 }

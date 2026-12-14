@@ -497,9 +497,9 @@ impl LoopState for GameState {
       log::error!("Movers gone left their actors in the physics world: {error}");
     }
 
-    // Places of items gone or offline go first, then owners brought online place what they hold, as they take their
-    // children on spawning.
-    stores.inventory.forget(&lifecycle);
+    // Places of items gone or offline go with the stores' rows first, then owners brought online place what they hold,
+    // as they take their children on spawning.
+    stores.forget(&lifecycle, time.get_tick());
     InventoryMut {
       config: &static_data.inventory,
       items: &static_data.items,
@@ -507,7 +507,6 @@ impl LoopState for GameState {
       tick: time.get_tick(),
     }
     .place_online(objects, &lifecycle);
-    stores.forget(&lifecycle, time.get_tick());
     script_callbacks.forget(&lifecycle);
     time.apply_deferred(&lifecycle);
   }

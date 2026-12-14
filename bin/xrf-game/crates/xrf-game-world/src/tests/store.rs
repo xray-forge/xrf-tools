@@ -130,3 +130,34 @@ fn forgets_released_rows_in_every_store_and_offline_rows_in_online_stores_alone(
     [offline, staying]
   );
 }
+
+#[test]
+fn yields_released_rows_before_offline_ones_and_keeps_those_a_stopped_walk_did_not_reach() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut store: Store<u32, Online> = Store::default();
+  let mut create_online = |value: u32| -> ObjectId {
+    let created: ObjectId = registry.create(record(), None).expect("an id");
+
+    registry.bring_online(created, 0);
+    store.insert(created, value, 0);
+
+    created
+  };
+  let offline: ObjectId = create_online(1);
+  let released: ObjectId = create_online(2);
+
+  registry.take_lifecycle();
+  registry.release(released);
+  registry.take_offline(offline);
+
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+  let mut stopped: Store<u32, Online> = store.clone();
+
+  assert_eq!(
+    store.extract_forgotten(&lifecycle).collect::<Vec<(ObjectId, u32)>>(),
+    [(released, 2), (offline, 1)]
+  );
+  assert!(store.is_empty());
+  assert_eq!(stopped.extract_forgotten(&lifecycle).next(), Some((released, 2)));
+  assert_eq!(stopped.iter().map(|(id, _)| id).collect::<Vec<ObjectId>>(), [offline]);
+}

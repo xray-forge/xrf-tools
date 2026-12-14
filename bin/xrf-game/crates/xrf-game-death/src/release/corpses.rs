@@ -42,7 +42,9 @@ impl Corpses {
 
   /// Forgets the bodies `lifecycle` released, so no object taking a released id later is taken for a corpse.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    self.list.retain(|corpse| !lifecycle.is_released(corpse.body));
+    let Self { list } = self;
+
+    list.retain(|corpse| !lifecycle.is_released(corpse.body));
   }
 
   /// Forgets every corpse.

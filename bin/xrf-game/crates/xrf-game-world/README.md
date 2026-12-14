@@ -23,6 +23,9 @@ not the row type, so one row type can serve a store of each.
   `Mut`, stamps a row only when it is actually written.
 - `get_changed_tick` and `iter_changed_since` read the stamps.
 - `forget` drops the rows of released objects and, in an `Online` store, those of objects taken offline.
+  `extract_forgotten` removes the same rows and yields them as it is walked, for an owner that must undo what a row
+  holds elsewhere, such as a mover's actor in the physics world. Like `extract_if`, a walk stopped early leaves the
+  rest.
 
 A store digests its row count, then each row with its id and change tick in id order, so stores with the same rows
 digest the same regardless of empty slots.

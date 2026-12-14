@@ -62,8 +62,10 @@ impl ScriptCallbacks {
 
   /// Forgets the functions of released objects.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    self.functions.retain(|(object, _), _| !lifecycle.is_released(*object));
-    self.binders.retain(|object, _| !lifecycle.is_released(*object));
+    let Self { functions, binders } = self;
+
+    functions.retain(|(object, _), _| !lifecycle.is_released(*object));
+    binders.retain(|object, _| !lifecycle.is_released(*object));
   }
 }
 

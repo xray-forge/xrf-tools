@@ -11,8 +11,9 @@ use crate::stores::store_row::StoreRow;
 /// slot, so lookups index directly and walks run in id order, the same every run. Each row keeps its object's full id,
 /// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of
 /// a lent row (`RowMut`). `L` is its [`OfflinePolicy`], `Online` or `Persistent`: `forget` ends released objects'
-/// rows, and offline ones' too in a store of `Online` objects. The policy is the store's, not the row type's, so one
-/// row type serves stores of either.
+/// rows, and offline ones' too in a store of `Online` objects, and `extract_forgotten` hands the ended rows back to an
+/// owner that must undo what they hold elsewhere. The policy is the store's, not the row type's, so one row type serves
+/// stores of either.
 #[derive(Clone, Debug)]
 pub struct Store<T, L> {
   slots: Vec<Option<StoreRow<T>>>,
@@ -208,14 +209,22 @@ impl<T, L: OfflinePolicy> Store<T, L> {
   /// Removes the rows of every object `lifecycle` released, then, when the policy ends rows offline, of every object it
   /// took offline.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    for id in lifecycle.get_released() {
-      self.remove(*id);
-    }
+    self.extract_forgotten(lifecycle).for_each(drop);
+  }
 
-    if L::ENDS_OFFLINE {
-      for id in lifecycle.get_offline() {
-        self.remove(*id);
-      }
-    }
+  /// Removes and yields, as it is walked, the rows `forget` ends with their ids: released objects' first, then, when
+  /// the policy ends rows offline, those of objects taken offline, each in the lifecycle's order. Like `extract_if`, it
+  /// removes only the rows it yields, so a walk stopped early leaves the rest in place.
+  pub fn extract_forgotten<'a>(
+    &'a mut self,
+    lifecycle: &'a ObjectLifecycle,
+  ) -> impl Iterator<Item = (ObjectId, T)> + 'a {
+    let offline: &[ObjectId] = if L::ENDS_OFFLINE { lifecycle.get_offline() } else { &[] };
+
+    lifecycle
+      .get_released()
+      .iter()
+      .chain(offline)
+      .filter_map(|id| self.remove(*id).map(|value| (*id, value)))
   }
 }

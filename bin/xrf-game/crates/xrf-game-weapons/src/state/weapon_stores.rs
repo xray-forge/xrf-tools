@@ -18,8 +18,15 @@ impl WeaponStores {
   /// Forgets what objects released or gone offline kept, as their client objects go: a holder's row, a firearm's own
   /// state, and a holder's hand or recoil of that firearm.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
-    self.holders.forget(lifecycle);
-    self.items.forget(lifecycle);
+    let Self {
+      // The clock motions run on, keyed by no object.
+      now: _,
+      holders,
+      items,
+    } = self;
+
+    holders.forget(lifecycle);
+    items.forget(lifecycle);
 
     let gone: Vec<ObjectId> = lifecycle
       .get_released()
@@ -28,7 +35,7 @@ impl WeaponStores {
       .copied()
       .collect();
 
-    for (_, mut holder) in self.holders.iter_mut(tick) {
+    for (_, mut holder) in holders.iter_mut(tick) {
       let is_hand_gone: bool = holder.hand.as_ref().is_some_and(|hand| gone.contains(&hand.item));
       let is_recoil_gone: bool = holder.recoil.is_some_and(|recoil| gone.contains(&recoil.weapon));
 

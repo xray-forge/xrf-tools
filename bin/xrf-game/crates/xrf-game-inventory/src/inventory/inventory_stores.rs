@@ -27,8 +27,16 @@ impl InventoryStores {
   /// Drops the places of items released or taken offline, the hands of owners released or taken offline, and the quick
   /// slots of owners released.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    self.places.forget(lifecycle);
-    self.active.forget(lifecycle);
-    self.quick.forget(lifecycle);
+    let Self {
+      places,
+      active,
+      quick,
+      // A count of placements made, keyed by no object.
+      placements: _,
+    } = self;
+
+    places.forget(lifecycle);
+    active.forget(lifecycle);
+    quick.forget(lifecycle);
   }
 }

@@ -18,8 +18,14 @@ pub struct ScriptStores {
 impl ScriptStores {
   /// Forgets the rows of released objects.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    self.binders.forget(lifecycle);
-    self.values.forget(lifecycle);
-    self.callbacks.forget(lifecycle);
+    let Self {
+      binders,
+      values,
+      callbacks,
+    } = self;
+
+    binders.forget(lifecycle);
+    values.forget(lifecycle);
+    callbacks.forget(lifecycle);
   }
 }

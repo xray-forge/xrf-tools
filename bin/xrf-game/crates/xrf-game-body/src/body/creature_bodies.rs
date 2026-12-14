@@ -110,7 +110,9 @@ impl LoopSystem for CreatureBodies {
 
   /// Drops the bodies and kept reasons of creatures released or taken offline.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
-    self.bodies.forget(lifecycle);
-    self.missing.forget(lifecycle);
+    let Self { bodies, missing } = self;
+
+    bodies.forget(lifecycle);
+    missing.forget(lifecycle);
   }
 }

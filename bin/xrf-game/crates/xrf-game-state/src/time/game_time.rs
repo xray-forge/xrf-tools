@@ -110,6 +110,15 @@ impl LoopSystem for GameTime {
     Ok(())
   }
 
-  /// Keeps nothing by object id.
-  fn apply_deferred(&mut self, _: &ObjectLifecycle) {}
+  /// Keeps nothing by object id. Every field is named, so a new field does not build until it is placed here.
+  fn apply_deferred(&mut self, _: &ObjectLifecycle) {
+    let Self {
+      // The day clock and the time since the start, keyed by no object.
+      clock: _,
+      elapsed: _,
+      // The loop's tick and tick length, keyed by no object.
+      tick: _,
+      step: _,
+    } = self;
+  }
 }

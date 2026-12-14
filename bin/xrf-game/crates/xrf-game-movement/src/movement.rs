@@ -155,13 +155,13 @@ impl Movement {
   ///
   /// # Errors
   ///
-  /// Returns an error when the physics world refuses to remove an actor.
+  /// Returns an error when the physics world refuses to remove an actor, the movers not yet reached kept.
   pub fn forget(
     (physics, movers): (&mut PhysicsWorld, &mut Store<Mover, Online>),
     lifecycle: &ObjectLifecycle,
   ) -> XrfResult<()> {
-    for id in lifecycle.get_released().iter().chain(lifecycle.get_offline()) {
-      if let Some(character) = movers.remove(*id).and_then(|mover| mover.walk.character.get()) {
+    for (_, mover) in movers.extract_forgotten(lifecycle) {
+      if let Some(character) = mover.walk.character.get() {
         physics.remove_character(character)?;
       }
     }

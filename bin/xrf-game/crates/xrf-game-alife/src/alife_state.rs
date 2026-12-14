@@ -27,9 +27,19 @@ pub struct AlifeState {
 }
 
 impl AlifeState {
-  /// Forgets nothing: A-Life keeps no row per object, and its schedule's cursor is an id the walk passes on once it
-  /// names nothing.
-  pub fn forget(&mut self, _: &ObjectLifecycle) {}
+  /// Forgets nothing: A-Life keeps no row per object. Every field is named, so a new field does not build until it is
+  /// forgotten here or skipped with a reason.
+  pub fn forget(&mut self, _: &ObjectLifecycle) {
+    let Self {
+      // Simulated time, keyed by no object.
+      until_update: _,
+      // The schedule's cursor is an id the walk passes on once it names nothing.
+      schedule: _,
+      // What the last update's sweep and schedule did, both rewritten whole by the next.
+      last_switch: _,
+      last_schedule: _,
+    } = self;
+  }
 
   /// Returns its status by `config` over `objects` in constant time: counts and its own numbers.
   pub fn get_status(&self, config: &AlifeConfig, objects: &ObjectRegistry) -> AlifeStatus {

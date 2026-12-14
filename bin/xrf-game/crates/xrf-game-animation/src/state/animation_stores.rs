@@ -18,14 +18,20 @@ impl AnimationStores {
   /// Forgets the rows of objects released or taken offline at `tick`, keeping a corpse's death motion until it comes
   /// back and dropping it as its creature is released.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
+    let Self {
+      motions,
+      corpses,
+      strides,
+    } = self;
+
     for id in lifecycle.get_offline() {
-      if let Some(motion) = self.motions.get(*id).filter(|motion| motion.cycle.is_death()) {
-        self.corpses.insert(*id, motion.clone(), tick);
+      if let Some(motion) = motions.get(*id).filter(|motion| motion.cycle.is_death()) {
+        corpses.insert(*id, motion.clone(), tick);
       }
     }
 
-    self.corpses.forget(lifecycle);
-    self.motions.forget(lifecycle);
-    self.strides.forget(lifecycle);
+    corpses.forget(lifecycle);
+    motions.forget(lifecycle);
+    strides.forget(lifecycle);
   }
 }

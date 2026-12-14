@@ -83,24 +83,47 @@ impl GameStores {
     stores
   }
 
-  /// Forgets the rows of objects released or gone offline at `tick`, movers left to movement, whose physics world
-  /// holds their actors, and item places left to the inventory, which places what owners brought online hold. Bullets
-  /// keep flying: a shooter released mid-flight leaves its bullets to land, as `CBulletManager` keeps them.
+  /// Forgets the rows of objects released or gone offline at `tick` in every store but two, each by its policy. Every
+  /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
-    self.intents.forget(lifecycle);
-    self.stamina.forget(lifecycle);
-    self.weapons.forget(lifecycle, tick);
-    self.health.forget(lifecycle);
-    self.attributes.forget(lifecycle);
-    self.effects.forget(lifecycle);
-    self.views.forget(lifecycle);
-    self.attacks.forget(lifecycle);
-    self.scripts.forget(lifecycle);
-    self.last_steps.forget(lifecycle);
-    self.navigation.forget(lifecycle);
-    self.alife.forget(lifecycle);
-    self.animation.forget(lifecycle, tick);
-    self.bodies.apply_deferred(lifecycle);
-    self.corpses.forget(lifecycle);
+    let Self {
+      intents,
+      // Movement forgets them with the physics world that holds their actors, in `GameState::apply_deferred`.
+      movers: _,
+      stamina,
+      inventory,
+      weapons,
+      // They land after their shooter goes, as `CBulletManager` keeps them.
+      bullets: _,
+      health,
+      attributes,
+      effects,
+      views,
+      attacks,
+      scripts,
+      last_steps,
+      navigation,
+      alife,
+      animation,
+      bodies,
+      corpses,
+    } = self;
+
+    inventory.forget(lifecycle);
+    intents.forget(lifecycle);
+    stamina.forget(lifecycle);
+    weapons.forget(lifecycle, tick);
+    health.forget(lifecycle);
+    attributes.forget(lifecycle);
+    effects.forget(lifecycle);
+    views.forget(lifecycle);
+    attacks.forget(lifecycle);
+    scripts.forget(lifecycle);
+    last_steps.forget(lifecycle);
+    navigation.forget(lifecycle);
+    alife.forget(lifecycle);
+    animation.forget(lifecycle, tick);
+    bodies.apply_deferred(lifecycle);
+    corpses.forget(lifecycle);
   }
 }
