@@ -74,11 +74,8 @@ impl GameSession {
       shells,
       build,
     } = parts;
-    let levels: GameLevelLoader = GameLevelLoader::new(
-      Arc::clone(&host),
-      Arc::clone(&start.alife.data.graph),
-      Arc::clone(&start.ladders),
-    );
+    let levels: GameLevelLoader =
+      GameLevelLoader::new(Arc::clone(&host), Arc::clone(&start.graph), Arc::clone(&start.ladders));
     let mut state: GameState = GameState::of_start(
       start,
       GameStateParts {

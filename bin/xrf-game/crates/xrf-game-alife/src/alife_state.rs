@@ -2,10 +2,10 @@ use std::time::Duration;
 
 use xrf_game_objects::{Archived, ObjectLifecycle, ObjectRegistry};
 
-use crate::alife_config::AlifeConfig;
 use crate::alife_status::AlifeStatus;
 use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
+use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 
 /// What A-Life's steps write, owned and saved by the game world: the simulated time left before the next update, the
@@ -41,15 +41,15 @@ impl AlifeState {
     } = self;
   }
 
-  /// Returns its status by `config` over `objects` in constant time: counts and its own numbers.
-  pub fn get_status(&self, config: &AlifeConfig, objects: &ObjectRegistry) -> AlifeStatus {
+  /// Returns its status by `settings` over `objects` in constant time: counts and its own numbers.
+  pub fn get_status(&self, settings: &AlifeSettings, objects: &ObjectRegistry) -> AlifeStatus {
     AlifeStatus {
       objects: objects.get_records().len(),
       online: objects.get_online().len(),
       squads: objects.get_groups().len(),
       members: objects.get_members().len(),
-      online_distance: config.settings.get_online_distance(),
-      offline_distance: config.settings.get_offline_distance(),
+      online_distance: settings.get_online_distance(),
+      offline_distance: settings.get_offline_distance(),
       until_update: self.until_update,
       last_switch: self.last_switch,
       last_schedule: self.last_schedule,

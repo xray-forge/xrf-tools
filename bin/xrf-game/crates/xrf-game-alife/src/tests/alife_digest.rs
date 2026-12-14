@@ -5,20 +5,20 @@ use xrf_game_objects::{ObjectRegistry, ObjectSwitching, StateHasher};
 use xrf_math::glam::Vec3;
 
 use crate::alife::Alife;
-use crate::alife_config::AlifeConfig;
 use crate::alife_context::AlifeContext;
 use crate::alife_state::AlifeState;
 use crate::events::alife_event::AlifeEvent;
 use crate::hooks::alife_hooks::AlifeHooks;
 use crate::schedule::alife_schedule::AlifeSchedule;
 use crate::schedule::alife_schedule_report::AlifeScheduleReport;
+use crate::settings::alife_settings::AlifeSettings;
 use crate::switch::alife_switch_report::AlifeSwitchReport;
 use crate::tests::fixtures::{LEVEL, object, registry, schedule};
 
 /// Steps a new game's A-Life once at `tick` by Call of Pripyat's settings over `objects`, with the actor at the test
 /// level's origin.
 fn stepped(objects: &mut ObjectRegistry, tick: u64) -> AlifeState {
-  let config: AlifeConfig = AlifeConfig::default();
+  let settings: AlifeSettings = AlifeSettings::default();
   let mut state: AlifeState = AlifeState::default();
   let hooks: AlifeHooks = AlifeHooks::default();
   let mut events: Vec<AlifeEvent> = Vec::new();
@@ -29,7 +29,7 @@ fn stepped(objects: &mut ObjectRegistry, tick: u64) -> AlifeState {
       ..LoopTime::new(Duration::from_millis(10))
     },
     AlifeContext {
-      config: &config,
+      settings: &settings,
       state: &mut state,
       objects,
       hooks: &hooks,

@@ -12,7 +12,7 @@ use crate::switch::alife_switch_report::AlifeSwitchReport;
 
 /// A-Life. Every update interval (265 ms in Call of Pripyat) it sweeps the current level's switch, then updates the
 /// next offline objects of every level, as `CALifeUpdateManager::update` does. The rules keep no state: a step reads
-/// the game's `AlifeConfig` and the actor's level, and writes the world's `AlifeState` and registry.
+/// the game's `AlifeSettings` and the actor's level, and writes the world's `AlifeState` and registry.
 #[derive(Clone, Copy, Debug)]
 pub struct Alife;
 
@@ -26,7 +26,7 @@ impl Alife {
   /// Never fails yet.
   pub fn step(time: &LoopTime, context: AlifeContext<'_>) -> XrfResult<()> {
     let AlifeContext {
-      config,
+      settings,
       state,
       objects,
       hooks,
@@ -41,7 +41,7 @@ impl Alife {
       return Ok(());
     }
 
-    state.until_update = config.settings.get_update_interval();
+    state.until_update = settings.get_update_interval();
 
     // The wall clock is read for the log alone, and only where a line is written: nothing of the state depends on it.
     let started: Option<Instant> = (time.tick == 0 || log::log_enabled!(log::Level::Debug)).then(Instant::now);
@@ -54,7 +54,7 @@ impl Alife {
       xrf_profiler::scope!("alife switch");
 
       match level {
-        Some(level) => AlifeSwitch::sweep(objects, hooks, &mut told, level, actor, &config.settings, time.tick),
+        Some(level) => AlifeSwitch::sweep(objects, hooks, &mut told, level, actor, settings, time.tick),
         None => AlifeSwitchReport::default(),
       }
     };
@@ -63,7 +63,7 @@ impl Alife {
 
       state.schedule.update(
         objects,
-        usize::try_from(config.settings.objects_per_update).unwrap_or(usize::MAX),
+        usize::try_from(settings.objects_per_update).unwrap_or(usize::MAX),
         time.tick,
       )
     };

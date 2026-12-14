@@ -58,7 +58,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
       ..LoopTime::new(Duration::from_millis(10))
     },
     AlifeContext {
-      config: &game.static_data.alife,
+      settings: &game.static_data.alife,
       state: &mut game.world.stores.alife,
       objects: &mut objects,
       hooks: &hooks,
@@ -257,7 +257,7 @@ fn moves_with_each_part_of_the_state() {
     Alife::step(
       &LoopTime::new(Duration::from_millis(10)),
       AlifeContext {
-        config: &game.static_data.alife,
+        settings: &game.static_data.alife,
         state: &mut game.world.stores.alife,
         objects: &mut ObjectRegistry::default(),
         hooks: &hooks,
@@ -576,6 +576,8 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
     changed(|game| {
       let shared: GameState = patrol_state();
 
+      game.static_data.graph = shared.static_data.graph;
+      game.static_data.patrols = shared.static_data.patrols;
       game.static_data.navigation = shared.static_data.navigation;
     }),
     base

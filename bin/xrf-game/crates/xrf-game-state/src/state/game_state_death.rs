@@ -73,8 +73,6 @@ impl GameState {
       .and_then(|level| {
         self
           .static_data
-          .alife
-          .data
           .graph
           .get_levels()
           .iter()

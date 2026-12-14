@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::AlifeData;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{HitBoxCache, SkeletonSource};
@@ -54,12 +53,9 @@ impl GameState {
     let configs: &GameConfigs = host.get_configs();
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let data: &AlifeData = &start.alife.data;
     let ladders: Arc<[MovementLadder]> = start.ladders.get(start.graph_level);
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: Arc::new(start.locomotion),
-      patrols: Arc::clone(&data.patrols),
-      graph: Arc::clone(&data.graph),
     };
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(configs, &*skeletons));
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
@@ -104,6 +100,8 @@ impl GameState {
           gaits: Arc::new(start.gaits),
           deaths: Arc::new(start.death_motions),
         },
+        graph: start.graph,
+        patrols: start.patrols,
         navigation,
         alife: start.alife,
         sound_table: Arc::new(sound_table),

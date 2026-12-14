@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_error::XrfResult;
-use xrf_game_alife::{AlifeConfig, AlifeData};
+use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
@@ -12,6 +12,7 @@ use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut, InventoryStores, ItemConfigs};
 use xrf_game_navigation::LocomotionConfig;
@@ -33,12 +34,17 @@ use crate::spawn::game_supplies::GameSupplies;
 use crate::time::game_clock::GameClock;
 
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
-/// A-Life, resolved hooks, start graph level, every level's ladders, and player, sound, bullet, creature, attribute and
-/// effect configs.
+/// the game graph and patrols, A-Life's settings, resolved hooks, start graph level, every level's ladders, and player,
+/// sound, bullet, creature, attribute and effect configs.
 pub(crate) struct GameStart {
   pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
-  pub(crate) alife: AlifeConfig,
+  /// The spawn's game graph, shared with the level loader and the game's static data.
+  pub(crate) graph: Arc<GameGraph>,
+  /// The spawn's patrol paths by name.
+  pub(crate) patrols: GamePatrols,
+  /// A-Life's settings from `[alife]`.
+  pub(crate) alife: AlifeSettings,
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: ResolvedHooks,
@@ -87,8 +93,9 @@ pub(crate) struct GameStart {
 
 impl GameStart {
   /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
-  /// objects and simulation start squads including the player, and A-Life from the tree `[alife]` over the spawn graph
-  /// and simulation configs. The game starts on the actor's level with every draw keyed by `seed`.
+  /// objects and the player, the spawn's graph and patrols, simulation start squads from the simulation configs, which
+  /// no step reads after the start, and A-Life's settings from the tree `[alife]`. The game starts on the actor's level
+  /// with every draw keyed by `seed`.
   ///
   /// # Errors
   ///
@@ -164,7 +171,15 @@ impl GameStart {
 
     let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
     let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
-    let data: AlifeData = Self::read_alife_data(configs, spawn);
+    let simulation: SimulationConfig = Self::read_simulation(configs, &spawn);
+    let GameSpawn {
+      placed, graph, patrols, ..
+    } = spawn;
+
+    // Nothing reads the spawn's placed objects past the simulation read, so they go before the start squads are made.
+    drop(placed);
+
+    let graph: Arc<GameGraph> = Arc::new(graph);
     let hooks: ResolvedHooks = Self::create_hooks()?;
     let engine: XrayEngine = tree.get_engine().engine;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
@@ -176,7 +191,7 @@ impl GameStart {
     let supplies: GameSupplies<'_> = GameSupplies {
       characters: &characters,
       custom_data: &custom_data,
-      graph: &data.graph,
+      graph: &graph,
       seed,
     };
     let picked: Instant = Instant::now();
@@ -218,9 +233,9 @@ impl GameStart {
     let mut start_made: usize = 0;
     // Each start member is supplied as it is created, so its items take the ids after it, as `create_npc`'s do.
     let report: SimulationStartReport = SimulationStart {
-      config: &data.simulation,
-      graph: &data.graph,
-      patrols: &data.patrols,
+      config: &simulation,
+      graph: &graph,
+      patrols: &patrols,
       functions: &hooks.functions,
       characters: &picker,
       seed,
@@ -270,7 +285,9 @@ impl GameStart {
     Ok(Self {
       objects,
       player,
-      alife: AlifeConfig { settings, data },
+      graph,
+      patrols,
+      alife: settings,
       clock,
       hooks,
       level: level.name,
@@ -307,9 +324,9 @@ impl GameStart {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart
-  /// terrains.
-  fn read_alife_data(configs: &GameConfigs, spawn: GameSpawn) -> AlifeData {
+  /// Reads the simulation configs from `configs` for `spawn`'s levels and smart terrains, logging what they hold and
+  /// their issues.
+  fn read_simulation(configs: &GameConfigs, spawn: &GameSpawn) -> SimulationConfig {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn
       .graph
@@ -337,11 +354,7 @@ impl GameStart {
     }
     .warn(simulation.get_issues().iter());
 
-    AlifeData {
-      graph: Arc::new(spawn.graph),
-      patrols: Arc::new(spawn.patrols),
-      simulation: Arc::new(simulation),
-    }
+    simulation
   }
 
   /// Returns the gait of every creature section `locomotion` walks: its walking and running speeds.

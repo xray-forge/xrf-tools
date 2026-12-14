@@ -6,7 +6,6 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
-use crate::config::navigation_config::NavigationConfig;
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slots::FormationSlots;
 use crate::locomotion::locomotion_settings::LocomotionSettings;
@@ -23,8 +22,8 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 /// its nearest point, asking navigation to move it to one point at a time at its walking speed. Once a point is
 /// reached it walks on by a link drawn by weight, never straight back while another leads on; at a dead end its route
 /// type says whether it turns back or stops. A squad's first member walks the route, its other members following in
-/// formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the navigation
-/// configs. xray16: `CPatrolPathManager`.
+/// formation slots. It keeps no state: the routes live in the world's navigation stores, the patrols in the game's
+/// static data, lent by its contexts. xray16: `CPatrolPathManager`.
 #[derive(Clone, Copy, Debug)]
 pub struct PatrolRoutes;
 
@@ -46,7 +45,7 @@ impl PatrolRoutes {
 
   /// Walks on every follower whose point navigation reached, in id order, each fork drawn from the game's seed, the
   /// follower and the tick; ends the follow of one whose walk ended or failed.
-  pub fn step(time: &LoopTime, PatrolContext { config, stores, seed }: PatrolContext<'_>) {
+  pub fn step(time: &LoopTime, PatrolContext { patrols, stores, seed }: PatrolContext<'_>) {
     let tick: u64 = time.tick;
     let followers: Vec<ObjectId> = stores.routes.iter().map(|(id, _)| id).collect();
     let mut ended: Vec<ObjectId> = Vec::new();
@@ -75,7 +74,7 @@ impl PatrolRoutes {
         },
       );
       // The walk goes on at the speed it started at.
-      let next: Option<(u32, &GamePatrolPoint, f32)> = config.patrols.get(&route.patrol).and_then(|patrol| {
+      let next: Option<(u32, &GamePatrolPoint, f32)> = patrols.get(&route.patrol).and_then(|patrol| {
         let next: u32 = Self::pick_next(patrol, route, &mut random)?;
 
         Some((
@@ -164,6 +163,8 @@ impl PatrolRoutes {
   ) -> Result<(), PatrolError> {
     let PatrolCommandContext {
       config,
+      patrols,
+      graph,
       stores,
       objects,
       player,
@@ -189,6 +190,8 @@ impl PatrolRoutes {
       (patrol, route_type),
       PatrolCommandContext {
         config,
+        patrols,
+        graph,
         stores: &mut *stores,
         objects,
         player,
@@ -224,13 +227,7 @@ impl PatrolRoutes {
     (patrol, route_type): (&str, PatrolRouteType),
     context: PatrolCommandContext<'_>,
   ) -> Result<(), PatrolError> {
-    let PatrolCommandContext {
-      config,
-      stores,
-      objects,
-      tick,
-      ..
-    } = context;
+    let objects: &ObjectRegistry = context.objects;
     let object: u64 = id.get_raw();
     let creature: &ObjectCreature = objects
       .get_creatures()
@@ -252,7 +249,10 @@ impl PatrolRoutes {
       });
     }
 
-    let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(config, objects, (id, patrol))?;
+    let (game_patrol, record): (&GamePatrol, &ObjectRecord) = Self::find_patrol(&context, (id, patrol))?;
+    let PatrolCommandContext {
+      config, stores, tick, ..
+    } = context;
     let settings: &LocomotionSettings = config
       .locomotion
       .get(&record.section)
@@ -282,20 +282,26 @@ impl PatrolRoutes {
     Ok(())
   }
 
-  /// Returns `patrol` from `config` with creature `id`'s record once the patrol has points on the creature's level.
+  /// Returns `patrol` from `context`'s patrols with creature `id`'s record once the context's graph places the patrol's
+  /// points on the creature's level.
   fn find_patrol<'a>(
-    config: &'a NavigationConfig,
-    objects: &'a ObjectRegistry,
+    context: &PatrolCommandContext<'a>,
     (id, patrol): (ObjectId, &str),
   ) -> Result<(&'a GamePatrol, &'a ObjectRecord), PatrolError> {
+    let PatrolCommandContext {
+      patrols,
+      graph,
+      objects,
+      ..
+    } = *context;
     let object: u64 = id.get_raw();
-    let game_patrol: &GamePatrol = config.patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
+    let game_patrol: &GamePatrol = patrols.get(patrol).ok_or_else(|| PatrolError::PatrolNotFound {
       patrol: String::from(patrol),
     })?;
     let first: &GamePatrolPoint = game_patrol.points.first().ok_or_else(|| PatrolError::PatrolEmpty {
       patrol: String::from(patrol),
     })?;
-    let level: Option<u8> = config.graph.get_vertex(first.game_vertex).map(|vertex| vertex.level);
+    let level: Option<u8> = graph.get_vertex(first.game_vertex).map(|vertex| vertex.level);
 
     if level.is_none() || level != objects.get_level(id) {
       return Err(PatrolError::OtherLevel {

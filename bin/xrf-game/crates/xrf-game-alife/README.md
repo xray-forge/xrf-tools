@@ -5,8 +5,7 @@ what players see of X-Ray's A-Life rather than its code: rules that shape play a
 
 `Alife::step` keeps no state of its own. Its `AlifeContext` lends it:
 
-- `AlifeConfig`: the `[alife]` settings, the game graph and patrols, and the simulation configs. Read once at game start
-  and never written.
+- `AlifeSettings`: the `[alife]` settings, read once at game start and never written.
 - `AlifeState`: the time to the next update, the schedule's position and the last update's reports. The game world
   owns and saves it.
 - The object registry, the A-Life hooks, the current graph level, the actor's position and the event destination.

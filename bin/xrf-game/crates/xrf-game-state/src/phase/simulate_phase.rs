@@ -55,7 +55,7 @@ impl GameState {
       SimulateSystem::Patrol => PatrolRoutes::step(
         time,
         PatrolContext {
-          config: &self.static_data.navigation,
+          patrols: &self.static_data.patrols,
           stores: &mut self.world.stores.navigation,
           seed: self.world.random.get_seed(),
         },
@@ -107,7 +107,7 @@ impl GameState {
         Alife::step(
           time,
           AlifeContext {
-            config: &self.static_data.alife,
+            settings: &self.static_data.alife,
             state: &mut stores.alife,
             objects,
             hooks: &self.hooks.alife,

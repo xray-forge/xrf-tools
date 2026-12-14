@@ -230,14 +230,12 @@ pub(crate) fn navigation_grid() -> NavigationGrid {
   NavigationGrid::new(header, packed).expect("the test grid reads")
 }
 
-/// Creates the navigation configs over the test patrols, graph and settings.
+/// Creates the navigation configs over the test settings.
 pub(crate) fn config() -> NavigationConfig {
   let (locomotion, _): (LocomotionConfig, ConfigIssues) = read_config();
 
   NavigationConfig {
     locomotion: Arc::new(locomotion),
-    patrols: Arc::new(patrols()),
-    graph: Arc::new(graph()),
   }
 }
 
@@ -305,6 +303,8 @@ pub(crate) struct World {
   pub(crate) player: ObjectId,
   pub(crate) time: LoopTime,
   pub(crate) config: NavigationConfig,
+  pub(crate) patrols: GamePatrols,
+  pub(crate) graph: GameGraph,
   pub(crate) stores: NavigationStores,
 }
 
@@ -322,6 +322,8 @@ impl World {
       player,
       time: LoopTime::new(Duration::from_millis(10)),
       config: config(),
+      patrols: patrols(),
+      graph: graph(),
       stores: NavigationStores::default(),
     }
   }
@@ -332,6 +334,8 @@ impl World {
       command,
       PatrolCommandContext {
         config: &self.config,
+        patrols: &self.patrols,
+        graph: &self.graph,
         stores: &mut self.stores,
         objects: &self.objects,
         player: self.player,
@@ -363,7 +367,7 @@ impl World {
     PatrolRoutes::step(
       &self.time,
       PatrolContext {
-        config: &self.config,
+        patrols: &self.patrols,
         stores: &mut self.stores,
         seed: Self::SEED,
       },

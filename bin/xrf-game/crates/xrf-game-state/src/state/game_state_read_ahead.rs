@@ -38,7 +38,7 @@ impl GameState {
       return;
     };
     let center: Vec3 = player.position;
-    let reach: f32 = alife.settings.get_online_distance() + Self::READ_AHEAD_MARGIN;
+    let reach: f32 = alife.get_online_distance() + Self::READ_AHEAD_MARGIN;
     let mut creatures: Vec<&str> = Vec::new();
     let mut props: Vec<&str> = Vec::new();
 

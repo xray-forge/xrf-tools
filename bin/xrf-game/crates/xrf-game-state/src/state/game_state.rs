@@ -97,7 +97,7 @@ impl GameState {
         direction: standing.direction,
         level,
         game_vertex: level
-          .and_then(|level| self.static_data.navigation.graph.find_nearest_on_level(level, feet))
+          .and_then(|level| self.static_data.graph.find_nearest_on_level(level, feet))
           .map(|vertex| vertex.0),
         level_vertex: self
           .level
@@ -120,7 +120,7 @@ impl GameState {
       .graph_level
       .ok_or_else(|| GameLevelError::LevelOffGraph { level: name.clone() })?;
     let player: Option<ObjectPlace> = self.world.objects.get_place(self.world.player);
-    let graph: &GameGraph = &self.static_data.navigation.graph;
+    let graph: &GameGraph = &self.static_data.graph;
     let departure: GameVertexId = player
       .and_then(|place| {
         place
@@ -395,6 +395,8 @@ impl LoopState for GameState {
       GameCommand::Patrol(command) => {
         let context: PatrolCommandContext<'_> = PatrolCommandContext {
           config: &self.static_data.navigation,
+          patrols: &self.static_data.patrols,
+          graph: &self.static_data.graph,
           stores: &mut self.world.stores.navigation,
           objects: &self.world.objects,
           player: self.world.player,

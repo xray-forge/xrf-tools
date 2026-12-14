@@ -33,7 +33,7 @@ impl GameState {
     let supplies: GameSupplies<'_> = GameSupplies {
       characters: &static_data.characters,
       custom_data: &static_data.custom_data,
-      graph: &static_data.alife.data.graph,
+      graph: &static_data.graph,
       seed,
     };
     let (_, supply_issues): (usize, Vec<String>) = supplies.give_one(

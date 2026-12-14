@@ -30,9 +30,9 @@ impl GameRead for GamePatrolListRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GamePatrolListReport {
     let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
-    // The patrols and graph the patrol followers walk by, which A-Life shares.
-    let patrols: &GamePatrols = &state.static_data.navigation.patrols;
-    let graph: &GameGraph = &state.static_data.navigation.graph;
+    // The spawn's patrols and graph, which the patrol followers walk by.
+    let patrols: &GamePatrols = &state.static_data.patrols;
+    let graph: &GameGraph = &state.static_data.graph;
     let player: ObjectId = state.world.player;
     let Some(level) = objects.get_level(player) else {
       return GamePatrolListReport::default();

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
-use xrf_game_alife::AlifeConfig;
+use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::AnimationConfig;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
@@ -11,6 +11,7 @@ use xrf_game_body::HitBoxCache;
 use xrf_game_collision::{CreatureShapes, ShellCache};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
+use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
 use xrf_game_movement::MovementConfig;
@@ -61,10 +62,14 @@ pub struct GameStaticData {
   pub effects: EffectDefinitions,
   /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
   pub animation: AnimationConfig,
-  /// Creatures' speeds, the patrols they follow and the game graph they walk.
+  /// The spawn's game graph: its levels, vertices and edges, shared with the level loader.
+  pub graph: Arc<GameGraph>,
+  /// The spawn's patrol paths by name.
+  pub patrols: GamePatrols,
+  /// Creatures' walking speeds and turn rates.
   pub navigation: NavigationConfig,
-  /// A-Life's settings and the spawn's graph, patrols and objects.
-  pub alife: AlifeConfig,
+  /// A-Life's `[alife]` settings: the switch distances, the objects updated at once and the update interval.
+  pub alife: AlifeSettings,
   /// The sounds of each material pair objects meet.
   pub sound_table: Arc<MaterialSoundTable>,
   /// The volumes material sounds play at.

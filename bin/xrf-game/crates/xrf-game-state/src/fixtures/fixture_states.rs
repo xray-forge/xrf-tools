@@ -11,7 +11,7 @@ use xrf_build_info::{BuildInfo, BuildKind};
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::AlifeConfig;
+use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
@@ -284,8 +284,10 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
       animation: AnimationConfig::default(),
+      graph: Arc::default(),
+      patrols: GamePatrols::default(),
       navigation: NavigationConfig::default(),
-      alife: AlifeConfig::default(),
+      alife: AlifeSettings::default(),
       sound_table: Arc::default(),
       material_sounds: MaterialSoundsConfig::default(),
       death_loot: DeathLootConfig::default(),
@@ -395,11 +397,9 @@ pub fn patrol_state() -> GameState {
   }
 
   objects.bring_online(walker_id(), 0);
-  state.static_data.navigation = NavigationConfig {
-    locomotion: config,
-    patrols: Arc::new(patrols),
-    graph: Arc::new(graph()),
-  };
+  state.static_data.graph = Arc::new(graph());
+  state.static_data.patrols = patrols;
+  state.static_data.navigation = NavigationConfig { locomotion: config };
   state.static_data.animation = AnimationConfig {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),
@@ -520,10 +520,7 @@ pub fn travel_state() -> GameState {
 
 /// Gives `state` the test graph, the player's record stood on it anew.
 pub fn give_travel_graph(state: &mut GameState) {
-  state.static_data.navigation = NavigationConfig {
-    graph: Arc::new(graph()),
-    ..NavigationConfig::default()
-  };
+  state.static_data.graph = Arc::new(graph());
   assert!(state.teleport_player(), "the player's record");
 }
 

@@ -1,9 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod alife;
-pub(crate) mod alife_config;
 pub(crate) mod alife_context;
-pub(crate) mod alife_data;
 pub(crate) mod alife_state;
 pub(crate) mod alife_status;
 pub(crate) mod events;
@@ -16,9 +14,7 @@ pub(crate) mod switch;
 mod tests;
 
 pub use crate::alife::Alife;
-pub use crate::alife_config::AlifeConfig;
 pub use crate::alife_context::AlifeContext;
-pub use crate::alife_data::AlifeData;
 pub use crate::alife_state::AlifeState;
 pub use crate::alife_status::AlifeStatus;
 pub use crate::events::alife_event::AlifeEvent;

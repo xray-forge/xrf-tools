@@ -10,7 +10,8 @@ Moves creatures across a level. Four systems run in order, between player moveme
 | `Locomotion`     | Moves each object toward its target and writes its place to the registry.                     |
 
 The systems keep no state. Per-object rows live in `NavigationStores`, owned by the game world. What no step writes
-(creature speeds, patrols and the game graph) lives in `NavigationConfig`, in the game's static data.
+lives in the game's static data: creature speeds in `NavigationConfig`, and the spawn's patrols and game graph, which
+the patrol contexts borrow.
 
 Goal systems call `NavigationStores::request_move`, which clears the old status so a new request is never mistaken for
 reached, and `abort_move`. Paths are straight lines for now, so a target is the request's goal, reached within its
