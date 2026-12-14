@@ -19,6 +19,7 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
+use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::sound::game_sound::GameSound;
@@ -95,20 +96,20 @@ impl GameOpening {
     tell: &dyn Fn(GameOpened),
   ) {
     let session: XrfResult<GameOpenedSession> =
-      Self::open_host(request, host, pool, progress, tell).and_then(|(host, start)| {
+      Self::open_host(request, host, pool, progress, tell).and_then(|GameOpeningStart { host, spawn }| {
         let seed: u64 = request.game.get_picture_seed();
         let image: Option<OverlayImage> = host
           .get_host()
           .get_file_system()
           .search()
           .ok()
-          .and_then(|search| GameLoadingPicture::read(&search, &start.level.name, seed));
+          .and_then(|search| GameLoadingPicture::read(&search, &spawn.level.name, seed));
 
         if let Some(image) = image {
           tell(GameOpened::Picture(image));
         }
 
-        GameOpenedSession::open(request, host, start, pool, progress)
+        GameOpenedSession::open(request, host, spawn, pool, progress)
       });
 
     tell(GameOpened::Session(Box::new(session)));
@@ -122,13 +123,13 @@ impl GameOpening {
     pool: &ThreadPool,
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
-  ) -> XrfResult<(Arc<GamePresentationHost>, GameSpawnStart)> {
+  ) -> XrfResult<GameOpeningStart> {
     if let Some(host) = host {
-      let start: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
+      let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
         GameSpawnStart::read(host.get_host().get_file_system(), &request.spawn)
       })?;
 
-      return Ok((host, start));
+      return Ok(GameOpeningStart { host, spawn });
     }
 
     let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
@@ -195,6 +196,6 @@ impl GameOpening {
     // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
     tell(GameOpened::Host(Arc::clone(&host)));
 
-    Ok((host, start?))
+    Ok(GameOpeningStart { host, spawn: start? })
   }
 }
