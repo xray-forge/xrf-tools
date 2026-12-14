@@ -54,6 +54,7 @@ mod game_look;
 mod game_main_times;
 mod game_memory_watch;
 mod game_menu_bar;
+mod game_module_direction;
 mod game_music_commands;
 mod game_object_provider;
 mod game_object_visuals;
