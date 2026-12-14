@@ -1,17 +1,18 @@
 use std::sync::Arc;
 
-use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementCamera;
-use xrf_game_state::GameFileSystem;
+use xrf_job::parallel::ThreadPool;
 use xrf_level_source::{
   LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
   SelectedLevel,
 };
 use xrf_math::glam::Vec3;
-use xrf_renderer_contract::EngineSpace;
 use xrf_session::{SessionDerived, SessionId, SessionSnapshot};
 use xrf_vfs::{XrayRevision, XraySearch};
+use xrf_visual::convert_vector;
+
+use crate::host::game_file_system::GameFileSystem;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {
@@ -110,8 +111,8 @@ impl GameLevel {
       );
     };
     // The start is in the renderer's space, which differs from the engine's only in `z`.
-    let position: Vec3 = EngineSpace::mirror(Vec3::new(start.position.x, start.position.y, start.position.z));
-    let direction: Vec3 = EngineSpace::mirror(Vec3::new(start.direction.x, start.direction.y, start.direction.z));
+    let position: Vec3 = Vec3::from(convert_vector(&start.position));
+    let direction: Vec3 = Vec3::from(convert_vector(&start.direction));
 
     MovementCamera::looking_at(position, position + direction)
   }

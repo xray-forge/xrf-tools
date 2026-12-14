@@ -55,12 +55,14 @@ xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
+xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
+xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-text = { workspace = true }
 xrf-vfs = { workspace = true }

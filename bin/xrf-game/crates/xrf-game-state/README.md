@@ -1,9 +1,9 @@
 # xrf-game-state
 
 The game's simulation, composed: the state every system steps, the commands that change it, the tick's phases, the
-recording and replay of a session, the save codec, and a game opened from a tree's spawn. It builds and runs with no
-window, renderer, world, level source, audio, overlay or UI, so a test or another binary can step a game, record it and
-replay it without presentation.
+recording and replay of a session, the save codec, and a game opened from a tree's spawn and level. It builds and runs
+with no window, renderer, world, level presentation, audio, overlay or UI, so a test or another binary can step a
+game, record it and replay it without presentation.
 
 ## Parts
 
@@ -26,29 +26,34 @@ replay it without presentation.
   new game places it; `GameSessionRead` reads what a session opens from (the recording, the new game's start, the
   level's physics and AI map), telling a `GameSessionReadObserver` of its stages; `GameSession` opens the state, its
   loop session and recording over that read; `GameLevelLoader` builds each later level's physics and map.
+- **The played level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
+  player start and weather; `GameLevel::list_levels` names the tree's levels. `GameSessionParts::of_level` builds a
+  session's parts from it: the start camera, and one visual source for bodies' skeletons and props' shells that reads
+  through the level's `LevelSpawnVisualsPart`, the cache the level's drawn source reads through too.
 
 ## Opening a game
 
 A caller opens a game in three calls: `GameSpawnStart::read` for the spawn, `GameSessionRead::read` with the request,
 the host, the spawn and a `GameSessionReadContext` (the pool it reads on and its observer), then `GameSession::open`
-with that read and the `GameSessionParts` only the caller can give. The recording opens first, so a recording that
-does not read or write stops the read before any level file is read; the start then reads beside the level's physics
-and AI map.
+with that read and the `GameSessionParts` only the caller can give, which `GameSessionParts::of_level` builds from a
+`GameLevel` the caller opened. The recording opens first, so a recording that does not read or write stops the read
+before any level file is read; the start then reads beside the level's physics and AI map.
 
 ## Inputs
 
-The binary hands in what needs presentation's crates to read: the start camera, the skeleton and shell sources a game's
-hit boxes and shells read from (`xrf-game-body`'s `SkeletonSource`, `xrf-game-collision`'s `ShellSource`), the build
-identity its saves name (together `GameSessionParts`), and the thread pool it reads on. The crate reads no build
-identity of its own and never reaches for a pool it was not given.
+The binary hands in the parts a session opens with (`GameSessionParts`): the start camera, the skeleton and shell
+sources a game's hit boxes and shells read from (`xrf-game-body`'s `SkeletonSource`, `xrf-game-collision`'s
+`ShellSource`), and the build identity its saves name; and the thread pool it reads on. A played game builds the parts
+from its `GameLevel`, a test from fixtures. The crate reads no build identity of its own and never reaches for a pool
+it was not given.
 
 ## Dependencies
 
-The crate never names a window, input, renderer, world, level source, level presentation, session cache, audio,
-overlay, UI, settings, console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`,
-`xrf-renderer*`, `xrf-world`, `xrf-level-source`, `xrf-level-presentation`, `xrf-session`, `xrf-game-platform`,
-`xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or
-`xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
+The crate reads a level's data through `xrf-level-source` and its session parts through `xrf-session`. It never names
+a window, input, renderer, world, level presentation, audio, overlay, UI, settings, console or developer tools crate:
+not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`, `xrf-level-presentation`,
+`xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools`
+or `xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
 
 ## Fixtures
 

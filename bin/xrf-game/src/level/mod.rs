@@ -1,6 +1,3 @@
-//! The played level as presentation opens it from the tree, its loading picture, and the source that reads visuals
-//! through its world source.
+//! The played level's loading picture. The level itself opens in the state (`xrf_game_state::GameLevel`).
 
-pub(crate) mod game_level;
 pub(crate) mod game_loading_picture;
-pub(crate) mod game_visual_source;

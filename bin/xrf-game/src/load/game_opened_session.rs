@@ -6,7 +6,7 @@ use xrf_build_info::build_info;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::{
-  GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSession, GameSessionParts, GameSessionRead,
+  GameConfigs, GameFileSystem, GameHost, GameLevel, GameLoadRequest, GameSession, GameSessionParts, GameSessionRead,
   GameSessionReadContext,
 };
 use xrf_level_presentation::LevelRenderSource;
@@ -15,8 +15,6 @@ use xrf_world::WorldLevelSource;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
-use crate::level::game_level::GameLevel;
-use crate::level::game_visual_source::GameVisualSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opening_start::GameOpeningStart;
@@ -112,20 +110,9 @@ impl GameOpenedSession {
       )
     }));
     let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, presentation.head_bob)?;
-    // Bodies, props' shells and the hands' motions read visuals through this first level's source for the whole game.
-    let visuals: Arc<GameVisualSource> = Arc::new(GameVisualSource {
-      source: Arc::clone(&source),
-    });
-    let session: GameSession = GameSession::open(
-      read,
-      GameSessionParts {
-        camera: level.get_start_camera(),
-        skeletons: Arc::<GameVisualSource>::clone(&visuals),
-        shells: visuals,
-        build: build_info!(),
-      },
-      pool,
-    )?;
+    // Bodies, props' shells and the hands' motions read visuals through this first level for the whole game, sharing
+    // the visuals its source reads.
+    let session: GameSession = GameSession::open(read, GameSessionParts::of_level(&level, tree, build_info!()), pool)?;
     let hands: GameHands = GameHands::of_system(configs.get_system());
     let player_hud: Arc<GamePlayerHud> = Arc::new(GamePlayerHud::new(
       Arc::clone(&session.state.static_data.weapons),
