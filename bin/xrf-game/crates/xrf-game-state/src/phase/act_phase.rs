@@ -34,26 +34,18 @@ impl GameState {
     let phase: ActPhase = ActPhase { _private: () };
 
     match system {
-      ActSystem::Obstacles => {
-        xrf_profiler::scope!("obstacles");
-
-        self.level.obstacles.sync(ObstaclesContext {
-          objects: &self.world.objects,
-          player: self.world.player,
-          shells: &mut self.static_data.shells,
-          creatures: &self.static_data.creature_shapes,
-          physics: &mut self.level.physics,
-        });
-      }
+      ActSystem::Obstacles => self.level.obstacles.sync(ObstaclesContext {
+        objects: &self.world.objects,
+        player: self.world.player,
+        shells: &mut self.static_data.shells,
+        creatures: &self.static_data.creature_shapes,
+        physics: &mut self.level.physics,
+      }),
       ActSystem::Movement => {
-        xrf_profiler::scope!("movement");
-
         self.step_movers(time, &phase)?;
         self.tell_movement(time.tick);
       }
       ActSystem::Weapons => {
-        xrf_profiler::scope!("weapons");
-
         let GameWorld {
           objects,
           random,

@@ -14,8 +14,9 @@ After every command and every system step, the stepper calls the state's `apply_
 one system reach all systems before the next one runs.
 
 - **`LoopState`** is the composition root. Its `Command` is any external change from the player, the console or an
-  agent. It routes commands to systems, steps each system, emits events, publishes a frame, and lists its systems with
-  their timing spans.
+  agent. It routes commands to systems, steps each system, emits events, publishes a frame, and lists its systems in
+  step order; `get_span` names each one's timing span, whose name the stepper also opens as the profiler zone around
+  the system's step.
 - **`LoopOutcome`** is what `apply` returns: `Taken`, or `Refused` with a one-line error and no state change. Refused
   commands still count as taken by their tick, so recordings keep them and replays reach the same refusal. Outcomes
   are never recorded.

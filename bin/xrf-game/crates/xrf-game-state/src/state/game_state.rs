@@ -43,9 +43,11 @@ use crate::state::game_weapon_frame::GameWeaponFrame;
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
 /// `progress`, `static_data`, the movement layers, `hooks`, `script_callbacks`), for the played level
-/// (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its state, a command
-/// route, its hooks' field in `ResolvedHooks`, a system of its phase with its step, its line in `apply_deferred` and
-/// its line in `archive`.
+/// (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its stores to
+/// `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in `ResolvedHooks`, a
+/// variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its name in
+/// `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
+/// `apply_deferred` and `write_saved`, which name every field.
 #[derive(Debug)]
 pub struct GameState {
   /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
@@ -61,76 +63,6 @@ pub struct GameState {
 }
 
 impl GameState {
-  /// Channel emptying span in a step, as loop readouts name it.
-  pub(crate) const INTAKE: LoopSpan = LoopSpan::new("intake");
-
-  /// Creature controllers span.
-  pub(crate) const THINK: LoopSpan = LoopSpan::new("think");
-
-  /// Obstacles span.
-  pub(crate) const OBSTACLES: LoopSpan = LoopSpan::new("obstacles");
-
-  /// Movers span.
-  pub(crate) const MOVEMENT: LoopSpan = LoopSpan::new("movement");
-
-  /// Holders' firearms span.
-  pub(crate) const WEAPONS: LoopSpan = LoopSpan::new("weapons");
-
-  /// Bullet flight span.
-  pub(crate) const BALLISTICS: LoopSpan = LoopSpan::new("ballistics");
-
-  /// Creature effects span.
-  pub(crate) const EFFECTS: LoopSpan = LoopSpan::new("effects");
-  pub(crate) const USES: LoopSpan = LoopSpan::new("uses");
-
-  /// Creature health span.
-  pub(crate) const HEALTH: LoopSpan = LoopSpan::new("health");
-
-  /// Death span.
-  pub(crate) const DEATH: LoopSpan = LoopSpan::new("death");
-
-  /// Creature stamina span.
-  pub(crate) const VITALS: LoopSpan = LoopSpan::new("vitals");
-
-  /// Material sounds span.
-  pub(crate) const SOUND: LoopSpan = LoopSpan::new("sound");
-
-  /// Patrol route followers span.
-  pub(crate) const PATROL: LoopSpan = LoopSpan::new("patrol");
-
-  /// Formation slots span.
-  pub(crate) const FORMATION: LoopSpan = LoopSpan::new("formation");
-
-  /// Navigation span.
-  pub(crate) const NAVIGATION: LoopSpan = LoopSpan::new("navigation");
-
-  /// Locomotion span.
-  pub(crate) const LOCOMOTION: LoopSpan = LoopSpan::new("locomotion");
-
-  /// Level physics step span.
-  pub(crate) const PHYSICS: LoopSpan = LoopSpan::new("physics step");
-
-  /// Game time advance span.
-  pub(crate) const TIME: LoopSpan = LoopSpan::new("game time");
-
-  /// A-Life switch, schedule and hooks span.
-  pub(crate) const ALIFE: LoopSpan = LoopSpan::new("alife");
-
-  /// Read-ahead span.
-  pub(crate) const READ_AHEAD: LoopSpan = LoopSpan::new("read ahead");
-
-  /// Creature motions span.
-  pub(crate) const ANIMATION: LoopSpan = LoopSpan::new("animation");
-
-  /// Creature bodies span.
-  pub(crate) const BODY: LoopSpan = LoopSpan::new("body");
-
-  /// Binder updates span.
-  pub(crate) const SCRIPT_UPDATE: LoopSpan = LoopSpan::new("script update");
-
-  /// Channel hand-out span.
-  pub(crate) const PUBLISH: LoopSpan = LoopSpan::new("publish");
-
   /// The player's moving body; `None` for a game whose player has none.
   pub fn get_player_mover(&self) -> Option<&Mover> {
     self.world.stores.movers.get(self.world.player)
@@ -420,33 +352,37 @@ impl LoopState for GameState {
   /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
   /// and creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
   /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; last the
-  /// channels handed out as events.
-  const SYSTEMS: &'static [(GameSystem, LoopSpan)] = &[
-    (GameSystem::Intake, Self::INTAKE),
-    (GameSystem::Think, Self::THINK),
-    (GameSystem::Act(ActSystem::Obstacles), Self::OBSTACLES),
-    (GameSystem::Act(ActSystem::Movement), Self::MOVEMENT),
-    (GameSystem::Act(ActSystem::Weapons), Self::WEAPONS),
-    (GameSystem::Resolve(ResolveSystem::Ballistics), Self::BALLISTICS),
-    (GameSystem::Resolve(ResolveSystem::Effects), Self::EFFECTS),
-    (GameSystem::Resolve(ResolveSystem::Uses), Self::USES),
-    (GameSystem::Resolve(ResolveSystem::Health), Self::HEALTH),
-    (GameSystem::Resolve(ResolveSystem::Death), Self::DEATH),
-    (GameSystem::Resolve(ResolveSystem::Vitals), Self::VITALS),
-    (GameSystem::Simulate(SimulateSystem::Sound), Self::SOUND),
-    (GameSystem::Simulate(SimulateSystem::Patrol), Self::PATROL),
-    (GameSystem::Simulate(SimulateSystem::Formation), Self::FORMATION),
-    (GameSystem::Simulate(SimulateSystem::Navigation), Self::NAVIGATION),
-    (GameSystem::Simulate(SimulateSystem::Locomotion), Self::LOCOMOTION),
-    (GameSystem::Simulate(SimulateSystem::Physics), Self::PHYSICS),
-    (GameSystem::Simulate(SimulateSystem::Time), Self::TIME),
-    (GameSystem::Simulate(SimulateSystem::Alife), Self::ALIFE),
-    (GameSystem::Simulate(SimulateSystem::ReadAhead), Self::READ_AHEAD),
-    (GameSystem::Simulate(SimulateSystem::Animation), Self::ANIMATION),
-    (GameSystem::Simulate(SimulateSystem::Body), Self::BODY),
-    (GameSystem::ScriptUpdate, Self::SCRIPT_UPDATE),
-    (GameSystem::Publish, Self::PUBLISH),
+  /// channels handed out as events. Their names are [`GameSystem::get_span`]'s.
+  const SYSTEMS: &'static [GameSystem] = &[
+    GameSystem::Intake,
+    GameSystem::Think,
+    GameSystem::Act(ActSystem::Obstacles),
+    GameSystem::Act(ActSystem::Movement),
+    GameSystem::Act(ActSystem::Weapons),
+    GameSystem::Resolve(ResolveSystem::Ballistics),
+    GameSystem::Resolve(ResolveSystem::Effects),
+    GameSystem::Resolve(ResolveSystem::Uses),
+    GameSystem::Resolve(ResolveSystem::Health),
+    GameSystem::Resolve(ResolveSystem::Death),
+    GameSystem::Resolve(ResolveSystem::Vitals),
+    GameSystem::Simulate(SimulateSystem::Sound),
+    GameSystem::Simulate(SimulateSystem::Patrol),
+    GameSystem::Simulate(SimulateSystem::Formation),
+    GameSystem::Simulate(SimulateSystem::Navigation),
+    GameSystem::Simulate(SimulateSystem::Locomotion),
+    GameSystem::Simulate(SimulateSystem::Physics),
+    GameSystem::Simulate(SimulateSystem::Time),
+    GameSystem::Simulate(SimulateSystem::Alife),
+    GameSystem::Simulate(SimulateSystem::ReadAhead),
+    GameSystem::Simulate(SimulateSystem::Animation),
+    GameSystem::Simulate(SimulateSystem::Body),
+    GameSystem::ScriptUpdate,
+    GameSystem::Publish,
   ];
+
+  fn get_span(system: GameSystem) -> LoopSpan {
+    system.get_span()
+  }
 
   /// Routes `command` to its system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
@@ -507,11 +443,7 @@ impl LoopState for GameState {
       GameSystem::Act(system) => self.step_act(system, time)?,
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time, events)?,
-      GameSystem::ScriptUpdate => {
-        xrf_profiler::scope!("script update");
-
-        self.step_script_update(time.step, time.tick);
-      }
+      GameSystem::ScriptUpdate => self.step_script_update(time.step, time.tick),
       GameSystem::Publish => self.step_publish(events),
     }
 

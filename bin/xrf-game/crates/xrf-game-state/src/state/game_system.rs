@@ -1,3 +1,5 @@
+use xrf_game_loop::LoopSpan;
+
 use crate::phase::act_system::ActSystem;
 use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
@@ -20,4 +22,37 @@ pub enum GameSystem {
   ScriptUpdate,
   /// Hands the tick's channels out as events, leaving every channel empty.
   Publish,
+}
+
+impl GameSystem {
+  /// Returns the span the loop times this system as and the profiler zone it opens around its step, the one place
+  /// each name is written.
+  pub(crate) const fn get_span(self) -> LoopSpan {
+    LoopSpan::new(match self {
+      Self::Intake => "intake",
+      Self::Think => "think",
+      Self::Act(ActSystem::Obstacles) => "obstacles",
+      Self::Act(ActSystem::Movement) => "movement",
+      Self::Act(ActSystem::Weapons) => "weapons",
+      Self::Resolve(ResolveSystem::Ballistics) => "ballistics",
+      Self::Resolve(ResolveSystem::Effects) => "effects",
+      Self::Resolve(ResolveSystem::Uses) => "uses",
+      Self::Resolve(ResolveSystem::Health) => "health",
+      Self::Resolve(ResolveSystem::Death) => "death",
+      Self::Resolve(ResolveSystem::Vitals) => "vitals",
+      Self::Simulate(SimulateSystem::Sound) => "sound",
+      Self::Simulate(SimulateSystem::Patrol) => "patrol",
+      Self::Simulate(SimulateSystem::Formation) => "formation",
+      Self::Simulate(SimulateSystem::Navigation) => "navigation",
+      Self::Simulate(SimulateSystem::Locomotion) => "locomotion",
+      Self::Simulate(SimulateSystem::Physics) => "physics step",
+      Self::Simulate(SimulateSystem::Time) => "game time",
+      Self::Simulate(SimulateSystem::Alife) => "alife",
+      Self::Simulate(SimulateSystem::ReadAhead) => "read ahead",
+      Self::Simulate(SimulateSystem::Animation) => "animation",
+      Self::Simulate(SimulateSystem::Body) => "body",
+      Self::ScriptUpdate => "script update",
+      Self::Publish => "publish",
+    })
+  }
 }

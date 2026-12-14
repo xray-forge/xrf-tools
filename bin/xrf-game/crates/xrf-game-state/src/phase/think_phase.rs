@@ -9,8 +9,6 @@ impl GameState {
   /// Creatures' controllers decide what they ask this tick: each creature told to attack aims and pulls its trigger
   /// through its intent.
   pub(crate) fn step_think(&mut self, time: &LoopTime) {
-    xrf_profiler::scope!("think");
-
     let GameStores {
       attacks,
       intents,

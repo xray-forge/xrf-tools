@@ -68,7 +68,7 @@ impl<S: LoopState> LoopStepper<S> {
 
   /// Steps as `step_timed` does, passing each command's outcome to `answer` in order before stepping. Refused commands
   /// still count as taken by the tick. Every command and every system step is followed by the state's
-  /// `apply_deferred`, and each system is timed as its span.
+  /// `apply_deferred`, and each system is timed as its span, inside a profiler zone of the span's name.
   ///
   /// # Errors
   ///
@@ -88,9 +88,10 @@ impl<S: LoopState> LoopStepper<S> {
       self.state.apply_deferred();
     }
 
-    for (place, (system, _)) in S::SYSTEMS.iter().enumerate() {
+    for (place, system) in S::SYSTEMS.iter().enumerate() {
       {
         let _timed = spans.time(place);
+        let _zone = xrf_profiler::Scope::enter(S::get_span(*system).get_name());
 
         self.state.step_system(*system, &self.time, &mut events)?;
       }

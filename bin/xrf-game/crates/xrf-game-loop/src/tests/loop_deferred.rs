@@ -66,10 +66,14 @@ impl LoopState for TestNotesState {
   type Error = String;
   type System = TestNotesSystem;
 
-  const SYSTEMS: &'static [(TestNotesSystem, LoopSpan)] = &[
-    (TestNotesSystem::First, LoopSpan::new("first")),
-    (TestNotesSystem::Second, LoopSpan::new("second")),
-  ];
+  const SYSTEMS: &'static [TestNotesSystem] = &[TestNotesSystem::First, TestNotesSystem::Second];
+
+  fn get_span(system: TestNotesSystem) -> LoopSpan {
+    match system {
+      TestNotesSystem::First => LoopSpan::new("first"),
+      TestNotesSystem::Second => LoopSpan::new("second"),
+    }
+  }
 
   fn apply(&mut self, note: &'static str) -> LoopOutcome<String> {
     self

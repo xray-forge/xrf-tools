@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
 use xrf_game_loop::{
-  GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpan,
-  LoopSpans, LoopState, LoopStepper,
+  GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpans,
+  LoopState, LoopStepper,
 };
 use xrf_game_movement::{
   MovementAction, MovementCommand, MovementEvent, MovementHeading, MovementInput, MovementInputKind, MovementMode,
@@ -21,6 +21,8 @@ use crate::fixtures::fixture_recording::{recorder, save_codec};
 use crate::fixtures::fixture_states::{
   NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, save_context, walking_state,
 };
+use crate::phase::act_system::ActSystem;
+use crate::phase::simulate_system::SimulateSystem;
 use crate::record::game_recorded_command::GameRecordedCommand;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -38,6 +40,7 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
+use crate::state::game_system::GameSystem;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Length of the recorded walk in ticks.
@@ -311,14 +314,16 @@ fn walks_to_the_same_digests_and_state_with_its_spans_timed_as_untimed() {
   );
   assert!(stepper.get_state().progress == untimed.progress);
   // The walk's movement and physics took time worth reading, so the spans were timed, not skipped.
-  let time_of = |span: LoopSpan| -> Duration {
-    let spans: Vec<LoopSpan> = GameState::get_spans();
-
-    timed[spans.iter().position(|listed| *listed == span).expect("a listed span")]
+  let time_of = |system: GameSystem| -> Duration {
+    timed[GameState::SYSTEMS
+      .iter()
+      .position(|listed| *listed == system)
+      .expect("a listed system")]
   };
 
   assert!(
-    time_of(GameState::MOVEMENT) > Duration::ZERO && time_of(GameState::PHYSICS) > Duration::ZERO,
+    time_of(GameSystem::Act(ActSystem::Movement)) > Duration::ZERO
+      && time_of(GameSystem::Simulate(SimulateSystem::Physics)) > Duration::ZERO,
     "{timed:?}"
   );
 }

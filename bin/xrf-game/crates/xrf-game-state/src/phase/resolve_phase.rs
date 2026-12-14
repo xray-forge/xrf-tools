@@ -31,53 +31,39 @@ impl GameState {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 
     match system {
-      ResolveSystem::Ballistics => {
-        xrf_profiler::scope!("ballistics");
-
-        Ballistics::step(
-          time,
-          BallisticsContext {
-            config: &self.static_data.ballistics,
-            materials: &self.static_data.bullet_materials,
-            bullets: &mut self.world.stores.bullets,
-            random: &mut self.world.random,
-            shots: self.channels.shots.get(),
-            physics: &self.level.physics,
-            targets: &GameBulletTargets {
-              bodies: &self.world.stores.bodies,
-              hit_boxes: &self.static_data.hit_boxes,
-              motions: &self.world.stores.animation.motions,
-              objects: &self.world.objects,
-              time: *time,
-            },
-            hits: self.channels.bullet_hits.write(&phase),
+      ResolveSystem::Ballistics => Ballistics::step(
+        time,
+        BallisticsContext {
+          config: &self.static_data.ballistics,
+          materials: &self.static_data.bullet_materials,
+          bullets: &mut self.world.stores.bullets,
+          random: &mut self.world.random,
+          shots: self.channels.shots.get(),
+          physics: &self.level.physics,
+          targets: &GameBulletTargets {
+            bodies: &self.world.stores.bodies,
+            hit_boxes: &self.static_data.hit_boxes,
+            motions: &self.world.stores.animation.motions,
+            objects: &self.world.objects,
+            time: *time,
           },
-        )?;
-      }
-      ResolveSystem::Effects => {
-        xrf_profiler::scope!("effects");
-
-        Effects::step(
-          time,
-          EffectsContext {
-            definitions: &self.static_data.effects,
-            registry: &self.static_data.attributes,
-            active: &mut self.world.stores.effects,
-            attributes: &mut self.world.stores.attributes,
-            events: self.channels.effect_events.write(&phase),
-            changes: self.channels.attribute_changes.write(&phase),
-            tick: time.tick,
-          },
-        );
-      }
-      ResolveSystem::Uses => {
-        xrf_profiler::scope!("uses");
-
-        self.step_uses(&phase, time.tick);
-      }
+          hits: self.channels.bullet_hits.write(&phase),
+        },
+      )?,
+      ResolveSystem::Effects => Effects::step(
+        time,
+        EffectsContext {
+          definitions: &self.static_data.effects,
+          registry: &self.static_data.attributes,
+          active: &mut self.world.stores.effects,
+          attributes: &mut self.world.stores.attributes,
+          events: self.channels.effect_events.write(&phase),
+          changes: self.channels.attribute_changes.write(&phase),
+          tick: time.tick,
+        },
+      ),
+      ResolveSystem::Uses => self.step_uses(&phase, time.tick),
       ResolveSystem::Health => {
-        xrf_profiler::scope!("health");
-
         // Crashes first, as movers moved before anything fired.
         let crashes = self
           .channels
@@ -125,14 +111,8 @@ impl GameState {
         );
         self.fire_health_callbacks(time.tick);
       }
-      ResolveSystem::Death => {
-        xrf_profiler::scope!("death");
-
-        self.step_deaths(time);
-      }
+      ResolveSystem::Death => self.step_deaths(time),
       ResolveSystem::Vitals => {
-        xrf_profiler::scope!("vitals");
-
         let losses: Vec<StaminaLoss> = self
           .channels
           .damages

@@ -21,8 +21,12 @@ pub trait LoopState: Send + 'static {
   /// Names one of its systems for [`Self::step_system`].
   type System: Copy + Send + Sync + 'static;
 
-  /// Its systems in step order, each with the span the loop times it as, at its place in this list.
-  const SYSTEMS: &'static [(Self::System, LoopSpan)];
+  /// Its systems in step order, each timed at its place in this list.
+  const SYSTEMS: &'static [Self::System];
+
+  /// Returns the span the loop times `system` as and the profiler zone it opens around its step, the one place its
+  /// name is written.
+  fn get_span(system: Self::System) -> LoopSpan;
 
   /// Applies an external change between steps, in arrival order; a refused command leaves the state unchanged.
   fn apply(&mut self, command: Self::Command) -> LoopOutcome<Self::Error>;
@@ -43,6 +47,6 @@ pub trait LoopState: Send + 'static {
 
   /// Returns the spans of [`Self::SYSTEMS`] in order.
   fn get_spans() -> Vec<LoopSpan> {
-    Self::SYSTEMS.iter().map(|(_, span)| *span).collect()
+    Self::SYSTEMS.iter().map(|system| Self::get_span(*system)).collect()
   }
 }

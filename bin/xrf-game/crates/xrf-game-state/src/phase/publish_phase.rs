@@ -8,8 +8,6 @@ impl GameState {
   /// the items used and their sounds, the health hits took and the deaths. Exertions, hits and attribute changes stay
   /// inside the tick, told through what they caused.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
-    xrf_profiler::scope!("publish");
-
     let GameChannels {
       movement_events,
       exertions,

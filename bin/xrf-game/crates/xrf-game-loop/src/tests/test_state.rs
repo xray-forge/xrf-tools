@@ -65,9 +65,6 @@ impl LoopSystem for TestCounter {
 }
 
 impl TestState {
-  /// Counter step, the only timed span.
-  pub(crate) const COUNTER: LoopSpan = LoopSpan::new("counter");
-
   /// Error of `TestCommand::Refuse`.
   pub(crate) const REFUSAL: &'static str = "the test state refuses this command";
 }
@@ -81,7 +78,12 @@ impl LoopState for TestState {
   /// Its one system, the counter.
   type System = ();
 
-  const SYSTEMS: &'static [((), LoopSpan)] = &[((), Self::COUNTER)];
+  const SYSTEMS: &'static [()] = &[()];
+
+  /// The counter step, the only timed span.
+  fn get_span((): ()) -> LoopSpan {
+    LoopSpan::new("counter")
+  }
 
   fn apply(&mut self, command: TestCommand) -> LoopOutcome<String> {
     match command {

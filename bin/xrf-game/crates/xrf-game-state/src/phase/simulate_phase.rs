@@ -28,8 +28,6 @@ impl GameState {
   ) -> XrfResult<()> {
     match system {
       SimulateSystem::Sound => {
-        xrf_profiler::scope!("sound");
-
         let contacts: Vec<MaterialContact> = self
           .channels
           .movement_events
@@ -54,44 +52,30 @@ impl GameState {
         );
         events.extend(cues.into_iter().map(GameEvent::Sound));
       }
-      SimulateSystem::Patrol => {
-        xrf_profiler::scope!("patrol");
-
-        PatrolRoutes::step(
-          time,
-          PatrolContext {
-            config: &self.static_data.navigation,
-            stores: &mut self.world.stores.navigation,
-            seed: self.world.random.get_seed(),
-          },
-        );
-      }
-      SimulateSystem::Formation => {
-        xrf_profiler::scope!("formation");
-
-        FormationSlots::step(
-          time,
-          FormationContext {
-            config: &self.static_data.navigation,
-            stores: &mut self.world.stores.navigation,
-            objects: &self.world.objects,
-          },
-        );
-      }
-      SimulateSystem::Navigation => {
-        xrf_profiler::scope!("navigation");
-
-        Navigation::step(
-          time,
-          NavigationContext {
-            stores: &mut self.world.stores.navigation,
-            objects: &self.world.objects,
-          },
-        );
-      }
+      SimulateSystem::Patrol => PatrolRoutes::step(
+        time,
+        PatrolContext {
+          config: &self.static_data.navigation,
+          stores: &mut self.world.stores.navigation,
+          seed: self.world.random.get_seed(),
+        },
+      ),
+      SimulateSystem::Formation => FormationSlots::step(
+        time,
+        FormationContext {
+          config: &self.static_data.navigation,
+          stores: &mut self.world.stores.navigation,
+          objects: &self.world.objects,
+        },
+      ),
+      SimulateSystem::Navigation => Navigation::step(
+        time,
+        NavigationContext {
+          stores: &mut self.world.stores.navigation,
+          objects: &self.world.objects,
+        },
+      ),
       SimulateSystem::Locomotion => {
-        xrf_profiler::scope!("locomotion");
-
         let GameWorld { objects, stores, .. } = &mut self.world;
 
         Locomotion::step(
@@ -104,19 +88,9 @@ impl GameState {
           },
         );
       }
-      SimulateSystem::Physics => {
-        xrf_profiler::scope!("physics step");
-
-        self.level.physics.step(time.step.as_secs_f32())?;
-      }
-      SimulateSystem::Time => {
-        xrf_profiler::scope!("game time");
-
-        self.progress.time.step(time, ())?;
-      }
+      SimulateSystem::Physics => self.level.physics.step(time.step.as_secs_f32())?,
+      SimulateSystem::Time => self.progress.time.step(time, ())?,
       SimulateSystem::Alife => {
-        xrf_profiler::scope!("alife");
-
         let GameWorld {
           objects,
           player,
@@ -144,27 +118,17 @@ impl GameState {
         )?;
         events.extend(alife_events.into_iter().map(GameEvent::Alife));
       }
-      SimulateSystem::Animation => {
-        xrf_profiler::scope!("animation");
-
-        CreatureMotions::step(
-          time,
-          CreatureMotionsContext {
-            config: &self.static_data.animation,
-            stores: &mut self.world.stores.animation,
-            objects: &self.world.objects,
-            seed: self.world.random.get_seed(),
-          },
-        );
-      }
-      SimulateSystem::ReadAhead => {
-        xrf_profiler::scope!("read ahead");
-
-        self.read_ahead(time.tick);
-      }
+      SimulateSystem::Animation => CreatureMotions::step(
+        time,
+        CreatureMotionsContext {
+          config: &self.static_data.animation,
+          stores: &mut self.world.stores.animation,
+          objects: &self.world.objects,
+          seed: self.world.random.get_seed(),
+        },
+      ),
+      SimulateSystem::ReadAhead => self.read_ahead(time.tick),
       SimulateSystem::Body => {
-        xrf_profiler::scope!("body");
-
         let GameWorld { objects, stores, .. } = &mut self.world;
         let GameStores { bodies, .. } = stores;
 

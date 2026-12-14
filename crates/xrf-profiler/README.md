@@ -5,7 +5,7 @@ It is the one crate that depends on [`profiling`](https://docs.rs/profiling) and
 profiles through it.
 
 Nothing here runs in a normal build. Without the `tracy` feature, [`start`] and [`send_message`] do nothing, every scope
-compiles away and [`IS_ENABLED`] is `false`.
+compiles away, a [`Scope`] is empty and [`IS_ENABLED`] is `false`.
 
 ## Instrument code
 
@@ -13,6 +13,7 @@ A crate marks its work through this one:
 
 - `xrf_profiler::scope!("vfs mount")`;
 - `xrf_profiler::scope!("gamedata check", name)`, with a detail;
+- `let _zone = xrf_profiler::Scope::enter(name);`, a [`Scope`] for a name known only at run time, open until dropped;
 - `xrf_profiler::finish_frame!()` where a frame ends, for the renderer.
 
 Cargo unifies features across a build. When a binary turns on `tracy` here (which turns on
