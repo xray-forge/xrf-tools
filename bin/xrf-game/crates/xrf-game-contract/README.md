@@ -30,6 +30,14 @@ crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary 
 - **`HitKind`**: X-Ray's hit types in their order. Each names the immunity that weakens it and the outfit protection
   against it, and says whether it scales by bone, opens wounds and does harm at all.
 
+## Sound
+
+- **`SoundCue`**: a sound the game decided an object makes, which presentation plays and the loop never reads back. It
+  names its kind, the sound relative to `sounds\`, the object making it, where it sounds in engine space and its volume
+  against the sound's own. Any system may emit cues without depending on the sound system.
+- **`SoundCueKind`**: what made a cue (a footstep, an impact, a weapon or an item's use), so presentation routes and
+  scales it as X-Ray does that kind.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-contract` from the repository root.

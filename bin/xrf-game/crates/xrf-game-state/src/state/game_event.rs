@@ -1,11 +1,10 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_ballistics::BulletHit;
-use xrf_game_contract::Shot;
+use xrf_game_contract::{Shot, SoundCue};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::ItemUse;
 use xrf_game_movement::MoverEvent;
-use xrf_game_sound::SoundCue;
 use xrf_game_weapons::WeaponEvent;
 
 /// One-off event the game state tells presentation, in the order its systems told it, routed by system.

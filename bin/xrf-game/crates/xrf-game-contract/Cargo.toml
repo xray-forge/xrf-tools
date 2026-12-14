@@ -2,7 +2,7 @@
 name = "xrf-game-contract"
 version = "0.1.0"
 publish = false
-description = "XRF game: what systems tell each other, the shots weapons fire and the hits creatures take"
+description = "XRF game: what systems tell each other, the shots weapons fire, the hits creatures take and the sounds objects make"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

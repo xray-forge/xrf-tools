@@ -1,7 +1,7 @@
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_effects::{EffectApplication, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
 use xrf_game_objects::ObjectId;
-use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_game_world::GameWorld;
 
 use crate::phase::resolve_phase::ResolvePhase;

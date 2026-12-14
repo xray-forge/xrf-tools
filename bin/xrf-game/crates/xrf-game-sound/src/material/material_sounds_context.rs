@@ -1,7 +1,7 @@
+use xrf_game_contract::SoundCue;
 use xrf_game_world::{Persistent, RandomStreams, Store};
 
 use crate::contact::material_contact::MaterialContact;
-use crate::cue::sound_cue::SoundCue;
 use crate::hooks::sound_hooks::SoundHooks;
 use crate::material::last_step_sound::LastStepSound;
 use crate::material::material_sound_table::MaterialSoundTable;

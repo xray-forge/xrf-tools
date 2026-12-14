@@ -1,5 +1,5 @@
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;

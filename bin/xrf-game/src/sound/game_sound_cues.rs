@@ -1,6 +1,6 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_objects::ObjectId;
-use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_world::{WorldOneShotSound, WorldSoundKind};
 
 /// Plays the sound cues the loop chose, deciding only where they are heard from, as X-Ray's `CStepManager` and

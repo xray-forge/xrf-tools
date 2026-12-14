@@ -1,3 +1,4 @@
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
@@ -5,8 +6,6 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::contact::material_contact::MaterialContact;
 use crate::contact::material_contact_kind::MaterialContactKind;
-use crate::cue::sound_cue::SoundCue;
-use crate::cue::sound_cue_kind::SoundCueKind;
 use crate::hooks::sound_hooks::SoundCueModifier;
 use crate::material::last_step_sound::LastStepSound;
 use crate::material::material_sound_set::MaterialSoundSet;

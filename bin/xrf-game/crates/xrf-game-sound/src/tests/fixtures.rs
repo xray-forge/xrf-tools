@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_contract::SoundCue;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::{RandomStreams, Store};
@@ -10,7 +11,7 @@ use xrf_math::glam::Vec3;
 use crate::tests::fixture_sounds::FixtureSounds;
 use crate::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
-  MaterialSoundsContext, SoundCue, SoundHooks,
+  MaterialSoundsContext, SoundHooks,
 };
 
 /// Ground with three step sounds and two collide sounds.

@@ -1,7 +1,6 @@
-use xrf_game_contract::{Shot, ViewState};
+use xrf_game_contract::{Shot, SoundCue, ViewState};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_sound::SoundCue;
 use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::config::weapon_configs::WeaponConfigs;

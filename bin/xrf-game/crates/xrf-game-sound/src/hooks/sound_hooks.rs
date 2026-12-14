@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
+use xrf_game_contract::SoundCue;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 
 use crate::contact::material_contact::MaterialContact;
 use crate::contact::material_contact_kind::MaterialContactKind;
-use crate::cue::sound_cue::SoundCue;
 
 /// Sound cue modifier: given a contact and the cues the game chose for it, returns those to play; an empty list is
 /// silence.

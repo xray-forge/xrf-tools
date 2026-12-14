@@ -1,9 +1,10 @@
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_objects::StateHasher;
 use xrf_math::glam::Vec3;
 
 use crate::tests::fixture_sounds::FixtureSounds;
 use crate::tests::fixtures::{GRAVEL, METAL, VOID, contact, sounds, step};
-use crate::{MaterialContactKind, MaterialSounds, MaterialSoundsConfig, SoundCue, SoundCueKind};
+use crate::{MaterialContactKind, MaterialSounds, MaterialSoundsConfig};
 
 const WALK: MaterialContactKind = MaterialContactKind::Step { power: 0.25 };
 

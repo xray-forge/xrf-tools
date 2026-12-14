@@ -71,7 +71,6 @@ xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-save = { workspace = true }
 xrf-game-settings = { workspace = true }
-xrf-game-sound = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-ui = { workspace = true }
 xrf-game-weapons = { workspace = true }

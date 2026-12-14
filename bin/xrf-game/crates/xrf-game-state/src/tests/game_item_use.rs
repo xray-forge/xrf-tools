@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectRefusal, EffectStacking, StackPolicy};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId};
-use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_game_vitals::StaminaConfig;
 use xrf_spawn::ClsId;
 

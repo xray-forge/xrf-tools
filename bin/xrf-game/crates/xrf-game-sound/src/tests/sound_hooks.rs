@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
+use xrf_game_contract::SoundCue;
 use xrf_game_hooks::HookKind;
 
 use crate::tests::fixtures::{GRAVEL, contact, sounds, step_with};
-use crate::{MaterialContact, MaterialContactKind, SoundCue, SoundCueModifier, SoundHooks};
+use crate::{MaterialContact, MaterialContactKind, SoundCueModifier, SoundHooks};
 
 const WALK: MaterialContactKind = MaterialContactKind::Step { power: 0.25 };
 

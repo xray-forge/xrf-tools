@@ -1,6 +1,6 @@
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_objects::ObjectId;
-use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_math::glam::Vec3;
 use xrf_world::{WorldOneShotSound, WorldSoundKind};
 

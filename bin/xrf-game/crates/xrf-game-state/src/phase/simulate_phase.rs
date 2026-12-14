@@ -2,12 +2,13 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::{Alife, AlifeContext, AlifeEvent};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
+use xrf_game_contract::SoundCue;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolContext,
   PatrolRoutes,
 };
-use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext, SoundCue};
+use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 

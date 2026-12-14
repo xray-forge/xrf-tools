@@ -4,8 +4,8 @@ Chooses the sounds game objects make, in the game loop, so a replay chooses the 
 Presentation only plays what the loop chose.
 
 `MaterialSounds::step` keeps no state of its own. Each tick it takes the contacts objects made with materials (a step, a
-jump or a landing) and picks cues from the material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor`
-pairs (`MaterialSoundTable`):
+jump or a landing) and picks cues (`SoundCue`, from [xrf-game-contract](../xrf-game-contract/README.md)) from the
+material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor` pairs (`MaterialSoundTable`):
 
 - **Steps** play one of the pair's step sounds at the step's power, never the same one twice in a row on the same
   ground, as X-Ray's `material_sound::play_next` does.

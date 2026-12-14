@@ -1,11 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_contract::{Shot, ViewState};
+use xrf_game_contract::{Shot, SoundCue, ViewState};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
-use xrf_game_sound::SoundCue;
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 

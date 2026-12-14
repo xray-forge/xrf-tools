@@ -1,11 +1,10 @@
 use xrf_game_attributes::CreatureAttributeChange;
 use xrf_game_ballistics::BulletHit;
-use xrf_game_contract::{Hit, Shot};
+use xrf_game_contract::{Hit, Shot, SoundCue};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::ItemUse;
 use xrf_game_movement::MoverEvent;
-use xrf_game_sound::SoundCue;
 use xrf_game_vitals::StaminaExertion;
 use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;

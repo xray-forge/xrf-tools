@@ -49,7 +49,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **Sounds** are chosen in the step as monolith's `PlaySound` does, the actor's variant first (`snd_shoot_actor_first`,
   `snd_shoot_actor`, then `snd_shoot`, and likewise for misfire, empty, reload, draw, holster, mode switch and the
   shotgun's open, add and close). Every layer of a layered line plays at once, with one numbered variant drawn per
-  layer, as cues at the holder's head.
+  layer, as `SoundCue`s ([xrf-game-contract](../xrf-game-contract/README.md)) at the holder's head.
 - **Random draws** (motion variants, misfires, recoil) come from the game's keyed random streams.
 - **Hooks:** the `weapon.misfire` modifier changes a shot's misfire chance. Scripts hear each `WeaponEvent` after the
   step, not from inside it.
