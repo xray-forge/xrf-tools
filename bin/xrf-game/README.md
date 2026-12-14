@@ -410,45 +410,65 @@ Data lives for one of three spans:
 - **The game:** the seed, game time, object registry, A-Life, the player and the script hooks. `stop` drops it.
 - **The level:** the physics world, obstacles, navigation grid and the level view. `jump_to_level` replaces it.
 
-The game's crates, in `crates/`:
+The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
+`tier`, and `src/tests/game_crate_tiers.rs` fails on a crate with no tier or one naming a tier its own may not.
 
-| Crate                                                               | Role                                                              |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [xrf-game-state](crates/xrf-game-state/README.md)                   | The simulation composed: state, phases, recording, saves.         |
-| [xrf-game-loop](crates/xrf-game-loop/README.md)                     | The fixed-rate loop, pausing, recording, frames for presentation. |
-| [xrf-game-objects](crates/xrf-game-objects/README.md)               | The object registry and ids.                                      |
-| [xrf-game-archive](crates/xrf-game-archive/README.md)               | The save and digest encoding every saved part of the state uses.  |
-| [xrf-game-world](crates/xrf-game-world/README.md)                   | The world state: per-object stores and random streams.            |
-| [xrf-game-config](crates/xrf-game-config/README.md)                 | Typed config reading with logged issues.                          |
-| [xrf-game-hooks](crates/xrf-game-hooks/README.md)                   | Typed hooks that scripts can replace.                             |
-| [xrf-game-graph](crates/xrf-game-graph/README.md)                   | The game graph and patrol paths.                                  |
-| [xrf-game-alife](crates/xrf-game-alife/README.md)                   | Online and offline switching, the offline schedule.               |
-| [xrf-game-simulation](crates/xrf-game-simulation/README.md)         | Start squads, smart terrains, character picks.                    |
-| [xrf-game-movement](crates/xrf-game-movement/README.md)             | Walking, flying, jumping, leaning, ladders.                       |
-| [xrf-game-navigation](crates/xrf-game-navigation/README.md)         | Creatures following patrols and squads in formation.              |
-| [xrf-game-collision](crates/xrf-game-collision/README.md)           | Props and creatures as physics obstacles.                         |
-| [xrf-game-animation](crates/xrf-game-animation/README.md)           | Which motion each creature plays.                                 |
-| [xrf-game-body](crates/xrf-game-body/README.md)                     | Creature hit boxes posed for hit tests.                           |
-| [xrf-game-contract](crates/xrf-game-contract/README.md)             | What systems tell each other: intents, shots, hits, sound cues.   |
-| [xrf-game-weapons](crates/xrf-game-weapons/README.md)               | The player's firearms.                                            |
-| [xrf-game-ballistics](crates/xrf-game-ballistics/README.md)         | Bullets in flight.                                                |
-| [xrf-game-health](crates/xrf-game-health/README.md)                 | Damage, armour, wounds and death.                                 |
-| [xrf-game-attributes](crates/xrf-game-attributes/README.md)         | Creature attributes with modifiers.                               |
-| [xrf-game-effects](crates/xrf-game-effects/README.md)               | Timed effects from items such as food and medkits.                |
-| [xrf-game-vitals](crates/xrf-game-vitals/README.md)                 | Stamina, hunger and alcohol.                                      |
-| [xrf-game-inventory](crates/xrf-game-inventory/README.md)           | Inventories, searching, item use, quick slots, supplies.          |
-| [xrf-game-death](crates/xrf-game-death/README.md)                   | Death loot and corpse release.                                    |
-| [xrf-game-sound](crates/xrf-game-sound/README.md)                   | Footstep, jump and landing sounds.                                |
-| [xrf-game-script](crates/xrf-game-script/README.md)                 | Per-object script data.                                           |
-| [xrf-game-save](crates/xrf-game-save/README.md)                     | Save files and the save directory.                                |
-| [xrf-game-archive-derive](crates/xrf-game-archive-derive/README.md) | `#[derive(Archived)]` for saved state.                            |
-| [xrf-game-console](crates/xrf-game-console/README.md)               | The console command registry.                                     |
-| [xrf-game-settings](crates/xrf-game-settings/README.md)             | Presets, the settings file and the settings store.                |
-| [xrf-game-platform](crates/xrf-game-platform/README.md)             | The window and input over SDL 3.                                  |
-| [xrf-game-overlay](crates/xrf-game-overlay/README.md)               | The single egui host for every screen.                            |
-| [xrf-game-ui](crates/xrf-game-ui/README.md)                         | The player's screens: HUD, inventory, search, menu.               |
-| [xrf-game-devtools](crates/xrf-game-devtools/README.md)             | Readouts, the console drawer, the menu bar and panels.            |
-| [xrf-game-endpoint](crates/xrf-game-endpoint/README.md)             | The game side of the agent control endpoint.                      |
+**Foundation**, naming only foundation crates:
+
+- [xrf-game-loop](crates/xrf-game-loop/README.md): the fixed-rate loop, pausing, recording, frames for presentation.
+- [xrf-game-objects](crates/xrf-game-objects/README.md): the object registry and ids.
+- [xrf-game-archive](crates/xrf-game-archive/README.md): the save and digest encoding every saved part of the state
+  uses.
+- [xrf-game-archive-derive](crates/xrf-game-archive-derive/README.md): `#[derive(Archived)]` for saved state.
+- [xrf-game-world](crates/xrf-game-world/README.md): the world state: per-object stores and random streams.
+- [xrf-game-config](crates/xrf-game-config/README.md): typed config reading with logged issues.
+- [xrf-game-hooks](crates/xrf-game-hooks/README.md): typed hooks that scripts can replace.
+- [xrf-game-graph](crates/xrf-game-graph/README.md): the game graph and patrol paths.
+- [xrf-game-save](crates/xrf-game-save/README.md): save files and the save directory.
+
+**Vocabulary**, naming foundation crates, never each other:
+
+- [xrf-game-contract](crates/xrf-game-contract/README.md): what systems tell each other: intents, shots, hits, sound
+  cues.
+- [xrf-game-attributes](crates/xrf-game-attributes/README.md): creature attributes with modifiers.
+
+**System**, naming foundation and vocabulary crates, never another system:
+
+- [xrf-game-alife](crates/xrf-game-alife/README.md): online and offline switching, the offline schedule.
+- [xrf-game-simulation](crates/xrf-game-simulation/README.md): start squads, smart terrains, character picks.
+- [xrf-game-movement](crates/xrf-game-movement/README.md): walking, flying, jumping, leaning, ladders.
+- [xrf-game-navigation](crates/xrf-game-navigation/README.md): creatures following patrols and squads in formation.
+- [xrf-game-collision](crates/xrf-game-collision/README.md): props and creatures as physics obstacles.
+- [xrf-game-animation](crates/xrf-game-animation/README.md): which motion each creature plays.
+- [xrf-game-body](crates/xrf-game-body/README.md): creature hit boxes posed for hit tests.
+- [xrf-game-weapons](crates/xrf-game-weapons/README.md): the player's firearms.
+- [xrf-game-ballistics](crates/xrf-game-ballistics/README.md): bullets in flight.
+- [xrf-game-health](crates/xrf-game-health/README.md): damage, armour, wounds and death.
+- [xrf-game-effects](crates/xrf-game-effects/README.md): timed effects from items such as food and medkits.
+- [xrf-game-vitals](crates/xrf-game-vitals/README.md): stamina, hunger and alcohol.
+- [xrf-game-inventory](crates/xrf-game-inventory/README.md): inventories, searching, item use, quick slots, supplies.
+- [xrf-game-death](crates/xrf-game-death/README.md): death loot and corpse release.
+- [xrf-game-sound](crates/xrf-game-sound/README.md): footstep, jump and landing sounds.
+- [xrf-game-script](crates/xrf-game-script/README.md): per-object script data.
+
+**Composition**, naming the three tiers above:
+
+- [xrf-game-state](crates/xrf-game-state/README.md): the simulation composed: state, phases, recording, saves.
+
+**Presentation**, naming the simulation's tiers and presentation crates:
+
+- [xrf-game-console](crates/xrf-game-console/README.md): the console command registry.
+- [xrf-game-settings](crates/xrf-game-settings/README.md): presets, the settings file and the settings store.
+- [xrf-game-platform](crates/xrf-game-platform/README.md): the window and input over SDL 3.
+- [xrf-game-overlay](crates/xrf-game-overlay/README.md): the single egui host for every screen.
+- [xrf-game-ui](crates/xrf-game-ui/README.md): the player's screens: HUD, inventory, search, menu.
+
+**Tools**, naming every tier but the root:
+
+- [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
+- [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
+
+**Root**, this crate, naming every tier.
 
 ## Control endpoint
 

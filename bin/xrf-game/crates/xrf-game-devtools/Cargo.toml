@@ -10,6 +10,9 @@ rust-version.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[package.metadata.xrf]
+tier = "tools"
+
 [dependencies]
 egui = { workspace = true }
 log = { workspace = true }

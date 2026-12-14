@@ -10,6 +10,9 @@ rust-version.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[package.metadata.xrf]
+tier = "foundation"
+
 [dependencies]
 libm = { workspace = true }
 xrf-error = { workspace = true }

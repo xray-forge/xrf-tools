@@ -10,6 +10,9 @@ rust-version.workspace = true
 [lib]
 path = "src/lib.rs"
 
+[package.metadata.xrf]
+tier = "system"
+
 [dependencies]
 xrf-character = { workspace = true }
 xrf-engine-target = { workspace = true }
