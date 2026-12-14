@@ -1,9 +1,10 @@
+use xrf_game_config::ConfigFile;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::loot::death_loot_config::DeathLootConfig;
 
 /// What a dead stalker's loot is decided from: the registry, the rules, the body, its community and level, the
-/// difficulty and what its custom data asks.
+/// difficulty and its custom data.
 #[derive(Clone, Copy, Debug)]
 pub struct DeathLootScene<'a> {
   pub objects: &'a ObjectRegistry,
@@ -15,8 +16,7 @@ pub struct DeathLootScene<'a> {
   pub level: &'a str,
   /// Difficulty index, choosing `item_count_<difficulty>`: 0 novice to 3 master.
   pub difficulty: usize,
-  /// The body's custom data holds `[keep_items]`: its inventory stays as it was, nothing released or worn.
-  pub keeps_inventory: bool,
-  /// The body's custom data holds `[dont_spawn_loot]`: its community drops nothing.
-  pub drops_nothing: bool,
+  /// The body's custom data, as `CSE_ALifeObject::spawn_ini` gives it: `[keep_items]` there keeps its inventory as it
+  /// was, `[dont_spawn_loot]` drops nothing beside it. `None` for a body having none.
+  pub custom_data: Option<&'a ConfigFile>,
 }

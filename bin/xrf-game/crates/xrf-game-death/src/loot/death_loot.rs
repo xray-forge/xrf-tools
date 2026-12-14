@@ -18,19 +18,31 @@ impl DeathLoot {
   const WORN_LEAST: u64 = 40;
   const WORN_MOST: u64 = 80;
 
-  /// Plans the loot of `scene`'s body.
+  /// Custom data section keeping a dead stalker's inventory as it was (`keep_items`).
+  const KEEPS_INVENTORY_SECTION: &'static str = "keep_items";
+
+  /// Custom data section dropping nothing beside a dead stalker (`dont_spawn_loot`).
+  const DROPS_NOTHING_SECTION: &'static str = "dont_spawn_loot";
+
+  /// Plans the loot of `scene`'s body: its held items sorted unless its custom data holds `[keep_items]`, its
+  /// community's drops made unless it holds `[dont_spawn_loot]`.
   pub fn plan(scene: &DeathLootScene<'_>, random: &mut RandomStream) -> DeathLootPlan {
     let mut plan: DeathLootPlan = DeathLootPlan::default();
 
-    if !scene.keeps_inventory {
+    if !Self::has_custom_section(scene, Self::KEEPS_INVENTORY_SECTION) {
       Self::sort_held(scene, random, &mut plan);
     }
 
-    if !scene.drops_nothing {
+    if !Self::has_custom_section(scene, Self::DROPS_NOTHING_SECTION) {
       Self::make_drops(scene, random, &mut plan);
     }
 
     plan
+  }
+
+  /// Whether the body's custom data holds section `name`; a body without custom data holds none.
+  fn has_custom_section(scene: &DeathLootScene<'_>, name: &str) -> bool {
+    scene.custom_data.is_some_and(|file| file.has_section(name))
   }
 
   /// Keeps, wears or releases each item the body holds, as `filterObjectDeathLoot` does.

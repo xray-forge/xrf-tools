@@ -12,6 +12,16 @@ section of numbers is a community's drops or a level's multipliers. A level with
 and an item missing from the level's section counts 0. A tree without the file leaves inventories alone and drops
 nothing.
 
+Two files hold a `[keep_items]` section, and it means a different thing in each:
+
+| File                 | Read              | Means                                                        |
+| -------------------- | ----------------- | ------------------------------------------------------------ |
+| `drop_manager.ltx`   | its item sections | never released or worn; a body holding one is never released |
+| a body's custom data | only its presence | the body's whole inventory stays as it was                   |
+
+The caller passes the body's custom data as `DeathLootScene::custom_data`, and `DeathLoot::plan` looks there for both
+markers, `[keep_items]` and `[dont_spawn_loot]`.
+
 `DeathLoot::plan` decides a body's loot before anything changes:
 
 1. **Held items** are kept or released by class:

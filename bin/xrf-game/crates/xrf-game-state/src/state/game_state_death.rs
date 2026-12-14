@@ -13,12 +13,6 @@ use crate::state::game_state::GameState;
 impl GameState {
   const DEATH_LOOT_DOMAIN: u64 = RandomAddress::domain("death.loot");
 
-  /// Custom data section keeping a dead stalker's inventory as it was (`keep_items`).
-  const KEEPS_INVENTORY_SECTION: &'static str = "keep_items";
-
-  /// Custom data section dropping nothing beside a dead stalker (`dont_spawn_loot`).
-  const DROPS_NOTHING_SECTION: &'static str = "dont_spawn_loot";
-
   /// Steps what each stalker the tick killed leaves, as xrf-engine's managers take `STALKER_DEATH` in turn: its loot
   /// ([`Self::leave_body_loot`]), then its body registered as a corpse and the farthest over the cap released
   /// ([`Self::register_corpse`]). The player and other creatures are left as they died.
@@ -98,12 +92,7 @@ impl GameState {
         community,
         level,
         difficulty: difficulty as usize,
-        keeps_inventory: custom_data
-          .as_ref()
-          .is_some_and(|file| file.has_section(Self::KEEPS_INVENTORY_SECTION)),
-        drops_nothing: custom_data
-          .as_ref()
-          .is_some_and(|file| file.has_section(Self::DROPS_NOTHING_SECTION)),
+        custom_data: custom_data.as_ref(),
       },
       &mut random,
     )

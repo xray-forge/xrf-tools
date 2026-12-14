@@ -1,6 +1,7 @@
 //! Plans a dead stalker's loot: held items kept, worn or released by kind, and its community's drops made beside a
 //! held weapon.
 
+use xrf_game_config::ConfigFile;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
@@ -48,7 +49,7 @@ impl Body {
   }
 
   /// Plans the body's loot as a stalker dead on Zaton at the stalker difficulty, its scene changed by `change`.
-  fn plan(&self, config: &DeathLootConfig, change: impl FnOnce(&mut DeathLootScene<'_>)) -> DeathLootPlan {
+  fn plan<'a>(&'a self, config: &'a DeathLootConfig, change: impl FnOnce(&mut DeathLootScene<'a>)) -> DeathLootPlan {
     let mut random: RandomStream = RandomStream::new(
       7,
       RandomAddress {
@@ -65,8 +66,7 @@ impl Body {
       community: Some("stalker"),
       level: "zaton",
       difficulty: 1,
-      keeps_inventory: false,
-      drops_nothing: false,
+      custom_data: None,
     };
 
     change(&mut scene);
@@ -122,12 +122,20 @@ fn drops_ammo_for_a_held_weapon_alone_and_nothing_a_level_multiplies_away() {
 fn keeps_an_inventory_its_custom_data_keeps_and_drops_nothing_where_it_says_so() {
   let body: Body = Body::new();
   let config: DeathLootConfig = config();
+  let keeps: ConfigFile = ConfigFile::parse("keeps.ltx", "[keep_items]\n").expect("the custom data parses");
+  let drops_nothing: ConfigFile =
+    ConfigFile::parse("drops_nothing.ltx", "[dont_spawn_loot]\n").expect("the custom data parses");
 
-  let kept: DeathLootPlan = body.plan(&config, |scene| scene.keeps_inventory = true);
+  let kept: DeathLootPlan = body.plan(&config, |scene| scene.custom_data = Some(&keeps));
 
   assert!(kept.released.is_empty() && kept.worn.is_empty());
   assert_eq!(kept.made.len(), 1, "drops still come");
-  assert!(body.plan(&config, |scene| scene.drops_nothing = true).made.is_empty());
+  assert!(
+    body
+      .plan(&config, |scene| scene.custom_data = Some(&drops_nothing))
+      .made
+      .is_empty()
+  );
   assert_eq!(
     body.plan(&config, |_| ()),
     body.plan(&config, |_| ()),
