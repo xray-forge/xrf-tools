@@ -1,42 +1,53 @@
+use std::marker::PhantomData;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, StateReader, StateWriter};
 
+use crate::stores::offline_policy::OfflinePolicy;
 use crate::stores::row_mut::RowMut;
 use crate::stores::store_row::StoreRow;
 
 /// One kind of per-object data in the game world, a component store as EnTT and Bevy keep one: rows dense by object
 /// slot, so lookups index directly and walks run in id order, the same every run. Each row keeps its object's full id,
 /// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of
-/// a lent row (`RowMut`). Released objects' rows go with `forget`, offline ones' with `forget_offline` for stores of
-/// online objects alone.
+/// a lent row (`RowMut`). `L` is its [`OfflinePolicy`], `Online` or `Persistent`: `forget` ends released objects'
+/// rows, and offline ones' too in a store of `Online` objects. The policy is the store's, not the row type's, so one
+/// row type serves stores of either.
 #[derive(Clone, Debug)]
-pub struct Store<T> {
+pub struct Store<T, L> {
   slots: Vec<Option<StoreRow<T>>>,
   count: usize,
+  /// The store's offline policy, which holds no value and is never saved.
+  policy: PhantomData<L>,
 }
 
-impl<T> Default for Store<T> {
+impl<T, L> Default for Store<T, L> {
   fn default() -> Self {
     Self {
       slots: Vec::new(),
       count: 0,
+      policy: PhantomData,
     }
   }
 }
 
-impl<T: PartialEq> PartialEq for Store<T> {
+impl<T: PartialEq, L> PartialEq for Store<T, L> {
   /// Compares rows with their ids and change ticks, as the digest does: empty slots are room, not content.
   fn eq(&self, other: &Self) -> bool {
     self.count == other.count && self.slots.iter().flatten().eq(other.slots.iter().flatten())
   }
 }
 
-impl<T: Eq> Eq for Store<T> {}
+impl<T: Eq, L> Eq for Store<T, L> {}
 
-impl<T: Archived> Archived for Store<T> {
+impl<T: Archived, L> Archived for Store<T, L> {
   /// Writes the row count, then each row in id order with its change tick, as its digest does.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    let Self { slots, count } = self;
+    let Self {
+      slots,
+      count,
+      policy: _,
+    } = self;
 
     writer.begin_sequence(*count);
 
@@ -79,7 +90,7 @@ impl<T: Archived> Archived for Store<T> {
   }
 }
 
-impl<T> Store<T> {
+impl<T, L> Store<T, L> {
   /// Inserts `value` at `id`, changed at `tick`, returning the previous value for the same id. A row of an earlier
   /// object in the slot is replaced, not returned.
   pub fn insert(&mut self, id: ObjectId, value: T, tick: u64) -> Option<T> {
@@ -117,20 +128,6 @@ impl<T> Store<T> {
     self.count -= 1;
 
     slot.take().map(|row| row.value)
-  }
-
-  /// Removes the rows of every object `lifecycle` released.
-  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
-    for id in lifecycle.get_released() {
-      self.remove(*id);
-    }
-  }
-
-  /// Removes the rows of every object `lifecycle` took offline, for stores of online objects alone.
-  pub fn forget_offline(&mut self, lifecycle: &ObjectLifecycle) {
-    for id in lifecycle.get_offline() {
-      self.remove(*id);
-    }
   }
 
   pub fn get(&self, id: ObjectId) -> Option<&T> {
@@ -204,5 +201,21 @@ impl<T> Store<T> {
   /// Returns `id`'s slot as a row position.
   fn get_slot(id: ObjectId) -> usize {
     usize::try_from(id.get_index()).unwrap_or(usize::MAX)
+  }
+}
+
+impl<T, L: OfflinePolicy> Store<T, L> {
+  /// Removes the rows of every object `lifecycle` released, then, when the policy ends rows offline, of every object it
+  /// took offline.
+  pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
+    for id in lifecycle.get_released() {
+      self.remove(*id);
+    }
+
+    if L::ENDS_OFFLINE {
+      for id in lifecycle.get_offline() {
+        self.remove(*id);
+      }
+    }
   }
 }

@@ -6,7 +6,7 @@ use xrf_game_attributes::{
 };
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectId;
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
@@ -28,14 +28,14 @@ struct Body {
   config: StaminaConfig,
   metabolism: MetabolismConfig,
   registry: AttributeRegistry,
-  attributes: Store<CreatureAttributes>,
-  stamina: Store<Stamina>,
+  attributes: Store<CreatureAttributes, Online>,
+  stamina: Store<Stamina, Online>,
   tick: u64,
 }
 
 impl Body {
   fn new() -> Self {
-    let mut stamina: Store<Stamina> = Store::default();
+    let mut stamina: Store<Stamina, Online> = Store::default();
 
     stamina.insert(ACTOR, Stamina::default(), 0);
 

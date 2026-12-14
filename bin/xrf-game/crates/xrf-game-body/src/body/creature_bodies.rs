@@ -4,7 +4,7 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopOutcome, LoopSystem, LoopTime};
 use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle, ObjectRegistry, ObjectVisual};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::body::creature_bodies_context::CreatureBodiesContext;
 use crate::body::creature_body::CreatureBody;
@@ -18,9 +18,9 @@ use crate::hit_box::hit_box_set::HitBoxSet;
 /// changing its visual online is given the new one's set.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureBodies {
-  bodies: Store<CreatureBody>,
+  bodies: Store<CreatureBody, Online>,
   /// Why each online creature without a body has none.
-  missing: Store<String>,
+  missing: Store<String, Online>,
 }
 
 impl CreatureBodies {
@@ -29,12 +29,12 @@ impl CreatureBodies {
     self.bodies.get(id)
   }
 
-  pub fn get_bodies(&self) -> &Store<CreatureBody> {
+  pub fn get_bodies(&self) -> &Store<CreatureBody, Online> {
     &self.bodies
   }
 
   /// Returns why each online creature without a body has none.
-  pub fn get_missing(&self) -> &Store<String> {
+  pub fn get_missing(&self) -> &Store<String, Online> {
     &self.missing
   }
 
@@ -111,8 +111,6 @@ impl LoopSystem for CreatureBodies {
   /// Drops the bodies and kept reasons of creatures released or taken offline.
   fn apply_deferred(&mut self, lifecycle: &ObjectLifecycle) {
     self.bodies.forget(lifecycle);
-    self.bodies.forget_offline(lifecycle);
     self.missing.forget(lifecycle);
-    self.missing.forget_offline(lifecycle);
   }
 }

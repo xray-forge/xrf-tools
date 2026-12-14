@@ -1,6 +1,6 @@
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_objects::ObjectId;
-use xrf_game_world::{RowMut, Store};
+use xrf_game_world::{Online, RowMut, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
@@ -79,7 +79,7 @@ impl Vitals {
   /// held within its range. Nothing is written where nothing changes.
   fn metabolize(
     (metabolism, registry): (&MetabolismConfig, &AttributeRegistry),
-    attributes: &mut Store<CreatureAttributes>,
+    attributes: &mut Store<CreatureAttributes, Online>,
     (id, seconds, tick): (ObjectId, f32, u64),
   ) {
     let values: AttributeValues<'_> = AttributeValues::new(registry, attributes.get(id));

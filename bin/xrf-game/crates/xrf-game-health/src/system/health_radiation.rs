@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_combat::Hit;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_harm::CreatureHarm;
@@ -15,7 +15,11 @@ impl Health<'_> {
   /// `m_fRadiation`: an online one's leaves over `game_step` by its radiation rate as its modifiers change it, then what
   /// each of `harms` brought is added, held within its attribute's range.
   pub(crate) fn irradiate(
-    (configs, registry, attributes): (&HealthConfigs, &AttributeRegistry, &mut Store<CreatureAttributes>),
+    (configs, registry, attributes): (
+      &HealthConfigs,
+      &AttributeRegistry,
+      &mut Store<CreatureAttributes, Online>,
+    ),
     harms: &[(&Hit, CreatureHarm)],
     (objects, game_step, tick): (&ObjectRegistry, Duration, u64),
   ) {

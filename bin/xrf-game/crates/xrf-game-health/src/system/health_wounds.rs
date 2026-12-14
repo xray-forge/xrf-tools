@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_combat::Hit;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::creature_condition::CreatureCondition;
@@ -21,7 +21,7 @@ impl Health<'_> {
   /// size drawn between half and one and a half of the harm's, from the target's next stream of the tick. Returns each
   /// harm's size opened, none for a harm opening none or a creature already dead.
   pub(crate) fn open_wounds(
-    (harms, wounds): (&[(&Hit, CreatureHarm)], &mut Store<CreatureWounds>),
+    (harms, wounds): (&[(&Hit, CreatureHarm)], &mut Store<CreatureWounds, Online>),
     (objects, random, tick): (&ObjectRegistry, &mut RandomStreams, u64),
   ) -> Vec<f32> {
     harms
@@ -59,8 +59,8 @@ impl Health<'_> {
   /// its bleeding rate and the radiation it holds by its radiation health rate, less its health restore rate and what
   /// its hunger gives, the rates as its attribute modifiers change them.
   pub(crate) fn bleed(
-    (configs, wounds): (&HealthConfigs, &Store<CreatureWounds>),
-    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes>),
+    (configs, wounds): (&HealthConfigs, &Store<CreatureWounds, Online>),
+    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes, Online>),
     losses: &mut BTreeMap<ObjectId, f32>,
     (objects, game_step): (&ObjectRegistry, Duration),
   ) {
@@ -103,8 +103,8 @@ impl Health<'_> {
   /// Closes the `wounds` of each living creature over `game_step` by its wound healing rate a game second, as its
   /// attribute modifiers change it (`ChangeBleeding`), at `tick`, forgetting a creature whose wounds all closed.
   pub(crate) fn close_wounds(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds>),
-    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes>),
+    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
+    (registry, attributes): (&AttributeRegistry, &Store<CreatureAttributes, Online>),
     objects: &ObjectRegistry,
     (game_step, tick): (Duration, u64),
   ) {

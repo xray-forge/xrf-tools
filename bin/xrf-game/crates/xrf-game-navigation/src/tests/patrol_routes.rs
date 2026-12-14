@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use xrf_game_graph::{GamePatrol, GamePatrols};
 use xrf_game_objects::{ObjectId, ObjectPlace};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
@@ -294,7 +294,7 @@ fn drops_every_layers_rows_of_a_creature_taken_offline_or_released() {
 }
 
 /// Lists the objects with a row in `table`, in id order.
-fn list<T>(table: &Store<T>) -> Vec<ObjectId> {
+fn list<T>(table: &Store<T, Online>) -> Vec<ObjectId> {
   table.iter().map(|(id, _)| id).collect()
 }
 

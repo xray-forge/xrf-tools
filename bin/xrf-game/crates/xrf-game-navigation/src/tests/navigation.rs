@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -41,7 +41,7 @@ fn stand(objects: &mut ObjectRegistry, id: ObjectId, position: Vec3) {
 }
 
 /// Lists the objects with a row in `table`, in id order.
-fn list<T>(table: &Store<T>) -> Vec<ObjectId> {
+fn list<T>(table: &Store<T, Online>) -> Vec<ObjectId> {
   table.iter().map(|(id, _)| id).collect()
 }
 

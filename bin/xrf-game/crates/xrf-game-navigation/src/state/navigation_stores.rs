@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::formation::formation_slot::FormationSlot;
 use crate::locomotion::move_target::MoveTarget;
@@ -13,15 +13,15 @@ use crate::patrol::patrol_route::PatrolRoute;
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct NavigationStores {
   /// Each patrol follower's place on its patrol. xray16: `CPatrolPathManager`.
-  pub routes: Store<PatrolRoute>,
+  pub routes: Store<PatrolRoute, Online>,
   /// Each formation follower's place behind its commander.
-  pub slots: Store<FormationSlot>,
+  pub slots: Store<FormationSlot, Online>,
   /// Move requests by object, written by goal sources.
-  pub requests: Store<MoveRequest>,
+  pub requests: Store<MoveRequest, Online>,
   /// Status of each request at navigation's last step; none for a request made since.
-  pub statuses: Store<MoveStatus>,
+  pub statuses: Store<MoveStatus, Online>,
   /// Move targets by object, set by navigation.
-  pub targets: Store<MoveTarget>,
+  pub targets: Store<MoveTarget, Online>,
 }
 
 impl NavigationStores {
@@ -50,15 +50,10 @@ impl NavigationStores {
       targets,
     } = self;
 
-    routes.forget_offline(lifecycle);
     routes.forget(lifecycle);
-    slots.forget_offline(lifecycle);
     slots.forget(lifecycle);
-    requests.forget_offline(lifecycle);
     requests.forget(lifecycle);
-    statuses.forget_offline(lifecycle);
     statuses.forget(lifecycle);
-    targets.forget_offline(lifecycle);
     targets.forget(lifecycle);
   }
 }

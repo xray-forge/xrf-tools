@@ -13,15 +13,16 @@ context names; nothing is looked up by type.
 
 ## Stores
 
-`Store<T>` holds one kind of per-object data, like a component store in EnTT or Bevy. Rows are dense by object slot, so
-a lookup indexes directly and a walk runs in id order, the same every run. Each row keeps its object's full id, so an
-old id finds nothing, and the tick it last changed on.
+`Store<T, L>` holds one kind of per-object data, like a component store in EnTT or Bevy. Rows are dense by object slot,
+so a lookup indexes directly and a walk runs in id order, the same every run. Each row keeps its object's full id, so an
+old id finds nothing, and the tick it last changed on. `L` is its `OfflinePolicy`, named in every declaration: `Online`
+for state only an online object has, `Persistent` for state an object keeps offline. The policy belongs to the store,
+not the row type, so one row type can serve a store of each.
 
 - `insert` stamps the row with the given tick. `get_mut` and `iter_mut` lend rows as `RowMut`, which, like Bevy's
   `Mut`, stamps a row only when it is actually written.
 - `get_changed_tick` and `iter_changed_since` read the stamps.
-- `forget` drops the rows of released objects; `forget_offline` drops rows of objects taken offline, for stores of
-  online objects only.
+- `forget` drops the rows of released objects and, in an `Online` store, those of objects taken offline.
 
 A store digests its row count, then each row with its id and change tick in id order, so stores with the same rows
 digest the same regardless of empty slots.

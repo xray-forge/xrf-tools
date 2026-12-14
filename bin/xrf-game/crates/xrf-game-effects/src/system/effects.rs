@@ -6,7 +6,7 @@ use xrf_game_attributes::{
 };
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::active::active_effect::ActiveEffect;
 use crate::active::active_effects::ActiveEffects;
@@ -211,7 +211,7 @@ impl Effects {
 
   /// Writes `aggregates` into `target`'s attribute row, putting one in only where they change something.
   fn set_modifiers(
-    attributes: &mut Store<CreatureAttributes>,
+    attributes: &mut Store<CreatureAttributes, Online>,
     target: ObjectId,
     aggregates: Vec<AttributeAggregate>,
     tick: u64,
@@ -225,7 +225,7 @@ impl Effects {
 
   /// Runs `change` on `target`'s attribute row, put in empty where it has none.
   fn change_row(
-    attributes: &mut Store<CreatureAttributes>,
+    attributes: &mut Store<CreatureAttributes, Online>,
     target: ObjectId,
     tick: u64,
     change: impl FnOnce(&mut CreatureAttributes),

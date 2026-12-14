@@ -3,7 +3,7 @@ use xrf_game_ballistics::{BodyRayHit, BulletTarget, BulletTargets};
 use xrf_game_body::{CreatureBodies, CreatureBody, HitBoxCache, PoseClip, PoseSampler};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::{Mat4, Vec3};
 
 /// The bodies bullets meet at a tick: every online creature with a body, stood at its record's place and posed at the
@@ -12,7 +12,7 @@ use xrf_math::glam::{Mat4, Vec3};
 pub(crate) struct GameBulletTargets<'a> {
   pub(crate) bodies: &'a CreatureBodies,
   pub(crate) hit_boxes: &'a HitBoxCache,
-  pub(crate) motions: &'a Store<CreatureMotion>,
+  pub(crate) motions: &'a Store<CreatureMotion, Online>,
   pub(crate) objects: &'a ObjectRegistry,
   /// The tick the skeletons pose at.
   pub(crate) time: LoopTime,

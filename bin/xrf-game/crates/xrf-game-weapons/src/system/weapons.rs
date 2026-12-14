@@ -1,6 +1,6 @@
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_world::{RandomStreams, RowMut, Store};
+use xrf_game_world::{Online, RandomStreams, RowMut, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -32,7 +32,7 @@ pub struct Weapons<'a> {
   pub(crate) tick: u64,
   pub(crate) hand: Option<WeaponHand>,
   /// Each online firearm's fire mode and jam, kept once it was drawn.
-  pub(crate) items: &'a mut Store<WeaponItem>,
+  pub(crate) items: &'a mut Store<WeaponItem, Online>,
   /// The holder's dispersion, which the crosshair shows and each shot draws from.
   pub(crate) dispersion: WeaponDispersion,
   /// The holder's eye forward at the last step, from which the view's turning is measured.

@@ -6,7 +6,7 @@ use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfi
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_sound::SoundCue;
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 
 use crate::config::weapon_configs::WeaponConfigs;
@@ -30,7 +30,7 @@ use crate::tests::scene_inventory::SceneInventory;
 pub(crate) struct Scene {
   configs: WeaponConfigs,
   pub(crate) stores: WeaponStores,
-  pub(crate) views: Store<ViewState>,
+  pub(crate) views: Store<ViewState, Online>,
   pub(crate) objects: ObjectRegistry,
   pub(crate) inventory: SceneInventory,
   random: RandomStreams,
@@ -53,7 +53,7 @@ impl Scene {
     let mut objects: ObjectRegistry = ObjectRegistry::default();
     let player: ObjectId = Self::create(&mut objects, ("actor", ClsId::SActor));
     let mut stores: WeaponStores = WeaponStores::default();
-    let mut views: Store<ViewState> = Store::default();
+    let mut views: Store<ViewState, Online> = Store::default();
 
     // Online as the game's player is, so what it is given takes its place at once.
     objects.bring_online(player, 0);

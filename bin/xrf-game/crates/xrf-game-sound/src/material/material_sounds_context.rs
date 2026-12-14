@@ -1,4 +1,4 @@
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Persistent, RandomStreams, Store};
 
 use crate::contact::material_contact::MaterialContact;
 use crate::cue::sound_cue::SoundCue;
@@ -13,7 +13,7 @@ pub struct MaterialSoundsContext<'a> {
   pub table: &'a MaterialSoundTable,
   pub config: &'a MaterialSoundsConfig,
   /// The world's rows of the step sound each object played last.
-  pub last_steps: &'a mut Store<LastStepSound>,
+  pub last_steps: &'a mut Store<LastStepSound, Persistent>,
   /// The game's random streams: each contact draws from its object's own.
   pub random: &'a mut RandomStreams,
   /// Contacts this tick, in the order they happened.

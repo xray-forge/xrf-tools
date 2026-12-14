@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeId, AttributeRegistry, CreatureAttributeChange};
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::{ObjectId, StateHasher};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
@@ -258,7 +258,7 @@ fn stops_the_actor_past_its_walk_weight_and_its_equipments_addition() {
 fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
   let config: StaminaConfig = without_restore();
   let (actor, other): (ObjectId, ObjectId) = (ObjectId::of_index(1), ObjectId::of_index(2));
-  let mut stamina: Store<Stamina> = Store::default();
+  let mut stamina: Store<Stamina, Online> = Store::default();
 
   stamina.insert(actor, Stamina::default(), 0);
   Vitals::step(VitalsContext {
@@ -297,7 +297,7 @@ fn a_step_spends_exertions_then_takes_hits_on_rows_alone() {
 fn a_step_takes_instant_changes_to_stamina_alone() {
   let config: StaminaConfig = without_restore();
   let actor: ObjectId = ObjectId::of_index(1);
-  let mut stamina: Store<Stamina> = Store::default();
+  let mut stamina: Store<Stamina, Online> = Store::default();
   let change = |attribute: AttributeId, amount: f32| CreatureAttributeChange {
     creature: actor,
     attribute,

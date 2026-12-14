@@ -17,7 +17,7 @@ use xrf_game_movement::{
 };
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
-use xrf_game_world::Store;
+use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
@@ -261,7 +261,7 @@ fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates
   let (passed, _): (LoopStepper<GameState>, Vec<GameEvent>) =
     attacked(&actor_guard(Arc::new(|_: &mut GameObjectApi<'_>, _: &mut Hit| true)));
   let (bound, passed): (&GameState, &GameState) = (bound.get_state(), passed.get_state());
-  let binders: &Store<ScriptBinder> = &bound.world.stores.scripts.binders;
+  let binders: &Store<ScriptBinder, Persistent> = &bound.world.stores.scripts.binders;
 
   assert_eq!(
     binders.get(player_id()),

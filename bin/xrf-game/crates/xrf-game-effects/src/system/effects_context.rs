@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributeChange, CreatureAttributes};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::active::active_effects::ActiveEffects;
 use crate::definition::effect_definitions::EffectDefinitions;
@@ -11,8 +11,8 @@ use crate::system::effect_event::EffectEvent;
 pub struct EffectsContext<'a> {
   pub definitions: &'a EffectDefinitions,
   pub registry: &'a AttributeRegistry,
-  pub active: &'a mut Store<ActiveEffects>,
-  pub attributes: &'a mut Store<CreatureAttributes>,
+  pub active: &'a mut Store<ActiveEffects, Online>,
+  pub attributes: &'a mut Store<CreatureAttributes, Online>,
   pub events: &'a mut Vec<EffectEvent>,
   pub changes: &'a mut Vec<CreatureAttributeChange>,
   pub tick: u64,

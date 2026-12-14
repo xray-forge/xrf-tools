@@ -4,7 +4,7 @@ use xrf_game_inventory::{
 };
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
-use xrf_game_world::{GameWorld, Store};
+use xrf_game_world::{GameWorld, Online, Store};
 
 use crate::creature::creature_intent::CreatureIntent;
 use crate::state::game_inventory_world::GameInventoryWorld;
@@ -58,7 +58,7 @@ impl GameState {
   /// yet gets an intent, as the attack controller gives its attackers one, so any creature may use an item.
   fn queue_use(&mut self, (owner, item): (ObjectId, ObjectId)) {
     let tick: u64 = self.progress.time.get_tick();
-    let intents: &mut Store<CreatureIntent> = &mut self.world.stores.intents;
+    let intents: &mut Store<CreatureIntent, Online> = &mut self.world.stores.intents;
 
     if !intents.contains(owner) {
       intents.insert(owner, CreatureIntent::default(), tick);

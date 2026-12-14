@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_game_attributes::{AttributeId, CreatureAttributeChange};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::config::health_configs::HealthConfigs;
 use crate::system::health::Health;
@@ -14,7 +14,7 @@ impl Health<'_> {
   /// once by its size (`ChangeBleeding`, `CWound::Incarnation`), a creature whose wounds all closed forgotten. The dead
   /// take none, as `UpdateCondition` leaves them alone; changes to other attributes are their keepers'.
   pub(crate) fn take_changes(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds>),
+    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
     changes: &[CreatureAttributeChange],
     losses: &mut BTreeMap<ObjectId, f32>,
     (objects, tick): (&ObjectRegistry, u64),
@@ -36,7 +36,7 @@ impl Health<'_> {
 
   /// Closes each kind of each of creature `id`'s wounds by `size` at `tick`, forgetting it once all closed.
   fn close_by(
-    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds>),
+    (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
     (id, size): (ObjectId, f32),
     (objects, tick): (&ObjectRegistry, u64),
   ) {

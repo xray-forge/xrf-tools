@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
-use xrf_game_world::Store;
+use xrf_game_world::{Persistent, Store};
 
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
@@ -26,7 +26,7 @@ impl GameObjectApi<'_> {
     }
 
     let tick: u64 = self.tick;
-    let values: &mut Store<NamedStore> = &mut self.world.stores.scripts.values;
+    let values: &mut Store<NamedStore, Persistent> = &mut self.world.stores.scripts.values;
 
     match values.get_mut(id, tick) {
       Some(mut store) => {
@@ -54,7 +54,7 @@ impl GameObjectApi<'_> {
       return false;
     }
 
-    let binders: &mut Store<ScriptBinder> = &mut self.world.stores.scripts.binders;
+    let binders: &mut Store<ScriptBinder, Persistent> = &mut self.world.stores.scripts.binders;
     let saved: Vec<u8> = binders.remove(id).map(|binder| binder.saved).unwrap_or_default();
 
     binders.insert(
@@ -91,7 +91,7 @@ impl GameObjectApi<'_> {
     }
 
     let tick: u64 = self.tick;
-    let sets: &mut Store<CallbackSet> = &mut self.world.stores.scripts.callbacks;
+    let sets: &mut Store<CallbackSet, Persistent> = &mut self.world.stores.scripts.callbacks;
     let mut set: CallbackSet = sets.get(id).copied().unwrap_or_default();
 
     if callback.is_some() {

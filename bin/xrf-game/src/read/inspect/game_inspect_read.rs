@@ -5,7 +5,7 @@ use xrf_game_inventory::{Inventory, InventoryOwner};
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{ObjectGroup, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::{GameCreatureEquipment, GameState};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
@@ -48,7 +48,7 @@ impl GameInspectRead {
       &state.static_data.health_visuals,
       &state.world.stores.health,
     );
-    let motions: &Store<CreatureMotion> = &state.world.stores.animation.motions;
+    let motions: &Store<CreatureMotion, Online> = &state.world.stores.animation.motions;
     let record: &ObjectRecord = objects.get_records().get(id)?;
     let squad: Option<ObjectId> = objects.get_members().get(id).map(|member| member.group);
     let group: Option<&ObjectGroup> = objects.get_groups().get(id);

@@ -2,7 +2,7 @@ use xrf_game_combat::ShotAim;
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponCommand;
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 
 use crate::creature::attack_order::AttackOrder;
@@ -28,8 +28,8 @@ impl AttackController {
   /// in `inventory`: its aim and any command, its intent made when it has none; nothing for an attacker or target dead
   /// or gone.
   pub(crate) fn think(
-    (orders, objects, inventory): (&Store<AttackOrder>, &ObjectRegistry, Inventory<'_>),
-    (intents, tick): (&mut Store<CreatureIntent>, u64),
+    (orders, objects, inventory): (&Store<AttackOrder, Online>, &ObjectRegistry, Inventory<'_>),
+    (intents, tick): (&mut Store<CreatureIntent, Online>, u64),
   ) {
     for (attacker, order) in orders.iter() {
       let Some(aim) = Self::aim(objects, (attacker, order.target)) else {

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::formation::formation_context::FormationContext;
 use crate::formation::formation_slot::FormationSlot;
@@ -152,7 +152,7 @@ impl FormationSlots {
   }
 
   /// Writes `slot` as `id`'s at `tick` when it differs from the slot held, so an unchanged row keeps its tick.
-  fn write_slot(slots: &mut Store<FormationSlot>, (id, slot): (ObjectId, FormationSlot), tick: u64) {
+  fn write_slot(slots: &mut Store<FormationSlot, Online>, (id, slot): (ObjectId, FormationSlot), tick: u64) {
     if let Some(mut row) = slots.get_mut(id, tick)
       && *row != slot
     {

@@ -1,5 +1,7 @@
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry, StateHasher};
 
+use crate::stores::online::Online;
+use crate::stores::persistent::Persistent;
 use crate::stores::row_mut::RowMut;
 use crate::stores::store::Store;
 use crate::tests::fixtures::record;
@@ -8,13 +10,13 @@ fn id(index: u32) -> ObjectId {
   ObjectId::of_index(index)
 }
 
-fn digest(store: &Store<u32>) -> u64 {
+fn digest(store: &Store<u32, Persistent>) -> u64 {
   StateHasher::hash_of(store)
 }
 
 #[test]
 fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
-  let mut store: Store<u32> = Store::default();
+  let mut store: Store<u32, Persistent> = Store::default();
   let newer: ObjectId = ObjectId::new(3, 2).expect("an id");
 
   for index in [7, 0, 9, 5] {
@@ -42,7 +44,7 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
 
 #[test]
 fn stamps_a_row_changed_only_when_its_value_is_borrowed_mutably() {
-  let mut store: Store<u32> = Store::default();
+  let mut store: Store<u32, Persistent> = Store::default();
 
   store.insert(id(1), 10, 4);
   store.insert(id(2), 20, 4);
@@ -80,8 +82,8 @@ fn stamps_a_row_changed_only_when_its_value_is_borrowed_mutably() {
 
 #[test]
 fn digests_rows_and_their_change_ticks_whatever_its_empty_slots() {
-  let mut sparse: Store<u32> = Store::default();
-  let mut dense: Store<u32> = Store::default();
+  let mut sparse: Store<u32, Persistent> = Store::default();
+  let mut dense: Store<u32, Persistent> = Store::default();
 
   sparse.insert(id(40), 7, 2);
   sparse.insert(id(1), 5, 2);
@@ -96,20 +98,35 @@ fn digests_rows_and_their_change_ticks_whatever_its_empty_slots() {
 }
 
 #[test]
-fn forgets_the_rows_of_released_objects() {
+fn forgets_released_rows_in_every_store_and_offline_rows_in_online_stores_alone() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
-  let first: ObjectId = registry.create(record(), None).expect("an id");
-  let second: ObjectId = registry.create(record(), None).expect("an id");
-  let mut store: Store<u32> = Store::default();
+  let mut online: Store<u32, Online> = Store::default();
+  let mut persistent: Store<u32, Persistent> = Store::default();
+  let mut create_online = |value: u32| -> ObjectId {
+    let created: ObjectId = registry.create(record(), None).expect("an id");
 
-  store.insert(first, 1, 0);
-  store.insert(second, 2, 0);
-  registry.release(first);
+    registry.bring_online(created, 0);
+    online.insert(created, value, 0);
+    persistent.insert(created, value, 0);
+
+    created
+  };
+  let released: ObjectId = create_online(1);
+  let offline: ObjectId = create_online(2);
+  let staying: ObjectId = create_online(3);
+
+  registry.take_lifecycle();
+  registry.release(released);
+  registry.take_offline(offline);
 
   let lifecycle: ObjectLifecycle = registry.take_lifecycle();
 
-  store.forget(&lifecycle);
+  online.forget(&lifecycle);
+  persistent.forget(&lifecycle);
 
-  assert!(!store.contains(first));
-  assert_eq!(store.get(second), Some(&2));
+  assert_eq!(online.iter().map(|(id, _)| id).collect::<Vec<ObjectId>>(), [staying]);
+  assert_eq!(
+    persistent.iter().map(|(id, _)| id).collect::<Vec<ObjectId>>(),
+    [offline, staying]
+  );
 }

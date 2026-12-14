@@ -1,5 +1,5 @@
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, TeleportCause};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
@@ -31,7 +31,7 @@ fn follow(world: &mut World, object: ObjectId, patrol: &str) -> Result<(), Patro
 }
 
 /// Lists the followers with a slot and their slot indices, in id order.
-fn list_slots(slots: &Store<FormationSlot>) -> Vec<(ObjectId, u8)> {
+fn list_slots(slots: &Store<FormationSlot, Online>) -> Vec<(ObjectId, u8)> {
   slots.iter().map(|(id, slot)| (id, slot.index)).collect()
 }
 

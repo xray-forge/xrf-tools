@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Persistent, Store};
 
 use crate::binder::script_binder::ScriptBinder;
 use crate::callback::callback_set::CallbackSet;
@@ -10,9 +10,9 @@ use crate::value::named_store::NamedStore;
 /// keeps its script data offline, and end with the object.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct ScriptStores {
-  pub binders: Store<ScriptBinder>,
-  pub values: Store<NamedStore>,
-  pub callbacks: Store<CallbackSet>,
+  pub binders: Store<ScriptBinder, Persistent>,
+  pub values: Store<NamedStore, Persistent>,
+  pub callbacks: Store<CallbackSet, Persistent>,
 }
 
 impl ScriptStores {

@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Persistent, Store};
 
 use crate::wound::creature_wounds::CreatureWounds;
 
@@ -9,9 +9,9 @@ use crate::wound::creature_wounds::CreatureWounds;
 /// alive (`CEntityAlive::shedule_Update`).
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct HealthStores {
-  pub spared: Store<u64>,
-  pub wounds: Store<CreatureWounds>,
-  pub killed: Store<u64>,
+  pub spared: Store<u64, Persistent>,
+  pub wounds: Store<CreatureWounds, Online>,
+  pub killed: Store<u64, Persistent>,
 }
 
 impl HealthStores {
@@ -20,7 +20,6 @@ impl HealthStores {
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     self.spared.forget(lifecycle);
     self.wounds.forget(lifecycle);
-    self.wounds.forget_offline(lifecycle);
     self.killed.forget(lifecycle);
   }
 }

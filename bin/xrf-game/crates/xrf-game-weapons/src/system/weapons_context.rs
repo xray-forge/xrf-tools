@@ -2,7 +2,7 @@ use xrf_game_combat::{Shot, ViewState};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_sound::SoundCue;
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
@@ -15,7 +15,7 @@ use crate::state::weapon_stores::WeaponStores;
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
   pub stores: &'a mut WeaponStores,
-  pub views: &'a mut Store<ViewState>,
+  pub views: &'a mut Store<ViewState, Online>,
   pub objects: &'a mut ObjectRegistry,
   pub random: &'a mut RandomStreams,
   pub inventory: InventoryMut<'a>,

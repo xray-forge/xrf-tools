@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectLifecycle, ObjectPlace, TeleportCause};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -157,7 +157,7 @@ impl Movement {
   ///
   /// Returns an error when the physics world refuses to remove an actor.
   pub fn forget(
-    (physics, movers): (&mut PhysicsWorld, &mut Store<Mover>),
+    (physics, movers): (&mut PhysicsWorld, &mut Store<Mover, Online>),
     lifecycle: &ObjectLifecycle,
   ) -> XrfResult<()> {
     for id in lifecycle.get_released().iter().chain(lifecycle.get_offline()) {
@@ -176,7 +176,11 @@ impl Movement {
   /// # Errors
   ///
   /// Returns an error when the physics world refuses an actor.
-  pub fn rebind(physics: &mut PhysicsWorld, movers: &mut Store<Mover>, config: &MovementConfig) -> XrfResult<()> {
+  pub fn rebind(
+    physics: &mut PhysicsWorld,
+    movers: &mut Store<Mover, Online>,
+    config: &MovementConfig,
+  ) -> XrfResult<()> {
     for (_, mover) in movers.iter_mut_unstamped() {
       if mover.walk.character.is_unbound() {
         // Where the physics left the feet at its last step, which the camera above them gives back only to a rounding,
@@ -199,7 +203,7 @@ impl Movement {
   /// # Errors
   ///
   /// Returns an error when the physics world refuses to remove an actor.
-  pub fn release(physics: &mut PhysicsWorld, movers: &mut Store<Mover>) -> XrfResult<()> {
+  pub fn release(physics: &mut PhysicsWorld, movers: &mut Store<Mover, Online>) -> XrfResult<()> {
     for (_, mover) in movers.iter_mut_unstamped() {
       if let Some(character) = mover.walk.character.take() {
         physics.remove_character(character)?;

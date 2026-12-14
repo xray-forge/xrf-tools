@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Persistent, Store};
 
 use crate::motion::creature_motion::CreatureMotion;
 use crate::motion::creature_stride::CreatureStride;
@@ -9,9 +9,9 @@ use crate::motion::creature_stride::CreatureStride;
 /// again, and where each creature stood at the last step.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct AnimationStores {
-  pub motions: Store<CreatureMotion>,
-  pub corpses: Store<CreatureMotion>,
-  pub strides: Store<CreatureStride>,
+  pub motions: Store<CreatureMotion, Online>,
+  pub corpses: Store<CreatureMotion, Persistent>,
+  pub strides: Store<CreatureStride, Online>,
 }
 
 impl AnimationStores {
@@ -25,9 +25,7 @@ impl AnimationStores {
     }
 
     self.corpses.forget(lifecycle);
-    self.motions.forget_offline(lifecycle);
     self.motions.forget(lifecycle);
-    self.strides.forget_offline(lifecycle);
     self.strides.forget(lifecycle);
   }
 }

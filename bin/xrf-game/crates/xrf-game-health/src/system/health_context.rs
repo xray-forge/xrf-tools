@@ -3,7 +3,7 @@ use std::time::Duration;
 use xrf_game_attributes::{AttributeRegistry, CreatureAttributeChange, CreatureAttributes};
 use xrf_game_combat::Hit;
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
@@ -23,7 +23,7 @@ pub struct HealthContext<'a> {
   pub visuals: &'a CreatureVisualConfigs,
   pub stores: &'a mut HealthStores,
   pub registry: &'a AttributeRegistry,
-  pub attributes: &'a mut Store<CreatureAttributes>,
+  pub attributes: &'a mut Store<CreatureAttributes, Online>,
   pub hits: &'a [Hit],
   pub changes: &'a [CreatureAttributeChange],
   pub objects: &'a mut ObjectRegistry,

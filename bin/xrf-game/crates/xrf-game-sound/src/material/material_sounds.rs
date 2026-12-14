@@ -1,5 +1,5 @@
 use xrf_game_loop::LoopTime;
-use xrf_game_world::Store;
+use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -70,7 +70,7 @@ impl MaterialSounds {
   /// step sound played in `last_steps` at `tick`.
   fn choose(
     (table, config): (&MaterialSoundTable, &MaterialSoundsConfig),
-    (contact, last_steps, tick): (&MaterialContact, &mut Store<LastStepSound>, u64),
+    (contact, last_steps, tick): (&MaterialContact, &mut Store<LastStepSound, Persistent>, u64),
     random: &mut RandomStream,
   ) -> Vec<SoundCue> {
     let Some(material) = contact.material else {
@@ -120,7 +120,7 @@ impl MaterialSounds {
   /// then any but the last in `last_steps`, which keeps the pick at `tick`; `None` without a material or a step sound.
   fn pick_step(
     (contact, set): (&MaterialContact, &MaterialSoundSet),
-    (last_steps, tick): (&mut Store<LastStepSound>, u64),
+    (last_steps, tick): (&mut Store<LastStepSound, Persistent>, u64),
     random: &mut RandomStream,
   ) -> Option<usize> {
     let MaterialContact { object, material, .. } = *contact;

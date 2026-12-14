@@ -6,7 +6,7 @@ use xrf_game_objects::{
   Archived, ObjectId, ObjectRegistry, StateEncoder, StateHandle, StateHasher, StateKeys, StateReadMode, StateReader,
 };
 use xrf_game_vitals::Stamina;
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::{Quat, Vec3};
 use xrf_physics::{CharacterControllerId, CharacterControllerSettings, PhysicsWorld};
 
@@ -394,7 +394,7 @@ fn reads_a_walk_back_whole_holding_its_controller_unbound() {
 fn makes_again_the_controller_a_load_read_back_unbound() {
   let config: MovementConfig = MovementConfig::default();
   let mut physics: PhysicsWorld = PhysicsWorld::new().expect("a world");
-  let mut movers: Store<Mover> = Store::default();
+  let mut movers: Store<Mover, Online> = Store::default();
   let crouched: ObjectId = ObjectId::new(1, 1).expect("an id");
   let flying: ObjectId = ObjectId::new(2, 1).expect("an id");
   let mut walker: Mover = Mover::new(

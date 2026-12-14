@@ -4,7 +4,7 @@ use xrf_game_attributes::{AttributeRegistry, AttributeValues, CreatureAttributeC
 use xrf_game_config::ConfigFile;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::active::active_effects::ActiveEffects;
 use crate::definition::effect_definitions::EffectDefinitions;
@@ -67,8 +67,8 @@ pub(crate) fn definitions() -> EffectDefinitions {
 pub(crate) struct Scene {
   pub definitions: EffectDefinitions,
   pub registry: AttributeRegistry,
-  pub active: Store<ActiveEffects>,
-  pub attributes: Store<CreatureAttributes>,
+  pub active: Store<ActiveEffects, Online>,
+  pub attributes: Store<CreatureAttributes, Online>,
   pub events: Vec<EffectEvent>,
   pub changes: Vec<CreatureAttributeChange>,
 }

@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectId, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 
 use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;
@@ -10,8 +10,8 @@ use crate::state::weapon_item::WeaponItem;
 pub struct WeaponStores {
   /// Microseconds of loop time stepped, the clock motion starts and ends are on.
   pub now: u64,
-  pub holders: Store<WeaponHolder>,
-  pub items: Store<WeaponItem>,
+  pub holders: Store<WeaponHolder, Online>,
+  pub items: Store<WeaponItem, Online>,
 }
 
 impl WeaponStores {
@@ -19,9 +19,7 @@ impl WeaponStores {
   /// state, and a holder's hand or recoil of that firearm.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     self.holders.forget(lifecycle);
-    self.holders.forget_offline(lifecycle);
     self.items.forget(lifecycle);
-    self.items.forget_offline(lifecycle);
 
     let gone: Vec<ObjectId> = lifecycle
       .get_released()

@@ -11,7 +11,7 @@ use xrf_game_movement::{
 use xrf_game_objects::ObjectId;
 use xrf_game_vitals::{Stamina, StaminaExertion, StaminaLoad};
 use xrf_game_weapons::{WeaponShooter, Weapons, WeaponsContext};
-use xrf_game_world::{GameWorld, RowMut, Store};
+use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
 
 use crate::creature::creature_intent::CreatureIntent;
@@ -183,7 +183,11 @@ impl GameState {
 
   /// `id`'s view, its pitch first held so the eye's never passes vertical over `heading`, as a kick past the camera's
   /// limit is lost; none for a creature without one.
-  fn hold_look(views: &mut Store<ViewState>, (id, heading): (ObjectId, MovementHeading), tick: u64) -> ViewState {
+  fn hold_look(
+    views: &mut Store<ViewState, Online>,
+    (id, heading): (ObjectId, MovementHeading),
+    tick: u64,
+  ) -> ViewState {
     let Some(mut view): Option<RowMut<'_, ViewState>> = views.get_mut(id, tick) else {
       return ViewState::default();
     };

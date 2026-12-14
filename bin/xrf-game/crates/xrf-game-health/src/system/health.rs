@@ -5,7 +5,7 @@ use xrf_game_attributes::AttributeValues;
 use xrf_game_combat::Hit;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
-use xrf_game_world::Store;
+use xrf_game_world::{Persistent, Store};
 
 use crate::config::creature_condition::CreatureCondition;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
@@ -204,7 +204,7 @@ impl<'a> Health<'a> {
   /// last hit on it as monolith takes who hit it last, and forgets them all. A creature with no health left at the
   /// step's start takes no other death from its hits.
   fn tell_killed(
-    (killed, objects): (&mut Store<u64>, &ObjectRegistry),
+    (killed, objects): (&mut Store<u64, Persistent>, &ObjectRegistry),
     (last_hits, deaths): (&BTreeMap<ObjectId, &Hit>, &mut Vec<CreatureDeath>),
   ) {
     let ids: Vec<ObjectId> = killed.iter().map(|(id, _)| id).collect();
@@ -233,7 +233,7 @@ impl<'a> Health<'a> {
   /// last-chance health and spares it its invulnerable time, and any other is taken whole; health is held within its
   /// bounds. Returns the health it stands at.
   fn apply_loss(
-    (spared, id, loss): (&mut Store<u64>, ObjectId, f32),
+    (spared, id, loss): (&mut Store<u64, Persistent>, ObjectId, f32),
     (creature, condition): (ObjectCreature, &CreatureCondition),
     (tick, step): (u64, Duration),
   ) -> f32 {
@@ -257,7 +257,7 @@ impl<'a> Health<'a> {
   }
 
   /// Forgets the spans of `spared` that ended before `tick`.
-  fn forget_ended(spared: &mut Store<u64>, tick: u64) {
+  fn forget_ended(spared: &mut Store<u64, Persistent>, tick: u64) {
     let ended: Vec<ObjectId> = spared
       .iter()
       .filter(|(_, until)| **until < tick)

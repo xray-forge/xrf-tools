@@ -10,7 +10,7 @@ use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,
 };
-use xrf_game_world::{RandomStreams, Store};
+use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
@@ -33,7 +33,7 @@ pub(crate) struct Scene {
   visuals: CreatureVisualConfigs,
   pub(crate) stores: HealthStores,
   registry: AttributeRegistry,
-  attributes: Store<CreatureAttributes>,
+  attributes: Store<CreatureAttributes, Online>,
   /// Instant attribute changes the next step takes.
   changes: Vec<CreatureAttributeChange>,
   /// Every creature a step took from alive to dead, in order.

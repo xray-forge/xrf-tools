@@ -1,5 +1,5 @@
 use xrf_game_objects::{Archived, ObjectLifecycle};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Persistent, Store};
 
 use crate::item::item_entry::ItemEntry;
 use crate::quick::quick_slots::QuickSlots;
@@ -13,12 +13,12 @@ use crate::quick::quick_slots::QuickSlots;
 /// client data, and is placed again when it comes back.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Archived)]
 pub struct InventoryStores {
-  pub places: Store<ItemEntry>,
+  pub places: Store<ItemEntry, Online>,
   /// Each owner's slot in hand, absent for none.
-  pub active: Store<u8>,
+  pub active: Store<u8, Online>,
   /// Each owner's quick slots, absent while none names a section. Owner data, kept offline as the actor's save keeps
   /// it.
-  pub quick: Store<QuickSlots>,
+  pub quick: Store<QuickSlots, Persistent>,
   /// Placements made, ordering the belt and the ruck.
   pub placements: u64,
 }
@@ -28,9 +28,7 @@ impl InventoryStores {
   /// slots of owners released.
   pub fn forget(&mut self, lifecycle: &ObjectLifecycle) {
     self.places.forget(lifecycle);
-    self.places.forget_offline(lifecycle);
     self.active.forget(lifecycle);
-    self.active.forget_offline(lifecycle);
     self.quick.forget(lifecycle);
   }
 }

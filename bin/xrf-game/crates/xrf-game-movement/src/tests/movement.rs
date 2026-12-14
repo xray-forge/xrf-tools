@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectRegistry};
 use xrf_game_vitals::{Stamina, StaminaActivity, StaminaExertion};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Store};
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
@@ -312,7 +312,7 @@ fn forgets_a_released_movers_actor_in_the_physics_world() {
 
   step_once(&mut movement, &mut physics, &mut objects);
 
-  let mut movers: Store<Mover> = Store::default();
+  let mut movers: Store<Mover, Online> = Store::default();
   let player: ObjectId = player_id();
 
   movers.insert(player, movement.mover.clone(), 0);

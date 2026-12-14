@@ -16,7 +16,7 @@ use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponDifficulty, WeaponHolder, WeaponStores};
-use xrf_game_world::Store;
+use xrf_game_world::{Online, Persistent, Store};
 
 use crate::creature::attack_order::AttackOrder;
 use crate::creature::creature_intent::CreatureIntent;
@@ -27,10 +27,10 @@ use crate::creature::creature_intent::CreatureIntent;
 /// scripts keep per object, and the corpses waiting to be released.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
-  pub intents: Store<CreatureIntent>,
+  pub intents: Store<CreatureIntent, Online>,
   /// The bodies movement moves in the physics world: the player's alone, as creatures walk by locomotion.
-  pub movers: Store<Mover>,
-  pub stamina: Store<Stamina>,
+  pub movers: Store<Mover, Online>,
+  pub stamina: Store<Stamina, Online>,
   /// Where every owner's held items stand and what each holds in hand.
   pub inventory: InventoryStores,
   pub weapons: WeaponStores,
@@ -38,17 +38,17 @@ pub struct GameStores {
   pub bullets: Vec<Bullet>,
   pub health: HealthStores,
   /// Each creature's stored attribute values and the modifiers its effects put on them.
-  pub attributes: Store<CreatureAttributes>,
+  pub attributes: Store<CreatureAttributes, Online>,
   /// The lasting effects on each creature.
-  pub effects: Store<ActiveEffects>,
+  pub effects: Store<ActiveEffects, Online>,
   /// The look of each creature with a view of its own beyond where its controller faces it: the player's alone, as
   /// only the actor's camera takes `CWeaponShotEffector`.
-  pub views: Store<ViewState>,
-  pub attacks: Store<AttackOrder>,
+  pub views: Store<ViewState, Online>,
+  pub attacks: Store<AttackOrder, Online>,
   /// Read as they stand: a binder's `save` runs only at a real save, never for a digest.
   pub scripts: ScriptStores,
   /// The step sound each object played last, which its next step on the same material never repeats.
-  pub last_steps: Store<LastStepSound>,
+  pub last_steps: Store<LastStepSound, Persistent>,
   /// Creatures' patrol routes, formation slots, move requests and their statuses, and move targets.
   pub navigation: NavigationStores,
   /// A-Life's countdown to its next update, its schedule and its last reports.
@@ -88,19 +88,13 @@ impl GameStores {
   /// keep flying: a shooter released mid-flight leaves its bullets to land, as `CBulletManager` keeps them.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     self.intents.forget(lifecycle);
-    self.intents.forget_offline(lifecycle);
     self.stamina.forget(lifecycle);
-    self.stamina.forget_offline(lifecycle);
     self.weapons.forget(lifecycle, tick);
     self.health.forget(lifecycle);
     self.attributes.forget(lifecycle);
-    self.attributes.forget_offline(lifecycle);
     self.effects.forget(lifecycle);
-    self.effects.forget_offline(lifecycle);
     self.views.forget(lifecycle);
-    self.views.forget_offline(lifecycle);
     self.attacks.forget(lifecycle);
-    self.attacks.forget_offline(lifecycle);
     self.scripts.forget(lifecycle);
     self.last_steps.forget(lifecycle);
     self.navigation.forget(lifecycle);
