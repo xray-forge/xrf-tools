@@ -5,9 +5,9 @@ use xrf_world::WorldHostCamera;
 
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
-use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{start_loop, state};
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_view_provider::GameViewProvider;
 
 /// Starts a game loop and returns it with a weak handle on the frames it publishes.
 fn start() -> (GameLoop<GameState>, Weak<LoopSnapshots<GameFrame>>) {

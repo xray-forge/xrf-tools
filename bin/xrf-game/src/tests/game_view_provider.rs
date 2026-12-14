@@ -17,12 +17,12 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::state;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;
+use crate::view::game_view_provider::GameViewProvider;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

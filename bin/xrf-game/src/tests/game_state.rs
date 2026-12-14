@@ -34,13 +34,13 @@ use crate::state::game_level_error::GameLevelError;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::state::game_view_provider::GameViewProvider;
 use crate::tests::fixtures::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, navigation_grid, next_level, player_id, state, travel_state,
   walking_state,
 };
 use crate::time::game_time_command::GameTimeCommand;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_view_provider::GameViewProvider;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);

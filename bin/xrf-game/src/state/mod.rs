@@ -41,5 +41,4 @@ pub(crate) mod game_static_data;
 pub(crate) mod game_status;
 pub(crate) mod game_stores;
 pub(crate) mod game_system;
-pub(crate) mod game_view_provider;
 pub(crate) mod game_weapon_frame;
