@@ -1,5 +1,5 @@
-use xrf_game_combat::HitKind;
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::HitKind;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_combat::Hit;
+use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_hooks::Hook;
 use xrf_game_objects::ObjectId;

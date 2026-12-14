@@ -30,7 +30,7 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
   is ignored, as X-Ray ignores a key.
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
   `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
-  fired leaves as a `Shot` ([xrf-game-combat](../xrf-game-combat/README.md)) aimed from the shooter's eye, with its
+  fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
   pellets, dispersion, speed, hit power at the current difficulty, impulse, range and piercing.
 - **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `crosshair_inertion`, toward the
   weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving

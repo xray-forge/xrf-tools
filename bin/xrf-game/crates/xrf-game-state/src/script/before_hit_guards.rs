@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_combat::Hit;
+use xrf_game_contract::Hit;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_spawn::AlifeClass;
 

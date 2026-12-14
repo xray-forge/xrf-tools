@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use xrf_game_attributes::AttributeValues;
-use xrf_game_combat::Hit;
+use xrf_game_contract::Hit;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
 use xrf_game_world::{Persistent, Store};

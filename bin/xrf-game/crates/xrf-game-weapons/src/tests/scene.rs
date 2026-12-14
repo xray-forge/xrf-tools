@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_combat::{Shot, ViewState};
+use xrf_game_contract::{Shot, ViewState};
 use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};

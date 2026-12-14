@@ -1,4 +1,4 @@
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_math::glam::Vec3;
 
 use crate::hit::bullet_hit::BulletHit;

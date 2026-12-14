@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_game_objects::{ObjectItem, ObjectWeapon};
 
 use crate::config::ammo_config::AmmoConfig;

@@ -1,8 +1,8 @@
 [package]
-name = "xrf-game-combat"
+name = "xrf-game-contract"
 version = "0.1.0"
 publish = false
-description = "XRF game: the shared vocabulary of combat, the shots weapons fire and the hits creatures take"
+description = "XRF game: what systems tell each other, the shots weapons fire and the hits creatures take"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

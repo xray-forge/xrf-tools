@@ -1,4 +1,4 @@
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_game_objects::{Archived, ObjectId};
 use xrf_math::glam::Vec3;
 

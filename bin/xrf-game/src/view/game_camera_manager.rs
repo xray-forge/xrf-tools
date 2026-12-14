@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_loop::{LoopFrame, LoopRead, LoopSnapshots};
 use xrf_game_movement::{MovementCamera, MovementHeading, MovementInputKind};
 use xrf_game_objects::TeleportKind;

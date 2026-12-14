@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{BulletHit, BulletTarget};
-use xrf_game_combat::{Hit, HitKind, ViewState};
+use xrf_game_contract::{Hit, HitKind, ViewState};
 use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};

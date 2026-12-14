@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use uuid::Uuid;
-use xrf_game_combat::Hit;
+use xrf_game_contract::Hit;
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_game_movement::{

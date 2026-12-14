@@ -1,6 +1,6 @@
 use xrf_game_objects::ObjectId;
 
-use crate::hit::hit_kind::HitKind;
+use crate::combat::hit_kind::HitKind;
 
 /// A hit a creature takes, `SHit` as `CEntityAlive::Hit` receives it: who struck, with which weapon, on which bone, of
 /// what kind, and its power and armour piercing.

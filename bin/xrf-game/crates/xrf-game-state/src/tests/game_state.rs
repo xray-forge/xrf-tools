@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopSession, LoopSpans, LoopState, LoopStepper};
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementCommand, MovementError, MovementHeading, MovementInput, MovementInputKind,

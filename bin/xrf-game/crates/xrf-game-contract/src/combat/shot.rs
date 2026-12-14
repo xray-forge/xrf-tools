@@ -1,6 +1,6 @@
 use xrf_game_objects::ObjectId;
 
-use crate::shot::shot_aim::ShotAim;
+use crate::combat::shot_aim::ShotAim;
 
 /// A round leaving a barrel, as `CWeapon::FireTrace` hands it to `CShootingObject::FireBullet`: the weapon and the
 /// creature firing it, where from and toward, the dispersion each of its pellets draws from, and the speed, power,

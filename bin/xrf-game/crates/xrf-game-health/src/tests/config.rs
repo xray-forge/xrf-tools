@@ -1,4 +1,4 @@
-use xrf_game_combat::HitKind;
+use xrf_game_contract::HitKind;
 
 use crate::config::bone_hit_scale::BoneHitScale;
 use crate::config::creature_health_config::CreatureHealthConfig;

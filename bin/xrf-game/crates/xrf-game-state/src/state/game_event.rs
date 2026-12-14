@@ -1,6 +1,6 @@
 use xrf_game_alife::AlifeEvent;
 use xrf_game_ballistics::BulletHit;
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_inventory::ItemUse;

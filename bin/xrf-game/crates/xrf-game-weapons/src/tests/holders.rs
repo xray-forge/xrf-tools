@@ -1,4 +1,4 @@
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;

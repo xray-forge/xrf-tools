@@ -3,7 +3,7 @@ use xrf_game_animation::AnimationStores;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_death::Corpses;
 use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;

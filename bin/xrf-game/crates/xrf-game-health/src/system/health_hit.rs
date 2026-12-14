@@ -1,5 +1,5 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_combat::{Hit, HitKind};
+use xrf_game_contract::{Hit, HitKind};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_spawn::AlifeClass;
 

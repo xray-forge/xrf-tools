@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use xrf_game_combat::{Shot, ShotAim};
+use xrf_game_contract::{Shot, ShotAim};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::ObjectId;
 use xrf_game_world::RandomStreams;

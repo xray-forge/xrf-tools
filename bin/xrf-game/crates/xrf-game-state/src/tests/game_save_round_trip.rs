@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_loop::LoopRoundTrip;
 
 use crate::fixtures::fixture_states::{player_id, save_context, walking_state};

@@ -7,7 +7,7 @@ use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_combat::{Shot, ShotAim};
+use xrf_game_contract::{Shot, ShotAim};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDuration, EffectId, EffectStacking, StackPolicy,
 };

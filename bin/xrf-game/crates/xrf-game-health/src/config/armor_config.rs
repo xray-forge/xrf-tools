@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use xrf_game_combat::HitKind;
 use xrf_game_config::ConfigReader;
+use xrf_game_contract::HitKind;
 
 use crate::config::bone_protections::BoneProtections;
 use crate::config::hit_immunities::HitImmunities;

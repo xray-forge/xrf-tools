@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 
 use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
 use xrf_anm::{AnmChannel, AnmFile};
-use xrf_game_combat::ViewState;
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::ViewState;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{
   MovementAction, MovementCamera, MovementHeading, MovementInputKind, MovementInputState, MovementMode, WalkPace,

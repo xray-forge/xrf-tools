@@ -9346,9 +9346,9 @@ dependencies = [
  "xrf-game-attributes",
  "xrf-game-body",
  "xrf-game-collision",
- "xrf-game-combat",
  "xrf-game-config",
  "xrf-game-console",
+ "xrf-game-contract",
  "xrf-game-devtools",
  "xrf-game-effects",
  "xrf-game-endpoint",
@@ -9446,8 +9446,8 @@ name = "xrf-game-ballistics"
 version = "0.1.0"
 dependencies = [
  "xrf-error",
- "xrf-game-combat",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
@@ -9494,14 +9494,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xrf-game-combat"
-version = "0.1.0"
-dependencies = [
- "xrf-game-objects",
- "xrf-math",
-]
-
-[[package]]
 name = "xrf-game-config"
 version = "0.1.0"
 dependencies = [
@@ -9516,6 +9508,14 @@ name = "xrf-game-console"
 version = "0.1.0"
 dependencies = [
  "log",
+]
+
+[[package]]
+name = "xrf-game-contract"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-objects",
+ "xrf-math",
 ]
 
 [[package]]
@@ -9590,8 +9590,8 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-game-attributes",
- "xrf-game-combat",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-hooks",
  "xrf-game-loop",
  "xrf-game-objects",
@@ -9816,8 +9816,8 @@ dependencies = [
  "xrf-game-ballistics",
  "xrf-game-body",
  "xrf-game-collision",
- "xrf-game-combat",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-death",
  "xrf-game-effects",
  "xrf-game-graph",
@@ -9878,8 +9878,8 @@ dependencies = [
  "serde",
  "xrf-collections",
  "xrf-error",
- "xrf-game-combat",
  "xrf-game-config",
+ "xrf-game-contract",
  "xrf-game-hooks",
  "xrf-game-inventory",
  "xrf-game-loop",

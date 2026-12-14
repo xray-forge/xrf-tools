@@ -1,4 +1,4 @@
-use xrf_game_combat::ShotAim;
+use xrf_game_contract::ShotAim;
 use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponCommand;

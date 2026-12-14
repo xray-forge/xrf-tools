@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeValues;
 use xrf_game_collision::ObstaclesContext;
-use xrf_game_combat::{ShotAim, ViewState};
+use xrf_game_contract::{ShotAim, ViewState};
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::{

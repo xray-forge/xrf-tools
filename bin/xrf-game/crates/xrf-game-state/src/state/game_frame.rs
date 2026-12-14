@@ -1,4 +1,4 @@
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementInputState, MovementMode, WalkPace, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};

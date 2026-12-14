@@ -428,7 +428,7 @@ The game's crates, in `crates/`:
 | [xrf-game-collision](crates/xrf-game-collision/README.md)           | Props and creatures as physics obstacles.                         |
 | [xrf-game-animation](crates/xrf-game-animation/README.md)           | Which motion each creature plays.                                 |
 | [xrf-game-body](crates/xrf-game-body/README.md)                     | Creature hit boxes posed for hit tests.                           |
-| [xrf-game-combat](crates/xrf-game-combat/README.md)                 | Shots and hits shared by weapons, ballistics and health.          |
+| [xrf-game-contract](crates/xrf-game-contract/README.md)             | What systems tell each other: shots, hits, the view's recoil.     |
 | [xrf-game-weapons](crates/xrf-game-weapons/README.md)               | The player's firearms.                                            |
 | [xrf-game-ballistics](crates/xrf-game-ballistics/README.md)         | Bullets in flight.                                                |
 | [xrf-game-health](crates/xrf-game-health/README.md)                 | Damage, armour, wounds and death.                                 |

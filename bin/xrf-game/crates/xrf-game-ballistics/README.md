@@ -4,7 +4,7 @@ Flies bullets in the game loop the way X-Ray's single-player bullet manager does
 
 ## Shots
 
-A `Shot` (from [xrf-game-combat](../xrf-game-combat/README.md)) is a round leaving a barrel: its aim, the dispersion
+A `Shot` (from [xrf-game-contract](../xrf-game-contract/README.md)) is a round leaving a barrel: its aim, the dispersion
 its pellets draw from, and each pellet's speed, power, impulse, range and piercing. Each pellet leaves at an angle off
 the aim drawn roughly normally, with a third of the dispersion as its deviation and the dispersion as its limit.
 

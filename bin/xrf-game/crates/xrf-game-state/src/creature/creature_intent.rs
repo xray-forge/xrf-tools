@@ -1,4 +1,4 @@
-use xrf_game_combat::ShotAim;
+use xrf_game_contract::ShotAim;
 use xrf_game_movement::{MovementHeading, MovementInputState};
 use xrf_game_objects::{Archived, ObjectId};
 use xrf_game_weapons::WeaponCommand;

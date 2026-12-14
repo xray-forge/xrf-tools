@@ -5,7 +5,7 @@ use xrf_game_attributes::{
   AttributeAggregate, AttributeId, AttributeModifier, AttributeRegistry, AttributeValues, CreatureAttributeChange,
   CreatureAttributes, ModifierOperation,
 };
-use xrf_game_combat::{Hit, HitKind};
+use xrf_game_contract::{Hit, HitKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{
   ObjectCreature, ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTrader, ObjectVisual,

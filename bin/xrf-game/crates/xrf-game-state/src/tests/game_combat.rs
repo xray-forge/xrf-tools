@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use xrf_game_ballistics::BulletHit;
-use xrf_game_combat::{Hit, Shot, ViewState};
+use xrf_game_contract::{Hit, Shot, ViewState};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;

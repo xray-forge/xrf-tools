@@ -28,8 +28,8 @@ xrf-game-attributes = { workspace = true }
 xrf-game-ballistics = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-collision = { workspace = true }
-xrf-game-combat = { workspace = true }
 xrf-game-config = { workspace = true }
+xrf-game-contract = { workspace = true }
 xrf-game-death = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-graph = { workspace = true }

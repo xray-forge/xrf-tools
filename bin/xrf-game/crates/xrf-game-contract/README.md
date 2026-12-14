@@ -1,0 +1,35 @@
+# xrf-game-contract
+
+What the game's systems tell each other and what controllers ask of bodies: the rows, messages and commands one crate
+writes and another reads, so systems depend on these types instead of on each other. The crate holds data only, with
+no system.
+
+## What belongs here
+
+A type belongs here when two or more crates outside it name it and it is a row, message or command one crate writes and
+another reads. It carries its fields, constructors, reads of its own fields and invariants of its own state, and
+nothing else.
+
+Never here: a config or its read, a store or a group of stores, a system or its context, a hook, a call trait (which
+belongs to the crate calling it), presentation text, or a type only one crate names.
+
+Its normal dependencies come only from `xrf-game-objects` (ids and the paths the `Archived` derive writes), `xrf-math`
+and `serde`. It never depends on `xrf-game-world`, `xrf-game-loop`, `xrf-game-config`, `xrf-game-hooks` or any system
+crate. It is a vocabulary crate, as `xrf-game-attributes` is, and no vocabulary crate depends on another.
+
+## Combat
+
+- **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,
+  shooter and ammo section, the aim (`ShotAim`: origin and direction in engine space, filled from the holder's eye),
+  the dispersion its pellets draw from, and each pellet's speed, power, impulse, range and piercing with the round's
+  factors applied. A shot needs nothing else to fly.
+- **`Hit`**: what a creature takes, as X-Ray's `SHit`. It names the target, the object that caused it, the weapon if
+  any, the bone hit (none when no bone), the hit kind, the power and the armour piercing.
+- **`ViewState`**: the extra turn recoil gives a creature's view, beyond where its controller faces it. It is game
+  state, so a kick changes aim without presentation; presentation only interpolates it between ticks.
+- **`HitKind`**: X-Ray's hit types in their order. Each names the immunity that weakens it and the outfit protection
+  against it, and says whether it scales by bone, opens wounds and does harm at all.
+
+## Checks
+
+Run `cargo test --locked -p xrf-game-contract` from the repository root.

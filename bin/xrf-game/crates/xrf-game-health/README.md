@@ -28,8 +28,8 @@ Sections that share an immunities, damage or bone armour section share its readi
 
 ## Hits
 
-A `Hit` (from [xrf-game-combat](../xrf-game-combat/README.md)) names the target, the attacker, the weapon, the bone, the
-hit kind, the power and the armour piercing. Its power is reduced in this order:
+A `Hit` (from [xrf-game-contract](../xrf-game-contract/README.md)) names the target, the attacker, the weapon, the bone,
+the hit kind, the power and the armour piercing. Its power is reduced in this order:
 
 1. by the stalker's rank;
 2. for a bullet, by the hit bone's armour on a stalker, or by the hide on a monster (see below);

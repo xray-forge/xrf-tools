@@ -1,4 +1,4 @@
-use xrf_game_combat::Shot;
+use xrf_game_contract::Shot;
 use xrf_game_world::RandomStreams;
 use xrf_physics::PhysicsWorld;
 

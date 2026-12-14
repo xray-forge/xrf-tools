@@ -1,4 +1,4 @@
-use xrf_game_combat::ViewState;
+use xrf_game_contract::ViewState;
 use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};

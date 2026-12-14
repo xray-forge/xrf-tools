@@ -1,6 +1,6 @@
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
-use xrf_game_combat::Hit;
+use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
 use xrf_game_health::{Health, HealthContext};
 use xrf_game_inventory::Inventory;

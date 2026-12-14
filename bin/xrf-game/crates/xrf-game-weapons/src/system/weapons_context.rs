@@ -1,4 +1,4 @@
-use xrf_game_combat::{Shot, ViewState};
+use xrf_game_contract::{Shot, ViewState};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_sound::SoundCue;
