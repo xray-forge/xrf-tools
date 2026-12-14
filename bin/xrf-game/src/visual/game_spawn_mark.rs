@@ -7,20 +7,20 @@ use xrf_spawn::AlifeClass;
 /// in when that is not its class's plain group, because a new game releases it, its artefact section hides it until a
 /// detector reveals it, or it is a hanging lamp the packet spawns on R2.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GameSpawnMark {
+pub(crate) struct GameSpawnMark {
   pub id: ObjectId,
   pub group: RenderSpawnGroup,
 }
 
 impl GameSpawnMark {
   /// Returns the mark of `id`, of `class`, whose packet stands it in `group`; `None` when its class says as much.
-  pub fn of_group(id: ObjectId, group: RenderSpawnGroup, class: &AlifeClass) -> Option<Self> {
+  pub(crate) fn of_group(id: ObjectId, group: RenderSpawnGroup, class: &AlifeClass) -> Option<Self> {
     (Some(group) != Self::get_plain_group(class)).then_some(Self { id, group })
   }
 
   /// Returns the group an object of `class` stands in by its class alone: its category, neither released nor hidden
   /// until detected; `None` for a class the viewer does not draw.
-  pub fn get_plain_group(class: &AlifeClass) -> Option<RenderSpawnGroup> {
+  pub(crate) fn get_plain_group(class: &AlifeClass) -> Option<RenderSpawnGroup> {
     Some(RenderSpawnGroup {
       category: LevelSpawnCategory::of_class(class)?.into(),
       is_released: false,

@@ -18,6 +18,7 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
+use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening::GameOpening;
 use crate::load::game_travel::GameTravel;
 use crate::load::game_travel_level::GameTravelLevel;
@@ -27,7 +28,6 @@ use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
-use crate::session::game_session::GameSession;
 use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -447,8 +447,8 @@ impl GameFlow {
         GameOpened::Session(session) => {
           self.opening = None;
 
-          let mut session: GameSession = match *session {
-            Ok(session) => session,
+          let mut opened: GameOpenedSession = match *session {
+            Ok(opened) => opened,
             Err(error) if self.is_failure_fatal => return Err(error),
             Err(error) => {
               let failure: String = format!("The game did not start: {error}");
@@ -462,9 +462,9 @@ impl GameFlow {
           };
 
           // The loop wakes the main thread to each frame it publishes, rather than be looked at.
-          session.loop_session.waker = Some(self.waker.clone());
+          opened.session.loop_session.waker = Some(self.waker.clone());
           self.running = Some(GameRunning::start(
-            session,
+            opened,
             view,
             &self.camera_manager,
             settings,

@@ -42,6 +42,8 @@ pub(crate) struct GameStart {
   /// Day clock from `[alife]`.
   pub(crate) clock: GameClock,
   pub(crate) hooks: ResolvedHooks,
+  /// The level the actor stands on, which the game starts on.
+  pub(crate) level: String,
   pub(crate) graph_level: Option<u8>,
   pub(crate) ladders: GameLadders,
   pub(crate) player_config: GamePlayerConfig,
@@ -270,6 +272,7 @@ impl GameStart {
       alife: AlifeConfig { settings, data },
       clock,
       hooks,
+      level: level.name,
       graph_level,
       ladders,
       player_config,

@@ -22,6 +22,7 @@ use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
@@ -105,31 +106,34 @@ impl GameRunning {
   ///
   /// Returns an error when the loop thread cannot be started.
   pub(crate) fn start(
-    session: GameSession,
+    opened: GameOpenedSession,
     view: &GameView,
     camera_manager: &Arc<GameCameraManager>,
     settings: &GameSettings,
     is_background: bool,
   ) -> XrfResult<Self> {
-    let GameSession {
+    let GameOpenedSession {
+      session:
+        GameSession {
+          state,
+          loop_session,
+          recording,
+          replay_verdict,
+          level,
+          levels,
+          save_context,
+          tick,
+        },
       host,
       source,
       environment,
-      state,
       sound_cues,
       camera_effects,
       crosshair,
       controls,
       object_visuals,
       player_hud,
-      loop_session,
-      recording,
-      replay_verdict,
-      level,
-      levels,
-      save_context,
-      tick,
-    } = session;
+    } = opened;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
     let entered: u32 = state.level.entered;

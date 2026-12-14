@@ -21,6 +21,22 @@ impl GameLoadSource {
     }
   }
 
+  /// Returns the seed every draw of the game is keyed by: the new game's, or the one the save's file holds.
+  pub fn get_seed(&self) -> u64 {
+    match self {
+      Self::New { seed } => *seed,
+      Self::Saved { name: _, read } => read.file.header.seed,
+    }
+  }
+
+  /// Returns the save the game opens from; `None` for a new game.
+  pub fn get_saved(&self) -> Option<&Arc<SaveRead>> {
+    match self {
+      Self::New { .. } => None,
+      Self::Saved { name: _, read } => Some(read),
+    }
+  }
+
   /// Returns the seed a loading picture is picked by: the new game's, 0 for a save, whose seed its file holds.
   pub fn get_picture_seed(&self) -> u64 {
     match self {

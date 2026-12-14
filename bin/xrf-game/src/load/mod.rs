@@ -6,6 +6,7 @@ pub(crate) mod game_loading;
 pub(crate) mod game_loading_cut;
 pub(crate) mod game_loading_end;
 pub(crate) mod game_opened;
+pub(crate) mod game_opened_session;
 pub(crate) mod game_opening;
 pub(crate) mod game_presentation_start;
 pub(crate) mod game_travel;

@@ -24,7 +24,7 @@ use crate::visual::game_spawn_mark::GameSpawnMark;
 /// (`LevelSpawnCategory::of_class`), or in the one its spawn mark gives where the packet says more. Nothing here
 /// reaches game state; an object wearing no visual, or of a class the viewer does not draw, is drawn as nothing.
 #[derive(Debug, Default)]
-pub struct GameObjectVisuals {
+pub(crate) struct GameObjectVisuals {
   /// Spawn-placed objects' marks by id slot, each keeping its id; only those whose packet says more than their class.
   marks: Vec<Option<GameSpawnMark>>,
   /// Idle cycles creatures rest in.
@@ -33,7 +33,7 @@ pub struct GameObjectVisuals {
 
 impl GameObjectVisuals {
   /// Creates a table of spawn `marks`, a later one replacing any in its slot.
-  pub fn new(marks: impl IntoIterator<Item = GameSpawnMark>) -> Self {
+  pub(crate) fn new(marks: impl IntoIterator<Item = GameSpawnMark>) -> Self {
     let mut table: Self = Self::default();
 
     for mark in marks {
@@ -88,7 +88,7 @@ impl GameObjectVisuals {
   }
 
   /// Returns spawn-placed `id`'s mark; `None` for an object standing by its class alone.
-  pub fn get_mark(&self, id: ObjectId) -> Option<&GameSpawnMark> {
+  pub(crate) fn get_mark(&self, id: ObjectId) -> Option<&GameSpawnMark> {
     self
       .marks
       .get(id.get_index() as usize)?
@@ -144,7 +144,7 @@ impl GameObjectVisuals {
   }
 
   /// Returns the number of spawn-placed objects' marks.
-  pub fn count_marks(&self) -> usize {
+  pub(crate) fn count_marks(&self) -> usize {
     self.marks.iter().flatten().count()
   }
 }
