@@ -38,7 +38,7 @@ harness = false
 
 [features]
 # Acoustics through Steam Audio, linked as `.cargo/config.toml` sets it up and loaded when the audio starts; without it,
-# or where the library does not load, sound plays dry.
+# or where the library does not load, sound plays dry. The build script stages the library where Cargo's runs find it.
 steam-audio = ["dep:audionimbus"]
 typescript-bindings = ["specta", "xrf-audio-scene/typescript-bindings", "xrf-collections/typescript-bindings"]
 

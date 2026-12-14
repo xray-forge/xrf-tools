@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use crate::acoustics::audio_acoustics::AudioAcoustics;
 
 /// Steam Audio's library, linked lazily: on Windows it is delay-loaded, so loading it from its directory first is what
-/// every later call binds to; on macOS it is weakly linked, found at start from the executable's search paths, and only
-/// checked here.
+/// every later call binds to; elsewhere it is loaded at start from the executable's search paths, weakly by the game and
+/// the editor on macOS, and only checked here.
 pub(crate) struct SteamLibrary;
 
 impl SteamLibrary {
