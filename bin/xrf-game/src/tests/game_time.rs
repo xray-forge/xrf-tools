@@ -2,16 +2,11 @@ use std::time::Duration;
 
 use xrf_game_loop::{LoopOutcome, LoopSystem};
 
-use crate::console::commands::game_time_commands::GameTimeCommands;
+use crate::tests::fixture_states::time_of_day_ms;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
 use crate::time::game_time_error::GameTimeError;
-
-/// Returns game milliseconds in `hours` hours and `minutes` minutes.
-fn at(hours: u32, minutes: u32) -> u32 {
-  (hours * 60 + minutes) * 60 * 1000
-}
 
 #[test]
 fn runs_the_day_at_the_factor_set_from_then_on() {
@@ -56,32 +51,36 @@ fn moves_forward_to_the_next_time_of_day_asked_and_never_back() {
   let mut time: GameTime = GameTime::new(GameClock::default());
 
   // 09:00 to 22:00 the same day.
-  time.apply(GameTimeCommand::AdvanceTo { time_of_day: at(22, 0) }, ());
+  time.apply(
+    GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(22, 0),
+    },
+    (),
+  );
 
-  assert_eq!(time.get_elapsed(), u64::from(at(13, 0)));
+  assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(13, 0)));
   assert_eq!(GameClock::format_time_of_day(time.get_time_of_day()), "22:00");
 
   // 22:00 to 06:30 is the next morning, past midnight, not back the same day.
-  time.apply(GameTimeCommand::AdvanceTo { time_of_day: at(6, 30) }, ());
+  time.apply(
+    GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(6, 30),
+    },
+    (),
+  );
 
-  assert_eq!(time.get_elapsed(), u64::from(at(21, 30)));
+  assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(21, 30)));
   assert_eq!(GameClock::format_time_of_day(time.get_time_of_day()), "06:30");
 
   // The time it already is moves nothing.
-  time.apply(GameTimeCommand::AdvanceTo { time_of_day: at(6, 30) }, ());
+  time.apply(
+    GameTimeCommand::AdvanceTo {
+      time_of_day: time_of_day_ms(6, 30),
+    },
+    (),
+  );
 
-  assert_eq!(time.get_elapsed(), u64::from(at(21, 30)));
-}
-
-#[test]
-fn reads_a_time_of_day_as_hours_and_minutes_and_nothing_else() {
-  assert_eq!(GameTimeCommands::read_time_of_day("22:00"), Some(at(22, 0)));
-  assert_eq!(GameTimeCommands::read_time_of_day(" 9:05 "), Some(at(9, 5)));
-  assert_eq!(GameTimeCommands::read_time_of_day("00:00"), Some(0));
-  assert_eq!(GameTimeCommands::read_time_of_day("24:00"), None);
-  assert_eq!(GameTimeCommands::read_time_of_day("12:60"), None);
-  assert_eq!(GameTimeCommands::read_time_of_day("12"), None);
-  assert_eq!(GameTimeCommands::read_time_of_day("noon"), None);
+  assert_eq!(time.get_elapsed(), u64::from(time_of_day_ms(21, 30)));
 }
 
 #[test]

@@ -14,7 +14,8 @@ use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, console, player_id, record, run_line, start_loop, state, wait_line};
+use crate::tests::fixture_states::{LEVEL, player_id, record, start_loop, state};
+use crate::tests::fixtures::{console, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Level the actor is not on.

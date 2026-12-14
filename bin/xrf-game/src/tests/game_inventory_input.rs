@@ -9,7 +9,7 @@ use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_look_target::GameLookTarget;
-use crate::tests::fixtures::latest_frame;
+use crate::tests::fixture_states::latest_frame;
 
 /// Creates the latest frame looking at `looked_at`.
 fn frame(looked_at: Option<GameLookTarget>) -> GameFrame {

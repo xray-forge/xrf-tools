@@ -23,7 +23,7 @@ use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures;
+use crate::tests::fixture_states;
 use crate::visual::game_object_provider::GameObjectProvider;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_spawn_mark::GameSpawnMark;
@@ -358,7 +358,7 @@ fn feeds_no_object_its_holder_carries() {
 
 #[test]
 fn frames_each_online_object_with_what_holds_it() {
-  let mut state: GameState = fixtures::state();
+  let mut state: GameState = fixture_states::state();
   let holder: ObjectId = ObjectId::of_index(0);
   let held: ObjectId = ObjectId::of_index(1);
 
@@ -377,20 +377,20 @@ fn frames_each_online_object_with_what_holds_it() {
 
 #[test]
 fn frames_every_online_object_in_the_visual_it_wears_spawn_placed_or_made_in_play() {
-  let mut state: GameState = fixtures::state();
+  let mut state: GameState = fixture_states::state();
   let rifle: ObjectVisual = ObjectVisual::of_name("dynamics\\weapons\\wpn_ak74\\wpn_ak74").expect("a visual");
   // A spawn-placed object that is no creature, dressed as a rifle, beside a rifle made in play.
   let placed: ObjectId = ObjectId::of_index(1);
   let objects: &mut ObjectRegistry = &mut state.world.objects;
   let made: ObjectId = objects
     .create(
-      fixtures::record(
+      fixture_states::record(
         String::from("wpn_ak74_made"),
         ClsId::WpAk74,
         Vec3::new(0.0, 0.0, 10.0),
         ObjectRecord::NO_SPAWN_ID,
       ),
-      Some(fixtures::LEVEL),
+      Some(fixture_states::LEVEL),
     )
     .expect("an id");
 
@@ -680,7 +680,7 @@ fn reads_no_transform_of_a_held_static_or_unseen_object() {
 fn draws_movable_objects_at_the_latest_tick_while_the_loop_stands_still() {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let game_loop: GameLoop<GameState> = GameLoop::start(
-    LoopStepper::new(clock.get_step(), fixtures::state()),
+    LoopStepper::new(clock.get_step(), fixture_states::state()),
     clock,
     LoopSession {
       paused_by: Some(GamePauseReason::DEVELOPER),

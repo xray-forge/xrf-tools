@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
-use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -19,7 +19,8 @@ use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StubView, create_lent, state};
+use crate::tests::fixture_states::{start_loop, state};
+use crate::tests::fixtures::{StubView, create_lent};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -70,16 +71,9 @@ impl Lending {
   }
 }
 
-/// Starts a loop stepping `state`.
-fn start(state: GameState) -> GameLoop<GameState> {
-  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
-}
-
 #[test]
 fn says_nothing_is_inspected_before_a_pick_or_an_ask() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
 
@@ -99,7 +93,7 @@ fn says_nothing_is_inspected_before_a_pick_or_an_ask() {
 
 #[test]
 fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_it_through_the_console() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let view: PickedView = PickedView {
     hit: Some(RenderLevelHit::Spawn {
@@ -137,7 +131,7 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
 
 #[test]
 fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
   let level: PickedView = PickedView {
@@ -188,13 +182,13 @@ fn says_a_pick_met_the_level_or_nothing_and_inspects_nothing() {
 
 #[test]
 fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_its_last_read() {
-  let standing: GameLoop<GameState> = start(state());
+  let standing: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let mut released: GameState = state();
 
   assert!(released.release(ObjectId::of_index(3)));
 
   // The same game a moment on, its object 3 let go: a panel asks whichever game's loop it is lent.
-  let after: GameLoop<GameState> = start(released);
+  let after: GameLoop<GameState> = start_loop(released, LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
   let inspected: Option<ObjectId> = Some(ObjectId::of_index(3));
@@ -242,12 +236,12 @@ fn follows_the_object_asked_and_says_it_is_gone_once_its_id_is_let_go_keeping_it
 
 #[test]
 fn outlines_the_object_shown_from_its_ask_placed_by_its_read_until_it_is_gone_or_the_panel_shuts() {
-  let standing: GameLoop<GameState> = start(state());
+  let standing: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let mut released: GameState = state();
 
   assert!(released.release(ObjectId::of_index(3)));
 
-  let after: GameLoop<GameState> = start(released);
+  let after: GameLoop<GameState> = start_loop(released, LoopSession::default());
   let lending: Lending = Lending::new();
   let mut panel: GameInspectorPanel = GameInspectorPanel::default();
   let id: ObjectId = ObjectId::of_index(3);

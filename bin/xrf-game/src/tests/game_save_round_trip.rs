@@ -5,16 +5,14 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_build_info::build_info;
 use xrf_game_combat::ViewState;
 use xrf_game_loop::LoopRoundTrip;
 
 use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_codec::GameSaveCodec;
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{player_id, walking_state};
+use crate::tests::fixture_states::{player_id, save_context, walking_state};
 
 /// A round trip of `state` every `every` ticks over a replay whose parts step over `parts`.
 fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRoundTrip {
@@ -22,11 +20,7 @@ fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRo
     every,
     parts,
     GameSaveCodec {
-      context: Arc::new(GameSaveContext::new(
-        String::from("all"),
-        &state.static_data,
-        &build_info!(),
-      )),
+      context: Arc::new(save_context(&state.static_data)),
     },
     PathBuf::from("records").join("walk.jsonl"),
   )

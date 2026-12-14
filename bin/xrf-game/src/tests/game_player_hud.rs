@@ -17,7 +17,7 @@ use xrf_world::{
 
 use crate::state::game_frame::GameFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixtures;
+use crate::tests::fixture_states;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_player_hud::GamePlayerHud;
 
@@ -73,7 +73,7 @@ fn player_hud() -> GamePlayerHud {
 
 /// A frame drawing the rifle idling since microsecond `started`, aimed when `is_zoomed`.
 fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
-  let mut weapon: GameWeaponFrame = fixtures::drawn_rifle(None);
+  let mut weapon: GameWeaponFrame = fixture_states::drawn_rifle(None);
 
   weapon.hand.is_zoomed = is_zoomed;
   weapon.hand.motion = Some(WeaponMotionPlay {
@@ -87,7 +87,7 @@ fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
 
   GameFrame {
     weapon: Some(weapon),
-    ..fixtures::latest_frame(1).state
+    ..fixture_states::latest_frame(1).state
   }
 }
 
@@ -152,7 +152,7 @@ fn stands_the_hands_before_the_eye_and_hangs_the_weapon_from_their_anchor() {
   assert_near(objects[1].transform, Mat4::from_translation(Vec3::new(0.0, 0.0, -0.5)));
 
   objects.clear();
-  player_hud().append_objects(&fixtures::latest_frame(1).state, &mut objects);
+  player_hud().append_objects(&fixture_states::latest_frame(1).state, &mut objects);
 
   assert!(objects.is_empty(), "empty hands draw nothing");
 }
@@ -204,7 +204,7 @@ fn plays_the_weapon_state_s_motion_on_the_hands_and_the_weapon() {
   assert_ne!(cycles[0].key, cycles[1].key);
   assert_eq!(cycles[0].key, WorldObjectKey::new(u64::MAX - 1));
   assert!((hud.get_field_of_view(&drawn(0, false)).expect("drawn") - 41.5).abs() < 1e-4);
-  assert_eq!(hud.get_field_of_view(&fixtures::latest_frame(1).state), None);
+  assert_eq!(hud.get_field_of_view(&fixture_states::latest_frame(1).state), None);
 }
 
 // A shot starts the flame, following the muzzle, and the smoke, left behind, at the hud section's fire point mirrored
@@ -249,7 +249,7 @@ fn flames_smokes_and_flashes_each_shot_at_the_fire_point() {
   hud.append_lights((&frame, start), &mut lights);
   hud.append_lights((&frame, start + Duration::from_millis(100)), &mut lights);
   hud.append_lights((&frame, start + Duration::from_millis(200)), &mut lights);
-  hud.append_lights((&fixtures::latest_frame(1).state, start), &mut lights);
+  hud.append_lights((&fixture_states::latest_frame(1).state, start), &mut lights);
 
   assert_eq!(lights.len(), 2, "faded at its time, none undrawn: {lights:?}");
   assert_eq!(lights[0].socket, socket);

@@ -11,7 +11,7 @@ use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, record, state};
+use crate::tests::fixture_states::{LEVEL, record, state};
 
 /// Places `record` on the test level and returns its id.
 fn create(objects: &mut ObjectRegistry, record: ObjectRecord) -> ObjectId {

@@ -38,7 +38,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
-use crate::tests::fixtures::{player_id, recorder, walking_state};
+use crate::tests::fixture_states::{player_id, recorder, walking_state};
 
 /// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {

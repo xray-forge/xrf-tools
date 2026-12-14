@@ -20,7 +20,7 @@ use crate::state::game_event::GameEvent;
 use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
-use crate::tests::fixtures::{LEVEL, player_id, record, state_in};
+use crate::tests::fixture_states::{LEVEL, player_id, record, state_in};
 
 /// A takeable item section, a rifle.
 const ITEM: &str = "wpn_test";

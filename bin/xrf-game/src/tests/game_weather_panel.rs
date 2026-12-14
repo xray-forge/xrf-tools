@@ -19,7 +19,8 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{StubView, console, create_lent, lend_play, state};
+use crate::tests::fixture_states::state;
+use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -54,10 +55,6 @@ impl GameWeatherView for ReportingView {
       ambient: None,
     })
   }
-}
-
-fn names(list: &[&str]) -> Vec<String> {
-  list.iter().map(|name| String::from(*name)).collect()
 }
 
 /// Creates a level offering two of three game cycles, the second asked to play, with one effect.

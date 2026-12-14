@@ -18,7 +18,7 @@ use crate::overlay::game_overlay_taken::GameOverlayTaken;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::walking_state;
+use crate::tests::fixture_states::walking_state;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Input sensitivity in radians per mouse count.

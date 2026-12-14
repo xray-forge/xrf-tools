@@ -9,7 +9,7 @@ use xrf_game_objects::ObjectId;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{start_loop, state};
+use crate::tests::fixture_states::{start_loop, state};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

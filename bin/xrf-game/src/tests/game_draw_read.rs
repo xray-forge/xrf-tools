@@ -19,7 +19,7 @@ use crate::read::draw::game_draw_squad::GameDrawSquad;
 use crate::read::draw::game_draw_switch::GameDrawSwitch;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, player_id, record, state};
+use crate::tests::fixture_states::{LEVEL, player_id, record, state};
 
 /// Level other than the shown one.
 const ELSEWHERE: u8 = 3;

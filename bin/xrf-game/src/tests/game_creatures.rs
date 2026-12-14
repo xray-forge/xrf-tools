@@ -11,7 +11,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{self, LEVEL, record, state};
+use crate::tests::fixture_states::{self, LEVEL, record, state};
 
 /// One novice, who carries two medkits.
 const CHARACTERS: &str = r#"<xml>
@@ -28,7 +28,7 @@ const PROFILES: &str = r#"<xml><character id="stalker_novice"><class>novice</cla
 fn game() -> GameState {
   let mut game: GameState = state();
 
-  game.static_data.characters = fixtures::characters(CHARACTERS, PROFILES);
+  game.static_data.characters = fixture_states::characters(CHARACTERS, PROFILES);
   game.static_data.items = Arc::new(ItemConfigs::new([
     (String::from("device_pda"), ClsId::DPda, ItemConfig::default()),
     (String::from("medkit"), ClsId::SFood, ItemConfig::default()),

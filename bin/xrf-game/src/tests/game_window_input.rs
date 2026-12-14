@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use clap::Parser;
 use xrf_game_platform::{
   PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode, PlatformSize,
@@ -8,46 +6,40 @@ use xrf_game_platform::{
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::input::game_window_input::GameWindowInput;
-
-fn event(kind: PlatformEventKind) -> PlatformEvent {
-  PlatformEvent {
-    at: Duration::from_millis(7),
-    kind,
-  }
-}
+use crate::tests::fixtures::window_event;
 
 /// Returns a frame of window events: window news among player keys, text, mouse and focus.
 fn delivered() -> Vec<PlatformEvent> {
   vec![
-    event(PlatformEventKind::Key {
+    window_event(PlatformEventKind::Key {
       scancode: PlatformScancode(26),
       is_down: true,
       is_repeat: false,
     }),
-    event(PlatformEventKind::Resized {
+    window_event(PlatformEventKind::Resized {
       size: PlatformSize {
         width: 1280,
         height: 720,
       },
     }),
-    event(PlatformEventKind::Text {
+    window_event(PlatformEventKind::Text {
       text: String::from("w"),
     }),
-    event(PlatformEventKind::MouseMoved {
+    window_event(PlatformEventKind::MouseMoved {
       position: Some(PlatformPointer { x: 10.0, y: 20.0 }),
       dx: 3.0,
       dy: -1.0,
     }),
-    event(PlatformEventKind::MouseButton {
+    window_event(PlatformEventKind::MouseButton {
       button: PlatformMouseButton::Left,
       is_down: true,
       x: 10.0,
       y: 20.0,
     }),
-    event(PlatformEventKind::MouseWheel { dx: 0.0, dy: 1.0 }),
-    event(PlatformEventKind::Focused { is_focused: false }),
-    event(PlatformEventKind::Shown { is_shown: true }),
-    event(PlatformEventKind::Quit),
+    window_event(PlatformEventKind::MouseWheel { dx: 0.0, dy: 1.0 }),
+    window_event(PlatformEventKind::Focused { is_focused: false }),
+    window_event(PlatformEventKind::Shown { is_shown: true }),
+    window_event(PlatformEventKind::Quit),
   ]
 }
 
@@ -60,14 +52,14 @@ fn keeps_only_the_windows_own_news_where_its_input_is_off() {
   assert_eq!(
     events,
     vec![
-      event(PlatformEventKind::Resized {
+      window_event(PlatformEventKind::Resized {
         size: PlatformSize {
           width: 1280,
           height: 720,
         },
       }),
-      event(PlatformEventKind::Shown { is_shown: true }),
-      event(PlatformEventKind::Quit),
+      window_event(PlatformEventKind::Shown { is_shown: true }),
+      window_event(PlatformEventKind::Quit),
     ]
   );
 }
@@ -131,7 +123,7 @@ const W: u16 = 26;
 
 /// Creates a window key event for `scancode` pressed or released, repeated when `is_repeat`.
 fn key(scancode: u16, is_down: bool, is_repeat: bool) -> PlatformEvent {
-  event(PlatformEventKind::Key {
+  window_event(PlatformEventKind::Key {
     scancode: PlatformScancode(scancode),
     is_down,
     is_repeat,
@@ -206,7 +198,7 @@ fn a_plain_f10_a_control_f10_a_repeat_or_keys_held_across_a_lost_focus_take_noth
     vec![
       key(LEFT_CONTROL, true, false),
       key(LEFT_SHIFT, true, false),
-      event(PlatformEventKind::Focused { is_focused: false }),
+      window_event(PlatformEventKind::Focused { is_focused: false }),
       key(F10, true, false),
     ],
     vec![

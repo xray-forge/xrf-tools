@@ -4,6 +4,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::context::game_console_weather::GameConsoleWeather;
+use crate::tests::fixtures::names;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -53,10 +54,6 @@ fn play(name: &str, transition: WorldWeatherTransition) -> Asked {
     },
     transition,
   }
-}
-
-fn names(list: &[&str]) -> Vec<String> {
-  list.iter().map(|name| String::from(*name)).collect()
 }
 
 /// Creates a level offering two of four game cycles, Atmosfear clear presets first, with one effect.

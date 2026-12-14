@@ -11,7 +11,8 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{create_lent, state};
+use crate::tests::fixture_states::state;
+use crate::tests::fixtures::create_lent;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

@@ -7,7 +7,7 @@ use crate::state::game_error::GameError;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::state;
+use crate::tests::fixture_states::state;
 
 // The fixture's game reads no tree, so it has no section to spawn from, and refuses without creating an object.
 #[test]

@@ -68,10 +68,8 @@ use crate::session::game_load_source::GameLoadSource;
 use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{
-  CommandCount, GameScreenshotAskedFixture, NEXT_LEVEL, STALKERS, StubView, console, next_level, player_id,
-  screenshot_saved, state,
-};
+use crate::tests::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id, state};
+use crate::tests::fixtures::{GameScreenshotAskedFixture, StubView, console, screenshot_saved, wait_line};
 use crate::time::game_time_command::GameTimeCommand;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_times::GameMainTimes;
@@ -308,20 +306,6 @@ impl Played {
       .snapshot(|stepper| stepper.get_time().tick)
       .recv_timeout(WAIT)
       .expect("the loop answers")
-  }
-}
-
-/// Polls `reply` until answered, as play does each frame.
-fn wait_answer(reply: &mut ConsoleReply) -> ConsoleAnswer {
-  let deadline: Instant = Instant::now() + WAIT;
-
-  loop {
-    if let Some(answer) = reply.try_answer(Instant::now()) {
-      return answer.clone();
-    }
-
-    assert!(Instant::now() < deadline, "the reply never came");
-    std::thread::sleep(Duration::from_millis(1));
   }
 }
 
@@ -598,7 +582,7 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
   );
 
   // Taken by the loop with no firearm drawn, as a reload key pressed then is.
-  let reloaded: ConsoleAnswer = wait_answer(&mut played.ask("weapon reload"));
+  let reloaded: ConsoleAnswer = wait_line(&mut played.ask("weapon reload"));
 
   assert!(!reloaded.is_failed, "{reloaded:?}");
   assert_eq!(reloaded.lines, ["The weapon reloads"]);
@@ -607,7 +591,7 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
 #[test]
 fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_same() {
   let mut played: Played = Played::running(LoopSession::default());
-  let answer: ConsoleAnswer = wait_answer(&mut played.ask("state_check"));
+  let answer: ConsoleAnswer = wait_line(&mut played.ask("state_check"));
 
   assert!(!answer.is_failed, "{answer:?}");
   assert!(answer.lines[0].contains("the world copies in"), "{answer:?}");
@@ -774,7 +758,7 @@ fn answers_a_read_of_the_running_game_once_the_loop_read_it() {
 
   assert!(matches!(reply, ConsoleReply::Later(_)));
 
-  let answer: ConsoleAnswer = wait_answer(&mut reply);
+  let answer: ConsoleAnswer = wait_line(&mut reply);
 
   // The field's stalkers and the player, none in squads.
   assert!(!answer.is_failed, "{answer:?}");
@@ -787,7 +771,7 @@ fn answers_a_read_of_the_running_game_once_the_loop_read_it() {
   assert!(answer.lines[2].starts_with("The switch "), "{answer:?}");
   assert!(answer.lines[3].starts_with("The schedule "), "{answer:?}");
 
-  let status: ConsoleAnswer = wait_answer(&mut played.ask("status"));
+  let status: ConsoleAnswer = wait_line(&mut played.ask("status"));
 
   assert!(status.lines[0].starts_with("Tick "), "{status:?}");
   assert_eq!(status.lines.len(), 3);
@@ -803,7 +787,7 @@ fn answers_a_read_while_the_loop_is_paused() {
     .recv_timeout(WAIT)
     .expect("the loop takes the pause");
 
-  assert!(!wait_answer(&mut played.ask("status")).is_failed);
+  assert!(!wait_line(&mut played.ask("status")).is_failed);
 }
 
 #[test]
@@ -837,7 +821,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   // Stopped before or after the read was taken, the reply ends: answered, or answered that none came.
   drop(game);
 
-  let answer: ConsoleAnswer = wait_answer(&mut reply);
+  let answer: ConsoleAnswer = wait_line(&mut reply);
 
   assert!(
     !answer.is_failed || answer == ConsoleAnswer::fail(ConsoleReply::LOST),
@@ -859,7 +843,7 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
   );
 
   // Read between two ticks, before the replacing one or after it, never in the middle of it.
-  let answer: ConsoleAnswer = wait_answer(&mut played.ask("alife_status"));
+  let answer: ConsoleAnswer = wait_line(&mut played.ask("alife_status"));
 
   assert!(!answer.is_failed, "{answer:?}");
 }
@@ -887,7 +871,7 @@ fn says_a_movement_command_is_not_taken_while_a_recorded_session_replays() {
   }
 
   assert_eq!(
-    wait_answer(&mut played.ask("noclip")),
+    wait_line(&mut played.ask("noclip")),
     ConsoleAnswer::succeed(vec![String::from("Movement switched")])
   );
 }
@@ -897,16 +881,16 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   let mut played: Played = Played::running(LoopSession::default());
 
   assert_eq!(
-    wait_answer(&mut played.ask("al_time_factor")).lines,
+    wait_line(&mut played.ask("al_time_factor")).lines,
     vec!["al_time_factor = 10"]
   );
   // Each answered once the tick that takes it took it.
   assert_eq!(
-    wait_answer(&mut played.ask("al_time_factor 60")),
+    wait_line(&mut played.ask("al_time_factor 60")),
     ConsoleAnswer::succeed(vec![String::from("al_time_factor = 60")])
   );
   assert_eq!(
-    wait_answer(&mut played.ask("game_time 22:00")),
+    wait_line(&mut played.ask("game_time 22:00")),
     ConsoleAnswer::succeed(vec![String::from("Game time moves forward to 22:00")])
   );
 
@@ -914,7 +898,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    let time: ConsoleAnswer = wait_answer(&mut played.ask("game_time"));
+    let time: ConsoleAnswer = wait_line(&mut played.ask("game_time"));
 
     if time.lines[0].starts_with("Game time 22:0") {
       assert!(time.lines[0].ends_with("at 60 game seconds a second"), "{time:?}");
@@ -934,7 +918,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
 #[test]
 fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   let mut played: Played = Played::running(LoopSession::default());
-  let refused: ConsoleAnswer = wait_answer(&mut played.send(
+  let refused: ConsoleAnswer = wait_line(&mut played.send(
     GameCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 }),
     "al_time_factor = 0",
   ));
@@ -946,11 +930,11 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
 
   // The factor stands as it was, and one the state takes is answered done.
   assert_eq!(
-    wait_answer(&mut played.ask("al_time_factor")).lines,
+    wait_line(&mut played.ask("al_time_factor")).lines,
     vec!["al_time_factor = 10"]
   );
   assert_eq!(
-    wait_answer(&mut played.send(
+    wait_line(&mut played.send(
       GameCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 }),
       "al_time_factor = 6"
     )),
@@ -961,7 +945,7 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
 #[test]
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
   let mut played: Played = Played::running(LoopSession::default());
-  let refused: ConsoleAnswer = wait_answer(&mut played.send(
+  let refused: ConsoleAnswer = wait_line(&mut played.send(
     GameCommand::Time(GameTimeCommand::SetFactor { factor: f32::INFINITY }),
     "al_time_factor = inf",
   ));
@@ -980,7 +964,7 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
 fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_taken() {
   let mut played: Played = Played::running(LoopSession::default());
 
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
   wait_still(&played);
 
   // No tick comes to answer it while paused, so it is answered as sent, a refusal then left to the log.
@@ -993,14 +977,14 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
       if lines[..] == ["al_time_factor = -1", "Taken once the game steps again"]
   ));
 
-  wait_answer(&mut played.ask("pause off"));
+  wait_line(&mut played.ask("pause off"));
 
   // Sent while running, then the loop stopped before a tick took it: the answer says so rather than waiting.
   let mut reply: ConsoleReply = played.send(GameCommand::Movement(MovementCommand::ToggleMode), "Movement switched");
 
   drop(played.game.take());
 
-  let answer: ConsoleAnswer = wait_answer(&mut reply);
+  let answer: ConsoleAnswer = wait_line(&mut reply);
 
   assert!(
     answer == ConsoleAnswer::succeed(vec![String::from("Movement switched")])
@@ -1205,13 +1189,13 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
   assert!(played.run("inspect stalker_3").is_failed);
   assert_eq!(played.panels.get_inspected(), None);
 
-  let answer: ConsoleAnswer = wait_answer(&mut played.ask("inspect 3"));
+  let answer: ConsoleAnswer = wait_line(&mut played.ask("inspect 3"));
 
   assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
   assert!(played.panels.is_open(DevtoolsPanelKind::Inspector));
   assert_eq!(played.panels.get_inspected(), Some(ObjectId::of_index(3)));
 
-  let gone: ConsoleAnswer = wait_answer(&mut played.ask("inspect 9999"));
+  let gone: ConsoleAnswer = wait_line(&mut played.ask("inspect 9999"));
 
   assert!(gone.is_failed);
   assert_eq!(
@@ -1436,7 +1420,7 @@ fn reads_the_tick_times_without_moving_the_state() {
   for _ in 0..3 {
     assert!(!played.run("tick_times").is_failed);
     assert!(!played.run("main_times").is_failed);
-    assert!(!wait_answer(&mut played.ask("status")).is_failed);
+    assert!(!wait_line(&mut played.ask("status")).is_failed);
   }
 
   assert_eq!(played.read_tick(), tick);
@@ -1535,7 +1519,7 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
   }
 
   // A read is no change, so it answers while the replay plays.
-  assert!(!wait_answer(&mut played.ask("game_time")).is_failed);
+  assert!(!wait_line(&mut played.ask("game_time")).is_failed);
 }
 
 #[test]
@@ -1728,19 +1712,19 @@ fn pause_switches_the_developer_hold() {
   );
 
   let mut played: Played = Played::running(LoopSession::default());
-  let paused: ConsoleAnswer = wait_answer(&mut played.ask("pause"));
+  let paused: ConsoleAnswer = wait_line(&mut played.ask("pause"));
   let tick: u64 = played.read_tick();
 
   assert_eq!(paused.lines, [format!("Paused at tick {tick}")]);
   assert!(read_pace(&played).is_held_by(GamePauseReason::DEVELOPER));
-  assert_eq!(wait_answer(&mut played.ask("pause")).lines, ["Running"]);
+  assert_eq!(wait_line(&mut played.ask("pause")).lines, ["Running"]);
   assert!(read_pace(&played).is_running());
 
   for _ in 0..2 {
-    assert!(wait_answer(&mut played.ask("pause ON")).lines[0].starts_with("Paused at tick "));
+    assert!(wait_line(&mut played.ask("pause ON")).lines[0].starts_with("Paused at tick "));
   }
 
-  assert_eq!(wait_answer(&mut played.ask("pause off")).lines, ["Running"]);
+  assert_eq!(wait_line(&mut played.ask("pause off")).lines, ["Running"]);
   assert!(played.run("pause maybe").is_failed);
   assert!(read_pace(&played).is_running(), "a refusal changes nothing");
 }
@@ -1749,17 +1733,17 @@ fn pause_switches_the_developer_hold() {
 fn step_answers_the_tick_it_pauses_at() {
   let mut played: Played = Played::running(LoopSession::default());
 
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   let from: u64 = wait_still(&played);
 
   assert_eq!(
-    wait_answer(&mut played.ask("step 10")).lines,
+    wait_line(&mut played.ask("step 10")).lines,
     [format!("Steps 10 ticks from tick {from}, pausing at {}", from + 10)]
   );
   assert_eq!(wait_still(&played), from + 10);
   assert_eq!(
-    wait_answer(&mut played.ask("step")).lines,
+    wait_line(&mut played.ask("step")).lines,
     [format!(
       "Steps 1 tick from tick {}, pausing at {}",
       from + 10,
@@ -1799,9 +1783,9 @@ fn pause_during_a_step_stops_it_where_it_stands_and_pause_off_ends_it_running() 
   for line in ["pause", "pause on"] {
     let until: u64 = played.read_tick() + 100_000;
 
-    wait_answer(&mut played.ask("step 100000"));
+    wait_line(&mut played.ask("step 100000"));
 
-    let paused: ConsoleAnswer = wait_answer(&mut played.ask(line));
+    let paused: ConsoleAnswer = wait_line(&mut played.ask(line));
     let tick: u64 = wait_still(&played);
 
     assert!(
@@ -1818,9 +1802,9 @@ fn pause_during_a_step_stops_it_where_it_stands_and_pause_off_ends_it_running() 
     assert_eq!(played.read_tick(), tick, "{line} held the game where it stood");
   }
 
-  wait_answer(&mut played.ask("step 100000"));
+  wait_line(&mut played.ask("step 100000"));
 
-  let resumed: ConsoleAnswer = wait_answer(&mut played.ask("pause off"));
+  let resumed: ConsoleAnswer = wait_line(&mut played.ask("pause off"));
 
   assert!(resumed.lines[0].ends_with(" ended: running"), "{:?}", resumed.lines);
   assert!(read_pace(&played).is_running());
@@ -1900,7 +1884,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     // A screenshot's line answers once the writer saved it, as it does here.
     played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
-    let answer: ConsoleAnswer = wait_answer(&mut reply);
+    let answer: ConsoleAnswer = wait_line(&mut reply);
 
     assert!(
       !answer.is_failed || unread.contains(&answer.lines[0].as_str()),
@@ -1948,7 +1932,7 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
     played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
-    let answer: ConsoleAnswer = wait_answer(&mut reply);
+    let answer: ConsoleAnswer = wait_line(&mut reply);
 
     assert!(!answer.is_failed, "'{line}' was refused: {:?}", answer.lines);
   }
@@ -1987,7 +1971,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 #[test]
 fn menu_holds_the_game_under_its_own_reason_leaving_the_developer_pause_alone() {
   let mut played: Played = Played::running(LoopSession::default());
-  let opened: ConsoleAnswer = wait_answer(&mut played.ask("menu"));
+  let opened: ConsoleAnswer = wait_line(&mut played.ask("menu"));
 
   assert_eq!(opened.lines[0], "Menu open");
   assert!(opened.lines[1].starts_with("Paused at tick "), "{opened:?}");
@@ -1995,21 +1979,18 @@ fn menu_holds_the_game_under_its_own_reason_leaving_the_developer_pause_alone() 
   assert!(!read_pace(&played).is_held_by(GamePauseReason::DEVELOPER));
 
   // The developer pause stands on its own: closing the menu leaves it holding, and `pause` never opens a menu.
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   assert_eq!(
-    wait_answer(&mut played.ask("menu")).lines,
+    wait_line(&mut played.ask("menu")).lines,
     ["Menu closed", "Still paused by: developer"]
   );
   assert!(!read_pace(&played).is_held_by(GamePauseReason::MENU));
-  assert_eq!(wait_answer(&mut played.ask("pause off")).lines, ["Running"]);
+  assert_eq!(wait_line(&mut played.ask("pause off")).lines, ["Running"]);
 
-  wait_answer(&mut played.ask("menu on"));
+  wait_line(&mut played.ask("menu on"));
 
-  assert_eq!(
-    wait_answer(&mut played.ask("menu off")).lines,
-    ["Menu closed", "Running"]
-  );
+  assert_eq!(wait_line(&mut played.ask("menu off")).lines, ["Menu closed", "Running"]);
   assert!(played.run("menu maybe").is_failed);
 }
 
@@ -2039,12 +2020,9 @@ fn pause_off_names_who_still_holds() {
     .pause(LoopPauseReason::new("menu"))
     .recv_timeout(WAIT)
     .expect("the loop takes the hold");
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
-  assert_eq!(
-    wait_answer(&mut played.ask("pause off")).lines,
-    ["Still paused by: menu"]
-  );
+  assert_eq!(wait_line(&mut played.ask("pause off")).lines, ["Still paused by: menu"]);
   assert!(read_pace(&played).is_paused());
 }
 
@@ -2052,7 +2030,7 @@ fn pause_off_names_who_still_holds() {
 fn a_command_sent_while_paused_says_when_it_is_taken() {
   let mut played: Played = Played::running(LoopSession::default());
 
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   let tick: u64 = wait_still(&played);
 
@@ -2073,14 +2051,14 @@ fn a_command_sent_while_paused_says_when_it_is_taken() {
 
   assert_eq!(mode(&played), MovementMode::Fly, "waiting for the tick that takes it");
 
-  wait_answer(&mut played.ask("step 1"));
+  wait_line(&mut played.ask("step 1"));
 
   assert_eq!(wait_still(&played), tick + 1);
   assert_eq!(mode(&played), MovementMode::Walk, "taken by the step's tick");
 
-  wait_answer(&mut played.ask("pause off"));
+  wait_line(&mut played.ask("pause off"));
 
-  assert_eq!(wait_answer(&mut played.ask("noclip")).lines, ["Movement switched"]);
+  assert_eq!(wait_line(&mut played.ask("noclip")).lines, ["Movement switched"]);
 }
 
 /// Waits until the running loop publishes its first frame, which the actor view reads.
@@ -2165,14 +2143,14 @@ fn free_camera_flies_while_paused_sending_the_loop_nothing() {
   });
 
   wait_frame(&played);
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   let tick: u64 = wait_still(&played);
 
   assert!(!played.run("free_camera on").is_failed, "a pause refuses it not");
   assert!(played.camera_manager.is_free());
   // Ticks stepped under the flight take nothing from it, and it flies on.
-  wait_answer(&mut played.ask("step 10"));
+  wait_line(&mut played.ask("step 10"));
   assert_eq!(wait_still(&played), tick + 10);
   assert!(played.camera_manager.is_free());
   assert!(!played.run("free_camera off").is_failed);
@@ -2241,13 +2219,13 @@ fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothi
 
   assert!(!played.run("window_input off").is_failed, "running");
 
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   let tick: u64 = wait_still(&played);
 
   assert!(!played.run("window_input on").is_failed, "a pause refuses it not");
   assert!(!played.run("window_input off").is_failed);
-  wait_answer(&mut played.ask("step 10"));
+  wait_line(&mut played.ask("step 10"));
   assert_eq!(wait_still(&played), tick + 10);
   assert!(!played.window_input.is_playing());
   assert_eq!(taken.load(Ordering::SeqCst), 0, "no tick took a command from a switch");
@@ -2295,7 +2273,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
       "{line}"
     );
     assert_eq!(
-      wait_answer(&mut reply).lines,
+      wait_line(&mut reply).lines,
       [
         String::from("Screenshot saved: ss_2026-11-30_14-03-22_(zaton).png"),
         format!(
@@ -2311,7 +2289,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
   played.answer_asks(|_| Err(String::from("the window drew no frame to take in 10 s")));
 
   assert_eq!(
-    wait_answer(&mut failed),
+    wait_line(&mut failed),
     ConsoleAnswer::fail("No screenshot was saved: the window drew no frame to take in 10 s")
   );
 
@@ -2363,16 +2341,16 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
 
     played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
-    assert!(!wait_answer(&mut reply).is_failed);
+    assert!(!wait_line(&mut reply).is_failed);
   };
 
   shoot(&mut played);
-  wait_answer(&mut played.ask("pause on"));
+  wait_line(&mut played.ask("pause on"));
 
   let tick: u64 = wait_still(&played);
 
   shoot(&mut played);
-  wait_answer(&mut played.ask("step 10"));
+  wait_line(&mut played.ask("step 10"));
   assert_eq!(wait_still(&played), tick + 10);
   assert_eq!(taken.load(Ordering::SeqCst), 0, "no tick took a command from a shot");
 
@@ -2408,7 +2386,7 @@ fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
   assert_eq!(
-    wait_answer(&mut reply).lines,
+    wait_line(&mut reply).lines,
     vec!["Loaded 'first light' at tick 0, its digest proven"]
   );
 }

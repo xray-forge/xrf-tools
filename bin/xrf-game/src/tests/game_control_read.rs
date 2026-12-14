@@ -62,10 +62,8 @@ use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{
-  CommandCount, LEVEL, StubView, create_lent, latest_frame, presentation_status, presentation_status_game, record,
-  state,
-};
+use crate::tests::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
+use crate::tests::fixtures::{StubView, create_lent, presentation_status, presentation_status_game};
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
 use crate::timing::game_main_times::GameMainTimes;
@@ -78,13 +76,6 @@ use crate::weather::game_weather_report_reading::GameWeatherReportReading;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
-
-/// Starts a loop stepping `state`.
-fn start(state: GameState) -> GameLoop<GameState> {
-  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
-}
 
 /// Creates presentation state with `presentation_status`, no memory read, no tick times and no main thread timing.
 fn show(presentation_status: GamePresentationStatus) -> GameStatusShown {
@@ -419,7 +410,7 @@ fn find_unitless(reading: &Value) -> Vec<String> {
 
 #[test]
 fn answers_the_status_read_with_the_level_tick_and_camera() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let status: Value = read_status(&game, &show_nothing());
 
   assert_eq!(status["level"], "zaton");
@@ -438,7 +429,7 @@ fn answers_the_status_read_with_the_level_tick_and_camera() {
 
 #[test]
 fn answers_the_status_read_with_the_sim_state_running_paused_by_each_reason_and_stepping_to_its_tick() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let menu: LoopPauseReason = LoopPauseReason::new("menu");
   let read_sim_state = |sim_state: LoopPace| {
     let mut shown: GameStatusShown = show_nothing();
@@ -477,7 +468,7 @@ fn answers_the_status_read_with_the_sim_state_running_paused_by_each_reason_and_
 
 #[test]
 fn answers_the_status_read_with_the_sim_state_the_loop_published_running_paused_and_stepping() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let read_with_sim_state = || {
     let mut shown: GameStatusShown = show_nothing();
 
@@ -512,7 +503,7 @@ fn answers_the_status_read_with_the_sim_state_the_loop_published_running_paused_
 
 #[test]
 fn answers_the_status_read_with_the_seed_cycle_game_time_tools_and_recording_as_presentation_holds_them() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let status: Value = read_status(&game, &show_everything_known(&GameCameraManager::default()));
 
   assert_eq!(status["seed"], 7);
@@ -531,7 +522,7 @@ fn answers_the_status_read_with_the_seed_cycle_game_time_tools_and_recording_as_
 
 #[test]
 fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let assembled: Cell<u32> = Cell::new(0);
   let show = || {
@@ -600,7 +591,7 @@ fn stand_everything() -> GamePresentationStatus {
 /// the loop read, not the presentation status, so they are not compared.
 #[test]
 fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_and_the_readout() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let presentation: GamePresentationStatus = stand_everything();
   let status: Value = read_status(&game, &show(presentation.clone()));
   let metadata: Value = serde_json::to_value(GameScreenshotMetadata::of(
@@ -739,7 +730,7 @@ fn reads_and_renders_where_the_game_stands_sending_a_recorded_session_nothing() 
 
 #[test]
 fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let camera_manager: GameCameraManager = GameCameraManager::default();
   let now: Instant = Instant::now();
 
@@ -781,7 +772,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
 
 #[test]
 fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
 
   wait_for_a_window(&game);
 
@@ -845,7 +836,7 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
 
 #[test]
 fn answers_the_status_read_with_the_main_threads_times_by_span_in_microseconds_and_how_often_a_second() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let status: Value = read_status(
     &game,
     &GameStatusShown {
@@ -969,7 +960,7 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
       .expect("a free slot");
   }
 
-  let game: GameLoop<GameState> = start(crowded);
+  let game: GameLoop<GameState> = start_loop(crowded, LoopSession::default());
   let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
   let mut alife = |rows: Option<u64>| {
@@ -997,7 +988,7 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
 
 #[test]
 fn answers_an_object_read_with_why_there_is_none() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let mut read: GameControlRead = GameControlRead::default();
   let mut object = |object_id: u64| {
@@ -1042,7 +1033,7 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
   );
 
   // A game played holds the same five among the rest, its menu open or not.
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let played: Value = read_status(&game, &show_nothing());
 
   assert_eq!(played["flow"], "playing");
@@ -1090,7 +1081,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
   // A game with no record of its player faults at its first step, which ends the loop's thread.
   faulting.world.player = ObjectId::of_index(9_999);
 
-  let game: GameLoop<GameState> = start(faulting);
+  let game: GameLoop<GameState> = start_loop(faulting, LoopSession::default());
   let deadline: Instant = Instant::now() + WAIT;
 
   while game.get_snapshots().get_status() == LoopStatus::Running {
@@ -1415,7 +1406,7 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
     list_keys(&read_frame(None, None, Some(Vec::new()), None))
   );
 
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let camera_manager: GameCameraManager = GameCameraManager::default();
 
   camera_manager.stand_free(MovementCamera::looking_at(Vec3::ZERO, Vec3::Z), Instant::now());
@@ -1584,7 +1575,7 @@ fn told_history() -> GameAlifeHistory {
 
 #[test]
 fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
   let camera_manager: GameCameraManager = GameCameraManager::default();
 

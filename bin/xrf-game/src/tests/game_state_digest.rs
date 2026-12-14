@@ -13,7 +13,7 @@ use xrf_game_effects::{
 };
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
-use xrf_game_movement::{MovementAction, MovementCommand, MovementHeading, MovementInput, MovementInputKind};
+use xrf_game_movement::{MovementAction, MovementCommand, MovementHeading};
 use xrf_game_navigation::{
   MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
 };
@@ -37,7 +37,9 @@ use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::tests::fixtures::{LEVEL, PATROL, edit_inventory, patrol_state, squad_id, squad_state, state, walker_id};
+use crate::tests::fixture_states::{
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, press, squad_id, squad_state, state, walker_id,
+};
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -76,14 +78,6 @@ const PINNED: &str = "43a9df55b96b98a6";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
-
-/// Creates the command for `action` pressed or released, as the player keys send it.
-fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
-  GameCommand::Movement(MovementCommand::Input(MovementInput {
-    at: Duration::ZERO,
-    kind: MovementInputKind::Action { action, is_pressed },
-  }))
-}
 
 /// Returns the pinned flight commands at `tick`: forward along the field, faster and sideways for a while, the day sped
 /// up, a climb and a slide back left. It never turns, so rotations stay exact on any maths library, and never walks, as
@@ -469,7 +463,7 @@ fn moves_with_each_part_of_the_state() {
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();
 
-    assert_eq!(followed.apply(GameCommand::Patrol(follow())), LoopOutcome::Taken);
+    assert_eq!(followed.apply(GameCommand::Patrol(follow_patrol())), LoopOutcome::Taken);
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
   });
   moves("formation slots", |game| {
@@ -561,15 +555,6 @@ fn moves_with_each_part_of_the_state() {
     changed(|game| game.world.stores.navigation.request_move(walker_id(), request(), 0)),
     "a change of move statuses moves no digest"
   );
-}
-
-/// Creates the follow of the patrol state's walker along its patrol.
-fn follow() -> PatrolCommand {
-  PatrolCommand::Follow {
-    object: walker_id().get_raw(),
-    patrol: String::from(PATROL),
-    route_type: PatrolRouteType::Continue,
-  }
 }
 
 /// Creates a request to walk to `+x`.

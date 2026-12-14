@@ -26,7 +26,8 @@ use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{CommandCount, console, create_lent, run_line, start_loop, state, wait_line};
+use crate::tests::fixture_states::{CommandCount, start_loop, state};
+use crate::tests::fixtures::{console, create_lent, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the event of object `index` switched `direction`.

@@ -4,11 +4,11 @@ use xrf_game_weapons::{WeaponMotionPlay, WeaponState};
 
 use crate::console::commands::game_weapon_commands::GameWeaponCommands;
 use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixtures;
+use crate::tests::fixture_states;
 
 #[test]
 fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil() {
-  let mut rifle: GameWeaponFrame = fixtures::drawn_rifle(Some(-1));
+  let mut rifle: GameWeaponFrame = fixture_states::drawn_rifle(Some(-1));
 
   rifle.now = 1_300_000;
   rifle.dispersion = 1.5_f32.to_radians();
@@ -41,7 +41,7 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
 fn says_no_motion_or_ammo_and_leaves_the_fire_mode_out_of_a_weapon_without_modes() {
   let rifle: GameWeaponFrame = GameWeaponFrame {
     ammo: None,
-    ..fixtures::drawn_rifle(None)
+    ..fixture_states::drawn_rifle(None)
   };
 
   assert_eq!(

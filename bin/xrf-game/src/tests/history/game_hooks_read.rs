@@ -11,7 +11,8 @@ use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
+use crate::tests::fixture_states::{start_loop, state};
+use crate::tests::fixtures::{console, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the test game with every hook the game resolves at start.

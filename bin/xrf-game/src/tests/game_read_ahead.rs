@@ -14,7 +14,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, record, walking_state};
+use crate::tests::fixture_states::{LEVEL, record, walking_state};
 
 /// The walking test game with both caches reading ahead on a one-worker pool, through sources counting their reads.
 struct Scene {

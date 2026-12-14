@@ -1,23 +1,15 @@
-use std::time::Duration;
-
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
-
-fn event(kind: PlatformEventKind) -> PlatformEvent {
-  PlatformEvent {
-    at: Duration::from_millis(7),
-    kind,
-  }
-}
+use crate::tests::fixtures::window_event;
 
 fn focused(is_focused: bool) -> PlatformEvent {
-  event(PlatformEventKind::Focused { is_focused })
+  window_event(PlatformEventKind::Focused { is_focused })
 }
 
 fn shown(is_shown: bool) -> PlatformEvent {
-  event(PlatformEventKind::Shown { is_shown })
+  window_event(PlatformEventKind::Shown { is_shown })
 }
 
 #[test]

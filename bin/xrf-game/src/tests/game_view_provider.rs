@@ -17,7 +17,7 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::state;
+use crate::tests::fixture_states::{assert_near, press_kind, state};
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_cover::GameCover;
 use crate::view::game_drawn_camera::GameDrawnCamera;
@@ -32,10 +32,6 @@ fn read(game_loop: &GameLoop<GameState>) -> LoopRead<GameFrame> {
   game_loop.get_snapshots().read(Instant::now()).expect("a frame")
 }
 
-fn assert_near(actual: Vec3, expected: Vec3) {
-  assert!(actual.abs_diff_eq(expected, 1e-3), "{actual} is not {expected}");
-}
-
 /// Creates snapshots with one tick of a game whose player stands at `camera`, published at `at`.
 fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopSnapshots<GameFrame>> {
   let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
@@ -47,11 +43,6 @@ fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopSnapshots<Ga
   snapshots.publish(at, stepper.get_frame());
 
   snapshots
-}
-
-/// Creates the input for a key bound to `action` pressed or released.
-fn press(action: MovementAction, is_pressed: bool) -> MovementInputKind {
-  MovementInputKind::Action { action, is_pressed }
 }
 
 #[test]
@@ -74,7 +65,7 @@ fn starts_the_flight_where_the_actor_view_stands_and_flies_it_apart_from_the_act
   assert_eq!(view.get_camera(&read, at).camera, before);
 
   // Forward held a second flies 10 m along `+z`; a quarter turn right then faces `+x`; the actor's view is unmoved.
-  camera_manager.press_free(press(MovementAction::Forward, true), at);
+  camera_manager.press_free(press_kind(MovementAction::Forward, true), at);
   assert_near(
     view.get_camera(&read, at + Duration::from_secs(1)).camera.position,
     Vec3::new(4.0, 5.0, 16.0),
@@ -112,7 +103,7 @@ fn draws_the_actor_view_from_the_latest_tick_on_leaving() {
 
   camera_manager.get_control_rotation().face(actor.get_heading());
   assert!(camera_manager.follow_free(MovementCamera::looking_at(Vec3::new(400.0, 90.0, 0.0), Vec3::ZERO), at));
-  camera_manager.press_free(press(MovementAction::Back, true), at);
+  camera_manager.press_free(press_kind(MovementAction::Back, true), at);
 
   let read: LoopRead<GameFrame> = snapshots.read(at).expect("a frame");
 
@@ -157,7 +148,7 @@ fn flies_the_free_camera_while_the_loop_is_held() {
 
   assert!(game_loop.get_snapshots().is_paused());
   assert!(camera_manager.follow_free(MovementCamera::default(), at));
-  camera_manager.press_free(press(MovementAction::Up, true), at);
+  camera_manager.press_free(press_kind(MovementAction::Up, true), at);
 
   // Two frames half a second apart stand 5 m apart while the loop stands at one tick.
   let first: Vec3 = view
@@ -489,7 +480,7 @@ fn tells_each_drawn_frame_the_strongest_jump_since_the_frame_drawn_before() {
   // flies are not.
   assert!(camera_manager.follow_free(MovementCamera::default(), tick_at(start, 5)));
   assert_eq!(draw(5), None, "started where the view stood");
-  camera_manager.press_free(press(MovementAction::Forward, true), tick_at(start, 5));
+  camera_manager.press_free(press_kind(MovementAction::Forward, true), tick_at(start, 5));
   publish(6, ObjectTeleports { count: 3, cuts: 2 }, 1);
   assert_eq!(draw(6), None, "flown on while the actor was stood elsewhere");
   camera_manager.stand_free(MovementCamera::default(), tick_at(start, 6));

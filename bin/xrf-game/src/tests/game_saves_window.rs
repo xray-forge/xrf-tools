@@ -6,7 +6,6 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use xrf_build_info::build_info;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_save::{
   SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveSlot, SaveStore,
@@ -19,13 +18,14 @@ use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{screenshot_frame, squad_state, temporary_directory};
+use crate::tests::fixture_states::{save_context, squad_state};
+use crate::tests::fixtures::{screenshot_frame, temporary_directory};
 
 /// Writes the save named `name` of an empty body into `store`, in the slot the store gives it, with the thumbnail of a
 /// 640 x 400 frame.
 fn write_save(store: &SaveStore, name: &str) {
   let game: GameState = squad_state();
-  let context: GameSaveContext = GameSaveContext::new(String::from("all"), &game.static_data, &build_info!());
+  let context: GameSaveContext = save_context(&game.static_data);
   let file: SaveFile = SaveFile {
     header: SaveHeader {
       name: String::from(name),

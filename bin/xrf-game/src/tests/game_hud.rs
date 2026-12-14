@@ -14,7 +14,7 @@ use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_effect_frame::GameEffectFrame;
 use crate::state::game_quick_frame::GameQuickFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
-use crate::tests::fixtures;
+use crate::tests::fixture_states;
 
 /// A HUD frame with `weapon` drawn and nothing else.
 fn of_weapon(weapon: &GameWeaponFrame) -> GameHudFrame<'_> {
@@ -100,7 +100,7 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
   let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
 
   assert_eq!(
-    GameHud::create(of_weapon(&fixtures::drawn_rifle(Some(-1))), lens),
+    GameHud::create(of_weapon(&fixture_states::drawn_rifle(Some(-1))), lens),
     Some(UiHud {
       crosshair: Some(UiCrosshair {
         radius: 0.0,
@@ -112,11 +112,11 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
     })
   );
   assert_eq!(
-    GameHud::create(of_weapon(&fixtures::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
+    GameHud::create(of_weapon(&fixture_states::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
   );
   assert_eq!(
-    GameHud::create(of_weapon(&fixtures::drawn_rifle(None)), lens).map(|hud| hud.readout),
+    GameHud::create(of_weapon(&fixture_states::drawn_rifle(None)), lens).map(|hud| hud.readout),
     Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
   );
 }
@@ -124,7 +124,7 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
 #[test]
 fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let mut aimed: GameWeaponFrame = fixtures::drawn_rifle(None);
+  let mut aimed: GameWeaponFrame = fixture_states::drawn_rifle(None);
 
   aimed.hand.is_zoomed = true;
 

@@ -19,7 +19,7 @@ use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures;
+use crate::tests::fixture_states;
 use crate::visual::game_creature_cycles::GameCreatureCycles;
 use crate::visual::game_object_provider::GameObjectProvider;
 
@@ -199,7 +199,7 @@ fn plays_nothing_without_a_motion_or_for_a_creature_drawn_as_nothing() {
 fn holds_every_cycle_still_while_the_game_is_paused() {
   let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
   let game_loop: GameLoop<GameState> = GameLoop::start(
-    LoopStepper::new(clock.get_step(), fixtures::state()),
+    LoopStepper::new(clock.get_step(), fixture_states::state()),
     clock,
     LoopSession {
       paused_by: Some(GamePauseReason::DEVELOPER),

@@ -18,7 +18,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::tests::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};
-use crate::tests::fixtures::{edit_inventory, player_id};
+use crate::tests::fixture_states::{edit_inventory, player_id};
 
 #[test]
 fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
@@ -257,28 +257,6 @@ fn a_kick_turns_the_players_aim_with_no_presentation_and_the_same_on_every_run()
     "the second shot leaves along the raised eye"
   );
   assert_eq!(fire_twice(), (shots, view), "a run of the same commands kicks the same");
-}
-
-#[test]
-fn reads_an_attack_order_for_the_player_unless_a_target_or_off_is_named() {
-  use crate::console::commands::game_attack_commands::GameAttackCommands;
-
-  assert_eq!(
-    GameAttackCommands::read_command("12", Some(1)),
-    Ok(GameAttackCommand {
-      attacker: 12,
-      target: Some(1),
-    })
-  );
-  assert_eq!(
-    GameAttackCommands::read_command("12 7", Some(1)).map(|command| command.target),
-    Ok(Some(7))
-  );
-  assert_eq!(
-    GameAttackCommands::read_command("12 off", Some(1)).map(|command| command.target),
-    Ok(None)
-  );
-  assert!(GameAttackCommands::read_command("", Some(1)).is_err());
 }
 
 /// Each hit costs the player stamina in the tick it lands, its power by the condition's `power_hit_part`, as

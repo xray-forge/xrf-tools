@@ -8,7 +8,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, player_id, record, state};
+use crate::tests::fixture_states::{LEVEL, player_id, record, state};
 
 /// The test game keeping one corpse at once, released from 10 m of the player as soon as it lies.
 fn game() -> GameState {

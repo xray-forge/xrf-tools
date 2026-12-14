@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::Duration;
 
 use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
@@ -16,10 +15,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{edit_inventory, player_id, state};
-
-/// One tick.
-const STEP: Duration = Duration::from_millis(10);
+use crate::tests::fixture_states::{STEP, edit_inventory, player_id, state};
 
 /// The medkit's section.
 const MEDKIT: &str = "medkit";

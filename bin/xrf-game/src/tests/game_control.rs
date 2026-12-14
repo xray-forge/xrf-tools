@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use log::{Level, Record};
 use serde_json::Value;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
-use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepTaken, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
 use xrf_game_wire::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
@@ -28,7 +28,8 @@ use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, state, temporary_directory};
+use crate::tests::fixture_states::{start_loop, state};
+use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -135,18 +136,6 @@ fn fails_a_capture_by_its_reason_alone() {
   );
 }
 
-/// Starts a loop over the test field.
-fn start_loop() -> GameLoop<GameState> {
-  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-  GameLoop::start(
-    LoopStepper::new(clock.get_step(), state()),
-    clock,
-    LoopSession::default(),
-  )
-  .expect("the loop starts")
-}
-
 /// Creates the wait log, waking nobody.
 fn create_log() -> GameWaitLog {
   GameWaitLog {
@@ -191,7 +180,7 @@ fn poll(wait: &mut GameWait, game_loop: &GameLoop<GameState>) -> Result<Value, S
 
 #[test]
 fn answers_a_tick_wait_once_a_frame_reaches_it() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 10 }, &game_loop, &log, WAIT);
@@ -227,7 +216,7 @@ fn answers_a_tick_wait_once_a_frame_reaches_it() {
 
 #[test]
 fn fails_a_tick_wait_at_once_while_paused() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let paused: u64 = pause(&game_loop);
 
@@ -266,7 +255,7 @@ fn wait_goal_tick(wait: &GameWait) -> u64 {
 
 #[test]
 fn waits_for_the_step_its_own_console_line_runs_while_paused() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 3 }, &game_loop, &log, WAIT);
@@ -296,7 +285,7 @@ fn waits_for_the_step_its_own_console_line_runs_while_paused() {
 
 #[test]
 fn holds_a_met_goal_until_its_console_line_answers_so_the_answer_carries_it() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let paused: u64 = pause(&game_loop);
   let mut wait: GameWait = take(GameWaitUntil::Tick { tick: paused }, &game_loop, &log, WAIT);
@@ -372,7 +361,7 @@ fn forgets_an_agents_console_answer_nobody_will_take_whether_it_came_or_not() {
 
 #[test]
 fn fails_a_wait_at_its_timeout_naming_the_tick() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let mut wait: GameWait = take(
     GameWaitUntil::Tick { tick: u64::MAX },
@@ -490,7 +479,7 @@ fn meets_a_flow_wait_once_the_flow_stands_there_and_its_line_answered() {
 
 #[test]
 fn answers_a_log_wait_with_a_line_logged_after_it_never_a_console_lines_echo() {
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let log: GameWaitLog = create_log();
   let see = |target: &str, level: Level, message: &str| {
     log.watches.see(
@@ -561,7 +550,7 @@ fn refuses_a_tick_goal_while_no_loop_runs_and_fails_a_wait_whose_console_line_wa
     Some(String::from(GameControlRead::NO_LOOP))
   );
 
-  let game_loop: GameLoop<GameState> = start_loop();
+  let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let mut wait: GameWait = take(GameWaitUntil::Ticks { ticks: 100 }, &game_loop, &log, WAIT);
 
   assert_eq!(

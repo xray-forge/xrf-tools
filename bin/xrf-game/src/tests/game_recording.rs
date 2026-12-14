@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
-use xrf_build_info::build_info;
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpan,
   LoopSpans, LoopState, LoopStepper,
@@ -27,9 +26,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
-use crate::run::game_run_end::GameRunEnd;
 use crate::save::game_save_codec::GameSaveCodec;
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
@@ -37,8 +34,9 @@ use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
-use crate::tests::fixtures::{
-  NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, recorder, save_codec, walking_state,
+use crate::tests::fixture_states::{
+  NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, recorder, save_codec, save_context,
+  walking_state,
 };
 use crate::time::game_time_command::GameTimeCommand;
 
@@ -254,11 +252,7 @@ fn walks_to_the_same_digests_with_its_state_saved_and_loaded_back_every_70_ticks
     70,
     &[Range { start: 0, end: TICKS }],
     GameSaveCodec {
-      context: Arc::new(GameSaveContext::new(
-        String::from("all"),
-        &state.static_data,
-        &build_info!(),
-      )),
+      context: Arc::new(save_context(&state.static_data)),
     },
     recording_file("round-trip"),
   );
@@ -396,10 +390,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
       is_recorded_again: false,
     })
   );
-  assert_eq!(
-    GameRunEnd::Replayed(*check.share_verdict().get().expect("a verdict")).get_exit_code(),
-    0
-  );
+  assert_eq!(check.share_verdict().get().expect("a verdict").get_exit_code(), 0);
 
   // Concluded, the check compares nothing more: a live load back to a recorded tick and play of the player's own
   // part from no digest.

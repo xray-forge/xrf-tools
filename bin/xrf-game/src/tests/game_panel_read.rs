@@ -3,13 +3,13 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStatus, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopSession, LoopStatus, LoopStepper};
 use xrf_game_objects::ObjectId;
 
 use crate::read::game_panel_read::GamePanelRead;
 use crate::read::game_read::GameRead;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::state;
+use crate::tests::fixture_states::{start_loop, state};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -34,13 +34,6 @@ impl GameRead for CountedRead {
   }
 }
 
-/// Starts a loop stepping `state`.
-fn start(state: GameState) -> GameLoop<GameState> {
-  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-  GameLoop::start(LoopStepper::new(clock.get_step(), state), clock, LoopSession::default()).expect("the loop starts")
-}
-
 /// Polls `read` at `at` until the read in flight is answered or lost.
 fn wait_answer(read: &mut GamePanelRead<CountedRead>, at: Instant) {
   let deadline: Instant = Instant::now() + WAIT;
@@ -53,7 +46,7 @@ fn wait_answer(read: &mut GamePanelRead<CountedRead>, at: Instant) {
 
 #[test]
 fn keeps_one_read_in_flight_and_asks_the_next_once_its_period_passed() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let reads: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let counted = || CountedRead {
     reads: Arc::clone(&reads),
@@ -103,7 +96,7 @@ fn keeps_one_read_in_flight_and_asks_the_next_once_its_period_passed() {
 
 #[test]
 fn asks_at_once_when_told_letting_go_of_the_read_in_flight() {
-  let game: GameLoop<GameState> = start(state());
+  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let reads: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let counted = || CountedRead {
     reads: Arc::clone(&reads),
@@ -131,7 +124,7 @@ fn says_a_read_is_lost_once_its_loop_stopped_before_answering() {
   // A game with no record of its player faults at its first step, which ends the loop's thread.
   faulting.world.player = ObjectId::of_index(9_999);
 
-  let game: GameLoop<GameState> = start(faulting);
+  let game: GameLoop<GameState> = start_loop(faulting, LoopSession::default());
   let deadline: Instant = Instant::now() + WAIT;
 
   while game.get_snapshots().get_status() == LoopStatus::Running {

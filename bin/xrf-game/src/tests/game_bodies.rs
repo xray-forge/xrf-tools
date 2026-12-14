@@ -19,7 +19,7 @@ use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_system::GameSystem;
-use crate::tests::fixtures::{LEVEL, record, squad_id, squad_members, squad_state, state};
+use crate::tests::fixture_states::{LEVEL, record, squad_id, squad_members, squad_state, state};
 
 /// Brings a new creature wearing `visual` online at `position` between ticks, as a console spawn or A-Life does in
 /// play, returning its id.

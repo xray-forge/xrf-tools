@@ -22,7 +22,7 @@ use crate::state::game_item_frame::GameItemFrame;
 use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{latest_frame, player_id, record, state};
+use crate::tests::fixture_states::{latest_frame, player_id, record, state};
 
 /// A rifle for slot 3.
 const RIFLE: &str = "wpn_test";

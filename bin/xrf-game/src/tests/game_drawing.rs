@@ -27,7 +27,8 @@ use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_pose::GamePose;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, NOTHING_DRAWN, record, state};
+use crate::tests::fixture_states::{LEVEL, record, state};
+use crate::tests::fixtures::NOTHING_DRAWN;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

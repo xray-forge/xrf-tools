@@ -3,7 +3,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 
 use crate::spawn::game_custom_data::GameCustomData;
-use crate::tests::fixtures::record;
+use crate::tests::fixture_states::record;
 use crate::tests::text_config_source::TextConfigSource;
 
 /// Two sections sharing a custom data file, one naming a file that is missing and one naming none.

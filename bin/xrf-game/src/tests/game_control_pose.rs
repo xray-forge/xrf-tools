@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
@@ -10,18 +10,11 @@ use crate::control::game_control_read::GameControlRead;
 use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::state;
+use crate::tests::fixture_states::{start_loop, state};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
-
-/// Starts a loop stepping the test field in `session`.
-fn start(session: LoopSession<GameState>) -> GameLoop<GameState> {
-  let clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-  GameLoop::start(LoopStepper::new(clock.get_step(), state()), clock, session).expect("the loop starts")
-}
 
 /// Starts a loop replaying a command-free recording longer than any test runs.
 fn start_replaying() -> GameLoop<GameState> {
@@ -29,10 +22,13 @@ fn start_replaying() -> GameLoop<GameState> {
 
   log.end_at(1_000_000);
 
-  start(LoopSession {
-    replay: Some(log.into()),
-    ..LoopSession::default()
-  })
+  start_loop(
+    state(),
+    LoopSession {
+      replay: Some(log.into()),
+      ..LoopSession::default()
+    },
+  )
 }
 
 fn pose(camera: GamePoseCamera) -> GameControlPose {
@@ -46,10 +42,13 @@ fn pose(camera: GamePoseCamera) -> GameControlPose {
 
 #[test]
 fn poses_the_free_camera_while_paused_and_during_a_replay() {
-  let paused: GameLoop<GameState> = start(LoopSession {
-    paused_by: Some(GamePauseReason::DEVELOPER),
-    ..LoopSession::default()
-  });
+  let paused: GameLoop<GameState> = start_loop(
+    state(),
+    LoopSession {
+      paused_by: Some(GamePauseReason::DEVELOPER),
+      ..LoopSession::default()
+    },
+  );
   let replaying: GameLoop<GameState> = start_replaying();
 
   for game_loop in [&paused, &replaying] {
@@ -87,7 +86,7 @@ fn refuses_the_actor_pose_during_a_replay_but_takes_it_paused_for_the_next_step(
     "{refused:?}"
   );
 
-  let paused: GameLoop<GameState> = start(LoopSession::default());
+  let paused: GameLoop<GameState> = start_loop(state(), LoopSession::default());
 
   paused
     .pause(GamePauseReason::DEVELOPER)

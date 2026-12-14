@@ -17,7 +17,7 @@ use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, record, state};
+use crate::tests::fixture_states::{LEVEL, record, state};
 
 /// Ids of the objects `field` adds to the test field.
 struct Added {

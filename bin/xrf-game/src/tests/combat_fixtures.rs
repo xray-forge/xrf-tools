@@ -22,7 +22,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, STALKERS, edit_inventory, player_id, record, state};
+use crate::tests::fixture_states::{LEVEL, STALKERS, edit_inventory, player_id, record, state};
 
 /// A rifle drawn in half a second and fired at 600 rounds a minute, its ammo, and the stalker section every fixture
 /// creature names, whose immunity takes a bullet whole.

@@ -13,7 +13,7 @@ use xrf_spawn::ClsId;
 
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{LEVEL, player_id, record, walking_state};
+use crate::tests::fixture_states::{LEVEL, player_id, record, walking_state};
 
 /// Ticks of 10 ms the player walks forward for: two seconds, metres past where anything stands.
 const WALK_TICKS: usize = 200;

@@ -12,7 +12,8 @@ use crate::control::game_control_pose::GameControlPose;
 use crate::state::game_command::GameCommand;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{console, run_line, start_loop, state, wait_line};
+use crate::tests::fixture_states::{start_loop, state};
+use crate::tests::fixtures::{console, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

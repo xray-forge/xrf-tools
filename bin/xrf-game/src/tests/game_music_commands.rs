@@ -19,7 +19,8 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{ACTOR_VIEW, CommandCount, NOTHING_TOLD, StubView, console, lend_play, state};
+use crate::tests::fixture_states::{CommandCount, state};
+use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, lend_play};
 use crate::weather::game_weather::GameWeather;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

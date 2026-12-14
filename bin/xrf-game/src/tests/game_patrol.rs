@@ -1,22 +1,15 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 use uuid::Uuid;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
-use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::{GameLoop, LoopCommandLog, LoopObserver, LoopSession, LoopState, LoopStepper};
+use xrf_game_loop::{LoopCommandLog, LoopObserver, LoopState, LoopStepper};
 use xrf_game_movement::MovementMode;
 use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::ObjectPlace;
-use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_math::glam::{Vec3, Vec3Swizzles};
 
-use crate::console::commands::game_patrol_commands::GamePatrolCommands;
-use crate::console::game_console::GameConsole;
-use crate::devtools::game_panels::GamePanels;
-use crate::input::game_window_input::GameWindowInput;
 use crate::record::game_recorded_command::GameRecordedCommand;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
@@ -25,11 +18,10 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{
-  PATROL, console, lend_play, load_next_level, navigation_grid, patrol_state, recorder, run_line, squad_id,
-  squad_members, squad_state, start_loop, wait_line, walker_id,
+use crate::tests::fixture_states::{
+  PATROL, follow_patrol, load_next_level, navigation_grid, patrol_state, recorder, squad_id, squad_members,
+  squad_state, walker_id,
 };
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Length of the recorded session in ticks.
 const TICKS: u64 = 1_000;
@@ -40,18 +32,10 @@ const FOLLOWED: u64 = 10;
 /// Tick the walk stops at.
 const STOPPED: u64 = 700;
 
-fn follow() -> PatrolCommand {
-  PatrolCommand::Follow {
-    object: walker_id().get_raw(),
-    patrol: String::from(PATROL),
-    route_type: PatrolRouteType::Continue,
-  }
-}
-
 /// Returns the session's commands at `tick`: the walker follows the patrol, then stops.
 fn commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
-    FOLLOWED => vec![GameCommand::Patrol(follow())],
+    FOLLOWED => vec![GameCommand::Patrol(follow_patrol())],
     STOPPED => vec![GameCommand::Patrol(PatrolCommand::Stop {
       object: walker_id().get_raw(),
     })],
@@ -270,7 +254,7 @@ fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
   assert_eq!(
     replayed.patrols,
     [
-      follow(),
+      follow_patrol(),
       PatrolCommand::Stop {
         object: walker_id().get_raw()
       }
@@ -297,7 +281,7 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 
   let standing: CreatureMotion = motion_at(&stepper);
 
-  stepper.step([GameCommand::Patrol(follow())]).expect("a step");
+  stepper.step([GameCommand::Patrol(follow_patrol())]).expect("a step");
 
   for _ in 0..30 {
     stepper.step([]).expect("a step");
@@ -324,7 +308,7 @@ fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_withou
 
     let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
-    stepper.step([GameCommand::Patrol(follow())]).expect("a step");
+    stepper.step([GameCommand::Patrol(follow_patrol())]).expect("a step");
 
     for _ in 0..300 {
       stepper.step([]).expect("a step");
@@ -356,91 +340,4 @@ fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_withou
 
   assert_eq!(on_map.level_vertex, Some(column * 16 + row));
   assert_eq!(off_map.level_vertex, Some(40));
-}
-
-#[test]
-fn reads_a_patrol_line_into_its_command_or_says_why_not() {
-  assert_eq!(
-    GamePatrolCommands::read_command("12 walk"),
-    Ok(PatrolCommand::Follow {
-      object: 12,
-      patrol: String::from("walk"),
-      route_type: PatrolRouteType::Continue,
-    })
-  );
-  assert_eq!(
-    GamePatrolCommands::read_command(" 12  walk  STOP "),
-    Ok(PatrolCommand::Follow {
-      object: 12,
-      patrol: String::from("walk"),
-      route_type: PatrolRouteType::Stop,
-    })
-  );
-  assert_eq!(
-    GamePatrolCommands::read_command("12"),
-    Ok(PatrolCommand::Stop { object: 12 })
-  );
-
-  for line in ["", "twelve walk", "12 walk back", "12 walk stop now"] {
-    assert!(GamePatrolCommands::read_command(line).is_err(), "'{line}'");
-  }
-}
-
-#[test]
-fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them() {
-  let game: GameLoop<GameState> = start_loop(patrol_state(), LoopSession::default());
-  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  let mut console: GameConsole = console();
-  let mut answer =
-    |line: &str| -> ConsoleAnswer { wait_line(&mut run_line(&mut console, Some(&game), &camera_manager, line)) };
-
-  assert_eq!(
-    answer("set_patrol_path 1 walk"),
-    ConsoleAnswer::succeed(vec![String::from(
-      "Object 1 walks patrol 'walk', turning back at a dead end"
-    )])
-  );
-  assert_eq!(
-    answer("set_patrol_path 1 walk stop"),
-    ConsoleAnswer::succeed(vec![String::from(
-      "Object 1 walks patrol 'walk', stopping at a dead end"
-    )])
-  );
-  assert_eq!(
-    answer("set_patrol_path 1"),
-    ConsoleAnswer::succeed(vec![String::from("Object 1 stops its patrol walk")])
-  );
-  assert_eq!(
-    answer("set_patrol_path 1"),
-    ConsoleAnswer::fail("Not taken: object 1 follows no patrol")
-  );
-  assert_eq!(
-    answer("set_patrol_path 999 walk"),
-    ConsoleAnswer::fail("Not taken: no object has id 999")
-  );
-  assert!(answer("set_patrol_path one walk").is_failed);
-  // The patrol is 20.1 m from the actor at the origin, at its first point.
-  assert_eq!(answer("patrol_list").lines, ["walk    3 points    20.1 m"]);
-  assert!(answer("patrol_list 0").is_failed);
-}
-
-#[test]
-fn completes_the_patrol_commands_by_name() {
-  let mut console: GameConsole = console();
-  let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
-  let mut window_input: GameWindowInput = GameWindowInput::default();
-
-  assert_eq!(
-    console
-      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "set_pat")
-      .line,
-    "set_patrol_path "
-  );
-  assert_eq!(
-    console
-      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "patrol_l")
-      .line,
-    "patrol_list "
-  );
 }

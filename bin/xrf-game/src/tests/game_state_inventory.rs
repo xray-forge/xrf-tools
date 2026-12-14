@@ -11,7 +11,7 @@ use xrf_spawn::ClsId;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{SPAWN_LEVEL, player_id, record, state};
+use crate::tests::fixture_states::{SPAWN_LEVEL, player_id, record, state};
 
 /// A rifle for slot 3, which the actor takes in hand.
 const RIFLE: &str = "wpn_test";

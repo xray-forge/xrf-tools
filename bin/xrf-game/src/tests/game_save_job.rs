@@ -5,17 +5,16 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
-use xrf_build_info::build_info;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveLevel, SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_written::GameSaveWritten;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{squad_state, temporary_directory};
+use crate::tests::fixture_states::{save_context, squad_state};
+use crate::tests::fixtures::temporary_directory;
 
 /// Runs a job saving `game` into `store` under `name`, with no frame for its thumbnail.
 fn save(game: &GameState, store: &SaveStore, name: Option<&str>) -> GameSaveWritten {
@@ -46,11 +45,7 @@ fn save(game: &GameState, store: &SaveStore, name: Option<&str>) -> GameSaveWrit
   GameSaveJob {
     snapshot,
     frame,
-    context: Arc::new(GameSaveContext::new(
-      String::from("all"),
-      &game.static_data,
-      &build_info!(),
-    )),
+    context: Arc::new(save_context(&game.static_data)),
     store: store.clone(),
     name: name.map(|name| SaveName::new(name).expect("a name")),
     asked: Instant::now(),
