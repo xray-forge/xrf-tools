@@ -1,23 +1,23 @@
 use xrf_game_contract::{Shot, SoundCue, ViewState};
-use xrf_game_inventory::InventoryMut;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_world::{Online, RandomStreams, Store};
 
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::event::weapon_event::WeaponEvent;
 use crate::hooks::weapon_hooks::WeaponHooks;
+use crate::inventory::holder_inventory::HolderInventory;
 use crate::state::weapon_stores::WeaponStores;
 
 /// What a firearms step reads and writes: the configs, the firearms' stores, the views recoil turns, the registry's
-/// weapon, item and ammo rows, the game's random streams, the inventory placing the holders' boxes, the hooks, and the
-/// events, sounds and shots it hands on.
+/// weapon, item and ammo rows, the game's random streams, the holders' inventory (their hands, what they carry and the
+/// boxes made for them), the hooks, and the events, sounds and shots it hands on.
 pub struct WeaponsContext<'a> {
   pub configs: &'a WeaponConfigs,
   pub stores: &'a mut WeaponStores,
   pub views: &'a mut Store<ViewState, Online>,
   pub objects: &'a mut ObjectRegistry,
   pub random: &'a mut RandomStreams,
-  pub inventory: InventoryMut<'a>,
+  pub inventory: &'a mut dyn HolderInventory,
   pub hooks: &'a WeaponHooks,
   pub events: &'a mut Vec<WeaponEvent>,
   pub cues: &'a mut Vec<SoundCue>,

@@ -1,10 +1,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_collections::HashMap;
 use xrf_game_contract::{Shot, SoundCue, ViewState, WeaponCommand};
-use xrf_game_inventory::{InventoryConfig, InventoryStores, ItemConfig, ItemConfigs};
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
+use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 
@@ -13,6 +13,7 @@ use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
+use crate::inventory::holder_inventory::HolderInventory;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_holder::WeaponHolder;
 use crate::state::weapon_item::WeaponItem;
@@ -24,7 +25,7 @@ use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 /// The actor on level 0 with an inventory and a view of its own, the one holder, stepping the weapons system 10 ms at
-/// a time.
+/// a time. What a holder is given stays out of its hand until [`Self::activate`] puts it there.
 pub(crate) struct Scene {
   configs: WeaponConfigs,
   pub(crate) stores: WeaponStores,
@@ -53,7 +54,7 @@ impl Scene {
     let mut stores: WeaponStores = WeaponStores::default();
     let mut views: Store<ViewState, Online> = Store::default();
 
-    // Online as the game's player is, so what it is given takes its place at once.
+    // Online as the game's player is, so what it is given comes online with it.
     objects.bring_online(player, 0);
     stores
       .holders
@@ -65,11 +66,11 @@ impl Scene {
       stores,
       views,
       objects,
-      inventory: SceneInventory {
-        config: InventoryConfig::default(),
-        items: Self::items(),
-        stores: InventoryStores::default(),
-      },
+      inventory: SceneInventory::new(HashMap::from([
+        (String::from(FMJ), 30),
+        (String::from(AP), 30),
+        (String::from(BUCK), 10),
+      ])),
       random: RandomStreams::new(7),
       hooks: WeaponHooks::default(),
       events: Vec::new(),
@@ -105,13 +106,35 @@ impl Scene {
     self.give_to(self.player, section)
   }
 
-  /// Gives `owner` a new item of `section`.
+  /// Gives `owner` a new item of `section`, out of its hand: a full box of an ammo section the scene boxes, or the
+  /// rifle or the pump, new with an empty magazine.
   pub(crate) fn give_to(&mut self, owner: ObjectId, section: &str) -> ObjectId {
-    self
-      .inventory
-      .edit(0)
-      .give(&mut self.objects, (owner, section))
-      .expect("given")
+    if self.inventory.get_box_size(section).is_some() {
+      return self.inventory.give(&mut self.objects, owner, section).expect("given");
+    }
+
+    let class: ClsId = match section {
+      RIFLE => ClsId::WpAk74,
+      PUMP => ClsId::WpAshTG,
+      _ => panic!("the scene gives no '{section}'"),
+    };
+    let firearm: ObjectId = Self::create(&mut self.objects, (section, class));
+
+    self.objects.set_item(
+      firearm,
+      ObjectItem {
+        condition: ObjectItem::NEW_CONDITION,
+      },
+    );
+    self.load(firearm, (0, 0));
+    self.objects.transfer(firearm, Some(owner), 0);
+
+    firearm
+  }
+
+  /// Puts `item` in `holder`'s hand.
+  pub(crate) fn activate(&mut self, holder: ObjectId, item: ObjectId) {
+    self.inventory.activate(holder, item);
   }
 
   /// Loads `weapon` with `rounds` of ammo type `ammo_type`.
@@ -160,6 +183,7 @@ impl Scene {
     let shooter: WeaponShooter = self.shooter;
 
     self.update_holder(self.player, |holder| holder.shooter = shooter);
+    self.inventory.tick = self.time.tick;
     Weapons::step(
       &self.time,
       WeaponsContext {
@@ -168,7 +192,7 @@ impl Scene {
         views: &mut self.views,
         objects: &mut self.objects,
         random: &mut self.random,
-        inventory: self.inventory.edit(self.time.tick),
+        inventory: &mut self.inventory,
         hooks: &self.hooks,
         events: &mut self.events,
         cues: &mut self.cues,
@@ -223,17 +247,16 @@ impl Scene {
   pub(crate) fn list_boxes(&self, section: &str) -> Vec<u16> {
     self
       .inventory
-      .get()
-      .list(&self.objects, self.player)
+      .list_items(&self.objects, self.player)
       .into_iter()
-      .filter(|(item, _)| {
+      .filter(|item| {
         self
           .objects
           .get_records()
           .get(*item)
           .is_some_and(|record| record.section == section)
       })
-      .filter_map(|(item, _)| self.objects.get_ammo().get(item).map(|ammo| ammo.rounds))
+      .filter_map(|item| self.objects.get_ammo().get(item).map(|ammo| ammo.rounds))
       .collect()
   }
 
@@ -281,36 +304,5 @@ impl Scene {
         Some(0),
       )
       .expect("created")
-  }
-
-  fn items() -> Arc<ItemConfigs> {
-    let firearm = |slot: u8, ammo: &[&str]| ItemConfig {
-      weight: 3.0,
-      slot: Some(slot),
-      is_ruck_default: false,
-      ammo_classes: ammo.iter().map(|it| String::from(*it)).collect(),
-      ..ItemConfig::default()
-    };
-    let ammo = |size: u16| ItemConfig {
-      weight: 0.3,
-      box_size: Some(size),
-      ..ItemConfig::default()
-    };
-
-    Arc::new(ItemConfigs::new([
-      (
-        String::from(RIFLE),
-        ClsId::WpAk74,
-        firearm(InventoryConfig::RIFLE_SLOT, &[FMJ, AP]),
-      ),
-      (
-        String::from(PUMP),
-        ClsId::WpAshTG,
-        firearm(InventoryConfig::PISTOL_SLOT, &[BUCK]),
-      ),
-      (String::from(FMJ), ClsId::AmmoS, ammo(30)),
-      (String::from(AP), ClsId::AmmoS, ammo(30)),
-      (String::from(BUCK), ClsId::AmmoS, ammo(10)),
-    ]))
   }
 }

@@ -1,5 +1,4 @@
 use xrf_game_contract::{ViewState, WeaponCommand};
-use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -14,6 +13,7 @@ fn drawn_rifle(ammo_type: u8) -> Scene {
   let rifle: ObjectId = scene.give(RIFLE);
 
   scene.load(rifle, (10, ammo_type));
+  scene.activate(scene.player, rifle);
   scene.run(0.6);
   scene.command(WeaponCommand::FireMode { is_next: true });
   scene.run(0.3);
@@ -123,12 +123,9 @@ fn hiding_the_weapon_stops_its_recoil() {
   fire(&mut scene, 0.05);
   assert!(scene.get_player().recoil.is_some());
 
-  scene.give(PUMP);
-  scene
-    .inventory
-    .edit(0)
-    .activate(&scene.objects, scene.player, InventoryConfig::PISTOL_SLOT)
-    .expect("activated");
+  let pump: ObjectId = scene.give(PUMP);
+
+  scene.activate(scene.player, pump);
   scene.run(0.01);
   assert_eq!(scene.get_player().recoil, None);
 }

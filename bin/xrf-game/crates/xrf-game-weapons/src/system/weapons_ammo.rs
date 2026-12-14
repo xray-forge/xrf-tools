@@ -1,4 +1,3 @@
-use xrf_game_inventory::Inventory;
 use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectRegistry, ObjectWeapon};
 
 use crate::config::weapon_config::WeaponConfig;
@@ -46,9 +45,11 @@ impl Weapons<'_> {
   pub(crate) fn find_box(context: &HolderContext<'_>, (config, ammo_type): (&WeaponConfig, u8)) -> Option<ObjectId> {
     let section: &str = config.ammo_classes.get(usize::from(ammo_type))?;
 
-    Self::list_boxes(context.objects, context.inventory.get(), (context.holder, section))
+    context
+      .inventory
+      .list_items(context.objects, context.holder)
       .into_iter()
-      .next()
+      .find(|item| Self::is_box_of(context.objects, *item, section))
   }
 
   /// Rounds of ammo type `ammo_type` the holder carries in all its boxes.
@@ -56,15 +57,17 @@ impl Weapons<'_> {
     let Some(section) = config.ammo_classes.get(usize::from(ammo_type)) else {
       return 0;
     };
+    let items: Vec<ObjectId> = context.inventory.list_items(context.objects, context.holder);
 
-    Self::count_carried(context.objects, context.inventory.get(), (context.holder, section))
+    Self::count_carried(context.objects, &items, section)
   }
 
-  /// Rounds of ammo `section` that `owner` carries in all its boxes.
-  pub fn count_carried(objects: &ObjectRegistry, inventory: Inventory<'_>, (owner, section): (ObjectId, &str)) -> u32 {
-    Self::list_boxes(objects, inventory, (owner, section))
-      .into_iter()
-      .filter_map(|ammo| objects.get_ammo().get(ammo))
+  /// Rounds of ammo `section` in the boxes among `items`, the ids a holder's inventory lists.
+  pub fn count_carried(objects: &ObjectRegistry, items: &[ObjectId], section: &str) -> u32 {
+    items
+      .iter()
+      .filter(|item| Self::is_box_of(objects, **item, section))
+      .filter_map(|ammo| objects.get_ammo().get(*ammo))
       .map(|ammo| u32::from(ammo.rounds))
       .sum()
   }
@@ -92,12 +95,7 @@ impl Weapons<'_> {
   /// `UnloadMagazine` into the boxes: `rounds` of `section` go to the first box of it with room, then to new boxes made
   /// in the holder's hands as `SpawnAmmo` makes them, or, for an unlimited holder, nowhere.
   pub(crate) fn unload(&self, context: &mut HolderContext<'_>, (section, rounds): (&str, u16), is_unlimited: bool) {
-    let size: u16 = context
-      .inventory
-      .items
-      .get(section)
-      .and_then(|item| item.box_size)
-      .unwrap_or(0);
+    let size: u16 = context.inventory.get_box_size(section).unwrap_or(0);
 
     if size == 0 {
       return;
@@ -105,8 +103,11 @@ impl Weapons<'_> {
 
     let mut left: u16 = rounds;
 
-    if let Some((ammo, held)) = Self::list_boxes(context.objects, context.inventory.get(), (context.holder, section))
+    if let Some((ammo, held)) = context
+      .inventory
+      .list_items(context.objects, context.holder)
       .into_iter()
+      .filter(|item| Self::is_box_of(context.objects, *item, section))
       .filter_map(|ammo| Some((ammo, context.objects.get_ammo().get(ammo)?.rounds)))
       .find(|(_, held)| *held < size)
     {
@@ -117,7 +118,7 @@ impl Weapons<'_> {
     }
 
     while left > 0 && !is_unlimited {
-      let Ok(ammo) = context.inventory.give(context.objects, (context.holder, section)) else {
+      let Some(ammo) = context.inventory.give(context.objects, context.holder, section) else {
         log::warn!("Weapon unload could not make a box of '{section}'");
 
         return;
@@ -129,23 +130,12 @@ impl Weapons<'_> {
     }
   }
 
-  /// `owner`'s boxes of `section` with rounds left, in the inventory's order.
-  fn list_boxes(
-    objects: &ObjectRegistry,
-    inventory: Inventory<'_>,
-    (owner, section): (ObjectId, &str),
-  ) -> Vec<ObjectId> {
-    inventory
-      .list(objects, owner)
-      .into_iter()
-      .map(|(item, _)| item)
-      .filter(|item| {
-        objects
-          .get_records()
-          .get(*item)
-          .is_some_and(|record| record.section == section)
-          && objects.get_ammo().get(*item).is_some_and(|ammo| ammo.rounds > 0)
-      })
-      .collect()
+  /// Whether `item` is a box of ammo `section` with rounds left.
+  fn is_box_of(objects: &ObjectRegistry, item: ObjectId, section: &str) -> bool {
+    objects
+      .get_records()
+      .get(item)
+      .is_some_and(|record| record.section == section)
+      && objects.get_ammo().get(item).is_some_and(|ammo| ammo.rounds > 0)
   }
 }

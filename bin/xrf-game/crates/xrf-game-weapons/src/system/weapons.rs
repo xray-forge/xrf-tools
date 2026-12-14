@@ -63,7 +63,7 @@ impl<'a> Weapons<'a> {
       views,
       objects,
       random,
-      mut inventory,
+      inventory,
       hooks,
       events,
       cues,
@@ -91,7 +91,7 @@ impl<'a> Weapons<'a> {
       let mut context: HolderContext<'_> = HolderContext {
         objects: &mut *objects,
         random: &mut *random,
-        inventory: inventory.reborrow(),
+        inventory: &mut *inventory,
         holder: id,
         shooter: holder.shooter,
         view: views.get_mut(id, time.tick),

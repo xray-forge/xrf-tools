@@ -69,9 +69,11 @@ artefacts by their condition. A stalker's outfit adds by its own key.
 
 ## Ammo and weapons
 
-Ammo stays as ammo-box items in the ruck. [xrf-game-weapons](../xrf-game-weapons/README.md) counts and draws rounds
-from the owner's boxes, and a weapon's magazine lives in the registry's weapon row, never as an item. The weapon system
-follows the inventory's hand, hiding the old firearm before showing the new one.
+Ammo stays as ammo-box items in the ruck, and a weapon's magazine lives in the registry's weapon row, never as an item.
+[xrf-game-weapons](../xrf-game-weapons/README.md) depends on no inventory: it reads and changes one through its
+`HolderInventory`, which the game answers with this crate's active item, `list` order, ammo `box_size` and `give`. The
+weapons count and draw rounds from the boxes listed, and follow the hand, hiding the old firearm before showing the new
+one.
 
 ## Supplies
 

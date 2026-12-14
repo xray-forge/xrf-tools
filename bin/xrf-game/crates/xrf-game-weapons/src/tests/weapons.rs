@@ -1,5 +1,4 @@
 use xrf_game_contract::WeaponCommand;
-use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::{ObjectAmmo, ObjectCreature, ObjectId, ObjectTrader};
 
 use crate::event::weapon_event_kind::WeaponEventKind;
@@ -13,6 +12,7 @@ fn drawn_rifle(rounds: u16) -> (Scene, ObjectId) {
   let rifle: ObjectId = scene.give(RIFLE);
 
   scene.load(rifle, (rounds, 0));
+  scene.activate(scene.player, rifle);
   scene.run(0.6);
 
   (scene, rifle)
@@ -23,6 +23,7 @@ fn a_weapon_taken_in_hand_shows_through_its_draw_then_idles() {
   let mut scene: Scene = Scene::new();
   let rifle: ObjectId = scene.give(RIFLE);
 
+  scene.activate(scene.player, rifle);
   scene.run(0.01);
 
   assert_eq!(scene.get_hand().item, rifle);
@@ -199,6 +200,7 @@ fn a_dead_holder_or_a_round_that_may_not_be_unlimited_loads_only_from_boxes() {
   let pump: ObjectId = scene.give(PUMP);
 
   make_unlimited(&mut scene, 1.0);
+  scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(3.0);
@@ -277,6 +279,7 @@ fn a_pump_opens_loads_shell_by_shell_and_closes() {
   let pump: ObjectId = scene.give(PUMP);
 
   scene.give(BUCK);
+  scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(3.0);
@@ -298,6 +301,7 @@ fn the_trigger_stops_a_shell_by_shell_reload_after_one_more_shell() {
   let pump: ObjectId = scene.give(PUMP);
 
   scene.give(BUCK);
+  scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(0.9);
@@ -318,16 +322,12 @@ fn another_slot_taken_hides_the_drawn_weapon_before_its_own_shows() {
 
   scene.run(0.01);
   assert_eq!(
-    scene.get_hand().item,
-    rifle,
-    "a second weapon goes to its slot, not the hand"
+    (scene.get_hand().item, scene.get_hand().state),
+    (rifle, WeaponState::Idle),
+    "a weapon carried out of hand leaves the drawn one as it was"
   );
 
-  scene
-    .inventory
-    .edit(0)
-    .activate(&scene.objects, scene.player, InventoryConfig::PISTOL_SLOT)
-    .expect("activated");
+  scene.activate(scene.player, pump);
   scene.run(0.01);
 
   assert_eq!(scene.get_hand().item, rifle);

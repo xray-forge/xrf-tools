@@ -323,7 +323,14 @@ impl GameState {
       rounds: row.map_or(0, |row| row.rounds),
       magazine_size: config.map_or(0, |config| config.magazine_size),
       carried: ammo.as_deref().map_or(0, |section| {
-        Weapons::count_carried(objects, self.get_inventory(), (self.world.player, section))
+        let items: Vec<ObjectId> = self
+          .get_inventory()
+          .list(objects, self.world.player)
+          .into_iter()
+          .map(|(item, _)| item)
+          .collect();
+
+        Weapons::count_carried(objects, &items, section)
       }),
       ammo,
       fire_mode,

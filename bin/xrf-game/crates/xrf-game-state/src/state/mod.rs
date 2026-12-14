@@ -6,6 +6,7 @@ pub(crate) mod game_effect_frame;
 pub(crate) mod game_error;
 pub(crate) mod game_event;
 pub(crate) mod game_frame;
+pub(crate) mod game_holder_inventory;
 pub(crate) mod game_inventory_frame;
 pub(crate) mod game_inventory_world;
 pub(crate) mod game_item_frame;

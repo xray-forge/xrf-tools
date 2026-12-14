@@ -4,6 +4,7 @@ pub(crate) mod config;
 pub(crate) mod event;
 pub(crate) mod hooks;
 pub(crate) mod hud;
+pub(crate) mod inventory;
 pub(crate) mod state;
 pub(crate) mod system;
 
@@ -36,6 +37,7 @@ pub use crate::hud::hud_motions::HudMotions;
 pub use crate::hud::weapon_fire_point::WeaponFirePoint;
 pub use crate::hud::weapon_hud_config::WeaponHudConfig;
 pub use crate::hud::weapon_hud_placement::WeaponHudPlacement;
+pub use crate::inventory::holder_inventory::HolderInventory;
 pub use crate::state::weapon_dispersion::WeaponDispersion;
 pub use crate::state::weapon_hand::WeaponHand;
 pub use crate::state::weapon_holder::WeaponHolder;

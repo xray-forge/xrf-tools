@@ -13,6 +13,7 @@ fn drawn_rifle((rounds, ammo_type): (u16, u8)) -> (Scene, ObjectId) {
   let rifle: ObjectId = scene.give(RIFLE);
 
   scene.load(rifle, (rounds, ammo_type));
+  scene.activate(scene.player, rifle);
   scene.run(0.6);
 
   (scene, rifle)
@@ -79,6 +80,7 @@ fn a_harder_difficulty_fires_its_own_hit_power() {
   let rifle: ObjectId = scene.give(RIFLE);
 
   scene.load(rifle, (5, 1));
+  scene.activate(scene.player, rifle);
   scene.run(0.6);
 
   let shots: Vec<Shot> = fire_once(&mut scene);
@@ -92,6 +94,7 @@ fn buckshot_fires_its_pellets_and_a_jam_fires_its_round_then_stops() {
   let pump: ObjectId = scene.give(PUMP);
 
   scene.load(pump, (2, 0));
+  scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Fire { is_down: true });
   scene.command(WeaponCommand::Fire { is_down: false });

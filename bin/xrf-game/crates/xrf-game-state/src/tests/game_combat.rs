@@ -1,7 +1,8 @@
 //! Holds that a creature told to attack fires the firearm in its hands at the player and its bullets take the player's
-//! health through the tick's phases, holders firing in one tick the same whatever order they step in, and that a
-//! recoil's kick turns the player's aim as game state, the same on every run of the same commands with no presentation
-//! running, and that the tick's channels are empty between ticks.
+//! health through the tick's phases, holders firing in one tick the same whatever order they step in, that a firearm's
+//! rounds load from and unload into the boxes the inventory places, and that a recoil's kick turns the player's aim as
+//! game state, the same on every run of the same commands with no presentation running, and that the tick's channels
+//! are empty between ticks.
 
 use std::time::Duration;
 
@@ -19,6 +20,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_weapon_frame::GameWeaponFrame;
 
 #[test]
 fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
@@ -112,6 +114,47 @@ fn a_stalker_whose_magazine_is_empty_reloads_from_what_it_carries_before_it_fire
       .iter()
       .any(|event| matches!(event, GameEvent::Damage(damage) if damage.hit.target == player_id())),
     "the shots hurt the player"
+  );
+}
+
+#[test]
+fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries() {
+  let mut game: GameState = armed_state();
+
+  arm(&mut game, (player_id(), 30));
+  let (mut inventory, objects) = edit_inventory(&mut game);
+
+  inventory
+    .give(objects, (player_id(), "ammo_5.45x39_fmj"))
+    .expect("given");
+  inventory
+    .give(objects, (player_id(), "ammo_5.45x39_ap"))
+    .expect("given");
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponFrame {
+    run(stepper, vec![GameCommand::Weapon(WeaponCommand::NextAmmoType)], 150);
+
+    stepper.get_frame().state.weapon.expect("the rifle drawn")
+  };
+
+  run(&mut stepper, Vec::new(), 60);
+
+  // The 30 rounds loaded go to a new box, the full one carried having no room, and the armour-piercing box loads.
+  let piercing: GameWeaponFrame = switch(&mut stepper);
+
+  assert_eq!(
+    (piercing.ammo.as_deref(), piercing.rounds, piercing.carried),
+    (Some("ammo_5.45x39_ap"), 30, 0)
+  );
+
+  // Switched back, the first box carried loads, and the box the unload made is what is left.
+  let back: GameWeaponFrame = switch(&mut stepper);
+
+  assert_eq!(
+    (back.ammo.as_deref(), back.rounds, back.carried),
+    (Some("ammo_5.45x39_fmj"), 30, 30),
+    "the unloaded rounds' box is carried where the inventory placed it"
   );
 }
 

@@ -22,9 +22,14 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 
 `Weapons` is a loop system for the player's firearm.
 
-- **The hand** follows the inventory's active slot: a firearm leaving it hides first, then the new one shows. The state
-  machine (`WeaponState`) covers showing, idle, fire, reload, hiding, switching mode, and starting and ending aim. Each
-  state ends when its HUD motion ends, on the system's own microsecond clock, never on presentation's.
+- **The inventory** is the holders' `HolderInventory`, which the caller passes in `WeaponsContext`, as health reads
+  `CreatureEquipment`: the item in a holder's hand, what it carries in the order boxes are searched, an ammo section's
+  `box_size`, and a new full box in its hands. The weapons depend on no inventory crate. A box's rounds stay the
+  registry's ammo row, which the weapons empty and top up themselves.
+- **The hand** follows the item the holder's inventory says is in hand: a firearm leaving it hides first, then the new
+  one shows. The state machine (`WeaponState`) covers showing, idle, fire, reload, hiding, switching mode, and starting
+  and ending aim. Each state ends when its HUD motion ends, on the system's own microsecond clock, never on
+  presentation's.
 - **Commands** (the contract's `WeaponCommand`: trigger and sights pressed or released, reload, next ammo type, next or
   previous fire mode) are always accepted and wait for the next step, which acts on them in order. One the weapon
   cannot act on then is ignored, as X-Ray ignores a key.

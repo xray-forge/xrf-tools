@@ -1,5 +1,4 @@
 use xrf_game_contract::{Shot, WeaponCommand};
-use xrf_game_inventory::InventoryConfig;
 use xrf_game_objects::ObjectId;
 use xrf_spawn::ClsId;
 
@@ -17,12 +16,7 @@ fn armed_pair() -> (Scene, [ObjectId; 2]) {
     let rifle: ObjectId = scene.give_to(holder, RIFLE);
 
     scene.load(rifle, (5, 0));
-    // A stalker takes nothing in hand on its own.
-    scene
-      .inventory
-      .edit(0)
-      .activate(&scene.objects, holder, InventoryConfig::RIFLE_SLOT)
-      .expect("activated");
+    scene.activate(holder, rifle);
   }
 
   scene.run(0.6);

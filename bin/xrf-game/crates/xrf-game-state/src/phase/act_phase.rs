@@ -15,6 +15,7 @@ use xrf_game_world::{GameWorld, Online, RowMut, Store};
 use xrf_math::glam::Vec3;
 
 use crate::phase::act_system::ActSystem;
+use crate::state::game_holder_inventory::GameHolderInventory;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
@@ -89,11 +90,13 @@ impl GameState {
             views,
             objects,
             random,
-            inventory: InventoryMut {
-              config: &self.static_data.inventory,
-              items: &self.static_data.items,
-              stores: inventory,
-              tick: time.tick,
+            inventory: &mut GameHolderInventory {
+              inventory: InventoryMut {
+                config: &self.static_data.inventory,
+                items: &self.static_data.items,
+                stores: inventory,
+                tick: time.tick,
+              },
             },
             hooks: &self.hooks.weapons,
             events: self.channels.weapon_events.write(&phase),

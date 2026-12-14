@@ -1,5 +1,5 @@
-//! An armed test game: a rifle, its ammo and a stalker section, the player a creature, and stalkers standing to shoot
-//! it, shared by the combat and script tests.
+//! An armed test game: a rifle, its two ammo types and a stalker section, the player a creature, and stalkers standing
+//! to shoot it, shared by the combat and script tests.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -24,15 +24,15 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 
-/// A rifle drawn in half a second and fired at 600 rounds a minute, its ammo, and the stalker section every fixture
-/// creature names, whose immunity takes a bullet whole.
+/// A rifle drawn in half a second and fired at 600 rounds a minute, its two ammo types, and the stalker section every
+/// fixture creature names, whose immunity takes a bullet whole.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
 hud = wpn_ak74_hud
 rpm = 600
 fire_modes = 1, -1
-ammo_class = ammo_5.45x39_fmj
+ammo_class = ammo_5.45x39_fmj, ammo_5.45x39_ap
 ammo_mag_size = 30
 fire_dispersion_base = 0.5
 hit_power = 0.6, 0.5, 0.4
@@ -57,6 +57,9 @@ anm_hide = hand_hide
 anm_reload = hand_reload
 
 [ammo_5.45x39_fmj]
+impair = 1
+
+[ammo_5.45x39_ap]
 impair = 1
 
 [creature_immunities]
@@ -95,7 +98,7 @@ pub fn armed_state() -> GameState {
     weight: 3.0,
     slot: Some(InventoryConfig::RIFLE_SLOT),
     is_ruck_default: false,
-    ammo_classes: vec![String::from("ammo_5.45x39_fmj")],
+    ammo_classes: vec![String::from("ammo_5.45x39_fmj"), String::from("ammo_5.45x39_ap")],
     ..ItemConfig::default()
   };
   let ammo: ItemConfig = ItemConfig {
@@ -111,7 +114,8 @@ pub fn armed_state() -> GameState {
   game.static_data.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
   game.static_data.items = Arc::new(ItemConfigs::new([
     (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
-    (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo),
+    (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo.clone()),
+    (String::from("ammo_5.45x39_ap"), ClsId::AmmoS, ammo),
   ]));
   game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
   game.world.objects.set_visual(

@@ -13,6 +13,7 @@ fn drawn_rifle(rounds: u16) -> Scene {
   let rifle: ObjectId = scene.give(RIFLE);
 
   scene.load(rifle, (rounds, 0));
+  scene.activate(scene.player, rifle);
   scene.run(0.6);
   assert_eq!(scene.take_sounds(), ["weapons\\generic_draw"]);
 
@@ -57,9 +58,10 @@ fn an_empty_magazine_reloads_with_its_empty_line_and_clicks_on_the_trigger() {
 #[test]
 fn a_pump_sounds_each_stage_of_its_reload() {
   let mut scene: Scene = Scene::new();
+  let pump: ObjectId = scene.give(PUMP);
 
-  scene.give(PUMP);
   scene.give(BUCK);
+  scene.activate(scene.player, pump);
   scene.run(0.6);
   scene.command(WeaponCommand::Reload);
   scene.run(3.0);
