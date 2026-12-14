@@ -1,4 +1,4 @@
-use xrf_game_objects::__private::XrfResult;
+use xrf_error::XrfResult;
 use xrf_game_objects::{Archived, StateReader, StateWriter};
 
 /// An effect the game knows, an index into its `EffectDefinitions`. The index holds only within one game: a save names

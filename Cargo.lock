@@ -9550,6 +9550,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "xrf-collections",
+ "xrf-error",
  "xrf-game-attributes",
  "xrf-game-config",
  "xrf-game-loop",
