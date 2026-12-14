@@ -45,7 +45,8 @@ pub(crate) struct GameStart {
   /// The level the actor stands on, which the game starts on.
   pub(crate) level: String,
   pub(crate) graph_level: Option<u8>,
-  pub(crate) ladders: GameLadders,
+  /// Every level's ladders, shared with the levels the game moves to.
+  pub(crate) ladders: Arc<GameLadders>,
   pub(crate) player_config: GamePlayerConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
@@ -161,7 +162,7 @@ impl GameStart {
       clock.factor
     );
 
-    let ladders: GameLadders = GameLadders::of_spawn(&spawn.placed);
+    let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
     let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
     let data: AlifeData = Self::read_alife_data(configs, spawn);
     let hooks: ResolvedHooks = Self::create_hooks()?;
