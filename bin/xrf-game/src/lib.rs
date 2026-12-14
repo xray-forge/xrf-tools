@@ -3,7 +3,6 @@
 
 pub(crate) mod arguments;
 pub(crate) mod catalog;
-pub(crate) mod collision;
 pub(crate) mod console;
 pub(crate) mod control;
 pub(crate) mod crash;

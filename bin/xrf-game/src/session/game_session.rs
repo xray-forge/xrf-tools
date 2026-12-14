@@ -33,8 +33,6 @@ use xrf_level_source::{LevelEnvironment, LevelRenderSource};
 use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
-use crate::collision::game_shell_source::GameShellSource;
-use crate::hit::game_skeleton_source::GameSkeletonSource;
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
@@ -43,6 +41,8 @@ use crate::host::game_player_config::GamePlayerConfig;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::level::game_level::GameLevel;
+use crate::level::game_shell_source::GameShellSource;
+use crate::level::game_skeleton_source::GameSkeletonSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::phase::game_channels::GameChannels;
