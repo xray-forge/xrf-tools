@@ -13,7 +13,7 @@ use crate::spawn::game_spawn::GameSpawn;
 /// the actor.
 pub struct GameSpawnStart {
   /// Spawn name the start was read from.
-  pub name: String,
+  pub(crate) name: String,
   pub spawn: GameSpawn,
   pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,

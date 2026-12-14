@@ -9,8 +9,8 @@ use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, Devt
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::fixtures::fixture_states::{CommandCount, start_loop, state};
-use xrf_game_state::{GameStart, GameState};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console::GameConsole;
@@ -259,10 +259,7 @@ fn fills_the_panels_events_the_newest_first_a_row_clicked_inspecting_its_object(
 fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
   let seen: Arc<AtomicUsize> = Arc::default();
   let game: GameLoop<GameState> = start_loop(
-    GameState {
-      hooks: GameStart::create_hooks().expect("the game's hooks"),
-      ..state()
-    },
+    hooked_state(),
     LoopSession {
       observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
       ..LoopSession::default()

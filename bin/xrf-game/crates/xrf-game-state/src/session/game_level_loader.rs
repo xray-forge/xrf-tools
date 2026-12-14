@@ -98,7 +98,11 @@ impl GameLevelLoader {
   /// # Errors
   ///
   /// Returns an error when the level's collision does not read or build.
-  pub fn read_physics(tree: &GameFileSystem, level_name: &str, materials: &GameMtlFile) -> XrfResult<PhysicsWorld> {
+  pub(crate) fn read_physics(
+    tree: &GameFileSystem,
+    level_name: &str,
+    materials: &GameMtlFile,
+  ) -> XrfResult<PhysicsWorld> {
     let started: Instant = Instant::now();
     let collision: LevelCformGeometry = tree.read_collision(level_name)?;
     let level: PhysicsLevel = PhysicsLevel::of_cform(&collision, materials)?;
@@ -122,7 +126,7 @@ impl GameLevelLoader {
   /// # Errors
   ///
   /// Returns an error when the map is present but unreadable.
-  pub fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
+  pub(crate) fn read_map(tree: &GameFileSystem, level_name: &str) -> XrfResult<GameLevelMap> {
     let started: Instant = Instant::now();
     let Some(bytes) = tree.read_ai_map(level_name)? else {
       log::info!("Navigation grid: '{level_name}' has no AI map, so creatures walk toward their targets' heights");

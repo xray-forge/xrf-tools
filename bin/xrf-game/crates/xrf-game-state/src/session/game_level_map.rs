@@ -4,7 +4,7 @@ use xrf_game_navigation::NavigationGrid;
 /// identity, the hash of the map's bytes (0 without one). The map is built from the level's geometry, so a level rebuilt
 /// with other geometry has another identity, which a save names its level by.
 #[derive(Debug)]
-pub struct GameLevelMap {
-  pub grid: Option<NavigationGrid>,
-  pub identity: u64,
+pub(crate) struct GameLevelMap {
+  pub(crate) grid: Option<NavigationGrid>,
+  pub(crate) identity: u64,
 }

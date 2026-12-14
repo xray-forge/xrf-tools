@@ -1,6 +1,7 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
+use xrf_game_state::{GameSessionReadObserver, GameSessionReadStage};
 use xrf_logging::ProcessStart;
 
 use crate::load::game_load_stage::GameLoadStage;
@@ -111,5 +112,16 @@ impl GameLoadProgress {
 
   fn lock(&self) -> MutexGuard<'_, Vec<GameLoadStageState>> {
     self.stages.lock().unwrap_or_else(PoisonError::into_inner)
+  }
+}
+
+/// Shows the simulation's read as the load's own stages: its start as the new game's, its physics as the collision's.
+impl GameSessionReadObserver for GameLoadProgress {
+  fn begin(&self, stage: GameSessionReadStage) {
+    Self::begin(self, GameLoadStage::from(stage));
+  }
+
+  fn finish(&self, stage: GameSessionReadStage) {
+    Self::finish(self, GameLoadStage::from(stage));
   }
 }

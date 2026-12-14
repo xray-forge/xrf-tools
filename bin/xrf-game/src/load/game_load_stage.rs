@@ -1,3 +1,5 @@
+use xrf_game_state::GameSessionReadStage;
+
 /// Level load stage, named by the loading view and timed in the log. Each load lists its stages: only the run's first
 /// mounts the tree, and only one before the renderer first drew waits for it.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -55,6 +57,16 @@ impl GameLoadStage {
       Self::Physics => "Building the level's collision",
       Self::Renderer => "Starting the renderer",
       Self::Streaming => "Streaming the level",
+    }
+  }
+}
+
+impl From<GameSessionReadStage> for GameLoadStage {
+  /// The load stage the simulation's read stage `stage` shows as.
+  fn from(stage: GameSessionReadStage) -> Self {
+    match stage {
+      GameSessionReadStage::Start => Self::Game,
+      GameSessionReadStage::Physics => Self::Physics,
     }
   }
 }

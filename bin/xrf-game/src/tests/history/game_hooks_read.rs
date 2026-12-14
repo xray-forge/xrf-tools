@@ -6,21 +6,13 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_hooks::{HookKind, HookListing};
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_state::fixtures::fixture_states::{start_loop, state};
-use xrf_game_state::{GameStart, GameState};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{hooked_state, resolved_hooks, start_loop};
 
 use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::tests::fixtures::{console, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
-
-/// Creates the test game with every hook the game resolves at start.
-fn hooked() -> GameState {
-  GameState {
-    hooks: GameStart::create_hooks().expect("the game's hooks"),
-    ..state()
-  }
-}
 
 /// Splits each line of `answer` into words: point name, kind and default state.
 fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
@@ -33,10 +25,10 @@ fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {
 
 #[test]
 fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
-  let game: GameLoop<GameState> = start_loop(hooked(), LoopSession::default());
+  let game: GameLoop<GameState> = start_loop(hooked_state(), LoopSession::default());
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console(), Some(&game), &camera_manager, "hooks"));
-  let registered: Vec<HookListing> = GameStart::create_hooks().expect("the game's hooks").list();
+  let registered: Vec<HookListing> = resolved_hooks().list();
 
   assert!(!answer.is_failed, "{answer:?}");
   assert_eq!(
@@ -72,7 +64,7 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
 
 #[test]
 fn says_a_point_a_script_replaced() {
-  let mut state: GameState = hooked();
+  let mut state: GameState = hooked_state();
 
   state
     .hooks

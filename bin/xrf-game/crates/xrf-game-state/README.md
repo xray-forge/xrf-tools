@@ -21,14 +21,25 @@ replay it without presentation.
 - **Saves** (`save/`): `GameSaveContext` is the origin a session's saves name, `GameSaveSnapshot` the copy taken
   between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), and the round trip that saves and
   loads a replay's state in place.
-- **A game from a tree**: `GameHost` holds the tree, its configs and materials; `GameStart` reads a spawn's start;
-  `GameSession` opens the state, its loop session and recording; `GameLevelLoader` builds a level's physics and map.
+- **A game from a tree**: `GameHost` holds the tree, its configs and materials; `GameSpawnStart` reads a spawn as a
+  new game places it; `GameSessionRead` reads what a session opens from (the recording, the new game's start, the
+  level's physics and AI map), telling a `GameSessionReadObserver` of its stages; `GameSession` opens the state, its
+  loop session and recording over that read; `GameLevelLoader` builds each later level's physics and map.
+
+## Opening a game
+
+A caller opens a game in three calls: `GameSpawnStart::read` for the spawn, `GameSessionRead::read` with the request,
+the host, the spawn and a `GameSessionReadContext` (the pool it reads on and its observer), then `GameSession::open`
+with that read and the `GameSessionParts` only the caller can give. The recording opens first, so a recording that
+does not read or write stops the read before any level file is read; the start then reads beside the level's physics
+and AI map.
 
 ## Inputs
 
 The binary hands in what needs presentation's crates to read: the start camera, the skeleton and shell sources a game's
 hit boxes and shells read from (`xrf-game-body`'s `SkeletonSource`, `xrf-game-collision`'s `ShellSource`), the build
-identity its saves name, and the thread pool it reads on. The crate reads no build identity of its own.
+identity its saves name (together `GameSessionParts`), and the thread pool it reads on. The crate reads no build
+identity of its own and never reaches for a pool it was not given.
 
 ## Dependencies
 
@@ -49,6 +60,7 @@ nothing in a normal build does. The recorder and save codec of a test session ar
 ## Checks
 
 Run `cargo test --locked -p xrf-game-state` from the repository root. Its tests pin the state's digest: a fixed
-flight's digest (`src/tests/game_state_digest.rs`), the recording tripwires (`src/tests/game_recording.rs`), the parts a
+flight's digest (`src/tests/game_state_digest.rs`), a game opened from a generated tree
+(`src/tests/game_opening.rs`), the recording tripwires (`src/tests/game_recording.rs`), the parts a
 save names (`src/tests/game_state_archive.rs`), and saves loaded back in place (`src/tests/game_saved.rs`,
 `src/tests/game_save_round_trip.rs`).

@@ -52,6 +52,7 @@ use crate::save::game_save_context::GameSaveContext;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_custom_data::GameCustomData;
+use crate::spawn::game_start::GameStart;
 use crate::state::game_command::GameCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
@@ -311,6 +312,19 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
   assert!(state.teleport_player(), "the player's record");
 
   state
+}
+
+/// Resolves every hook a new game resolves at its start.
+pub fn resolved_hooks() -> ResolvedHooks {
+  GameStart::create_hooks().expect("the game's hooks")
+}
+
+/// Creates the test game with every hook a new game resolves at its start.
+pub fn hooked_state() -> GameState {
+  GameState {
+    hooks: resolved_hooks(),
+    ..state()
+  }
 }
 
 /// Patrol the patrol state's stalker walks: a fork by stalker 1, whose two ends each lead back.

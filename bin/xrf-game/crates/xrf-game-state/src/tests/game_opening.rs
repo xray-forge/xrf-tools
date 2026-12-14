@@ -3,7 +3,7 @@
 //! memory, so no spawn file is read.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use uuid::{Uuid, uuid};
 use xrf_chunk::ChunkWriter;
@@ -18,7 +18,6 @@ use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
 use xrf_level::{LevelCformFile, LevelCformGeometry, LevelCformHeader};
 use xrf_math::glam::Vec3;
-use xrf_physics::PhysicsWorld;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
@@ -29,17 +28,17 @@ use crate::host::game_host::GameHost;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_state_digest::GameStateDigest;
-use crate::session::game_level_loader::GameLevelLoader;
-use crate::session::game_level_map::GameLevelMap;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::game_session_parts::GameSessionParts;
-use crate::session::game_session_recording::GameSessionRecording;
+use crate::session::read::game_session_read::GameSessionRead;
+use crate::session::read::game_session_read_context::GameSessionReadContext;
+use crate::session::read::game_session_read_observer::GameSessionReadObserver;
+use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
-use crate::spawn::game_start::GameStart;
 use crate::state::game_state::GameState;
 
 /// Digest of the game the opening below opens, at its tick 0. A change to what a new game reads from its tree and spawn,
@@ -74,12 +73,14 @@ const SEED: u64 = 7;
 /// camera.
 const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 
-/// A tree the test wrote, mounted as a run's host, with the pool a game opens on and where its recordings go.
+/// A tree the test wrote, mounted as a run's host, with the pool a game opens on, where its recordings go and what its
+/// reads told of their stages.
 struct OpeningTree {
   root: PathBuf,
   host: Arc<GameHost>,
   recordings: PathBuf,
   pool: Arc<ThreadPool>,
+  stages: StageLog,
 }
 
 impl OpeningTree {
@@ -87,6 +88,16 @@ impl OpeningTree {
   /// library read. It holds `configs\system.ltx`, `gamemtl.xr` of no material and the collision form of the fixtures'
   /// floor under `levels\floor`, and no AI map.
   fn write(name: &str) -> Self {
+    Self::write_with(name, true)
+  }
+
+  /// Writes the tree named `name` as [`Self::write`] does, but for the level's collision form, which it lacks.
+  fn write_without_collision(name: &str) -> Self {
+    Self::write_with(name, false)
+  }
+
+  /// Writes and mounts the tree named `name`, holding the level's collision form when `has_collision`.
+  fn write_with(name: &str, has_collision: bool) -> Self {
     let floor: LevelCformGeometry = floor_geometry();
     let mut materials: ChunkWriter = ChunkWriter::new();
     let mut collision: ChunkWriter = ChunkWriter::new();
@@ -100,18 +111,17 @@ impl OpeningTree {
     .write_with_geometry(&floor, &mut collision)
     .expect("the floor's collision form writes");
 
-    let root: PathBuf = GeneratedTree::fill(
-      &format!("game/opening-{name}/tree"),
-      &[
-        ("configs/system.ltx", SYSTEM.as_bytes().to_vec()),
-        (GameMtlFile::FILE_NAME, materials.into_bytes()),
-        (
-          &format!("levels/{LEVEL_NAME}/{}", LevelCformFile::FILE_NAME),
-          collision.into_bytes(),
-        ),
-      ],
-    )
-    .expect("the tree is written");
+    let collision_path: String = format!("levels/{LEVEL_NAME}/{}", LevelCformFile::FILE_NAME);
+    let mut files: Vec<(&str, Vec<u8>)> = vec![
+      ("configs/system.ltx", SYSTEM.as_bytes().to_vec()),
+      (GameMtlFile::FILE_NAME, materials.into_bytes()),
+    ];
+
+    if has_collision {
+      files.push((&collision_path, collision.into_bytes()));
+    }
+
+    let root: PathBuf = GeneratedTree::fill(&format!("game/opening-{name}/tree"), &files).expect("the tree is written");
     let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
     let configs: GameConfigs = tree.open_configs().expect("the configs open");
     let materials: GameMtlFile = tree.read_materials().expect("the material library reads");
@@ -121,6 +131,7 @@ impl OpeningTree {
       host: Arc::new(GameHost::new(tree, configs, materials)),
       recordings: GeneratedResources::path(&format!("game/opening-{name}/recordings")),
       pool: Arc::new(create_test_pool(1)),
+      stages: StageLog::default(),
     }
   }
 
@@ -129,36 +140,71 @@ impl OpeningTree {
     self.recordings.join(format!("{name}.jsonl"))
   }
 
-  /// Opens the game `request` asks for from `spawn`, as the binary opens one: the recording first, then the new game's
-  /// start, the level's physics and its AI map, each error taken in that order, then the session over them with the
-  /// level starting the camera at [`START`], the fixtures' skeletons and shells, and the tests' build.
+  /// Opens the game `request` asks for from `spawn`, as the binary opens one: the simulation's read, its stages told to
+  /// the tree's [`StageLog`], then the session over it with the level starting the camera at [`START`], the fixtures'
+  /// skeletons and shells, and the tests' build.
   ///
   /// # Errors
   ///
-  /// Returns the first read's error, or the session's.
+  /// Returns the read's error, or the session's.
   fn open(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
-    let recording: GameSessionRecording = GameSessionRecording::open(request, &spawn)?;
-    let level_name: String = spawn.level.name.clone();
-    let tree: &GameFileSystem = self.host.get_file_system();
-    let start: XrfResult<GameStart> = GameStart::read(tree, self.host.get_configs(), spawn, request.game.get_seed());
-    let physics: XrfResult<PhysicsWorld> = GameLevelLoader::read_physics(tree, &level_name, self.host.get_materials());
-    let map: XrfResult<GameLevelMap> = GameLevelLoader::read_map(tree, &level_name);
+    let read: GameSessionRead = GameSessionRead::read(
+      request,
+      Arc::clone(&self.host),
+      spawn,
+      GameSessionReadContext {
+        pool: &self.pool,
+        observer: &self.stages,
+      },
+    )?;
 
     GameSession::open(
-      request,
+      read,
       GameSessionParts {
-        host: Arc::clone(&self.host),
-        start: start?,
         camera: MovementCamera::looking_at(START, START + Vec3::Z),
         skeletons: Arc::new(FixtureSkeletons::of_fixture()),
         shells: Arc::new(FixtureShells::of_fixture()),
-        physics: physics?,
-        map: map?,
         build: test_build(),
-        recording,
       },
       &self.pool,
     )
+  }
+}
+
+/// A stage of the read begun or finished, as an observer is told it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum StageEvent {
+  Began(GameSessionReadStage),
+  Finished(GameSessionReadStage),
+}
+
+/// Observer of a read keeping what it was told, in the order told.
+#[derive(Default)]
+struct StageLog {
+  events: Mutex<Vec<StageEvent>>,
+}
+
+impl StageLog {
+  /// Lists what the observer was told of `stage`, in order, apart from the other stage, which reads beside it.
+  fn list(&self, stage: GameSessionReadStage) -> Vec<StageEvent> {
+    self
+      .events
+      .lock()
+      .expect("the log")
+      .iter()
+      .copied()
+      .filter(|event| matches!(event, StageEvent::Began(told) | StageEvent::Finished(told) if *told == stage))
+      .collect()
+  }
+}
+
+impl GameSessionReadObserver for StageLog {
+  fn begin(&self, stage: GameSessionReadStage) {
+    self.events.lock().expect("the log").push(StageEvent::Began(stage));
+  }
+
+  fn finish(&self, stage: GameSessionReadStage) {
+    self.events.lock().expect("the log").push(StageEvent::Finished(stage));
   }
 }
 
@@ -293,8 +339,9 @@ fn refuses_a_replay_of_a_recording_made_from_another_spawn_saying_why() {
       .expect("the other spawn's game opens"),
   );
 
-  let refusal: String = tree
-    .open(&request(&tree, Some(replay(&file))), spawn_start(SPAWN_GUID))
+  let refused: OpeningTree = OpeningTree::write("other-spawn-refused");
+  let refusal: String = refused
+    .open(&request(&refused, Some(replay(&file))), spawn_start(SPAWN_GUID))
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();
@@ -305,6 +352,9 @@ fn refuses_a_replay_of_a_recording_made_from_another_spawn_saying_why() {
     )),
     "{refusal}"
   );
+  // Refused before the start or the level is read.
+  assert!(refused.stages.list(GameSessionReadStage::Start).is_empty());
+  assert!(refused.stages.list(GameSessionReadStage::Physics).is_empty());
 }
 
 /// A live game, which no recording watches, opens the actor's level without an AI map with no grid and identity 0, the
@@ -338,4 +388,43 @@ fn opens_the_actors_level_without_an_ai_map_with_the_player_standing_at_the_star
   );
   assert_eq!(state.world.random.get_seed(), SEED);
   assert_eq!(digest(&session), OPENED, "a recording never steers the game it records");
+}
+
+#[test]
+fn tells_its_observer_each_stage_began_and_then_finished_once() {
+  let tree: OpeningTree = OpeningTree::write("stages");
+
+  tree
+    .open(&request(&tree, None), spawn_start(SPAWN_GUID))
+    .expect("the game opens");
+
+  for stage in [GameSessionReadStage::Start, GameSessionReadStage::Physics] {
+    assert_eq!(
+      tree.stages.list(stage),
+      [StageEvent::Began(stage), StageEvent::Finished(stage)],
+      "{stage:?}"
+    );
+  }
+}
+
+/// A level whose collision form is missing fails the physics' read, which still finishes its stage, as the start
+/// beside it does; the read's error names the file.
+#[test]
+fn finishes_each_stage_and_answers_the_reads_error_for_a_level_without_its_collision() {
+  let tree: OpeningTree = OpeningTree::write_without_collision("no-collision");
+  let refusal: String = tree
+    .open(&request(&tree, None), spawn_start(SPAWN_GUID))
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(refusal.contains(LevelCformFile::FILE_NAME), "{refusal}");
+
+  for stage in [GameSessionReadStage::Start, GameSessionReadStage::Physics] {
+    assert_eq!(
+      tree.stages.list(stage),
+      [StageEvent::Began(stage), StageEvent::Finished(stage)],
+      "{stage:?}"
+    );
+  }
 }

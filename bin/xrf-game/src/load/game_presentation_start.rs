@@ -8,8 +8,8 @@ use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
-/// What presentation starts a new game with, read from the run's configs and the spawn beside the game's own start
-/// (`GameStart`): the controls, the sounds' first-person volumes, the head bob, the crosshair and the looks of spawn
+/// What presentation starts a new game with, read from the run's configs and the spawn before the simulation's read
+/// (`GameSessionRead`) takes it: the controls, the sounds' first-person volumes, the head bob, the crosshair and the looks of spawn
 /// objects when online.
 pub(crate) struct GamePresentationStart {
   /// Tree controls, under the player bindings.
@@ -44,12 +44,19 @@ impl GamePresentationStart {
     }
     .warn(issues.iter());
 
+    let object_visuals: GameObjectVisuals = GameObjectVisuals::of_spawn(&start.spawn.placed, &start.objects, configs);
+
+    log::info!(
+      "{} spawn-placed objects marked beyond their class",
+      object_visuals.count_marks()
+    );
+
     Ok(Self {
       controls,
       sound_cues,
       head_bob,
       crosshair,
-      object_visuals: GameObjectVisuals::of_spawn(&start.spawn.placed, &start.objects, configs),
+      object_visuals,
     })
   }
 }

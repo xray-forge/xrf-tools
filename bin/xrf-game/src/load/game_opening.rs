@@ -19,6 +19,7 @@ use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_start::GamePresentationStart;
 use crate::sound::game_sound::GameSound;
 
 /// Game opening on its own thread while the main thread draws the loading view: builds the run's host unless one is
@@ -91,28 +92,15 @@ impl GameOpening {
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
   ) {
-    let session: XrfResult<GameOpenedSession> =
-      Self::open_host(request, host, pool, progress, tell).and_then(|GameOpeningStart { host, spawn }| {
-        let seed: u64 = request.game.get_picture_seed();
-        let image: Option<OverlayImage> = host
-          .get_host()
-          .get_file_system()
-          .search()
-          .ok()
-          .and_then(|search| GameLoadingPicture::read(&search, &spawn.level.name, seed));
-
-        if let Some(image) = image {
-          tell(GameOpened::Picture(image));
-        }
-
-        GameOpenedSession::open(request, host, spawn, pool, progress)
-      });
+    let session: XrfResult<GameOpenedSession> = Self::open_host(request, host, pool, progress, tell)
+      .and_then(|start: GameOpeningStart| GameOpenedSession::open(request, start, pool, progress));
 
     tell(GameOpened::Session(Box::new(session)));
   }
 
   /// Returns the run's host, `host` or one built from the request's tree and sent through `tell`, with the request's
-  /// spawn read. Building a host mounts the tree, then opens its configs and materials while the spawn reads.
+  /// spawn read, then the level's loading picture, sent through `tell`, read beside presentation's start. Building a
+  /// host mounts the tree, then opens its configs and materials while the spawn reads.
   fn open_host(
     request: &GameLoadRequest,
     host: Option<Arc<GamePresentationHost>>,
@@ -120,12 +108,38 @@ impl GameOpening {
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
   ) -> XrfResult<GameOpeningStart> {
+    // Presentation's start reads the spawn as it placed its objects, before the simulation's read takes them.
+    let start = |host: Arc<GamePresentationHost>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart> {
+      let seed: u64 = request.game.get_picture_seed();
+      let (image, presentation): (Option<OverlayImage>, XrfResult<GamePresentationStart>) = pool.join(
+        || {
+          host
+            .get_host()
+            .get_file_system()
+            .search()
+            .ok()
+            .and_then(|search| GameLoadingPicture::read(&search, &spawn.level.name, seed))
+        },
+        || GamePresentationStart::read(host.get_host().get_configs(), &spawn),
+      );
+
+      if let Some(image) = image {
+        tell(GameOpened::Picture(image));
+      }
+
+      Ok(GameOpeningStart {
+        presentation: presentation?,
+        host,
+        spawn,
+      })
+    };
+
     if let Some(host) = host {
       let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
         GameSpawnStart::read(host.get_host().get_file_system(), &request.spawn)
       })?;
 
-      return Ok(GameOpeningStart { host, spawn });
+      return start(host, spawn);
     }
 
     let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
@@ -139,7 +153,7 @@ impl GameOpening {
       tree.get_engine().engine
     );
 
-    let (host_parts, start) = pool.join(
+    let (host_parts, spawn) = pool.join(
       || {
         xrf_profiler::scope!("load host");
         let opened: Instant = Instant::now();
@@ -192,6 +206,6 @@ impl GameOpening {
     // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
     tell(GameOpened::Host(Arc::clone(&host)));
 
-    Ok(GameOpeningStart { host, spawn: start? })
+    start(host, spawn?)
   }
 }

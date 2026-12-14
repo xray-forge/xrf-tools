@@ -19,7 +19,8 @@ use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session_parts::GameSessionParts;
-use crate::session::game_session_recording::GameSessionRecording;
+use crate::session::read::game_session_read::GameSessionRead;
+use crate::session::read::game_session_recording::GameSessionRecording;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
@@ -48,27 +49,30 @@ pub struct GameSession {
 }
 
 impl GameSession {
-  /// Opens what `request` asks from `parts`: the new game's state on its level, with bodies and shells read ahead on
-  /// `pool`, the save it opens from loaded, and the loop session recording or replaying it.
+  /// Opens what `read`'s request asks from `read` and `parts`: the new game's state on its level, with bodies and
+  /// shells read ahead on `pool`, the save it opens from loaded, and the loop session recording or replaying it.
   ///
   /// # Errors
   ///
   /// Returns an error for a save or a replay's saved start that does not load, a replay that does not start where its
   /// recording did, or a player the game holds no record of.
-  pub fn open(request: &GameLoadRequest, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
-    let GameSessionParts {
+  pub fn open(read: GameSessionRead, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
+    let GameSessionRead {
+      ref request,
       host,
-      start,
-      camera,
-      skeletons,
-      shells,
-      physics,
-      map,
-      build,
       recording: GameSessionRecording {
         mut replay,
         file: recording,
       },
+      start,
+      physics,
+      map,
+    } = read;
+    let GameSessionParts {
+      camera,
+      skeletons,
+      shells,
+      build,
     } = parts;
     let levels: GameLevelLoader = GameLevelLoader::new(
       Arc::clone(&host),

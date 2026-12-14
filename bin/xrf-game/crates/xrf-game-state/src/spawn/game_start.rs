@@ -35,8 +35,8 @@ use crate::time::game_clock::GameClock;
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
 /// A-Life, resolved hooks, start graph level, every level's ladders, and player, sound, bullet, creature, attribute and
 /// effect configs.
-pub struct GameStart {
-  pub objects: ObjectRegistry,
+pub(crate) struct GameStart {
+  pub(crate) objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   pub(crate) alife: AlifeConfig,
   /// Day clock from `[alife]`.
@@ -93,7 +93,12 @@ impl GameStart {
   /// # Errors
   ///
   /// Returns an error when the hooks do not resolve.
-  pub fn read(tree: &GameFileSystem, configs: &GameConfigs, start: GameSpawnStart, seed: u64) -> XrfResult<Self> {
+  pub(crate) fn read(
+    tree: &GameFileSystem,
+    configs: &GameConfigs,
+    start: GameSpawnStart,
+    seed: u64,
+  ) -> XrfResult<Self> {
     let GameSpawnStart {
       spawn,
       mut objects,
@@ -298,7 +303,7 @@ impl GameStart {
   /// # Errors
   ///
   /// Returns an invalid error for a script function no hook of its shape takes.
-  pub fn create_hooks() -> XrfResult<ResolvedHooks> {
+  pub(crate) fn create_hooks() -> XrfResult<ResolvedHooks> {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 

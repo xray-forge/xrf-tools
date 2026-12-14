@@ -12,7 +12,7 @@ use crate::spawn::game_spawn_start::GameSpawnStart;
 
 /// The replay and the recording a load's `GameRecordingRequest` asks for, opened before the level is read: the replay
 /// read and checked against the spawn, and the recording's file created with its header.
-pub struct GameSessionRecording {
+pub(crate) struct GameSessionRecording {
   /// The recording replayed; `None` unless the request replays one.
   pub(crate) replay: Option<GameReplay>,
   /// The file the session records to; `None` unless the request records.
@@ -27,7 +27,7 @@ impl GameSessionRecording {
   ///
   /// Returns an error for a replay asked from a save, a replay that does not read or is of another spawn, or a
   /// recording that cannot be written.
-  pub fn open(request: &GameLoadRequest, spawn: &GameSpawnStart) -> XrfResult<Self> {
+  pub(crate) fn open(request: &GameLoadRequest, spawn: &GameSpawnStart) -> XrfResult<Self> {
     if let (GameLoadSource::Saved { .. }, Some(GameRecordingRequest::Replay { .. })) =
       (&request.game, &request.recording)
     {

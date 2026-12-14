@@ -3,15 +3,13 @@ use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::{
-  GameConfigs, GameFileSystem, GameHost, GameLevelLoader, GameLevelMap, GameLoadRequest, GameLoadSource, GameSession,
-  GameSessionParts, GameSessionRecording, GameSpawnStart, GameStart,
+  GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSession, GameSessionParts, GameSessionRead,
+  GameSessionReadContext,
 };
-use xrf_gamemtl::GameMtlFile;
 use xrf_level_source::{LevelEnvironment, LevelRenderSource};
-use xrf_physics::PhysicsWorld;
 use xrf_world::WorldLevelSource;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
@@ -20,8 +18,8 @@ use crate::level::game_level::GameLevel;
 use crate::level::game_visual_source::GameVisualSource;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
-use crate::load::game_presentation_start::GamePresentationStart;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
 use crate::visual::game_hands::GameHands;
@@ -54,90 +52,56 @@ pub(crate) struct GameOpenedSession {
 }
 
 impl GameOpenedSession {
-  /// Opens what `request` asks from `spawn` with the run's `host`: the actor's level, the new game, level physics and
-  /// navigation grid, read in parallel on `pool` with each stage reported to `progress`, then the session over them.
+  /// Opens what `request` asks from `start`'s spawn with the run's host: the actor's level read on `pool` beside the
+  /// simulation's read (the recording, the new game, the level's physics and AI map), each stage reported to
+  /// `progress`, then the session over them.
   ///
   /// # Errors
   ///
-  /// Returns an error for a recording that cannot be written or does not read, or an unreadable level, config or
-  /// collision, or a session that does not open (`GameSession::open`).
+  /// Returns the simulation's read's error (a recording that cannot be written or does not read, an unreadable config
+  /// or collision), else the level's, else a session that does not open (`GameSession::open`).
   pub(crate) fn open(
     request: &GameLoadRequest,
-    host: Arc<GamePresentationHost>,
-    spawn: GameSpawnStart,
+    start: GameOpeningStart,
     pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
   ) -> XrfResult<Self> {
     let started: Instant = Instant::now();
-    // First, so a recording that cannot be written or does not read, or a replay of another spawn, stops the load
-    // before the level is read.
-    let recording: GameSessionRecording = GameSessionRecording::open(request, &spawn)?;
-    let seed: u64 = request.game.get_seed();
-
-    if let GameLoadSource::New { .. } = &request.game {
-      log::info!("New game seed {seed}; start {} {seed} starts the same game", spawn.name);
-    }
-
-    // Kept apart from the spawn, which the new game's read takes.
+    let GameOpeningStart {
+      host,
+      spawn,
+      presentation,
+    } = start;
+    // Kept apart from the spawn, which the simulation's read takes.
     let level_name: &str = &spawn.level.name.clone();
     let game_host: &Arc<GameHost> = host.get_host();
     let tree: &GameFileSystem = game_host.get_file_system();
-    let materials: &GameMtlFile = game_host.get_materials();
     let configs: &GameConfigs = game_host.get_configs();
-    // The level, the new game and the level's physics read different files and share nothing until the state is put
-    // together, so each reads on the pool at once.
-    let mut level: Option<XrfResult<GameLevel>> = None;
-    let mut start: Option<XrfResult<GameStart>> = None;
-    let mut presentation: Option<GamePresentationStart> = None;
-    let mut physics: Option<XrfResult<PhysicsWorld>> = None;
-    let mut map: Option<XrfResult<GameLevelMap>> = None;
-
-    pool.scope(|scope| {
-      scope.spawn(|_| {
-        level = Some(progress.run(GameLoadStage::Level, || {
+    // The level and the simulation's read share nothing until the session is put together, so both read on the pool
+    // at once; the simulation's read opens the recording first and then reads its own parts at once.
+    let (read, level): (XrfResult<GameSessionRead>, XrfResult<GameLevel>) = pool.join(
+      || {
+        GameSessionRead::read(
+          request,
+          Arc::clone(game_host),
+          spawn,
+          GameSessionReadContext {
+            pool,
+            observer: progress,
+          },
+        )
+      },
+      || {
+        progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("load level");
           GameLevel::open(tree, level_name, pool)
-        }));
-      });
-      scope.spawn(|_| {
-        start = Some(progress.run(GameLoadStage::Game, || {
-          xrf_profiler::scope!("load new game");
-          // Presentation's first, from the spawn as it placed its objects, before the game's start picks them.
-          let read: GamePresentationStart = GamePresentationStart::read(configs, &spawn)?;
-          let game: GameStart = GameStart::read(tree, configs, spawn, seed)?;
-
-          log::info!(
-            "{} objects wear a visual, {} spawn-placed ones marked beyond their class, {} traders of {} specific \
-             characters",
-            game.objects.get_visuals().len(),
-            read.object_visuals.count_marks(),
-            game.objects.get_traders().len(),
-            game.objects.get_used_characters().len()
-          );
-          presentation = Some(read);
-
-          Ok(game)
-        }));
-      });
-      scope.spawn(|_| {
-        physics = Some(progress.run(GameLoadStage::Physics, || {
-          xrf_profiler::scope!("load physics");
-          GameLevelLoader::read_physics(tree, level_name, materials)
-        }));
-      });
-      // Read well inside the collision's time, so it reports under no stage of its own.
-      scope.spawn(|_| {
-        xrf_profiler::scope!("load navigation grid");
-        map = Some(GameLevelLoader::read_map(tree, level_name));
-      });
-    });
-
-    let unread = || XrfError::internal("a part of the level was not read");
-    let level: GameLevel = level.ok_or_else(unread)??;
-    let start: GameStart = start.ok_or_else(unread)??;
-    let presentation: GamePresentationStart = presentation.ok_or_else(unread)?;
-    let physics: PhysicsWorld = physics.ok_or_else(unread)??;
-    let map: GameLevelMap = map.ok_or_else(unread)??;
+        })
+      },
+    );
+    // The simulation's read first, so a recording that cannot be written or does not read, or a replay of another
+    // spawn, is the error told.
+    let read: GameSessionRead = read?;
+    let level: GameLevel = level?;
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
       xrf_profiler::scope!("load level source");
       LevelRenderSource::new(
@@ -152,17 +116,12 @@ impl GameOpenedSession {
       source: Arc::clone(&source),
     });
     let session: GameSession = GameSession::open(
-      request,
+      read,
       GameSessionParts {
-        host: Arc::clone(game_host),
-        start,
         camera: level.get_start_camera(),
         skeletons: Arc::<GameVisualSource>::clone(&visuals),
         shells: visuals,
-        physics,
-        map,
         build: build_info!(),
-        recording,
       },
       pool,
     )?;
