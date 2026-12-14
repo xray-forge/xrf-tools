@@ -1,12 +1,11 @@
 use xrf_error::XrfResult;
-use xrf_game_config::{ConfigIssues, ConfigSource};
+use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
 
 use crate::host::game_configs::GameConfigs;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::spawn::game_spawn_start::GameSpawnStart;
-use crate::spawn::game_start::GameStart;
 use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
@@ -40,7 +39,11 @@ impl GamePresentationStart {
     let crosshair: GameCrosshairConfig = GameCrosshairConfig::of_system(configs.get_system(), &mut issues);
     let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues)?;
 
-    GameStart::log_issues("Presentation config", issues.iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Presentation config",
+    }
+    .warn(issues.iter());
 
     Ok(Self {
       controls,

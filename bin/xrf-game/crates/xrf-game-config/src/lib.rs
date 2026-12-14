@@ -13,6 +13,7 @@ pub use xrf_ltx::{Condlist, CondlistBranch, CondlistCondition};
 pub use crate::file::config_file::ConfigFile;
 pub use crate::file::config_source::ConfigSource;
 pub use crate::issue::config_issue::ConfigIssue;
+pub use crate::issue::config_issue_log::ConfigIssueLog;
 pub use crate::issue::config_issues::ConfigIssues;
 pub use crate::read::config_reader::ConfigReader;
 pub use crate::read::config_value::ConfigValue;

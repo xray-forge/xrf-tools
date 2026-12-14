@@ -16,6 +16,8 @@ parses or becomes an issue saying where it failed; nothing falls back silently. 
   (`get_keys`), and all keys as one type (`read_all`).
 - **`ConfigIssues`** collects every issue, formatted `file [section] key: message`, in order, for the game to log.
   Reading never stops at the first issue.
+- **`ConfigIssueLog`** logs a read's issues as warnings under the reader's log target, capped at `LOGGED` lines and a
+  count of the rest, so a broken tree cannot flood the log.
 
 ## Defaults
 

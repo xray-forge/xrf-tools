@@ -1,4 +1,3 @@
-use std::fmt::Display;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -10,7 +9,7 @@ use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_collision::CreatureShapes;
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_health::HealthConfigs;
@@ -84,9 +83,6 @@ pub(crate) struct GameStart {
 }
 
 impl GameStart {
-  /// Maximum config issue lines a block logs before the rest are only counted.
-  pub(crate) const LOGGED_ISSUES: usize = 10;
-
   /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
   /// objects and simulation start squads including the player, and A-Life from the tree `[alife]` over the spawn graph
   /// and simulation configs. The game starts on the actor's level with every draw keyed by `seed`.
@@ -147,7 +143,11 @@ impl GameStart {
       characters.get_profiles().len(),
       read.elapsed()
     );
-    Self::log_issues("Config", issues.iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Config",
+    }
+    .warn(issues.iter());
 
     log::info!(
       "A-Life switches objects online within {} m and offline beyond {} m, every {:?}; the day starts at {:.0} s \
@@ -200,8 +200,16 @@ impl GameStart {
       spawn_issues.len() + spawn_supply_issues.len(),
       picked.elapsed()
     );
-    Self::log_issues("Characters", spawn_issues.iter());
-    Self::log_issues("Supplies", spawn_supply_issues.iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Characters",
+    }
+    .warn(spawn_issues.iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Supplies",
+    }
+    .warn(spawn_supply_issues.iter());
 
     let created: Instant = Instant::now();
     let mut start_made: usize = 0;
@@ -247,7 +255,11 @@ impl GameStart {
       report.issues.len(),
       created.elapsed()
     );
-    Self::log_issues("Start", report.issues.iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Start",
+    }
+    .warn(report.issues.iter());
 
     let gaits: CreatureGaits = Self::read_gaits(&locomotion);
     let death_motions: CreatureDeathMotions = Self::read_death_motions(configs.get_system(), &locomotion);
@@ -291,19 +303,6 @@ impl GameStart {
     ResolvedHooks::resolve(&ScriptModule::default())
   }
 
-  /// Logs up to [`Self::LOGGED_ISSUES`] of `issues` under `subject`, and the count of the rest.
-  pub(crate) fn log_issues<T: Display>(subject: &str, issues: impl ExactSizeIterator<Item = T>) {
-    let count: usize = issues.len();
-
-    for issue in issues.take(Self::LOGGED_ISSUES) {
-      log::warn!("{subject}: {issue}");
-    }
-
-    if count > Self::LOGGED_ISSUES {
-      log::warn!("{subject}: {} more issues", count - Self::LOGGED_ISSUES);
-    }
-  }
-
   /// Builds the A-Life input: spawn graph and patrols, and simulation configs from `configs` for the spawn smart
   /// terrains.
   fn read_alife_data(configs: &GameConfigs, spawn: GameSpawn) -> AlifeData {
@@ -328,7 +327,11 @@ impl GameStart {
       started.elapsed()
     );
 
-    Self::log_issues("Simulation", simulation.get_issues().iter());
+    ConfigIssueLog {
+      target: module_path!(),
+      subject: "Simulation",
+    }
+    .warn(simulation.get_issues().iter());
 
     AlifeData {
       graph: Arc::new(spawn.graph),
