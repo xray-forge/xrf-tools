@@ -1,7 +1,10 @@
 use std::collections::BTreeMap;
 
+use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssue, ConfigIssues};
 use xrf_game_platform::{PlatformMouseButton, PlatformScancode};
+use xrf_ltx_project::LtxProject;
+use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::input::game_action::GameAction;
 use crate::input::game_input_key::GameInputKey;
@@ -70,6 +73,26 @@ impl GameControls {
 
   /// Default `noclip` key, since no X-Ray tree binds one.
   const NOCLIP: PlatformScancode = PlatformScancode::N;
+
+  /// Reads the tree's `default_controls.ltx` from `project`, or Call of Pripyat's when absent.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree's file cannot be read.
+  pub(crate) fn of_project(project: &LtxProject, issues: &mut ConfigIssues) -> XrfResult<Self> {
+    let logical: XrayLogicalPath = project.config_path(Self::FILE)?;
+    let search: &XraySearch = project.search();
+
+    if search.find(logical.as_str())?.is_none() {
+      log::info!("The tree holds no {}; the controls are Call of Pripyat's", Self::FILE);
+
+      return Ok(Self::default());
+    }
+
+    let bytes: Vec<u8> = search.read(logical.as_str())?;
+
+    Ok(Self::read(&String::from_utf8_lossy(&bytes), issues))
+  }
 
   /// Reads controls from `default_controls.ltx` `text` as X-Ray's console runs it: `bind` and `bind_sec` of bound
   /// actions set keys, and other lines are ignored. Unreadable keys become issues in `issues`, leaving the action

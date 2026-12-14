@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use xrf_character::{CharacterListedFiles, Characters};
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_alife::AlifeSettings;
 use xrf_game_ballistics::BallisticsConfig;
@@ -10,18 +9,14 @@ use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_movement::WalkMode;
 use xrf_game_sound::MaterialSoundsConfig;
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
-use xrf_level_source::LevelSpawnRelease;
 use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
-use xrf_vfs::{XrayLogicalPath, XraySearch};
+use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_player_config::GamePlayerConfig;
 use crate::host::game_user_data_source::GameUserDataSource;
-use crate::hud::game_crosshair_config::GameCrosshairConfig;
-use crate::input::game_controls::GameControls;
 use crate::time::game_clock::GameClock;
-use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 
 /// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
 /// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
@@ -34,10 +29,6 @@ pub struct GameConfigs {
 impl GameConfigs {
   /// Config holding `[alife]`.
   const ALIFE_FILE: &'static str = "alife.ltx";
-
-  const HUD_SOUND_SECTION: &'static str = "hud_sound";
-  const STEP_VOLUME_KEY: &'static str = "hud_step_sound_vol_k";
-  const HUD_VOLUME_KEY: &'static str = "hud_sound_vol_k";
 
   /// `system.ltx` path used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
@@ -57,6 +48,12 @@ impl GameConfigs {
     let system: ConfigFile = ConfigFile::of_resolution(Self::SYSTEM_FILE, project.system_ltx()?);
 
     Ok(Self { project, system })
+  }
+
+  /// Returns the project the configs resolve in, for reads past `ConfigSource`'s files: the controls and a new game's
+  /// releases.
+  pub(crate) fn get_project(&self) -> &LtxProject {
+    &self.project
   }
 
   /// Reads `[alife]` with mod overrides applied: A-Life settings and game clock, using Call of Pripyat values for
@@ -119,9 +116,7 @@ impl GameConfigs {
   }
 
   /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina and metabolism from the section its
-  /// `condition_sect` names (`[actor]` itself where unset, as `LoadCondition` reads it), own step and weapon volumes
-  /// from `[hud_sound]` `hud_step_sound_vol_k` and `hud_sound_vol_k` (1 when unset), as `InitHudSoundSettings` reads
-  /// them, the head bob from `[bobbing_effector]` and the crosshair from `[hud_cursor]`.
+  /// `condition_sect` names (`[actor]` itself where unset, as `LoadCondition` reads it).
   pub(crate) fn read_player_config(&self, issues: &mut ConfigIssues) -> GamePlayerConfig {
     let (walk, condition): (WalkMode, String) = self
       .system
@@ -143,38 +138,11 @@ impl GameConfigs {
       .map_or_else(Default::default, |mut section| {
         (StaminaConfig::read(&mut section), MetabolismConfig::read(&mut section))
       });
-    let (step_volume, hud_volume): (f32, f32) =
-      self
-        .system
-        .read_section(Self::HUD_SOUND_SECTION, issues)
-        .map_or((1.0, 1.0), |mut section| {
-          (
-            section.read_or(Self::STEP_VOLUME_KEY, 1.0),
-            section.read_or(Self::HUD_VOLUME_KEY, 1.0),
-          )
-        });
-
-    let head_bob: GameHeadBobConfig = self
-      .system
-      .require_section(GameHeadBobConfig::SECTION, issues)
-      .map_or_else(GameHeadBobConfig::default, |mut section| {
-        GameHeadBobConfig::read(&mut section)
-      });
-    let crosshair: GameCrosshairConfig = self
-      .system
-      .require_section(GameCrosshairConfig::SECTION, issues)
-      .map_or_else(GameCrosshairConfig::default, |mut section| {
-        GameCrosshairConfig::read(&mut section)
-      });
 
     GamePlayerConfig {
       walk,
       stamina,
       metabolism,
-      step_volume,
-      hud_volume,
-      head_bob,
-      crosshair,
     }
   }
 
@@ -224,34 +192,6 @@ impl GameConfigs {
     }
 
     characters
-  }
-
-  /// Reads the spawned objects a new game releases by name, with reasons, as the level viewer does.
-  pub(crate) fn read_new_game_releases(&self) -> HashMap<String, LevelSpawnRelease> {
-    LevelSpawnRelease::read_new_game(&self.project)
-  }
-
-  /// Reads the tree's `default_controls.ltx`, or Call of Pripyat's when absent.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the tree's file cannot be read.
-  pub(crate) fn read_controls(&self, issues: &mut ConfigIssues) -> XrfResult<GameControls> {
-    let logical: XrayLogicalPath = self.project.config_path(GameControls::FILE)?;
-    let search: &XraySearch = self.project.search();
-
-    if search.find(logical.as_str())?.is_none() {
-      log::info!(
-        "The tree holds no {}; the controls are Call of Pripyat's",
-        GameControls::FILE
-      );
-
-      return Ok(GameControls::default());
-    }
-
-    let bytes: Vec<u8> = search.read(logical.as_str())?;
-
-    Ok(GameControls::read(&String::from_utf8_lossy(&bytes), issues))
   }
 
   /// Reads the user data `text` of visual `visual` as `CInifile` reads `LL_UserData`, against the config directory: its

@@ -1,4 +1,4 @@
-use xrf_game_config::ConfigReader;
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_math::glam::Vec4;
 
 /// Crosshair settings from `[hud_cursor]` (`CHUDCrosshair::Load`): arm length and the bounds of the gap a firearm's
@@ -29,6 +29,14 @@ impl Default for GameCrosshairConfig {
 impl GameCrosshairConfig {
   /// Section holding the crosshair (`HUD_CURSOR_SECTION`).
   pub(crate) const SECTION: &'static str = "hud_cursor";
+
+  /// Reads the crosshair from `system`'s `[hud_cursor]`; a missing section is an issue in `issues` and keeps Anomaly's
+  /// values, as is each missing or invalid key.
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+    system
+      .require_section(Self::SECTION, issues)
+      .map_or_else(Self::default, |mut section| Self::read(&mut section))
+  }
 
   /// Reads the crosshair from its section. Missing or invalid keys are issues and keep Anomaly's values, as X-Ray reads
   /// each unconditioned.

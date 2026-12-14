@@ -80,6 +80,7 @@ use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::time::game_time::GameTime;
 use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
+use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 use crate::visual::game_player_hud::GamePlayerHud;
 
@@ -225,10 +226,9 @@ impl GameSession {
         host.get_audio().clone(),
       )
     }));
-    let sound_cues: GameSoundCues = GameSoundCues::new(start.player_config.step_volume, start.player_config.hud_volume);
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
-    let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.player_config.head_bob)?;
+    let camera_effects: GameCameraEffectsConfig = GameCameraEffectsConfig::read(tree, start.head_bob)?;
     let data: &AlifeData = &start.alife.data;
     let locomotion: Arc<LocomotionConfig> = Arc::new(start.locomotion);
     let all_ladders: Arc<GameLadders> = Arc::new(start.ladders);
@@ -362,9 +362,9 @@ impl GameSession {
       environment: level.get_environment().cloned(),
       source,
       state,
-      sound_cues,
+      sound_cues: start.sound_cues,
       camera_effects,
-      crosshair: start.player_config.crosshair,
+      crosshair: start.crosshair,
       controls: start.controls,
       object_visuals: Arc::new(start.object_visuals),
       player_hud,
@@ -647,6 +647,9 @@ impl GameSession {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
     let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
+    let sound_cues: GameSoundCues = GameSoundCues::of_system(configs.get_system(), &mut issues);
+    let head_bob: GameHeadBobConfig = GameHeadBobConfig::of_system(configs.get_system(), &mut issues);
+    let crosshair: GameCrosshairConfig = GameCrosshairConfig::of_system(configs.get_system(), &mut issues);
     let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
     let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
@@ -657,7 +660,7 @@ impl GameSession {
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
     let mut inventory_stores: InventoryStores = InventoryStores::default();
-    let controls: GameControls = configs.read_controls(&mut issues)?;
+    let controls: GameControls = GameControls::of_project(configs.get_project(), &mut issues)?;
     let death_loot: DeathLootConfig = configs.read_death_loot(&mut issues);
     let body_release: BodyReleaseConfig = configs.read_body_release(&mut issues);
 
@@ -806,6 +809,9 @@ impl GameSession {
       graph_level,
       ladders,
       player_config,
+      sound_cues,
+      head_bob,
+      crosshair,
       material_sounds,
       ballistics,
       health,

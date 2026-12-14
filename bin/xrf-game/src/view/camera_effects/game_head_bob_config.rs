@@ -1,4 +1,4 @@
-use xrf_game_config::ConfigReader;
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 
 /// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`): the view's swing in radians and metres, and its
 /// pace in radians a second, walking and running. Defaults are Anomaly's.
@@ -28,6 +28,14 @@ impl Default for GameHeadBobConfig {
 impl GameHeadBobConfig {
   /// Section holding the head bob (`BOBBING_SECT`).
   pub(crate) const SECTION: &'static str = "bobbing_effector";
+
+  /// Reads the head bob from `system`'s `[bobbing_effector]`; a missing section is an issue in `issues` and keeps
+  /// Anomaly's values, as is each missing or invalid key.
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+    system
+      .require_section(Self::SECTION, issues)
+      .map_or_else(Self::default, |mut section| Self::read(&mut section))
+  }
 
   /// Reads the head bob from its section. Missing or invalid keys are issues and keep Anomaly's values, as X-Ray reads
   /// each unconditioned.

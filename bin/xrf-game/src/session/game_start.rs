@@ -16,11 +16,14 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_sound::MaterialSoundsConfig;
 
 use crate::host::game_player_config::GamePlayerConfig;
+use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::script::resolved_hooks::ResolvedHooks;
+use crate::sound::game_sound_cues::GameSoundCues;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_ladders::GameLadders;
 use crate::time::game_clock::GameClock;
+use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
@@ -36,6 +39,12 @@ pub(crate) struct GameStart {
   pub(crate) graph_level: Option<u8>,
   pub(crate) ladders: GameLadders,
   pub(crate) player_config: GamePlayerConfig,
+  /// Plays the sounds the loop chose at the first-person volumes from `[hud_sound]`.
+  pub(crate) sound_cues: GameSoundCues,
+  /// The head bob over the actor's drawn view, from `[bobbing_effector]`.
+  pub(crate) head_bob: GameHeadBobConfig,
+  /// The HUD's crosshair, from `[hud_cursor]`.
+  pub(crate) crosshair: GameCrosshairConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
   /// What bullets fly by, from `[bullet_manager]`.

@@ -1,3 +1,4 @@
+use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_objects::ObjectId;
 use xrf_game_sound::{SoundCue, SoundCueKind};
 use xrf_world::{WorldOneShotSound, WorldSoundKind};
@@ -15,6 +16,25 @@ pub struct GameSoundCues {
 }
 
 impl GameSoundCues {
+  /// Section holding the first-person volumes.
+  const SECTION: &'static str = "hud_sound";
+  const STEP_VOLUME_KEY: &'static str = "hud_step_sound_vol_k";
+  const HUD_VOLUME_KEY: &'static str = "hud_sound_vol_k";
+
+  /// Reads the first-person volumes from `system`'s `[hud_sound]` `hud_step_sound_vol_k` and `hud_sound_vol_k`, 1 when
+  /// unset, as `InitHudSoundSettings` reads them; a mistyped one is an issue in `issues`.
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+    system.read_section(Self::SECTION, issues).map_or_else(
+      || Self::new(1.0, 1.0),
+      |mut section| {
+        Self::new(
+          section.read_or(Self::STEP_VOLUME_KEY, 1.0),
+          section.read_or(Self::HUD_VOLUME_KEY, 1.0),
+        )
+      },
+    )
+  }
+
   /// Creates the player of cues with the first-person `step_volume` and `hud_volume`.
   pub fn new(step_volume: f32, hud_volume: f32) -> Self {
     Self {
