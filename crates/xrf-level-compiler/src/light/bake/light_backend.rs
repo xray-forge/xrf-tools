@@ -1,23 +1,28 @@
 use xrf_error::XrfResult;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
+use xrf_level::LevelLightRole;
 
 use crate::light::implicit::implicit_lighter::ImplicitLighter;
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::chart::light_chart::LightChart;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
 use crate::light::lightmap::lit::lit_chart::LitChart;
+use crate::light::point::light_color::LightColor;
+use crate::light::point::light_point::LightPoint;
+use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::ray::ray_device::RayDevice;
 use crate::ray::ray_tracing::RayTracing;
 
-/// What traces the lightmaps' and implicit maps' shadow rays: the CPU, each chart on a thread, every light first tested
-/// against the face that last stopped it; or a GPU (`LightmapGpu`, with the `gpu` feature), every point's rays in
-/// batches. Started from a lighter's own ray scene, it lights with that lighter alone.
-pub(crate) struct LightmapBackend {
+/// What traces the light step's shadow rays through the level's ray model, for the lightmaps, the implicit maps and the
+/// placements' vertices: the CPU, a run of points on each thread, every light first tested against the face that last
+/// stopped it; or a GPU (`LightGpu`, with the `gpu` feature), every point's rays in batches. Started from a
+/// lighter's own ray scene, it lights with that lighter alone.
+pub(crate) struct LightBackend {
   device: RayDevice,
 }
 
-impl LightmapBackend {
+impl LightBackend {
   /// What a job reports the lightmaps under: the charts lit.
   pub(crate) const PROGRESS_CHARTS: &'static str = "lightmap charts";
 
@@ -30,7 +35,7 @@ impl LightmapBackend {
   /// model.
   pub(crate) fn start(tracing: &RayTracing<'_>, lighter: &LightChartLighter<'_>) -> XrfResult<Self> {
     Ok(Self {
-      device: RayDevice::start(tracing, lighter.rays, "the lightmaps' shadow rays")?,
+      device: RayDevice::start(tracing, lighter.rays, "the light step's shadow rays")?,
     })
   }
 
@@ -55,7 +60,7 @@ impl LightmapBackend {
 
     #[cfg(feature = "gpu")]
     if let Some(tracer) = self.device.get_gpu() {
-      return crate::light::lightmap::lightmap_gpu::LightmapGpu { tracer }.light_charts(lighter, charts, job, &scope);
+      return crate::light::bake::light_gpu::LightGpu { tracer }.light_charts(lighter, charts, job, &scope);
     }
 
     charts
@@ -90,7 +95,7 @@ impl LightmapBackend {
     #[cfg(feature = "gpu")]
     if let Some(tracer) = self.device.get_gpu() {
       return implicit.light_on_gpu(
-        &crate::light::lightmap::lightmap_gpu::LightmapGpu { tracer },
+        &crate::light::bake::light_gpu::LightGpu { tracer },
         name,
         base,
         width,
@@ -100,5 +105,30 @@ impl LightmapBackend {
     }
 
     implicit.light(name, base, width, height, faces)
+  }
+
+  /// Each of `samples`' light from every light of `lighter`, the one the backend was started with, in their order:
+  /// points lying on no face of the ray model, such as a placement's vertex samples.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the GPU refuses a batch.
+  pub(crate) fn light_samples(
+    &self,
+    lighter: &LightChartLighter<'_>,
+    samples: &[LightSamplePoint],
+  ) -> XrfResult<Vec<LightColor>> {
+    #[cfg(feature = "gpu")]
+    if let Some(tracer) = self.device.get_gpu() {
+      return crate::light::bake::light_gpu::LightGpu { tracer }.light_samples(lighter.lights, samples);
+    }
+
+    Ok(LightPoint::LEVEL.light_all(
+      samples,
+      lighter.lights,
+      &LevelLightRole::ALL,
+      lighter.rays.tracer,
+      |hit| lighter.rays.shadows.get_opacity(hit),
+    ))
   }
 }

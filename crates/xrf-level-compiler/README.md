@@ -86,10 +86,10 @@ grass and low bushes.
 - `LightModels`: each multi-use model's sky light in its own space, and each placement's tree scale and bias by a
   least-squares fit; samples are jittered from a seeded source where xrLC uses its random one.
 
-These trace on the CPU through xrLC's own ray model (`xrf-geometry`'s `XrlcTracer`), so they lose the rays xrLC's tree
-loses. `LightVertices` also keeps each light's last blocker from one vertex to the next, as xrLC's threads do
-(`rayTrace`'s `L.tri`). On the SDK's vertex light of `l01_test` and `labx8` they give xrLC's bytes on 99.99% and 99.93%
-of vertices.
+These trace through `xrf-geometry`'s `BvhTracer`, which finds every face a ray crosses: where xrLC's own tree loses a
+ray grazing a face's edge and lets light leak, they stop it, so their light follows xrLC's in distribution rather than
+byte for byte. The placements' samples trace the level's ray model on the light step's backend, the rest on the CPU in
+runs of neighbours that keep each light's last blocker (`LightPoint::light_all`, `rayTrace`'s `L.tri`).
 
 ### Lightmaps
 
@@ -123,8 +123,9 @@ the texture's `.dds` in the textures.
 
 ### On the GPU
 
-`LightmapBackend` lights charts and implicit maps on the request's backend from the chart lighter's own ray scene. On
-the GPU (`LightmapGpu`) a chart's points are planned (`LightPlan`), each light's rays made in the shader from the points
+`LightBackend` lights charts, implicit maps and the placements' vertex samples on the request's backend from the chart
+lighter's own ray scene. On the GPU (`LightGpu`) the points are planned (`LightPlan`), each light's rays made in the
+shader from the points
 (`RayLampMode::Packet`) and traced by the shared `RayGpuTracer` under `RayRules::LEVEL`. The GPU's arithmetic can differ
 from the CPU's in a last bit, which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps
 of the CPU's, and as close to xrLC's as the CPU's are.

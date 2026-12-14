@@ -4,19 +4,10 @@ use xrf_math::glam::Vec3;
 
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::shadow::shadow_materials::ShadowMaterials;
-
-const DETAILS: LightPoint = LightPoint {
-  variant: LightPointVariant::Details,
-};
-
-const LEVEL: LightPoint = LightPoint {
-  variant: LightPointVariant::Level,
-};
 
 fn lamp() -> LightSource {
   LightSource {
@@ -87,19 +78,21 @@ fn suns(light: LightSource) -> LightSources {
 }
 
 fn gather(light_point: &LightPoint, tracer: &BvhTracer, lights: LightSources) -> LightColor {
-  light_point.evaluate(
-    &LightSamplePoint::new(Vec3::ZERO, Vec3::Y),
+  let shadows: ShadowMaterials = ShadowMaterials::new_opaque(2);
+
+  light_point.light_all(
+    &[LightSamplePoint::new(Vec3::ZERO, Vec3::Y)],
     &lights,
     &LevelLightRole::ALL,
     tracer,
-    &ShadowMaterials::new_opaque(2),
-  )
+    |hit| shadows.get_opacity(hit),
+  )[0]
 }
 
 #[test]
 fn a_static_point_light_fades_by_each_compilers_rule() {
-  let details: LightColor = gather(&DETAILS, &open(), statics(lamp()));
-  let level: LightColor = gather(&LEVEL, &open(), statics(lamp()));
+  let details: LightColor = gather(&LightPoint::DETAILS, &open(), statics(lamp()));
+  let level: LightColor = gather(&LightPoint::LEVEL, &open(), statics(lamp()));
 
   // 2 m away, straight above: attenuation 1 + 0.5 * 2 = 2.
   assert_eq!(
@@ -116,9 +109,9 @@ fn a_static_point_light_fades_by_each_compilers_rule() {
 
 #[test]
 fn the_sun_gives_its_energy_and_a_light_behind_gives_nothing() {
-  let lit: LightColor = gather(&LEVEL, &open(), suns(sun()));
+  let lit: LightColor = gather(&LightPoint::LEVEL, &open(), suns(sun()));
   let behind: LightColor = gather(
-    &LEVEL,
+    &LightPoint::LEVEL,
     &open(),
     suns(LightSource {
       direction: Vec3::Y,
@@ -133,11 +126,11 @@ fn the_sun_gives_its_energy_and_a_light_behind_gives_nothing() {
 #[test]
 fn xrlc_shadows_from_either_side_of_a_face_and_xrdo_light_from_its_front() {
   // The roof's front faces down, toward the point: both compilers' rays meet it.
-  for light_point in [DETAILS, LEVEL] {
+  for light_point in [LightPoint::DETAILS, LightPoint::LEVEL] {
     assert_eq!(gather(&light_point, &roof(false), suns(sun())).sun, 0.0);
   }
 
   // Its front faces up, away from the point: xrDO_Light's ray passes its back, xrLC's does not.
-  assert_eq!(gather(&DETAILS, &roof(true), suns(sun())).sun, 0.75);
-  assert_eq!(gather(&LEVEL, &roof(true), suns(sun())).sun, 0.0);
+  assert_eq!(gather(&LightPoint::DETAILS, &roof(true), suns(sun())).sun, 0.75);
+  assert_eq!(gather(&LightPoint::LEVEL, &roof(true), suns(sun())).sun, 0.0);
 }

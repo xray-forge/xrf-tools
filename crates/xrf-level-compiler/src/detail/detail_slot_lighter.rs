@@ -6,7 +6,6 @@ use xrf_math::glam::Vec3;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_plan::LightPlan;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_sources::LightSources;
@@ -26,11 +25,6 @@ pub struct DetailSlotLighter<'a> {
 }
 
 impl DetailSlotLighter<'_> {
-  /// xrDO_Light's `LightPoint`.
-  const LIGHT_POINT: LightPoint = LightPoint {
-    variant: LightPointVariant::Details,
-  };
-
   /// `get_slot_box`'s growth of the slot's box.
   const BOX_GROW: f32 = 0.05;
 
@@ -45,7 +39,7 @@ impl DetailSlotLighter<'_> {
 
   /// The rules the slots' shadow rays follow on either backend.
   pub(crate) fn get_rules() -> RayRules {
-    Self::LIGHT_POINT.variant.get_rules()
+    LightPoint::DETAILS.variant.get_rules()
   }
 
   /// The rays lighting the slot in grid cell `cell` needs, or `None` where its box touches no ray model face.
@@ -85,7 +79,7 @@ impl DetailSlotLighter<'_> {
 
     // A slot's few rays made on the CPU, so either backend gives each slot the same light.
     Some(LightPlan::new(
-      Self::LIGHT_POINT,
+      LightPoint::DETAILS,
       points,
       skips,
       self.lights,

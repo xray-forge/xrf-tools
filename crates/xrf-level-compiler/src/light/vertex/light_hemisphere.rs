@@ -1,4 +1,4 @@
-use xrf_geometry::XrlcTracer;
+use xrf_geometry::Tracer;
 use xrf_job::parallel::prelude::*;
 use xrf_level::LevelLightRole;
 use xrf_math::Vector3d;
@@ -8,7 +8,6 @@ use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
@@ -21,10 +20,7 @@ use crate::shadow::shadow_materials::ShadowMaterials;
 /// that mesh's ray model ([`GeometryRayModel::build_welded`]) and halved; then in `Self::SMOOTHING_ROUNDS` rounds each
 /// vertex takes the mean of every vertex of its faces, itself included (`u_SmoothVertColors`).
 ///
-/// The rays go through xrLC's own ray model ([`XrlcTracer`]) to match it vertex for vertex: a sky ray grazing an
-/// axis-aligned wall exactly at its edge passes there where a tighter tree stops it. Each ray is a full query: xrLC's
-/// threads share each light's remembered blocker (`rayTrace`'s `L.tri`) across far-apart vertices, which changes no
-/// vertex's light with the threads in step and otherwise depends on their timing.
+/// Vertices are lit as `LightPoint::light_all` lights them, neighbours in order sharing each sky light's last blocker.
 ///
 /// [`GeometryRayModel::build_welded`]: crate::geometry::collision::geometry_ray_model::GeometryRayModel::build_welded
 pub struct LightHemisphere;
@@ -35,7 +31,12 @@ impl LightHemisphere {
 
   /// The sky term of each of `mesh`'s vertices, by index, the sky's lights `sky`, the welded mesh's ray model in
   /// `tracer`.
-  pub fn of(mesh: &GeometryMesh, sky: &[LightSource], tracer: &XrlcTracer, shadows: &ShadowMaterials) -> Vec<f32> {
+  pub fn of(
+    mesh: &GeometryMesh,
+    sky: &[LightSource],
+    tracer: &(impl Tracer + Sync),
+    shadows: &ShadowMaterials,
+  ) -> Vec<f32> {
     let face_normals: Vec<Vector3d> = mesh
       .faces
       .iter()
@@ -49,36 +50,34 @@ impl LightHemisphere {
       }
     }
 
-    let light_point: LightPoint = LightPoint {
-      variant: LightPointVariant::Level,
-    };
     let lights: LightSources = LightSources::only_sky(sky);
-    let mut terms: Vec<f32> = (0..mesh.vertices.len())
-      .into_par_iter()
+    // A vertex no face holds takes no sky.
+    let held: Vec<usize> = (0..mesh.vertices.len())
+      .filter(|vertex| !adjacent[*vertex].is_empty())
+      .collect();
+    let points: Vec<LightSamplePoint> = held
+      .par_iter()
       .map(|vertex| {
-        if adjacent[vertex].is_empty() {
-          return 0.0;
-        }
-
         let mut sum: Vector3d = Vector3d::ZERO;
 
-        for face in &adjacent[vertex] {
+        for face in &adjacent[*vertex] {
           sum = &sum + &face_normals[*face as usize];
         }
 
         let normal: Vector3d = sum.exact_normalize();
-        let position: Vector3d = mesh.vertices[vertex];
-        let lit: LightColor = light_point.evaluate(
-          &LightSamplePoint::new(Vec3::from(position), Vec3::from(normal)),
-          &lights,
-          &[LevelLightRole::Hemi],
-          tracer,
-          shadows,
-        );
 
-        LightColor::get_fixed(lit.hemi * 0.5)
+        LightSamplePoint::new(Vec3::from(mesh.vertices[*vertex]), Vec3::from(normal))
       })
       .collect();
+    let lit: Vec<LightColor> = LightPoint::LEVEL.light_all(&points, &lights, &[LevelLightRole::Hemi], tracer, |hit| {
+      shadows.get_opacity(hit)
+    });
+    let mut terms: Vec<f32> = vec![0.0; mesh.vertices.len()];
+
+    for (vertex, color) in held.iter().zip(&lit) {
+      terms[*vertex] = LightColor::get_fixed(color.hemi * 0.5);
+    }
+
     let circles: Vec<Vec<u32>> = adjacent
       .iter()
       .map(|faces| {

@@ -12,7 +12,6 @@ use crate::light::lightmap::lit::lit_chart_next::LitChartNext;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_plan::LightPlan;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_sources::LightSources;
@@ -20,24 +19,20 @@ use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_lamp_mode::RayLampMode;
 
-/// The lightmaps' points lit by xrLC's rules, their shadow rays traced on a started GPU. The CPU's threads plan a few
-/// hundred points at a time ([`LightPlan`]) with the lights reaching them and finish their light; the GPU makes each
-/// light's rays as a packet and traces them in dispatch-sized batches.
+/// The lightmaps' and implicit maps' points and the placements' vertex samples lit by xrLC's rules, their shadow rays
+/// traced on a started GPU. The CPU's threads plan a few hundred points at a time ([`LightPlan`]) with the lights
+/// reaching them and finish their light; the GPU makes each light's rays as a packet and traces them in dispatch-sized
+/// batches.
 ///
 /// Each face the device meets is retested as the CPU tests it, so a point's light is the CPU's but where the GPU's
 /// arithmetic parts in a last bit: one point in a few hundred on a level of trees, a few steps of light, which
 /// settling a chart can carry further.
-pub(crate) struct LightmapGpu<'a> {
+pub(crate) struct LightGpu<'a> {
   /// The GPU holding the lighter's ray scene.
   pub(crate) tracer: &'a RayGpuTracer,
 }
 
-impl LightmapGpu<'_> {
-  /// xrLC's `LightPoint`.
-  const LIGHT_POINT: LightPoint = LightPoint {
-    variant: LightPointVariant::Level,
-  };
-
+impl LightGpu<'_> {
   /// How much wider than its points a plan's sphere is taken when selecting the lights reaching them, in meters: far
   /// more than a level's coordinate rounding, so a light reaching a point at the edge stays.
   const REACH_MARGIN: f32 = 0.01;
@@ -153,31 +148,60 @@ impl LightmapGpu<'_> {
     ray_faces: &[Option<u32>],
     points: &[LightTexelPoint],
   ) -> XrfResult<Vec<LightColor>> {
-    let plans: Vec<LightPlan> = points
-      .par_chunks(LightPlan::MOST_POINTS)
+    self.light_each(lights, points.len(), |index| {
+      let point: &LightTexelPoint = &points[index];
+
+      (
+        LightSamplePoint::new(point.point, point.normal),
+        ray_faces.get(point.face as usize).copied().flatten(),
+      )
+    })
+  }
+
+  /// Each of `samples`' light from `lights`, in their order, as [`Self::light_points`] lights a point lying on no face
+  /// of the ray model.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the GPU refuses a batch.
+  pub(crate) fn light_samples(
+    &self,
+    lights: &LightSources,
+    samples: &[LightSamplePoint],
+  ) -> XrfResult<Vec<LightColor>> {
+    self.light_each(lights, samples.len(), |index| (samples[index], None))
+  }
+
+  /// The light of `count` points from `lights`, in their order, each point by its number as `point` gives it with the
+  /// ray model face its rays pass: planned a few hundred together, each plan with the lights reaching its points, and
+  /// traced in dispatch-sized batches.
+  fn light_each(
+    &self,
+    lights: &LightSources,
+    count: usize,
+    point: impl Fn(usize) -> (LightSamplePoint, Option<u32>) + Sync,
+  ) -> XrfResult<Vec<LightColor>> {
+    let plans: Vec<LightPlan> = (0..count.div_ceil(LightPlan::MOST_POINTS))
+      .into_par_iter()
       .map(|chunk| {
-        // A chunk's points lie together on a chart or a few, so only the lights reaching their sphere give them light.
-        let (low, high): (Vec3, Vec3) = chunk
+        let first: usize = chunk * LightPlan::MOST_POINTS;
+        let (samples, skips): (Vec<LightSamplePoint>, Vec<Option<u32>>) =
+          (first..(first + LightPlan::MOST_POINTS).min(count)).map(&point).unzip();
+        // A chunk's points lie close together, on a chart or a few or along a model, so only the lights reaching their
+        // sphere give them light.
+        let (low, high): (Vec3, Vec3) = samples
           .iter()
-          .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(low, high), point| {
-            (low.min(point.point), high.max(point.point))
+          .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(low, high), sample| {
+            (low.min(sample.point), high.max(sample.point))
           });
         let center: Vec3 = (low + high) * 0.5;
         let radius: f32 = center.distance(high) + Self::REACH_MARGIN;
         let selected: LightRoles<Vec<u32>> = lights.select_reaching(center, radius);
-        let samples: Vec<LightSamplePoint> = chunk
-          .iter()
-          .map(|point| LightSamplePoint::new(point.point, point.normal))
-          .collect();
-        let skips: Vec<Option<u32>> = chunk
-          .iter()
-          .map(|point| ray_faces.get(point.face as usize).copied().flatten())
-          .collect();
 
-        LightPlan::new(Self::LIGHT_POINT, samples, skips, lights, selected, RayLampMode::Packet)
+        LightPlan::new(LightPoint::LEVEL, samples, skips, lights, selected, RayLampMode::Packet)
       })
       .collect();
-    let mut colors: Vec<LightColor> = Vec::with_capacity(points.len());
+    let mut colors: Vec<LightColor> = Vec::with_capacity(count);
     let mut start: usize = 0;
 
     while start < plans.len() {
@@ -194,7 +218,7 @@ impl LightmapGpu<'_> {
         end += 1;
       }
 
-      let transmittances: Vec<f32> = self.tracer.trace(&batch, Self::LIGHT_POINT.variant.get_rules())?;
+      let transmittances: Vec<f32> = self.tracer.trace(&batch, LightPoint::LEVEL.variant.get_rules())?;
       let finished: Vec<Vec<LightColor>> = plans[start..end]
         .par_iter()
         .zip(firsts)

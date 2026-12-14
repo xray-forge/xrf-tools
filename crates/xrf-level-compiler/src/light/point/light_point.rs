@@ -1,4 +1,5 @@
 use xrf_geometry::{Ray, TraceHit, Tracer};
+use xrf_job::parallel::prelude::*;
 use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 
@@ -12,7 +13,6 @@ use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_transmission::RayTransmission;
-use crate::shadow::shadow_materials::ShadowMaterials;
 
 /// The SDK's `LightPoint`: what each light gives a point with a normal, scaled by how much its shadow ray lets through
 /// the ray model, by the compiler's [`LightPointVariant`].
@@ -27,6 +27,16 @@ pub(crate) struct LightPoint {
 }
 
 impl LightPoint {
+  /// xrLC's `LightPoint`, which lights every vertex, texel and implicit map point of a level.
+  pub(crate) const LEVEL: Self = Self {
+    variant: LightPointVariant::Level,
+  };
+
+  /// xrDO_Light's `LightPoint`, which lights the detail slots.
+  pub(crate) const DETAILS: Self = Self {
+    variant: LightPointVariant::Details,
+  };
+
   /// How far a point is lifted along its normal before its shadow rays start.
   pub(crate) const POINT_LIFT: f32 = 0.01;
 
@@ -35,6 +45,34 @@ impl LightPoint {
 
   /// The range of a directional light's shadow ray.
   pub(crate) const DIRECTIONAL_RANGE: f32 = 1000.0;
+
+  /// Points lit in order by one lighter in [`Self::light_all`], which remembers each light's last blocker from one to
+  /// the next.
+  const REMEMBERED_RUN: usize = 1024;
+
+  /// Each of `points` lit as [`Self::evaluate_remembering`] lights it, by `roles` of `lights` through `tracer`, each
+  /// face a ray meets stopping what `opacity` says of the hit: on the CPU's threads, a run of [`Self::REMEMBERED_RUN`]
+  /// points at a time in order, so neighbours share their lights' blockers.
+  pub(crate) fn light_all(
+    &self,
+    points: &[LightSamplePoint],
+    lights: &LightSources,
+    roles: &[LevelLightRole],
+    tracer: &(impl Tracer + Sync),
+    opacity: impl Fn(&TraceHit) -> f32 + Sync,
+  ) -> Vec<LightColor> {
+    points
+      .par_chunks(Self::REMEMBERED_RUN)
+      .flat_map_iter(|run| {
+        let mut occluders: LightOccluders = LightOccluders::new(lights);
+
+        run
+          .iter()
+          .map(|point| self.evaluate_remembering(point, lights, roles, tracer, &opacity, &mut occluders))
+          .collect::<Vec<LightColor>>()
+      })
+      .collect()
+  }
 
   /// The shadow ray `light`, of `role`, asks of `point`; none where the light gives the point nothing.
   pub(crate) fn get_ray(
@@ -111,34 +149,10 @@ impl LightPoint {
     )
   }
 
-  /// The light `point` gathers from `lights` of the roles `roles` names, in that order, every ray a full CPU query of
-  /// `tracer`, each face it crosses dimming it as `shadows` says.
-  pub(crate) fn evaluate(
-    &self,
-    point: &LightSamplePoint,
-    lights: &LightSources,
-    roles: &[LevelLightRole],
-    tracer: &impl Tracer,
-    shadows: &ShadowMaterials,
-  ) -> LightColor {
-    self.evaluate_by(point, lights, roles, tracer, |hit| shadows.get_opacity(hit))
-  }
-
-  /// [`Self::evaluate`], each face a ray meets stopping what `opacity` says of the hit.
-  pub(crate) fn evaluate_by(
-    &self,
-    point: &LightSamplePoint,
-    lights: &LightSources,
-    roles: &[LevelLightRole],
-    tracer: &impl Tracer,
-    opacity: impl Fn(&TraceHit) -> f32,
-  ) -> LightColor {
-    self.gather(point, lights, roles, tracer, opacity, None)
-  }
-
-  /// [`Self::evaluate_by`], each light's ray first tested against the face that last stopped that light whole
-  /// (`rayTrace`'s cached polygon), as the SDK does: where it stops this ray whole too, the query is spared. The light
-  /// is the same.
+  /// The light `point` gathers from `lights` of the roles `roles` names, in that order, through `tracer`, each face a
+  /// ray meets stopping what `opacity` says of the hit. Each light's ray is first tested against the face that last
+  /// stopped that light whole (`rayTrace`'s cached polygon), as the SDK does: where it stops this ray whole too, the
+  /// query is spared. The light is the same.
   pub(crate) fn evaluate_remembering(
     &self,
     point: &LightSamplePoint,
@@ -148,18 +162,6 @@ impl LightPoint {
     opacity: impl Fn(&TraceHit) -> f32,
     occluders: &mut LightOccluders,
   ) -> LightColor {
-    self.gather(point, lights, roles, tracer, opacity, Some(occluders))
-  }
-
-  fn gather(
-    &self,
-    point: &LightSamplePoint,
-    lights: &LightSources,
-    roles: &[LevelLightRole],
-    tracer: &impl Tracer,
-    opacity: impl Fn(&TraceHit) -> f32,
-    mut occluders: Option<&mut LightOccluders>,
-  ) -> LightColor {
     let mut color: LightColor = LightColor::default();
     let rules: RayRules = self.variant.get_rules();
 
@@ -168,8 +170,7 @@ impl LightPoint {
         let Some(LightRay { ray, term }) = self.get_ray(*role, light, point) else {
           continue;
         };
-        let remembered: Option<u32> = occluders.as_deref().and_then(|occluders| occluders.get(*role, number));
-        let is_stopped: bool = remembered.is_some_and(|face| {
+        let is_stopped: bool = occluders.get(*role, number).is_some_and(|face| {
           tracer
             .get_triangle(face)
             .cross(&ray, rules.facing)
@@ -192,7 +193,7 @@ impl LightPoint {
           occluder,
         } = rules.trace(tracer, &ray, &opacity);
 
-        if let (Some(occluders), Some(face)) = (occluders.as_deref_mut(), occluder) {
+        if let Some(face) = occluder {
           occluders.set(*role, number, face);
         }
 

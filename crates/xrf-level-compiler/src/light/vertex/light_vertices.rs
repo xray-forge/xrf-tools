@@ -1,6 +1,5 @@
 use xrf_collections::HashMap;
-use xrf_geometry::{PointWelder, XrlcTracer};
-use xrf_job::parallel::prelude::*;
+use xrf_geometry::{PointWelder, Tracer};
 use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 
@@ -8,9 +7,7 @@ use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::light::point::light_color::LightColor;
-use crate::light::point::light_occluders::LightOccluders;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
 use crate::light::vertex::light_mean::LightMean;
@@ -24,17 +21,11 @@ use crate::shadow::shadow_materials::ShadowMaterials;
 /// light and sun from every light, halved. Among vertex-lit vertices within `EPS_L` of the first at a place, each then
 /// moves toward the brightest by its faces' mean `vert_translucency`, never darker.
 ///
-/// The rays go through xrLC's own ray model ([`XrlcTracer`]) to match each vertex: a shadow ray grazing an
-/// axis-aligned wall exactly at its edge passes there where a tighter tree stops it. xrLC's threads take vertices in
-/// order and test each ray first against the light's remembered blocker (`rayTrace`'s `L.tri`), so where the tree
-/// loses a ray at a corner, the previous vertex's blocker can still stop it. Each run of `Self::REMEMBERED_RUN`
-/// vertices is lit in order the same way.
+/// The vertex-lit vertices are lit as `LightPoint::light_all` lights them, neighbours in order sharing each light's
+/// last blocker (`rayTrace`'s `L.tri`), which spares queries and changes no light.
 pub struct LightVertices;
 
 impl LightVertices {
-  /// Vertices lit in order by one lighter, which remembers each light's last blocker from one to the next.
-  const REMEMBERED_RUN: usize = 1024;
-
   /// The light of each of `normals`' split vertices of `mesh`, by index, the welded vertices' sky terms `hemispheres`,
   /// the level's ray model in `tracer`.
   pub fn of(
@@ -43,7 +34,7 @@ impl LightVertices {
     shaders: &CompilerShaders,
     hemispheres: &[f32],
     lights: &LightSources,
-    tracer: &XrlcTracer,
+    tracer: &(impl Tracer + Sync),
     shadows: &ShadowMaterials,
   ) -> Vec<LightColor> {
     let count: usize = normals.positions.len();
@@ -65,48 +56,32 @@ impl LightVertices {
       }
     }
 
-    let light_point: LightPoint = LightPoint {
-      variant: LightPointVariant::Level,
-    };
-    let indices: Vec<usize> = (0..count).collect();
-    let colors: Vec<LightColor> = indices
-      .par_chunks(Self::REMEMBERED_RUN)
-      .flat_map_iter(|run| {
-        let mut occluders: LightOccluders = LightOccluders::new(lights);
-
-        run
-          .iter()
-          .map(|split| {
-            let split: usize = *split;
-            let hemi: f32 = hemispheres[welded[split] as usize];
-
-            if !is_vertex_lit[split] {
-              return LightColor {
-                hemi,
-                ..LightColor::default()
-              };
-            }
-
-            let position = &normals.positions[split];
-            let normal = &normals.normals[split];
-            let point: LightSamplePoint = LightSamplePoint::new(Vec3::from(position), Vec3::from(normal));
-            let lit: LightColor = light_point
-              .evaluate_remembering(
-                &point,
-                lights,
-                &[LevelLightRole::Rgb, LevelLightRole::Sun],
-                tracer,
-                |hit| shadows.get_opacity(hit),
-                &mut occluders,
-              )
-              .get_scaled(0.5)
-              .get_stored();
-
-            LightColor { hemi, ..lit }
-          })
-          .collect::<Vec<LightColor>>()
+    let lit_splits: Vec<usize> = (0..count).filter(|split| is_vertex_lit[*split]).collect();
+    let points: Vec<LightSamplePoint> = lit_splits
+      .iter()
+      .map(|split| {
+        LightSamplePoint::new(
+          Vec3::from(&normals.positions[*split]),
+          Vec3::from(&normals.normals[*split]),
+        )
       })
       .collect();
+    let lit: Vec<LightColor> = LightPoint::LEVEL.light_all(
+      &points,
+      lights,
+      &[LevelLightRole::Rgb, LevelLightRole::Sun],
+      tracer,
+      |hit| shadows.get_opacity(hit),
+    );
+    let mut colors: Vec<LightColor> = vec![LightColor::default(); count];
+
+    for (split, color) in lit_splits.iter().zip(lit) {
+      colors[*split] = color.get_scaled(0.5).get_stored();
+    }
+
+    for (split, color) in colors.iter_mut().enumerate() {
+      color.hemi = hemispheres[welded[split] as usize];
+    }
 
     Self::get_translucent(normals, &colors, &is_vertex_lit, &translucency)
   }

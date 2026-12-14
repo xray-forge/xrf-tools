@@ -17,7 +17,6 @@ use crate::light::lightmap::lit::lit_chart_next::LitChartNext;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_occluders::LightOccluders;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_scene::RayScene;
@@ -264,11 +263,7 @@ impl LightChartLighter<'_> {
   /// light first tested against the face `occluders` remembers last stopping it whole.
   pub(crate) fn light_point(&self, face: u32, point: Vec3, normal: Vec3, occluders: &mut LightOccluders) -> LightColor {
     let skipped: Option<u32> = self.ray_faces.get(face as usize).copied().flatten();
-    let light_point: LightPoint = LightPoint {
-      variant: LightPointVariant::Level,
-    };
-
-    light_point.evaluate_remembering(
+    LightPoint::LEVEL.evaluate_remembering(
       &LightSamplePoint::new(point, normal),
       self.lights,
       &LevelLightRole::ALL,

@@ -4,7 +4,7 @@ use std::time::Instant;
 use xrf_dds::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_fs::FileSource;
-use xrf_geometry::{BvhTracer, XrlcTracer};
+use xrf_geometry::BvhTracer;
 use xrf_level::{BuildCformFile, BuildCformRaycastFace, BuildPrjFile};
 
 use crate::compile::level_compile_phases::LevelCompilePhases;
@@ -14,6 +14,7 @@ use crate::geometry::split::geometry_cut::GeometryCut;
 use crate::geometry::split::geometry_splits::GeometrySplits;
 use crate::input::compiler_texture::CompilerTexture;
 use crate::input::compiler_textures::CompilerTextures;
+use crate::light::bake::light_backend::LightBackend;
 use crate::light::bake::light_bake::LightBake;
 use crate::light::bake::light_bake_input::LightBakeInput;
 use crate::light::bake::light_bake_result::LightBakeResult;
@@ -24,7 +25,6 @@ use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::atlas::lightmap_atlas::LightmapAtlas;
 use crate::light::lightmap::atlas::lightmap_images::LightmapImages;
 use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
-use crate::light::lightmap::lightmap_backend::LightmapBackend;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
 use crate::light::lightmap::lit::lit_chart::LitChart;
 use crate::light::point::light_color::LightColor;
@@ -43,9 +43,11 @@ use crate::shadow::shadow_materials_request::ShadowMaterialsRequest;
 /// ([`LightChartLighter`]) and packed onto pages ([`LightmapAtlas`]); and each implicitly lit texture's map
 /// ([`ImplicitLighter`]).
 ///
-/// The vertex and model passes trace on the CPU through xrLC's own ray model ([`XrlcTracer`]), losing the rays xrLC
-/// loses, as they are matched vertex for vertex. The lightmaps and implicit maps trace through [`BvhTracer`] on the
-/// request's backend, which the GPU mirrors byte for byte; their light is matched in distribution.
+/// Every pass traces through a [`BvhTracer`], which finds every face a ray crosses. The lightmaps, the implicit maps
+/// and the placements' vertices trace the level's ray model on the request's backend ([`LightBackend`]), which the GPU
+/// mirrors byte for byte; the welded vertices' sky, the static vertices and the models' own light trace on the CPU.
+/// Their light is matched to xrLC's in distribution, not vertex for vertex: where xrLC's tree loses a ray grazing a
+/// face's edge, light leaks that this stops.
 pub(crate) struct LightBaker;
 
 impl LightBaker {
@@ -85,40 +87,20 @@ impl LightBaker {
       Ok(LightHemisphere::of(
         mesh,
         &sources.hemi,
-        &XrlcTracer::of_triangles(welded.get_triangles()),
+        &welded.build_tracer(),
         &load(&welded.raycast_faces)?,
       ))
     })?;
-    // The vertex passes trace through xrLC's own ray model, the lightmaps through the tree the GPU mirrors.
-    let vertex_tracer: XrlcTracer = XrlcTracer::of_triangles(ray_model.get_triangles());
     let shadows: ShadowMaterials = load(&ray_model.raycast_faces)?;
-    level.job.check_cancelled()?;
 
-    let vertices: Vec<LightColor> = phases.time("vertex light", || {
-      LightVertices::of(mesh, normals, shaders, &hemispheres, &sources, &vertex_tracer, &shadows)
-    });
-
-    level.job.check_cancelled()?;
-
-    let models: LightModels = phases.time("model light", || -> XrfResult<LightModels> {
-      let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
-
-      LightModels::of(&LightModelsInput {
-        project,
-        shaders,
-        lights: &sources,
-        model_shadows: &load(&model_faces.faces)?,
-        model_starts: &model_faces.starts,
-        tracer: &vertex_tracer,
-        shadows: &shadows,
-        samples: level.quality.get_model_samples(&project.params),
-      })
-    })?;
-
-    drop(vertex_tracer);
     level.job.check_cancelled()?;
 
     let tracer: BvhTracer = phases.time("ray tree", || ray_model.build_tracer());
+    let vertices: Vec<LightColor> = phases.time("vertex light", || {
+      LightVertices::of(mesh, normals, shaders, &hemispheres, &sources, &tracer, &shadows)
+    });
+
+    level.job.check_cancelled()?;
     let scene: LightChartScene<'_> = phases.time("chart scene", || {
       LightChartScene::of(
         mesh,
@@ -146,7 +128,25 @@ impl LightBaker {
       rms_zero: 4_u32.midpoint(project.params.lightmap_rms_zero),
       rms_shrink: 8_u32.midpoint(project.params.lightmap_rms),
     };
-    let backend: LightmapBackend = phases.time("backend start", || LightmapBackend::start(&tracing, &lighter))?;
+    let backend: LightBackend = phases.time("backend start", || LightBackend::start(&tracing, &lighter))?;
+    let models: LightModels = phases.time("model light", || -> XrfResult<LightModels> {
+      let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
+
+      LightModels::of_by(
+        &LightModelsInput {
+          project,
+          shaders,
+          lights: &sources,
+          model_shadows: &load(&model_faces.faces)?,
+          model_starts: &model_faces.starts,
+          samples: level.quality.get_model_samples(&project.params),
+        },
+        |samples| backend.light_samples(&lighter, samples),
+      )
+    })?;
+
+    level.job.check_cancelled()?;
+
     let lit: Vec<LitChart> = phases.time("chart light", || backend.light_charts(&lighter, &charts, level.job))?;
     let atlas: LightmapAtlas = phases.time("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
     let lightmaps: LightmapImages = phases.time("pages", || atlas.compose_all(&lit));
@@ -203,7 +203,7 @@ impl LightBaker {
   ///
   /// Returns an error for a texture whose image is missing or unreadable, and when the GPU refuses a batch.
   fn get_implicit_maps(
-    backend: &LightmapBackend,
+    backend: &LightBackend,
     lighter: &ImplicitLighter<'_>,
     mesh: &GeometryMesh,
     project: &BuildPrjFile,

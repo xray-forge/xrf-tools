@@ -2,7 +2,4 @@
 
 pub(crate) mod atlas;
 pub(crate) mod chart;
-pub(crate) mod lightmap_backend;
-#[cfg(feature = "gpu")]
-pub(crate) mod lightmap_gpu;
 pub(crate) mod lit;

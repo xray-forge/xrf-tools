@@ -1,10 +1,11 @@
 use std::f32::consts::{PI, TAU};
+use std::ops::Range;
 
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
-use xrf_geometry::{PointWelder, TraceHit, Triangle, XrlcTracer};
+use xrf_geometry::{BvhTracer, PointWelder, TraceHit, Tracer, Triangle};
 use xrf_job::parallel::prelude::*;
-use xrf_level::{BuildCformRaycastFace, BuildPrjFile, BuildPrjMuModel, LevelLightRole};
+use xrf_level::{BuildCformRaycastFace, BuildPrjFile, BuildPrjMuModel, BuildPrjMuReference, LevelLightRole};
 use xrf_math::glam::Vec3;
 use xrf_math::{Matrix4x4, Vector3d};
 
@@ -14,7 +15,6 @@ use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_point::LightPoint;
-use crate::light::point::light_point_variant::LightPointVariant;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_sources::LightSources;
 use crate::light::vertex::light_line::LightLine;
@@ -23,6 +23,7 @@ use crate::light::vertex::light_model_faces::LightModelFaces;
 use crate::light::vertex::light_models_input::LightModelsInput;
 use crate::light::vertex::light_reference::LightReference;
 use crate::light::vertex::light_tree_color::LightTreeColor;
+use crate::shadow::shadow_materials::ShadowMaterials;
 
 /// One multi-use model's vertices, as its own normals pass splits them, with what lighting them needs.
 struct LitModel {
@@ -35,16 +36,13 @@ struct LitModel {
   groups: Vec<u32>,
 }
 
-/// One lighting of a model's vertices ([`LightModels::light`]): placed by `transform`, lit by `roles` of `lights` from
-/// `samples` jittered samples each, seeded by `seed`, through `tracer`.
+/// One lighting of a model's vertices ([`LightModels::get_samples`], [`LightModels::finish`]): placed by `transform`,
+/// from `samples` jittered samples each, seeded by `seed`.
 struct LightPass<'a> {
   model: &'a LitModel,
   transform: &'a Matrix4x4,
-  lights: &'a LightSources,
-  roles: &'a [LevelLightRole],
   samples: u32,
   seed: u64,
-  tracer: &'a XrlcTracer,
 }
 
 /// The multi-use models' light as xrLC computes it (`xrLC/xrMU_Model_Calc_lighting.cpp`).
@@ -60,7 +58,11 @@ struct LightPass<'a> {
 /// within `Self::JITTER_DEGREES` and a step along it, its faces' mean `vert_ambient` added to the sky. Vertices within
 /// `EPS_L` of the first at a place then move toward their brightest by their mean `vert_translucency`, never darker,
 /// and are halved. Where xrLC jitters from its global random source, this seeds by model, placement, vertex and
-/// sample, so a compile is repeatable. Both ray models are xrLC's own ([`XrlcTracer`]).
+/// sample, so a compile is repeatable.
+///
+/// A model's own faces are traced through a [`BvhTracer`] of them, every face a ray crosses found. The placements'
+/// samples are lit together, about `Self::CHUNK_SAMPLES` at a time, by whatever traces the level's ray model: the
+/// light step's GPU in a compile.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightModels {
   /// Each model's vertices' light, by model in `build.prj`'s order and vertex as its normals pass splits them.
@@ -81,6 +83,10 @@ impl LightModels {
 
   /// How far along its normal the last sample steps, the first not at all.
   const SAMPLE_REACH: f32 = 0.2;
+
+  /// The placements' samples lit together at most, unless one placement holds more: as many as the GPU lights charts
+  /// in at a time.
+  const CHUNK_SAMPLES: usize = 1 << 21;
 
   /// The faces each model lights itself through, in model space and their models' order, as records for
   /// `ShadowMaterials::load`, with where each model's start.
@@ -113,80 +119,134 @@ impl LightModels {
   }
 
   /// The light of the input's project's models and placements: the models through their own faces, the placements
-  /// through the level's ray model.
+  /// through the level's ray model in `tracer`, each face dimming a ray as `shadows` says, on the CPU.
   ///
   /// # Errors
   ///
   /// Returns an error where a model cannot be loaded or a placement names a model the project lacks.
-  pub fn of(input: &LightModelsInput<'_>) -> XrfResult<Self> {
-    let LightModelsInput {
-      project,
-      shaders,
-      lights,
-      model_shadows,
-      model_starts,
-      tracer,
-      shadows,
-      samples,
-    } = *input;
-    let lit_models: Vec<LitModel> = project
+  pub fn of(input: &LightModelsInput<'_>, tracer: &(impl Tracer + Sync), shadows: &ShadowMaterials) -> XrfResult<Self> {
+    Self::of_by(input, |samples| {
+      Ok(
+        LightPoint::LEVEL.light_all(samples, input.lights, &LevelLightRole::ALL, tracer, |hit| {
+          shadows.get_opacity(hit)
+        }),
+      )
+    })
+  }
+
+  /// [`Self::of`], the placements' samples lit by `light_placements`, each sample's light from every light of the
+  /// input's in their order.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where a model cannot be loaded, a placement names a model the project lacks, or
+  /// `light_placements` fails.
+  pub(crate) fn of_by(
+    input: &LightModelsInput<'_>,
+    light_placements: impl FnMut(&[LightSamplePoint]) -> XrfResult<Vec<LightColor>>,
+  ) -> XrfResult<Self> {
+    let lit_models: Vec<LitModel> = input
+      .project
       .mu_models
       .iter()
-      .map(|model| Self::prepare(model, shaders))
+      .map(|model| Self::prepare(model, input.shaders))
       .collect::<XrfResult<_>>()?;
-    let sky: LightSources = LightSources::only_sky(&lights.hemi);
-    let models: Vec<Vec<LightColor>> = project
-      .mu_models
-      .par_iter()
-      .zip(&lit_models)
-      .enumerate()
-      .map(|(index, (model, lit))| {
-        let own: XrlcTracer = Self::get_model_tracer(model, shaders);
-        let start: usize = model_starts[index];
-
-        Self::light(
-          &LightPass {
-            model: lit,
-            transform: &Matrix4x4::IDENTITY,
-            lights: &sky,
-            roles: &[LevelLightRole::Hemi],
-            samples,
-            seed: (index as u64) << 32,
-            tracer: &own,
-          },
-          |hit| {
-            model_shadows.get_opacity(&TraceHit {
-              face: hit.face + start as u32,
-              ..*hit
-            })
-          },
-        )
-      })
-      .collect();
-    let references: Vec<LightReference> = project
-      .mu_references
-      .par_iter()
-      .enumerate()
-      .map(|(index, reference)| {
-        GeometryPlacement::get_model(project, index, reference)?;
-
-        let colors: Vec<LightColor> = Self::light(
-          &LightPass {
-            model: &lit_models[reference.model as usize],
-            transform: &reference.transform,
-            lights,
-            roles: &LevelLightRole::ALL,
-            samples,
-            seed: (1 << 63) | ((index as u64) << 32),
-            tracer,
-          },
-          |hit| shadows.get_opacity(hit),
-        );
-        Ok(Self::fit(&models[reference.model as usize], colors))
-      })
-      .collect::<XrfResult<_>>()?;
+    let models: Vec<Vec<LightColor>> = Self::light_own(input, &lit_models);
+    let references: Vec<LightReference> = Self::light_references(input, &lit_models, &models, light_placements)?;
 
     Ok(Self { models, references })
+  }
+
+  /// Each model's vertices lit in its own space by the sky alone, through its own shadow-casting faces.
+  fn light_own(input: &LightModelsInput<'_>, lit_models: &[LitModel]) -> Vec<Vec<LightColor>> {
+    let sky: LightSources = LightSources::only_sky(&input.lights.hemi);
+
+    input
+      .project
+      .mu_models
+      .par_iter()
+      .zip(lit_models)
+      .enumerate()
+      .map(|(index, (model, lit))| {
+        let own: BvhTracer = Self::get_model_tracer(model, input.shaders);
+        let start: u32 = input.model_starts[index] as u32;
+        let pass: LightPass<'_> = LightPass {
+          model: lit,
+          transform: &Matrix4x4::IDENTITY,
+          samples: input.samples,
+          seed: (index as u64) << 32,
+        };
+        let points: Vec<LightSamplePoint> = Self::get_samples(&pass);
+        let lit_points: Vec<LightColor> =
+          LightPoint::LEVEL.light_all(&points, &sky, &[LevelLightRole::Hemi], &own, |hit| {
+            input.model_shadows.get_opacity(&TraceHit {
+              face: hit.face + start,
+              ..*hit
+            })
+          });
+
+        Self::finish(&pass, &lit_points)
+      })
+      .collect()
+  }
+
+  /// Each placement's vertices lit by `light_placements`, a chunk of placements' samples at a time, and fitted to its
+  /// model's light of `models`.
+  fn light_references(
+    input: &LightModelsInput<'_>,
+    lit_models: &[LitModel],
+    models: &[Vec<LightColor>],
+    mut light_placements: impl FnMut(&[LightSamplePoint]) -> XrfResult<Vec<LightColor>>,
+  ) -> XrfResult<Vec<LightReference>> {
+    let placements: &[BuildPrjMuReference] = &input.project.mu_references;
+    let mut references: Vec<LightReference> = Vec::with_capacity(placements.len());
+
+    while references.len() < placements.len() {
+      let mut passes: Vec<(usize, LightPass<'_>)> = Vec::new();
+      let mut count: usize = 0;
+
+      for (index, reference) in placements.iter().enumerate().skip(references.len()) {
+        if !passes.is_empty() && count >= Self::CHUNK_SAMPLES {
+          break;
+        }
+
+        GeometryPlacement::get_model(input.project, index, reference)?;
+
+        let model: &LitModel = &lit_models[reference.model as usize];
+
+        count += model.positions.len() * input.samples as usize;
+        passes.push((
+          reference.model as usize,
+          LightPass {
+            model,
+            transform: &reference.transform,
+            samples: input.samples,
+            seed: (1 << 63) | ((index as u64) << 32),
+          },
+        ));
+      }
+
+      let points: Vec<Vec<LightSamplePoint>> = passes.par_iter().map(|(_, pass)| Self::get_samples(pass)).collect();
+      let lit_points: Vec<LightColor> = light_placements(&points.concat())?;
+      let ranges: Vec<Range<usize>> = points
+        .iter()
+        .scan(0, |start, points| {
+          let range: Range<usize> = *start..*start + points.len();
+
+          *start = range.end;
+          Some(range)
+        })
+        .collect();
+      let fitted: Vec<LightReference> = passes
+        .par_iter()
+        .zip(ranges)
+        .map(|((model, pass), range)| Self::fit(&models[*model], Self::finish(pass, &lit_points[range])))
+        .collect();
+
+      references.extend(fitted);
+    }
+
+    Ok(references)
   }
 
   /// A model's vertices split by its own normals pass, and each one's ambient, translucency and group.
@@ -222,7 +282,7 @@ impl LightModels {
 
   /// The ray model a model lights itself through: its shadow-casting faces in its own space, every one kept
   /// (`export_cform_rcast` with no transform).
-  fn get_model_tracer(model: &BuildPrjMuModel, shaders: &CompilerShaders) -> XrlcTracer {
+  fn get_model_tracer(model: &BuildPrjMuModel, shaders: &CompilerShaders) -> BvhTracer {
     let corner = |index: u32| {
       let vertex: &Vector3d = &model.vertices[index as usize];
 
@@ -240,55 +300,57 @@ impl LightModels {
       .map(|(_, face)| Triangle::new(face.vertices.map(corner)))
       .collect();
 
-    XrlcTracer::of_triangles(triangles)
+    BvhTracer::of_triangles(triangles)
   }
 
-  /// `xrMU_Model::calc_lighting`: each vertex of the pass's model placed and lit as the pass says, each face a ray
-  /// meets stopping what `opacity` says of the hit, the sky with its ambient; then the translucency pass and the
-  /// halving.
-  fn light(pass: &LightPass<'_>, opacity: impl Fn(&TraceHit) -> f32 + Sync) -> Vec<LightColor> {
+  /// `xrMU_Model::calc_lighting`'s samples: each vertex of the pass's model placed as the pass says, then its samples
+  /// in turn, each from a jittered normal and a step along it; vertex after vertex.
+  fn get_samples(pass: &LightPass<'_>) -> Vec<LightSamplePoint> {
     let LightPass {
       model,
       transform,
-      lights,
-      roles,
       samples,
       seed,
-      tracer,
     } = *pass;
-    let light_point: LightPoint = LightPoint {
-      variant: LightPointVariant::Level,
-    };
-    let has_sky: bool = roles.contains(&LevelLightRole::Hemi);
-    let colors: Vec<LightColor> = (0..model.positions.len())
+
+    (0..model.positions.len())
       .into_par_iter()
-      .map(|vertex| {
+      .flat_map_iter(|vertex| {
         let place: Vector3d = GeometryPlacement::transform(transform, &model.positions[vertex]);
         let turned: Vector3d = Self::rotate(transform, &model.normals[vertex]);
-        let normal: Vector3d = turned.exact_normalize();
-        let axis: Vec3 = Vec3::from(normal);
-        let mut sum: LightColor = LightColor::default();
+        let axis: Vec3 = Vec3::from(turned.exact_normalize());
 
-        for sample in 0..samples {
+        (0..samples).map(move |sample| {
           let reach: f32 = Self::SAMPLE_REACH * sample as f32 / samples as f32;
           let jittered: Vec3 = Self::jitter(axis, seed | ((vertex as u64) << 8) | u64::from(sample));
-          let point: Vec3 = Vec3::from(place) + jittered * reach;
-          let lit: LightColor =
-            light_point.evaluate_by(&LightSamplePoint::new(point, jittered), lights, roles, tracer, &opacity);
 
+          LightSamplePoint::new(Vec3::from(place) + jittered * reach, jittered)
+        })
+      })
+      .collect()
+  }
+
+  /// `xrMU_Model::calc_lighting`'s finish: each vertex's light the mean of its samples' `lit`, in
+  /// [`Self::get_samples`]'s order, the sky with its ambient; then the translucency pass and the halving.
+  fn finish(pass: &LightPass<'_>, lit: &[LightColor]) -> Vec<LightColor> {
+    let LightPass { model, samples, .. } = *pass;
+    let colors: Vec<LightColor> = lit
+      .par_chunks(samples as usize)
+      .enumerate()
+      .map(|(vertex, lit)| {
+        let mut sum: LightColor = LightColor::default();
+
+        for sample in lit {
           sum = LightColor {
-            rgb: sum.rgb + lit.rgb,
-            hemi: sum.hemi + lit.hemi,
-            sun: sum.sun + lit.sun,
+            rgb: sum.rgb + sample.rgb,
+            hemi: sum.hemi + sample.hemi,
+            sun: sum.sun + sample.sun,
           };
         }
 
         let mut color: LightColor = sum.get_scaled(1.0 / samples as f32);
 
-        if has_sky {
-          color.hemi += model.ambient[vertex];
-        }
-
+        color.hemi += model.ambient[vertex];
         color.get_stored()
       })
       .collect();

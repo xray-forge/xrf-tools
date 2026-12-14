@@ -9,8 +9,10 @@ use xrf_testing::TestSkip;
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
 use crate::detail::detail_lighting::DetailLighting;
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
-use crate::light::lightmap::lightmap_backend::LightmapBackend;
+use crate::light::bake::light_backend::LightBackend;
 use crate::light::lightmap::lit::lit_chart::LitChart;
+use crate::light::point::light_color::LightColor;
+use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
@@ -177,7 +179,7 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
       gpu: None,
     };
     let on_gpu: Vec<LitChart> = charts::light_by(&mesh, &lights, |lighter, floor| {
-      LightmapBackend::start(&tracing, lighter)?.light_charts(
+      LightBackend::start(&tracing, lighter)?.light_charts(
         lighter,
         std::slice::from_ref(floor),
         &xrf_job::JobHandle::inert(),
@@ -185,6 +187,69 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
     })?;
 
     assert_eq!(on_gpu, std::slice::from_ref(&on_cpu), "{dxc:?}");
+  }
+
+  Ok(())
+}
+
+#[test]
+fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
+  let mesh: GeometryMesh = charts::floor_and_wall(0.0);
+  // A lamp behind the wall: the samples near the wall are in its shadow, those further out see the lamp over it.
+  let lights: LightSources = LightSources {
+    rgb: vec![LightSource {
+      is_directional: false,
+      is_point: true,
+      position: Vec3::new(1.0, 6.0, 3.0),
+      direction: Vec3::NEG_Y,
+      range: 10.0,
+      range_squared: 100.0,
+      ..charts::sun(1.0)
+    }],
+    hemi: vec![charts::sun(0.5)],
+    sun: vec![charts::sun(0.8)],
+  };
+  let samples: Vec<LightSamplePoint> = (0..48)
+    .map(|index| {
+      let step: f32 = index as f32 / 48.0;
+
+      LightSamplePoint::new(
+        Vec3::new(0.1 + 1.8 * step, 0.5, 0.2 + 1.6 * step),
+        Vec3::new(0.0, 1.0, 0.25).normalize(),
+      )
+    })
+    .collect();
+  let light = |backend: RayBackend, dxc: Option<&std::path::Path>| {
+    charts::light_by(&mesh, &lights, |lighter, _| {
+      LightBackend::start(
+        &RayTracing {
+          backend,
+          dxc,
+          gpu: None,
+        },
+        lighter,
+      )?
+      .light_samples(lighter, &samples)
+    })
+  };
+  let on_cpu: Vec<LightColor> = light(RayBackend::Cpu, None)?;
+
+  assert!(
+    on_cpu.iter().any(|color| color.rgb == Vec3::ZERO),
+    "the wall shades some from the lamp"
+  );
+  assert!(
+    on_cpu.iter().any(|color| color.rgb != Vec3::ZERO),
+    "the lamp reaches some over the wall"
+  );
+  assert!(on_cpu.iter().all(|color| color.sun == 0.8 && color.hemi == 0.5));
+
+  for dxc in dxcs() {
+    if device(dxc.as_ref()).is_none() {
+      continue;
+    }
+
+    assert_eq!(light(RayBackend::Gpu, dxc.as_deref())?, on_cpu, "{dxc:?}");
   }
 
   Ok(())

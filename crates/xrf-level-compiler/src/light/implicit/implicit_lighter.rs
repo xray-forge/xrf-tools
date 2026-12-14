@@ -82,7 +82,7 @@ impl ImplicitLighter<'_> {
   #[cfg(feature = "gpu")]
   pub(crate) fn light_on_gpu(
     &self,
-    gpu: &crate::light::lightmap::lightmap_gpu::LightmapGpu<'_>,
+    gpu: &crate::light::bake::light_gpu::LightGpu<'_>,
     name: String,
     base: Vec<[u8; 4]>,
     width: u32,
