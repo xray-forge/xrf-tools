@@ -536,9 +536,14 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
   }
 }
 
-/// Creates a game graph of a vertex at the origin of the test level and one at [`ARRIVAL`] on [`NEXT_LEVEL`], joined
-/// by a kilometre-long edge.
+/// Creates the test graph with its levels named as the travel tests name them.
 fn graph() -> GameGraph {
+  graph_named("zaton", "jupiter")
+}
+
+/// Creates a game graph of a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on
+/// [`NEXT_LEVEL`], named `next_level`, joined by a kilometre-long edge.
+pub fn graph_named(level: &str, next_level: &str) -> GameGraph {
   let vertex = |level_id: u8, level_point: Vec3, game_x: f32, level_vertex_id: u32| GraphVertex {
     level_point: Vector3d::new(level_point.x, level_point.y, level_point.z),
     game_point: Vector3d::new(game_x, 0.0, 0.0),
@@ -550,7 +555,7 @@ fn graph() -> GameGraph {
     edges_count: 1,
     level_points_count: 0,
   };
-  let level = |id: u8, name: &str| GraphLevel {
+  let graph_level = |id: u8, name: &str| GraphLevel {
     name: String::from(name),
     offset: Vector3d::new(0.0, 0.0, 0.0),
     id,
@@ -566,7 +571,7 @@ fn graph() -> GameGraph {
       guid: Uuid::nil(),
       levels_count: 0,
     },
-    levels: vec![level(LEVEL, "zaton"), level(NEXT_LEVEL, "jupiter")],
+    levels: vec![graph_level(LEVEL, level), graph_level(NEXT_LEVEL, next_level)],
     vertices: vec![
       vertex(LEVEL, Vec3::ZERO, 0.0, 0),
       vertex(NEXT_LEVEL, ARRIVAL, 1000.0, ARRIVAL_NODE),
@@ -590,8 +595,16 @@ fn graph() -> GameGraph {
   GameGraph::of_spawn(&graphs).expect("the test graph reads")
 }
 
-/// Creates a world with a 400 m floor at `y = 0`, its two faces wound clockwise from above as X-Ray winds them.
+/// Creates a world with the floor of [`floor_geometry`], its faces of no material a library names.
 fn floor() -> PhysicsWorld {
+  let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
+
+  PhysicsWorld::with_level(&PhysicsLevel::of_cform(&floor_geometry(), &materials).expect("the floor")).expect("a world")
+}
+
+/// Creates the collision form of a 400 m floor at `y = 0` centred on the origin, its two faces wound clockwise from
+/// above as X-Ray winds them, both of material 0.
+pub fn floor_geometry() -> LevelCformGeometry {
   let corner = |x: f32, z: f32| Vector3d { x, y: 0.0, z };
   let face = |vertices: [u32; 3]| LevelCformFace {
     vertices,
@@ -600,7 +613,7 @@ fn floor() -> PhysicsWorld {
     is_wallmark_suppressed: false,
     sector: 0,
   };
-  let geometry: LevelCformGeometry = LevelCformGeometry::new(
+  LevelCformGeometry::new(
     vec![
       corner(-200.0, -200.0),
       corner(-200.0, 200.0),
@@ -609,10 +622,7 @@ fn floor() -> PhysicsWorld {
     ],
     vec![face([0, 2, 1]), face([0, 3, 2])],
   )
-  .expect("a floor");
-  let materials: GameMtlFile = GameMtlFile::new(Vec::new(), Vec::new());
-
-  PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the floor")).expect("a world")
+  .expect("a floor")
 }
 
 /// Reads `characters` and `profiles` as a tree's `character_desc` and `npc_profile` files, including nothing.
