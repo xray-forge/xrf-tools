@@ -91,6 +91,30 @@ fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
   }
 }
 
+#[test]
+fn reads_the_hands_model_and_their_anchors_in_key_order() {
+  let system: ConfigFile = ConfigFile::parse(
+    "system.ltx",
+    "[actor_hud_05]\nvisual = hands\\wpn_hand\nancor_1 = l_hand\nancor_0 = lead_gun\nscale = 1\n",
+  )
+  .expect("the config reads");
+
+  assert_eq!(
+    GameHands::of_system(&system),
+    GameHands {
+      visual: Some(Arc::from("hands\\wpn_hand")),
+      anchors: vec![Arc::from("lead_gun"), Arc::from("l_hand")],
+    }
+  );
+}
+
+#[test]
+fn reads_no_hands_where_their_section_is_missing() {
+  let system: ConfigFile = ConfigFile::parse("system.ltx", "[actor]\n").expect("the config reads");
+
+  assert_eq!(GameHands::of_system(&system), GameHands::default());
+}
+
 fn assert_near(actual: Mat4, expected: Mat4) {
   assert!(actual.abs_diff_eq(expected, 1e-5), "{actual:?} is not {expected:?}");
 }

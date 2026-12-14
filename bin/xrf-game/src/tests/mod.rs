@@ -88,6 +88,7 @@ mod game_tick_times;
 mod game_time;
 mod game_view_provider;
 mod game_weapon_commands;
+mod game_weapon_configs;
 mod game_weather;
 mod game_weather_panel;
 mod game_window_input;
