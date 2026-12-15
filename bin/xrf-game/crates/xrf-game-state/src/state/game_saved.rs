@@ -3,6 +3,7 @@ use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadMode, StateRe
 use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_saved_level::GameSavedLevel;
 use crate::state::game_stores::GameStores;
 
@@ -16,6 +17,8 @@ pub struct GameSaved {
   pub world: GameWorld<GameStores>,
   #[archived(required)]
   pub progress: GameProgress,
+  /// Not required: a save from before the game kept its rules plays by the default ones, said by a read note.
+  pub rules: GameRules,
   #[archived(required)]
   pub level: GameSavedLevel,
 }
@@ -23,7 +26,7 @@ pub struct GameSaved {
 impl GameSaved {
   /// The parts the body holds, by name, with the version their meaning was written at; a part's version moves only when
   /// a migration must read its older meaning.
-  pub const PARTS: [(&'static str, u32); 3] = [("world", 1), ("progress", 1), ("level", 1)];
+  pub const PARTS: [(&'static str, u32); 4] = [("world", 1), ("progress", 1), ("rules", 1), ("level", 1)];
 
   /// Encodes it as a save's body, naming game data by `keys`.
   ///

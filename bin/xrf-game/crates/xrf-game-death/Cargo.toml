@@ -18,6 +18,7 @@ log = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-config = { workspace = true }
+xrf-game-contract = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }

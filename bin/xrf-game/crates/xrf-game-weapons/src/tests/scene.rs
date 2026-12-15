@@ -2,14 +2,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::HashMap;
-use xrf_game_contract::{Shot, SoundCue, ViewState, WeaponCommand};
+use xrf_game_contract::{Difficulty, Shot, SoundCue, ViewState, WeaponCommand};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_spawn::ClsId;
 
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::event::weapon_event::WeaponEvent;
 use crate::event::weapon_event_kind::WeaponEventKind;
 use crate::hooks::weapon_hooks::{WeaponHooks, WeaponMisfireModifier};
@@ -25,7 +24,8 @@ use crate::tests::fixtures::{AP, BUCK, FMJ, PUMP, RIFLE, configs};
 use crate::tests::scene_inventory::SceneInventory;
 
 /// The actor on level 0 with an inventory and a view of its own, the one holder, stepping the weapons system 10 ms at
-/// a time. What a holder is given stays out of its hand until [`Self::activate`] puts it there.
+/// a time at the game's difficulty. What a holder is given stays out of its hand until [`Self::activate`] puts it
+/// there.
 pub(crate) struct Scene {
   configs: WeaponConfigs,
   pub(crate) stores: WeaponStores,
@@ -41,6 +41,8 @@ pub(crate) struct Scene {
   kicks: Vec<ViewState>,
   /// How the player moves, as each step reads it.
   pub(crate) shooter: WeaponShooter,
+  /// The game's difficulty, whose hit power the player's shots carry.
+  pub(crate) difficulty: Difficulty,
   pub(crate) player: ObjectId,
   time: LoopTime,
 }
@@ -56,9 +58,7 @@ impl Scene {
 
     // Online as the game's player is, so what it is given comes online with it.
     objects.bring_online(player, 0);
-    stores
-      .holders
-      .insert(player, WeaponHolder::new(WeaponDifficulty::default()), 0);
+    stores.holders.insert(player, WeaponHolder::default(), 0);
     views.insert(player, ViewState::default(), 0);
 
     Self {
@@ -78,27 +78,23 @@ impl Scene {
       shots: Vec::new(),
       kicks: Vec::new(),
       shooter: WeaponShooter::default(),
+      difficulty: Difficulty::default(),
       player,
       time: LoopTime::new(Self::STEP),
     }
   }
 
-  /// Adds an online holder of `section` and `class` hitting at `difficulty`'s power, with no view of its own.
-  pub(crate) fn add_holder(&mut self, (section, class): (&str, ClsId), difficulty: WeaponDifficulty) -> ObjectId {
+  /// Adds an online holder of `section` and `class`, with no view of its own.
+  pub(crate) fn add_holder(&mut self, (section, class): (&str, ClsId)) -> ObjectId {
     let holder: ObjectId = Self::create(&mut self.objects, (section, class));
 
     self.objects.bring_online(holder, 0);
     self
       .stores
       .holders
-      .insert(holder, WeaponHolder::new(difficulty), self.time.tick);
+      .insert(holder, WeaponHolder::default(), self.time.tick);
 
     holder
-  }
-
-  /// Makes the player hit at `difficulty`'s power.
-  pub(crate) fn set_difficulty(&mut self, difficulty: WeaponDifficulty) {
-    self.update_holder(self.player, |holder| holder.difficulty = difficulty);
   }
 
   /// Gives the actor a new item of `section`.
@@ -188,6 +184,8 @@ impl Scene {
       &self.time,
       WeaponsContext {
         configs: &self.configs,
+        difficulty: self.difficulty,
+        player: self.player,
         stores: &mut self.stores,
         views: &mut self.views,
         objects: &mut self.objects,

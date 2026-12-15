@@ -58,6 +58,12 @@ depends on another.
 - **`HitKind`**: X-Ray's hit types in their order. Each names the immunity that weakens it and the outfit protection
   against it, and says whether it scales by bone, opens wounds and does harm at all.
 
+## Rules
+
+- **`Difficulty`**: the game's difficulty, novice to master (`ESingleGameDifficulty`), which the state saves among its
+  game-wide rules. Weapons read it for the hit power of the player's shots, everyone else's carrying the master's, and
+  death for the counts of a stalker's drops; `get_index` numbers it as the engine and `drop_manager.ltx` do.
+
 ## Sound
 
 - **`SoundCue`**: a sound the game decided an object makes, which presentation plays and the loop never reads back. It

@@ -8,7 +8,7 @@ use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_contract::{MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
+use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
   ActiveEffect, ActiveEffects, EffectDefinition, EffectDuration, EffectId, EffectStacking, StackPolicy,
 };
@@ -43,6 +43,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
@@ -82,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "1b3aeaa364fd510f";
+const PINNED: &str = "fa12d48cb6391b89";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -113,7 +114,7 @@ const PINNED_FIELDS: &str = "
   world.stores.movers b91b8970
   world.stores.stamina e1d394f9
   world.stores.inventory d22eedd7
-  world.stores.weapons 45cd629c
+  world.stores.weapons 9bcec3a9
   world.stores.bullets e754364a
   world.stores.health 479166a0
   world.stores.attributes 87ec3517
@@ -130,6 +131,7 @@ const PINNED_FIELDS: &str = "
   progress.time.clock bc417627
   progress.time.elapsed 6ab6c301
   progress.time.tick 1d5ea25e
+  rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
 ";
@@ -296,6 +298,7 @@ fn moves_with_each_part_of_the_state() {
           },
       },
     progress: GameProgress { time: _ },
+    rules: GameRules { difficulty: _ },
     static_data: _,
     caches: _,
     level:
@@ -373,6 +376,10 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       start_time: 0.0,
       ..*game.progress.time.get_clock()
     });
+  });
+  // Written in place until a world command sets the difficulty.
+  moves(&["rules.difficulty"], |game| {
+    game.rules.difficulty = Difficulty::Master;
   });
   moves(&["world.objects.records"], |game| {
     game

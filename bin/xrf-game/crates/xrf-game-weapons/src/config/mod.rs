@@ -8,7 +8,6 @@ pub(crate) mod weapon_config;
 pub(crate) mod weapon_config_addon_bones;
 pub(crate) mod weapon_config_read;
 pub(crate) mod weapon_configs;
-pub(crate) mod weapon_difficulty;
 pub(crate) mod weapon_kind;
 pub(crate) mod weapon_light;
 pub(crate) mod weapon_misfire;

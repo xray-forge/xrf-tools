@@ -6,7 +6,6 @@ use xrf_game_graph::GameGraphLevel;
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry};
-use xrf_game_weapons::{WeaponDifficulty, WeaponHolder};
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
 
@@ -52,7 +51,7 @@ impl GameState {
     self.apply_death_loot(body, &plan, tick);
   }
 
-  /// Plans `body`'s loot from its community, level and custom data, at the player's difficulty.
+  /// Plans `body`'s loot from its community, level and custom data, at the game's difficulty.
   fn plan_death_loot(&mut self, body: ObjectId, tick: u64) -> DeathLootPlan {
     let objects: &ObjectRegistry = &self.world.objects;
     let Some(record) = objects.get_records().get(body) else {
@@ -75,14 +74,6 @@ impl GameState {
           .find(|known: &&GameGraphLevel| known.id == level)
       })
       .map_or("", |level| level.name.as_str());
-    // todo: read the game-wide difficulty once the game owns one; the player's firearm holder stands in for it.
-    let difficulty: WeaponDifficulty = self
-      .world
-      .stores
-      .weapons
-      .holders
-      .get(self.world.player)
-      .map_or_else(WeaponDifficulty::default, |holder: &WeaponHolder| holder.difficulty);
     let custom_data: Option<Arc<ConfigFile>> = self.caches.get_custom_data(record);
     let mut random: RandomStream = self.world.random.next(Self::DEATH_LOOT_DOMAIN, body, tick);
 
@@ -93,7 +84,7 @@ impl GameState {
         body,
         community,
         level,
-        difficulty: difficulty as usize,
+        difficulty: self.rules.difficulty,
         custom_data: custom_data.as_deref(),
       },
       &mut random,

@@ -36,7 +36,8 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **Firing** runs at the configured rate (the burst rate within a burst), wears the weapon's condition by the round's
   `impair`, and draws a misfire from the condition curve. A jammed weapon clicks until a reload clears it. Each round
   fired leaves as a `Shot` ([xrf-game-contract](../xrf-game-contract/README.md)) aimed from the shooter's eye, with its
-  pellets, dispersion, speed, hit power at the current difficulty, impulse, range and piercing.
+  pellets, dispersion, speed, hit power, impulse, range and piercing. The player's hit power is the game's
+  `Difficulty`'s, which the step's context carries; every other holder's is the master's, as monolith's NPCs fire.
 - **Dispersion** eases as X-Ray's `CFireDispertionController` does, at the weapon's `crosshair_inertion`, toward the
   weapon's base (widened by wear) plus the holder's. Aiming holds it at `disp_aim`; otherwise turning, speed, moving
   fast, standing, crouching and buckshot scale `disp_base`. A shot uses the current target value, not the eased one the

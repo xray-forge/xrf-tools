@@ -78,7 +78,7 @@ impl DeathLoot {
 
       let Some(bounds) = scene.config.find_count(scene.difficulty, scene.level, &drop.section) else {
         log::debug!(
-          "Death loot drops no '{}' for community '{community}': difficulty {} counts none",
+          "Death loot drops no '{}' for community '{community}': difficulty {:?} counts none",
           drop.section,
           scene.difficulty
         );

@@ -1,6 +1,7 @@
 //! Reads `drop_manager.ltx`'s sections by their roles, and a level's counts from the difficulty's by its multipliers.
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::Difficulty;
 
 use crate::loot::death_drop::DeathDrop;
 use crate::loot::death_loot_config::DeathLootConfig;
@@ -47,20 +48,24 @@ fn counts_a_drop_by_its_levels_multiplier_the_defaults_for_a_level_naming_none_a
   let config: DeathLootConfig = config();
 
   assert_eq!(
-    config.find_count(1, "zaton", "bandage"),
+    config.find_count(Difficulty::Stalker, "zaton", "bandage"),
     Some(DropCount { min: 1.0, max: 3.0 }),
     "inherited counts and multipliers"
   );
   assert_eq!(
-    config.find_count(0, "zaton", "medkit"),
+    config.find_count(Difficulty::Novice, "zaton", "medkit"),
     Some(DropCount { min: 0.0, max: 0.0 })
   );
   assert_eq!(
-    config.find_count(0, "jupiter", "medkit"),
+    config.find_count(Difficulty::Novice, "jupiter", "medkit"),
     Some(DropCount { min: 1.0, max: 1.0 })
   );
-  assert_eq!(config.find_count(2, "zaton", "medkit"), None, "no veteran counts");
-  assert_eq!(config.find_count(0, "zaton", "af_medusa"), None);
+  assert_eq!(
+    config.find_count(Difficulty::Veteran, "zaton", "medkit"),
+    None,
+    "no veteran counts"
+  );
+  assert_eq!(config.find_count(Difficulty::Novice, "zaton", "af_medusa"), None);
 }
 
 #[test]
@@ -71,5 +76,5 @@ fn refuses_a_count_that_is_neither_one_number_nor_two() {
   let config: DeathLootConfig = DeathLootConfig::read(&file, &mut issues);
 
   assert_eq!(issues.len(), 1);
-  assert_eq!(config.find_count(0, "default", "medkit"), None);
+  assert_eq!(config.find_count(Difficulty::Novice, "default", "medkit"), None);
 }

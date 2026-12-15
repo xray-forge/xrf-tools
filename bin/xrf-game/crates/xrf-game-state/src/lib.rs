@@ -72,6 +72,7 @@ pub use crate::state::game_level_entry::GameLevelEntry;
 pub use crate::state::game_pause_reason::GamePauseReason;
 pub use crate::state::game_pose::GamePose;
 pub use crate::state::game_progress::GameProgress;
+pub use crate::state::game_rules::GameRules;
 pub use crate::state::game_spawn_command::GameSpawnCommand;
 pub use crate::state::game_state::GameState;
 pub use crate::state::game_static_data::GameStaticData;

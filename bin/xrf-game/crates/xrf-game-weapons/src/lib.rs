@@ -19,7 +19,6 @@ pub use crate::config::weapon_ballistics::WeaponBallistics;
 pub use crate::config::weapon_bone_visibility::WeaponBoneVisibility;
 pub use crate::config::weapon_config::WeaponConfig;
 pub use crate::config::weapon_configs::WeaponConfigs;
-pub use crate::config::weapon_difficulty::WeaponDifficulty;
 pub use crate::config::weapon_kind::WeaponKind;
 pub use crate::config::weapon_light::WeaponLight;
 pub use crate::config::weapon_misfire::WeaponMisfire;

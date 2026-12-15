@@ -12,13 +12,14 @@ use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Writes the parts of the game's state a save keeps and the digest covers, in order: the world, the game's progress,
-  /// then the level's place on the game graph and its entry count. Every other part is named here with why a save
-  /// leaves it out, so a new field does not build until it is placed. A load replaces these parts between ticks and
-  /// makes the rest again.
+  /// its rules, then the level's place on the game graph and its entry count. Every other part is named here with why
+  /// a save leaves it out, so a new field does not build until it is placed. A load replaces these parts between ticks
+  /// and makes the rest again.
   pub fn write_saved<W: StateWriter>(&self, writer: &mut W) {
     let Self {
       world,
       progress,
+      rules,
       // Read from the tree at the game's start and never written in play: a load reads it again.
       static_data: _,
       // Read from the tree as play first asks, each entry the same whenever it is read, so a load keeps what was read.
@@ -57,6 +58,8 @@ impl GameState {
     world.write(writer);
     writer.write_field("progress");
     progress.write(writer);
+    writer.write_field("rules");
+    rules.write(writer);
     writer.write_field("level");
     writer.begin_struct();
     writer.write_field("graph_level");
@@ -72,6 +75,7 @@ impl GameState {
     GameSaved {
       world: self.world.clone(),
       progress: self.progress.clone(),
+      rules: self.rules,
       level: GameSavedLevel {
         graph_level: self.level.graph_level,
         entered: self.level.entered,
@@ -99,6 +103,7 @@ impl GameState {
     let GameSaved {
       mut world,
       progress,
+      rules,
       level: GameSavedLevel {
         graph_level: _,
         entered,
@@ -120,6 +125,7 @@ impl GameState {
 
     self.level.obstacles.release(&mut self.level.physics);
     self.progress = progress;
+    self.rules = rules;
     self.level.entered = entered;
     self.channels = GameChannels::default();
 

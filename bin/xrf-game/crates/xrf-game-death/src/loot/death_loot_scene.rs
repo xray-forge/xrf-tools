@@ -1,4 +1,5 @@
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::Difficulty;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::loot::death_loot_config::DeathLootConfig;
@@ -14,8 +15,8 @@ pub struct DeathLootScene<'a> {
   pub community: Option<&'a str>,
   /// The name of the level the body lies on, choosing the drop multipliers.
   pub level: &'a str,
-  /// Difficulty index, choosing `item_count_<difficulty>`: 0 novice to 3 master.
-  pub difficulty: usize,
+  /// The game's difficulty, choosing the `item_count_<index>` section by its index.
+  pub difficulty: Difficulty,
   /// The body's custom data, as `CSE_ALifeObject::spawn_ini` gives it: `[keep_items]` there keeps its inventory as it
   /// was, `[dont_spawn_loot]` drops nothing beside it. `None` for a body having none.
   pub custom_data: Option<&'a ConfigFile>,

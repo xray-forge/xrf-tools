@@ -60,6 +60,7 @@ use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
@@ -274,6 +275,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
     },
+    rules: GameRules::default(),
     static_data: Arc::new(GameStaticData {
       movement: MovementConfig::default(),
       stamina: StaminaConfig::default(),

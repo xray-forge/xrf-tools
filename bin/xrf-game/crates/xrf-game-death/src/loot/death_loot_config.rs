@@ -1,5 +1,6 @@
 use xrf_collections::{HashMap, HashSet};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
+use xrf_game_contract::Difficulty;
 
 use crate::loot::death_drop::DeathDrop;
 use crate::loot::drop_count::DropCount;
@@ -88,11 +89,12 @@ impl DeathLootConfig {
     self.drops.get(community).map_or(&[], Vec::as_slice)
   }
 
-  /// Returns how many of `section` a drop makes at `difficulty` on `level`: the difficulty's bounds by the level's
-  /// multiplier, the `default` section's for a level naming none, and 0 for an item its level's section leaves out, as
-  /// `readIniDropCountByLevel` builds them. `None` for an item the difficulty has no count for.
-  pub fn find_count(&self, difficulty: usize, level: &str, section: &str) -> Option<DropCount> {
-    let count: &DropCount = self.counts.get(&difficulty)?.get(section)?;
+  /// Returns how many of `section` a drop makes at `difficulty` on `level`: the bounds `item_count_<index>` gives at
+  /// the difficulty's index by the level's multiplier, the `default` section's for a level naming none, and 0 for an
+  /// item its level's section leaves out, as `readIniDropCountByLevel` builds them. `None` for an item the difficulty
+  /// has no count for.
+  pub fn find_count(&self, difficulty: Difficulty, level: &str, section: &str) -> Option<DropCount> {
+    let count: &DropCount = self.counts.get(&difficulty.get_index())?.get(section)?;
     let multiplier: f32 = self
       .multipliers
       .get(level)

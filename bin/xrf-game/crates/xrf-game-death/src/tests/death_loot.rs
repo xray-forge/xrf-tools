@@ -2,6 +2,7 @@
 //! held weapon.
 
 use xrf_game_config::ConfigFile;
+use xrf_game_contract::Difficulty;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_random::{RandomAddress, RandomStream};
 use xrf_spawn::ClsId;
@@ -65,7 +66,7 @@ impl Body {
       body: self.body,
       community: Some("stalker"),
       level: "zaton",
-      difficulty: 1,
+      difficulty: Difficulty::Stalker,
       custom_data: None,
     };
 

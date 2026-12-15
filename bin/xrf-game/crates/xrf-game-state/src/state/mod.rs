@@ -19,6 +19,7 @@ pub(crate) mod game_look_target;
 pub(crate) mod game_pause_reason;
 pub(crate) mod game_pose;
 pub(crate) mod game_progress;
+pub(crate) mod game_rules;
 pub(crate) mod game_saved;
 pub(crate) mod game_saved_level;
 pub(crate) mod game_searchable_holder;

@@ -33,7 +33,7 @@ use crate::tests::fixtures::{
 /// to how the opening builds the state from it, or to digested data moves it, and recordings made before part from
 /// this build at their first digest: record again the replays kept to check the game against, then set the new digest
 /// here.
-const OPENED: &str = "b0a10d3eca8845d0";
+const OPENED: &str = "44ade883051bb3b2";
 
 /// Each field's value in the game the opening opens, which tells a moved [`OPENED`] where it moved.
 const OPENED_FIELDS: &str = "
@@ -64,7 +64,7 @@ const OPENED_FIELDS: &str = "
   world.stores.movers 146ee4bd
   world.stores.stamina e6444024
   world.stores.inventory d22eedd7
-  world.stores.weapons 48418a61
+  world.stores.weapons 0d8078d5
   world.stores.bullets e754364a
   world.stores.health 479166a0
   world.stores.attributes e754364a
@@ -81,6 +81,7 @@ const OPENED_FIELDS: &str = "
   progress.time.clock 07de0e47
   progress.time.elapsed e754364a
   progress.time.tick e754364a
+  rules.difficulty 27d9dcee
   level.graph_level daef44ee
   level.entered ec8a6283
 ";

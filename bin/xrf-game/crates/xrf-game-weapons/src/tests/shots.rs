@@ -1,8 +1,8 @@
-use xrf_game_contract::{Shot, ShotAim, WeaponCommand};
+use xrf_game_contract::{Difficulty, Shot, ShotAim, WeaponCommand};
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::system::weapon_shooter::WeaponShooter;
 use crate::tests::fixtures::{BUCK, PUMP, RIFLE};
 use crate::tests::scene::Scene;
@@ -70,22 +70,49 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   );
 }
 
-// The master's hit power is the rifle's first, 0.6, which the armour-piercing round scales by 1.1.
+// The rifle's veteran hit power is 0.5 and its master's, its first, 0.6, which the armour-piercing round scales by 1.1.
 #[test]
-fn a_harder_difficulty_fires_its_own_hit_power() {
+fn the_player_fires_at_the_games_difficulty_and_every_other_holder_at_the_masters() {
   let mut scene: Scene = Scene::new();
 
-  scene.set_difficulty(WeaponDifficulty::Master);
+  scene.difficulty = Difficulty::Veteran;
 
-  let rifle: ObjectId = scene.give(RIFLE);
+  let stalker: ObjectId = scene.add_holder(("stalker", ClsId::AiStlS));
 
-  scene.load(rifle, (5, 1));
-  scene.activate(scene.player, rifle);
+  for holder in [scene.player, stalker] {
+    let rifle: ObjectId = scene.give_to(holder, RIFLE);
+
+    scene.load(rifle, (5, 1));
+    scene.activate(holder, rifle);
+  }
+
   scene.run(0.6);
 
-  let shots: Vec<Shot> = fire_once(&mut scene);
+  for holder in [scene.player, stalker] {
+    scene.command_holder(holder, WeaponCommand::FireMode { is_next: true });
+  }
 
-  assert!((shots[0].power - 0.66).abs() < 1e-6);
+  scene.run(0.01);
+
+  for holder in [scene.player, stalker] {
+    scene.command_holder(holder, WeaponCommand::Fire { is_down: true });
+    scene.command_holder(holder, WeaponCommand::Fire { is_down: false });
+  }
+
+  scene.run(0.2);
+
+  let shots: Vec<Shot> = scene.take_shots();
+  let power = |shooter: ObjectId| -> f32 {
+    shots
+      .iter()
+      .find(|shot| shot.shooter == shooter)
+      .expect("a shot of the holder")
+      .power
+  };
+
+  assert_eq!(shots.len(), 2, "one round each");
+  assert!((power(scene.player) - 0.55).abs() < 1e-6, "the player at the veteran's");
+  assert!((power(stalker) - 0.66).abs() < 1e-6, "the stalker at the master's");
 }
 
 #[test]

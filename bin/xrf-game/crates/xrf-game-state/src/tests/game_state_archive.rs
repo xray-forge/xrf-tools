@@ -34,7 +34,8 @@ fn read_names(reader: &mut StateReader<'_>, prefix: &str, nested: &[&str]) -> Ve
   names
 }
 
-/// A save names the state's parts as a load reads them back: the world's, the game's progress and the level's two.
+/// A save names the state's parts as a load reads them back: the world's, the game's progress, its rules and the
+/// level's two.
 #[test]
 fn names_every_part_of_the_state_a_save_keeps() {
   let game: GameState = state();
@@ -67,6 +68,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.bodies",
       "world.stores.corpses",
       "progress",
+      "rules",
       "level.graph_level",
       "level.entered",
     ]

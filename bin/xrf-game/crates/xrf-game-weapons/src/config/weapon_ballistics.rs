@@ -1,6 +1,6 @@
 use xrf_game_config::ConfigReader;
+use xrf_game_contract::Difficulty;
 
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::config::weapon_pdm::WeaponPdm;
 
 /// How a firearm's bullets fly and hit, `CShootingObject::LoadFireParams` and `CWeapon::Load`: its base dispersion and
@@ -64,13 +64,8 @@ impl WeaponBallistics {
   }
 
   /// The hit power `difficulty` fires with.
-  pub fn get_hit_power(&self, difficulty: WeaponDifficulty) -> f32 {
-    self.hit_powers[match difficulty {
-      WeaponDifficulty::Novice => 0,
-      WeaponDifficulty::Stalker => 1,
-      WeaponDifficulty::Veteran => 2,
-      WeaponDifficulty::Master => 3,
-    }]
+  pub fn get_hit_power(&self, difficulty: Difficulty) -> f32 {
+    self.hit_powers[difficulty.get_index()]
   }
 
   /// `hit_power` as `atof` reads its comma items: the master's first, then the veteran's, stalker's and novice's, each

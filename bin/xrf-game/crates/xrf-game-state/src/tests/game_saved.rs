@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use xrf_game_archive::{StateEncoder, StateKeys, StateReadNote};
-use xrf_game_contract::{MovementAction, MovementInputKind};
+use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadNote, StateWriter};
+use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SavePlayer};
@@ -15,6 +15,7 @@ use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_proof::GameSaveProof;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
+use crate::state::game_rules::GameRules;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
@@ -110,6 +111,67 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
   assert_eq!(
     GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
     walked_on
+  );
+}
+
+/// The rules a game was saved with come back with its load into a game played by others, digesting as saved.
+#[test]
+fn loads_the_rules_a_game_was_saved_with() {
+  let mut game: GameState = squad_state();
+
+  game.rules.difficulty = Difficulty::Veteran;
+
+  let keys: StateKeys<'_> = game.static_data.get_state_keys();
+  let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
+  let mut loading: GameState = squad_state();
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) =
+    GameSaved::decode(&body, &keys, &mut loading.caches.hit_boxes).expect("a body");
+
+  assert!(notes.is_empty(), "{notes:?}");
+
+  loading.load_saved(saved).expect("loaded");
+
+  assert_eq!(loading.rules.difficulty, Difficulty::Veteran);
+  assert_eq!(GameStateDigest::of(0, &loading), GameStateDigest::of(0, &game));
+}
+
+/// A save written before the game kept its rules, holding every other part, reads tolerantly as a game played by the
+/// default rules, at the stalker's difficulty, with a note that says so.
+#[test]
+fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
+  let mut game: GameState = squad_state();
+
+  game.rules.difficulty = Difficulty::Master;
+
+  let keys: StateKeys<'_> = game.static_data.get_state_keys();
+  let mut encoder: StateEncoder<'_> = StateEncoder::new(&keys);
+
+  encoder.begin_struct();
+  encoder.write_field("world");
+  game.world.write(&mut encoder);
+  encoder.write_field("progress");
+  game.progress.write(&mut encoder);
+  encoder.write_field("level");
+  encoder.begin_struct();
+  encoder.write_field("graph_level");
+  game.level.graph_level.write(&mut encoder);
+  encoder.write_field("entered");
+  game.level.entered.write(&mut encoder);
+  encoder.end_struct();
+  encoder.end_struct();
+
+  let body: Vec<u8> = encoder.finish().expect("a save");
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) =
+    GameSaved::decode(&body, &keys, &mut game.caches.hit_boxes).expect("a body");
+
+  assert_eq!(saved.rules, GameRules::default());
+  assert_eq!(saved.rules.difficulty, Difficulty::Stalker);
+  assert_eq!(
+    notes,
+    [StateReadNote::Defaulted {
+      owner: "GameSaved",
+      field: String::from("rules")
+    }]
   );
 }
 

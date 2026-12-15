@@ -50,6 +50,7 @@ impl GameState {
       ActSystem::Weapons => {
         let GameWorld {
           objects,
+          player,
           random,
           stores:
             GameStores {
@@ -88,6 +89,8 @@ impl GameState {
           time,
           WeaponsContext {
             configs: &self.static_data.weapons,
+            difficulty: self.rules.difficulty,
+            player: *player,
             stores: weapons,
             views,
             objects,

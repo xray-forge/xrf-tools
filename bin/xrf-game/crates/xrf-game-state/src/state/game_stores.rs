@@ -16,7 +16,7 @@ use xrf_game_objects::{ObjectId, ObjectLifecycle};
 use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
-use xrf_game_weapons::{WeaponDifficulty, WeaponHolder, WeaponStores};
+use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, Store};
 
 use crate::creature::attack_order::AttackOrder;
@@ -63,7 +63,7 @@ pub struct GameStores {
 
 impl GameStores {
   /// The stores of a game starting with `player` moving as `mover`, facing where its eye does, full of stamina, a
-  /// holder of firearms at the default difficulty with a view of its own, and nothing else.
+  /// holder of firearms with a view of its own, and nothing else.
   pub(crate) fn of_player(player: ObjectId, mover: Mover) -> Self {
     let mut stores: Self = Self::default();
     let intent: CreatureIntent = CreatureIntent {
@@ -74,10 +74,7 @@ impl GameStores {
     stores.intents.insert(player, intent, 0);
     stores.movers.insert(player, mover, 0);
     stores.stamina.insert(player, Stamina::default(), 0);
-    stores
-      .weapons
-      .holders
-      .insert(player, WeaponHolder::new(WeaponDifficulty::default()), 0);
+    stores.weapons.holders.insert(player, WeaponHolder::default(), 0);
     stores.views.insert(player, ViewState::default(), 0);
 
     stores

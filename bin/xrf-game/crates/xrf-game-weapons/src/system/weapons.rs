@@ -1,4 +1,4 @@
-use xrf_game_contract::WeaponCommand;
+use xrf_game_contract::{Difficulty, WeaponCommand};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, RowMut, Store};
@@ -7,7 +7,6 @@ use xrf_random::{RandomAddress, RandomStream};
 
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::hooks::weapon_hooks::WeaponMisfireModifier;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
@@ -38,7 +37,7 @@ pub struct Weapons<'a> {
   /// The holder's eye forward at the last step, from which the view's turning is measured.
   pub(crate) view: Vec3,
   /// Which of a weapon's hit powers the holder's shots carry.
-  pub(crate) difficulty: WeaponDifficulty,
+  pub(crate) difficulty: Difficulty,
   /// The holder's camera recoil while its shots climb or relax.
   pub(crate) recoil: Option<WeaponRecoil>,
 }
@@ -55,10 +54,13 @@ impl<'a> Weapons<'a> {
 
   /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes
   /// its commands in order, then moves its motion, queue and recoil on. Each thing done goes to the events, then to
-  /// its sounds; a recoil turns the holder's view where it has one.
+  /// its sounds; a recoil turns the holder's view where it has one. The player's shots carry the game's difficulty's
+  /// hit power, every other holder's the master's, as monolith's NPCs fire `fvHitPower[egdMaster]`.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
+      difficulty,
+      player,
       stores: WeaponStores { now, holders, items },
       views,
       objects,
@@ -86,7 +88,7 @@ impl<'a> Weapons<'a> {
           items: &mut *items,
           dispersion: holder.dispersion,
           view: holder.view,
-          difficulty: holder.difficulty,
+          difficulty: if id == player { difficulty } else { Difficulty::Master },
           recoil: holder.recoil.take(),
         };
         let mut context: HolderContext<'_> = HolderContext {

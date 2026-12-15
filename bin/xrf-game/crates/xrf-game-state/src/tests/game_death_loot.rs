@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
+use xrf_game_contract::Difficulty;
 use xrf_game_death::{DeathLootConfig, DeathLootPlan};
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
@@ -28,7 +29,8 @@ const AMMO: &str = "ammo_test";
 /// Character the body is, of community `stalker`.
 const CHARACTER: &str = "sim_stalker_test";
 
-/// A `drop_manager.ltx` whose `stalker` community always drops two medkits and 45 rounds at the stalker's difficulty.
+/// A `drop_manager.ltx` whose `stalker` community always drops two medkits and 45 rounds at the stalker's difficulty,
+/// and four medkits and no ammo at the master's.
 const DROP_MANAGER: &str = "\
 [ammo_sections]
 ammo_test
@@ -36,6 +38,9 @@ ammo_test
 [item_count_1]
 ammo_test = 45, 45
 medkit = 2
+
+[item_count_3]
+medkit = 4
 
 [default]
 ammo_test = 1
@@ -175,6 +180,30 @@ fn a_dead_stalker_keeps_its_medkit_wears_its_rifle_loses_its_pda_and_takes_its_c
       ],
       45
     )
+  );
+}
+
+#[test]
+fn a_dead_stalker_takes_the_drops_counted_at_the_games_difficulty() {
+  let mut scene: Body = Body::new();
+
+  scene.game.rules.difficulty = Difficulty::Master;
+  scene.game.leave_body_loot(scene.body, 7);
+
+  assert_eq!(
+    scene.held(),
+    (
+      vec![
+        String::from(MEDKIT),
+        String::from(MEDKIT),
+        String::from(MEDKIT),
+        String::from(MEDKIT),
+        String::from(MEDKIT),
+        String::from(RIFLE)
+      ],
+      0
+    ),
+    "four medkits beside its own and no ammo, as the master's counts give"
   );
 }
 

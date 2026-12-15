@@ -23,6 +23,7 @@ use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::game_static_data::GameStaticData;
@@ -73,6 +74,7 @@ impl GameState {
       progress: GameProgress {
         time: GameTime::new(start.clock),
       },
+      rules: GameRules::default(),
       static_data: Arc::new(GameStaticData {
         movement: MovementConfig {
           modes: MovementModes {

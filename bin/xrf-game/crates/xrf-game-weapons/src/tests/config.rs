@@ -1,3 +1,4 @@
+use xrf_game_contract::Difficulty;
 use xrf_math::glam::Vec3;
 
 use crate::config::ammo_config::AmmoConfig;
@@ -6,7 +7,6 @@ use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_bone_visibility::WeaponBoneVisibility;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
 use crate::config::weapon_misfire::WeaponMisfire;
@@ -243,8 +243,8 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
 
   assert!((ballistics.dispersion_base - 0.5_f32.to_radians()).abs() < 1e-6);
   assert_eq!(ballistics.hit_powers, [0.6, 0.4, 0.5, 0.6]);
-  assert_eq!(ballistics.get_hit_power(WeaponDifficulty::Stalker), 0.4);
-  assert_eq!(ballistics.get_hit_power(WeaponDifficulty::Master), 0.6);
+  assert_eq!(ballistics.get_hit_power(Difficulty::Stalker), 0.4);
+  assert_eq!(ballistics.get_hit_power(Difficulty::Master), 0.6);
   assert_eq!(ballistics.bullet_speed, 900.0);
   assert_eq!(ballistics.armor_piercing_factor, 1.5);
   assert_eq!(ballistics.pdm.base, 2.0);

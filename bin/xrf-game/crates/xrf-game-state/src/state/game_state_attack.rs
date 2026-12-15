@@ -1,5 +1,5 @@
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_weapons::{WeaponDifficulty, WeaponHolder};
+use xrf_game_weapons::WeaponHolder;
 
 use crate::creature::attack_order::AttackOrder;
 use crate::state::game_attack_command::GameAttackCommand;
@@ -9,7 +9,7 @@ use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Gives creature `command.attacker` the order to attack its target from this tick, making it a holder of firearms
-  /// hitting at the master's power if it was none, as monolith's NPCs fire `fvHitPower[egdMaster]`; or takes its order
+  /// if it was none, whose shots carry the master's power as every holder's but the player's do; or takes its order
   /// back when the command names no target, leaving its hands as they are.
   ///
   /// # Errors
@@ -34,10 +34,7 @@ impl GameState {
     let stores: &mut GameStores = &mut self.world.stores;
 
     if !stores.weapons.holders.contains(attacker) {
-      stores
-        .weapons
-        .holders
-        .insert(attacker, WeaponHolder::new(WeaponDifficulty::Master), tick);
+      stores.weapons.holders.insert(attacker, WeaponHolder::default(), tick);
     }
 
     stores

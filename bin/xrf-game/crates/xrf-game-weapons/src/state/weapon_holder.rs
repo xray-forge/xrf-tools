@@ -2,16 +2,14 @@ use xrf_game_archive::Archived;
 use xrf_game_contract::WeaponCommand;
 use xrf_math::glam::Vec3;
 
-use crate::config::weapon_difficulty::WeaponDifficulty;
 use crate::state::weapon_dispersion::WeaponDispersion;
 use crate::state::weapon_hand::WeaponHand;
 use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 
 /// A creature that holds firearms, as `CInventoryOwner` and `CWeapon`'s parent state let any of them fire: the firearm
-/// it has drawn, its dispersion, the eye's forward at the last step, its recoil, how it moves and aims, which of a
-/// weapon's hit powers its shots carry, and the commands taken since the last step. The player is one holder among
-/// others.
+/// it has drawn, its dispersion, the eye's forward at the last step, its recoil, how it moves and aims, and the
+/// commands taken since the last step. The player is one holder among others.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHolder {
   /// `None` with empty hands, another item in hand, or while one shows after the last hid.
@@ -24,15 +22,13 @@ pub struct WeaponHolder {
   pub recoil: Option<WeaponRecoil>,
   /// How it moves and where it aims this step, its controller's and body's.
   pub shooter: WeaponShooter,
-  // todo: read the game-wide difficulty once the game owns one, rather than a copy on every holder.
-  pub difficulty: WeaponDifficulty,
   /// Commands taken since the last step, taken in order by the next.
   pub requests: Vec<WeaponCommand>,
 }
 
-impl WeaponHolder {
-  /// A holder with empty hands hitting at `difficulty`'s power, standing at the origin looking along `+z`.
-  pub fn new(difficulty: WeaponDifficulty) -> Self {
+impl Default for WeaponHolder {
+  /// A holder with empty hands, standing at the origin looking along `+z`.
+  fn default() -> Self {
     let shooter: WeaponShooter = WeaponShooter::default();
 
     Self {
@@ -41,7 +37,6 @@ impl WeaponHolder {
       view: shooter.aim.direction,
       recoil: None,
       shooter,
-      difficulty,
       requests: Vec::new(),
     }
   }

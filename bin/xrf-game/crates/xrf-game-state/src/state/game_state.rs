@@ -33,6 +33,7 @@ use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
@@ -40,17 +41,19 @@ use crate::state::game_world_command::GameWorldCommand;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
-/// `progress`, `static_data`, `caches`, the movement layers, `hooks`, `script_callbacks`), for the played level
-/// (`level`, replaced whole on a level change) or for one tick (`use_asks`, `channels`). A new system adds its stores to
-/// `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in `ResolvedHooks`, a
-/// variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its name in
-/// `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
+/// `progress`, `rules`, `static_data`, `caches`, the movement layers, `hooks`, `script_callbacks`), for the played
+/// level (`level`, replaced whole on a level change) or for one tick (`use_asks`, `channels`). A new system adds its
+/// stores to `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in
+/// `ResolvedHooks`, a variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its
+/// name in `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
 /// `apply_deferred` and `write_saved`, which name every field.
 #[derive(Debug)]
 pub struct GameState {
   /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
   pub world: GameWorld<GameStores>,
   pub progress: GameProgress,
+  /// The rules the game is played by, which systems read and no step writes.
+  pub rules: GameRules,
   /// The configs read at the start, shared with the session's save context, which no step writes.
   pub static_data: Arc<GameStaticData>,
   /// What play reads from the tree as it first asks: a cold and a warm cache step alike.
@@ -447,6 +450,8 @@ impl LoopState for GameState {
           stores,
         },
       progress: GameProgress { time },
+      // Game-wide, keyed by no object.
+      rules: _,
       // Read from the tree, keyed by no object; the inventory places by its configs below.
       static_data,
       // Read from the tree by visual, section or spawn id, keyed by no object.
