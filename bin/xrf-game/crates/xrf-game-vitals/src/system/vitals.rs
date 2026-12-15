@@ -1,6 +1,6 @@
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_objects::ObjectId;
-use xrf_game_world::{Online, RowMut, Store};
+use xrf_game_world::{Online, Store};
 
 use crate::metabolism::metabolism_config::MetabolismConfig;
 use crate::stamina::stamina::Stamina;
@@ -38,21 +38,20 @@ impl Vitals {
       Self::metabolize((metabolism, registry), attributes, (id, game_step.as_secs_f32(), tick));
     }
 
+    // Every mover exerts itself each tick, standing too, and a creature standing at full stamina spends none of it.
     for exertion in exertions {
-      let Some(mut row): Option<RowMut<'_, Stamina>> = stamina.get_mut(exertion.creature, tick) else {
-        continue;
-      };
-
-      if exertion.jumped {
-        row.jump(config);
-      }
-
       let restore: f32 = Self::get_restore(
         config,
         AttributeValues::new(registry, attributes.get(exertion.creature)),
       );
 
-      row.spend(config, (exertion.activity, exertion.game_seconds), restore);
+      stamina.update_if_changed(exertion.creature, tick, |row: &mut Stamina| {
+        if exertion.jumped {
+          row.jump(config);
+        }
+
+        row.spend(config, (exertion.activity, exertion.game_seconds), restore);
+      });
     }
 
     for loss in losses {

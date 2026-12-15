@@ -21,6 +21,10 @@ not the row type, so one row type can serve a store of each.
 
 - `insert` stamps the row with the given tick. `get_mut` and `iter_mut` lend rows as `RowMut`, which, like Bevy's
   `Mut`, stamps a row only when it is actually written.
+- `update_if_changed`, on the store or a lent row, is the opt-in compare-first write, as Bevy's `set_if_neq`: it runs a
+  change on the value in place and stamps the row only when the value then differs from a copy taken before. It is for
+  a writer that runs every tick and mostly leaves its row as it was (a creature standing at full stamina, a mover
+  standing still, a holder idling); every other writer borrows the value mutably.
 - `get_changed_tick` and `iter_changed_since` read the stamps.
 - `forget` drops the rows of released objects and, in an `Online` store, those of objects taken offline.
   `extract_forgotten` removes the same rows and yields them as it is walked, for an owner that must undo what a row

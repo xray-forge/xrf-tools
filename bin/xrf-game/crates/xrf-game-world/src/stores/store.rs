@@ -10,11 +10,11 @@ use crate::stores::store_row::StoreRow;
 
 /// One kind of per-object data in the game world, a component store as EnTT and Bevy keep one: rows dense by object
 /// slot, so lookups index directly and walks run in id order, the same every run. Each row keeps its object's full id,
-/// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of
-/// a lent row (`RowMut`). `L` is its [`OfflinePolicy`], `Online` or `Persistent`: `forget` ends released objects'
-/// rows, and offline ones' too in a store of `Online` objects, and `extract_forgotten` hands the ended rows back to an
-/// owner that must undo what they hold elsewhere. The policy is the store's, not the row type's, so one row type serves
-/// stores of either.
+/// so a stale id finds nothing, and the tick it last changed on: inserting stamps it, and so does a mutable borrow of a
+/// lent row (`RowMut`), or `update_if_changed` once the value it leaves differs. `L` is its [`OfflinePolicy`], `Online`
+/// or `Persistent`: `forget` ends released objects' rows, and offline ones' too in a store of `Online` objects, and
+/// `extract_forgotten` hands the ended rows back to an owner that must undo what they hold elsewhere. The policy is the
+/// store's, not the row type's, so one row type serves stores of either.
 #[derive(Clone, Debug)]
 pub struct Store<T, L> {
   slots: Vec<Option<StoreRow<T>>>,
@@ -203,6 +203,14 @@ impl<T, L> Store<T, L> {
   /// Returns `id`'s slot as a row position.
   fn get_slot(id: ObjectId) -> usize {
     usize::try_from(id.get_index()).unwrap_or(usize::MAX)
+  }
+}
+
+impl<T: Clone + PartialEq, L> Store<T, L> {
+  /// Runs `change` on `id`'s row at `tick`, stamping it changed only when its value then differs from before
+  /// ([`RowMut::update_if_changed`]); `None`, with nothing run, for an id with no row.
+  pub fn update_if_changed<R>(&mut self, id: ObjectId, tick: u64, change: impl FnOnce(&mut T) -> R) -> Option<R> {
+    self.get_mut(id, tick).map(|mut row| row.update_if_changed(change))
   }
 }
 

@@ -732,8 +732,15 @@ impl ObjectRegistry {
   }
 
   /// Writes `place` into `id`'s record and level, reindexing only on a level change, so same-level moves cost one
-  /// write. `false` when unknown.
+  /// write. A place where it stands writes nothing, so a creature standing still, moved there every tick, leaves the
+  /// records' stamp as it was. `false` when unknown.
   fn write_place(&mut self, id: ObjectId, place: ObjectPlace) -> bool {
+    match self.get_place(id) {
+      None => return false,
+      Some(standing) if standing.is_same(&place) => return true,
+      Some(_) => {}
+    }
+
     let Some(record) = self.records.get_mut(id) else {
       return false;
     };

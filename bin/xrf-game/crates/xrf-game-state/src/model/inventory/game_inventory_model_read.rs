@@ -13,7 +13,7 @@ use crate::state::game_stores::GameStores;
 /// Subscribed read of `owner`'s inventory, for the HUD's quick slots, the inventory window and `inventory`: its items,
 /// hand, quick slots and weights, its carry limit as stamina weighs it, boosts included. Empty for an object that holds
 /// nothing. Keyed by the holding, ammo and item tables, the owner's hand and quick slot rows with the places of what it
-/// holds, and its carry weight boost, read straight as its attribute row changes every tick.
+/// holds, and its carry weight boost, read straight as its attribute row changes every tick its satiety falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameInventoryModelRead {
   pub owner: ObjectId,

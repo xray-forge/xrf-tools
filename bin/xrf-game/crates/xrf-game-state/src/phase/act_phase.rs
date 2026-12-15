@@ -158,23 +158,26 @@ impl GameState {
       let look: ViewState = Self::hold_look(views, (id, heading), time.tick);
       let mut exertion: StaminaExertion = StaminaExertion::of_creature(id);
 
-      Movement::step(
-        time,
-        MovementContext {
-          config: &self.static_data.movement,
-          id,
-          mover: &mut mover,
-          input: &input,
-          heading: heading.turned(look.yaw, look.pitch),
-          capabilities,
-          physics: &mut self.level.physics,
-          ladders: &self.level.ladders,
-          objects,
-          time_factor,
-          events: self.channels.movement_events.write(phase),
-          exertion: &mut exertion,
-        },
-      )?;
+      // A mover standing still steps to where it stood.
+      mover.update_if_changed(|mover: &mut Mover| {
+        Movement::step(
+          time,
+          MovementContext {
+            config: &self.static_data.movement,
+            id,
+            mover,
+            input: &input,
+            heading: heading.turned(look.yaw, look.pitch),
+            capabilities,
+            physics: &mut self.level.physics,
+            ladders: &self.level.ladders,
+            objects,
+            time_factor,
+            events: self.channels.movement_events.write(phase),
+            exertion: &mut exertion,
+          },
+        )
+      })?;
 
       self.channels.exertions.write(phase).push(exertion);
     }

@@ -15,9 +15,11 @@ game, record it and replay it without presentation.
   `LoopModelRead`: `GameWeaponModelRead` (rounds, ammo, fire mode), `GameConditionModelRead`,
   `GameInventoryModelRead { owner }` and `GameSearchModelRead { owner, holder }`, which runs the search rule each tick
   and builds `None` once it refuses. A `GameModelKey` names what a model is built from: registry table stamps, values
-  read straight where their row changes every tick, and store row ticks, with `is_fresh` so a write sharing the last
-  build's tick is not missed. `tests/game_models.rs` steps a fight and a search tick by tick, holding that an unmoved
-  key builds an equal model.
+  read straight where their row changes far more often than they do (the holder's aim as the player turns, satiety
+  each tick, any creature's place), and store row ticks, with `is_fresh` so a write sharing the last build's tick is
+  not missed. `tests/game_models.rs` steps a fight and a search tick by tick, holding that an unmoved key builds an
+  equal model. A key moves only on a real change: `tests/game_unchanged_writes.rs` steps an idle armed game and names
+  every store row and registry table a tick stamped with its value unchanged.
 - **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the
   creature it names a `GameControl`: input, a heading, the firearm's asks and the use key to its `CreatureIntent`, an
   `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the creature lacks, is

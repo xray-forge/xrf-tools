@@ -24,6 +24,23 @@ impl<'a, T> RowMut<'a, T> {
   }
 }
 
+impl<T: Clone + PartialEq> RowMut<'_, T> {
+  /// Runs `change` on the row's value and stamps the row only when the value it leaves differs from a copy taken
+  /// before, as Bevy's `set_if_neq` compares, answering what `change` answers. For a writer that runs every tick and
+  /// mostly leaves its row as it was, so an unchanged row keeps its tick; any other writer borrows the value mutably,
+  /// which stamps it whatever it writes.
+  pub fn update_if_changed<R>(&mut self, change: impl FnOnce(&mut T) -> R) -> R {
+    let before: T = self.value.clone();
+    let answer: R = change(self.value);
+
+    if *self.value != before {
+      *self.changed_tick = self.tick;
+    }
+
+    answer
+  }
+}
+
 impl<T> Deref for RowMut<'_, T> {
   type Target = T;
 

@@ -185,6 +185,30 @@ fn counts_a_teleport_of_the_object_teleported_alone_and_a_move_nowhere() {
 }
 
 #[test]
+fn writes_no_record_for_a_move_to_where_the_object_stands_to_the_bit() {
+  let mut registry: ObjectRegistry = registry_of(2);
+  let stamp: u64 = registry.get_records().get_stamp();
+  let standing: ObjectPlace = registry.get_place(id(1)).expect("a place");
+
+  assert!(registry.move_to(id(1), standing));
+  assert!(registry.teleport_to(id(1), standing, TeleportCause::Pose));
+  assert_eq!(registry.get_records().get_stamp(), stamp, "nothing written");
+  assert_eq!(
+    registry.get_teleports(id(1)).count,
+    1,
+    "a teleport in place still counted"
+  );
+
+  // Equal to the place it stands at by `==`, a signed zero apart, it is written as given.
+  let signed: ObjectPlace = moved(&registry, 1, Vec3::new(-0.0, 0.0, 0.0));
+
+  assert_eq!(signed, standing);
+  assert!(registry.move_to(id(1), signed));
+  assert_ne!(registry.get_records().get_stamp(), stamp);
+  assert!(registry.get_place(id(1)).expect("a place").is_same(&signed));
+}
+
+#[test]
 fn starts_a_created_objects_count_at_none_and_its_first_teleport_at_one() {
   let mut registry: ObjectRegistry = ObjectRegistry::default();
   let created: ObjectId = registry.create(record(), LEVEL).expect("an id");

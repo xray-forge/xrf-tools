@@ -12,8 +12,8 @@ use crate::state::game_stores::GameStores;
 /// Subscribed read of `holder` as `owner` searches it, for the search window: `None` once the holder goes offline or
 /// `Inventory::check_search` refuses it, out of reach or by the search rule, which closes the window. The gate runs
 /// each time the key is found, and the key is `None` while it refuses; else it is keyed by the holding, ammo and item
-/// tables, the places of what the holder holds and where it stands, read straight as the record table changes every
-/// tick. Its name and section never change for its id.
+/// tables, the places of what the holder holds and where it stands, read straight as the record table changes whenever
+/// any object moves. Its name and section never change for its id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameSearchModelRead {
   pub owner: ObjectId,

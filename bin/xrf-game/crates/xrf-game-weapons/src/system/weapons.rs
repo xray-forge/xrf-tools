@@ -21,9 +21,9 @@ use crate::system::weapons_context::WeaponsContext;
 /// Firearms as `CWeaponMagazined`, `CWeaponShotgun` and `CWeaponBM16` run them, for every holder: the weapon in a
 /// holder's hand shows, idles, fires its queue at its rate, reloads from the boxes it carries, jams as it wears,
 /// switches fire modes, aims and hides, each state timed by the hud motion it plays. The rules keep no state: a step
-/// lends one holder's row at a time, in id order, to this view of it, and writes it back. Commands wait for the next
-/// step, which takes them in order before it moves the motions and the queue on, as `CWeapon::Action` acts between
-/// frames.
+/// lends one holder's row at a time, in id order, to this view of it, and writes it back, stamped only if it changed.
+/// Commands wait for the next step, which takes them in order before it moves the motions and the queue on, as
+/// `CWeapon::Action` acts between frames.
 #[derive(Debug)]
 pub struct Weapons<'a> {
   configs: &'a WeaponConfigs,
@@ -75,45 +75,47 @@ impl<'a> Weapons<'a> {
 
     *now += u64::try_from(time.step.as_micros()).unwrap_or(u64::MAX);
 
+    // A holder idling with its weapon, or with none, steps to what it held.
     for (id, mut row) in holders.iter_mut(time.tick) {
-      let holder: &mut WeaponHolder = &mut row;
-      let mut weapons: Weapons<'_> = Weapons {
-        configs,
-        now: *now,
-        tick: time.tick,
-        hand: holder.hand.take(),
-        items: &mut *items,
-        dispersion: holder.dispersion,
-        view: holder.view,
-        difficulty: holder.difficulty,
-        recoil: holder.recoil.take(),
-      };
-      let mut context: HolderContext<'_> = HolderContext {
-        objects: &mut *objects,
-        random: &mut *random,
-        inventory: &mut *inventory,
-        holder: id,
-        shooter: holder.shooter,
-        view: views.get_mut(id, time.tick),
-        events: &mut *events,
-        shots: &mut *shots,
-      };
-      let requests: Vec<WeaponCommand> = std::mem::take(&mut holder.requests);
+      row.update_if_changed(|holder: &mut WeaponHolder| {
+        let mut weapons: Weapons<'_> = Weapons {
+          configs,
+          now: *now,
+          tick: time.tick,
+          hand: holder.hand.take(),
+          items: &mut *items,
+          dispersion: holder.dispersion,
+          view: holder.view,
+          difficulty: holder.difficulty,
+          recoil: holder.recoil.take(),
+        };
+        let mut context: HolderContext<'_> = HolderContext {
+          objects: &mut *objects,
+          random: &mut *random,
+          inventory: &mut *inventory,
+          holder: id,
+          shooter: holder.shooter,
+          view: views.get_mut(id, time.tick),
+          events: &mut *events,
+          shots: &mut *shots,
+        };
+        let requests: Vec<WeaponCommand> = std::mem::take(&mut holder.requests);
 
-      weapons.sync_hand(&mut context);
+        weapons.sync_hand(&mut context);
 
-      for command in requests {
-        weapons.act(command, &mut context);
-      }
+        for command in requests {
+          weapons.act(command, &mut context);
+        }
 
-      weapons.update_dispersion(&context, seconds);
-      weapons.update((seconds, misfire), &mut context);
-      weapons.update_recoil(seconds, &mut context);
+        weapons.update_dispersion(&context, seconds);
+        weapons.update((seconds, misfire), &mut context);
+        weapons.update_recoil(seconds, &mut context);
 
-      holder.hand = weapons.hand;
-      holder.dispersion = weapons.dispersion;
-      holder.view = weapons.view;
-      holder.recoil = weapons.recoil;
+        holder.hand = weapons.hand;
+        holder.dispersion = weapons.dispersion;
+        holder.view = weapons.view;
+        holder.recoil = weapons.recoil;
+      });
     }
 
     Self::choose_sounds((configs, &events[first..]), (objects, random, time.tick), cues);

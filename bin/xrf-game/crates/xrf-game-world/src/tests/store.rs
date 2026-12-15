@@ -82,6 +82,43 @@ fn stamps_a_row_changed_only_when_its_value_is_borrowed_mutably() {
 }
 
 #[test]
+fn stamps_a_row_updated_if_changed_only_when_its_value_then_differs() {
+  let mut store: Store<u32, Persistent> = Store::default();
+
+  store.insert(id(1), 10, 4);
+
+  // Written over with the value it held, and changed and changed back, the row keeps its tick.
+  assert_eq!(store.update_if_changed(id(1), 6, |value| *value = 10), Some(()));
+  assert_eq!(
+    store.update_if_changed(id(1), 7, |value| {
+      *value += 1;
+      *value -= 1;
+    }),
+    Some(())
+  );
+  assert_eq!(store.get_changed_tick(id(1)), Some(4));
+
+  // Changed, it is stamped at the tick given, and the change's answer comes back.
+  assert_eq!(
+    store.update_if_changed(id(1), 8, |value| std::mem::replace(value, 11)),
+    Some(10)
+  );
+  assert_eq!(store.get(id(1)), Some(&11));
+  assert_eq!(store.get_changed_tick(id(1)), Some(8));
+
+  // A walk's rows compare alike, and an id with no row runs nothing.
+  for (_, mut row) in store.iter_mut(9) {
+    row.update_if_changed(|value| *value = 11);
+  }
+
+  assert_eq!(store.get_changed_tick(id(1)), Some(8));
+  assert_eq!(
+    store.update_if_changed(id(2), 9, |_| unreachable!("no row")),
+    None::<()>
+  );
+}
+
+#[test]
 fn digests_rows_and_their_change_ticks_whatever_its_empty_slots() {
   let mut sparse: Store<u32, Persistent> = Store::default();
   let mut dense: Store<u32, Persistent> = Store::default();

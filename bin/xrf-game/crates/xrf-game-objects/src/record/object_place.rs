@@ -19,4 +19,23 @@ impl ObjectPlace {
   pub fn get_facing(travel: Vec3) -> Vec3 {
     Vec3::new(0.0, libm::atan2f(-travel.x, travel.z), 0.0)
   }
+
+  /// Returns whether `other` is this place to the bit, as a save and the digest take it, where `==` holds a signed zero
+  /// equal to the other and a NaN unequal to itself.
+  pub fn is_same(&self, other: &Self) -> bool {
+    let Self {
+      position,
+      direction,
+      level,
+      game_vertex,
+      level_vertex,
+    } = self;
+    let bits = |vector: Vec3| vector.to_array().map(f32::to_bits);
+
+    bits(*position) == bits(other.position)
+      && bits(*direction) == bits(other.direction)
+      && *level == other.level
+      && *game_vertex == other.game_vertex
+      && *level_vertex == other.level_vertex
+  }
 }

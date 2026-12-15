@@ -18,7 +18,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::creature::attack_controller::AttackController;
-use crate::fixtures::fixture_states::{LEVEL, STALKERS, edit_inventory, player_id, record, state};
+use crate::fixtures::fixture_states::{LEVEL, STALKERS, edit_inventory, player_id, record, state, walking_state};
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
@@ -81,6 +81,16 @@ pub const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;
 /// The fixture's game armed: the rifle's configs and items, the fixture's skeletons, the stalker section's health, and
 /// the player a creature at full health wearing the fixture's visual, standing unturned at the origin.
 pub fn armed_state() -> GameState {
+  arm_game(state())
+}
+
+/// The game of [`armed_state`] with the player on foot on the walking state's floor.
+pub fn armed_walking_state() -> GameState {
+  arm_game(walking_state())
+}
+
+/// Arms `game` as [`armed_state`] describes.
+fn arm_game(mut game: GameState) -> GameState {
   let system: ConfigFile = ConfigFile::parse("system.ltx", SYSTEM).expect("parsed");
   let motion = |length: f32, is_stopped_at_end: bool| HandsMotion {
     length,
@@ -107,7 +117,6 @@ pub fn armed_state() -> GameState {
     box_size: Some(30),
     ..ItemConfig::default()
   };
-  let mut game: GameState = state();
   let player: ObjectId = player_id();
 
   game.static_data.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
