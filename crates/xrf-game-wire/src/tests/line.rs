@@ -728,7 +728,10 @@ fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_rea
 #[test]
 fn asks_for_the_description_and_carries_it_back_as_written() {
   let description: GameDescription = GameDescription::new(
-    GameLaunchDescription { options: Vec::new() },
+    GameLaunchDescription {
+      options: Vec::new(),
+      verbs: Vec::new(),
+    },
     GameConsoleDescription { commands: Vec::new() },
   );
   let request: GameRequest = GameRequest::parse(r#"{"id":"4","kind":"describe"}"#).expect("a request line");

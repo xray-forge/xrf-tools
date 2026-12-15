@@ -1,5 +1,5 @@
-//! The game's launch plan: what its command line asks a run to be, read once and judged in one place, so `main` and
-//! the run match on a value in which options that cannot go together have no place.
+//! The game's launch plan: what its command line's verb asks a run to be, read once and judged in one place, so `main`
+//! and the run match on a value in which options that cannot go together have no place.
 
 pub(crate) mod game_launch_endpoint;
 pub(crate) mod game_launch_plan;

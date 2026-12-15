@@ -169,15 +169,15 @@ impl GameBridge {
 
   /// Replays the recording `launch` names to its end as a check, fast-forwarded (`create_verify`), and answers once
   /// the game exits there within `within`: passed when every digest matched or it was recorded again (exit code 0),
-  /// with the seconds taken and the log's lines about the replay. A headless `launch` runs the game with no window,
-  /// asking it nothing; a windowed one runs it as `start` does, its window input off. The game started is never left
-  /// driven.
+  /// with the seconds taken and the log's lines about the replay. A headless `launch` runs the game's `verify`, with no
+  /// window, asking it nothing; a windowed one runs its `replay` as `start` does, its window input off. The game
+  /// started is never left driven.
   ///
   /// # Errors
   ///
   /// Returns a failed check ([`GameFailure::Check`]) with the same lines when the replay parted from its recording
   /// ([`GameLaunch::PARTED_EXIT_CODE`]); the game's refusal of its start ([`GameFailure::Start`]) when it refused its
-  /// command line, as a headless one beside a preset; an error when a value of `launch` is past its bound or it names
+  /// command line, as `verify` beside a preset; an error when a value of `launch` is past its bound or it names
   /// no replay, a game is already driven, the game cannot start, exits otherwise (its log's errors said), or does not
   /// end within `within`, which stops it.
   pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
@@ -249,22 +249,23 @@ impl GameBridge {
     }
   }
 
-  /// Returns the start `verify_replay` runs for `launch`: its replay fast-forwarded and ended at its end, a windowed
-  /// one with window input off. Which options go together is the game's to judge.
+  /// Returns the start `verify_replay` runs for `launch`: a headless one as given, the game's `verify` fast-forwarding
+  /// its replay to its end; a windowed one fast-forwarded, ended at its end and with window input off. Which options go
+  /// together is the game's to judge.
   ///
   /// # Errors
   ///
   /// Returns a refusal when `launch` names no replay or a value past its bound (`GameLaunch::check`).
   pub(crate) fn create_verify(launch: &GameLaunch) -> Result<GameLaunch, GameFailure> {
-    let checked: GameLaunch = GameLaunch {
-      is_fast_forward: true,
-      is_exit_at_end: true,
-      window_input: if launch.is_headless {
-        launch.window_input
-      } else {
-        Some(GameLaunchWindowInput::Off)
-      },
-      ..launch.clone()
+    let checked: GameLaunch = if launch.is_headless {
+      launch.clone()
+    } else {
+      GameLaunch {
+        is_fast_forward: true,
+        is_exit_at_end: true,
+        window_input: Some(GameLaunchWindowInput::Off),
+        ..launch.clone()
+      }
     };
 
     if checked.replay.is_none() {

@@ -6,8 +6,9 @@ use crate::description::game_description::GameDescription;
 use crate::description::game_description_digest::GameDescriptionDigest;
 use crate::description::game_launch_description::GameLaunchDescription;
 use crate::description::game_launch_option_description::GameLaunchOptionDescription;
+use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 
-/// A description of one option and one command.
+/// A description of one option, one verb and one command.
 fn describe() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -18,6 +19,21 @@ fn describe() -> GameDescription {
         possible_values: vec![String::from("on"), String::from("off")],
         default: None,
         is_flag: false,
+        is_required: false,
+      }],
+      verbs: vec![GameLaunchVerbDescription {
+        name: String::from("start"),
+        about: String::from("Starts a new game"),
+        arguments: vec![GameLaunchOptionDescription {
+          name: String::from("spawn"),
+          help: String::from("Spawn to start from"),
+          value_name: Some(String::from("SPAWN")),
+          possible_values: Vec::new(),
+          default: None,
+          is_flag: false,
+          is_required: true,
+        }],
+        options: Vec::new(),
       }],
     },
     GameConsoleDescription {
@@ -48,8 +64,11 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
       "possible_values": ["on", "off"],
       "default": null,
       "flag": false,
+      "required": false,
     })
   );
+  assert_eq!(written["launch"]["verbs"][0]["name"], json!("start"));
+  assert_eq!(written["launch"]["verbs"][0]["arguments"][0]["required"], json!(true));
   assert_eq!(written["console"]["commands"][0]["exposure"], Value::Null);
   assert_eq!(
     serde_json::from_value::<GameDescription>(written).expect("a description reads"),
@@ -69,7 +88,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "04eef5df12975628",
+    "f6a9dbfba016508e",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

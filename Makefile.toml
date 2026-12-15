@@ -328,9 +328,9 @@ args = ["${NODE_TAURI}", "dev", "--features", "dlss", "@@remove-empty(EDITOR_DLS
 
 [tasks.run-game]
 description = """\
-  Run the native game with the dev-optimized profile. Arguments after the task's name are the game's own, the game \
-  tree and the spawn started at once among them: cargo make run-game --root <game tree> --start all. With only \
-  --root no game runs until the console's start starts one."""
+  Run the native game with the dev-optimized profile. Arguments after the task's name are the game's own, its verb \
+  and the game tree among them: cargo make run-game start all --root <game tree>. With no verb the game opens on its \
+  menu, and no game runs until the console's start starts one."""
 category = "Development"
 dependencies = ["fetch-sdks"]
 command = "cargo"

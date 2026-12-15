@@ -71,8 +71,9 @@ bridge checks a start's values against their bounds alone; which options go toge
 | `game_quit`          | Quits the game.                                                                           |
 | `game_pose`          | Runs the exposed `camera pose` with its values; `target` optional, `free` and `fade` off. |
 
-`game_start` takes the wire's `GameLaunch` fields, one per game command-line option, their bounds checked before a
-process starts ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with
+`game_start` takes the wire's `GameLaunch` fields, one per game command-line value, their bounds checked before a
+process starts, and starts the game with the verb they name: `start <spawn> [seed]`, `load <file>`, `replay <file>`,
+or none for the menu ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with
 `record` its recording starts from that save. With no `spawn`, `load` or `replay` the game opens on its menu, and
 `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
 captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
@@ -80,15 +81,15 @@ The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads
 window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`.
 `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
 
-`game_verify_replay` starts the game on a `replay` with `--fast-forward` and `--exit-at-end`, waits up to `timeout_s`
+`game_verify_replay` starts the game's `verify` on a `replay`, waits up to `timeout_s`
 (600 by default) for it to exit, and answers by the exit code: 0 passed, 2 (`GameLaunch::PARTED_EXIT_CODE`) a failed
 call saying it parted from the recording, either with the seconds taken and the log's lines about the replay, read from
 the log its process id names.
-Unless `headless` is false the game runs with `--headless` (`GameHeadlessChild`): no window, renderer, audio, settings
-or control endpoint, only its standard error piped, killed if dropped while running. That is the check agents use.
-`headless` false runs it windowed as `game_start` does (`GameChild`, `--mcp`, window input off, drawn hidden), to check
-the windowed replay path; `preset` and `set` go with it alone, the game refusing them beside a headless run as its
-start. Both children wait for their exit through `GameExit`. Only this tool reads `headless`: `GameLaunch` never
+Unless `headless` is false the game runs `verify <file>` (`GameHeadlessChild`): fast-forwarded to its end with no
+window, renderer, audio, settings or control endpoint, only its standard error piped, killed if dropped while running.
+That is the check agents use. `headless` false runs `replay <file>` windowed as `game_start` does (`GameChild`,
+`--fast-forward`, `--exit-at-end`, `--mcp`, window input off, drawn hidden), to check the windowed replay path; `preset`
+and `set` go with it alone, the game refusing them beside `verify` as its start. Both children wait for their exit through `GameExit`. Only this tool reads `headless`: `GameLaunch` never
 deserializes it, so `game_start` cannot ask for it.
 Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
 With `save_every` the replay saves and loads its state back in memory every so many ticks (`--save-every`); a load

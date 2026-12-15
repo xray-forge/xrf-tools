@@ -7,3 +7,4 @@ pub(crate) mod game_description;
 pub(crate) mod game_description_digest;
 pub(crate) mod game_launch_description;
 pub(crate) mod game_launch_option_description;
+pub(crate) mod game_launch_verb_description;

@@ -17,7 +17,7 @@ use crate::run::game_run::GameRun;
 use crate::run::game_run_end::GameRunEnd;
 
 impl GameRun {
-  /// Replays `replay` to its end on `plan`'s tree with nothing presenting it (`--headless`): the host opened from the
+  /// Replays `replay` to its end on `plan`'s tree with nothing presenting it (`verify`): the host opened from the
   /// tree, the recording's spawn read, the simulation opened on the pool a windowed run builds, then run until the
   /// replay's verdict, each stage of the load timed in the log as a windowed load times it.
   ///

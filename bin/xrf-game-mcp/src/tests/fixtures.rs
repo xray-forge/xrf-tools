@@ -159,7 +159,10 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
 /// A game's description holding `commands` and no command-line option.
 pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
   GameDescription::new(
-    GameLaunchDescription { options: Vec::new() },
+    GameLaunchDescription {
+      options: Vec::new(),
+      verbs: Vec::new(),
+    },
     GameConsoleDescription { commands },
   )
 }

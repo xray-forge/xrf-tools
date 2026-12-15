@@ -408,7 +408,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 }
 
 /// A quick-load of the recorded walk is kept with the state it put in place, and its replay takes it where it was
-/// taken and follows the recording digest for digest on both sides of it, as `--replay` steps a recorded session that
+/// taken and follows the recording digest for digest on both sides of it, as `replay` steps a recorded session that
 /// saved and loaded.
 #[test]
 fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
@@ -505,7 +505,7 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
 }
 
 /// A session opened from a save is recorded with the state it started from, and its replay opens from that state and
-/// follows the recording digest for digest, as `--load <save> --record` and then `--replay` do.
+/// follows the recording digest for digest, as `load <save> --record` and then `replay` do.
 #[test]
 fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_from_there() {
   const SAVED_AT: u64 = 300;
@@ -699,7 +699,7 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   std::fs::remove_file(&file).expect("the recording is removed");
 }
 
-/// A replay recorded again, as `--replay` with `--record` runs it, writes its recording line for line, ending where
+/// A replay recorded again, as `replay` with `--record` runs it, writes its recording line for line, ending where
 /// the recording did while the game plays on.
 #[test]
 fn records_a_replay_again_line_for_line_to_its_end() {

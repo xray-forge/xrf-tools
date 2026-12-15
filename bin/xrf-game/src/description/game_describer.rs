@@ -5,7 +5,7 @@ use clap::{Arg, Command, CommandFactory};
 use xrf_game_console::ConsoleCommandInfo;
 use xrf_game_wire::{
   GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
-  GameLaunchOptionDescription,
+  GameLaunchOptionDescription, GameLaunchVerbDescription,
 };
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -48,24 +48,47 @@ impl GameDescriber {
     }
   }
 
-  /// Describes the command line's options as its parser knows them once built, `--help` and `--version` among them,
-  /// in the order its help lists them.
+  /// Describes the command line as its parser knows it once built: the bare command line's options, `--help` and
+  /// `--version` among them, then each verb, `help` included, each in the order its help lists them.
   fn describe_launch() -> GameLaunchDescription {
     let mut command: Command = GameArguments::command();
 
     command.build();
 
     GameLaunchDescription {
-      options: command
-        .get_arguments()
-        .filter(|argument| !argument.is_hide_set())
-        .map(Self::describe_option)
+      options: Self::describe_options(&command),
+      verbs: command
+        .get_subcommands()
+        .filter(|verb| !verb.is_hide_set())
+        .map(|verb| GameLaunchVerbDescription {
+          name: String::from(verb.get_name()),
+          about: verb
+            .get_long_about()
+            .or_else(|| verb.get_about())
+            .map(ToString::to_string)
+            .unwrap_or_default(),
+          arguments: verb
+            .get_positionals()
+            .filter(|argument| !argument.is_hide_set())
+            .map(Self::describe_option)
+            .collect(),
+          options: Self::describe_options(verb),
+        })
         .collect(),
     }
   }
 
-  /// Describes `argument`: its long name, its long help where it has one, and the value it takes, none for a flag,
-  /// whose parser holds it false unless given.
+  /// Describes the options `command` takes, its positional arguments aside.
+  fn describe_options(command: &Command) -> Vec<GameLaunchOptionDescription> {
+    command
+      .get_arguments()
+      .filter(|argument| !argument.is_hide_set() && !argument.is_positional())
+      .map(Self::describe_option)
+      .collect()
+  }
+
+  /// Describes `argument`: its long name, else its own for a positional one, its long help where it has one, the
+  /// value it takes, none for a flag, whose parser holds it false unless given, and whether it must be named.
   fn describe_option(argument: &Arg) -> GameLaunchOptionDescription {
     let is_flag: bool = !argument.get_action().takes_values();
     let defaults: Vec<String> = argument
@@ -99,6 +122,7 @@ impl GameDescriber {
       },
       default: (!is_flag && !defaults.is_empty()).then(|| defaults.join(",")),
       is_flag,
+      is_required: argument.is_required_set(),
     }
   }
 

@@ -1,6 +1,9 @@
 use clap::Parser;
 use xrf_game_command::CommandAnswer;
-use xrf_game_wire::{GameConsoleCommandDescription, GameDescription, GameDescriptionDigest};
+use xrf_game_wire::{
+  GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameLaunchOptionDescription,
+  GameLaunchVerbDescription,
+};
 use xrf_testing::SnapshotFile;
 
 use crate::arguments::game_arguments::GameArguments;
@@ -54,6 +57,66 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
   );
 }
 
+#[test]
+fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_serves() {
+  let description: GameDescription = GameDescriber::describe();
+  let find = |name: &str| -> &GameLaunchVerbDescription {
+    description
+      .launch
+      .verbs
+      .iter()
+      .find(|verb| verb.name == name)
+      .unwrap_or_else(|| panic!("{name} is described"))
+  };
+  let names = |options: &[GameLaunchOptionDescription]| -> Vec<String> {
+    options.iter().map(|option| option.name.clone()).collect()
+  };
+
+  assert_eq!(
+    description
+      .launch
+      .verbs
+      .iter()
+      .map(|verb| verb.name.as_str())
+      .collect::<Vec<&str>>(),
+    ["start", "load", "replay", "verify", "export-shaders", "help"]
+  );
+
+  let start: &GameLaunchVerbDescription = find("start");
+
+  assert_eq!(names(&start.arguments), ["spawn", "seed"]);
+  assert_eq!(
+    start
+      .arguments
+      .iter()
+      .map(|argument| argument.is_required)
+      .collect::<Vec<bool>>(),
+    [true, false]
+  );
+  assert!(!start.about.is_empty());
+
+  for windowed in ["start", "load", "replay"] {
+    assert!(
+      names(&find(windowed).options).contains(&String::from("mcp")),
+      "{windowed}"
+    );
+  }
+
+  for verb in ["verify", "export-shaders"] {
+    let options: Vec<String> = names(&find(verb).options);
+
+    assert!(options.contains(&String::from("root")), "{verb}");
+
+    for windowed in ["mcp", "listen", "window-input", "draw-hidden", "preset", "set"] {
+      assert!(!options.contains(&String::from(windowed)), "{verb} takes no {windowed}");
+    }
+  }
+
+  assert_eq!(names(&find("verify").arguments), ["file"]);
+  assert_eq!(names(&find("help").options), ["json", "help"]);
+  assert!(names(&description.launch.options).contains(&String::from("version")));
+}
+
 /// Each command's exposure, input and answer are read from what the console registered, its declaration's, so the
 /// bridge lists from the description a tool for each command a declaration exposes and for no other.
 #[test]
@@ -97,7 +160,11 @@ fn reads_help_as_a_verb_answered_in_place_of_a_game() {
     parse(&["xrf-game", "help"]).verb,
     Some(GameVerbArgument::Help { json: false })
   );
-  assert_eq!(parse(&["xrf-game", "--start", "all"]).verb, None);
+  assert_eq!(parse(&["xrf-game", "--root", "r"]).verb, None);
+  assert!(matches!(
+    parse(&["xrf-game", "start", "all"]).verb,
+    Some(GameVerbArgument::Start(_))
+  ));
 }
 
 #[test]

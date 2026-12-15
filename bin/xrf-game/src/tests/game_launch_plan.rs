@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use clap::Parser;
 use clap::error::ErrorKind;
-use serde_json::json;
+use serde_json::{Value, json};
 use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest, GameRules};
@@ -24,171 +24,136 @@ fn plan(words: &[&str]) -> GameLaunchPlan {
   GameLaunchPlan::read(GameArguments::try_parse_from(words).expect("the command line reads")).expect("the plan reads")
 }
 
-/// Returns why the command line `words` after `xrf-game --root r` is refused.
+/// Returns why the command line `words` after `xrf-game` is refused by the plan.
 fn refuse(words: &[&str]) -> String {
   GameLaunchPlan::read(
-    GameArguments::try_parse_from([["xrf-game", "--root", "r"].as_slice(), words].concat())
-      .expect("the command line reads"),
+    GameArguments::try_parse_from([["xrf-game"].as_slice(), words].concat()).expect("the command line reads"),
   )
   .expect_err("the plan is refused")
 }
 
-/// The words of a headless run replaying `a.jsonl` to its end, before the options a test adds.
-const HEADLESS: [&str; 7] = [
-  "xrf-game",
-  "--root",
-  "r",
-  "--headless",
-  "--replay",
-  "a.jsonl",
-  "--exit-at-end",
-];
+/// Returns the kind of clap's refusal of the command line `words` after `xrf-game`.
+fn refuse_parse(words: &[&str]) -> ErrorKind {
+  GameArguments::try_parse_from([["xrf-game"].as_slice(), words].concat())
+    .expect_err("the command line is refused")
+    .kind()
+}
 
 #[test]
-fn refuses_options_that_cannot_go_together_in_the_words_a_bridges_start_names_them_by() {
-  for (words, refusal) in [
-    (
-      vec!["--replay", "a.jsonl", "--start", "all"],
-      "'spawn' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--mode", "walk"],
-      "'mode' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--seed", "7"],
-      "'seed' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--record", "a.jsonl"],
-      "'replay' and 'record' name the same file: a replay is recorded again into a new file",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--save-every", "0"],
-      "'save_every' counts ticks from 1",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--record", "b.jsonl", "--save-every", "100"],
-      "'save_every' cannot go with 'record': a replay recorded again takes any digest, so its saves would prove \
-       nothing",
-    ),
-    (
-      vec!["--replay", "a.jsonl", "--load", "q.xrfgs"],
-      "'load' cannot go with 'replay': a replay starts as its recording did",
-    ),
-    (
-      vec!["--load", "q.xrfgs", "--start", "all"],
-      "'spawn' cannot go with 'load': the save names its spawn",
-    ),
-    (
-      vec!["--load", "q.xrfgs", "--seed", "7"],
-      "'seed' cannot go with 'load': the save names its seed",
-    ),
-    (
-      vec!["--load", "q.xrfgs", "--save-every", "100"],
-      "'save_every' is of a replay: name its 'replay' too",
-    ),
-    (
-      vec!["--save-every", "100"],
-      "'save_every' is of a replay: name its 'replay' too",
-    ),
-    (
-      vec!["--fast-forward"],
-      "'fast_forward' is of a replay: name its 'replay' too",
-    ),
-    (
-      vec!["--exit-at-end"],
-      "'exit_at_end' is of a replay: name its 'replay' too",
-    ),
-    (
-      vec!["--start", "all", "--fast-forward"],
-      "'fast_forward' is of a replay: name its 'replay' too",
-    ),
-    (
-      vec!["--seed", "7"],
-      "'seed' is of the game started at once: name its 'spawn' or 'load' too",
-    ),
-    (
-      vec!["--record", "b.jsonl"],
-      "'record' is of the game started at once: name its 'spawn' or 'load' too",
-    ),
-    (
-      vec!["--paused"],
-      "'paused' is of the game started at once: name its 'spawn' or 'load' too",
-    ),
-  ] {
-    assert_eq!(refuse(&words), refusal, "{words:?}");
+fn refuses_the_values_that_cannot_go_together_in_the_words_a_bridges_start_names_them_by() {
+  for verb in ["replay", "verify"] {
+    for (words, refusal) in [
+      (
+        vec!["a.jsonl", "--record", "a.jsonl"],
+        "'replay' and 'record' name the same file: a replay is recorded again into a new file",
+      ),
+      (vec!["a.jsonl", "--save-every", "0"], "'save_every' counts ticks from 1"),
+      (
+        vec!["a.jsonl", "--record", "b.jsonl", "--save-every", "100"],
+        "'save_every' cannot go with 'record': a replay recorded again takes any digest, so its saves would prove \
+         nothing",
+      ),
+    ] {
+      assert_eq!(
+        refuse(&[&[verb], words.as_slice()].concat()),
+        refusal,
+        "{verb} {words:?}"
+      );
+    }
   }
 }
 
 #[test]
-fn refuses_beside_a_headless_run_each_option_of_a_window_a_bridge_the_settings_or_a_pause() {
-  for (words, refusal) in [
-    (vec!["--mcp"], "'mcp' cannot go with 'headless': it serves no bridge"),
-    (
+fn refuses_by_its_verb_each_option_the_run_does_not_serve() {
+  for words in [
+    vec!["--seed", "7"],
+    vec!["--record", "b.jsonl"],
+    vec!["--paused"],
+    vec!["--fast-forward"],
+    vec!["--exit-at-end"],
+    vec!["--save-every", "100"],
+    vec!["start", "all", "--fast-forward"],
+    vec!["start", "all", "--save-every", "100"],
+    vec!["load", "q.xrfgs", "--seed", "7"],
+    vec!["load", "q.xrfgs", "--exit-at-end"],
+    vec!["replay", "a.jsonl", "--mode", "walk"],
+    vec!["replay", "a.jsonl", "--seed", "7"],
+    vec!["replay", "a.jsonl", "all"],
+    vec!["verify", "a.jsonl", "--fast-forward"],
+    vec!["verify", "a.jsonl", "--exit-at-end"],
+    vec!["verify", "a.jsonl", "--paused"],
+    vec!["verify", "a.jsonl", "--mode", "walk"],
+    vec!["export-shaders", "--record", "b.jsonl"],
+    vec!["help", "--root", "r"],
+  ] {
+    assert!(
+      matches!(
+        refuse_parse(&words),
+        ErrorKind::UnknownArgument | ErrorKind::ArgumentConflict
+      ),
+      "{words:?}"
+    );
+  }
+}
+
+#[test]
+fn refuses_beside_verify_and_export_shaders_each_option_of_a_window_a_bridge_or_the_settings() {
+  for verb in [vec!["verify", "a.jsonl"], vec!["export-shaders"]] {
+    for words in [
+      vec!["--mcp"],
       vec!["--listen"],
-      "'listen' cannot go with 'headless': it serves no bridge",
-    ),
-    (
-      vec!["--paused"],
-      "'paused' cannot go with 'headless': it replays to its end unheld",
-    ),
-    (
       vec!["--window-input", "on"],
-      "'window_input' cannot go with 'headless': it opens no window",
-    ),
-    (
       vec!["--draw-hidden"],
-      "'draw_hidden' cannot go with 'headless': it opens no window",
-    ),
-    (
       vec!["--preset", "ultra"],
-      "'preset' cannot go with 'headless': it reads no settings",
-    ),
-    (
       vec!["--set", "view.shadows.resolution=2048"],
-      "'set' cannot go with 'headless': it reads no settings",
-    ),
-    (
-      vec!["--export-shaders"],
-      "'export_shaders' cannot go with 'headless': it draws nothing",
-    ),
-  ] {
-    assert_eq!(refuse(&[&HEADLESS[3..], &words].concat()), refusal, "{words:?}");
+    ] {
+      assert_eq!(
+        refuse_parse(&[verb.as_slice(), &words].concat()),
+        ErrorKind::UnknownArgument,
+        "{verb:?} {words:?}"
+      );
+    }
   }
-
-  assert_eq!(
-    refuse(&["--headless", "--exit-at-end"]),
-    "'headless' is of a replay: name its 'replay' too"
-  );
-  assert_eq!(
-    refuse(&["--headless", "--replay", "a.jsonl"]),
-    "'headless' runs a replay to its end: name its 'exit_at_end' too"
-  );
 }
 
 #[test]
-fn verifies_a_headless_replay_to_its_end_fast_forwarded_recorded_again_or_saved_along_the_way() {
-  for (words, mode, is_fast_forward) in [
-    (vec![], GameReplayMode::Compare, false),
-    (vec!["--fast-forward"], GameReplayMode::Compare, true),
+fn refuses_an_option_of_the_bare_command_line_before_a_verb_and_a_verb_it_does_not_know() {
+  for words in [
+    vec!["--mcp", "verify", "a.jsonl"],
+    vec!["--root", "r", "start", "all"],
+    vec!["--mode", "fly", "help"],
+  ] {
+    assert_eq!(refuse_parse(&words), ErrorKind::ArgumentConflict, "{words:?}");
+  }
+
+  assert_eq!(refuse_parse(&["no-such-verb"]), ErrorKind::InvalidSubcommand);
+  assert_eq!(refuse_parse(&["start"]), ErrorKind::MissingRequiredArgument);
+  assert_eq!(refuse_parse(&["verify"]), ErrorKind::MissingRequiredArgument);
+}
+
+#[test]
+fn verifies_a_replay_fast_forwarded_to_its_end_recorded_again_or_saved_along_the_way() {
+  for (words, mode) in [
+    (vec![], GameReplayMode::Compare),
     (
       vec!["--record", "b.jsonl"],
       GameReplayMode::RecordAgain(PathBuf::from("b.jsonl")),
-      false,
     ),
     (
       vec!["--save-every", "100"],
       GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
-      false,
     ),
   ] {
+    let verified: GameLaunchPlan =
+      plan(&[["xrf-game", "verify", "a.jsonl", "--root", "r"].as_slice(), &words].concat());
+
+    assert_eq!(verified.root, Some(PathBuf::from("r")));
     assert_eq!(
-      plan(&[HEADLESS.as_slice(), &words].concat()).run,
+      verified.run,
       GameLaunchRun::Verify(GameReplayPlan {
         file: PathBuf::from("a.jsonl"),
         mode,
-        is_fast_forward,
+        is_fast_forward: true,
       }),
       "{words:?}"
     );
@@ -207,7 +172,17 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "--start", "all", "--seed", "7", "--paused", "--mode", "fly"]).run,
+    plan(&["xrf-game", "--root", "r", "--mode", "fly"]),
+    GameLaunchPlan {
+      root: Some(PathBuf::from("r")),
+      run: GameLaunchRun::Menu {
+        mode: MovementMode::Fly,
+        window: window.clone(),
+      },
+    }
+  );
+  assert_eq!(
+    plan(&["xrf-game", "start", "all", "7", "--paused", "--mode", "fly"]).run,
     GameLaunchRun::Start {
       spawn: String::from("all"),
       seed: Some(7),
@@ -219,7 +194,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
   );
   assert_eq!(
     plan(&[
-      "xrf-game", "--load", "q.xrfgs", "--record", "b.jsonl", "--paused", "--mode", "walk"
+      "xrf-game", "load", "q.xrfgs", "--record", "b.jsonl", "--paused", "--mode", "walk"
     ])
     .run,
     GameLaunchRun::Load {
@@ -233,7 +208,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
   assert_eq!(
     plan(&[
       "xrf-game",
-      "--replay",
+      "replay",
       "a.jsonl",
       "--fast-forward",
       "--exit-at-end",
@@ -276,13 +251,13 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
 }
 
 #[test]
-fn answers_the_help_verb_whatever_else_is_named_and_exports_shaders_before_a_start() {
+fn answers_the_help_verb_and_exports_shaders_as_verbs_of_their_own() {
   assert_eq!(
-    plan(&["xrf-game", "--fast-forward", "help", "--json"]).run,
+    plan(&["xrf-game", "help", "--json"]).run,
     GameLaunchRun::Help { is_json: true }
   );
   assert_eq!(
-    plan(&["xrf-game", "--start", "all", "--export-shaders", "out"]).run,
+    plan(&["xrf-game", "export-shaders", "out"]).run,
     GameLaunchRun::ExportShaders {
       directory: Some(PathBuf::from("out")),
     }
@@ -291,16 +266,25 @@ fn answers_the_help_verb_whatever_else_is_named_and_exports_shaders_before_a_sta
 
 #[test]
 fn refuses_through_clap_with_the_usage_and_prints_help_and_the_version_as_no_refusal() {
-  let refused: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "--root", "r", "--fast-forward"])
-    .expect_err("a replay's option with no replay");
+  let refused: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "replay", "a.jsonl", "--save-every", "0"])
+    .expect_err("saves loaded back every no tick");
   let written: String = refused.to_string();
 
   assert!(refused.use_stderr());
   assert!(
-    written.starts_with("error: 'fast_forward' is of a replay: name its 'replay' too"),
+    written.starts_with("error: 'save_every' counts ticks from 1"),
     "{written}"
   );
   assert!(written.contains("Usage: xrf-game"), "{written}");
+
+  let beside: String = GameLaunchPlan::parse_from(["xrf-game", "verify", "a.jsonl", "--preset", "high"])
+    .expect_err("a preset beside verify")
+    .to_string();
+
+  assert!(
+    beside.starts_with("error: unexpected argument '--preset' found") && beside.contains("Usage: xrf-game verify"),
+    "{beside}"
+  );
 
   let unknown: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "--no-such-option"]).expect_err("unknown");
 
@@ -328,10 +312,10 @@ fn refuses_through_clap_with_the_usage_and_prints_help_and_the_version_as_no_ref
 fn opens_a_save_named_by_its_file_and_says_which_file_does_not_read() {
   let missing: String = plan(&[
     "xrf-game",
+    "load",
+    "missing.xrfgs",
     "--root",
     "r",
-    "--load",
-    "missing.xrfgs",
     "--record",
     "b.jsonl",
   ])
@@ -351,7 +335,7 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
       .is_none()
   );
 
-  let request: GameLoadRequest = plan(&["xrf-game", "--root", "r", "--start", "all", "--seed", "7"])
+  let request: GameLoadRequest = plan(&["xrf-game", "start", "all", "7", "--root", "r"])
     .read_start()
     .expect("the start reads")
     .expect("a game starts");
@@ -376,7 +360,7 @@ fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
   .expect("the recording is written");
 
   let path: String = file.display().to_string();
-  let request: Option<GameLoadRequest> = plan(&["xrf-game", "--root", "r", "--replay", &path, "--save-every", "50"])
+  let request: Option<GameLoadRequest> = plan(&["xrf-game", "replay", &path, "--root", "r", "--save-every", "50"])
     .read_start()
     .expect("the replay's start reads");
 
@@ -438,11 +422,11 @@ fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
 
   assert_eq!(directory(&["xrf-game", "--root", "r"]), None);
   assert_eq!(
-    directory(&["xrf-game", "--export-shaders", "out"]),
+    directory(&["xrf-game", "export-shaders", "out"]),
     Some(PathBuf::from("out"))
   );
   assert_eq!(
-    directory(&["xrf-game", "--root", "r", "--export-shaders"]),
+    directory(&["xrf-game", "export-shaders", "--root", "r"]),
     Some(PathBuf::from("r").join("gamedata").join("shaders").join("xrf"))
   );
 }
@@ -450,20 +434,20 @@ fn exports_shaders_to_the_named_directory_or_else_under_the_tree() {
 #[test]
 fn refuses_a_start_that_names_no_spawn_of_the_spawns_directory_before_any_run() {
   for spawn in ["../all", "all.spawn", "C:all", "spawns\\all"] {
-    assert!(!refuse(&["--start", spawn]).is_empty(), "{spawn}");
+    assert!(!refuse(&["start", spawn]).is_empty(), "{spawn}");
   }
 }
 
 #[test]
-fn takes_a_run_as_attended_unless_a_bridge_a_replay_to_its_end_a_headless_run_or_a_shader_export_starts_it() {
+fn takes_a_run_as_attended_unless_a_bridge_a_replay_to_its_end_a_verify_or_a_shader_export_starts_it() {
   for (words, is_attended) in [
     (vec!["xrf-game"], true),
-    (vec!["xrf-game", "--start", "all", "--listen"], true),
-    (vec!["xrf-game", "--replay", "a.jsonl"], true),
+    (vec!["xrf-game", "start", "all", "--listen"], true),
+    (vec!["xrf-game", "replay", "a.jsonl"], true),
     (vec!["xrf-game", "--mcp"], false),
-    (vec!["xrf-game", "--replay", "a.jsonl", "--exit-at-end"], false),
-    (vec!["xrf-game", "--export-shaders"], false),
-    (HEADLESS.to_vec(), false),
+    (vec!["xrf-game", "replay", "a.jsonl", "--exit-at-end"], false),
+    (vec!["xrf-game", "export-shaders"], false),
+    (vec!["xrf-game", "verify", "a.jsonl"], false),
   ] {
     assert_eq!(plan(&words).run.is_attended(), is_attended, "{words:?}");
   }
@@ -494,6 +478,82 @@ fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to(
   assert!(
     !plan(&["xrf-game"]).run.get_window().expect("a window").is_drawn_hidden,
     "a player's run draws nothing hidden"
+  );
+}
+
+/// Reads the line the wire's `GameLaunch` writes for `arguments`, headless when `is_headless`, into its run.
+fn read_launch(arguments: Value, is_headless: bool) -> GameLaunchRun {
+  let launch: GameLaunch = GameLaunch {
+    is_headless,
+    ..GameLaunch::of(&arguments).expect("the arguments read")
+  };
+  let words: Vec<String> = ["xrf-game".to_string()]
+    .into_iter()
+    .chain(launch.create_command_line())
+    .collect();
+  let words: Vec<&str> = words.iter().map(String::as_str).collect();
+
+  plan(&words).run
+}
+
+#[test]
+fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_bridges_endpoint() {
+  let window: GameWindowOptions = GameWindowOptions {
+    endpoint: Some(GameLaunchEndpoint::Streams),
+    is_drawn_hidden: true,
+    ..GameWindowOptions::default()
+  };
+
+  assert_eq!(
+    read_launch(
+      json!({ "root": "r", "spawn": "all", "seed": 7, "mode": "fly", "record": "-b.jsonl", "paused": true }),
+      false
+    ),
+    GameLaunchRun::Start {
+      spawn: String::from("all"),
+      seed: Some(7),
+      record: Some(PathBuf::from("-b.jsonl")),
+      is_paused: true,
+      mode: MovementMode::Fly,
+      window: window.clone(),
+    }
+  );
+  assert_eq!(
+    read_launch(json!({ "root": "r", "load": "-q.xrfgs", "window_input": "off" }), false),
+    GameLaunchRun::Load {
+      file: PathBuf::from("-q.xrfgs"),
+      record: None,
+      is_paused: false,
+      mode: MovementMode::Walk,
+      window: GameWindowOptions {
+        window_input: GameWindowInputArgument::Off,
+        ..window.clone()
+      },
+    }
+  );
+  assert_eq!(
+    read_launch(
+      json!({ "root": "r", "replay": "--mcp", "fast_forward": true, "exit_at_end": true }),
+      false
+    ),
+    GameLaunchRun::Replay {
+      replay: GameReplayPlan {
+        file: PathBuf::from("--mcp"),
+        mode: GameReplayMode::Compare,
+        is_fast_forward: true,
+      },
+      is_exit_at_end: true,
+      is_paused: false,
+      window,
+    }
+  );
+  assert_eq!(
+    read_launch(json!({ "root": "r", "replay": "a.jsonl", "save_every": 100 }), true),
+    GameLaunchRun::Verify(GameReplayPlan {
+      file: PathBuf::from("a.jsonl"),
+      mode: GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
+      is_fast_forward: true,
+    })
   );
 }
 

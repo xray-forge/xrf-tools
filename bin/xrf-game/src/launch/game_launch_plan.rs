@@ -39,8 +39,9 @@ impl GameLaunchPlan {
   ///
   /// # Errors
   ///
-  /// Returns clap's error for an option the game does not take or a value it does not read, and for options that
-  /// cannot go together (`GameLaunchPlan::read`), its reason written as clap writes its own, with the usage.
+  /// Returns clap's error for a verb or an option the game does not take, an option its verb does not take or a value
+  /// it does not read, and for values that cannot go together (`GameLaunchPlan::read`), its reason written as clap
+  /// writes its own, with the usage.
   pub fn parse_from<I, T>(words: I) -> Result<Self, clap::Error>
   where
     I: IntoIterator<Item = T>,
@@ -136,7 +137,7 @@ impl GameLaunchPlan {
     }
   }
 
-  /// Reads the save file `file` that `--load` opens, which must name a spawn of the spawns directory.
+  /// Reads the save file `file` that `load` opens, which must name a spawn of the spawns directory.
   ///
   /// # Errors
   ///

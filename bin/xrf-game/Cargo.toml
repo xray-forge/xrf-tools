@@ -33,7 +33,7 @@ tracy = ["xrf-profiler/tracy"]
 tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
 
 [dependencies]
-clap = { version = "4.6.6", features = ["derive"] }
+clap = { workspace = true }
 egui = { workspace = true }
 log = { workspace = true }
 # Screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.

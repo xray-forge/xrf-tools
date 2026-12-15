@@ -25,7 +25,7 @@ use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{GameConsoleDescription, GameDescription, GameLaunchDescription, GameResponse};
 
 let description: GameDescription = GameDescription::new(
-  GameLaunchDescription { options: Vec::new() },
+  GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
   GameConsoleDescription { commands: Vec::new() },
 );
 let mut endpoint: GameEndpoint = GameEndpoint::start(description, Waker::noop().clone())?;

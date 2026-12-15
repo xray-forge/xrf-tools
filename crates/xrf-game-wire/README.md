@@ -121,26 +121,29 @@ line the console takes whole crosses the wire; the game's tests, which link both
 
 ## Launch
 
-`GameLaunch` has one field per game command-line option a bridge may pass: `root`, `spawn` (passed as `--start`),
-`load`, `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`,
-`exit_at_end`, `save_every`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
-`GameLaunchWindowInput`) and `draw_hidden`. Unset fields take the game's defaults, except `draw_hidden`, which passes
-`--draw-hidden` to a windowed game unless false; with no `spawn`, `load` or `replay` the game opens on its menu.
-`is_headless` passes `--headless`, a replay run to its end with no window, settings or endpoint. A bridge sets it
-itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
+`GameLaunch` has one field per game command-line value a bridge may pass: `root`, `spawn`, `load`, `mode` (`fly` or
+`walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`, `save_every`,
+`preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`, `GameLaunchWindowInput`) and `draw_hidden`.
+Unset fields take the game's defaults, except `draw_hidden`, which passes `--draw-hidden` to a windowed game unless
+false. The fields name the game's verb: `replay <file>` for a `replay`, else `load <file>` for a `load`, else
+`start <spawn> [seed]` for a `spawn`, and with none of them the bare command line, which opens the menu.
+`is_headless` names `verify <file>`, a replay run fast-forwarded to its end with no window, settings or endpoint. A
+bridge sets it itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
 
 `GameLaunch::check` refuses a value past its bound before any process runs: paths of 1,024 characters, names of 128, a
 seed past 2^53 - 1, more than 64 settings or one past 512 characters, or a `set` not in `path=value` form. Which options
 go together is the game's alone to judge: it reads its command line into its launch plan and refuses a contradiction
-(`replay` with `spawn`, a headless run beside `preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before
+(`replay` with `spawn`, `verify` beside `preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before
 anything of a run starts, its reason on standard error, which a bridge reads until `ready`. The bridge's tests hold
-every option and enumerated value `GameLaunch` writes to the `launch` section of the game's pinned description.
+every verb, option and enumerated value `GameLaunch` writes to the `launch` section of the game's pinned description.
 
 A game started with `exit_at_end` exits at its replay's end with the verdict as its code: 0 passed or recorded again,
 `GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed. No other exit means 2.
 
-`GameLaunch::create_command_line` writes each option as one `--name=value` word, so the game starts with an argument
-list, never through a shell; the bridge adds `--mcp` to a windowed game's.
+`GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, `--mcp` on a windowed
+game's, then `--` and the verb's own values, so the game starts with an argument list, never through a shell, and a
+value starting with a dash stays a value. A field the verb takes no value for is written as the option of its own
+name (`--seed=7` beside `load`, `--spawn=all` beside `replay`), which the game refuses.
 
 ## Attach file
 
@@ -166,9 +169,11 @@ content.
 documentation, script annotations and an agent's tools are generated from one value. It is plain data naming no game
 type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section each:
 
-- `launch` (`GameLaunchDescription`): every command-line option in the order its help lists them, `--help` and
-  `--version` among them, each with its long `name`, `help`, `value_name`, `possible_values`, `default` and whether it
-  is a `flag`.
+- `launch` (`GameLaunchDescription`): the bare command line's `options` (the menu's run), `--help` and `--version`
+  among them, and its `verbs` (`GameLaunchVerbDescription`), `help` among them, each with its `name`, `about`,
+  positional `arguments` in the order written and `options`, each in the order its help lists them. An option or
+  argument has its `name` (an option's long name, an argument's own), `help`, `value_name`, `possible_values`,
+  `default`, whether it is a `flag` and whether it is `required`.
 - `console` (`GameConsoleDescription`): every command a console line runs, `help` among them, by whole name, each with
   its `about`, `availability` (`shipping`, `cheat` or `development`), `usage`, its arguments as JSON Schema (`input`),
   its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed `answer` (or null).

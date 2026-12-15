@@ -6,8 +6,9 @@ use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingHeader, GameR
 
 use crate::launch::game_replay_mode::GameReplayMode;
 
-/// A recording the command line replays (`--replay`): the file, what the replay does beside stepping it, and whether
-/// its ticks step back to back. Its spawn, seed, rules and mode are the recording's, so the plan names none.
+/// A recording the command line replays (`replay` or `verify`): the file, what the replay does beside stepping it, and
+/// whether its ticks step back to back, as `verify`'s always do. Its spawn, seed, rules and mode are the recording's,
+/// so the plan names none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayPlan {
   /// Recording replayed.

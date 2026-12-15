@@ -23,7 +23,7 @@ pub struct GameDescription {
 
 impl GameDescription {
   /// The version of the format this crate writes, raised by a change a reader of the one before would misread.
-  pub const FORMAT_VERSION: u32 = 1;
+  pub const FORMAT_VERSION: u32 = 2;
 
   /// The description of a build's command line `launch` and console `console`, in this crate's format version.
   pub fn new(launch: GameLaunchDescription, console: GameConsoleDescription) -> Self {

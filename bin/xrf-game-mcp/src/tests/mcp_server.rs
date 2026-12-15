@@ -297,9 +297,14 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
     "{refused}"
   );
   assert_eq!(
-    GameDescribed::read(json!({ "format_version": 2, "launch": { "options": [] }, "console": { "commands": [] } })),
+    GameDescribed::read(json!({
+      "format_version": GameDescription::FORMAT_VERSION + 1,
+      "launch": { "options": [], "verbs": [] },
+      "console": { "commands": [] }
+    })),
     Err(format!(
-      "it is in format 2, and this bridge reads {}",
+      "it is in format {}, and this bridge reads {}",
+      GameDescription::FORMAT_VERSION + 1,
       GameDescription::FORMAT_VERSION
     ))
   );

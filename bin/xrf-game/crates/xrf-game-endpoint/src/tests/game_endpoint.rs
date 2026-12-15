@@ -108,7 +108,10 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
   let mut endpoint: GameEndpoint = GameEndpoint::listen(
     &directory,
     GameDescription::new(
-      GameLaunchDescription { options: Vec::new() },
+      GameLaunchDescription {
+        options: Vec::new(),
+        verbs: Vec::new(),
+      },
       GameConsoleDescription { commands: Vec::new() },
     ),
     Waker::noop().clone(),

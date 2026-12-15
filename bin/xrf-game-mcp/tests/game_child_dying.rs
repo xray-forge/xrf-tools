@@ -1,6 +1,6 @@
 //! Bridge-started game dying while a request is in flight, or refusing its start. This executable is the game
-//! stand-in: the bridge passes `--mcp` or `--headless`, so the target has no harness. Started headless, or from spawn
-//! `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs a
+//! stand-in: the bridge passes `--mcp` or the verb `verify`, so the target has no harness. Started to verify, or from
+//! spawn `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs a
 //! panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request, else
 //! runs until input closes.
 
@@ -27,12 +27,12 @@ const REFUSES: &str = "refuses";
 const EXIT_CODE: i32 = 3;
 
 /// What a refusing stand-in says on standard error, as the game writes a refused command line.
-const REFUSAL: &str = "error: 'preset' cannot go with 'headless': it reads no settings\n\nUsage: xrf-game [OPTIONS]\n";
+const REFUSAL: &str = "error: unexpected argument '--preset' found\n\nUsage: xrf-game verify [OPTIONS] <FILE>\n";
 
 fn main() {
   let arguments: Vec<String> = std::env::args().collect();
 
-  if arguments.iter().any(|argument| argument == "--headless") {
+  if arguments.get(1).is_some_and(|verb| verb == "verify") {
     refuse_start();
   } else if arguments.iter().any(|argument| argument == "--mcp") {
     play_stand_in(&arguments);
@@ -62,11 +62,20 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
     .unwrap_or_else(|| panic!("the bridge passes --{name}"))
 }
 
-/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports the `--start` spawn's
-/// level ready, then dies at the first request or runs on.
+/// Returns the value the bridge writes after `--` in `arguments`, the spawn of a `start`.
+fn read_value(arguments: &[String]) -> &str {
+  arguments
+    .iter()
+    .skip_while(|argument| *argument != "--")
+    .nth(1)
+    .expect("the bridge passes the spawn after --")
+}
+
+/// Plays the stand-in: writes a log ending in a panic and an error under `--root`, reports the `start` spawn's level
+/// ready, then dies at the first request or runs on.
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
-  let spawn: &str = read_option(arguments, "start");
+  let spawn: &str = read_value(arguments);
 
   if spawn == REFUSES {
     refuse_start();

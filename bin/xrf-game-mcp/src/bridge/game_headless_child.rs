@@ -9,7 +9,7 @@ use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_stderr_tail::GameStderrTail;
 
 /// Game started as the bridge's child to replay a recording to its end with no window, settings or endpoint, as
-/// `--headless` runs it: nothing to ask, so only its standard error is piped, drained for the tail saying why it
+/// `verify` runs it: nothing to ask, so only its standard error is piped, drained for the tail saying why it
 /// refused its command line, the log file holding every record and its exit code the verdict. Dropping it while it
 /// runs kills it, since it has no input to close.
 pub(crate) struct GameHeadlessChild {
@@ -20,7 +20,7 @@ pub(crate) struct GameHeadlessChild {
 }
 
 impl GameHeadlessChild {
-  /// Starts `executable` with `arguments`, a command line naming `--headless`, passing each argument as one word, never
+  /// Starts `executable` with `arguments`, a command line naming `verify`, passing each argument as one word, never
   /// through a shell, so agent values are never reinterpreted.
   ///
   /// # Errors

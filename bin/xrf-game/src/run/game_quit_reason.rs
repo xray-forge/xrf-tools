@@ -12,7 +12,7 @@ pub enum GameQuitReason {
   /// The bridge's input ended under `--mcp`, which serves nobody after it: its `game_quit` to a game it started closes
   /// it, as the bridge's own exit does.
   BridgeEnded,
-  /// `--export-shaders` wrote the shaders, all the run was for.
+  /// `export-shaders` wrote the shaders, all the run was for.
   ShadersExported,
 }
 

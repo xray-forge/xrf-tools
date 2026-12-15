@@ -20,7 +20,7 @@ pub enum GameLaunchRun {
     /// The window, endpoint and settings.
     window: GameWindowOptions,
   },
-  /// A new game starts at once from a spawn (`--start`), as the console's `start` does.
+  /// A new game starts at once from a spawn (`start`), as the console's `start` does.
   Start {
     /// Spawn name under the tree's `spawns`, checked to name one.
     spawn: String,
@@ -35,7 +35,7 @@ pub enum GameLaunchRun {
     /// The window, endpoint and settings.
     window: GameWindowOptions,
   },
-  /// A game opens at once from a save file (`--load`), its spawn and seed the save's.
+  /// A game opens at once from a save file (`load`), its spawn and seed the save's.
   Load {
     /// Save file opened.
     file: PathBuf,
@@ -48,7 +48,7 @@ pub enum GameLaunchRun {
     /// The window, endpoint and settings.
     window: GameWindowOptions,
   },
-  /// A recording replays in the window (`--replay`), then the game plays on unless the run ends at its end.
+  /// A recording replays in the window (`replay`), then the game plays on unless the run ends at its end.
   Replay {
     /// The recording and what the replay does beside stepping it.
     replay: GameReplayPlan,
@@ -59,11 +59,11 @@ pub enum GameLaunchRun {
     /// The window, endpoint and settings.
     window: GameWindowOptions,
   },
-  /// A recording replays to its end with no window, renderer, audio, settings or endpoint (`--headless`), the run
-  /// ending there with the verdict.
+  /// A recording replays fast-forwarded to its end with no window, renderer, audio, settings or endpoint (`verify`),
+  /// the run ending there with the verdict.
   Verify(GameReplayPlan),
-  /// The shaders compiled into the game are written out and the run quits (`--export-shaders`): to the directory
-  /// named, else under the tree.
+  /// The shaders compiled into the game are written out and the run quits (`export-shaders`): to the directory named,
+  /// else under the tree.
   ExportShaders {
     /// Directory written to; `None` for the tree's `gamedata\shaders\xrf`.
     directory: Option<PathBuf>,
@@ -76,7 +76,7 @@ pub enum GameLaunchRun {
 }
 
 impl GameLaunchRun {
-  /// Returns the window options of a windowed run; `None` for a headless one, a shader export or a verb.
+  /// Returns the window options of a windowed run; `None` for `verify`, `export-shaders` or `help`, which open none.
   pub fn get_window(&self) -> Option<&GameWindowOptions> {
     match self {
       Self::Menu { window, .. }
@@ -98,8 +98,8 @@ impl GameLaunchRun {
   }
 
   /// Returns whether a person is taken to watch the run, so a dialog may wait for them: not for a bridge's child
-  /// (`--mcp`), a replay ending the run at its end, a headless run, a shader export or a verb, which a tool or a
-  /// terminal starts.
+  /// (`--mcp`), a replay ending the run at its end, `verify`, `export-shaders` or `help`, which a tool or a terminal
+  /// starts.
   pub fn is_attended(&self) -> bool {
     match self {
       Self::Replay {

@@ -25,8 +25,9 @@ impl GameChild {
   /// Exit timeout before a dropped or quitting game is killed.
   const EXIT_WAIT: Duration = Duration::from_secs(15);
 
-  /// Starts `executable` with `arguments` and the control endpoint on, passing each argument as one word, never through
-  /// a shell, so agent values are never reinterpreted.
+  /// Starts `executable` with `arguments`, a windowed start's command line, which serves the control endpoint over the
+  /// game's standard streams (`--mcp`), passing each argument as one word, never through a shell, so agent values are
+  /// never reinterpreted.
   ///
   /// # Errors
   ///
@@ -34,7 +35,6 @@ impl GameChild {
   pub(crate) fn start(executable: &Path, arguments: &[String]) -> XrfResult<Self> {
     let mut child: Child = Command::new(executable)
       .args(arguments)
-      .arg("--mcp")
       .stdin(Stdio::piped())
       .stdout(Stdio::piped())
       .stderr(Stdio::piped())

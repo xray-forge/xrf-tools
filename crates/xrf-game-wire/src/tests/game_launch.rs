@@ -25,7 +25,14 @@ fn starts_the_root_and_spawn_alone_with_every_other_option_the_games_default() {
   assert_eq!(started.check(), None);
   assert_eq!(
     started.create_command_line(),
-    ["--root=C:/Games/anomaly", "--start=all", "--draw-hidden"],
+    [
+      "start",
+      "--root=C:/Games/anomaly",
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "all"
+    ],
     "no window input passed: the game's own default, on; a hidden window drawn, as an agent captures it anywhere"
   );
 }
@@ -37,7 +44,7 @@ fn opens_the_menu_with_the_root_alone() {
   assert_eq!(opened.check(), None);
   assert_eq!(
     opened.create_command_line(),
-    ["--root=C:/Games/anomaly", "--preset=high", "--draw-hidden"]
+    ["--root=C:/Games/anomaly", "--preset=high", "--draw-hidden", "--mcp"]
   );
 }
 
@@ -61,28 +68,34 @@ fn makes_each_typed_field_the_option_it_names() {
   assert_eq!(
     started.create_command_line(),
     [
+      "start",
       "--root=C:/Games/anomaly",
-      "--start=all",
       "--mode=walk",
-      "--seed=7",
       "--preset=high",
       "--set=window.mode=windowed",
       "--set=view.shadows.resolution = 2048",
       "--record=C:/runs/walk.jsonl",
       "--paused",
       "--window-input=off",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "all",
+      "7"
     ]
   );
   assert_eq!(
     launch(json!({ "root": "r", "spawn": "l", "mode": "fly", "window_input": "on", "paused": false }))
       .create_command_line(),
     [
+      "start",
       "--root=r",
-      "--start=l",
       "--mode=fly",
       "--window-input=on",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "l"
     ]
   );
 }
@@ -96,10 +109,13 @@ fn starts_a_replay_by_its_recording_alone() {
   assert_eq!(
     replay.create_command_line(),
     [
+      "replay",
       "--root=C:/Games/anomaly",
-      "--replay=C:/runs/walk.jsonl",
       "--paused",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "C:/runs/walk.jsonl"
     ]
   );
 }
@@ -118,12 +134,15 @@ fn fast_forwards_a_replay_and_exits_at_its_end() {
   assert_eq!(
     check.create_command_line(),
     [
+      "replay",
       "--root=r",
-      "--replay=a.jsonl",
       "--fast-forward",
       "--exit-at-end",
       "--window-input=off",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "a.jsonl"
     ]
   );
 }
@@ -135,7 +154,15 @@ fn saves_and_loads_a_replays_state_back_every_so_many_ticks() {
   assert_eq!(heavy.check(), None);
   assert_eq!(
     heavy.create_command_line(),
-    ["--root=r", "--replay=a.jsonl", "--save-every=100", "--draw-hidden"]
+    [
+      "replay",
+      "--root=r",
+      "--save-every=100",
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "a.jsonl"
+    ]
   );
 }
 
@@ -153,12 +180,15 @@ fn opens_a_save_at_once_and_records_the_game_from_it() {
   assert_eq!(
     opened.create_command_line(),
     [
+      "load",
       "--root=r",
-      "--load=C:/runs/quick.xrfgs",
       "--mode=walk",
       "--record=C:/runs/from-quick.jsonl",
       "--paused",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "C:/runs/quick.xrfgs"
     ]
   );
 }
@@ -170,17 +200,25 @@ fn records_a_replay_again_into_a_new_file() {
   assert_eq!(again.check(), None);
   assert_eq!(
     again.create_command_line(),
-    ["--root=r", "--record=b.jsonl", "--replay=a.jsonl", "--draw-hidden"]
+    [
+      "replay",
+      "--root=r",
+      "--record=b.jsonl",
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "a.jsonl"
+    ]
   );
 }
 
 #[test]
-fn keeps_a_value_starting_with_a_dash_its_options_own_word() {
+fn keeps_a_value_starting_with_a_dash_a_value_its_options_own_word_or_after_the_verbs_dashes() {
   let started: GameLaunch = launch(json!({ "root": "--mcp", "spawn": "-all" }));
 
   assert_eq!(
     started.create_command_line(),
-    ["--root=--mcp", "--start=-all", "--draw-hidden"]
+    ["start", "--root=--mcp", "--draw-hidden", "--mcp", "--", "-all"]
   );
 }
 
@@ -196,23 +234,61 @@ fn refuses_a_free_argument_list_and_any_field_the_tool_has_not_naming_those_it_h
 }
 
 #[test]
-fn leaves_which_options_go_together_to_the_game_writing_each_as_given() {
+fn leaves_which_options_go_together_to_the_game_writing_each_the_verb_takes_no_value_for_by_its_own_name() {
   for (arguments, line) in [
     (
       json!({ "root": "r", "replay": "a.jsonl", "record": "a.jsonl" }),
-      vec!["--root=r", "--record=a.jsonl", "--replay=a.jsonl", "--draw-hidden"],
+      vec![
+        "replay",
+        "--root=r",
+        "--record=a.jsonl",
+        "--draw-hidden",
+        "--mcp",
+        "--",
+        "a.jsonl",
+      ],
     ),
     (
       json!({ "root": "r", "seed": 7 }),
-      vec!["--root=r", "--seed=7", "--draw-hidden"],
+      vec!["--root=r", "--seed=7", "--draw-hidden", "--mcp"],
     ),
     (
       json!({ "root": "r", "load": "q.xrfgs", "spawn": "all" }),
-      vec!["--root=r", "--start=all", "--load=q.xrfgs", "--draw-hidden"],
+      vec![
+        "load",
+        "--root=r",
+        "--spawn=all",
+        "--draw-hidden",
+        "--mcp",
+        "--",
+        "q.xrfgs",
+      ],
+    ),
+    (
+      json!({ "root": "r", "replay": "a.jsonl", "load": "q.xrfgs", "spawn": "all", "seed": 7 }),
+      vec![
+        "replay",
+        "--root=r",
+        "--spawn=all",
+        "--load=q.xrfgs",
+        "--seed=7",
+        "--draw-hidden",
+        "--mcp",
+        "--",
+        "a.jsonl",
+      ],
     ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "save_every": 0 }),
-      vec!["--root=r", "--replay=a.jsonl", "--save-every=0", "--draw-hidden"],
+      vec![
+        "replay",
+        "--root=r",
+        "--save-every=0",
+        "--draw-hidden",
+        "--mcp",
+        "--",
+        "a.jsonl",
+      ],
     ),
   ] {
     let started: GameLaunch = launch(arguments.clone());
@@ -356,7 +432,7 @@ fn draws_a_hidden_window_unless_told_not_to() {
 
 /// Returns a headless verify of `a.jsonl` with `arguments` beside it, as the bridge builds one.
 fn headless(arguments: Value) -> GameLaunch {
-  let mut line: Value = json!({ "root": "r", "replay": "a.jsonl", "fast_forward": true, "exit_at_end": true });
+  let mut line: Value = json!({ "root": "r", "replay": "a.jsonl" });
 
   if let (Some(line), Some(arguments)) = (line.as_object_mut(), arguments.as_object()) {
     line.extend(arguments.clone());
@@ -369,7 +445,7 @@ fn headless(arguments: Value) -> GameLaunch {
 }
 
 #[test]
-fn replays_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
+fn verifies_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
   let verified: GameLaunch = headless(json!({ "save_every": 100 }));
 
   assert_eq!(verified.check(), None);
@@ -379,14 +455,7 @@ fn replays_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
   );
   assert_eq!(
     verified.create_command_line(),
-    [
-      "--root=r",
-      "--replay=a.jsonl",
-      "--fast-forward",
-      "--exit-at-end",
-      "--save-every=100",
-      "--headless"
-    ]
+    ["verify", "--root=r", "--save-every=100", "--", "a.jsonl"]
   );
 }
 
@@ -394,16 +463,8 @@ fn replays_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
 fn writes_beside_a_headless_run_what_the_game_judges_and_draws_nothing_hidden_unless_told_to() {
   assert_eq!(
     headless(json!({ "preset": "high", "draw_hidden": true })).create_command_line(),
-    [
-      "--root=r",
-      "--preset=high",
-      "--replay=a.jsonl",
-      "--fast-forward",
-      "--exit-at-end",
-      "--headless",
-      "--draw-hidden"
-    ],
-    "the game refuses a preset and a hidden window beside a headless run, not the wire"
+    ["verify", "--root=r", "--preset=high", "--draw-hidden", "--", "a.jsonl"],
+    "the game refuses a preset and a hidden window beside verify, not the wire"
   );
   assert!(
     !headless(json!({ "draw_hidden": false }))

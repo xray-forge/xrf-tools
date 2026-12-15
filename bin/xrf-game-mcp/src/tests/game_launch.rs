@@ -4,7 +4,10 @@ use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use xrf_game_wire::{GameDescription, GameLaunch, GameLaunchMode, GameLaunchOptionDescription, GameLaunchWindowInput};
+use xrf_game_wire::{
+  GameDescription, GameLaunch, GameLaunchMode, GameLaunchOptionDescription, GameLaunchVerbDescription,
+  GameLaunchWindowInput,
+};
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
@@ -57,32 +60,65 @@ fn refuses_a_value_past_its_bound_before_any_process_starts_and_leaves_contradic
 }
 
 #[test]
-fn writes_each_option_and_enumerated_value_the_games_pinned_description_takes() {
+fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_takes() {
   let pinned: GameDescription = serde_json::from_slice(
     &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
       .expect("the game's pinned description"),
   )
   .expect("a description");
-  let described: Vec<&GameLaunchOptionDescription> = pinned.launch.options.iter().collect();
-  // Every field set once, each enumerated value in a start of its own, windowed (`--mcp` added) and headless.
+  // Every field each verb takes set once, each enumerated value in a start of its own, each verb and the menu.
   let mut launches: Vec<GameLaunch> = vec![
     GameLaunch {
-      load: Some(String::from("q.xrfgs")),
+      root: String::from("r"),
+      mode: Some(GameLaunchMode::Fly),
+      preset: Some(String::from("high")),
+      sets: vec![String::from("view.x=1")],
+      ..GameLaunch::default()
+    },
+    GameLaunch {
       seed: Some(7),
-      replay: Some(String::from("a.jsonl")),
       record: Some(String::from("b.jsonl")),
       is_paused: true,
-      is_fast_forward: true,
-      is_exit_at_end: true,
-      save_every: Some(100),
       preset: Some(String::from("high")),
       sets: vec![String::from("view.x=1")],
       draw_hidden: Some(true),
       ..GameLaunch::new("r", "all")
     },
     GameLaunch {
+      root: String::from("r"),
+      load: Some(String::from("q.xrfgs")),
+      record: Some(String::from("b.jsonl")),
+      is_paused: true,
+      ..GameLaunch::default()
+    },
+    GameLaunch {
+      root: String::from("r"),
+      replay: Some(String::from("a.jsonl")),
+      record: Some(String::from("b.jsonl")),
+      is_paused: true,
+      is_fast_forward: true,
+      is_exit_at_end: true,
+      ..GameLaunch::default()
+    },
+    GameLaunch {
+      root: String::from("r"),
+      replay: Some(String::from("a.jsonl")),
+      save_every: Some(100),
+      ..GameLaunch::default()
+    },
+    GameLaunch {
+      root: String::from("r"),
+      replay: Some(String::from("a.jsonl")),
+      record: Some(String::from("b.jsonl")),
       is_headless: true,
-      ..GameLaunch::new("r", "all")
+      ..GameLaunch::default()
+    },
+    GameLaunch {
+      root: String::from("r"),
+      replay: Some(String::from("a.jsonl")),
+      save_every: Some(100),
+      is_headless: true,
+      ..GameLaunch::default()
     },
   ];
 
@@ -100,21 +136,30 @@ fn writes_each_option_and_enumerated_value_the_games_pinned_description_takes() 
   );
 
   for launch in &launches {
-    let mut line: Vec<String> = launch.create_command_line();
+    let line: Vec<String> = launch.create_command_line();
+    let (verb, words): (Option<&GameLaunchVerbDescription>, &[String]) =
+      match pinned.launch.verbs.iter().find(|verb| line.first() == Some(&verb.name)) {
+        Some(verb) => (Some(verb), &line[1..]),
+        None => (None, line.as_slice()),
+      };
+    let (options, arguments): (&[GameLaunchOptionDescription], &[GameLaunchOptionDescription]) = match verb {
+      Some(verb) => (&verb.options, &verb.arguments),
+      None => (&pinned.launch.options, &[]),
+    };
+    let (named, values): (&[String], &[String]) = match words.iter().position(|word| word == "--") {
+      Some(at) => (&words[..at], &words[at + 1..]),
+      None => (words, &[]),
+    };
 
-    if !launch.is_headless {
-      line.push(String::from("--mcp"));
-    }
-
-    for word in &line {
+    for word in named {
       let (name, value): (&str, Option<&str>) = match word.split_once('=') {
         Some((name, value)) => (name, Some(value)),
         None => (word.as_str(), None),
       };
-      let option: &GameLaunchOptionDescription = described
+      let option: &GameLaunchOptionDescription = options
         .iter()
         .find(|option| format!("--{}", option.name) == name)
-        .unwrap_or_else(|| panic!("the game describes no {name}"));
+        .unwrap_or_else(|| panic!("the game describes no {name} for {line:?}"));
 
       assert_eq!(option.is_flag, value.is_none(), "{word}: a flag takes no value");
 
@@ -128,6 +173,28 @@ fn writes_each_option_and_enumerated_value_the_games_pinned_description_takes() 
         );
       }
     }
+
+    assert!(
+      values.len() <= arguments.len(),
+      "{line:?}: the verb takes {arguments:?}"
+    );
+    assert!(
+      arguments
+        .iter()
+        .skip(values.len())
+        .all(|argument| !argument.is_required),
+      "{line:?}: every argument the verb needs is written"
+    );
+  }
+
+  let verbs: Vec<String> = launches
+    .iter()
+    .filter_map(|launch| launch.create_command_line().into_iter().next())
+    .filter(|first| !first.starts_with('-'))
+    .collect();
+
+  for verb in ["start", "load", "replay", "verify"] {
+    assert!(verbs.iter().any(|written| written == verb), "{verb} is written");
   }
 }
 
@@ -151,24 +218,11 @@ fn read_variants<T: DeserializeOwned>() -> Vec<T> {
 fn verifies_a_replay_headless_with_no_window_or_endpoint_on_its_line_unless_told_not_to() {
   assert_eq!(
     verify_line(&json!({ "root": "r", "replay": "a.jsonl", "save_every": 100 })),
-    [
-      "--root=r",
-      "--replay=a.jsonl",
-      "--fast-forward",
-      "--exit-at-end",
-      "--save-every=100",
-      "--headless"
-    ]
+    ["verify", "--root=r", "--save-every=100", "--", "a.jsonl"]
   );
   assert_eq!(
     verify_line(&json!({ "root": "r", "replay": "a.jsonl", "headless": true })),
-    [
-      "--root=r",
-      "--replay=a.jsonl",
-      "--fast-forward",
-      "--exit-at-end",
-      "--headless"
-    ]
+    ["verify", "--root=r", "--", "a.jsonl"]
   );
 }
 
@@ -177,14 +231,17 @@ fn verifies_a_replay_windowed_with_window_input_off_as_before_when_headless_is_f
   assert_eq!(
     verify_line(&json!({ "root": "r", "replay": "a.jsonl", "headless": false, "preset": "high", "set": ["view.x=1"] })),
     [
+      "replay",
       "--root=r",
       "--preset=high",
       "--set=view.x=1",
-      "--replay=a.jsonl",
       "--fast-forward",
       "--exit-at-end",
       "--window-input=off",
-      "--draw-hidden"
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "a.jsonl"
     ]
   );
 

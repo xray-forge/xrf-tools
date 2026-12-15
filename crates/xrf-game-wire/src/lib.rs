@@ -14,6 +14,7 @@ pub use crate::description::game_description::GameDescription;
 pub use crate::description::game_description_digest::GameDescriptionDigest;
 pub use crate::description::game_launch_description::GameLaunchDescription;
 pub use crate::description::game_launch_option_description::GameLaunchOptionDescription;
+pub use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 pub use crate::game_attach::GameAttach;
 pub use crate::launch::game_launch::GameLaunch;
 pub use crate::launch::game_launch_mode::GameLaunchMode;

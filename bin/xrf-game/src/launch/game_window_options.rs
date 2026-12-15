@@ -1,5 +1,6 @@
 use xrf_game_settings::GamePreset;
 
+use crate::arguments::game_window_arguments::GameWindowArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
 
@@ -17,4 +18,32 @@ pub struct GameWindowOptions {
   pub preset: Option<GamePreset>,
   /// Per-run settings as `path=value`, applied in order and never saved.
   pub sets: Vec<String>,
+}
+
+impl From<GameWindowArguments> for GameWindowOptions {
+  /// The window options `arguments` name, window input on unless named; `--mcp` wins beside `--listen`.
+  fn from(arguments: GameWindowArguments) -> Self {
+    let GameWindowArguments {
+      mcp,
+      listen,
+      window_input,
+      draw_hidden,
+      preset,
+      sets,
+    } = arguments;
+
+    Self {
+      endpoint: if mcp {
+        Some(GameLaunchEndpoint::Streams)
+      } else if listen {
+        Some(GameLaunchEndpoint::Listen)
+      } else {
+        None
+      },
+      window_input: window_input.unwrap_or_default(),
+      is_drawn_hidden: draw_hidden,
+      preset,
+      sets,
+    }
+  }
 }

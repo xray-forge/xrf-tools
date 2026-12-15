@@ -11,59 +11,66 @@ Settings live in [xrf-game-settings](crates/xrf-game-settings/README.md).
 
 ```powershell
 cargo make build-game
-cargo make run-game --root C:\Games\anomaly --start all
+cargo make run-game start all --root C:\Games\anomaly
 ```
 
 `build-game` builds the game and its MCP bridge with the `dev-optimized` profile into `target/dev-optimized`.
 `run-game` runs that build and passes every argument after the task name to the game.
 
-## Command-line options
+## Command line
 
-| Option                         | Effect                                                                                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--root <path>`                | The game tree: an installation with archives, a directory of volumes, or loose `gamedata`. Defaults to the directory holding `xrf-game.exe`.    |
-| `--start <spawn>`              | Starts a new game from `spawns\<spawn>.spawn` at once. The spawn is a name, not a path, and must contain an actor.                              |
-| `--load <file>`                | Opens a game from a save file at once, on the save's spawn with its seed.                                                                       |
-| `--mode walk\|fly`             | Walks on the level collision (default) or flies a free camera.                                                                                  |
-| `--seed <number>`              | Seeds every random draw of the started game. Without it, the seed comes from the clock and is logged.                                           |
-| `--preset <name>`              | Starts from a settings preset.                                                                                                                  |
-| `--set <path>=<value>`         | Overrides one setting for this run without saving it. Repeatable.                                                                               |
-| `--record <file>`              | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                                          |
-| `--replay <file>`              | Replays a recording on the same tree, taking its spawn, seed and mode from the file.                                                            |
-| `--fast-forward`               | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
-| `--exit-at-end`                | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
-| `--save-every <ticks>`         | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
-| `--paused`                     | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it.                                               |
-| `--headless`                   | Replays with no window, renderer, audio, settings or endpoint, and exits at its end. Needs `--replay` and `--exit-at-end`.                      |
-| `--mcp`                        | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
-| `--listen`                     | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
-| `--window-input on\|off`       | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
-| `--export-shaders [directory]` | Writes the built-in shaders as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree) and exits.                                        |
+The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it opens on its [menu](#the-menu).
 
-`xrf-game help` prints these options and exits. `xrf-game help --json` prints the game's description instead, before
-anything else starts: its command-line options and console commands, their arguments and answers as JSON Schema, for
-documentation and tools to be generated from (`GameDescription` in [xrf-game-wire](../../crates/xrf-game-wire/README.md)).
+| Command                               | Runs                                                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `xrf-game [window options]`           | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                                 |
+| `xrf-game start <spawn> [seed]`       | A new game from `spawns\<spawn>.spawn` at once, as the console's `start` does. The spawn is a name, not a path.               |
+| `xrf-game load <file>`                | A game opened from a save file at once, on the save's spawn with its seed.                                                    |
+| `xrf-game replay <file>`              | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
+| `xrf-game verify <file>`              | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
+| `xrf-game export-shaders [directory]` | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
+| `xrf-game help [--json]`              | This help, or with `--json` the game's description.                                                                           |
 
-Without `--start`, `--load` or `--replay`, the game opens on its [menu](#the-menu). Without `--mcp` or `--listen`, it reads no
-endpoint input and opens no port.
+Options go after the verb. `--root <path>` names the game tree for every verb that reads one: an installation with
+archives, a directory of volumes, or loose `gamedata`; it defaults to the directory holding `xrf-game.exe`.
 
-The game alone judges which options go together, reading its command line into one launch plan (`GameLaunchPlan`).
-It refuses, before anything of a run starts, with its reason and the usage on standard error and exit code 64 (BSD's
-`EX_USAGE`, the wire's `GameLaunch::USAGE_EXIT_CODE`), as it refuses an unknown option or a value it does not read:
+| Option                   | Verbs                     | Effect                                                                                                                                          |
+| ------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--mode walk\|fly`       | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera.                                                                                  |
+| `--record <file>`        | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                                          |
+| `--record <file>`        | `replay`, `verify`        | Records the replay again with this build's digests, into a new file.                                                                            |
+| `--save-every <ticks>`   | `replay`, `verify`        | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
+| `--fast-forward`         | `replay`                  | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
+| `--exit-at-end`          | `replay`                  | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
+| `--paused`               | `start`, `load`, `replay` | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it.                                               |
+| `--preset <name>`        | window                    | Starts from a settings preset.                                                                                                                  |
+| `--set <path>=<value>`   | window                    | Overrides one setting for this run without saving it. Repeatable.                                                                               |
+| `--mcp`                  | window                    | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
+| `--listen`               | window                    | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
+| `--window-input on\|off` | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
+| `--draw-hidden`          | window                    | Draws the window's frames while it is covered or minimised, so loads settle and captures answer.                                                |
 
-- `--replay` together with `--load`, `--start`, `--mode`, `--seed`, or a `--record` naming the replayed file;
-- `--load` together with `--start` or `--seed`, which the save names;
-- `--seed`, `--record` or `--paused` when no game starts;
-- `--fast-forward`, `--exit-at-end` or `--save-every` without `--replay`;
+The window options go with the menu, `start`, `load` and `replay`; `verify` and `export-shaders` open no window and
+take none of them. Without `--mcp` or `--listen`, the game reads no endpoint input and opens no port.
+
+`xrf-game help` prints the help and exits. `xrf-game help --json` prints the game's description instead, before
+anything else starts: its command line (each verb with its arguments and options) and console commands, their
+arguments and answers as JSON Schema, for documentation and tools to be generated from (`GameDescription` in
+[xrf-game-wire](../../crates/xrf-game-wire/README.md)).
+
+The game alone judges its command line, reading it into one launch plan (`GameLaunchPlan`). Each verb takes only what
+its run serves, so an option beside a verb that does not take it (`--seed` with `load`, `--preset` with `verify`), an
+option of the menu before a verb, or an unknown verb is refused as an unknown option is. It also refuses:
+
+- `--record` naming the replayed file;
 - `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing;
-- `--headless` without `--replay` or `--exit-at-end`, or beside `--mcp`, `--listen`, `--paused`, `--window-input`,
-  `--draw-hidden`, `--preset`, `--set` or `--export-shaders`, which serve a window, a bridge or the settings;
-- `--start` naming no spawn of the tree's `spawns` directory.
+- `start` naming no spawn of the tree's `spawns` directory.
 
-`--help`, `--version` and `help` print and exit 0, whatever else is named. With `--export-shaders`, the export runs in
-place of any start.
+A refused command line prints its reason and the usage on standard error and exits with code 64 (BSD's `EX_USAGE`,
+the wire's `GameLaunch::USAGE_EXIT_CODE`) before anything of a run starts. `--help`, `--version` and `help` print and
+exit 0.
 
-A run no one watches (`--mcp`, `--exit-at-end` or `--headless`) whose game fails to start exits with code 1 rather than
+A run no one watches (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 rather than
 wait at the menu.
 
 ## Controls
@@ -333,27 +340,28 @@ A recording lets you reproduce a session exactly, which helps when debugging. It
 saves the session loaded.
 
 ```powershell
-cargo make run-game --root <tree> --start all --seed 7 --record session.jsonl
-cargo make run-game --root <tree> --load quicksave_1.xrfgs --record session.jsonl
-cargo make run-game --root <tree> --replay session.jsonl
+cargo make run-game start all 7 --root <tree> --record session.jsonl
+cargo make run-game load quicksave_1.xrfgs --root <tree> --record session.jsonl
+cargo make run-game replay session.jsonl --root <tree>
+cargo make run-game verify session.jsonl --root <tree>
 ```
 
 - `--record` writes one JSON value per line: a header (format version, spawn, seed, the rules such as the difficulty,
   mode, tick rate, and the state's fields such as `world.stores.intents`), the whole save the game opened from with
-  `--load`, if any, each command with its tick, a state digest every 100 ticks with a 32-bit value of each field, each
+  `load`, if any, each command with its tick, a state digest every 100 ticks with a 32-bit value of each field, each
   load (F9, `load`, the saves window) with the whole save of the state it put in place, and the end tick. After a load
   the ticks run on from the save's. A crash loses at most a second.
-- `--replay` plays the recorded commands with live input ignored and compares every digest. The log reports
+- `replay` plays the recorded commands with live input ignored and compares every digest. The log reports
   `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
   mismatch and the fields that moved there. A header naming no rules is refused at its line. Live input resumes after
   the end.
-- `--replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
+- `replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.
-- `--headless --replay <file> --exit-at-end` checks a recording with the simulation alone: no window, renderer, audio,
-  settings or control endpoint, so none of presentation's own log lines (a creature's death, a shot) appear. It opens
-  the recording's game, steps it (back to back with `--fast-forward`) to the recording's end and exits with the
-  verdict's code, as a windowed `--exit-at-end` does. `--record` and `--save-every` go with it.
+- `verify <file>` checks a recording with the simulation alone: no window, renderer, audio, settings or control
+  endpoint, so none of presentation's own log lines (a creature's death, a shot) appear. It opens the recording's game,
+  steps it back to back to the recording's end and exits with the verdict's code, as a windowed `replay` with
+  `--exit-at-end` does. `--record` and `--save-every` go with it.
 - `--save-every <ticks>` checks saving, as Factorio's save-load tests do. Every so many ticks to the replay's end, the
   state is written as a whole save file in memory, read back and loaded in its own place between two ticks; the
   replay's digests after each load then tell whether the loaded game steps on as the saved one would. A load must
@@ -378,7 +386,7 @@ The renderer's shaders are built into the game, and the release archive also shi
 - a module whose override fails to compile, or no longer matches the game's bindings, falls back to the built-in copy
   and logs the file names.
 
-`--export-shaders` writes the built-in sources, which is a good starting point for editing.
+`export-shaders` writes the built-in sources, which is a good starting point for editing.
 
 ## Files
 
@@ -408,8 +416,8 @@ not timing. Both use the `tracy` profile (release with line tables, in `target/t
 
 ```powershell
 cargo make build-game-tracy
-cargo make run-game-tracy --root <tree> --start <spawn>
-cargo make run-game-tracy-memory --root <tree> --start <spawn>
+cargo make run-game-tracy start <spawn> --root <tree>
+cargo make run-game-tracy-memory start <spawn> --root <tree>
 ```
 
 Connect Tracy 0.14, then run. Scopes are coarse: per tick and system on the loop thread (`loop tick`, `movement`,

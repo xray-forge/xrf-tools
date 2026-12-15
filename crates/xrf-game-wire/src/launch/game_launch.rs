@@ -6,10 +6,10 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
 /// once or the save file opened at once (`load`), movement mode, seed, replay or record file, start paused, a replay
-/// fast-forwarded, ending the game or saved and loaded back every so many ticks, a headless run, preset, run settings,
-/// window input and a hidden window drawn. Unset fields keep the game's defaults: no game started, flying, a clock
-/// seed, running, a replay at the game's rate played on past its end, a window, the settings file, and window input
-/// on; but a windowed game's hidden window is drawn unless `draw_hidden` is false, as an agent captures the game
+/// fast-forwarded, ending the game or saved and loaded back every so many ticks, a verified replay, preset, run
+/// settings, window input and a hidden window drawn. Unset fields keep the game's defaults: no game started, walking,
+/// a clock seed, running, a replay at the game's rate played on past its end, a window, the settings file, and window
+/// input on; but a windowed game's hidden window is drawn unless `draw_hidden` is false, as an agent captures the game
 /// wherever its window is. Values are bounded before any process starts (`check`); which options go together is the
 /// game's to judge, a refused start exiting with [`Self::USAGE_EXIT_CODE`] and its reason on standard error. The game
 /// starts with an argument list, never a shell (`create_command_line`).
@@ -18,16 +18,15 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 pub struct GameLaunch {
   /// Game tree root directory.
   pub root: String,
-  /// Spawn a new game starts from at once (`all`), passed as `--start`; `None` starts no game, or the replay's or
-  /// save's.
+  /// Spawn a new game starts from at once (`all`), passed to `start`; `None` starts no game, or the replay's or save's.
   pub spawn: Option<String>,
-  /// Save file a game opens from at once, its spawn and seed its own, passed as `--load`.
+  /// Save file a game opens from at once, its spawn and seed its own, passed to `load`.
   pub load: Option<String>,
-  /// Movement mode; flying when unset.
+  /// Movement mode; walking when unset.
   pub mode: Option<GameLaunchMode>,
   /// Seed of the game `spawn` starts; from the clock when unset.
   pub seed: Option<u64>,
-  /// Recording to replay, supplying spawn, seed and mode.
+  /// Recording to replay, supplying spawn, seed and mode, passed to `replay`, or to `verify` in a headless run.
   pub replay: Option<String>,
   /// File to record the game `spawn` or `load` starts to, overwritten; beside `replay`, the replay recorded again to
   /// its end with this build's state digests.
@@ -44,8 +43,9 @@ pub struct GameLaunch {
   /// Ticks between two saves of the replay's state loaded back in memory (`--save-every`), checking that a loaded game
   /// steps on as the saved one; none unless given.
   pub save_every: Option<u64>,
-  /// Whether the game replays with no window, settings or endpoint (`--headless`), as a bridge verifies a recording;
-  /// set by the bridge alone, never read from a tool's arguments, so no start of a driven game can ask for it.
+  /// Whether the game verifies the replay to its end with no window, settings or endpoint (`verify`), as a bridge
+  /// checks a recording; set by the bridge alone, never read from a tool's arguments, so no start of a driven game can
+  /// ask for it.
   #[serde(skip)]
   pub is_headless: bool,
   /// Game preset replacing the settings file's.
@@ -146,30 +146,75 @@ impl GameLaunch {
       .or_else(|| self.check_sets())
   }
 
-  /// Returns the command line, one word per option (`--name=value`, so dash-leading values stay values) in documented
-  /// order; the bridge adds `--mcp` to a windowed game's.
+  /// Returns the command line: the verb the start names, `verify` for a headless run, else `replay`, `load` or `start`
+  /// for the first of `replay`, `load` and `spawn` given, none for the menu; then one word per option (`--name=value`)
+  /// in documented order, `--mcp` on a windowed game's, which serves the bridge over its standard streams; and after
+  /// `--` the verb's own values, so a value starting with a dash stays a value. A field the verb takes no value for is
+  /// written as the option of its own name (`--seed=7` beside `load`), for the game to refuse.
   pub fn create_command_line(&self) -> Vec<String> {
-    let mut line: Vec<String> = vec![format!("--root={}", self.root)];
+    let verb: GameLaunchVerb = GameLaunchVerb::of(self);
+    let mut line: Vec<String> = verb.get_name().map(String::from).into_iter().collect();
 
-    line.extend(self.spawn.iter().map(|spawn| format!("--start={spawn}")));
-    line.extend(self.load.iter().map(|file| format!("--load={file}")));
+    line.push(format!("--root={}", self.root));
+    line.extend(
+      self
+        .spawn
+        .iter()
+        .filter(|_| verb != GameLaunchVerb::Start)
+        .map(|spawn| format!("--spawn={spawn}")),
+    );
+    line.extend(
+      self
+        .load
+        .iter()
+        .filter(|_| verb != GameLaunchVerb::Load)
+        .map(|file| format!("--load={file}")),
+    );
+    line.extend(
+      self
+        .replay
+        .iter()
+        .filter(|_| !verb.is_replay())
+        .map(|file| format!("--replay={file}")),
+    );
     line.extend(self.mode.map(|mode| format!("--mode={}", mode.get_name())));
-    line.extend(self.seed.map(|seed| format!("--seed={seed}")));
+    line.extend(
+      self
+        .seed
+        .filter(|_| verb != GameLaunchVerb::Start)
+        .map(|seed| format!("--seed={seed}")),
+    );
     line.extend(self.preset.iter().map(|preset| format!("--preset={preset}")));
     line.extend(self.sets.iter().map(|set| format!("--set={set}")));
     line.extend(self.record.iter().map(|file| format!("--record={file}")));
-    line.extend(self.replay.iter().map(|file| format!("--replay={file}")));
     line.extend(self.is_paused.then(|| String::from("--paused")));
     line.extend(self.is_fast_forward.then(|| String::from("--fast-forward")));
     line.extend(self.is_exit_at_end.then(|| String::from("--exit-at-end")));
     line.extend(self.save_every.map(|every| format!("--save-every={every}")));
-    line.extend(self.is_headless.then(|| String::from("--headless")));
     line.extend(
       self
         .window_input
         .map(|window_input| format!("--window-input={}", window_input.get_name())),
     );
     line.extend(self.is_drawn_hidden().then(|| String::from("--draw-hidden")));
+    line.extend((!self.is_headless).then(|| String::from("--mcp")));
+
+    let values: Vec<String> = match verb {
+      GameLaunchVerb::Menu => Vec::new(),
+      GameLaunchVerb::Start => self
+        .spawn
+        .iter()
+        .cloned()
+        .chain(self.seed.map(|seed| seed.to_string()))
+        .collect(),
+      GameLaunchVerb::Load => self.load.iter().cloned().collect(),
+      GameLaunchVerb::Replay | GameLaunchVerb::Verify => self.replay.iter().cloned().collect(),
+    };
+
+    if !values.is_empty() {
+      line.push(String::from("--"));
+      line.extend(values);
+    }
 
     line
   }
@@ -216,5 +261,53 @@ impl GameLaunch {
     }
 
     (length > longest).then(|| format!("'{name}' is {length} characters long, past the {longest}"))
+  }
+}
+
+/// The verb a start's command line names, chosen by its fields alone; the game judges what goes with it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GameLaunchVerb {
+  /// No verb: the window opens on the menu.
+  Menu,
+  /// `start <spawn> [seed]`.
+  Start,
+  /// `load <file>`.
+  Load,
+  /// `replay <file>`, windowed.
+  Replay,
+  /// `verify <file>`, headless.
+  Verify,
+}
+
+impl GameLaunchVerb {
+  /// Returns the verb `launch` names: `verify` when headless, else that of the first of its replay, save and spawn.
+  fn of(launch: &GameLaunch) -> Self {
+    if launch.is_headless {
+      Self::Verify
+    } else if launch.replay.is_some() {
+      Self::Replay
+    } else if launch.load.is_some() {
+      Self::Load
+    } else if launch.spawn.is_some() {
+      Self::Start
+    } else {
+      Self::Menu
+    }
+  }
+
+  /// Returns the verb's word; `None` for the menu, which is the bare command line.
+  fn get_name(self) -> Option<&'static str> {
+    match self {
+      Self::Menu => None,
+      Self::Start => Some("start"),
+      Self::Load => Some("load"),
+      Self::Replay => Some("replay"),
+      Self::Verify => Some("verify"),
+    }
+  }
+
+  /// Returns whether the verb replays the recording `replay` names.
+  fn is_replay(self) -> bool {
+    matches!(self, Self::Replay | Self::Verify)
   }
 }
