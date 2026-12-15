@@ -9674,6 +9674,7 @@ dependencies = [
  "xrf-game-endpoint",
  "xrf-game-wire",
  "xrf-logging",
+ "xrf-testing",
 ]
 
 [[package]]

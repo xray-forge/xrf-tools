@@ -44,6 +44,7 @@ libc = "0.2.191"
 serde = { workspace = true }
 # The attach tests drive the game's real endpoint, so the bridge and the game agree on the handshake.
 xrf-game-endpoint = { workspace = true }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true
