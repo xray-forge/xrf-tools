@@ -55,7 +55,7 @@ impl GameSession {
   /// # Errors
   ///
   /// Returns an error for a save or a replay's saved start that does not load, a replay that does not start where its
-  /// recording did, or a player the game holds no record of.
+  /// recording did or by the rules its header names, or a player the game holds no record of.
   pub(crate) fn open(read: GameSessionRead, parts: GameSessionParts, pool: &Arc<ThreadPool>) -> XrfResult<Self> {
     let GameSessionRead {
       ref request,
@@ -80,6 +80,7 @@ impl GameSession {
       start,
       GameStateParts {
         seed: request.game.get_seed(),
+        rules: request.game.get_start_rules(),
         mover: Mover::new(camera, request.mode),
         host: &host,
         skeletons,
@@ -117,6 +118,11 @@ impl GameSession {
         "the recording starts at tick {} from a save of tick {tick}",
         replay.get_start()
       )));
+    }
+
+    // Once, at the replay's start: a later load puts its own save's rules in place, as a load in play does.
+    if let (Some(replay), Some(GameRecordingRequest::Replay { file, .. })) = (&replay, &request.recording) {
+      replay.get_header().check_rules(file, state.rules)?;
     }
 
     let mut recorder: Option<GameRecorder> = recording

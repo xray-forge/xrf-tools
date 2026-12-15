@@ -41,6 +41,7 @@ use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
@@ -115,15 +116,20 @@ fn header() -> GameRecordingHeader {
     spawn: String::from("all"),
     spawn_guid: SPAWN_GUID,
     seed: 7,
+    rules: GameRules::default(),
     mode: MovementMode::Walk,
     tick_rate: 100,
     fields: Vec::new(),
   }
 }
 
-/// Returns the header a recording of the walk writes: [`header`], naming the fields every state names.
+/// Returns the header a recording of the walk writes: [`header`], naming the fields every state names and the default
+/// rules the walk plays by.
 fn recorded_header() -> GameRecordingHeader {
-  header().with_fields(GameStateDigests::of(0, &walking_state()).list_fields())
+  header().with_opened(
+    GameStateDigests::of(0, &walking_state()).list_fields(),
+    GameRules::default(),
+  )
 }
 
 /// Records the walk to `file` as the loop thread would: commands seen, tick stepped, step seen.

@@ -1,23 +1,31 @@
 //! A walk recorded on a game opened from a tree the test writes, replayed fast-forwarded through the run that waits for
-//! its verdict with nothing presenting it, as a check of a recording runs with no window.
+//! its verdict with nothing presenting it, as a check of a recording runs with no window, by the rules its header
+//! names.
 
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
+use xrf_game_contract::Difficulty;
 use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_wire::GameLaunch;
 
 use crate::fixtures::fixture_states::STEP;
+use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
+use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::run::game_state_run::GameStateRun;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::state::game_command::GameCommand;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{OpeningTree, SPAWN_GUID, request, spawn_start, walk_at};
+use crate::state::game_world_command::GameWorldCommand;
+use crate::tests::fixtures::{OpeningTree, SEED, SPAWN_GUID, request, spawn_start, walk_at};
 
 /// Length of the recorded walk in ticks.
 const TICKS: u64 = 400;
@@ -28,14 +36,23 @@ const DIGESTS: usize = (TICKS / GameStateDigest::INTERVAL) as usize;
 /// Tick of the digest the parted copy changes.
 const CHANGED_AT: u64 = 200;
 
-/// Records the walk on `tree`'s game to `file` by stepping it as the loop thread would: the commands seen, the tick
-/// stepped, the step seen, by the recorder the game opened with.
+/// Records the walk on `tree`'s game to `file`, played by the default rules.
 fn record_walk(tree: &OpeningTree, file: &Path) {
+  record(tree, file, GameRules::default(), walk_at);
+}
+
+/// Records on `tree`'s new game played by `rules` to `file` the commands `commands_at` gives its player each tick, by
+/// stepping it as the loop thread would: the commands seen, the tick stepped, the step seen, by the recorder the game
+/// opened with.
+fn record(tree: &OpeningTree, file: &Path, rules: GameRules, commands_at: impl Fn(ObjectId, u64) -> Vec<GameCommand>) {
   let GameSession {
     state, loop_session, ..
   } = tree
     .open(
-      &request(tree, Some(GameRecordingRequest::Record(file.to_path_buf()))),
+      &GameLoadRequest {
+        game: GameLoadSource::New { seed: SEED, rules },
+        ..request(tree, Some(GameRecordingRequest::Record(file.to_path_buf())))
+      },
       spawn_start(SPAWN_GUID),
     )
     .expect("the game opens");
@@ -44,7 +61,7 @@ fn record_walk(tree: &OpeningTree, file: &Path) {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
 
   for tick in 0..TICKS {
-    let commands: Vec<GameCommand> = walk_at(player, tick);
+    let commands: Vec<GameCommand> = commands_at(player, tick);
 
     recorder.on_commands(tick, &commands);
     stepper.step(commands).expect("a step");
@@ -70,7 +87,16 @@ fn fast_replay(file: &Path, save_every: Option<u64>) -> GameRecordingRequest {
 ///
 /// Returns the opening's error, the loop's, or the run's refusal.
 fn run(tree: &OpeningTree, recording: Option<GameRecordingRequest>) -> XrfResult<GameReplayVerdict> {
-  GameStateRun::start(tree.open(&request(tree, recording), spawn_start(SPAWN_GUID))?)?.wait_verdict()
+  run_request(tree, &request(tree, recording))
+}
+
+/// Opens `tree`'s game as `request` asks and runs it to the replay's verdict.
+///
+/// # Errors
+///
+/// Returns the opening's error, the loop's, or the run's refusal.
+fn run_request(tree: &OpeningTree, request: &GameLoadRequest) -> XrfResult<GameReplayVerdict> {
+  GameStateRun::start(tree.open(request, spawn_start(SPAWN_GUID))?)?.wait_verdict()
 }
 
 /// Writes a copy of the recording `file` to `copy` with the digest at [`CHANGED_AT`] changed.
@@ -155,6 +181,56 @@ fn replays_the_walk_through_the_run_with_its_state_saved_and_loaded_back_every_7
 
   assert_eq!(verdict.parted_at, None);
   assert_eq!(verdict.matched, DIGESTS);
+}
+
+/// A walk recorded from a new game at the veteran's difficulty, made the master's by a world command on the way, names
+/// the veteran's in its header and replays to every digest by the rules the header names, as the binary starts a
+/// replay; a replay opening it at the default difficulty is refused at its start rather than parting later.
+#[test]
+fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_names() {
+  let tree: OpeningTree = OpeningTree::write("run-veteran");
+  let file: PathBuf = tree.get_recording("veteran");
+  let veteran: GameRules = GameRules {
+    difficulty: Difficulty::Veteran,
+  };
+
+  record(&tree, &file, veteran, |player, tick| {
+    let mut commands: Vec<GameCommand> = walk_at(player, tick);
+
+    if tick == CHANGED_AT + 50 {
+      commands.push(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Master)));
+    }
+
+    commands
+  });
+
+  let header: GameRecordingHeader = GameReplay::read_header(&file).expect("the header reads");
+  let replayed = |rules: GameRules| {
+    run_request(
+      &tree,
+      &GameLoadRequest {
+        game: GameLoadSource::New {
+          seed: header.seed,
+          rules,
+        },
+        ..request(&tree, Some(fast_replay(&file, None)))
+      },
+    )
+  };
+  let verdict: GameReplayVerdict = replayed(header.rules).expect("the replay runs to its verdict");
+  let refusal: String = replayed(GameRules::default())
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert_eq!(header.rules, veteran);
+  assert_eq!(verdict.parted_at, None);
+  assert_eq!(verdict.matched, DIGESTS);
+  assert!(
+    refusal
+      .contains(r#"names the rules {"difficulty":"veteran"}, and the game it opens plays by {"difficulty":"stalker"}"#),
+    "{refusal}"
+  );
 }
 
 #[test]

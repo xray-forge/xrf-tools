@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use xrf_error::{XrfError, XrfResult};
@@ -5,6 +7,7 @@ use xrf_game_loop::LoopClock;
 use xrf_game_movement::MovementMode;
 
 use crate::session::game_load_request::GameLoadRequest;
+use crate::state::game_rules::GameRules;
 
 /// First recording line: what the session started from, which a replay starts from again, and the spawn it was read
 /// from, so a replay on another tree is refused before it starts rather than parting at its first digest.
@@ -19,6 +22,9 @@ pub struct GameRecordingHeader {
   pub spawn_guid: Uuid,
   /// New game seed.
   pub seed: u64,
+  /// The rules the session opened with: the new game's, or those of the save it started from. Required, so a header
+  /// naming none is refused at its line.
+  pub rules: GameRules,
   /// Player movement mode at the session start.
   pub mode: MovementMode,
   /// Loop ticks per second.
@@ -35,22 +41,24 @@ impl GameRecordingHeader {
   pub const VERSION: u32 = 1;
 
   /// Creates the header of the session `request` opens as a new game of `seed` from the spawn of `spawn_guid`, at the
-  /// default loop rate, naming no fields until its recorder names the state's (`with_fields`).
+  /// default loop rate, naming no fields and the rules the state is built with until its recorder names the opened
+  /// state's (`with_opened`): a save's rules are read only as it loads.
   pub fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
     Self {
       version: Self::VERSION,
       spawn: request.spawn.clone(),
       spawn_guid,
       seed,
+      rules: request.game.get_start_rules(),
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,
       fields: Vec::new(),
     }
   }
 
-  /// Returns the header naming the state's `fields`, as its recording writes it.
-  pub fn with_fields(self, fields: Vec<String>) -> Self {
-    Self { fields, ..self }
+  /// Returns the header naming the opened state's `fields` and the `rules` it plays by, as its recording writes it.
+  pub fn with_opened(self, fields: Vec<String>, rules: GameRules) -> Self {
+    Self { rules, fields, ..self }
   }
 
   /// Checks that this build can replay the recording.
@@ -76,6 +84,30 @@ impl GameRecordingHeader {
     }
 
     Ok(())
+  }
+
+  /// Checks that the header of the recording `file` names the `rules` its replay's game opened with: the new game's, or
+  /// those of the save the recording starts from, which its load put in place.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error naming both for other rules, a header saying the game played by rules it did not.
+  pub fn check_rules(&self, file: &Path, rules: GameRules) -> XrfResult<()> {
+    if self.rules != rules {
+      return Err(XrfError::invalid(format!(
+        "line 1 of the recording '{}' names the rules {}, and the game it opens plays by {}",
+        file.display(),
+        Self::format_rules(self.rules),
+        Self::format_rules(rules)
+      )));
+    }
+
+    Ok(())
+  }
+
+  /// Returns `rules` as a header line writes them.
+  fn format_rules(rules: GameRules) -> String {
+    serde_json::to_string(&rules).unwrap_or_else(|_| format!("{rules:?}"))
   }
 
   /// Checks that the recording was made from the spawn of `spawn_guid`, the one the tree replaying it holds.

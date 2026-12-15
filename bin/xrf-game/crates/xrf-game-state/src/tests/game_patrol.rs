@@ -23,6 +23,7 @@ use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -52,6 +53,7 @@ fn header() -> GameRecordingHeader {
     spawn: String::from("all"),
     spawn_guid: Uuid::nil(),
     seed: 7,
+    rules: GameRules::default(),
     mode: MovementMode::Fly,
     tick_rate: 100,
     fields: Vec::new(),
@@ -130,7 +132,7 @@ fn record_and_replay(
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
       GameRecordingLine::Header(read) => {
         fields.clone_from(&read.fields);
-        assert_eq!(read, header().with_fields(fields.clone()));
+        assert_eq!(read, header().with_opened(fields.clone(), GameRules::default()));
       }
       GameRecordingLine::Command { tick, command } => {
         if let GameRecordedCommand::World(GameWorldCommand::Patrol(command)) = &command {

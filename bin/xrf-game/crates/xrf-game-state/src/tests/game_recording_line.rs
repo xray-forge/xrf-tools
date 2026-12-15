@@ -1,11 +1,11 @@
 //! A recording's line form: every command form a line holds reads back as written, the fields a header names and the
-//! values a digest holds of them read, and a line of another form, or with a field no line has, is refused at its line
-//! number.
+//! values a digest holds of them read, and a line of another form, with a field no line has, or a header naming no
+//! rules is refused at its line number.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
+use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, MovementInputKind, MovementLean, WeaponCommand};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
@@ -25,7 +25,10 @@ use crate::state::game_world_command::GameWorldCommand;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// The header line every file of these tests begins with.
-const HEADER: &str = r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"mode":"walk","tick_rate":100}"#;
+const HEADER: &str = concat!(
+  r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+  r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100}"#
+);
 
 /// Returns a command line of `command` at tick 5.
 fn line(command: GameRecordedCommand) -> GameRecordingLine {
@@ -113,6 +116,7 @@ fn forms() -> Vec<GameRecordedCommand> {
       owner: 982,
       section: String::from("medkit"),
     },
+    GameWorldCommand::SetDifficulty(Difficulty::Veteran),
   ];
 
   inventory
@@ -171,6 +175,13 @@ fn every_command_form_round_trips_through_a_line() {
     serde_json::to_string(&line(GameCommand::World(GameWorldCommand::Noclip))).expect("a line"),
     r#"{"kind":"command","tick":5,"command":{"world":"noclip"}}"#
   );
+  assert_eq!(
+    serde_json::to_string(&line(GameCommand::World(GameWorldCommand::SetDifficulty(
+      Difficulty::Veteran
+    ))))
+    .expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"world":{"set_difficulty":"veteran"}}}"#
+  );
 
   let file: PathBuf = write_recording("forms", &[HEADER, r#"{"kind":"end","tick":10}"#]);
 
@@ -202,7 +213,10 @@ fn refuses_a_line_of_the_old_command_form_at_its_line_number() {
 #[test]
 fn refuses_a_line_with_a_field_no_line_has() {
   let refused: [&str; 6] = [
-    r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"mode":"walk","tick_rate":100,"build":"x"}"#,
+    concat!(
+      r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+      r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"build":"x"}"#
+    ),
     r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","note":1}"#,
     r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"weapon":"reload"},"by":"key"}}}"#,
     r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"owner":982,"item":7}}}}}}"#,
@@ -231,9 +245,42 @@ fn refuses_a_line_with_a_field_no_line_has() {
   assert!(refusal.contains("line 2 of the recording"), "{refusal}");
 }
 
+/// A header naming no rules is refused at its line, naming the field, as is one naming a difficulty the game has no rule
+/// of; the same header naming them reads.
+#[test]
+fn refuses_a_header_without_rules_at_its_line() {
+  for (name, header, why) in [
+    (
+      "no-rules",
+      HEADER.replace(r#""rules":{"difficulty":"stalker"},"#, ""),
+      "missing field `rules`",
+    ),
+    (
+      "unknown-difficulty",
+      HEADER.replace(r#""stalker""#, r#""legend""#),
+      "unknown variant `legend`",
+    ),
+  ] {
+    let refusal: String = read_refusal(name, &[&header, r#"{"kind":"end","tick":10}"#]);
+
+    assert!(refusal.contains("line 1 of the recording"), "{name}: {refusal}");
+    assert!(refusal.contains(why), "{name}: {refusal}");
+  }
+
+  let file: PathBuf = write_recording("rules", &[HEADER, r#"{"kind":"end","tick":10}"#]);
+  let replay: GameReplay = GameReplay::read(&file).expect("the recording reads");
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+
+  assert_eq!(replay.get_header().rules.difficulty, Difficulty::Stalker);
+}
+
 #[test]
 fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of_values() {
-  let named: &str = r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#;
+  let named: &str = concat!(
+    r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+    r#""rules":{"difficulty":"stalker"},"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#
+  );
   // Two 32-bit values, 1 and 2, as little-endian bytes in URL-safe Base64.
   let valued: &str = r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAAIAAAA"}"#;
   let file: PathBuf = write_recording("fields", &[named, valued]);

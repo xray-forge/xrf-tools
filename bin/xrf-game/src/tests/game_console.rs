@@ -19,7 +19,7 @@ use xrf_game_save::SaveName;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id, state};
 use xrf_game_state::{
-  GameCommand, GameLoadSource, GamePauseReason, GameSaveProof, GameState, GameStateDigest, GameTimeCommand,
+  GameCommand, GameLoadSource, GamePauseReason, GameRules, GameSaveProof, GameState, GameStateDigest, GameTimeCommand,
   GameWorldCommand,
 };
 use xrf_game_ui::UiMainMenuAsk;
@@ -496,11 +496,11 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
     [
       GameConsoleEffect::Start {
         spawn,
-        game: GameLoadSource::New { seed: 7 },
+        game: GameLoadSource::New { seed: 7, rules },
       },
       GameConsoleEffect::Start { .. },
       GameConsoleEffect::Stop,
-    ] if spawn == "all"
+    ] if spawn == "all" && *rules == GameRules::default()
   ));
 }
 

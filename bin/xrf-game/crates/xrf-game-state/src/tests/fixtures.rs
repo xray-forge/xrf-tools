@@ -48,6 +48,7 @@ use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
+use crate::state::game_rules::GameRules;
 use crate::state::game_world_command::GameWorldCommand;
 
 /// `system.ltx` of the tree: empty. The configs open only where it resolves, and a new game reads each section and file
@@ -324,7 +325,10 @@ pub(crate) fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest
   GameLoadRequest {
     tree: tree.root.clone(),
     spawn: String::from(SPAWN),
-    game: GameLoadSource::New { seed: SEED },
+    game: GameLoadSource::New {
+      seed: SEED,
+      rules: GameRules::default(),
+    },
     mode: MovementMode::Walk,
     recording,
     is_paused: false,

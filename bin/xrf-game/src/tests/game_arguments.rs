@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use clap::Parser;
 use serde_json::{Value, json};
-use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
+use xrf_game_contract::Difficulty;
+use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest, GameRules};
 use xrf_game_wire::GameLaunch;
 
 use crate::arguments::game_arguments::GameArguments;
@@ -135,8 +136,43 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
     .expect("a game starts");
 
   assert_eq!(request.spawn, "all");
-  assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+  assert_eq!(request.game, GameLoadSource::new_game(Some(7), GameRules::default()));
   assert_eq!(request.recording, None::<GameRecordingRequest>);
+}
+
+/// A replay starts the game its recording's header names: its spawn, mode, seed and rules.
+#[test]
+fn starts_a_replay_as_the_game_its_header_names_with_its_rules() {
+  let file: PathBuf = std::env::temp_dir().join(format!("xrf-game-arguments-replay-{}.jsonl", std::process::id()));
+
+  std::fs::write(
+    &file,
+    concat!(
+      r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"#,
+      r#""rules":{"difficulty":"veteran"},"mode":"walk","tick_rate":100}"#
+    ),
+  )
+  .expect("the recording is written");
+
+  let path: String = file.display().to_string();
+  let request: Option<GameLoadRequest> = parse(&["xrf-game", "--root", "r", "--replay", &path])
+    .read_start()
+    .expect("the replay's start reads");
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+
+  let request: GameLoadRequest = request.expect("a game starts");
+
+  assert_eq!(request.spawn, "all");
+  assert_eq!(
+    request.game,
+    GameLoadSource::New {
+      seed: 7,
+      rules: GameRules {
+        difficulty: Difficulty::Veteran
+      },
+    }
+  );
 }
 
 #[test]

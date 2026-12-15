@@ -40,6 +40,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -399,6 +400,7 @@ fn record_binding(file: &Path) -> BTreeMap<u64, GameRecordedDigest> {
     spawn: String::from("all"),
     spawn_guid: Uuid::nil(),
     seed: 7,
+    rules: GameRules::default(),
     mode: MovementMode::Walk,
     tick_rate: 100,
     fields: Vec::new(),

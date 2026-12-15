@@ -318,15 +318,15 @@ cargo make run-game --root <tree> --load quicksave_1.xrfgs --record session.json
 cargo make run-game --root <tree> --replay session.jsonl
 ```
 
-- `--record` writes one JSON value per line: a header (format version, spawn, seed, mode, tick rate, and the state's
-  fields such as `world.stores.intents`), the whole save the game opened from with `--load`, if any, each command
-  with its tick, a state digest every 100 ticks with a 32-bit value of each field, each load (F9, `load`, the saves
-  window) with the whole save of the state it put in place, and the end tick. After a load the ticks run on from the
-  save's. A crash loses at most a second.
+- `--record` writes one JSON value per line: a header (format version, spawn, seed, the rules such as the difficulty,
+  mode, tick rate, and the state's fields such as `world.stores.intents`), the whole save the game opened from with
+  `--load`, if any, each command with its tick, a state digest every 100 ticks with a 32-bit value of each field, each
+  load (F9, `load`, the saves window) with the whole save of the state it put in place, and the end tick. After a load
+  the ticks run on from the save's. A crash loses at most a second.
 - `--replay` plays the recorded commands with live input ignored and compares every digest. The log reports
   `The replay followed its recording to its end at tick N: all M state digests matched`, or the tick of the first
-  mismatch and the fields that moved there; a recording made before fields were named says it names none. Live input
-  resumes after the end.
+  mismatch and the fields that moved there. A header naming no rules is refused at its line. Live input resumes after
+  the end.
 - `--replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.

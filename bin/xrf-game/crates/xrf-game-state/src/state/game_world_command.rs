@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
 
@@ -29,6 +30,9 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
   Attack(GameAttackCommand),
   /// A new item of `section` is made in `owner`'s hands, as a script's `alife():create` with a parent.
   Give { owner: u64, section: String },
+  /// Changes the game's difficulty, as X-Ray's options menu does in play: the ticks after it play by it, and its saves
+  /// keep it.
+  SetDifficulty(Difficulty),
 }
 
 impl<L> GameWorldCommand<L> {
@@ -46,6 +50,7 @@ impl<L> GameWorldCommand<L> {
         owner: *owner,
         section: section.clone(),
       },
+      Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(*difficulty),
     }
   }
 
@@ -64,6 +69,7 @@ impl<L> GameWorldCommand<L> {
       Self::Spawn(command) => GameWorldCommand::Spawn(command),
       Self::Attack(command) => GameWorldCommand::Attack(command),
       Self::Give { owner, section } => GameWorldCommand::Give { owner, section },
+      Self::SetDifficulty(difficulty) => GameWorldCommand::SetDifficulty(difficulty),
     })
   }
 }

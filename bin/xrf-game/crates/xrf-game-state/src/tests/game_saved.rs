@@ -4,12 +4,13 @@ use std::time::Duration;
 
 use xrf_game_archive::{Archived, StateEncoder, StateKeys, StateReadNote, StateWriter};
 use xrf_game_contract::{Difficulty, MovementAction, MovementInputKind};
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SavePlayer};
 
 use crate::fixtures::fixture_states::{patrol_state, player_control, save_context, squad_state, walking_state};
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_proof::GameSaveProof;
@@ -18,6 +19,7 @@ use crate::state::game_control::GameControl;
 use crate::state::game_rules::GameRules;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// Holds or lets go `action` from the next tick.
 fn hold(action: MovementAction, is_pressed: bool) -> GameCommand {
@@ -133,6 +135,38 @@ fn loads_the_rules_a_game_was_saved_with() {
 
   assert_eq!(loading.rules.difficulty, Difficulty::Veteran);
   assert_eq!(GameStateDigest::of(0, &loading), GameStateDigest::of(0, &game));
+}
+
+/// A difficulty its world command sets in play moves the digest in the rules' field alone, and a save keeps it: the
+/// game loaded from the save plays at that difficulty, digesting as saved.
+#[test]
+fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_field() {
+  let base: GameStateDigests = GameStateDigests::of(0, &squad_state());
+  let mut game: GameState = squad_state();
+
+  assert!(matches!(
+    game.apply(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Veteran))),
+    LoopOutcome::Taken
+  ));
+
+  let moved: GameStateDigests = GameStateDigests::of(0, &game);
+
+  assert_eq!(game.rules.difficulty, Difficulty::Veteran);
+  assert_ne!(moved.whole, base.whole);
+  assert_eq!(moved.fields.find_differences(&base.fields), ["rules.difficulty"]);
+
+  let keys: StateKeys<'_> = game.static_data.get_state_keys();
+  let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
+  let mut loading: GameState = squad_state();
+  let (saved, notes): (GameSaved, Vec<StateReadNote>) =
+    GameSaved::decode(&body, &keys, &mut loading.caches.hit_boxes).expect("a body");
+
+  assert!(notes.is_empty(), "{notes:?}");
+
+  loading.load_saved(saved).expect("loaded");
+
+  assert_eq!(loading.rules.difficulty, Difficulty::Veteran);
+  assert_eq!(GameStateDigests::of(0, &loading).whole, moved.whole);
 }
 
 /// A save written before the game kept its rules, holding every other part, reads tolerantly as a game played by the

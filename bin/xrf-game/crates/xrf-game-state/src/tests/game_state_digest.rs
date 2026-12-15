@@ -377,9 +377,8 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       ..*game.progress.time.get_clock()
     });
   });
-  // Written in place until a world command sets the difficulty.
   moves(&["rules.difficulty"], |game| {
-    game.rules.difficulty = Difficulty::Master;
+    game.apply(GameCommand::World(GameWorldCommand::SetDifficulty(Difficulty::Master)));
   });
   moves(&["world.objects.records"], |game| {
     game

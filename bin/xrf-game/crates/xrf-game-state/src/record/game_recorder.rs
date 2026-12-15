@@ -39,8 +39,8 @@ pub(crate) struct GameRecorder {
 }
 
 impl GameRecorder {
-  /// Creates a recorder writing to `file` the session of `state`, with the header naming its fields, which keeps a load
-  /// as `codec` writes the state it put in place.
+  /// Creates a recorder writing to `file` the session of `state`, with the header naming its fields and the rules it
+  /// opened with, which keeps a load as `codec` writes the state it put in place.
   ///
   /// # Errors
   ///
@@ -48,7 +48,7 @@ impl GameRecorder {
   pub(crate) fn open(mut file: GameRecordingFile, codec: GameSaveCodec, state: &GameState) -> XrfResult<Self> {
     let fields: Vec<String> = GameStateDigests::of(0, state).list_fields();
 
-    file.write_header(fields.clone())?;
+    file.write_header(fields.clone(), state.rules)?;
 
     Ok(Self {
       file,

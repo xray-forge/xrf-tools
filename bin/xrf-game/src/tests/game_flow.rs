@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GameLoadRequest, GameLoadSource};
+use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRules};
 
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -51,11 +51,11 @@ fn starts_with_no_game_until_one_is_started() {
 
 #[test]
 fn makes_a_request_of_the_runs_tree_and_mode_from_a_spawn() {
-  let request: GameLoadRequest = flow().create_request("all", GameLoadSource::New { seed: 7 });
+  let request: GameLoadRequest = flow().create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
 
   assert_eq!(request.tree, missing_tree());
   assert_eq!(request.spawn, "all");
-  assert_eq!(request.game, GameLoadSource::New { seed: 7 });
+  assert_eq!(request.game, GameLoadSource::new_game(Some(7), GameRules::default()));
   assert_eq!(request.mode, MovementMode::Fly);
   assert!(request.recording.is_none() && !request.is_paused);
 }
@@ -63,7 +63,7 @@ fn makes_a_request_of_the_runs_tree_and_mode_from_a_spawn() {
 #[test]
 fn loads_a_started_game_with_none_running_while_it_opens() {
   let mut flow: GameFlow = flow();
-  let request: GameLoadRequest = flow.create_request("all", GameLoadSource::New { seed: 7 });
+  let request: GameLoadRequest = flow.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
 
   flow.start(request, false, false).expect("the load starts");
 
@@ -103,7 +103,7 @@ fn moves_no_game_to_a_level_while_none_is_played() {
 
   flow
     .start(
-      flow.create_request("all", GameLoadSource::New { seed: 7 }),
+      flow.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default())),
       false,
       false,
     )
@@ -121,7 +121,7 @@ fn tells_why_a_game_did_not_open() {
     GameLoadRequest {
       tree: missing_tree(),
       spawn: String::from("all"),
-      game: GameLoadSource::New { seed: 7 },
+      game: GameLoadSource::new_game(Some(7), GameRules::default()),
       mode: MovementMode::Fly,
       recording: None,
       is_paused: false,

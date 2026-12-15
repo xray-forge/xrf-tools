@@ -6,10 +6,11 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
+use crate::state::game_rules::GameRules;
 
 /// A recording's file, created before the session it records is read, so a file that cannot be written stops the
-/// session's load, and its header written once the session's state names its fields (`write_header`). Every line but a
-/// command is flushed to disk as it is written.
+/// session's load, and its header written once the session's opened state names its fields and rules
+/// (`write_header`). Every line but a command is flushed to disk as it is written.
 pub(crate) struct GameRecordingFile {
   path: PathBuf,
   /// The header to write first, until it is written.
@@ -42,18 +43,18 @@ impl GameRecordingFile {
     Ok(file)
   }
 
-  /// Writes the header naming the state's `fields`, the file's first line; nothing once written.
+  /// Writes the header naming the opened state's `fields` and `rules`, the file's first line; nothing once written.
   ///
   /// # Errors
   ///
   /// Returns an error when the header is not written.
-  pub(crate) fn write_header(&mut self, fields: Vec<String>) -> XrfResult<()> {
+  pub(crate) fn write_header(&mut self, fields: Vec<String>, rules: GameRules) -> XrfResult<()> {
     let Some(header) = self.header.take() else {
       return Ok(());
     };
 
     self
-      .write(&GameRecordingLine::Header(header.with_fields(fields)))
+      .write(&GameRecordingLine::Header(header.with_opened(fields, rules)))
       .map_err(|error| Self::describe(&self.path, &error))
   }
 

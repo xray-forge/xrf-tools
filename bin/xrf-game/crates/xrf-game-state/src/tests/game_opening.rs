@@ -5,8 +5,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectPlace;
+use xrf_game_save::{SaveFile, SaveRead};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_level::LevelCformFile;
@@ -18,11 +20,14 @@ use crate::host::game_host::GameHost;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_state_digests::GameStateDigests;
+use crate::save::game_save_codec::GameSaveCodec;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
+use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
   LEVEL_NAME, OTHER_SPAWN_GUID, OpeningTree, SEED, SPAWN, SPAWN_GUID, START, StageEvent, assert_pinned, digest, replay,
@@ -100,8 +105,10 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
   // The file is written as the game opens, its header naming the spawn and seed it opened from and the state's fields.
   assert_eq!(
     GameReplay::read_header(&file).expect("the recording's header reads"),
-    GameRecordingHeader::of(&request, SEED, SPAWN_GUID)
-      .with_fields(GameStateDigests::of(session.tick, &session.state).list_fields())
+    GameRecordingHeader::of(&request, SEED, SPAWN_GUID).with_opened(
+      GameStateDigests::of(session.tick, &session.state).list_fields(),
+      GameRules::default()
+    )
   );
   assert_pinned(
     &GameStateDigests::of(session.tick, &session.state),
@@ -132,6 +139,100 @@ fn opens_a_replay_of_its_recording_at_the_same_digest() {
   assert!(session.loop_session.replay.is_some() && session.replay_verdict.is_some());
   assert_eq!(digest(&session), recorded);
   assert_eq!(digest(&session), OPENED);
+}
+
+/// A game opened from a save of a veteran's game records the save's rules in its header and replays by them; a copy
+/// whose header names the stalker's over the same save is refused at its start, naming the line and both rules.
+#[test]
+fn refuses_a_replay_whose_header_names_other_rules_than_the_save_it_starts_from() {
+  let tree: OpeningTree = OpeningTree::write("from-save-rules");
+  let veteran: GameRules = GameRules {
+    difficulty: Difficulty::Veteran,
+  };
+  let saved: SaveRead = {
+    let session: GameSession = tree
+      .open(
+        &GameLoadRequest {
+          game: GameLoadSource::New {
+            seed: SEED,
+            rules: veteran,
+          },
+          ..request(&tree, None)
+        },
+        spawn_start(SPAWN_GUID),
+      )
+      .expect("the veteran's game opens");
+    let codec: GameSaveCodec = GameSaveCodec {
+      context: Arc::clone(&session.save_context),
+    };
+    let bytes: Vec<u8> = codec
+      .encode(session.tick, &session.state, "veteran")
+      .expect("the save writes");
+
+    SaveRead {
+      file: SaveFile::decode(&bytes).expect("the save reads"),
+      backup_reason: None,
+    }
+  };
+  let file: PathBuf = tree.get_recording("from-save");
+
+  drop(
+    tree
+      .open(
+        &GameLoadRequest {
+          game: GameLoadSource::Saved {
+            name: String::from("veteran"),
+            read: Arc::new(saved),
+          },
+          ..request(&tree, Some(GameRecordingRequest::Record(file.clone())))
+        },
+        spawn_start(SPAWN_GUID),
+      )
+      .expect("the saved game opens"),
+  );
+
+  let header: GameRecordingHeader = GameReplay::read_header(&file).expect("the header reads");
+  let replayed = |recording: &PathBuf| {
+    tree.open(
+      &GameLoadRequest {
+        game: GameLoadSource::New {
+          seed: header.seed,
+          rules: GameReplay::read_header(recording).expect("the header reads").rules,
+        },
+        ..request(&tree, Some(replay(recording)))
+      },
+      spawn_start(SPAWN_GUID),
+    )
+  };
+
+  assert_eq!(header.rules, veteran);
+  assert_eq!(replayed(&file).expect("the replay opens").state.rules, veteran);
+
+  let copy: PathBuf = tree.get_recording("from-save-stalker");
+  let text: String = std::fs::read_to_string(&file).expect("the recording reads");
+
+  std::fs::write(
+    &copy,
+    text.replacen(
+      r#""rules":{"difficulty":"veteran"}"#,
+      r#""rules":{"difficulty":"stalker"}"#,
+      1,
+    ),
+  )
+  .expect("the copy is written");
+
+  let refusal: String = replayed(&copy).err().map(|error| error.to_string()).unwrap_or_default();
+
+  assert!(
+    refusal.contains(&format!(
+      concat!(
+        r#"line 1 of the recording '{}' names the rules {{"difficulty":"stalker"}}, "#,
+        r#"and the game it opens plays by {{"difficulty":"veteran"}}"#
+      ),
+      copy.display()
+    )),
+    "{refusal}"
+  );
 }
 
 #[test]

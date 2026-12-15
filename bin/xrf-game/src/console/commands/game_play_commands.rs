@@ -1,7 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_state::{GameFileSystem, GameLoadSource};
+use xrf_game_state::{GameFileSystem, GameLoadSource, GameRules};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -182,7 +182,10 @@ impl GamePlayCommands {
     }
 
     let seed: u64 = seed.unwrap_or_else(GameLoadSource::create_seed);
-    let game: GameLoadSource = GameLoadSource::New { seed };
+    let game: GameLoadSource = GameLoadSource::New {
+      seed,
+      rules: GameRules::default(),
+    };
 
     state.effects.push(GameConsoleEffect::Start {
       spawn: spawn.to_owned(),

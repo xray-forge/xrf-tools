@@ -10,7 +10,7 @@ use xrf_game_movement::MovementMode;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::GamePreset;
 use xrf_game_state::{
-  GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay,
+  GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay, GameRules,
 };
 use xrf_game_wire::GameLaunchOptions;
 
@@ -174,7 +174,10 @@ impl GameArguments {
       return Ok(Some(GameLoadRequest {
         tree,
         spawn: header.spawn,
-        game: GameLoadSource::New { seed: header.seed },
+        game: GameLoadSource::New {
+          seed: header.seed,
+          rules: header.rules,
+        },
         mode: header.mode,
         recording: Some(GameRecordingRequest::Replay {
           file: file.clone(),
@@ -222,7 +225,7 @@ impl GameArguments {
     Ok(Some(GameLoadRequest {
       tree,
       spawn,
-      game: GameLoadSource::new_game(self.seed),
+      game: GameLoadSource::new_game(self.seed, GameRules::default()),
       mode: self.read_mode(),
       recording: self.record.clone().map(GameRecordingRequest::Record),
       is_paused: self.paused,

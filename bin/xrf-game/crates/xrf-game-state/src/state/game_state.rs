@@ -52,7 +52,7 @@ pub struct GameState {
   /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
   pub world: GameWorld<GameStores>,
   pub progress: GameProgress,
-  /// The rules the game is played by, which systems read and no step writes.
+  /// The rules the game is played by, which systems read and no step writes: a world command or a load changes them.
   pub rules: GameRules,
   /// The configs read at the start, shared with the session's save context, which no step writes.
   pub static_data: Arc<GameStaticData>,
@@ -262,6 +262,11 @@ impl GameState {
         Ok(()) => LoopOutcome::Taken,
         Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
       },
+      GameWorldCommand::SetDifficulty(difficulty) => {
+        self.rules.difficulty = difficulty;
+
+        LoopOutcome::Taken
+      }
     }
   }
 
