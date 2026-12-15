@@ -528,7 +528,8 @@ fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own
 /// `Development` declaration of the same act gates nothing they do. Lines the developer layer sends (the tools' menu
 /// bar and panels) may name any. So may Escape's `camera free off`: the player sends it only while a free camera flies,
 /// and only the camera group's `Development` verbs start one, the View menu running `camera free on` and the bridge's
-/// free pose standing on the same flight.
+/// free pose standing on the same flight. So may the noclip key's `noclip`, a cheat by nature, which sends its line
+/// so the development gate refuses it in a release run as it refuses the line typed.
 #[test]
 fn names_a_release_command_in_every_line_the_menu_and_the_players_keys_send() {
   let console: GameConsole = console();

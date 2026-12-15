@@ -106,6 +106,8 @@ fn refuses_beside_verify_and_export_shaders_each_option_of_a_window_a_bridge_or_
       vec!["--draw-hidden"],
       vec!["--preset", "ultra"],
       vec!["--set", "view.shadows.resolution=2048"],
+      vec!["--development"],
+      vec!["--no-development"],
     ] {
       assert_eq!(
         refuse_parse(&[verb.as_slice(), &words].concat()),
@@ -163,26 +165,40 @@ fn verifies_a_replay_fast_forwarded_to_its_end_recorded_again_or_saved_along_the
 #[test]
 fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
   let window: GameWindowOptions = GameWindowOptions::default();
+  let developing: GameWindowOptions = GameWindowOptions {
+    is_development: true,
+    ..GameWindowOptions::default()
+  };
 
   assert_eq!(
     plan(&["xrf-game"]).run,
     GameLaunchRun::Menu {
       mode: MovementMode::Walk,
-      window: window.clone(),
+      window,
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "--root", "r", "--mode", "fly"]),
+    plan(&["xrf-game", "--root", "r", "--mode", "fly", "--development"]),
     GameLaunchPlan {
       root: Some(PathBuf::from("r")),
       run: GameLaunchRun::Menu {
         mode: MovementMode::Fly,
-        window: window.clone(),
+        window: developing.clone(),
       },
     }
   );
   assert_eq!(
-    plan(&["xrf-game", "start", "all", "7", "--paused", "--mode", "fly"]).run,
+    plan(&[
+      "xrf-game",
+      "start",
+      "all",
+      "7",
+      "--paused",
+      "--mode",
+      "fly",
+      "--development"
+    ])
+    .run,
     GameLaunchRun::Start {
       spawn: String::from("all"),
       seed: Some(7),
@@ -190,12 +206,20 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       record: None,
       is_paused: true,
       mode: MovementMode::Fly,
-      window: window.clone(),
+      window: developing.clone(),
     }
   );
   assert_eq!(
     plan(&[
-      "xrf-game", "load", "q.xrfgs", "--record", "b.jsonl", "--paused", "--mode", "walk"
+      "xrf-game",
+      "load",
+      "q.xrfgs",
+      "--record",
+      "b.jsonl",
+      "--paused",
+      "--mode",
+      "walk",
+      "--development"
     ])
     .run,
     GameLaunchRun::Load {
@@ -203,7 +227,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       record: Some(PathBuf::from("b.jsonl")),
       is_paused: true,
       mode: MovementMode::Walk,
-      window,
+      window: developing,
     }
   );
   assert_eq!(
@@ -222,7 +246,8 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
       "--preset",
       "ultra",
       "--set",
-      "view.x=1"
+      "view.x=1",
+      "--development"
     ])
     .run,
     GameLaunchRun::Replay {
@@ -239,6 +264,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
         is_drawn_hidden: true,
         preset: Some("ultra".parse().expect("a preset")),
         sets: vec![String::from("view.x=1")],
+        is_development: true,
       },
     }
   );
@@ -610,6 +636,88 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
       mode: GameReplayMode::SaveEvery(NonZeroU64::new(100).expect("not zero")),
       is_fast_forward: true,
     })
+  );
+}
+
+/// The run's level is the flag named, the last of the two where both are, else the build's: a build with debug
+/// assertions runs as a development one. Every windowed run takes the flags.
+#[test]
+fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
+  let level = |words: &[&str]| plan(words).run.get_window().expect("a window").is_development;
+
+  for verb in [
+    vec![],
+    vec!["start", "all"],
+    vec!["load", "q.xrfgs"],
+    vec!["replay", "a.jsonl"],
+  ] {
+    for (flags, is_development) in [
+      (vec![], cfg!(debug_assertions)),
+      (vec!["--development"], true),
+      (vec!["--no-development"], false),
+      (vec!["--development", "--no-development"], false),
+      (vec!["--no-development", "--development"], true),
+      (vec!["--development", "--no-development", "--development"], true),
+    ] {
+      assert_eq!(
+        level(&[["xrf-game"].as_slice(), &verb, &flags].concat()),
+        is_development,
+        "{verb:?} {flags:?}"
+      );
+    }
+  }
+
+  assert_eq!(GameWindowOptions::IS_DEVELOPMENT_UNNAMED, cfg!(debug_assertions));
+  assert_eq!(
+    GameWindowOptions::default().is_development,
+    GameWindowOptions::IS_DEVELOPMENT_UNNAMED,
+    "the default options are a bare command line's"
+  );
+}
+
+/// A development option is refused in a run that is not a development one, through the usage as the plan's other
+/// refusals are, and taken in one that is.
+#[test]
+fn refuses_each_development_option_without_development_with_the_usage() {
+  for (words, option) in [
+    (vec!["--mode", "fly"], "mode"),
+    (vec!["--mode", "walk"], "mode"),
+    (vec!["start", "all", "--paused"], "paused"),
+    (vec!["start", "all", "--mode", "fly"], "mode"),
+    (vec!["load", "q.xrfgs", "--paused"], "paused"),
+    (vec!["load", "q.xrfgs", "--mode", "fly"], "mode"),
+    (vec!["replay", "a.jsonl", "--paused"], "paused"),
+  ] {
+    assert_eq!(
+      refuse(&[words.as_slice(), &["--no-development"]].concat()),
+      format!("'--{option}' is a development option; this run starts without --development"),
+      "{words:?}"
+    );
+    assert!(
+      plan(&[["xrf-game"].as_slice(), &words, &["--no-development", "--development"]].concat())
+        .run
+        .get_window()
+        .is_some_and(|window| window.is_development),
+      "{words:?} taken in a development run"
+    );
+  }
+
+  let refused: clap::Error = GameLaunchPlan::parse_from(["xrf-game", "start", "all", "--paused", "--no-development"])
+    .expect_err("a development option without development");
+  let written: String = refused.to_string();
+
+  assert!(refused.use_stderr());
+  assert_eq!(refused.kind(), ErrorKind::ArgumentConflict);
+  assert!(
+    written.starts_with("error: '--paused' is a development option") && written.contains("Usage: xrf-game"),
+    "{written}"
+  );
+  assert!(
+    plan(&["xrf-game", "start", "all", "--no-development"])
+      .run
+      .get_window()
+      .is_some_and(|window| !window.is_development),
+    "a release run starts a game"
   );
 }
 

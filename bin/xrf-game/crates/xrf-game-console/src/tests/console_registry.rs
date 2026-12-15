@@ -74,6 +74,10 @@ struct Counter {
 }
 
 impl ConsoleContext for Counter {
+  fn is_development(&self) -> bool {
+    true
+  }
+
   fn list_variables(&self) -> Vec<ConsoleVariable> {
     vec![
       ConsoleVariable {

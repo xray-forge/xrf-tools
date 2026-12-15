@@ -6,7 +6,7 @@ use xrf_game_contract::{MovementInputKind, WeaponCommand};
 use xrf_game_loop::LoopModel;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_state::{GameControl, GameInventoryModel, GameWorldCommand};
+use xrf_game_state::{GameControl, GameInventoryModel};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -91,9 +91,6 @@ impl GamePlayerLayer {
         }
         GamePlayerAct::Face(heading) => {
           context.send_player(GameControl::Face(heading));
-        }
-        GamePlayerAct::Noclip => {
-          context.send_world(GameWorldCommand::Noclip);
         }
         GamePlayerAct::RunConsole(line) => {
           context.run_console(&line, GameConsoleSource::Key);

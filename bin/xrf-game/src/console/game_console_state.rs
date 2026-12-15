@@ -32,8 +32,8 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
 
 /// State one console line runs against: the settings store (the console's variables), window input, the extensions the
-/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the effects queue, the
-/// process logger's levels and the lent running game (loop, weather, view), absent while it opens.
+/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the run's level, the
+/// effects queue, the process logger's levels and the lent running game (loop, weather, view), absent while it opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
@@ -41,6 +41,8 @@ pub(crate) struct GameConsoleState<'a> {
   pub(crate) flow: GameFlowStage,
   /// Game graph level names of the game running; empty with none.
   pub(crate) levels: Vec<String>,
+  /// Whether the run is a development one, in the menu as in a game: development commands run only then.
+  pub(crate) is_development: bool,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
   pub(crate) log_levels: &'a LogLevels,
   pub(crate) game: Option<GameConsoleGame<'a>>,
@@ -316,6 +318,11 @@ impl GameConsoleState<'_> {
 }
 
 impl ConsoleContext for GameConsoleState<'_> {
+  /// Answers the run's level, as its command line resolved it.
+  fn is_development(&self) -> bool {
+    self.is_development
+  }
+
   fn list_variables(&self) -> Vec<ConsoleVariable> {
     self
       .settings

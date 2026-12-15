@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::description::game_console_command_availability::GameConsoleCommandAvailability;
+use crate::description::game_availability::GameAvailability;
 use crate::description::game_console_command_description::GameConsoleCommandDescription;
 use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
@@ -9,7 +9,7 @@ use crate::description::game_launch_description::GameLaunchDescription;
 use crate::description::game_launch_option_description::GameLaunchOptionDescription;
 use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
 
-/// A description of one option, one verb and one command.
+/// A description of one option, one verb with an argument and a development option, and one command.
 fn describe() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -21,6 +21,7 @@ fn describe() -> GameDescription {
         default: None,
         is_flag: false,
         is_required: false,
+        availability: GameAvailability::Release,
       }],
       verbs: vec![GameLaunchVerbDescription {
         name: String::from("start"),
@@ -33,15 +34,25 @@ fn describe() -> GameDescription {
           default: None,
           is_flag: false,
           is_required: true,
+          availability: GameAvailability::Release,
         }],
-        options: Vec::new(),
+        options: vec![GameLaunchOptionDescription {
+          name: String::from("paused"),
+          help: String::from("Starts the game paused"),
+          value_name: None,
+          possible_values: Vec::new(),
+          default: None,
+          is_flag: true,
+          is_required: false,
+          availability: GameAvailability::Development,
+        }],
       }],
     },
     GameConsoleDescription {
       commands: vec![GameConsoleCommandDescription {
         name: String::from("step"),
         about: String::from("runs the game a number of ticks"),
-        availability: GameConsoleCommandAvailability::Development,
+        availability: GameAvailability::Development,
         usage: String::from("[ticks]"),
         input: json!({ "type": "object", "properties": { "ticks": { "type": "integer" } }, "additionalProperties": false }),
         exposure: None,
@@ -66,9 +77,14 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
       "default": null,
       "flag": false,
       "required": false,
+      "availability": "release",
     })
   );
   assert_eq!(written["launch"]["verbs"][0]["name"], json!("start"));
+  assert_eq!(
+    written["launch"]["verbs"][0]["options"][0]["availability"],
+    json!("development")
+  );
   assert_eq!(written["launch"]["verbs"][0]["arguments"][0]["required"], json!(true));
   assert_eq!(written["console"]["commands"][0]["exposure"], Value::Null);
   assert_eq!(written["console"]["commands"][0]["availability"], json!("development"));
@@ -83,14 +99,11 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
 fn reads_an_availability_only_as_one_of_its_two_levels() {
   assert_eq!(
     [json!("release"), json!("development")]
-      .map(|written| serde_json::from_value::<GameConsoleCommandAvailability>(written).expect("a level reads")),
-    [
-      GameConsoleCommandAvailability::Release,
-      GameConsoleCommandAvailability::Development
-    ]
+      .map(|written| serde_json::from_value::<GameAvailability>(written).expect("a level reads")),
+    [GameAvailability::Release, GameAvailability::Development]
   );
   assert!(
-    serde_json::from_value::<GameConsoleCommandAvailability>(json!("cheat")).is_err(),
+    serde_json::from_value::<GameAvailability>(json!("cheat")).is_err(),
     "no third level"
   );
 }
@@ -106,7 +119,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "f6a9dbfba016508e",
+    "0b1374058b6e0eb0",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

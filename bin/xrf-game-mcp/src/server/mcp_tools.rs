@@ -402,10 +402,11 @@ impl McpTools {
         "name": "game_read",
         "description": "Read, as JSON, what a developer panel shows: `status` (`flow`: `menu` with no game, `loading` \
           or `playing`, `menuOpen`: whether the menu shows, over a game it holds paused (`menu`); with no game loop \
-          only these, `windowInput` and `drawHidden`; then level, tick, time of day and factor, the actor's camera, \
-          `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a replay plays, \
-          `windowInput` `on` or `off`, `drawHidden`: whether the window is drawn while covered, or minimised on \
-          macOS, so captures answer then, `drawn`: what `draw` draws into the view, `debugView`: the picture \
+          only these, `windowInput`, `drawHidden` and `development`; then level, tick, time of day and factor, the \
+          actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a \
+          replay plays, `windowInput` `on` or `off`, `drawHidden`: whether the window is drawn while covered, or \
+          minimised on macOS, so captures answer then, `development`: whether the run is a development one \
+          (`--development`), running the development commands, `drawn`: what `draw` draws into the view, `debugView`: the picture \
           `view debug` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
           `pauseReasons` the names of the reasons that pause it (`developer`, `menu`), `untilTick` the tick a step \
           holds still at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \

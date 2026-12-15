@@ -1,8 +1,8 @@
 use clap::Parser;
 use xrf_game_command::CommandAnswer;
 use xrf_game_wire::{
-  GameConsoleCommandAvailability, GameConsoleCommandDescription, GameDescription, GameDescriptionDigest,
-  GameLaunchOptionDescription, GameLaunchVerbDescription,
+  GameAvailability, GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameLaunchOptionDescription,
+  GameLaunchVerbDescription,
 };
 use xrf_testing::SnapshotFile;
 
@@ -10,6 +10,7 @@ use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
 use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
 use crate::description::game_describer::GameDescriber;
+use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::tests::fixtures::console;
 
 /// The description of `name` among `description`'s console commands.
@@ -42,7 +43,7 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
   );
   assert_eq!(
     find_command(&description, "help").availability,
-    GameConsoleCommandAvailability::Release
+    GameAvailability::Release
   );
   assert!(
     description
@@ -115,7 +116,16 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
 
     assert!(options.contains(&String::from("root")), "{verb}");
 
-    for windowed in ["mcp", "listen", "window-input", "draw-hidden", "preset", "set"] {
+    for windowed in [
+      "mcp",
+      "listen",
+      "window-input",
+      "draw-hidden",
+      "preset",
+      "set",
+      "development",
+      "no-development",
+    ] {
       assert!(!options.contains(&String::from(windowed)), "{verb} takes no {windowed}");
     }
   }
@@ -123,6 +133,68 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
   assert_eq!(names(&find("verify").arguments), ["file"]);
   assert_eq!(names(&find("help").options), ["json", "help"]);
   assert!(names(&description.launch.options).contains(&String::from("version")));
+}
+
+/// Every launch option is described `release` but the development ones, which each run starting a game takes (`--mode`
+/// where it names the movement, `--paused` where it starts a game), and the level's own flags every windowed run takes.
+#[test]
+fn describes_the_development_options_as_development_and_every_other_as_every_runs() {
+  let description: GameDescription = GameDescriber::describe();
+  let mut runs: Vec<(&str, &[GameLaunchOptionDescription])> = vec![("menu", &description.launch.options)];
+  let mut development: Vec<String> = Vec::new();
+
+  runs.extend(description.launch.verbs.iter().flat_map(|verb| {
+    [
+      (verb.name.as_str(), verb.arguments.as_slice()),
+      (verb.name.as_str(), verb.options.as_slice()),
+    ]
+  }));
+
+  for (run, options) in runs {
+    for option in options {
+      let expected: GameAvailability = match GameDevelopmentOption::of_name(&option.name) {
+        Some(_) => GameAvailability::Development,
+        None => GameAvailability::Release,
+      };
+
+      assert_eq!(option.availability, expected, "{run} {}", option.name);
+
+      if expected == GameAvailability::Development {
+        development.push(format!("{run} --{}", option.name));
+      }
+    }
+  }
+
+  assert_eq!(
+    development,
+    [
+      "menu --mode",
+      "start --paused",
+      "start --mode",
+      "load --paused",
+      "load --mode",
+      "replay --paused"
+    ]
+  );
+
+  for run in ["start", "load", "replay"] {
+    let verb: &GameLaunchVerbDescription = description
+      .launch
+      .verbs
+      .iter()
+      .find(|verb| verb.name == run)
+      .expect("a windowed verb");
+
+    for level in ["development", "no-development"] {
+      assert!(
+        verb
+          .options
+          .iter()
+          .any(|option| option.name == level && option.is_flag && option.availability == GameAvailability::Release),
+        "{run} --{level}"
+      );
+    }
+  }
 }
 
 /// Each command's exposure, input and answer are read from what the console registered, its declaration's, so the

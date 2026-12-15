@@ -31,4 +31,13 @@ pub struct GameWindowArguments {
   /// never saved.
   #[arg(long = "set", value_name = "PATH=VALUE")]
   pub sets: Vec<String>,
+  /// Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the
+  /// development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug
+  /// assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins.
+  #[arg(long, overrides_with = "no_development")]
+  pub development: bool,
+  /// Runs as a release run, refusing the development commands and options, as a release build does unless
+  /// `--development` is named; of the two, the last named wins.
+  #[arg(long, overrides_with = "development")]
+  pub no_development: bool,
 }

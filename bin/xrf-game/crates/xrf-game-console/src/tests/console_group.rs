@@ -21,6 +21,10 @@ struct Tallied {
 }
 
 impl ConsoleContext for Tallied {
+  fn is_development(&self) -> bool {
+    true
+  }
+
   fn list_variables(&self) -> Vec<ConsoleVariable> {
     Vec::new()
   }

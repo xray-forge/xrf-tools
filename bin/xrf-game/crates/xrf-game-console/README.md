@@ -17,6 +17,12 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   `find_availability(line)` says which runs hold the command a line runs, and `list_infos` gives every command a line
   runs, the built-in `help` among them, as declared (`ConsoleCommandInfo`: its signature and its answer's schema, where
   it was registered with `ConsoleCommand::answering::<C>()`), which the game describes its console from.
+- **The development gate.** `ConsoleContext::is_development` says whether the run is a development one. A
+  `Development` command is refused in any other before a word is read (`'give' is a development command; this run
+  started without --development`): `of` and `answering` wrap both handlers, so a line, a key, a menu and a call by
+  values are held alike. `help` there lists every command, each development one marked `(development)` after its usage,
+  as Source lists a cheat with `sv_cheats` off, and `help <command>` adds the refusal's sentence; a development run's
+  help shows no mark.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
   verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four

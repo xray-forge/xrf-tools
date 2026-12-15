@@ -8,7 +8,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
-use xrf_game_state::{GameCommand, GameControl, GameLoadRequest, GameLoadSource, GameWorldCommand};
+use xrf_game_state::{GameControl, GameLoadRequest, GameLoadSource};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -37,8 +37,8 @@ use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
 
 /// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), window input,
-/// whether the game is in the background, the extensions the game is assembled with (the tools' state) and the console.
-/// Play owns it and lends it to each layer in turn, so no layer holds another.
+/// whether the game is in the background, the extensions the game is assembled with (the tools' state), the console and
+/// whether the run is a development one. Play owns it and lends it to each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -62,11 +62,15 @@ pub(crate) struct GameLayerContext<'a> {
   console_flights: GameConsoleFlights,
   /// Why a layer asked play to end; `None` while it plays on.
   quitting: Option<GameQuitReason>,
+  /// Whether the run is a development one, as its command line resolved it, from the menu to its end: the console runs
+  /// development commands only then.
+  is_development: bool,
 }
 
 impl<'a> GameLayerContext<'a> {
   /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and the
-  /// `extensions` the game is assembled with, keeping no saves until given a store (`with_saves`).
+  /// `extensions` the game is assembled with, keeping no saves until given a store (`with_saves`), and a release run
+  /// until given the run's level (`with_development`), so a context never given it refuses development commands.
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
@@ -90,7 +94,19 @@ impl<'a> GameLayerContext<'a> {
       console,
       console_flights: GameConsoleFlights::default(),
       quitting: None,
+      is_development: false,
     }
+  }
+
+  /// Plays the run as a development one where `is_development`, as its command line resolved it.
+  pub(crate) fn with_development(mut self, is_development: bool) -> Self {
+    self.is_development = is_development;
+    self
+  }
+
+  /// Returns whether the run is a development one (`--development`), which alone runs development commands.
+  pub(crate) fn is_development(&self) -> bool {
+    self.is_development
   }
 
   /// Returns the run's saves, which the menu's saves window lists.
@@ -149,6 +165,7 @@ impl<'a> GameLayerContext<'a> {
         extensions: &mut self.extensions,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
+        is_development: self.is_development,
       },
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
     );
@@ -320,6 +337,7 @@ impl<'a> GameLayerContext<'a> {
         extensions: &mut self.extensions,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
+        is_development: self.is_development,
       },
       text,
     )
@@ -331,26 +349,14 @@ impl<'a> GameLayerContext<'a> {
   }
 
   /// Sends `control` to the loop as the player's (`GameRunning::send_player`), returning the latest frame's tick once
-  /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, as
-  /// [`Self::send_world`]'s.
+  /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since players
+  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameRunning::check`.
+  /// Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
     let running: &GameRunning = self.flow.get_running()?;
 
-    // Refused only as `send_world` says, each case shown elsewhere; nothing more to tell.
-    running.send_player(control).ok()?;
-
-    Some(running.get_latest().map_or(0, |frame| frame.tick))
-  }
-
-  /// Sends a world `command` a key asks, such as the noclip toggle, to the loop, returning the latest frame's tick once
-  /// the loop channel takes it; `None` when not taken. Refusals are silent, since players send many per second, replays
-  /// refuse them all, and a stopped loop ends play at the next `GameRunning::check`. Nothing is sent while the game
-  /// opens.
-  pub(crate) fn send_world(&self, command: GameWorldCommand) -> Option<u64> {
-    let running: &GameRunning = self.flow.get_running()?;
-
     // Refused only as above, each case shown elsewhere; nothing more to tell.
-    running.send(GameCommand::World(command)).ok()?;
+    running.send_player(control).ok()?;
 
     Some(running.get_latest().map_or(0, |frame| frame.tick))
   }

@@ -9,8 +9,8 @@ use crate::tools::read::presentation_status::game_presentation_status_game::Game
 use crate::tools::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::tools::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 
-/// Game state as presentation holds it at one instant: flow and menu, running game, view, developer tools, window input
-/// and whether the game is in the background. Built once on the main thread and rendered by the status read, capture
+/// Game state as presentation holds it at one instant: flow and menu, running game, view, developer tools, window
+/// input, whether the game is in the background and whether the run is a development one. Built once on the main thread and rendered by the status read, capture
 /// metadata and frame readout, so all three read each fact from the same field. Nothing of it is sent to the loop or
 /// recorded.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,6 +33,8 @@ pub(crate) struct GamePresentationStatus {
   pub is_background: bool,
   /// Whether the window is drawn while hidden (`--draw-hidden`).
   pub is_drawn_hidden: bool,
+  /// Whether the run is a development one (`--development`).
+  pub is_development: bool,
 }
 
 impl GamePresentationStatus {
@@ -51,6 +53,7 @@ impl GamePresentationStatus {
       is_window_input: context.window_input.is_playing(),
       is_background: context.background.is_background(&context.window_input),
       is_drawn_hidden: context.view.is_drawn_hidden(),
+      is_development: context.is_development(),
     }
   }
 

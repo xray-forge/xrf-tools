@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
-use xrf_game_command::{CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
@@ -30,6 +30,7 @@ use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
+use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
@@ -94,7 +95,8 @@ use crate::weather::game_weather_names::GameWeatherNames;
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// Console and settings store lent per line, as play holds them, plus the game loop and weather when a game runs.
+/// Console and settings store lent per line, as play holds them, plus the game loop and weather when a game runs, in a
+/// development run unless `is_release`.
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
@@ -105,6 +107,7 @@ struct Played {
   extensions: GameExtensions,
   camera_manager: Arc<GameCameraManager>,
   alife_history: GameAlifeHistory,
+  is_release: bool,
 }
 
 impl Played {
@@ -120,6 +123,7 @@ impl Played {
       extensions: extensions(),
       camera_manager: Arc::new(GameCameraManager::default()),
       alife_history: GameAlifeHistory::default(),
+      is_release: false,
     }
   }
 
@@ -193,6 +197,7 @@ impl Played {
         extensions: &mut self.extensions,
         flow,
         levels,
+        is_development: !self.is_release,
       },
       game,
       line,
@@ -281,6 +286,7 @@ impl Played {
         extensions: &mut self.extensions,
         flow,
         levels,
+        is_development: !self.is_release,
       },
       line,
     )
@@ -305,6 +311,7 @@ impl Played {
       extensions: &mut self.extensions,
       flow,
       levels,
+      is_development: !self.is_release,
       effects: &mut effects,
       log_levels: &LogLevels::new(LogFilter::without_directives()),
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
@@ -1012,6 +1019,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       extensions: &mut played.extensions,
       flow: GameFlowStage::Playing,
       levels: Vec::new(),
+      is_development: true,
     },
     Some(running),
     "status",
@@ -2304,6 +2312,111 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
     ]
   );
   assert!(played.run("help nosuch").is_failed);
+}
+
+/// A release run's `help` lists every command a development run's does, each development one marked and no other, as
+/// Source lists a cheat with `sv_cheats` off; it runs none of them, from a line or from an exposed call's values, in the
+/// menu as in a game, and runs the release ones as any run does.
+#[test]
+fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_runs_none_of_them() {
+  let mut development: Played = Played::new(GameSettings::default(), Vec::new());
+  let mut release: Played = Played {
+    is_release: true,
+    ..Played::new(GameSettings::default(), Vec::new())
+  };
+  let listed: Vec<String> = development.run("help").lines;
+  let marked: Vec<String> = release.run("help").lines;
+  let mut count: usize = 0;
+
+  assert_eq!(marked.len(), listed.len(), "every command is listed");
+
+  for (line, shown) in listed.iter().zip(&marked) {
+    let name: String = read_help_name(line).expect("a help line names something");
+    let expected: String = match development.console.find_availability(&name) {
+      Some(CommandAvailability::Development) => {
+        count += 1;
+
+        line.replacen(" - ", " (development) - ", 1)
+      }
+      _ => line.clone(),
+    };
+
+    assert_eq!(*shown, expected, "{name}");
+  }
+
+  assert!(count > 0, "development commands are marked");
+  assert_eq!(
+    release.run("help noclip").lines,
+    [
+      "noclip (development) - switches between walking and flying through everything",
+      "'noclip' is a development command; this run started without --development"
+    ]
+  );
+  assert_eq!(
+    release.run("help quit").lines,
+    development.run("help quit").lines,
+    "a release command's help is a development run's"
+  );
+
+  // A line its words would refuse is refused as a development one, its words never read.
+  for (line, name) in [
+    ("noclip", "noclip"),
+    ("inventory give medkit", "inventory give"),
+    ("inventory give", "inventory give"),
+    ("step 3", "step"),
+  ] {
+    assert_eq!(
+      release.run(line),
+      ConsoleAnswer::fail(format!(
+        "'{name}' is a development command; this run started without --development"
+      )),
+      "{line}"
+    );
+  }
+
+  let values: CommandValues = CommandValues::read_json(
+    &GameCameraPoseCommand::signature(),
+    &serde_json::json!({ "position": [1, 2, 3] }),
+  )
+  .expect("the pose's values read");
+  let reply: ConsoleReply = release.console.execute_values(
+    GameConsolePlay {
+      settings: &mut release.store,
+      window_input: &mut release.window_input,
+      extensions: &mut release.extensions,
+      flow: GameFlowStage::Menu,
+      levels: Vec::new(),
+      is_development: false,
+    },
+    None,
+    "camera pose",
+    &values,
+  );
+  let ConsoleReply::Now(answer) = reply else {
+    panic!("refused at once");
+  };
+
+  assert_eq!(
+    answer,
+    ConsoleAnswer::fail("'camera pose' is a development command; this run started without --development"),
+    "an exposed call is held as its line is"
+  );
+  assert_eq!(
+    release.run("pause"),
+    ConsoleAnswer::fail(GameConsoleState::NO_GAME),
+    "a release command runs, here to say no game runs"
+  );
+
+  let mut playing: Played = Played {
+    is_release: true,
+    ..Played::running(LoopSession::default())
+  };
+
+  assert_eq!(
+    playing.run("noclip"),
+    ConsoleAnswer::fail("'noclip' is a development command; this run started without --development"),
+    "a game played is held as the menu is"
+  );
 }
 
 #[test]

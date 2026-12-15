@@ -178,7 +178,7 @@ pub(crate) fn presentation_status_game() -> GamePresentationStatusGame {
 }
 
 /// Creates a presentation status now with `game` played or none, the menu then showing: actor view without a camera,
-/// nothing drawn, normal picture, tools off and window input playing.
+/// nothing drawn, normal picture, tools off and window input playing, in a development run.
 pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> GamePresentationStatus {
   GamePresentationStatus {
     at: Instant::now(),
@@ -199,10 +199,12 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
     is_window_input: true,
     is_background: false,
     is_drawn_hidden: false,
+    is_development: true,
   }
 }
 
-/// Creates the play lend for a console line over `settings`, `extensions` and `window_input`, with a game played.
+/// Creates the play lend for a console line over `settings`, `extensions` and `window_input`, with a game played in a
+/// development run.
 pub(crate) fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
   extensions: &'a mut GameExtensions,
@@ -214,6 +216,7 @@ pub(crate) fn lend_play<'a>(
     extensions,
     flow: GameFlowStage::Playing,
     levels: Vec::new(),
+    is_development: true,
   }
 }
 

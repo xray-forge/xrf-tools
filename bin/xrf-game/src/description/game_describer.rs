@@ -5,13 +5,14 @@ use clap::{Arg, Command, CommandFactory};
 use xrf_game_command::CommandAvailability;
 use xrf_game_console::ConsoleCommandInfo;
 use xrf_game_wire::{
-  GameConsoleCommandAvailability, GameConsoleCommandDescription, GameConsoleDescription, GameDescription,
-  GameLaunchDescription, GameLaunchOptionDescription, GameLaunchVerbDescription,
+  GameAvailability, GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
+  GameLaunchOptionDescription, GameLaunchVerbDescription,
 };
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
+use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 
 /// Describes the game's interfaces from what this build holds (`GameDescription`): the command line from its parser,
@@ -89,7 +90,8 @@ impl GameDescriber {
   }
 
   /// Describes `argument`: its long name, else its own for a positional one, its long help where it has one, the
-  /// value it takes, none for a flag, whose parser holds it false unless given, and whether it must be named.
+  /// value it takes, none for a flag, whose parser holds it false unless given, whether it must be named, and which
+  /// runs take it: development ones alone for a development option (`GameDevelopmentOption`).
   fn describe_option(argument: &Arg) -> GameLaunchOptionDescription {
     let is_flag: bool = !argument.get_action().takes_values();
     let defaults: Vec<String> = argument
@@ -124,6 +126,10 @@ impl GameDescriber {
       default: (!is_flag && !defaults.is_empty()).then(|| defaults.join(",")),
       is_flag,
       is_required: argument.is_required_set(),
+      availability: match GameDevelopmentOption::of_name(argument.get_id().as_str()) {
+        Some(_) => GameAvailability::Development,
+        None => GameAvailability::Release,
+      },
     }
   }
 
@@ -148,10 +154,10 @@ impl GameDescriber {
   }
 
   /// The wire's name for the runs `availability` holds a command in.
-  fn describe_availability(availability: CommandAvailability) -> GameConsoleCommandAvailability {
+  fn describe_availability(availability: CommandAvailability) -> GameAvailability {
     match availability {
-      CommandAvailability::Release => GameConsoleCommandAvailability::Release,
-      CommandAvailability::Development => GameConsoleCommandAvailability::Development,
+      CommandAvailability::Release => GameAvailability::Release,
+      CommandAvailability::Development => GameAvailability::Development,
     }
   }
 }

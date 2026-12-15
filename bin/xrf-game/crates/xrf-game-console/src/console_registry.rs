@@ -53,6 +53,10 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// Letters a verb has at most for a typo of it to reach one edit, not two.
   const SHORT_VERB: usize = 4;
 
+  /// Mark after a command's usage in `help` where the run does not hold it, as Source marks a cheat with
+  /// `sv_cheats` off; a development run's help shows none.
+  const DEVELOPMENT_MARK: &'static str = " (development)";
+
   /// Adds `command`, returning any command it overrides. Overrides, including of `help`, are logged once.
   pub fn register(&mut self, command: ConsoleCommand<F>) -> Option<ConsoleCommand<F>> {
     let name: String = command.name.clone();
@@ -257,7 +261,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   fn help(&self, context: &F::Context<'_>, arguments: ConsoleHelpArguments) -> ConsoleAnswer {
     match arguments.name {
       Some(asked) => self.describe_name(context, &asked),
-      None => ConsoleAnswer::succeed(self.describe()),
+      None => ConsoleAnswer::succeed(self.describe(context)),
     }
   }
 
@@ -522,8 +526,8 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   }
 
   /// Returns `help`'s lines: every command's usage and description, a group once with its verbs under it, then
-  /// variable usage.
-  fn describe(&self) -> Vec<String> {
+  /// variable usage; each command the run `context` serves does not hold marked so.
+  fn describe(&self, context: &F::Context<'_>) -> Vec<String> {
     let mut lines: Vec<String> = self
       .list_builtins()
       .map(|_| ConsoleHelpCommand::signature().format_help())
@@ -531,10 +535,10 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
     for name in self.list_names() {
       match self.commands.get(name) {
-        Some(command) if !self.is_group(name) => lines.push(Self::format_command(command)),
+        Some(command) if !self.is_group(name) => lines.push(Self::format_command(context, command)),
         _ => {
-          lines.push(self.format_group(name));
-          lines.extend(self.format_verbs(name));
+          lines.push(self.format_group(context, name));
+          lines.extend(self.format_verbs(context, name));
         }
       }
     }
@@ -547,21 +551,22 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// Returns group `group`'s lines, as `help <group>` and its name alone answer: its own command's line and argument
   /// lists, or what its name alone does, then each verb's line.
   fn describe_group(&self, context: &F::Context<'_>, group: &str) -> Vec<String> {
-    let mut lines: Vec<String> = vec![self.format_group(group)];
+    let mut lines: Vec<String> = vec![self.format_group(context, group)];
 
     if let Some(command) = self.commands.get(group) {
       lines.extend(Self::describe_arguments(context, command));
     }
 
-    lines.extend(self.format_verbs(group));
+    lines.extend(self.format_verbs(context, group));
 
     lines
   }
 
-  /// Formats group `group`'s line in `help`: its own command's, or what its name alone does.
-  fn format_group(&self, group: &str) -> String {
+  /// Formats group `group`'s line in `help` in the run `context` serves: its own command's, or what its name alone
+  /// does.
+  fn format_group(&self, context: &F::Context<'_>, group: &str) -> String {
     match self.commands.get(group) {
-      Some(command) => Self::format_command(command),
+      Some(command) => Self::format_command(context, command),
       None => format!("{group} - {}", self.describe_group_alone(group)),
     }
   }
@@ -573,11 +578,11 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     format!("lists its commands: {}", verbs.join(", "))
   }
 
-  /// Formats group `group`'s verbs' lines in `help`, each indented under the group.
-  fn format_verbs<'a>(&'a self, group: &'a str) -> impl Iterator<Item = String> + 'a {
+  /// Formats group `group`'s verbs' lines in `help` in the run `context` serves, each indented under the group.
+  fn format_verbs<'a>(&'a self, context: &'a F::Context<'_>, group: &'a str) -> impl Iterator<Item = String> + 'a {
     self
       .list_verbs(group)
-      .map(|command| format!("{}{}", Self::VERB_INDENT, Self::format_command(command)))
+      .map(move |command| format!("{}{}", Self::VERB_INDENT, Self::format_command(context, command)))
   }
 
   /// Returns `help <asked>`'s lines: a group's verb's or a command's usage and argument lists, a group's lines, a
@@ -638,11 +643,16 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     ))
   }
 
-  /// Returns `command`'s lines in `help <command>`: its line, then its listed arguments' values.
+  /// Returns `command`'s lines in `help <command>`: its line, then its listed arguments' values, then, where the run
+  /// `context` serves does not hold it, that it is a development command.
   fn describe_command(context: &F::Context<'_>, command: &ConsoleCommand<F>) -> Vec<String> {
-    let mut lines: Vec<String> = vec![Self::format_command(command)];
+    let mut lines: Vec<String> = vec![Self::format_command(context, command)];
 
     lines.extend(Self::describe_arguments(context, command));
+
+    if !command.is_held(context) {
+      lines.push(ConsoleCommand::<F>::describe_development(&command.name));
+    }
 
     lines
   }
@@ -711,12 +721,19 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     last[right.len()]
   }
 
-  /// Formats `command`'s `help` line: name, usage and description.
-  fn format_command(command: &ConsoleCommand<F>) -> String {
-    if command.usage.is_empty() {
-      format!("{} - {}", command.name, command.help)
+  /// Formats `command`'s `help` line in the run `context` serves: name, usage, the development mark where the run does
+  /// not hold it, and description.
+  fn format_command(context: &F::Context<'_>, command: &ConsoleCommand<F>) -> String {
+    let mark: &str = if command.is_held(context) {
+      ""
     } else {
-      format!("{} {} - {}", command.name, command.usage, command.help)
+      Self::DEVELOPMENT_MARK
+    };
+
+    if command.usage.is_empty() {
+      format!("{}{mark} - {}", command.name, command.help)
+    } else {
+      format!("{} {}{mark} - {}", command.name, command.usage, command.help)
     }
   }
 

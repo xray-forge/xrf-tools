@@ -174,7 +174,8 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": true
+        "required": true,
+        "availability": "release"
       },
       {
         "name": "seed",
@@ -183,7 +184,8 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "difficulty",
@@ -192,7 +194,8 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
         "possible_values": ["novice", "stalker", "veteran", "master"],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
       }
     ],
     "options": []

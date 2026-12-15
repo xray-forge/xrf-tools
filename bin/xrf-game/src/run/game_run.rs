@@ -172,7 +172,8 @@ impl GameRun {
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
           extensions,
         )
-        .with_saves(GameSaves::new(directories.get_saves_directory())),
+        .with_saves(GameSaves::new(directories.get_saves_directory()))
+        .with_development(window.is_development),
         layers,
         GameStartup::new(&app.hosted),
       );

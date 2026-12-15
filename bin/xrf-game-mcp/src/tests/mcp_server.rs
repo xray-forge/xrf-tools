@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use xrf_game_wire::{
-  GameCaptureMode, GameConsoleCommandAvailability, GameConsoleCommandDescription, GameDescription, GameFrameSection,
-  GameInput, GameLaunch, GameLaunchMode, GameLaunchVerbDescription, GameLaunchWindowInput, GameReadSubject,
-  GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameAvailability, GameCaptureMode, GameConsoleCommandDescription, GameDescription, GameFrameSection, GameInput,
+  GameLaunch, GameLaunchMode, GameLaunchVerbDescription, GameLaunchWindowInput, GameReadSubject, GameRequestKind,
+  GameWaitRequest, GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
 
@@ -203,7 +203,7 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
     name: String::from("camera spin"),
     about: String::from("spins the camera"),
-    availability: GameConsoleCommandAvailability::Development,
+    availability: GameAvailability::Development,
     usage: String::new(),
     input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
     exposure: Some(String::from("spin")),

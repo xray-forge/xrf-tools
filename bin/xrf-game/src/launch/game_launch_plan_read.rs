@@ -12,10 +12,12 @@ use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
 use crate::console::commands::play::game_start_command::{GameStartArguments as GameStartWords, GameStartCommand};
+use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
 use crate::launch::game_replay_mode::GameReplayMode;
 use crate::launch::game_replay_plan::GameReplayPlan;
+use crate::launch::game_window_options::GameWindowOptions;
 
 impl GameLaunchPlan {
   /// Reads parsed `arguments` into the plan: each verb into its run, the bare command line into the menu's. A verb
@@ -25,9 +27,10 @@ impl GameLaunchPlan {
   ///
   /// # Errors
   ///
-  /// Refuses, saying why: a replay recorded again into its own file, saves loaded back every no tick or beside a
-  /// replay recorded again, whose partings are expected; `start`'s words as the console refuses them (a seed that is
-  /// no whole number in its bounds); or a spawn that names none of the spawns directory.
+  /// Refuses, saying why: a development option (`GameDevelopmentOption`) in a run that is not a development one; a
+  /// replay recorded again into its own file, saves loaded back every no tick or beside a replay recorded again, whose
+  /// partings are expected; `start`'s words as the console refuses them (a seed that is no whole number in its
+  /// bounds); or a spawn that names none of the spawns directory.
   pub fn read(arguments: GameArguments) -> Result<Self, String> {
     let GameArguments {
       tree,
@@ -37,11 +40,15 @@ impl GameLaunchPlan {
     } = arguments;
 
     let Some(verb) = verb else {
+      let window: GameWindowOptions = window.into();
+
+      GameDevelopmentOption::Mode.check(mode.is_some(), &window)?;
+
       return Ok(Self {
         root: tree.root,
         run: GameLaunchRun::Menu {
           mode: MovementMode::from(mode.unwrap_or_default()),
-          window: window.into(),
+          window,
         },
       });
     };
@@ -57,6 +64,11 @@ impl GameLaunchPlan {
         mode,
         window,
       }) => {
+        let window: GameWindowOptions = window.into();
+
+        GameDevelopmentOption::Paused.check(paused, &window)?;
+        GameDevelopmentOption::Mode.check(mode.is_some(), &window)?;
+
         let words: Vec<&str> = [Some(spawn.as_str()), seed.as_deref(), difficulty.as_deref()]
           .into_iter()
           .flatten()
@@ -78,7 +90,7 @@ impl GameLaunchPlan {
             record,
             is_paused: paused,
             mode: MovementMode::from(mode.unwrap_or_default()),
-            window: window.into(),
+            window,
           },
         })
       }
@@ -89,16 +101,23 @@ impl GameLaunchPlan {
         paused,
         mode,
         window,
-      }) => Ok(Self {
-        root: tree.root,
-        run: GameLaunchRun::Load {
-          file,
-          record,
-          is_paused: paused,
-          mode: MovementMode::from(mode.unwrap_or_default()),
-          window: window.into(),
-        },
-      }),
+      }) => {
+        let window: GameWindowOptions = window.into();
+
+        GameDevelopmentOption::Paused.check(paused, &window)?;
+        GameDevelopmentOption::Mode.check(mode.is_some(), &window)?;
+
+        Ok(Self {
+          root: tree.root,
+          run: GameLaunchRun::Load {
+            file,
+            record,
+            is_paused: paused,
+            mode: MovementMode::from(mode.unwrap_or_default()),
+            window,
+          },
+        })
+      }
       GameVerbArgument::Replay(GameReplayArguments {
         recording,
         fast_forward,
@@ -106,6 +125,10 @@ impl GameLaunchPlan {
         paused,
         window,
       }) => {
+        let window: GameWindowOptions = window.into();
+
+        GameDevelopmentOption::Paused.check(paused, &window)?;
+
         let replay: GameReplayPlan = Self::read_replay(&recording, fast_forward)?;
 
         Ok(Self {
@@ -114,7 +137,7 @@ impl GameLaunchPlan {
             replay,
             is_exit_at_end: exit_at_end,
             is_paused: paused,
-            window: window.into(),
+            window,
           },
         })
       }

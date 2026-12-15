@@ -44,6 +44,12 @@ Options:
       --set <PATH=VALUE>
           Per-run setting as a dotted path and value (`view.shadows.resolution=4096`), repeatable, applied in order and never saved
 
+      --development
+          Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins
+
+      --no-development
+          Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins
+
   -h, --help
           Print help (see a summary with '-h')
 

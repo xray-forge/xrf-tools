@@ -407,3 +407,27 @@ fn leaves_the_flight_on_escape_through_the_console_and_passes_escape_otherwise()
   );
   assert_eq!(player.take(key("Escape", false)).0, GameInputReply::Unhandled);
 }
+
+/// The noclip key runs the `noclip` line, so the development command's gate holds the key as it holds the line typed;
+/// held or flying it sends nothing.
+#[test]
+fn switches_noclip_through_the_console_line_its_command_holds() {
+  let mut player: Player = Player::new();
+
+  assert_eq!(
+    player.take(key("N", true)),
+    (
+      GameInputReply::Handled,
+      vec![GamePlayerAct::RunConsole(String::from("noclip"))]
+    )
+  );
+
+  player.is_held = true;
+
+  assert_eq!(player.take(key("N", true)), (GameInputReply::Handled, Vec::new()));
+
+  player.is_held = false;
+  player.fly();
+
+  assert_eq!(player.take(key("N", true)), (GameInputReply::Handled, Vec::new()));
+}

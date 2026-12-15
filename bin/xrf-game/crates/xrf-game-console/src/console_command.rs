@@ -47,9 +47,17 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
+  /// Answers that command `name` is a development command the run does not hold, as a line or a call of it is answered
+  /// in a run that is not a development one, and `help <command>` says of it there.
+  pub(crate) fn describe_development(name: &str) -> String {
+    format!("'{name}' is a development command; this run started without --development")
+  }
+
   /// Creates the command `C` declares: its name, usage, help, availability and exposure from its signature, and every
   /// argument at its position with its listed values, none for one unlisted or listing none, for `help <command>` and
-  /// completion. A line's words are read against its signature into its arguments before it runs, a word of a
+  /// completion. A `Development` command is refused in a run that is not a development one
+  /// (`ConsoleContext::is_development`) before any word is read, so every caller, a line, a key, a menu or a remote
+  /// call, is held alike. A line's words are read against its signature into its arguments before it runs, a word of a
   /// supplied list held to the values the context lists (`ConsoleContext::list_supplied`) in any case, and a refusal
   /// answered in the model's words; values run it the same way with no line, a supplied word held exactly.
   pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
@@ -68,6 +76,10 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       signature: declared,
       answer: None,
       run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
+        if let Some(refusal) = Self::refuse_unheld(context, &signature) {
+          return refusal;
+        }
+
         let held: Result<CommandValues, CommandRefusal> =
           CommandValues::read_words(&signature, words.unwrap_or_default()).and_then(|values| {
             values.hold_supplied(&signature, &|list: &str| Self::list_supplied(context, list), true)
@@ -79,6 +91,10 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
         }
       }),
       run_values: Box::new(move |context: &mut F::Context<'_>, values: &CommandValues| {
+        if let Some(refusal) = Self::refuse_unheld(context, &values_signature) {
+          return refusal;
+        }
+
         match values.clone().hold_supplied(
           &values_signature,
           &|list: &str| Self::list_supplied(context, list),
@@ -133,6 +149,29 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
 
     self
+  }
+
+  /// Whether the run `context` serves holds it: every run a `Release` command, a development one alone a `Development`
+  /// command.
+  pub(crate) fn is_held(&self, context: &F::Context<'_>) -> bool {
+    Self::is_held_by(context, &self.signature)
+  }
+
+  /// Whether the run `context` serves holds the command `signature` declares.
+  fn is_held_by(context: &F::Context<'_>, signature: &CommandSignature) -> bool {
+    match signature.availability {
+      CommandAvailability::Release => true,
+      CommandAvailability::Development => context.is_development(),
+    }
+  }
+
+  /// Refuses the command `signature` declares where the run `context` serves does not hold it; none where it does.
+  fn refuse_unheld(context: &F::Context<'_>, signature: &CommandSignature) -> Option<ConsoleReply> {
+    (!Self::is_held_by(context, signature)).then(|| {
+      ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_development(
+        &signature.format_name(),
+      )))
+    })
   }
 
   /// The names of the values `context` lists for supplied list `list` now; none where it lists none.

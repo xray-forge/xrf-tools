@@ -8,8 +8,6 @@ pub(crate) enum GamePlayerAct {
   Input(MovementInput),
   /// The heading the view faces, sent as the player's control.
   Face(MovementHeading),
-  /// The noclip toggle, sent as a world command.
-  Noclip,
-  /// Console line run as a key's, as Escape ends a free camera flight.
+  /// Console line run as a key's, as Escape ends a free camera flight and the noclip key switches the movement.
   RunConsole(String),
 }

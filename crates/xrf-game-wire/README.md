@@ -174,9 +174,10 @@ type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section 
   among them, and its `verbs` (`GameLaunchVerbDescription`), `help` among them, each with its `name`, `about`,
   positional `arguments` in the order written and `options`, each in the order its help lists them. An option or
   argument has its `name` (an option's long name, an argument's own), `help`, `value_name`, `possible_values`,
-  `default`, whether it is a `flag` and whether it is `required`.
+  `default`, whether it is a `flag`, whether it is `required` and its `availability` (`GameAvailability`: `release`, or
+  `development` for an option only a development run takes, `--paused`).
 - `console` (`GameConsoleDescription`): every command a console line runs, `help` among them, by whole name, each with
-  its `about`, `availability` (`GameConsoleCommandAvailability`: `release` or `development`), `usage`, its arguments
+  its `about`, `availability` (`GameAvailability`: `release` or `development`), `usage`, its arguments
   as JSON Schema (`input`), its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed
   `answer` (or null).
 

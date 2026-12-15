@@ -9,7 +9,8 @@
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "mode",
@@ -21,7 +22,8 @@
         ],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "development"
       },
       {
         "name": "mcp",
@@ -30,7 +32,8 @@
         "possible_values": [],
         "default": null,
         "flag": true,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "listen",
@@ -39,7 +42,8 @@
         "possible_values": [],
         "default": null,
         "flag": true,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "window-input",
@@ -51,7 +55,8 @@
         ],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "draw-hidden",
@@ -60,7 +65,8 @@
         "possible_values": [],
         "default": null,
         "flag": true,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "preset",
@@ -69,7 +75,8 @@
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "set",
@@ -78,7 +85,28 @@
         "possible_values": [],
         "default": null,
         "flag": false,
-        "required": false
+        "required": false,
+        "availability": "release"
+      },
+      {
+        "name": "development",
+        "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+        "value_name": null,
+        "possible_values": [],
+        "default": null,
+        "flag": true,
+        "required": false,
+        "availability": "release"
+      },
+      {
+        "name": "no-development",
+        "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+        "value_name": null,
+        "possible_values": [],
+        "default": null,
+        "flag": true,
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "help",
@@ -87,7 +115,8 @@
         "possible_values": [],
         "default": null,
         "flag": true,
-        "required": false
+        "required": false,
+        "availability": "release"
       },
       {
         "name": "version",
@@ -96,7 +125,8 @@
         "possible_values": [],
         "default": null,
         "flag": true,
-        "required": false
+        "required": false,
+        "availability": "release"
       }
     ],
     "verbs": [
@@ -111,7 +141,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": true
+            "required": true,
+            "availability": "release"
           },
           {
             "name": "seed",
@@ -120,7 +151,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "difficulty",
@@ -134,7 +166,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ],
         "options": [
@@ -145,7 +178,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "record",
@@ -154,7 +188,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "paused",
@@ -163,7 +198,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "development"
           },
           {
             "name": "mode",
@@ -175,7 +211,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "development"
           },
           {
             "name": "mcp",
@@ -184,7 +221,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "listen",
@@ -193,7 +231,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "window-input",
@@ -205,7 +244,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "draw-hidden",
@@ -214,7 +254,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "preset",
@@ -223,7 +264,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "set",
@@ -232,7 +274,28 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "development",
+            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-development",
+            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -241,7 +304,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       },
@@ -256,7 +320,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": true
+            "required": true,
+            "availability": "release"
           }
         ],
         "options": [
@@ -267,7 +332,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "record",
@@ -276,7 +342,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "paused",
@@ -285,7 +352,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "development"
           },
           {
             "name": "mode",
@@ -297,7 +365,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "development"
           },
           {
             "name": "mcp",
@@ -306,7 +375,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "listen",
@@ -315,7 +385,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "window-input",
@@ -327,7 +398,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "draw-hidden",
@@ -336,7 +408,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "preset",
@@ -345,7 +418,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "set",
@@ -354,7 +428,28 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "development",
+            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-development",
+            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -363,7 +458,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       },
@@ -378,7 +474,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": true
+            "required": true,
+            "availability": "release"
           }
         ],
         "options": [
@@ -389,7 +486,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "record",
@@ -398,7 +496,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "save-every",
@@ -407,7 +506,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "fast-forward",
@@ -416,7 +516,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "exit-at-end",
@@ -425,7 +526,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "paused",
@@ -434,7 +536,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "development"
           },
           {
             "name": "mcp",
@@ -443,7 +546,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "listen",
@@ -452,7 +556,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "window-input",
@@ -464,7 +569,8 @@
             ],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "draw-hidden",
@@ -473,7 +579,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "preset",
@@ -482,7 +589,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "set",
@@ -491,7 +599,28 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "development",
+            "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
+          },
+          {
+            "name": "no-development",
+            "help": "Runs as a release run, refusing the development commands and options, as a release build does unless `--development` is named; of the two, the last named wins",
+            "value_name": null,
+            "possible_values": [],
+            "default": null,
+            "flag": true,
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -500,7 +629,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       },
@@ -515,7 +645,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": true
+            "required": true,
+            "availability": "release"
           }
         ],
         "options": [
@@ -526,7 +657,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "record",
@@ -535,7 +667,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "save-every",
@@ -544,7 +677,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -553,7 +687,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       },
@@ -568,7 +703,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ],
         "options": [
@@ -579,7 +715,8 @@
             "possible_values": [],
             "default": null,
             "flag": false,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -588,7 +725,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       },
@@ -604,7 +742,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           },
           {
             "name": "help",
@@ -613,7 +752,8 @@
             "possible_values": [],
             "default": null,
             "flag": true,
-            "required": false
+            "required": false,
+            "availability": "release"
           }
         ]
       }

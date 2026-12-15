@@ -18,14 +18,20 @@ use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
-/// Context counting nudges, with no variables, listing the targets `aim` takes where it knows them.
+/// Context counting nudges, with no variables, listing the targets `aim` takes where it knows them, in a development
+/// run unless `is_release`.
 #[derive(Default)]
 struct Nudged {
   count: u32,
   targets: Option<Vec<ConsoleValue>>,
+  is_release: bool,
 }
 
 impl ConsoleContext for Nudged {
+  fn is_development(&self) -> bool {
+    !self.is_release
+  }
+
   fn list_variables(&self) -> Vec<ConsoleVariable> {
     Vec::new()
   }
@@ -426,5 +432,97 @@ fn helps_completes_and_holds_a_supplied_word_to_the_values_the_context_lists() {
     read_now(registry.execute_values(&mut knowing, "aim", &cased)),
     ConsoleAnswer::fail("'FAR' is no target: one of near, far"),
     "values name a supplied word exactly"
+  );
+}
+
+#[test]
+fn refuses_a_development_command_in_a_release_run_before_any_word_and_runs_it_in_a_development_one() {
+  let registry: ConsoleRegistry<Nudged> = create_registry().with(ConsoleCommand::answering::<Shove>());
+  let mut release: Nudged = Nudged {
+    is_release: true,
+    ..Nudged::default()
+  };
+  let refused: ConsoleAnswer =
+    ConsoleAnswer::fail("'nudge' is a development command; this run started without --development");
+
+  // Words its signature would refuse are never read.
+  for line in ["nudge", "nudge on 3", "nudge 10"] {
+    assert_eq!(read_now(registry.execute(&mut release, line)), refused, "{line}");
+  }
+
+  let nudge: CommandValues = CommandValues::read_json(&Nudge::signature(), &json!({ "times": 3 })).expect("values");
+  let shove: CommandValues = CommandValues::read_json(&Shove::signature(), &json!({ "distance": 2 })).expect("values");
+
+  assert_eq!(
+    read_now(registry.execute_values(&mut release, "nudge", &nudge)),
+    refused
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut release, "shove", &shove)),
+    ConsoleAnswer::fail("'shove' is a development command; this run started without --development"),
+    "a command answering a typed answer is held alike"
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut release, "steer 4")),
+    ConsoleAnswer::succeed(Vec::new()),
+    "a release command runs in every run"
+  );
+  assert_eq!(release.count, 4, "no development command ran");
+
+  let mut development: Nudged = Nudged::default();
+
+  assert_eq!(
+    read_now(registry.execute(&mut development, "nudge on 3")),
+    ConsoleAnswer::succeed(vec![String::from("nudged to 3 Some(true)")])
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut development, "nudge", &nudge)),
+    ConsoleAnswer::succeed(vec![String::from("nudged to 6 None")])
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut development, "shove", &shove)),
+    ConsoleAnswer::succeed(vec![String::from("shoved to 8")])
+  );
+}
+
+#[test]
+fn lists_every_command_in_a_release_runs_help_marking_the_development_ones() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut release: Nudged = Nudged {
+    is_release: true,
+    ..Nudged::default()
+  };
+
+  assert_eq!(
+    read_now(registry.execute(&mut release, "help")).lines,
+    [
+      "help [name] - the commands; with a command's or a variable's name, what it takes",
+      "aim <target> (development) - aims the counter",
+      "nudge [on|off] [times] (development) - nudges the counter",
+      "shove <distance> (development) - shoves the counter",
+      "steer <heading> [gear] [on|off] - steers the counter",
+      "<variable> shows it, <variable> <value> sets it",
+    ]
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut release, "help nudge")).lines,
+    [
+      "nudge [on|off] [times] (development) - nudges the counter",
+      "switch: on, off",
+      "'nudge' is a development command; this run started without --development",
+    ]
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut release, "help steer")).lines,
+    [
+      "steer <heading> [gear] [on|off] - steers the counter",
+      "switch: on, off"
+    ],
+    "a release command is marked nowhere"
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut Nudged::default(), "help")).lines[1],
+    "aim <target> - aims the counter",
+    "nor is any in a development run"
   );
 }

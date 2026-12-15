@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::description::game_availability::GameAvailability;
+
 /// One option or positional argument of the game's command line, as its parser knows it and its help shows it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GameLaunchOptionDescription {
@@ -19,4 +21,7 @@ pub struct GameLaunchOptionDescription {
   /// Whether the command line must name it, as `start` its spawn.
   #[serde(rename = "required")]
   pub is_required: bool,
+  /// Which runs take it: every run (`release`), or development runs only (`development`), any other refusing it with
+  /// the usage (`--paused`).
+  pub availability: GameAvailability,
 }

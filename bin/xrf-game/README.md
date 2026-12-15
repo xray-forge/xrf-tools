@@ -36,22 +36,26 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 
 | Option                   | Verbs                     | Effect                                                                                                                                          |
 | ------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--mode walk\|fly`       | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera.                                                                                  |
+| `--mode walk\|fly`       | menu, `start`, `load`     | Walks on the level collision (default) or flies a free camera. Development runs only.                                                           |
 | `--record <file>`        | `start`, `load`           | Records the started or loaded game. See [Recording and replay](#recording-and-replay).                                                          |
 | `--record <file>`        | `replay`, `verify`        | Records the replay again with this build's digests, into a new file.                                                                            |
 | `--save-every <ticks>`   | `replay`, `verify`        | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
 | `--fast-forward`         | `replay`                  | Runs the replayed ticks back to back, without sounds or shot flashes, then continues at normal speed.                                           |
 | `--exit-at-end`          | `replay`                  | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
-| `--paused`               | `start`, `load`, `replay` | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it.                                               |
+| `--paused`               | `start`, `load`, `replay` | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it. Development runs only.                        |
 | `--preset <name>`        | window                    | Starts from a settings preset.                                                                                                                  |
 | `--set <path>=<value>`   | window                    | Overrides one setting for this run without saving it. Repeatable.                                                                               |
 | `--mcp`                  | window                    | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
 | `--listen`               | window                    | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
 | `--window-input on\|off` | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
 | `--draw-hidden`          | window                    | Draws the window's frames while it is covered or minimised, so loads settle and captures answer.                                                |
+| `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
+| `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
 The window options go with the menu, `start`, `load` and `replay`; `verify` and `export-shaders` open no window and
-take none of them. Without `--mcp` or `--listen`, the game reads no endpoint input and opens no port.
+take none of them. A release run refuses a development option with the usage (exit 64), and a development console
+command, a line, a key or a bridge's call, with `'<command>' is a development command`; its `help` lists every
+command, the development ones marked `(development)`. Without `--mcp` or `--listen`, the game reads no endpoint input and opens no port.
 
 `xrf-game help` prints the help and exits. `xrf-game help --json` prints the game's description instead, before
 anything else starts: its command line (each verb with its arguments and options) and console commands, their

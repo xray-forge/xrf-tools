@@ -1,11 +1,12 @@
 use std::time::Duration;
 
-use xrf_game_command::CommandDeclaration;
+use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_contract::MovementInputKind;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
+use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
@@ -66,7 +67,11 @@ impl GamePlayerInput {
         kind: MovementInputKind::ReleaseAll,
       })) => self.release_actor(at, situation, acts),
       Some(GameBindingPress::Movement(input)) => acts.push(GamePlayerAct::Input(input)),
-      Some(GameBindingPress::Noclip) => acts.push(GamePlayerAct::Noclip),
+      // Its console line, so the development command's gate holds the key as it holds the line typed.
+      Some(GameBindingPress::Noclip) => match GameNoclipCommand::create_line(&CommandNoArguments {}) {
+        Ok(line) => acts.push(GamePlayerAct::RunConsole(line)),
+        Err(refusal) => log::error!("The noclip key's line is refused: {refusal}"),
+      },
       // A key of no movement is another part's, or bound to nothing.
       _ => return GameInputReply::Unhandled,
     }

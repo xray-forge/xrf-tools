@@ -148,6 +148,7 @@ impl GameConsole {
       extensions,
       flow,
       levels,
+      is_development,
     } = play;
 
     GameConsoleState {
@@ -156,6 +157,7 @@ impl GameConsole {
       extensions,
       flow,
       levels,
+      is_development,
       effects,
       log_levels,
       game,

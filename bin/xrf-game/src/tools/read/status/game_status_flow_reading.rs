@@ -3,8 +3,8 @@ use serde::Serialize;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 
 /// Where play stands whatever the game: the flow stage, whether the menu shows, whether window input plays, whether the
-/// game is in the background and whether its window is drawn while hidden. A status read answers it alone while no game
-/// loop runs, and every full status holds it.
+/// game is in the background, whether its window is drawn while hidden and whether the run is a development one. A
+/// status read answers it alone while no game loop runs, and every full status holds it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusFlowReading {
@@ -20,6 +20,9 @@ pub(crate) struct GameStatusFlowReading {
   /// Whether the window is drawn while hidden, covered or minimised on macOS (`--draw-hidden`, which the MCP bridge
   /// passes), so loads settle and captures answer wherever it is.
   pub draw_hidden: bool,
+  /// Whether the run is a development one (`--development`, else the build's: on with debug assertions), running the
+  /// development commands; menu and game alike.
+  pub development: bool,
 }
 
 impl GameStatusFlowReading {
@@ -41,6 +44,7 @@ impl GameStatusFlowReading {
       },
       background: presentation.is_background,
       draw_hidden: presentation.is_drawn_hidden,
+      development: presentation.is_development,
     }
   }
 }

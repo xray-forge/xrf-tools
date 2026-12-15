@@ -8,7 +8,7 @@ pub(crate) mod line;
 #[cfg(test)]
 mod tests;
 
-pub use crate::description::game_console_command_availability::GameConsoleCommandAvailability;
+pub use crate::description::game_availability::GameAvailability;
 pub use crate::description::game_console_command_description::GameConsoleCommandDescription;
 pub use crate::description::game_console_description::GameConsoleDescription;
 pub use crate::description::game_description::GameDescription;

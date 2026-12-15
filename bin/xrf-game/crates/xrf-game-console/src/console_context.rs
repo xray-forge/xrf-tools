@@ -4,6 +4,10 @@ use crate::console_variable::ConsoleVariable;
 
 /// Program state the console runs against, which owns the variables.
 pub trait ConsoleContext {
+  /// Whether the run is a development one, which alone runs the commands declared `Development`: in any other, a line
+  /// or a call of one is refused before its words are read, and `help` marks them.
+  fn is_development(&self) -> bool;
+
   /// Lists every variable in name order.
   fn list_variables(&self) -> Vec<ConsoleVariable>;
 

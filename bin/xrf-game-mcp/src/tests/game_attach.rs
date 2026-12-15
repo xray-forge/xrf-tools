@@ -9,7 +9,7 @@ use std::{fs, thread};
 use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{
-  GameAttach, GameConsoleCommandAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescription,
+  GameAttach, GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescription,
   GameDescriptionDigest, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
 };
 
@@ -424,7 +424,7 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
   let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
     name: String::from("camera spin"),
     about: String::from("spins the camera"),
-    availability: GameConsoleCommandAvailability::Development,
+    availability: GameAvailability::Development,
     usage: String::new(),
     input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
     exposure: Some(String::from("spin")),
