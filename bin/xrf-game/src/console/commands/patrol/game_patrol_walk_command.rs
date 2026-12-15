@@ -8,6 +8,18 @@ use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
+/// What `patrol walk` takes: the creature, the patrol it walks, or none to stop it, and what it does at a dead end.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GamePatrolWalkArguments {
+  /// The online creature's id, as find shows it
+  pub(crate) id: u64,
+  /// The spawn patrol to walk, as patrol list names it; the creature's walk stopped where it stands with none
+  pub(crate) patrol: Option<String>,
+  /// At a dead end turning back (continue) or stopping; continue unless given
+  #[argument(choice, usage = "[continue|stop]")]
+  pub(crate) route: Option<PatrolRouteType>,
+}
+
 /// `patrol walk <id> [patrol] [continue|stop]`, a verb of the patrol group and X-Ray's `set_patrol_path`: walks a
 /// creature along a spawn patrol, or with an id alone stops its walk, through the loop, recorded and refused during
 /// replays.
@@ -65,16 +77,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GamePatrolWalkCommand {
 
     state.send(GameCommand::World(GameWorldCommand::Patrol(command)), &done)
   }
-}
-
-/// What `patrol walk` takes: the creature, the patrol it walks, or none to stop it, and what it does at a dead end.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GamePatrolWalkArguments {
-  /// The online creature's id, as find shows it
-  pub(crate) id: u64,
-  /// The spawn patrol to walk, as patrol list names it; the creature's walk stopped where it stands with none
-  pub(crate) patrol: Option<String>,
-  /// At a dead end turning back (continue) or stopping; continue unless given
-  #[argument(choice, usage = "[continue|stop]")]
-  pub(crate) route: Option<PatrolRouteType>,
 }

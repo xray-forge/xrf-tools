@@ -53,6 +53,9 @@ impl GameConsoleState<'_> {
   /// Answer to game reads while no game runs, also shown by panels for such controls.
   pub(crate) const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
+  /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
+  pub(crate) const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
+
   /// Answers that `command` is not built in: the game was assembled without the extension it runs on.
   pub(crate) fn describe_not_built_in(command: &str) -> ConsoleAnswer {
     ConsoleAnswer::fail(format!("'{command}' is not built in this game"))

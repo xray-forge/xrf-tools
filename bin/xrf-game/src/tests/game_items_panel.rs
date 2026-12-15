@@ -85,8 +85,8 @@ fn gives_as_many_give_lines_as_counted() {
   assert_eq!(
     panel.take_asks(),
     [
-      GamePanelAsk::Console(String::from("give medkit")),
-      GamePanelAsk::Console(String::from("give medkit"))
+      GamePanelAsk::Console(String::from("inventory give medkit")),
+      GamePanelAsk::Console(String::from("inventory give medkit"))
     ]
   );
 }

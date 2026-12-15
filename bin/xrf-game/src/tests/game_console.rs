@@ -591,7 +591,7 @@ fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
 }
 
 #[test]
-fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() {
+fn shows_the_drawn_firearm_and_sends_its_verbs_suggesting_the_one_a_typo_nears() {
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(
@@ -606,11 +606,15 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
   // Read between two ticks, as `inventory` is.
   assert_eq!(
     wait_line(&mut played.ask("weapon")),
-    ConsoleAnswer::fail("The player has no firearm drawn: take one with 'activate <slot>'")
+    ConsoleAnswer::fail("The player has no firearm drawn: take one with 'inventory wield <slot>'")
   );
   assert_eq!(
     played.run("weapon cock"),
-    ConsoleAnswer::fail("'cock' is no weapon action: fire, release, aim, lower, reload, ammo, mode_next, mode_prev")
+    ConsoleAnswer::fail("'cock' is past what weapon takes")
+  );
+  assert_eq!(
+    played.run("weapon relaod"),
+    ConsoleAnswer::fail("'relaod' is past what weapon takes; did you mean 'weapon reload'?")
   );
 
   // Taken by the loop with no firearm drawn, as a reload key pressed then is.
@@ -618,6 +622,40 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
 
   assert!(!reloaded.is_failed, "{reloaded:?}");
   assert_eq!(reloaded.lines, ["The weapon reloads"]);
+}
+
+#[test]
+fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    idle.run("inventory give medkit"),
+    ConsoleAnswer::fail("No game runs, so there is no player to act for")
+  );
+  assert_eq!(
+    idle.run("inventory give medkit 40"),
+    ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
+  );
+  assert_eq!(
+    idle.run("inventory gve medkit"),
+    ConsoleAnswer::fail("owner is a whole number, not 'gve'; did you mean 'inventory give'?")
+  );
+
+  let mut played: Played = Played::running(LoopSession::default());
+
+  wait_frame(&played);
+
+  let wielded: ConsoleAnswer = wait_line(&mut played.ask("inventory wield 0"));
+
+  assert!(!wielded.is_failed, "{wielded:?}");
+  assert_eq!(
+    wielded.lines,
+    [format!("Object {} puts everything away", player_id().get_raw())]
+  );
+  assert_eq!(
+    played.run("inventory quick_use 5"),
+    ConsoleAnswer::fail("slot is 5, past its bounds 1 to 4")
+  );
 }
 
 #[test]
@@ -658,7 +696,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     names,
     [
       "help",
-      "activate",
       "alife",
       "alife events",
       "alife status",
@@ -666,19 +703,25 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "bind",
       "debug_view",
       "draw",
-      "drop",
       "find",
       "free_camera",
-      "give",
       "goto",
       "hooks",
       "inspect",
       "inventory",
+      "inventory drop",
+      "inventory give",
+      "inventory move",
+      "inventory put",
+      "inventory quick_slot",
+      "inventory quick_use",
+      "inventory take",
+      "inventory use",
+      "inventory wield",
       "jump_to_level",
       "load",
       "log_level",
       "menu",
-      "move",
       "music",
       "music list",
       "music set",
@@ -689,9 +732,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "patrol walk",
       "pause",
       "pose",
-      "put",
-      "quick",
-      "quick_use",
       "quit",
       "save",
       "saves",
@@ -706,7 +746,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "status",
       "step",
       "stop",
-      "take",
       "time",
       "time factor",
       "timings",
@@ -714,8 +753,15 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "timings main",
       "timings tick",
       "tools",
-      "use",
       "weapon",
+      "weapon aim",
+      "weapon ammo",
+      "weapon fire",
+      "weapon lower",
+      "weapon mode_next",
+      "weapon mode_prev",
+      "weapon release",
+      "weapon reload",
       "weather",
       "weather fx",
       "weather list",
@@ -2084,9 +2130,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
-  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 16 verbs of the alife, music,
-  // patrol, saves, settings, time, timings and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 16, "{lines:?}");
+  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 33 verbs of the alife,
+  // inventory, music, patrol, saves, settings, time, timings, weapon and weather groups.
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 33, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

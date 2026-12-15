@@ -7,6 +7,16 @@ use crate::console::commands::weather::game_weather_commands::GameWeatherCommand
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
+/// What `weather set` takes: the cycle to play, and whether to cut to it rather than fade.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameWeatherSetArguments {
+  /// The weather cycle to play, by its X-Ray name; `weather list` names them
+  pub(crate) cycle: String,
+  /// Cut to the cycle at once in place of fading over to it
+  #[argument(keyword)]
+  pub(crate) cut: bool,
+}
+
 /// `weather set <cycle> [cut]`, a verb of the weather group and X-Ray's `level.set_weather`: plays any cycle the game
 /// has, fading over unless cut. The weather panel runs it.
 pub(crate) struct GameWeatherSetCommand;
@@ -30,14 +40,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameWeatherSetCommand {
 
     ConsoleReply::Now(state.with_weather(|weather| weather.set(&arguments.cycle, transition)))
   }
-}
-
-/// What `weather set` takes: the cycle to play, and whether to cut to it rather than fade.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameWeatherSetArguments {
-  /// The weather cycle to play, by its X-Ray name; `weather list` names them
-  pub(crate) cycle: String,
-  /// Cut to the cycle at once in place of fading over to it
-  #[argument(keyword)]
-  pub(crate) cut: bool,
 }

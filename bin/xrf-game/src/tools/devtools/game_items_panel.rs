@@ -1,11 +1,14 @@
 use std::sync::Arc;
 
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
+use xrf_game_wire::CommandDeclaration;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_category::GameItemCategory;
-use crate::console::commands::game_inventory_commands::GameInventoryCommands;
+use crate::console::commands::inventory::game_inventory_give_command::{
+  GameInventoryGiveArguments, GameInventoryGiveCommand,
+};
 use crate::console::game_console_state::GameConsoleState;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
@@ -13,7 +16,7 @@ use crate::tools::devtools::game_panel_source::GamePanelSource;
 
 /// Game side of the items panel: lists the host's item catalog, rebuilt only when the host's catalog changes, gives
 /// the pictures of the rows the last build drew from the overlay's item icons, and turns a Give into the console's
-/// `give` lines, so a give is recorded as any other.
+/// `inventory give` lines, so a give is recorded as any other.
 #[derive(Default)]
 pub(crate) struct GameItemsPanel {
   view: DevtoolsItemsPanel,
@@ -117,7 +120,8 @@ impl GamePanelSource for GameItemsPanel {
     self.show_pictures(context);
   }
 
-  /// Takes each Give as one `give` line an item.
+  /// Takes each Give as one `inventory give` line an item, for the player. A section no line takes, which only a
+  /// catalog section past the word's bounds makes, gives nothing and is logged as the error it is.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
     let items: &mut DevtoolsItems = self.view.get_items_mut();
 
@@ -126,10 +130,16 @@ impl GamePanelSource for GameItemsPanel {
     for ask in items.take_asked() {
       match ask {
         DevtoolsItemsRequest::Give { item, count } => {
-          if let Some(item) = items.items.get(item) {
-            let line: String = format!("{} {}", GameInventoryCommands::GIVE, item.section);
+          let Some(item) = items.items.get(item) else {
+            continue;
+          };
 
-            asks.extend((0..count).map(|_| GamePanelAsk::Console(line.clone())));
+          match GameInventoryGiveCommand::create_line(&GameInventoryGiveArguments {
+            section: item.section.clone(),
+            owner: None,
+          }) {
+            Ok(line) => asks.extend((0..count).map(|_| GamePanelAsk::Console(line.clone()))),
+            Err(refusal) => log::error!("The items panel cannot give [{}]: {refusal}", item.section),
           }
         }
       }

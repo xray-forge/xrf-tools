@@ -12,6 +12,14 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_ask::GameLoadAsk;
 
+/// What `load` takes: the save to load, the rest of the line, the last written with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameLoadArguments {
+  /// The save to load, spaces and all; the last save written with none
+  #[argument(rest)]
+  pub(crate) name: Option<String>,
+}
+
 /// `load [name]`: asks play to load the save named, the last written by default, answering once it is in place.
 /// Shipping, as the menu's Load last save, the quick load key and the saves window run it.
 pub(crate) struct GameLoadCommand;
@@ -40,12 +48,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameLoadCommand {
       Err(reason) => ConsoleAnswer::fail(format!("No save was loaded: {reason}")),
     })
   }
-}
-
-/// What `load` takes: the save to load, the rest of the line, the last written with none.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameLoadArguments {
-  /// The save to load, spaces and all; the last save written with none
-  #[argument(rest)]
-  pub(crate) name: Option<String>,
 }

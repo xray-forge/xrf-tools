@@ -1,113 +1,176 @@
-use std::convert::Infallible;
+use std::fmt::Debug;
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::{
-  GameCommand, GameControl, GameControlCommand, GameInventoryModel, GameItemModel, GameQuickModel, GameWorldCommand,
-};
+use xrf_game_state::{GameInventoryModel, GameItemModel, GameQuickModel};
+use xrf_game_wire::{CommandDeclaration, CommandValues};
 
-use crate::console::commands::game_inventory_commands::GameInventoryCommands;
+use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
+use crate::console::commands::inventory::game_inventory_drop_command::{
+  GameInventoryDropArguments, GameInventoryDropCommand,
+};
+use crate::console::commands::inventory::game_inventory_give_command::{
+  GameInventoryGiveArguments, GameInventoryGiveCommand,
+};
+use crate::console::commands::inventory::game_inventory_move_command::{
+  GameInventoryMoveArguments, GameInventoryMoveCommand,
+};
+use crate::console::commands::inventory::game_inventory_put_command::{
+  GameInventoryPutArguments, GameInventoryPutCommand,
+};
+use crate::console::commands::inventory::game_inventory_quick_slot_command::{
+  GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+};
+use crate::console::commands::inventory::game_inventory_quick_use_command::{
+  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
+};
+use crate::console::commands::inventory::game_inventory_take_command::{
+  GameInventoryTakeArguments, GameInventoryTakeCommand,
+};
+use crate::console::commands::inventory::game_inventory_use_command::GameInventoryUseCommand;
+use crate::console::commands::inventory::game_inventory_wield_command::{
+  GameInventoryWieldArguments, GameInventoryWieldCommand,
+};
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
 
-const PLAYER: Option<u64> = Some(7);
-
-/// Reads command `name`'s `line` for [`PLAYER`], its level, which no inventory command carries, left out to compare.
-fn read(name: &str, line: &str) -> Result<GameCommand<()>, String> {
-  GameInventoryCommands::read_command(name, line, PLAYER).map(|command| {
-    let Ok(read) = command.try_map_level(|_| Ok::<(), Infallible>(()));
-
-    read
-  })
-}
-
-/// Returns the command telling `owner` its inventory `command`.
-fn control(owner: u64, command: InventoryCommand) -> GameCommand<()> {
-  GameCommand::Control(GameControlCommand {
-    creature: owner,
-    control: GameControl::Inventory(command),
-  })
+/// The arguments `C` reads from `words`, the words after its name, or its refusal's words.
+fn read<C: CommandDeclaration>(words: &str) -> Result<C::Arguments, String>
+where
+  C::Arguments: Debug,
+{
+  CommandValues::read_words(&C::signature(), words)
+    .and_then(|values| C::read_arguments(&values))
+    .map_err(|refusal| refusal.to_string())
 }
 
 #[test]
-fn reads_each_command_for_the_player_unless_an_owner_is_named() {
+fn reads_each_verbs_words_the_owner_left_for_the_player_unless_named() {
   assert_eq!(
-    read(GameInventoryCommands::GIVE, "wpn_ak74"),
-    Ok(GameCommand::World(GameWorldCommand::Give {
-      owner: 7,
+    read::<GameInventoryCommand>(""),
+    Ok(GameInventoryArguments { owner: None })
+  );
+  assert_eq!(
+    read::<GameInventoryGiveCommand>("wpn_ak74"),
+    Ok(GameInventoryGiveArguments {
       section: String::from("wpn_ak74"),
-    }))
+      owner: None,
+    })
   );
   assert_eq!(
-    read(GameInventoryCommands::DROP, "12 40"),
-    Ok(control(40, InventoryCommand::Drop { item: 12 }))
+    read::<GameInventoryDropCommand>("12 40"),
+    Ok(GameInventoryDropArguments {
+      item: 12,
+      owner: Some(40),
+    })
   );
   assert_eq!(
-    read(GameInventoryCommands::TAKE, "12"),
-    Ok(control(7, InventoryCommand::Take { item: 12 }))
+    read::<GameInventoryTakeCommand>("12"),
+    Ok(GameInventoryTakeArguments { item: 12, owner: None })
   );
   assert_eq!(
-    read(GameInventoryCommands::ACTIVATE, "0"),
-    Ok(control(7, InventoryCommand::Activate { slot: 0 }))
+    read::<GameInventoryWieldCommand>("0"),
+    Ok(GameInventoryWieldArguments { slot: 0, owner: None })
   );
   assert_eq!(
-    read(GameInventoryCommands::MOVE, "12 7"),
-    Ok(control(
-      7,
-      InventoryCommand::Move {
-        item: 12,
-        place: ItemPlace::Slot(7),
-      }
-    ))
+    read::<GameInventoryMoveCommand>("12 belt 40"),
+    Ok(GameInventoryMoveArguments {
+      item: 12,
+      place: String::from("belt"),
+      owner: Some(40),
+    })
   );
   assert_eq!(
-    read(GameInventoryCommands::MOVE, "12 belt 40"),
-    Ok(control(
-      40,
-      InventoryCommand::Move {
-        item: 12,
-        place: ItemPlace::Belt,
-      }
-    ))
+    read::<GameInventoryQuickUseCommand>("4"),
+    Ok(GameInventoryQuickUseArguments { slot: 4, owner: None })
   );
   assert_eq!(
-    read(GameInventoryCommands::QUICK, "2 bread"),
-    Ok(control(
-      7,
-      InventoryCommand::SetQuick {
-        slot: 2,
-        section: Some(String::from("bread")),
-      }
-    ))
-  );
-  assert_eq!(
-    read(GameInventoryCommands::QUICK, "2 none 40"),
-    Ok(control(40, InventoryCommand::SetQuick { slot: 2, section: None }))
-  );
-  assert_eq!(
-    read(GameInventoryCommands::QUICK_USE, "4"),
-    Ok(control(7, InventoryCommand::UseQuick { slot: 4 }))
-  );
-  assert_eq!(
-    read(GameInventoryCommands::PUT, "30 12 40"),
-    Ok(control(40, InventoryCommand::Put { holder: 30, item: 12 }))
+    read::<GameInventoryPutCommand>("30 12 40"),
+    Ok(GameInventoryPutArguments {
+      holder: 30,
+      item: 12,
+      owner: Some(40),
+    })
   );
 }
 
 #[test]
-fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
-  assert!(read(GameInventoryCommands::GIVE, "").is_err());
-  assert!(read(GameInventoryCommands::DROP, "pistol").is_err());
-  assert!(read(GameInventoryCommands::ACTIVATE, "300").is_err());
-  assert!(read(GameInventoryCommands::TAKE, "1 2 3").is_err());
-  assert!(read(GameInventoryCommands::MOVE, "12").is_err());
-  assert!(read(GameInventoryCommands::MOVE, "12 0").is_err());
-  assert!(read(GameInventoryCommands::MOVE, "12 pocket").is_err());
-  assert!(read(GameInventoryCommands::QUICK, "2").is_err());
-  assert!(read(GameInventoryCommands::QUICK, "first bread").is_err());
-  assert!(read(GameInventoryCommands::QUICK_USE, "2 bread").is_err());
-  assert!(read(GameInventoryCommands::PUT, "30").is_err());
-  assert!(read(GameInventoryCommands::PUT, "box 12").is_err());
-  assert!(GameInventoryCommands::read_command(GameInventoryCommands::GIVE, "wpn_ak74", None).is_err());
+fn refuses_missing_extra_and_mistyped_words_and_a_quick_slot_past_four() {
+  for (refused, refusal) in [
+    (
+      read::<GameInventoryGiveCommand>("").map(drop),
+      "inventory give needs its section: inventory give <section> [owner]",
+    ),
+    (
+      read::<GameInventoryDropCommand>("pistol").map(drop),
+      "item is a whole number, not 'pistol'",
+    ),
+    (
+      read::<GameInventoryWieldCommand>("300").map(drop),
+      "slot is 300, past its bounds 0 to 255",
+    ),
+    (
+      read::<GameInventoryTakeCommand>("1 2 3").map(drop),
+      "'3' is past what inventory take takes",
+    ),
+    (
+      read::<GameInventoryMoveCommand>("12").map(drop),
+      "inventory move needs its place: inventory move <item> <slot|belt|ruck> [owner]",
+    ),
+    (
+      read::<GameInventoryQuickSlotCommand>("2").map(drop),
+      "inventory quick_slot needs its section: inventory quick_slot <1-4> <section|none> [owner]",
+    ),
+    (
+      read::<GameInventoryQuickSlotCommand>("5 bread").map(drop),
+      "slot is 5, past its bounds 1 to 4",
+    ),
+    (
+      read::<GameInventoryQuickUseCommand>("2 bread").map(drop),
+      "owner is a whole number, not 'bread'",
+    ),
+    (
+      read::<GameInventoryPutCommand>("box 12").map(drop),
+      "holder is a whole number, not 'box'",
+    ),
+    (
+      read::<GameInventoryUseCommand>("").map(drop),
+      "inventory use needs its item: inventory use <item> [owner]",
+    ),
+  ] {
+    assert_eq!(refused, Err(String::from(refusal)));
+  }
+}
+
+#[test]
+fn reads_a_move_place_and_a_quick_slot_emptied_by_none() {
+  assert_eq!(GameInventoryMoveCommand::read_place("7"), Ok(ItemPlace::Slot(7)));
+  assert_eq!(GameInventoryMoveCommand::read_place("belt"), Ok(ItemPlace::Belt));
+  assert_eq!(GameInventoryMoveCommand::read_place("ruck"), Ok(ItemPlace::Ruck));
+
+  for word in ["0", "pocket"] {
+    assert_eq!(
+      GameInventoryMoveCommand::read_place(word),
+      Err(format!("'{word}' is no place: give a slot number from 1, belt or ruck"))
+    );
+  }
+
+  let quick = |section: &str| GameInventoryQuickSlotArguments {
+    slot: 2,
+    section: String::from(section),
+    owner: None,
+  };
+
+  assert_eq!(
+    GameInventoryQuickSlotCommand::create_command(quick("bread")),
+    InventoryCommand::SetQuick {
+      slot: 2,
+      section: Some(String::from("bread")),
+    }
+  );
+  assert_eq!(
+    GameInventoryQuickSlotCommand::create_command(quick("none")),
+    InventoryCommand::SetQuick { slot: 2, section: None }
+  );
 }
 
 #[test]

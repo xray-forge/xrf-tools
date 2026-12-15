@@ -7,6 +7,13 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::run::game_flow_stage::GameFlowStage;
 
+/// What `menu` takes: whether to open the menu or close it, switched with none.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameMenuArguments {
+  /// Open the menu on or close it off; switched with none
+  pub(crate) switch: Option<bool>,
+}
+
 /// `menu [on|off]`: over a game played holds or releases it under the menu's own reason, as Escape does; with no game
 /// the menu shows already and cannot close; while a game loads it refuses, as the load's view covers the window.
 /// Shipping, as Escape and the menu's Resume run it.
@@ -38,11 +45,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameMenuCommand {
       )])),
     }
   }
-}
-
-/// What `menu` takes: whether to open the menu or close it, switched with none.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameMenuArguments {
-  /// Open the menu on or close it off; switched with none
-  pub(crate) switch: Option<bool>,
 }

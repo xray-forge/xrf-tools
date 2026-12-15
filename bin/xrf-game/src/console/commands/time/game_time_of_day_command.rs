@@ -7,6 +7,14 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 
+/// What `time` takes: the time of day to move forward to, shown with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameTimeOfDayArguments {
+  /// The time of day to move forward to, hh:mm; shown with none
+  #[argument(usage = "[hh:mm]")]
+  pub(crate) time: Option<String>,
+}
+
 /// `time [hh:mm]`, the time group's own command: shows the time of day, or moves game time forward to the next `hh:mm`
 /// through the loop, never back, recorded and refused during replays.
 pub(crate) struct GameTimeOfDayCommand;
@@ -46,12 +54,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimeOfDayCommand {
       &format!("Game time moves forward to {time}"),
     )
   }
-}
-
-/// What `time` takes: the time of day to move forward to, shown with none.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameTimeOfDayArguments {
-  /// The time of day to move forward to, hh:mm; shown with none
-  #[argument(usage = "[hh:mm]")]
-  pub(crate) time: Option<String>,
 }

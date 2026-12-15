@@ -12,6 +12,14 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_ask::GameSaveAsk;
 
+/// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameSaveArguments {
+  /// The name to save as, spaces and all; the next of three quick saves with none
+  #[argument(rest)]
+  pub(crate) name: Option<String>,
+}
+
 /// `save [name]`: asks play to save the running game under the name given, the next quick save by default, answering
 /// once written. Shipping, as the quick save key and the saves window run it.
 pub(crate) struct GameSaveCommand;
@@ -44,12 +52,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSaveCommand {
       Err(reason) => ConsoleAnswer::fail(format!("The game was not saved: {reason}")),
     })
   }
-}
-
-/// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameSaveArguments {
-  /// The name to save as, spaces and all; the next of three quick saves with none
-  #[argument(rest)]
-  pub(crate) name: Option<String>,
 }

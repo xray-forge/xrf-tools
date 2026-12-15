@@ -6,6 +6,14 @@ use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
+/// What `step` takes: how many ticks to run before pausing.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameStepArguments {
+  /// The ticks to run, one unless given
+  #[argument(min = 1, max = GameConsolePace::MOST_TICKS)]
+  pub(crate) ticks: Option<u64>,
+}
+
 /// `step [ticks]`: runs the game a number of ticks at its rate, then pauses it under the developer pause. A loop
 /// command: never recorded, taken during replays.
 pub(crate) struct GameStepCommand;
@@ -27,12 +35,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameStepCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameStepArguments) -> ConsoleReply {
     state.with_pace(|pace| pace.step(arguments.ticks.unwrap_or(Self::DEFAULT_TICKS)))
   }
-}
-
-/// What `step` takes: how many ticks to run before pausing.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameStepArguments {
-  /// The ticks to run, one unless given
-  #[argument(min = 1, max = GameConsolePace::MOST_TICKS)]
-  pub(crate) ticks: Option<u64>,
 }

@@ -12,6 +12,14 @@ use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
 
+/// What `timings frame` takes: the seconds of frames to read back.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameTimingsFrameArguments {
+  /// The seconds of frames to read back, above 0 and at most the 10 kept; 5 unless given
+  #[argument(above = 0.0, max = GameFrameTimes::KEPT.as_secs_f32())]
+  pub(crate) seconds: Option<f32>,
+}
+
 /// `timings frame [seconds]`, a verb of the timings group: the frames drawn over the last seconds, read from renderer
 /// reports without waiting on its thread, and what the tools draw that changes them.
 pub(crate) struct GameTimingsFrameCommand;
@@ -63,12 +71,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsFrameCommand {
 
     ConsoleReply::Now(state.with_frame_times(|frame_times| Self::describe(frame_times, span, drawing)))
   }
-}
-
-/// What `timings frame` takes: the seconds of frames to read back.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameTimingsFrameArguments {
-  /// The seconds of frames to read back, above 0 and at most the 10 kept; 5 unless given
-  #[argument(above = 0.0, max = GameFrameTimes::KEPT.as_secs_f32())]
-  pub(crate) seconds: Option<f32>,
 }

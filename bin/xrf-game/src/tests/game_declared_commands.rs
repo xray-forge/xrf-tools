@@ -9,6 +9,35 @@ use xrf_game_wire::{
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
+use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
+use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
+use crate::console::commands::inventory::game_inventory_drop_command::{
+  GameInventoryDropArguments, GameInventoryDropCommand,
+};
+use crate::console::commands::inventory::game_inventory_give_command::{
+  GameInventoryGiveArguments, GameInventoryGiveCommand,
+};
+use crate::console::commands::inventory::game_inventory_move_command::{
+  GameInventoryMoveArguments, GameInventoryMoveCommand,
+};
+use crate::console::commands::inventory::game_inventory_put_command::{
+  GameInventoryPutArguments, GameInventoryPutCommand,
+};
+use crate::console::commands::inventory::game_inventory_quick_slot_command::{
+  GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+};
+use crate::console::commands::inventory::game_inventory_quick_use_command::{
+  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
+};
+use crate::console::commands::inventory::game_inventory_take_command::{
+  GameInventoryTakeArguments, GameInventoryTakeCommand,
+};
+use crate::console::commands::inventory::game_inventory_use_command::{
+  GameInventoryUseArguments, GameInventoryUseCommand,
+};
+use crate::console::commands::inventory::game_inventory_wield_command::{
+  GameInventoryWieldArguments, GameInventoryWieldCommand,
+};
 use crate::console::commands::music::game_music_command::GameMusicCommand;
 use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
 use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
@@ -31,6 +60,16 @@ use crate::console::commands::settings::game_settings_list_command::{
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
+use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
+use crate::console::commands::weapon::game_weapon_ammo_command::GameWeaponAmmoCommand;
+use crate::console::commands::weapon::game_weapon_command::GameWeaponCommand;
+use crate::console::commands::weapon::game_weapon_fire_command::GameWeaponFireCommand;
+use crate::console::commands::weapon::game_weapon_lower_command::GameWeaponLowerCommand;
+use crate::console::commands::weapon::game_weapon_mode_next_command::GameWeaponModeNextCommand;
+use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWeaponModePrevCommand;
+use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
+use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
 use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
 use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
@@ -48,11 +87,22 @@ use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCo
 use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
 /// Every declared command by its whole name with the availability it states, the console's and the tools' alike.
-const DECLARED: [(&str, CommandAvailability); 30] = [
+const DECLARED: [(&str, CommandAvailability); 51] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
+  ("attack", CommandAvailability::Cheat),
   ("bind", CommandAvailability::Shipping),
+  ("inventory", CommandAvailability::Development),
+  ("inventory drop", CommandAvailability::Cheat),
+  ("inventory give", CommandAvailability::Cheat),
+  ("inventory move", CommandAvailability::Cheat),
+  ("inventory put", CommandAvailability::Cheat),
+  ("inventory quick_slot", CommandAvailability::Cheat),
+  ("inventory quick_use", CommandAvailability::Cheat),
+  ("inventory take", CommandAvailability::Cheat),
+  ("inventory use", CommandAvailability::Cheat),
+  ("inventory wield", CommandAvailability::Cheat),
   ("load", CommandAvailability::Shipping),
   ("menu", CommandAvailability::Shipping),
   ("music", CommandAvailability::Development),
@@ -67,6 +117,7 @@ const DECLARED: [(&str, CommandAvailability); 30] = [
   ("saves delete", CommandAvailability::Shipping),
   ("settings list", CommandAvailability::Shipping),
   ("settings save", CommandAvailability::Shipping),
+  ("spawn", CommandAvailability::Cheat),
   ("start", CommandAvailability::Shipping),
   ("step", CommandAvailability::Cheat),
   ("stop", CommandAvailability::Shipping),
@@ -75,6 +126,15 @@ const DECLARED: [(&str, CommandAvailability); 30] = [
   ("timings frame", CommandAvailability::Development),
   ("timings main", CommandAvailability::Development),
   ("timings tick", CommandAvailability::Development),
+  ("weapon", CommandAvailability::Development),
+  ("weapon aim", CommandAvailability::Cheat),
+  ("weapon ammo", CommandAvailability::Cheat),
+  ("weapon fire", CommandAvailability::Cheat),
+  ("weapon lower", CommandAvailability::Cheat),
+  ("weapon mode_next", CommandAvailability::Cheat),
+  ("weapon mode_prev", CommandAvailability::Cheat),
+  ("weapon release", CommandAvailability::Cheat),
+  ("weapon reload", CommandAvailability::Cheat),
   ("weather", CommandAvailability::Development),
   ("weather fx", CommandAvailability::Cheat),
   ("weather list", CommandAvailability::Development),
@@ -83,36 +143,23 @@ const DECLARED: [(&str, CommandAvailability); 30] = [
 
 /// The commands still made from closures over their text, which state no availability: one leaves this list for
 /// [`DECLARED`] as it is declared, and a new command is declared rather than added here.
-const UNDECLARED: [&str; 30] = [
-  "activate",
-  "attack",
+const UNDECLARED: [&str; 17] = [
   "debug_view",
   "draw",
-  "drop",
   "find",
   "free_camera",
-  "give",
   "goto",
   "hooks",
   "inspect",
-  "inventory",
   "jump_to_level",
   "log_level",
-  "move",
   "noclip",
   "panel",
   "pose",
-  "put",
-  "quick",
-  "quick_use",
   "screenshot",
-  "spawn",
   "state_check",
   "status",
-  "take",
   "tools",
-  "use",
-  "weapon",
   "window_input",
 ];
 
@@ -248,6 +295,65 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     read_back::<GameTimingsFrameCommand>(&GameTimingsFrameArguments { seconds });
   }
 
+  for owner in [Some(40), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
+    read_back::<GameInventoryCommand>(&GameInventoryArguments { owner });
+    read_back::<GameInventoryGiveCommand>(&GameInventoryGiveArguments {
+      section: String::from("wpn_ak74"),
+      owner,
+    });
+    read_back::<GameInventoryTakeCommand>(&GameInventoryTakeArguments { item: 12, owner });
+    read_back::<GameInventoryPutCommand>(&GameInventoryPutArguments {
+      holder: 30,
+      item: 12,
+      owner,
+    });
+    read_back::<GameInventoryDropCommand>(&GameInventoryDropArguments { item: 12, owner });
+    read_back::<GameInventoryUseCommand>(&GameInventoryUseArguments { item: 12, owner });
+
+    for place in ["3", "belt", "ruck"] {
+      read_back::<GameInventoryMoveCommand>(&GameInventoryMoveArguments {
+        item: 12,
+        place: String::from(place),
+        owner,
+      });
+    }
+
+    for slot in [0, 3, u8::MAX] {
+      read_back::<GameInventoryWieldCommand>(&GameInventoryWieldArguments { slot, owner });
+    }
+
+    for slot in [1, 4] {
+      read_back::<GameInventoryQuickUseCommand>(&GameInventoryQuickUseArguments { slot, owner });
+
+      for section in ["bread", "none"] {
+        read_back::<GameInventoryQuickSlotCommand>(&GameInventoryQuickSlotArguments {
+          slot,
+          section: String::from(section),
+          owner,
+        });
+      }
+    }
+  }
+
+  for target in [Some("7"), Some("off"), None] {
+    read_back::<GameAttackCommand>(&GameAttackArguments {
+      creature: 12,
+      target: target.map(String::from),
+    });
+  }
+
+  read_back::<GameSpawnCommand>(&GameSpawnArguments {
+    section: String::from("bloodsucker_normal"),
+  });
+  read_back::<GameWeaponCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponFireCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponReleaseCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponAimCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponLowerCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponReloadCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponAmmoCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponModeNextCommand>(&CommandNoArguments {});
+  read_back::<GameWeaponModePrevCommand>(&CommandNoArguments {});
   read_back::<GameAlifeCommand>(&CommandNoArguments {});
   read_back::<GameAlifeStatusCommand>(&CommandNoArguments {});
   read_back::<GameMusicCommand>(&CommandNoArguments {});
@@ -288,9 +394,10 @@ fn states_every_declared_commands_availability_and_lists_every_command_left_unde
 }
 
 /// A line the game's own menu, its saves window and the player's keys send names a command every build holds, as
-/// X-Ray's menu starts and loads through console lines. Lines the developer layer sends (the tools' menu bar and
-/// panels, the screenshot and Pause keys) may name any; so may Escape ending a free camera flight, which only a cheat
-/// starts.
+/// X-Ray's menu starts and loads through console lines. The slot, quick use and weapon keys send no line: their acts go
+/// to the loop as the player's controls, so a `Cheat` declaration of the same act gates nothing they do. Lines the
+/// developer layer sends (the tools' menu bar and panels, the screenshot and Pause keys) may name any; so may Escape
+/// ending a free camera flight, which only a cheat starts.
 #[test]
 fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
   let console: GameConsole = console();

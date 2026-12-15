@@ -7,6 +7,16 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
+/// What `start` takes: the spawn to start from and the seed of its random draws.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameStartArguments {
+  /// A spawn of the tree's spawns directory, by its name
+  #[argument(supplied = "spawns")]
+  pub(crate) spawn: String,
+  /// The seed every random draw is keyed by; from the clock unless given
+  pub(crate) seed: Option<u64>,
+}
+
 /// `start <spawn> [seed]`, as X-Ray's `start`: asks play to start a new game from a spawn, stopping any before,
 /// answering the seed it plays. Shipping, as the menu's Start and New game run it.
 pub(crate) struct GameStartCommand;
@@ -44,14 +54,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameStartCommand {
 
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![answer]))
   }
-}
-
-/// What `start` takes: the spawn to start from and the seed of its random draws.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameStartArguments {
-  /// A spawn of the tree's spawns directory, by its name
-  #[argument(supplied = "spawns")]
-  pub(crate) spawn: String,
-  /// The seed every random draw is keyed by; from the clock unless given
-  pub(crate) seed: Option<u64>,
 }

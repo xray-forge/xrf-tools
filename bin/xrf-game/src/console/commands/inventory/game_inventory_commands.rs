@@ -1,0 +1,79 @@
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
+use xrf_game_inventory::InventoryCommand;
+use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
+
+use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
+use crate::console::commands::inventory::game_inventory_drop_command::GameInventoryDropCommand;
+use crate::console::commands::inventory::game_inventory_give_command::GameInventoryGiveCommand;
+use crate::console::commands::inventory::game_inventory_move_command::GameInventoryMoveCommand;
+use crate::console::commands::inventory::game_inventory_put_command::GameInventoryPutCommand;
+use crate::console::commands::inventory::game_inventory_quick_slot_command::GameInventoryQuickSlotCommand;
+use crate::console::commands::inventory::game_inventory_quick_use_command::GameInventoryQuickUseCommand;
+use crate::console::commands::inventory::game_inventory_take_command::GameInventoryTakeCommand;
+use crate::console::commands::inventory::game_inventory_use_command::GameInventoryUseCommand;
+use crate::console::commands::inventory::game_inventory_wield_command::GameInventoryWieldCommand;
+use crate::console::game_console_family::GameConsoleFamily;
+use crate::console::game_console_state::GameConsoleState;
+
+/// Console commands for inventories, the player's unless an owner id is given. Changes go through the loop, so they are
+/// recorded, replayed and refused during replays; the listing reads between ticks.
+pub(crate) struct GameInventoryCommands;
+
+impl GameInventoryCommands {
+  /// The inventory group's name: `inventory` lists what an owner holds, its verbs change it.
+  pub(crate) const INVENTORY: &'static str = "inventory";
+
+  /// Registers inventory commands.
+  pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
+    registry.register(ConsoleCommand::of::<GameInventoryCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryGiveCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryTakeCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryPutCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryDropCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryUseCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryMoveCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryWieldCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryQuickSlotCommand>());
+    registry.register(ConsoleCommand::of::<GameInventoryQuickUseCommand>());
+  }
+
+  /// The owner a command acts for: `owner` where named, else the player of the game running; `None` with neither.
+  pub(crate) fn find_owner(state: &GameConsoleState<'_>, owner: Option<u64>) -> Option<u64> {
+    owner.or_else(|| state.find_player())
+  }
+
+  /// Sends `command` to the loop for `owner`, the player unless named, answering what it did once a tick takes it.
+  pub(crate) fn send(state: &GameConsoleState<'_>, owner: Option<u64>, command: InventoryCommand) -> ConsoleReply {
+    let Some(owner) = Self::find_owner(state, owner) else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_PLAYER));
+    };
+    let done: String = Self::describe(owner, &command);
+
+    state.send(
+      GameCommand::Control(GameControlCommand {
+        creature: owner,
+        control: GameControl::Inventory(command),
+      }),
+      &done,
+    )
+  }
+
+  /// Describes `owner`'s inventory `command` taken.
+  fn describe(owner: u64, command: &InventoryCommand) -> String {
+    match command {
+      InventoryCommand::Take { item } => format!("Object {owner} takes item {item}"),
+      InventoryCommand::Put { holder, item } => format!("Object {owner} puts item {item} into object {holder}"),
+      InventoryCommand::Move { item, place } => format!("Object {owner} moves item {item} to its {place}"),
+      InventoryCommand::Drop { item } => format!("Object {owner} drops item {item}"),
+      InventoryCommand::Use { item } => format!("Object {owner} uses item {item}"),
+      InventoryCommand::SetQuick {
+        slot,
+        section: Some(section),
+      } => format!("Object {owner}'s quick slot {slot} names {section}"),
+      InventoryCommand::SetQuick { slot, section: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
+      InventoryCommand::UseQuick { slot } => format!("Object {owner} uses what quick slot {slot} names"),
+      InventoryCommand::Activate { slot: 0 } => format!("Object {owner} puts everything away"),
+      InventoryCommand::Activate { slot } => format!("Object {owner} takes slot {slot} in hand, or puts it away"),
+    }
+  }
+}

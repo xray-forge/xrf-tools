@@ -12,6 +12,14 @@ use crate::console::game_console_state::GameConsoleState;
 use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 
+/// What `saves delete` takes: the save to delete, the rest of the line.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameSavesDeleteArguments {
+  /// The save to delete, spaces and all
+  #[argument(rest)]
+  pub(crate) name: String,
+}
+
 /// `saves delete <name>`, a verb of the saves group: asks play to delete a save and its backup, answering once gone.
 /// Shipping, as the saves window runs it.
 pub(crate) struct GameSavesDeleteCommand;
@@ -43,12 +51,4 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSavesDeleteCommand {
       Err(reason) => ConsoleAnswer::fail(format!("No save was deleted: {reason}")),
     })
   }
-}
-
-/// What `saves delete` takes: the save to delete, the rest of the line.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameSavesDeleteArguments {
-  /// The save to delete, spaces and all
-  #[argument(rest)]
-  pub(crate) name: String,
 }

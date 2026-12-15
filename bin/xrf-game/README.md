@@ -94,7 +94,7 @@ Notes:
 - **Searching** opens a window with your items beside the holder's, with take, put and take-all buttons. It closes
   when the holder is out of reach.
 - **Quick slots** each name an item section. Using one takes the first item of that section with uses left, from the
-  belt first, then the ruck. Console `quick <1-4> <section|none>` sets a slot.
+  belt first, then the ruck. Console `inventory quick_slot <1-4> <section|none>` sets a slot.
 - **Mouse buttons** are named `mouse1` to `mouse5` (left, right, middle, back, forward) in bindings.
 - **Your own bindings** (console `bind <action> <key>`, its second key with `second` after the key, stored as
   `input.bindings` and `input.bindings_secondary`) override the tree's keys. The settings file keeps only your
@@ -111,8 +111,8 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
   aiming, and bottom right the loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and
   the ammo section.
 
-Console `weapon` prints the drawn weapon's state between two ticks, its recoil too, and `weapon <action>` operates it
-like its keys.
+Console `weapon` prints the drawn weapon's state between two ticks, its recoil too, and its verbs (`weapon fire`,
+`weapon reload`) operate it like its keys.
 
 ## Console
 
@@ -124,9 +124,9 @@ with a value it sets it. The bridge's `game_console` tool runs the same lines. S
   `help <group>` its verbs; `help <setting>` shows its value and accepted values. An unknown name suggests the nearest
   ones.
 - A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`): the noun alone shows
-  its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`) or lists its verbs (`settings`, `patrol`,
-  `timings`). A word that is no verb is the noun's value; where the noun's command refuses a word near a verb, the
-  refusal asks after it (`time faktor 3`: `did you mean 'time factor'?`).
+  its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its
+  verbs (`settings`, `patrol`, `timings`). A word that is no verb is the noun's value; where the noun's command refuses
+  a word near a verb, the refusal asks after it (`time faktor 3`: `did you mean 'time factor'?`).
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
   `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`.

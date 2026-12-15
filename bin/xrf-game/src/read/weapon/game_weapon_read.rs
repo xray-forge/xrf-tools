@@ -32,7 +32,7 @@ impl GameRead for GameWeaponRead {
   fn describe(report: Option<GameWeaponReport>) -> ConsoleAnswer {
     match report {
       Some(report) => ConsoleAnswer::succeed(report.describe()),
-      None => ConsoleAnswer::fail("The player has no firearm drawn: take one with 'activate <slot>'"),
+      None => ConsoleAnswer::fail("The player has no firearm drawn: take one with 'inventory wield <slot>'"),
     }
   }
 }

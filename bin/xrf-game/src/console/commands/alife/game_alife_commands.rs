@@ -1,18 +1,18 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_state::{GameCommand, GameSpawnCommand, GameWorldCommand};
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::GameAlifeEventsCommand;
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
+use crate::console::commands::alife::game_spawn_command::GameSpawnCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::find::game_find_read::GameFindRead;
 
 /// Console commands for A-Life: state reads between loop ticks, the event history presentation keeps, and the spawn of
-/// a monster through the loop.
+/// a creature through the loop.
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
@@ -32,28 +32,7 @@ impl GameAlifeCommands {
        200 at most",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::find(state, argument.unwrap_or_default()),
     ));
-    registry.register(ConsoleCommand::new(
-      "spawn",
-      "<section>",
-      "creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a \
-       specific character and its supplies; recorded and replayed, so refused during a replay",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::spawn(state, argument.unwrap_or_default()),
-    ));
-  }
-
-  /// Sends the spawn of the one section `line` names to the loop.
-  fn spawn(state: &GameConsoleState<'_>, line: &str) -> ConsoleReply {
-    let mut words: SplitWhitespace<'_> = line.split_whitespace();
-    let (Some(section), None) = (words.next(), words.next()) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail("spawn takes one section"));
-    };
-
-    state.send(
-      GameCommand::World(GameWorldCommand::Spawn(GameSpawnCommand {
-        section: String::from(section),
-      })),
-      &format!("Spawned [{section}]"),
-    )
+    registry.register(ConsoleCommand::of::<GameSpawnCommand>());
   }
 
   /// Finds objects matching `line`'s word, up to its count, as the bridge `find` read does and within its bounds.
