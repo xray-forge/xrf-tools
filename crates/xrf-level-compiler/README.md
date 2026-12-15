@@ -52,9 +52,9 @@ writes what it made, so a refusal writes nothing. `LevelCompiler::check_before_b
 
 In a directory, each step's outputs are written staged, so a failed write leaves the old file. A cancelled job stops the compile with
 `XrfError::Cancelled`. The `LevelCompileReport` holds one `LevelCompileStepReport` per step: its time and what ran it
-(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any. The geometry and light steps also
-time their phases in order (`LevelCompilePhase`: the mesh, the ray model, the visuals; the hemispheres, the model light,
-the chart light), each marked as a profiler scope while it runs, as each step is.
+(`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any. The geometry, light and AI
+steps also time their phases in order (`LevelCompilePhase`: the mesh, the ray model, the visuals; the hemispheres, the
+model light, the chart light; the corner covers, the other covers), each marked as a profiler scope while it runs, as each step is.
 
 ## Geometry and light
 
@@ -130,7 +130,7 @@ neighbouring points, and the light shader (`light_points.wgsl`) evaluates `Light
 ray toward every light that gives the point anything, under `RayRules::LEVEL`, and sums what comes through, so one
 colour a point is read back rather than an answer a ray. The GPU's arithmetic can differ from the CPU's in a last bit,
 which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps of the CPU's, and as close to
-xrLC's as the CPU's are. Groups of charts and bands of a map are lit a few at once (`LightPipeline`), so the GPU traces
+xrLC's as the CPU's are. Groups of charts and bands of a map are lit a few at once (`CompilePipeline`), so the GPU traces
 one while the CPU prepares and settles others.
 
 ## Detail lighter
@@ -163,8 +163,10 @@ itself before writing it.
   (`ai/cover/`), in single precision and the engine's order: corner nodes trace rays toward linked nodes within 30 m,
   from 1.5 and 0.6 m up, into eight sectors and four covers; every other node mixes the corner nodes within 30 m that
   its straight walk reaches, weighted by one over distance.
-- Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/gpu/`) the GPU
-  traces the corner rays under `RayRules::COVERS`; the sums stay on the CPU.
+- Every ray is a full query, so the covers are the same on any thread count. On the GPU (`ai/cover/trace/gpu/`)
+  the CPU finds the nodes each corner node reaches, the cover shader (`cover_rays.wgsl`) traces both heights' rays to
+  each from one record under `RayRules::COVERS`, and the sums stay on the CPU, in its own pass's order.
+- The other nodes are mixed on the CPU (`ai/cover/mix/`), summing in the order of the engine's quadtree query.
 - The identity is the replaced map's while its graph stands (as many nodes, the same cell size, each at the same cell
   with the same links), so the existing game spawn still loads the level. Otherwise it is the first 16 bytes of the
   SHA-256 of that graph alone, so a compile changing only heights or covers takes the same identity whether or not it
@@ -172,7 +174,7 @@ itself before writing it.
 
 On the kept SDK runs a draft compile is the SDK's `-draft` file byte for byte on `labx8` and `jupiter`, the identity and
 each node's unused light aside. A full compile is the SDK's byte for byte on `labx8`; on `jupiter` every cover is within
-one step and 99.97% exact on either backend, and the GPU compiles it in about 10 s against the CPU's 35.
+one step and 99.97% exact on either backend.
 
 ## Ray layer
 
@@ -186,7 +188,8 @@ one step and 99.97% exact on either backend, and the GPU compiles it in about 10
 - The detail lighter plans its rays (`LightPlan`) as groups (`RayGroup`): a directional light's rays as a packet, a
   positioned light's as rays made on the CPU, which both backends then trace alike.
 - `RayGpuScene` is the ray scene on a GPU, which every shader tracing it is compiled against (`ray/gpu/ray_scene.wgsl`).
-  `RayGpuTracer` answers batches of rays for the detail lighter and the covers; the light step has a shader of its own.
+  `RayGpuTracer` answers batches of rays for the detail lighter; the light step and the covers have shaders of their
+  own.
 - `RayDevice` starts each compiler's device from `LevelCompileRequest::get_tracing`, falling back to the CPU under
   `Auto` and refusing `Gpu` where the build has no GPU backend.
 

@@ -7,5 +7,4 @@ pub(crate) mod light_bake_result;
 pub(crate) mod light_bake_stats;
 pub(crate) mod light_baked;
 pub(crate) mod light_baker;
-pub(crate) mod light_pipeline;
 pub(crate) mod light_quality;

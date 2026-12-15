@@ -1,6 +1,7 @@
 //! A level's compile: what it reads and how it runs, its steps and report, and the compiler running the steps on
 //! files in memory or on a level's directory.
 
+pub(crate) mod compile_pipeline;
 pub(crate) mod compiler_output;
 pub(crate) mod level_compilation;
 pub(crate) mod level_compile_context;

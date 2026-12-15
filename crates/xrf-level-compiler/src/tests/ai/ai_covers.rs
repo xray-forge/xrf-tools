@@ -7,12 +7,14 @@ use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::ai::ai_vertex::AiVertex;
+use crate::ai::cover::ai_cover_node::AiCoverNode;
 use crate::ai::cover::ai_cover_pass::AiCoverPass;
-use crate::ai::cover::ai_cover_sector::AiCoverSector;
-use crate::ai::cover::ai_cover_tracing::AiCoverTracing;
-use crate::ai::cover::ai_cover_tree::AiCoverTree;
-use crate::ai::cover::ai_cover_walk::AiCoverWalk;
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
+use crate::ai::cover::mix::ai_cover_tree::AiCoverTree;
+use crate::ai::cover::mix::ai_cover_walk::AiCoverWalk;
+use crate::ai::cover::trace::ai_cover_sector::AiCoverSector;
+use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
+use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_scene::RayScene;
 use crate::ray::ray_tracing::RayTracing;
@@ -49,6 +51,10 @@ fn grid(holes: &[u32]) -> Vec<AiVertex> {
     .collect()
 }
 
+fn nodes(holes: &[u32]) -> Vec<AiCoverNode> {
+  grid(holes).iter().map(AiCoverNode::from).collect()
+}
+
 // Its front faces -x.
 pub(crate) fn wall() -> BvhTracer {
   BvhTracer::new(
@@ -81,6 +87,7 @@ pub(crate) fn covers(tracer: &BvhTracer, backend: RayBackend, dxc: Option<&Path>
       },
     },
     &JobHandle::inert(),
+    &mut LevelCompilePhases::default(),
   )?;
 
   Ok(
@@ -144,9 +151,9 @@ fn takes_corners_not_straight_edges_for_cover_nodes() {
 
 #[test]
 fn walks_straight_toward_a_corner_until_a_hole_stops_it() {
-  assert!(AiCoverWalk::is_reaching(&grid(&[]), at(2, 2), at(0, 0), 0.5));
-  assert!(!AiCoverWalk::is_reaching(&grid(&[at(1, 1)]), at(2, 2), at(0, 0), 0.5));
-  assert!(AiCoverWalk::is_reaching(&grid(&[]), at(4, 1), at(0, 4), 0.5));
+  assert!(AiCoverWalk::is_reaching(&nodes(&[]), at(2, 2), at(0, 0), 0.5));
+  assert!(!AiCoverWalk::is_reaching(&nodes(&[at(1, 1)]), at(2, 2), at(0, 0), 0.5));
+  assert!(AiCoverWalk::is_reaching(&nodes(&[]), at(4, 1), at(0, 4), 0.5));
 }
 
 #[test]
@@ -155,16 +162,12 @@ fn finds_points_within_reach_across_the_ground() {
     .map(|point| Vector3d::new((point / 10) as f32, (point % 3) as f32, (point % 10) as f32))
     .collect();
   let bounds: Aabb = Aabb::from_points(&positions).expect("points");
-  let mut tree: AiCoverTree = AiCoverTree::new(&bounds, 0.5);
-
-  for (point, position) in positions.iter().enumerate() {
-    tree.insert(point as u32, position);
-  }
+  let tree: AiCoverTree = AiCoverTree::new(&bounds, 0.5, positions.iter().copied());
 
   let center: Vector3d = Vector3d::new(4.2, 9.0, 5.1);
   let mut found: Vec<u32> = Vec::new();
 
-  tree.find_nearest(&center, 1.5, &positions, &mut found);
+  tree.find_nearest(&center, 1.5, &mut found);
 
   let mut sorted: Vec<u32> = found.clone();
 

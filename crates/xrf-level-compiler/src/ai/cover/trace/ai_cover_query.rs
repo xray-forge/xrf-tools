@@ -1,4 +1,5 @@
 use crate::ai::ai_vertex::AiVertex;
+use crate::ai::cover::ai_cover_node::AiCoverNode;
 
 /// The nodes a cover node traces its rays to (`Query::Perform`, `xrAI/compiler_cover.cpp`): every node reached
 /// through links whose position lies within `cover_distance` of the cover node's, in the order the engine's recursion
@@ -25,10 +26,10 @@ impl AiCoverQuery {
     }
   }
 
-  /// Lists the nodes the cover node `start` of `vertices` reaches into [`Self::list`], in the engine's depth-first
+  /// Lists the nodes the cover node `start` of `nodes` reaches into [`Self::list`], in the engine's depth-first
   /// order.
-  pub(crate) fn perform(&mut self, vertices: &[AiVertex], start: u32) {
-    let base = vertices[start as usize].position;
+  pub(crate) fn perform(&mut self, nodes: &[AiCoverNode], start: u32) {
+    let base = nodes[start as usize].position;
 
     self.query += 1;
     self.list.clear();
@@ -46,16 +47,16 @@ impl AiCoverQuery {
 
       *mark = self.query;
 
-      let vertex: &AiVertex = &vertices[node as usize];
+      let at: &AiCoverNode = &nodes[node as usize];
 
-      if base.distance_squared(&vertex.position) > Self::SQUARED_REACH {
+      if base.distance_squared(&at.position) > Self::SQUARED_REACH {
         continue;
       }
 
       self.list.push(node);
       self
         .stack
-        .extend(vertex.links.iter().rev().filter(|link| **link != AiVertex::NO_LINK));
+        .extend(at.links.iter().rev().filter(|link| **link != AiVertex::NO_LINK));
     }
   }
 }

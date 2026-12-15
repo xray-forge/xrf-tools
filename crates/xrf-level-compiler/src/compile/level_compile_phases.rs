@@ -29,6 +29,11 @@ impl LevelCompilePhases {
     value
   }
 
+  /// Adds `phases`, the ones a part of the step ran on its own, after those run so far.
+  pub(crate) fn extend(&mut self, phases: Vec<LevelCompilePhase>) {
+    self.phases.extend(phases);
+  }
+
   /// Every phase run, in order.
   pub(crate) fn into_phases(self) -> Vec<LevelCompilePhase> {
     self.phases

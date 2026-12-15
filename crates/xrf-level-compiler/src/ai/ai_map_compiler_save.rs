@@ -106,6 +106,7 @@ impl AiMapCompiler {
       },
       guid,
       gpu: None,
+      phases: Vec::new(),
     })
   }
 

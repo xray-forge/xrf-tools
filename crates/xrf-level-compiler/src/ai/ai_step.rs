@@ -11,6 +11,7 @@ use crate::ai::ai_map_compiler::AiMapCompiler;
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ai::ai_map_request::AiMapRequest;
 use crate::compile::level_compile_context::LevelCompileContext;
+use crate::compile::level_compile_phases::LevelCompilePhases;
 use crate::compile::level_compile_step_output::LevelCompileStepOutput;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::ray::ray_model::RayModel;
@@ -31,14 +32,17 @@ impl AiStep {
   /// map does not compile or links a node to itself, the backend cannot trace, or the job is cancelled; no `level.ai`
   /// is written in each case.
   pub(crate) fn run(context: &LevelCompileContext<'_>, job: &JobHandle) -> XrfResult<LevelCompileStepOutput> {
-    let aimap: BuildAimapFile = BuildAimapFile::read_from_bytes(context.read(BuildAimapFile::FILE_NAME)?)?;
+    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
+    let aimap: BuildAimapFile = phases.time("input", || {
+      BuildAimapFile::read_from_bytes(context.read(BuildAimapFile::FILE_NAME)?)
+    })?;
     // The map already there is what a spawn was last built against, so its identity goes before the one asked for.
     let identity: Option<LevelAiIdentity> = Self::read_replaced(context)
       .map(|replaced| replaced.get_identity())
       .or(context.settings.ai_identity);
     let model: Option<RayModel> = match context.settings.ai_covers {
       AiMapCovers::None => None,
-      AiMapCovers::Full => Some(RayModel::read(context)?),
+      AiMapCovers::Full => Some(phases.time("ray model", || RayModel::read(context))?),
     };
     let compiled: AiMapCompilation = AiMapCompiler::compile(
       AiMapRequest {
@@ -50,8 +54,12 @@ impl AiStep {
       },
       job,
     )?;
-    let checked: LevelAiGraphVerifyResult =
-      LevelAiGraphVerifier::verify(&compiled.map.file.header, &compiled.map.nodes, Self::OUTPUT);
+
+    phases.extend(compiled.phases);
+
+    let checked: LevelAiGraphVerifyResult = phases.time("graph check", || {
+      LevelAiGraphVerifier::verify(&compiled.map.file.header, &compiled.map.nodes, Self::OUTPUT)
+    });
 
     if checked.report.status() == Status::Failed {
       return Err(XrfError::invalid(format!(
@@ -68,6 +76,8 @@ impl AiStep {
       )));
     }
 
+    let bytes: Vec<u8> = phases.time("files", || compiled.map.get_bytes())?;
+
     Ok(LevelCompileStepOutput {
       run: LevelCompileStepRun::AiMapCompiler {
         covers: context.settings.ai_covers,
@@ -76,8 +86,8 @@ impl AiStep {
         stats: checked.stats.unwrap_or_default(),
         graph: checked.report,
       },
-      files: BTreeMap::from([(String::from(Self::OUTPUT), compiled.map.get_bytes()?)]),
-      phases: Vec::new(),
+      files: BTreeMap::from([(String::from(Self::OUTPUT), bytes)]),
+      phases: phases.into_phases(),
     })
   }
 

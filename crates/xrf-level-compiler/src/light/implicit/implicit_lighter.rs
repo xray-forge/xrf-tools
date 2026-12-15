@@ -7,8 +7,8 @@ use xrf_job::{JobHandle, JobScope};
 use xrf_math::glam::Vec3;
 use xrf_math::{Vector2d, Vector3d};
 
+use crate::compile::compile_pipeline::CompilePipeline;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
-use crate::light::bake::light_pipeline::LightPipeline;
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
 use crate::light::lightmap::lit::light_texel_point::LightTexelPoint;
@@ -97,7 +97,7 @@ impl ImplicitLighter<'_> {
   }
 
   /// The map of texture `name`, of the texels `base` holds, over `faces`, its points lit by `light_points` a band of
-  /// rows at a time ([`Self::BAND_POINTS`]), a few bands at once ([`LightPipeline`]).
+  /// rows at a time ([`Self::BAND_POINTS`]), a few bands at once ([`CompilePipeline`]).
   ///
   /// A texel takes half the mean light of every face under each of its jitter samples (`ImplicitExecute::Execute`),
   /// each facing its corners' normals blended there, the face itself let through. Unlit texels are then filled ring by
@@ -121,7 +121,7 @@ impl ImplicitLighter<'_> {
     let band: u32 = Self::get_band_rows(width, height, jitter.len());
     let scope: JobScope = self.job.enter(Self::PROGRESS_ROWS, Some(u64::from(height)));
 
-    LightPipeline::run(height.div_ceil(band) as usize, |index| {
+    CompilePipeline::run(height.div_ceil(band) as usize, |index| {
       self.job.check_cancelled()?;
 
       let first: u32 = index as u32 * band;

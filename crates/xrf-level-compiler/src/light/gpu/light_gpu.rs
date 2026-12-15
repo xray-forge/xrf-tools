@@ -3,7 +3,7 @@ use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_math::glam::Vec3;
 
-use crate::light::bake::light_pipeline::LightPipeline;
+use crate::compile::compile_pipeline::CompilePipeline;
 use crate::light::gpu::light_gpu_batch::LightGpuBatch;
 use crate::light::gpu::light_gpu_cluster::LightGpuCluster;
 use crate::light::gpu::light_gpu_evaluator::LightGpuEvaluator;
@@ -59,7 +59,7 @@ impl LightGpu {
   }
 
   /// Every chart of `charts` lit and bordered as [`LightChartLighter::light`] lights it, chunk by chunk, a few chunks
-  /// at once ([`LightPipeline`]), each counted to `scope`.
+  /// at once ([`CompilePipeline`]), each counted to `scope`.
   ///
   /// # Errors
   ///
@@ -72,7 +72,7 @@ impl LightGpu {
     scope: &JobScope,
   ) -> XrfResult<Vec<LitChart>> {
     let chunks: Vec<&[LightChart]> = Self::get_chunks(charts, lighter.scene.jitter_samples.max(1) as usize);
-    let lit: Vec<Vec<LitChart>> = LightPipeline::run(chunks.len(), |chunk| {
+    let lit: Vec<Vec<LitChart>> = CompilePipeline::run(chunks.len(), |chunk| {
       job.check_cancelled()?;
 
       let lit: Vec<LitChart> = self.light_chunk(lighter, chunks[chunk])?;

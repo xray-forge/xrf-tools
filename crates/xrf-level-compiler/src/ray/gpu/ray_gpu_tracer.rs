@@ -10,8 +10,8 @@ use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::ray_rules::RayRules;
 
-/// Traces batches of shadow rays through a [`RayGpuScene`] (`shadow_rays.wgsl`), for the detail lighter and the AI
-/// map's covers: each answered with how much light it lets through, as the CPU answers by the batch's [`RayRules`].
+/// Traces batches of shadow rays through a [`RayGpuScene`] (`shadow_rays.wgsl`), for the detail lighter: each
+/// answered with how much light it lets through, as the CPU answers by the batch's [`RayRules`].
 pub(crate) struct RayGpuTracer {
   pub(crate) scene: RayGpuScene,
   layout: wgpu::BindGroupLayout,
@@ -118,16 +118,20 @@ impl RayGpuTracer {
     }
 
     let held: &RayGpuBatchBuffers = buffers.get_or_insert_with(|| self.create_batch_buffers(wanted));
-    let queue: &wgpu::Queue = &self.scene.queue;
+    {
+      xrf_profiler::scope!("ray batch upload");
 
-    queue.write_buffer(&held.packets, 0, bytemuck::cast_slice(&batch.packets));
-    queue.write_buffer(&held.origins, 0, bytemuck::cast_slice(&batch.origins));
-    queue.write_buffer(&held.singles, 0, bytemuck::cast_slice(&batch.singles));
-    queue.write_buffer(
-      &self.size,
-      0,
-      bytemuck::bytes_of(&RayGpuBatchSize::new(packets as u32, singles as u32, rules.get_bits())),
-    );
+      let queue: &wgpu::Queue = &self.scene.queue;
+
+      queue.write_buffer(&held.packets, 0, bytemuck::cast_slice(&batch.packets));
+      queue.write_buffer(&held.origins, 0, bytemuck::cast_slice(&batch.origins));
+      queue.write_buffer(&held.singles, 0, bytemuck::cast_slice(&batch.singles));
+      queue.write_buffer(
+        &self.size,
+        0,
+        bytemuck::bytes_of(&RayGpuBatchSize::new(packets as u32, singles as u32, rules.get_bits())),
+      );
+    }
 
     self.scene.dispatch(
       "shadow rays",

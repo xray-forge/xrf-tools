@@ -6,7 +6,8 @@ use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ai::ai_map_request::AiMapRequest;
 use crate::ai::ai_vertex::AiVertex;
 use crate::ai::cover::ai_cover_pass::AiCoverPass;
-use crate::ai::cover::ai_cover_tracing::AiCoverTracing;
+use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
+use crate::compile::level_compile_phases::LevelCompilePhases;
 
 /// Compiles a level's AI map, `build.aimap` into `level.ai`, as SDK 0.7's `xrAI -f` does (`xrCompiler`,
 /// `xrAI/compiler.cpp`): the nodes loaded, their covers computed, and the map saved sorted by cell. Node lighting is
@@ -22,7 +23,8 @@ impl AiMapCompiler {
   /// cannot hold, when full covers have no ray model, when the job is cancelled ([`XrfError::Cancelled`]), or when the
   /// GPU backend cannot trace or fails. `Auto` falls back to the CPU only where the GPU does not start.
   pub fn compile(request: AiMapRequest<'_>, job: &JobHandle) -> XrfResult<AiMapCompilation> {
-    let mut vertices: Vec<AiVertex> = Self::load(request.aimap)?;
+    let mut phases: LevelCompilePhases = LevelCompilePhases::default();
+    let mut vertices: Vec<AiVertex> = phases.time("nodes", || Self::load(request.aimap))?;
     let gpu: Option<String> = match request.covers {
       // xrAI's draft leaves the covers as the allocator gave them, which on its fresh heap is zero.
       AiMapCovers::None => None,
@@ -39,13 +41,19 @@ impl AiMapCompiler {
             tracing: request.tracing,
           },
           job,
+          &mut phases,
         )?
       }
     };
 
+    let saved: AiMapCompilation = phases.time("save", || {
+      Self::save(request.aimap.params.patch_size, &vertices, request.identity)
+    })?;
+
     Ok(AiMapCompilation {
       gpu,
-      ..Self::save(request.aimap.params.patch_size, &vertices, request.identity)?
+      phases: phases.into_phases(),
+      ..saved
     })
   }
 }

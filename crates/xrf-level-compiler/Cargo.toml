@@ -41,6 +41,11 @@ xrf-testing = { workspace = true }
 name = "compile"
 harness = false
 
+# The AI map's covers mixed from its corner nodes'.
+[[bench]]
+name = "covers"
+harness = false
+
 # A lit chart's borders filled, its size tried smaller, and a page packed with charts.
 [[bench]]
 name = "light"
