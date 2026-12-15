@@ -11,29 +11,29 @@ the window it opens.
 Each part keeps the module path it had in the root (`crate::sound::…`, `crate::console::…`), but for the run's play
 files, which are `play/` here while the root's `run/` keeps the assembly.
 
-| Module        | Holds                                                                                                             |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Module        | Holds                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
-| `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.      |
-| `console/`    | The game console, every system's commands, the lends a line runs against, and agents' lines in flight.            |
-| `read/`       | Reads of the running game the console, the panels and the bridge answer from: A-Life, objects, finds, events.     |
-| `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                   |
-| `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                   |
-| `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.              |
-| `load/`       | Opening a game and travelling between levels off the main thread, with the loading view.                          |
-| `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                     |
-| `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                 |
-| `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.                |
-| `level/`      | The played level's loading picture.                                                                               |
-| `save/`       | Saves and loads as play asks for them: the job writing a save off the loop's thread, the listing, asks, answers.  |
-| `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                            |
+| `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.     |
+| `console/`    | The game console, every system's commands, the lends a line runs against, and agents' lines in flight.           |
+| `read/`       | Reads of the running game the console, the panels and the bridge answer from: A-Life, objects, finds, events.    |
+| `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
+| `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |
+| `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.             |
+| `load/`       | Opening a game and travelling between levels off the main thread, with the loading view.                         |
+| `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                    |
+| `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
+| `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
+| `level/`      | The played level's loading picture.                                                                              |
+| `save/`       | Saves and loads as play asks for them: the job writing a save off the loop's thread, the listing, asks, answers. |
+| `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                           |
 | `weather/`    | The level's weather cycle and effects, played into the world, with their readings.                               |
-| `visual/`     | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.             |
-| `render/`     | The renderer's view: frame times, sinks, draw, pick and memory asks, and the frame's cost readings.               |
-| `view/`       | The view target, the camera manager, the free flight, the jump cover and camera effects, and the view provider.   |
+| `visual/`     | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.            |
+| `render/`     | The renderer's view: frame times, sinks, draw, pick and memory asks, and the frame's cost readings.              |
+| `view/`       | The view target, the camera manager, the free flight, the jump cover and camera effects, and the view provider.  |
 
-Every item is `pub(crate)` unless the root or the tools still in it need it; those are `pub` and re-exported at the
-crate root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
+Every item is `pub(crate)` unless the root or `xrf-game-tools` needs it; those are `pub` and re-exported at the crate
+root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
 
 ## Log targets
 
@@ -51,4 +51,4 @@ normal build turns it on.
 ## Checks
 
 Run `cargo test --locked -p xrf-game-presentation` from the repository root. Tests that compose presentation with the
-tools, the description or the run's assembly stay in the root's `src/tests/`.
+tools are `xrf-game-tools`'; those with the description or the run's assembly stay in the root's `src/tests/`.

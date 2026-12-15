@@ -39,6 +39,10 @@ use xrf_game_state::{
   GameCommand, GameLoadSource, GamePauseReason, GameRules, GameSaveProof, GameState, GameStateDigest, GameTimeCommand,
   GameWorldCommand,
 };
+use xrf_game_tools::{
+  GameControl, GameDebugView, GameDrawCommand, GameDrawKind, GameInspectCommand, GamePanelCommand, GamePanels,
+  GameToolsCommand, GameViewDebugCommand,
+};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
@@ -46,14 +50,6 @@ use xrf_testing::SnapshotFile;
 use crate::tests::fixtures::{
   GameScreenshotAskedFixture, StubView, console, extensions, list_menu_lines, panels, screenshot_saved, wait_line,
 };
-use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
-use crate::tools::devtools::commands::game_panel_command::GamePanelCommand;
-use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
-use crate::tools::devtools::game_panels::GamePanels;
-use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
-use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
-use crate::tools::draw::game_debug_view::GameDebugView;
-use crate::tools::draw::game_draw_kind::GameDrawKind;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -1124,8 +1120,7 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
     "time factor = inf",
   ));
   let response: serde_json::Value =
-    serde_json::to_value(crate::tools::control::game_control::GameControl::describe_console_answer("7", refused))
-      .expect("JSON");
+    serde_json::to_value(GameControl::describe_console_answer("7", refused)).expect("JSON");
   assert_eq!(response["ok"], false);
   assert_eq!(
     response["error"],

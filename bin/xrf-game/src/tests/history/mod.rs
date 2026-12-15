@@ -1,4 +1,4 @@
-//! A-Life events as the panel, bridge and console read them, and the registered hook points.
+//! The registered hook points as the assembled console reads them; A-Life events as the panel and bridge read them
+//! are the tools' (`xrf-game-tools`).
 
-mod game_alife_events;
 mod game_hooks_read;

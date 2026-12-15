@@ -1,6 +1,6 @@
 //! Game binary library: arguments and the launch plan read from them, the game's description of its interfaces,
-//! directories, crash reports, logging, the developer tools and the run's assembly, which opens a game of
-//! `xrf-game-state`'s simulation and plays it through `xrf-game-presentation`, kept apart from `main` for testing.
+//! directories, crash reports, logging and the run's assembly, which opens a game of `xrf-game-state`'s simulation and
+//! plays it through `xrf-game-presentation` with `xrf-game-tools`' developer tools, kept apart from `main` for testing.
 //! Drawing settings live in `xrf-game-settings`.
 
 pub(crate) mod arguments;
@@ -12,7 +12,6 @@ pub(crate) mod logging;
 pub(crate) mod run;
 #[cfg(test)]
 mod tests;
-pub(crate) mod tools;
 
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;

@@ -1,9 +1,10 @@
-//! The direction the root crate's modules depend in, read from its own sources: the developer tools in `src/tools/` are
-//! named only by themselves, the run's assembly in `src/run/` and `main`, never by the arguments, the launch plan, the
-//! description, directories, crash reports or logging. Presentation lives in `xrf-game-presentation`, whose tier
-//! refuses the tools, the wire and the root by Cargo's graph (`game_crate_tiers`). A path is caught wherever it is
-//! named: a `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved
-//! by file. It takes no exceptions.
+//! The direction the root crate's modules depend in, read from its own sources: the developer tools' crates are named
+//! only by the run's assembly in `src/run/` and `main`, never by the arguments, the launch plan, the description,
+//! directories, crash reports or logging. Cargo's graph holds the rest (`game_crate_tiers`): presentation's tier
+//! refuses the tools, the wire and the root, and the tools' tier refuses the root, so neither crate reaches back into
+//! it; inside the root only this test holds which modules may name the tools. A path is caught wherever it is named: a
+//! `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file. It
+//! takes no exceptions.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -23,15 +24,15 @@ struct Layer {
   fixes: &'static str,
 }
 
-/// The developer tools: their own module and the crates only they use, named by the run's assembly and `main`.
+/// The developer tools: their crates, named by the run's assembly and `main`; none of the root's own modules.
 const TOOLS: Layer = Layer {
   name: "developer tools",
-  sources: &["tools/"],
-  crates: &["xrf_game_devtools", "xrf_game_endpoint"],
+  sources: &[],
+  crates: &["xrf_game_tools", "xrf_game_devtools", "xrf_game_endpoint"],
   homes: &["run/", "main.rs"],
-  fixes: "move the file into `src/tools/`; take the tool's state through `GameExtensions`, which `GameTools` fills; \
-          keep the data in presentation and its formatting in the tools, as `GameMainTimes` and `GameMainTimesText`; \
-          or have the tool answer through a deferred console effect",
+  fixes: "move the code into `xrf-game-tools`; have the run's assembly pass the file what it needs from the tools; \
+          take the tool's state through `GameExtensions`, which `GameTools` fills; or have the tool answer through a \
+          deferred console effect",
 };
 
 /// The layers, each a row; a new layer is one more.
@@ -573,7 +574,7 @@ fn names_in_each_layer_only_modules_and_files_that_exist() {
 fn refuses_a_line_planted_outside_the_assembly_that_names_the_tools() {
   let planted: &str = "\
 use xrf_game_presentation::GameViewTarget;
-use crate::tools::devtools::game_panels::GamePanels;
+use xrf_game_tools::GamePanels;
 use xrf_game_endpoint::GameEndpoint;
 use crate::run::game_run::GameRun;
 use xrf_game_devtools::DevtoolsBuild;
@@ -583,7 +584,7 @@ use xrf_game_wire::GameLaunch;
   assert_eq!(
     refuse("description/game_describer.rs", planted),
     vec![
-      "src/description/game_describer.rs:2: -> crate::tools::devtools::game_panels::GamePanels (developer tools)",
+      "src/description/game_describer.rs:2: -> xrf_game_tools (developer tools)",
       "src/description/game_describer.rs:3: -> xrf_game_endpoint (developer tools)",
       "src/description/game_describer.rs:5: -> xrf_game_devtools (developer tools)",
     ]
@@ -591,26 +592,21 @@ use xrf_game_wire::GameLaunch;
   assert_eq!(
     refuse(
       "launch/game_launch_plan.rs",
-      "use super::super::tools::draw::game_draw_kind::GameDrawKind;\nuse super::game_launch_run::GameLaunchRun;\n"
+      "fn tools() -> xrf_game_tools::GameTools { todo!() }\nuse super::game_launch_run::GameLaunchRun;\n"
     ),
-    vec!["src/launch/game_launch_plan.rs:1: -> crate::tools::draw::game_draw_kind::GameDrawKind (developer tools)"],
-    "a path through `super::` is resolved by the file"
+    vec!["src/launch/game_launch_plan.rs:1: -> xrf_game_tools (developer tools)"],
+    "a qualified path in a signature is caught as a `use` is"
   );
   assert_eq!(
-    refuse("toolsmith/game_toolsmith.rs", planted).len(),
+    refuse("runner/game_runner.rs", planted).len(),
     3,
     "a directory named like a home is not one"
   );
 
-  for home in [
-    "run/game_tools.rs",
-    "run/game_run.rs",
-    "main.rs",
-    "tools/devtools/game_panels.rs",
-  ] {
+  for home in ["run/game_run.rs", "run/game_app.rs", "main.rs"] {
     assert!(
       refuse(home, planted).is_empty(),
-      "{home}, the tools' or the assembly's, names the tools"
+      "{home}, the assembly's, names the tools"
     );
   }
 }

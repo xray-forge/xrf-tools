@@ -149,6 +149,7 @@ xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }
 xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
 xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }
 xrf-game-state = { path = "bin/xrf-game/crates/xrf-game-state" }
+xrf-game-tools = { path = "bin/xrf-game/crates/xrf-game-tools" }
 xrf-game-ui = { path = "bin/xrf-game/crates/xrf-game-ui" }
 xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }

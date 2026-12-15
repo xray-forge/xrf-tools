@@ -1,19 +1,7 @@
-use xrf_game_command::{CommandAvailability, CommandKind, CommandNoArguments};
-use xrf_game_devtools::DevtoolsPanelKind;
+use xrf_game_command::CommandAvailability;
 use xrf_game_presentation::GameConsole;
-use xrf_game_presentation::fixtures::fixture_console::read_back;
 
 use crate::tests::fixtures::console;
-use crate::tools::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
-use crate::tools::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};
-use crate::tools::devtools::commands::game_tools_command::{GameToolsArguments, GameToolsCommand};
-use crate::tools::draw::commands::game_draw_command::{GameDrawArguments, GameDrawCommand};
-use crate::tools::draw::commands::game_view_debug_command::{GameViewDebugArguments, GameViewDebugCommand};
-use crate::tools::draw::game_debug_view::GameDebugView;
-use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::tools::timing::commands::game_timings_frame_command::{GameTimingsFrameArguments, GameTimingsFrameCommand};
-use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
-use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
 /// Every registered command, each declared, by its whole name with the availability it states, the console's and the
 /// tools' alike.
@@ -89,37 +77,6 @@ const DECLARED: [(&str, CommandAvailability); 70] = [
   ("weather set", CommandAvailability::Development),
   ("window_input", CommandAvailability::Release),
 ];
-
-/// The tools' commands; presentation's own are read back in its crate.
-#[test]
-fn reads_every_declared_tools_commands_built_line_back_to_its_arguments() {
-  for switch in [Some(true), Some(false), None] {
-    read_back::<GameToolsCommand>(&GameToolsArguments { switch });
-
-    for name in DevtoolsPanelKind::ALL.map(Some).into_iter().chain([None]) {
-      read_back::<GamePanelCommand>(&GamePanelArguments { name, switch });
-    }
-
-    for kind in GameDrawKind::ALL.map(Some).into_iter().chain([None]) {
-      read_back::<GameDrawCommand>(&GameDrawArguments { kind, switch });
-    }
-  }
-
-  for view in GameDebugView::ALL.map(Some).into_iter().chain([None]) {
-    read_back::<GameViewDebugCommand>(&GameViewDebugArguments { view });
-  }
-
-  for id in [0, 12, CommandKind::MOST_WHOLE.unsigned_abs()] {
-    read_back::<GameInspectCommand>(&GameInspectArguments { id });
-  }
-
-  for seconds in [Some(0.5), Some(10.0), None] {
-    read_back::<GameTimingsFrameCommand>(&GameTimingsFrameArguments { seconds });
-  }
-
-  read_back::<GameTimingsTickCommand>(&CommandNoArguments {});
-  read_back::<GameTimingsMainCommand>(&CommandNoArguments {});
-}
 
 #[test]
 fn declares_every_registered_command_with_the_availability_it_states() {

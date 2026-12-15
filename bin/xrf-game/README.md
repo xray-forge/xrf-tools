@@ -6,9 +6,10 @@ command does, shows the actor's level in a window, and lets you walk the actor o
 The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. Presentation, the
 play cycle with its console, reads, input, screens, loading, sound, weather, visuals and view, is
 [xrf-game-presentation](crates/xrf-game-presentation/README.md); settings are
-[xrf-game-settings](crates/xrf-game-settings/README.md). The binary's library holds the rest except `main`: the
-arguments and launch plan, the description, directories, crash reports, logging, the developer tools and the run's
-assembly, so all of them are tested.
+[xrf-game-settings](crates/xrf-game-settings/README.md); the developer tools are
+[xrf-game-tools](crates/xrf-game-tools/README.md). The binary's library holds the rest except `main`: the arguments
+and launch plan, the description, directories, crash reports, logging and the run's assembly, so all of them are
+tested.
 
 ## Quick start
 
@@ -462,7 +463,7 @@ Data lives for one of three spans:
 - **The level:** the physics world, obstacles, navigation grid and the level view. `travel` replaces it.
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
-`tier`, and `src/tests/game_crate_tiers.rs` fails on a crate with no tier, one naming a tier its own may not, or one of
+`tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, or one of
 the four simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui).
 
 **Foundation**, naming only foundation crates:
@@ -526,15 +527,16 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 
 - [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
+- [xrf-game-tools](crates/xrf-game-tools/README.md): the developer tools the game is assembled with: the control
+  endpoint's layer, the panels and menu bar, drawing, timing, memory, the screenshot writer, the overlay's developer
+  half (the drawer, the tools' keys, readouts, panels and menu bar) and the reads only they answer.
 
 **Root**, this crate, naming every tier: the arguments and launch plan, the description, directories, crash reports,
-logging, the run's assembly in `src/run/` and the developer tools in `src/tools/`: the control endpoint, the panels and
-menu bar, drawing, timing, memory, the screenshot writer, the overlay's developer half (`src/tools/overlay/`: the
-drawer, the tools' keys, readouts, panels and menu bar) and the reads only they answer. `src/run/` assembles them, and
-`src/tests/game_module_direction.rs` refuses any other file of the root naming them or the tools' crates, with no
-exceptions. The game's overlay (in presentation) holds the player's half, the HUD, inventory, search, menu and
-screens, and reaches the tools only through the hooks of `GameOverlayTools`; `()` answers them for a game with no
-tools.
+logging and the run's assembly in `src/run/`, which builds the console with the tools' commands, starts the endpoint
+and stacks the layers. `src/tests/game_module_direction.rs` refuses any other file of the root naming the tools'
+crates, with no exceptions. The game's overlay (in presentation) holds the player's half, the HUD, inventory, search,
+menu and screens, and reaches the tools only through the hooks of `GameOverlayTools`; `()` answers them for a game
+with no tools.
 
 ## Control endpoint
 

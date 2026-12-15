@@ -6,7 +6,7 @@ use png::{
 use xrf_game_overlay::OverlayImage;
 use xrf_renderer_contract::RenderCapture;
 
-/// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about [`Self::WIDTH`] pixels across,
+/// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about `WIDTH` pixels across,
 /// each pixel the mean of the block it stands for, and written as PNG.
 pub struct GameSaveThumbnail;
 

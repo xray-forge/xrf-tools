@@ -15,6 +15,7 @@ use xrf_game_presentation::{
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
+use xrf_game_tools::{GameControl, GameScreenshotDirectories, GameTools, GameWaitLog};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogLevels;
@@ -30,10 +31,6 @@ use crate::launch::game_launch_run::GameLaunchRun;
 use crate::launch::game_window_options::GameWindowOptions;
 use crate::logging::game_log::GameLog;
 use crate::run::game_app::GameApp;
-use crate::run::game_tools::GameTools;
-use crate::tools::control::game_control::GameControl;
-use crate::tools::control::game_wait_log::GameWaitLog;
-use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 
 /// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
 /// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,
@@ -138,7 +135,11 @@ impl GameRun {
         )
       });
 
-    let extensions: GameExtensions = GameTools::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
+    let screenshots: GameScreenshotDirectories = GameScreenshotDirectories {
+      screenshots: directories.get_screenshots_directory(),
+      captures: directories.get_captures_directory(),
+    };
+    let extensions: GameExtensions = GameTools::start(screenshots, waker.to_waker())?;
 
     let mut app: GameApp = GameApp::start(&settings, directories, &pool, &waker)?;
 
