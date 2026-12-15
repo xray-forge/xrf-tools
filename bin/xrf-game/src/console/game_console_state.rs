@@ -8,6 +8,7 @@ use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 use xrf_game_state::{GameCommand, GameError, GameState};
 use xrf_game_wire::CommandDeclaration;
+use xrf_logging::LogLevels;
 
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
 use crate::console::commands::settings::game_settings_list_command::{
@@ -30,8 +31,8 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
 
 /// State one console line runs against: the settings store (the console's variables), window input, the extensions the
-/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the effects queue and the
-/// lent running game (loop, weather, view), absent while it opens.
+/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the effects queue, the
+/// process logger's levels and the lent running game (loop, weather, view), absent while it opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
@@ -40,6 +41,7 @@ pub(crate) struct GameConsoleState<'a> {
   /// Game graph level names of the game running; empty with none.
   pub(crate) levels: Vec<String>,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
+  pub(crate) log_levels: &'a LogLevels,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 

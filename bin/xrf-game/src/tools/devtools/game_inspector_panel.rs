@@ -14,8 +14,8 @@ use crate::read::game_panel_read::GamePanelRead;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
+use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
-use crate::tools::devtools::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_outline::GamePanelOutline;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
@@ -174,9 +174,10 @@ impl GameInspectorPanel {
         self.shown = Some(object.id);
         self.place = Some(object.record.position);
         self.is_gone = false;
-        self
-          .asks
-          .push(GamePanelAsk::Console(GamePanelCommands::create_inspect_line(object.id)));
+        match GameInspectCommand::create_object_line(object.id) {
+          Ok(line) => self.asks.push(GamePanelAsk::Console(line)),
+          Err(refusal) => log::error!("The picked object's inspect line is refused: {refusal}"),
+        }
       }
       (GameInspectTarget::Slot(_), None) => inspector.picked = Some(report.describe_absent()),
       (GameInspectTarget::Id(id), object) if self.shown == Some(id) => {

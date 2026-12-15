@@ -1,15 +1,21 @@
 use std::fmt::Debug;
 
+use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
 use xrf_game_wire::{
   CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues, GameReadSubject,
+  GameRequestKind,
 };
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
 use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
+use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
 use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
+use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
+use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
+use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_command::{
   GameInventoryDropArguments, GameInventoryDropCommand,
@@ -38,6 +44,9 @@ use crate::console::commands::inventory::game_inventory_use_command::{
 use crate::console::commands::inventory::game_inventory_wield_command::{
   GameInventoryWieldArguments, GameInventoryWieldCommand,
 };
+use crate::console::commands::log::game_log_level::GameLogLevel;
+use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
+use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::music::game_music_command::GameMusicCommand;
 use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
 use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
@@ -45,9 +54,11 @@ use crate::console::commands::pace::game_pause_command::{GamePauseArguments, Gam
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
 use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
+use crate::console::commands::play::game_hooks_command::GameHooksCommand;
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
+use crate::console::commands::play::game_status_command::GameStatusCommand;
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
@@ -58,6 +69,7 @@ use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
 };
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
+use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
 use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
@@ -82,17 +94,34 @@ use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_saves_window::GameSavesWindow;
 use crate::tests::fixtures::console;
+use crate::tools::control::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
+use crate::tools::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
+use crate::tools::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};
+use crate::tools::devtools::commands::game_tools_command::{GameToolsArguments, GameToolsCommand};
+use crate::tools::draw::commands::game_draw_command::{GameDrawArguments, GameDrawCommand};
+use crate::tools::draw::commands::game_view_debug_command::{GameViewDebugArguments, GameViewDebugCommand};
+use crate::tools::draw::game_debug_view::GameDebugView;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
+use crate::tools::screenshot::game_screenshot_command::{GameScreenshotArguments, GameScreenshotCommand};
+use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::commands::game_timings_frame_command::{GameTimingsFrameArguments, GameTimingsFrameCommand};
 use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
 use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
 /// Every declared command by its whole name with the availability it states, the console's and the tools' alike.
-const DECLARED: [(&str, CommandAvailability); 51] = [
+const DECLARED: [(&str, CommandAvailability); 67] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
   ("attack", CommandAvailability::Cheat),
   ("bind", CommandAvailability::Shipping),
+  ("camera free", CommandAvailability::Cheat),
+  ("camera goto", CommandAvailability::Cheat),
+  ("camera pose", CommandAvailability::Cheat),
+  ("draw", CommandAvailability::Development),
+  ("find", CommandAvailability::Development),
+  ("hooks", CommandAvailability::Development),
+  ("inspect", CommandAvailability::Development),
   ("inventory", CommandAvailability::Development),
   ("inventory drop", CommandAvailability::Cheat),
   ("inventory give", CommandAvailability::Cheat),
@@ -104,10 +133,13 @@ const DECLARED: [(&str, CommandAvailability); 51] = [
   ("inventory use", CommandAvailability::Cheat),
   ("inventory wield", CommandAvailability::Cheat),
   ("load", CommandAvailability::Shipping),
+  ("log level", CommandAvailability::Development),
   ("menu", CommandAvailability::Shipping),
   ("music", CommandAvailability::Development),
   ("music list", CommandAvailability::Development),
   ("music set", CommandAvailability::Cheat),
+  ("noclip", CommandAvailability::Cheat),
+  ("panel", CommandAvailability::Development),
   ("patrol list", CommandAvailability::Cheat),
   ("patrol walk", CommandAvailability::Cheat),
   ("pause", CommandAvailability::Cheat),
@@ -115,10 +147,13 @@ const DECLARED: [(&str, CommandAvailability); 51] = [
   ("save", CommandAvailability::Shipping),
   ("saves", CommandAvailability::Shipping),
   ("saves delete", CommandAvailability::Shipping),
+  ("screenshot", CommandAvailability::Shipping),
   ("settings list", CommandAvailability::Shipping),
   ("settings save", CommandAvailability::Shipping),
   ("spawn", CommandAvailability::Cheat),
   ("start", CommandAvailability::Shipping),
+  ("state_check", CommandAvailability::Development),
+  ("status", CommandAvailability::Development),
   ("step", CommandAvailability::Cheat),
   ("stop", CommandAvailability::Shipping),
   ("time", CommandAvailability::Cheat),
@@ -126,6 +161,8 @@ const DECLARED: [(&str, CommandAvailability); 51] = [
   ("timings frame", CommandAvailability::Development),
   ("timings main", CommandAvailability::Development),
   ("timings tick", CommandAvailability::Development),
+  ("tools", CommandAvailability::Development),
+  ("view debug", CommandAvailability::Development),
   ("weapon", CommandAvailability::Development),
   ("weapon aim", CommandAvailability::Cheat),
   ("weapon ammo", CommandAvailability::Cheat),
@@ -139,29 +176,12 @@ const DECLARED: [(&str, CommandAvailability); 51] = [
   ("weather fx", CommandAvailability::Cheat),
   ("weather list", CommandAvailability::Development),
   ("weather set", CommandAvailability::Cheat),
+  ("window_input", CommandAvailability::Development),
 ];
 
 /// The commands still made from closures over their text, which state no availability: one leaves this list for
 /// [`DECLARED`] as it is declared, and a new command is declared rather than added here.
-const UNDECLARED: [&str; 17] = [
-  "debug_view",
-  "draw",
-  "find",
-  "free_camera",
-  "goto",
-  "hooks",
-  "inspect",
-  "jump_to_level",
-  "log_level",
-  "noclip",
-  "panel",
-  "pose",
-  "screenshot",
-  "state_check",
-  "status",
-  "tools",
-  "window_input",
-];
+const UNDECLARED: [&str; 1] = ["jump_to_level"];
 
 /// Builds `C`'s line with `arguments` as the tools do, then reads the words after its name back against its signature
 /// into its arguments, which are `arguments` again.
@@ -209,6 +229,77 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
 
   for switch in [Some(true), Some(false), None] {
     read_back::<GameMenuCommand>(&GameMenuArguments { switch });
+    read_back::<GameCameraFreeCommand>(&GameCameraFreeArguments { switch });
+    read_back::<GameWindowInputCommand>(&GameWindowInputArguments { switch });
+    read_back::<GameToolsCommand>(&GameToolsArguments { switch });
+
+    for name in DevtoolsPanelKind::ALL.map(Some).into_iter().chain([None]) {
+      read_back::<GamePanelCommand>(&GamePanelArguments { name, switch });
+    }
+
+    for kind in GameDrawKind::ALL.map(Some).into_iter().chain([None]) {
+      read_back::<GameDrawCommand>(&GameDrawArguments { kind, switch });
+    }
+  }
+
+  for view in GameDebugView::ALL.map(Some).into_iter().chain([None]) {
+    read_back::<GameViewDebugCommand>(&GameViewDebugArguments { view });
+  }
+
+  for kind in GameScreenshotKind::ALL.map(Some).into_iter().chain([None]) {
+    read_back::<GameScreenshotCommand>(&GameScreenshotArguments { kind });
+  }
+
+  for id in [0, 12, CommandKind::MOST_WHOLE.unsigned_abs()] {
+    read_back::<GameCameraGotoCommand>(&GameCameraGotoArguments { id });
+    read_back::<GameInspectCommand>(&GameInspectArguments { id });
+  }
+
+  let far: f32 = GameRequestKind::MOST_COORDINATE;
+
+  for (position, target) in [([1.0, 2.5, -3.0], None), ([-far, 0.0, far], Some([4.0, 5.0, 6.0]))] {
+    for (free, fade) in [(false, false), (true, false), (false, true), (true, true)] {
+      read_back::<GameCameraPoseCommand>(&GameCameraPoseArguments {
+        position,
+        target,
+        free,
+        fade,
+      });
+    }
+  }
+
+  for (target, level) in [
+    (Some("xrf_world"), Some(GameLogLevel::Trace)),
+    (Some("xrf_world::alife"), Some(GameLogLevel::Default)),
+    (Some("xrf_world"), None),
+    (None, None),
+  ] {
+    read_back::<GameLogLevelCommand>(&GameLogLevelArguments {
+      target: target.map(String::from),
+      level,
+    });
+  }
+
+  // A lone level reads into the target first, then settles as every target's level.
+  let every: GameLogLevelArguments = GameLogLevelArguments {
+    target: None,
+    level: Some(GameLogLevel::Off),
+  };
+  let line: String = GameLogLevelCommand::create_line(&every).expect("a log line in its bounds");
+  let values: CommandValues =
+    CommandValues::read_words(&GameLogLevelCommand::signature(), "off").expect("a lone level read");
+
+  assert_eq!(line, "log level off");
+  assert_eq!(
+    GameLogLevelCommand::read_arguments(&values).map(GameLogLevelCommand::settle),
+    Ok(every)
+  );
+
+  for count in [Some(1), Some(GameReadSubject::MOST_ROWS), None] {
+    read_back::<GameFindCommand>(&GameFindArguments {
+      text: String::from("medusa"),
+      count,
+    });
   }
 
   for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
@@ -365,6 +456,10 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
   read_back::<GameStopCommand>(&CommandNoArguments {});
   read_back::<GameSavesCommand>(&CommandNoArguments {});
   read_back::<GameSettingsSaveCommand>(&CommandNoArguments {});
+  read_back::<GameNoclipCommand>(&CommandNoArguments {});
+  read_back::<GameStatusCommand>(&CommandNoArguments {});
+  read_back::<GameStateCheckCommand>(&CommandNoArguments {});
+  read_back::<GameHooksCommand>(&CommandNoArguments {});
 }
 
 #[test]
@@ -394,10 +489,12 @@ fn states_every_declared_commands_availability_and_lists_every_command_left_unde
 }
 
 /// A line the game's own menu, its saves window and the player's keys send names a command every build holds, as
-/// X-Ray's menu starts and loads through console lines. The slot, quick use and weapon keys send no line: their acts go
-/// to the loop as the player's controls, so a `Cheat` declaration of the same act gates nothing they do. Lines the
-/// developer layer sends (the tools' menu bar and panels, the screenshot and Pause keys) may name any; so may Escape
-/// ending a free camera flight, which only a cheat starts.
+/// X-Ray's menu starts and loads through console lines; the screenshot key's lines are among them. The slot, quick use
+/// and weapon keys send no line: their acts go to the loop as the player's controls, so a `Cheat` declaration of the
+/// same act gates nothing they do. Lines the developer layer sends (the tools' menu bar and panels, the Pause key and
+/// the takeover chord's `window_input on`) may name any. So may Escape's `camera free off`: the player sends it only
+/// while a free camera flies, and only the camera group's `Cheat` verbs start one, the View menu running `camera free
+/// on` and the bridge's free pose standing on the same flight.
 #[test]
 fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
   let console: GameConsole = console();
@@ -429,14 +526,38 @@ fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
   lines.extend([true, false].map(|is_open| {
     GameMenuCommand::create_line(&GameMenuArguments { switch: Some(is_open) }).expect("a menu line in its bounds")
   }));
+  lines.extend(
+    GameScreenshotKind::ALL
+      .map(|kind| GameScreenshotCommand::create_kind_line(kind).expect("a screenshot line in its bounds")),
+  );
 
-  assert_eq!(lines.len(), 8 + 4 + 2 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 8 + 4 + 2 + 2 + 2, "{lines:?}");
 
   for line in lines {
     assert_eq!(
       console.find_availability(&line),
       Some(CommandAvailability::Shipping),
       "'{line}' names no shipping command"
+    );
+  }
+
+  for line in [
+    GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(true) }),
+    GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(false) }),
+    GameCameraGotoCommand::create_line(&GameCameraGotoArguments { id: 12 }),
+    GameCameraPoseCommand::create_line(&GameCameraPoseArguments {
+      position: [1.0, 2.0, 3.0],
+      target: None,
+      free: true,
+      fade: false,
+    }),
+  ] {
+    let line: String = line.expect("a camera line in its bounds");
+
+    assert_eq!(
+      console.find_availability(&line),
+      Some(CommandAvailability::Cheat),
+      "'{line}' starts or ends a flight only as a cheat"
     );
   }
 }

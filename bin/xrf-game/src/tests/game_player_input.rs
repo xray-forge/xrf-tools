@@ -402,7 +402,7 @@ fn leaves_the_flight_on_escape_through_the_console_and_passes_escape_otherwise()
     player.take(key("Escape", true)),
     (
       GameInputReply::Handled,
-      vec![GamePlayerAct::RunConsole("free_camera off")]
+      vec![GamePlayerAct::RunConsole(String::from("camera free off"))]
     )
   );
   assert_eq!(player.take(key("Escape", false)).0, GameInputReply::Unhandled);

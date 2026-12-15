@@ -233,25 +233,25 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
 }
 
 #[test]
-fn refuses_a_blank_text_and_a_count_past_its_bound_as_the_bridge_does() {
+fn refuses_a_missing_text_and_a_count_the_bridge_refuses_too_in_the_lines_words() {
   let mut console: GameConsole = console();
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  let blank: Option<String> = GameReadSubject::Find {
-    text: String::from("  "),
-    rows: None,
-  }
-  .check();
-  let many: Option<String> = GameReadSubject::Find {
+  let many: GameReadSubject = GameReadSubject::Find {
     text: String::from("stalker"),
-    rows: Some(201),
-  }
-  .check();
+    rows: Some(GameReadSubject::MOST_ROWS + 1),
+  };
 
-  for (line, reason) in [("find", &blank), ("find stalker 201", &many)] {
-    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &camera_manager, line));
+  assert!(many.check().is_some(), "the bridge refuses the count");
 
-    assert!(answer.is_failed, "{line}");
-    assert_eq!(Some(&answer.lines[0]), reason.as_ref(), "{line}");
+  for (line, refusal) in [
+    ("find", "find needs its text: find <text> [count]"),
+    ("find stalker 201", "count is 201, past its bounds 0 to 200"),
+  ] {
+    assert_eq!(
+      wait_line(&mut run_line(&mut console, None, &camera_manager, line)),
+      ConsoleAnswer::fail(refusal),
+      "{line}"
+    );
   }
 
   assert!(wait_line(&mut run_line(&mut console, None, &camera_manager, "find stalker many")).is_failed);

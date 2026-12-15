@@ -96,7 +96,7 @@ impl GamePlayerLayer {
           context.send_world(GameWorldCommand::Noclip);
         }
         GamePlayerAct::RunConsole(line) => {
-          context.run_console(line, GameConsoleSource::Key);
+          context.run_console(&line, GameConsoleSource::Key);
         }
       }
     }

@@ -4,7 +4,7 @@ use crate::teleport::teleport_kind::TeleportKind;
 /// A load and a free camera's jump never pass through the registry and are cuts wherever they are told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TeleportCause {
-  /// A creature's camera stood elsewhere by a command, as the console's `pose` does.
+  /// A creature's camera stood elsewhere by a command, as the console's `camera pose` does.
   Pose,
   /// A walker fallen out of the level stood back where it last stood on ground.
   Recovery,

@@ -14,8 +14,9 @@ use crate::tools::control::game_control_stood::GameControlStood;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_view_target::GameViewTarget;
 
-/// Pose from the bridge or the console `pose` line: camera, position and target in engine space. Both place it through
-/// [`Self::stand_camera`] within the bridge's bounds (`GameRequestKind::check_pose`).
+/// Pose from the bridge or the console `camera pose` line (`GameCameraPoseCommand::create_pose`): camera, position and
+/// target in engine space. Both place it through [`Self::stand_camera`] within the bridge's bounds
+/// (`GameRequestKind::check_pose`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameControlPose {
   /// Camera position in metres.
@@ -29,62 +30,6 @@ pub(crate) struct GameControlPose {
 }
 
 impl GameControlPose {
-  /// Console word for the free camera.
-  pub(crate) const FREE: &'static str = "free";
-  /// Console word for a covered jump.
-  pub(crate) const FADE: &'static str = "fade";
-
-  /// Parses console arguments `<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]`, the actor's camera unless `free`, the
-  /// view covered across the jump with `fade`; bounds are checked when placed.
-  pub(crate) fn read(line: &str) -> Result<Self, String> {
-    let mut words: Vec<&str> = line.split_whitespace().collect();
-    let is_covered: bool = Self::take_word(&mut words, Self::FADE);
-    let camera: GamePoseCamera = if Self::take_word(&mut words, Self::FREE) {
-      GamePoseCamera::Free
-    } else {
-      GamePoseCamera::Actor
-    };
-    let numbers: Vec<f32> = words
-      .iter()
-      .map(|word| {
-        word
-          .parse::<f32>()
-          .map_err(|_| format!("'{word}' is no number: a pose takes x y z, then a target's, in metres"))
-      })
-      .collect::<Result<Vec<f32>, String>>()?;
-    let (position, target): ([f32; 3], Option<[f32; 3]>) = match numbers.as_slice() {
-      [x, y, z] => ([*x, *y, *z], None),
-      [x, y, z, tx, ty, tz] => ([*x, *y, *z], Some([*tx, *ty, *tz])),
-      _ => {
-        return Err(format!(
-          "A pose takes three numbers, where the camera stands, or six with the point it looks at, then {}, {} or \
-           nothing; {} given",
-          Self::FREE,
-          Self::FADE,
-          numbers.len()
-        ));
-      }
-    };
-
-    Ok(Self {
-      position,
-      target,
-      camera,
-      is_covered,
-    })
-  }
-
-  /// Takes `word` from the end of `words`, answering whether it stood there.
-  fn take_word(words: &mut Vec<&str>, word: &str) -> bool {
-    let is_last: bool = words.last().is_some_and(|last| last.eq_ignore_ascii_case(word));
-
-    if is_last {
-      words.pop();
-    }
-
-    is_last
-  }
-
   /// Returns why a coordinate exceeds the bridge's bound, in the bridge's words.
   pub(crate) fn check(&self) -> Option<String> {
     GameRequestKind::check_pose(self.position.iter().chain(self.target.iter().flatten()))

@@ -16,8 +16,8 @@ use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_panel_read::GamePanelRead;
+use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
-use crate::tools::devtools::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
 
@@ -199,7 +199,12 @@ impl GamePanelSource for GameAlifePanel {
         DevtoolsAlifeRequest::Squad(row) => lists?.squads.get(row).map(|squad| squad.id),
         DevtoolsAlifeRequest::Event(row) => self.event_objects.get(row).copied(),
       })
-      .map(|id| GamePanelAsk::Console(GamePanelCommands::create_inspect_line(id)))
+      .filter_map(|id| {
+        GameInspectCommand::create_object_line(id)
+          .inspect_err(|refusal| log::error!("An A-Life row's inspect line is refused: {refusal}"))
+          .ok()
+      })
+      .map(GamePanelAsk::Console)
       .collect()
   }
 }

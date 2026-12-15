@@ -2,8 +2,6 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopPaceTaken, LoopStepTaken};
 use xrf_game_state::{GamePauseReason, GameState};
 
-use crate::console::game_console_switch::GameConsoleSwitch;
-
 /// Loop lent to pace commands: the developer pause, the menu's hold and steps. None changes state, so none is recorded
 /// and all work during replays; each answers once the loop takes it.
 pub(crate) struct GameConsolePace<'a> {
@@ -18,11 +16,11 @@ impl GameConsolePace<'_> {
   /// Note added to commands sent while paused.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";
 
-  /// Runs `pause [on|off]`: holds (`On`), releases (`Off`) or switches (`None`) the developer pause. A running step
+  /// Runs `pause [on|off]`: holds (`switch` on), releases (off) or switches (none) the developer pause. A running step
   /// ends either way.
-  pub(crate) fn pause(&self, switch: Option<GameConsoleSwitch>) -> ConsoleReply {
+  pub(crate) fn pause(&self, switch: Option<bool>) -> ConsoleReply {
     let is_held: bool = match switch {
-      Some(switch) => switch.is_on(),
+      Some(is_held) => is_held,
       None => !self
         .game_loop
         .get_snapshots()
@@ -40,11 +38,11 @@ impl GameConsolePace<'_> {
     }
   }
 
-  /// Runs `menu [on|off]` over a game played: opens the menu (`On`), holding the game under its own reason, closes it
-  /// (`Off`), releasing only that, or switches (`None`). The developer pause is left as it stands either way.
-  pub(crate) fn menu(&self, switch: Option<GameConsoleSwitch>) -> ConsoleReply {
+  /// Runs `menu [on|off]` over a game played: opens the menu (`switch` on), holding the game under its own reason,
+  /// closes it (off), releasing only that, or switches (none). The developer pause is left as it stands either way.
+  pub(crate) fn menu(&self, switch: Option<bool>) -> ConsoleReply {
     let is_open: bool = match switch {
-      Some(switch) => switch.is_on(),
+      Some(is_open) => is_open,
       // Open while its hold stands, a step run under it included.
       None => !self
         .game_loop

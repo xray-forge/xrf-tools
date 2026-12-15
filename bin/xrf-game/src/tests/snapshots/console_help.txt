@@ -5,11 +5,12 @@ alife - where A-Life stands: its objects online and in squads, its distances, it
   alife status - where A-Life stands: its objects online and in squads, its distances, its last update
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
-debug_view [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+camera - lists its commands: free, goto, pose
+  camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
+  camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
+  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
-free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
-goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
 inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is
 inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
@@ -24,7 +25,8 @@ inventory [owner] - lists what an owner holds, the player unless an id is given:
   inventory wield <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
 jump_to_level <level> - moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands
 load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
-log_level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+log - lists its commands: level
+  log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
 menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
 music - what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it
   music list - the music tracks the level has
@@ -35,7 +37,6 @@ patrol - lists its commands: list, walk
   patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
   patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
-pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
 quit - quits the game
 save [name] - saves the running game as name, or as the next of three quick saves
 saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
@@ -57,6 +58,8 @@ timings - lists its commands: frame, main, tick
   timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
   timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
+view - lists its commands: debug
+  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
 weapon - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode
   weapon aim - raises the sights as its key does, held until weapon lower
   weapon ammo - reloads the drawn firearm with the next ammo type it takes, as its key does
@@ -94,9 +97,21 @@ attack <creature> [target|off] - has a creature aim from its eye at a target's c
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
-> help debug_view
-debug_view [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
-view: off, ai_links, ai_high_cover, ai_low_cover, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
+> help camera
+camera - lists its commands: free, goto, pose
+  camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
+  camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
+  camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
+
+> help camera free
+camera free [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
+switch: on, off
+
+> help camera goto
+camera goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
+
+> help camera pose
+camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
@@ -105,13 +120,6 @@ switch: on, off
 
 > help find
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
-
-> help free_camera
-free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
-switch: on, off
-
-> help goto
-goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
 
 > help hooks
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
@@ -164,8 +172,13 @@ jump_to_level <level> - moves the game played to a level of its game graph, hold
 > help load
 load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
 
-> help log_level
-log_level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+> help log
+log - lists its commands: level
+  log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+
+> help log level
+log level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
+level: error, warn, info, debug, trace, off, default
 
 > help menu
 menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
@@ -205,9 +218,6 @@ route: stop, continue
 > help pause
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
 switch: on, off
-
-> help pose
-pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
 
 > help quit
 quit - quits the game
@@ -281,6 +291,15 @@ timings tick - what the game loop's ticks cost over the last second: the whole t
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
 switch: on, off
 
+> help view
+view - lists its commands: debug
+  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+view. is a group of 204 variables; `settings list view.` lists them
+
+> help view debug
+view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
+view: off, ai_links, ai_high_cover, ai_low_cover, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
+
 > help weapon
 weapon - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode
   weapon aim - raises the sights as its key does, held until weapon lower
@@ -348,6 +367,8 @@ render. is a group of 15 variables; `settings list render.` lists them
 upscaling. is a group of 5 variables; `settings list upscaling.` lists them
 
 > help view
+view - lists its commands: debug
+  view debug [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
 view. is a group of 204 variables; `settings list view.` lists them
 
 > help window

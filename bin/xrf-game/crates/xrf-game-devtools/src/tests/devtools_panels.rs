@@ -36,14 +36,6 @@ fn names_each_panel_as_the_console_opens_it() {
   assert_eq!(DevtoolsPanelKind::Inspector.get_title(), "Inspector");
   assert_eq!(DevtoolsPanelKind::Audio.get_name(), "audio");
   assert_eq!(DevtoolsPanelKind::Audio.get_title(), "Audio");
-  assert_eq!(
-    DevtoolsPanelKind::of_name("Graphics"),
-    Some(DevtoolsPanelKind::Graphics)
-  );
-  assert_eq!(DevtoolsPanelKind::of_name("ALIFE"), Some(DevtoolsPanelKind::Alife));
-  assert_eq!(DevtoolsPanelKind::of_name("frame"), None);
-  assert_eq!(DevtoolsPanelKind::of_name("Audio"), Some(DevtoolsPanelKind::Audio));
-  assert_eq!(DevtoolsPanelKind::of_name("sound"), None);
 }
 
 /// Counts the vertices `layer` builds over the view with `graphics` open, or no panel, building twice because egui lays

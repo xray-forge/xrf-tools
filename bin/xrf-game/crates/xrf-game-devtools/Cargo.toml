@@ -16,6 +16,7 @@ tier = "tools"
 [dependencies]
 egui = { workspace = true }
 log = { workspace = true }
+serde = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-setting-schema = { workspace = true }

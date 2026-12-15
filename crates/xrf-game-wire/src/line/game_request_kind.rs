@@ -91,7 +91,7 @@ impl GameRequestKind {
   }
 
   /// Returns why pose `coordinates` are invalid, if any is not finite or exceeds [`Self::MOST_COORDINATE`]. The console
-  /// `pose` line uses the same check.
+  /// `camera pose` line uses the same check.
   pub fn check_pose<'a>(coordinates: impl IntoIterator<Item = &'a f32>) -> Option<String> {
     let is_bounded: bool = coordinates
       .into_iter()

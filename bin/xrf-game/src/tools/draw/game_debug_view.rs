@@ -1,12 +1,15 @@
+use serde::{Deserialize, Serialize};
 use xrf_renderer_contract::RenderDebugView;
 
-/// Picture the view shows: normal, or one renderer debug view including the AI map's. Chosen by `debug_view` and the
-/// View menu, normal at start and never saved. FSR's own targets are left out, since they show nothing readable without
-/// FSR.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// Picture the view shows: normal, or one renderer debug view including the AI map's. Chosen by `view debug` and the
+/// View menu, normal at start and never saved; `view debug` takes it by the name serde reads it by,
+/// [`Self::get_name`]'s. FSR's own targets are left out, since they show nothing readable without FSR.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum GameDebugView {
   /// The finished frame.
   #[default]
+  #[serde(rename = "off")]
   Final,
   /// How many neighbours each AI map node lacks.
   AiLinks,
@@ -33,6 +36,7 @@ pub(crate) enum GameDebugView {
   /// The lighting model each surface is shaded with.
   Material,
   /// The kind of surface the G-buffer's flags tell.
+  #[serde(rename = "gbuffer_flags")]
   GBufferFlags,
   /// The distance from the camera.
   Depth,
@@ -110,7 +114,7 @@ impl GameDebugView {
     Self::MotionVectors,
   ];
 
-  /// Returns the name `debug_view` takes and the status read writes; `off` for normal.
+  /// Returns the name `view debug` takes and the status read writes; `off` for normal.
   pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Final => "off",
@@ -186,7 +190,7 @@ impl GameDebugView {
     }
   }
 
-  /// Describes what it shows and its colours, as `debug_view` lists it.
+  /// Describes what it shows and its colours, as `view debug` lists it.
   pub(crate) fn describe(self) -> &'static str {
     match self {
       Self::Final => "the finished frame, every pass applied",
@@ -237,7 +241,7 @@ impl GameDebugView {
     }
   }
 
-  /// Returns whether the View menu offers it: normal, the three AI map views and the most used ones; `debug_view`
+  /// Returns whether the View menu offers it: normal, the three AI map views and the most used ones; `view debug`
   /// reaches all.
   pub(crate) fn is_offered(self) -> bool {
     matches!(
@@ -290,12 +294,5 @@ impl GameDebugView {
       Self::QuadOverdraw => RenderDebugView::QuadOverdraw,
       Self::MotionVectors => RenderDebugView::MotionVectors,
     }
-  }
-
-  /// Parses a view `name`, ignoring case.
-  pub(crate) fn of_name(name: &str) -> Option<Self> {
-    Self::ALL
-      .into_iter()
-      .find(|view| view.get_name().eq_ignore_ascii_case(name))
   }
 }

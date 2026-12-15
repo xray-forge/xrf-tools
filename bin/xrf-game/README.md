@@ -125,8 +125,10 @@ with a value it sets it. The bridge's `game_console` tool runs the same lines. S
   ones.
 - A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`): the noun alone shows
   its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its
-  verbs (`settings`, `patrol`, `timings`). A word that is no verb is the noun's value; where the noun's command refuses
-  a word near a verb, the refusal asks after it (`time faktor 3`: `did you mean 'time factor'?`).
+  verbs (`settings`, `patrol`, `timings`, `camera`, `log`, `view`). A word that is no verb is the noun's value; where
+  the noun's command refuses a word near a verb, the refusal asks after it (`time faktor 3`: `did you mean 'time
+  factor'?`). Near is up to two edits, one for a verb of four letters or fewer, two neighbouring letters swapped
+  counting as one.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
   `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`.
@@ -144,11 +146,11 @@ Commands worth knowing:
 | `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                |
 | `find <text> [count]`                        | Find objects by name, section, class, story id or id.                     |
 | `inspect <id>`                               | Open the inspector on an object.                                          |
-| `goto <id>`                                  | Fly the free camera to an object.                                         |
+| `camera goto <id>`                           | Fly the free camera to an object.                                         |
 | `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
 | `patrol list [count]`                        | List the level's patrols, nearest first.                                  |
 | `alife events [count]`                       | Show recent A-Life switches.                                              |
-| `log_level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |
+| `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |
 | `settings list [part]`, `settings save`      | List the settings, or save those changed.                                 |
 | `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.               |
 
@@ -214,7 +216,7 @@ On Windows only a minimised window is hidden. It has no client area, so it draws
 
 ## Free camera
 
-`free_camera [on|off]` starts a free flight from the current view, or ends it. Escape also ends it. While flying:
+`camera free [on|off]` starts a free flight from the current view, or ends it. Escape also ends it. While flying:
 
 - the movement keys fly the camera, starting at noclip speed; the mouse wheel doubles or halves the speed between 0.5
   and 160 m/s;
@@ -222,8 +224,9 @@ On Windows only a minimised window is hidden. It has no client area, so it draws
 - A-Life still switches objects around the actor, so objects far from the actor are not drawn however far you fly;
 - a cyan post and ring mark where the actor stands.
 
-`goto <id>` places the free camera 4 m from an object, 2 m up, looking at it. `pose <x> <y> <z> [<tx> <ty> <tz>] [free]`
-moves the actor (a recorded command), or with `free` the free camera at once. The free camera works while paused and
+`camera goto <id>` places the free camera 4 m from an object, 2 m up, looking at it.
+`camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` moves the actor (a recorded command), or with `free` the free
+camera at once. The camera verbs are cheats, so only a cheat starts a flight. The free camera works while paused and
 during a replay.
 
 Each drawn frame tells the jump since the frame before: a snap for a pose within 10 m, and a cut for a farther pose, a
@@ -261,8 +264,8 @@ keys are released. Losing window focus never pauses. Pauses and steps are not re
 
 The renderer draws no world text, so these have no labels. The status read lists the drawn kinds as `drawn`.
 
-`debug_view [view|off]` shows a renderer debug view instead of the normal picture: AI map missing links and covers,
-albedo, normals, light, shadow cascades, overdraw and more. `debug_view` alone lists them. AI map views use the map
+`view debug [view|off]` shows a renderer debug view instead of the normal picture: AI map missing links and covers,
+albedo, normals, light, shadow cascades, overdraw and more. `view debug` alone lists them. AI map views use the map
 loaded when the level opened. The status read reports `debugView`.
 
 ## Screenshots
@@ -384,7 +387,7 @@ A run that ends in an error or a panic saves a crash report: `report.txt` (versi
 the backtrace) plus copies of the log and `settings.ltx`. When someone is watching, the game also shows an error dialog
 with the report's directory. A panic exits with code 101.
 
-Logs go through [xrf-logging](../../crates/xrf-logging/README.md). `log_level` starts from `RUST_LOG` and filters both
+Logs go through [xrf-logging](../../crates/xrf-logging/README.md). `log level` starts from `RUST_LOG` and filters both
 the file and the drawer.
 
 ## Profiling

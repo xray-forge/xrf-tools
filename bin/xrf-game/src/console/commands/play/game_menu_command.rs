@@ -4,7 +4,6 @@ use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::run::game_flow_stage::GameFlowStage;
 
 /// What `menu` takes: whether to open the menu or close it, switched with none.
@@ -30,14 +29,12 @@ impl CommandDeclaration for GameMenuCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameMenuCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameMenuArguments) -> ConsoleReply {
-    let switch: Option<GameConsoleSwitch> = arguments.switch.map(GameConsoleSwitch::of);
-
     match state.flow {
-      GameFlowStage::Playing => state.with_pace(|pace| pace.menu(switch)),
+      GameFlowStage::Playing => state.with_pace(|pace| pace.menu(arguments.switch)),
       GameFlowStage::Loading => ConsoleReply::Now(ConsoleAnswer::fail(
         "A game loads: the menu opens over it once it plays, and 'stop' ends the load",
       )),
-      GameFlowStage::Menu if switch == Some(GameConsoleSwitch::Off) => ConsoleReply::Now(ConsoleAnswer::fail(
+      GameFlowStage::Menu if arguments.switch == Some(false) => ConsoleReply::Now(ConsoleAnswer::fail(
         "No game runs: the menu shows until one starts, as with 'start <spawn>'",
       )),
       GameFlowStage::Menu => ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from(

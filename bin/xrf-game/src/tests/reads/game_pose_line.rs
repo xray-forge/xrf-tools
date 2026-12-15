@@ -6,11 +6,12 @@ use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
-use xrf_game_wire::{GamePoseCamera, GameRequestKind};
+use xrf_game_wire::{CommandDeclaration, CommandRefusal, CommandValues, GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_console::GameConsole;
 use crate::tests::fixtures::{console, run_line, wait_line};
+use crate::tools::control::game_camera_pose_command::GameCameraPoseCommand;
 use crate::tools::control::game_control_pose::GameControlPose;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -30,6 +31,13 @@ fn read_free(camera_manager: &GameCameraManager, now: Instant) -> Option<Movemen
   camera_manager.get_free_flight().map(|flight| flight.get_camera(now))
 }
 
+/// Reads `words` after `camera pose` against its declaration into the pose it stands.
+fn read_pose(words: &str) -> Result<GameControlPose, CommandRefusal> {
+  let values: CommandValues = CommandValues::read_words(&GameCameraPoseCommand::signature(), words)?;
+
+  GameCameraPoseCommand::read_arguments(&values).map(GameCameraPoseCommand::create_pose)
+}
+
 #[test]
 fn reads_every_form_of_the_line() {
   let pose = |position: [f32; 3], target: Option<[f32; 3]>, camera: GamePoseCamera| GameControlPose {
@@ -40,30 +48,30 @@ fn reads_every_form_of_the_line() {
   };
 
   assert_eq!(
-    GameControlPose::read("1 2 3"),
+    read_pose("1 2 3"),
     Ok(pose([1.0, 2.0, 3.0], None, GamePoseCamera::Actor))
   );
   assert_eq!(
-    GameControlPose::read(" 1 2 3  4 5 6 "),
+    read_pose(" 1 2 3  4 5 6 "),
     Ok(pose([1.0, 2.0, 3.0], Some([4.0, 5.0, 6.0]), GamePoseCamera::Actor))
   );
   assert_eq!(
-    GameControlPose::read("1 2 3 free"),
+    read_pose("1 2 3 free"),
     Ok(pose([1.0, 2.0, 3.0], None, GamePoseCamera::Free))
   );
   assert_eq!(
-    GameControlPose::read("-1.5 2e2 3 4 5 6 FREE"),
+    read_pose("-1.5 2e2 3 4 5 6 free"),
     Ok(pose([-1.5, 200.0, 3.0], Some([4.0, 5.0, 6.0]), GamePoseCamera::Free))
   );
   assert_eq!(
-    GameControlPose::read("1 2 3 4 5 6 free fade"),
+    read_pose("1 2 3 4 5 6 free fade"),
     Ok(GameControlPose {
       is_covered: true,
       ..pose([1.0, 2.0, 3.0], Some([4.0, 5.0, 6.0]), GamePoseCamera::Free)
     })
   );
   assert_eq!(
-    GameControlPose::read("1 2 3 FADE"),
+    read_pose("1 2 3 fade"),
     Ok(GameControlPose {
       is_covered: true,
       ..pose([1.0, 2.0, 3.0], None, GamePoseCamera::Actor)
@@ -82,34 +90,40 @@ fn reads_every_form_of_the_line() {
     "1 2 3 fade free",
     "fade",
   ] {
-    assert!(GameControlPose::read(refused).is_err(), "'{refused}'");
+    assert!(read_pose(refused).is_err(), "'{refused}'");
   }
 }
 
 #[test]
-fn refuses_a_line_past_the_bridges_bounds_in_its_words() {
+fn refuses_a_line_past_the_bridges_bounds_in_the_lines_words() {
   let mut console: GameConsole = console();
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  let reason: Option<String> = GameRequestKind::Pose {
+  let far: GameRequestKind = GameRequestKind::Pose {
     position: [0.0, 1.0e30, 0.0],
     target: [0.0, 0.0, 1.0],
     camera: GamePoseCamera::Actor,
     fade: false,
-  }
-  .check();
+  };
 
-  assert!(reason.is_some());
+  assert!(far.check().is_some(), "the bridge refuses the pose");
 
-  for line in [
-    "pose 0 1e30 0",
-    "pose 0 0 0 0 NaN 0 free",
-    "pose -200000 0 0",
-    "pose 0 0 0 inf 0 0",
+  for (line, refusal) in [
+    (
+      "camera pose 0 1e30 0",
+      "position is 1e30, past its bounds -100000 to 100000",
+    ),
+    ("camera pose 0 0 0 0 NaN 0 free", "target is a finite number, not 'NaN'"),
+    (
+      "camera pose -200000 0 0",
+      "position is -200000, past its bounds -100000 to 100000",
+    ),
+    ("camera pose 0 0 0 inf 0 0", "target is a finite number, not 'inf'"),
   ] {
-    let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, None, &camera_manager, line));
-
-    assert!(answer.is_failed, "{line}");
-    assert_eq!(Some(&answer.lines[0]), reason.as_ref(), "{line}");
+    assert_eq!(
+      wait_line(&mut run_line(&mut console, None, &camera_manager, line)),
+      ConsoleAnswer::fail(refusal),
+      "{line}"
+    );
   }
 }
 
@@ -141,7 +155,7 @@ fn stands_the_same_free_camera_from_the_line_and_the_bridge_paused_or_replaying(
       &mut console(),
       Some(game),
       &by_line,
-      "pose 300 80 -40 300 80 0 free",
+      "camera pose 300 80 -40 300 80 0 free",
     ));
 
     GameControlPose {
@@ -178,7 +192,7 @@ fn stands_the_same_actor_from_the_line_and_the_bridge_answered_at_its_tick() {
     &mut console(),
     Some(&by_line),
     &camera_manager,
-    "pose 10 20 30 10 20 40",
+    "camera pose 10 20 30 10 20 40",
   );
 
   assert!(
@@ -231,7 +245,7 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
     &mut console(),
     Some(&replaying),
     &camera_manager,
-    "pose 1 2 3",
+    "camera pose 1 2 3",
   ));
   let bridge: Option<String> = GameControlPose {
     position: [1.0, 2.0, 3.0],
@@ -261,7 +275,7 @@ fn refuses_the_actors_pose_in_a_replay_and_takes_it_paused_for_the_next_step_as_
       &mut console(),
       Some(&paused),
       &camera_manager,
-      "pose 1 2 3"
+      "camera pose 1 2 3"
     )),
     ConsoleAnswer::succeed(vec![
       String::from("Actor stood at x 1.0 y 2.0 z 3.0"),

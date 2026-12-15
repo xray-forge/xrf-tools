@@ -6,7 +6,7 @@ use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_no_arguments::CommandNoArguments;
 use crate::line::game_request_kind::GameRequestKind;
 
-/// `pose` as the console takes it: two points, the second optional, and two keywords.
+/// A pose as the console's `camera pose` takes it: two points, the second optional, and two keywords.
 pub(super) struct Pose;
 
 impl CommandDeclaration for Pose {

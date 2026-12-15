@@ -1,14 +1,14 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
 
+use crate::console::commands::play::game_hooks_command::GameHooksCommand;
 use crate::console::commands::play::game_menu_command::GameMenuCommand;
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_start_command::GameStartCommand;
+use crate::console::commands::play::game_status_command::GameStatusCommand;
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_status_read::GameStatusRead;
-use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::run::game_flow_stage::GameFlowStage;
 
 /// Console commands for play as a whole: starting a game from a spawn and stopping it, as X-Ray's `start` and
@@ -34,19 +34,8 @@ impl GamePlayCommands {
     ));
     registry.register(ConsoleCommand::of::<GameStopCommand>());
     registry.register(ConsoleCommand::of::<GameQuitCommand>());
-    registry.register(ConsoleCommand::new(
-      "status",
-      "",
-      "where the game stands: its tick and day, the camera, the objects",
-      |state: &mut GameConsoleState<'_>, _| state.ask(GameStatusRead),
-    ));
-    registry.register(ConsoleCommand::new(
-      "hooks",
-      "",
-      "every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) \
-       and whether it holds its default or was replaced",
-      |state: &mut GameConsoleState<'_>, _| state.ask(GameHooksRead),
-    ));
+    registry.register(ConsoleCommand::of::<GameStatusCommand>());
+    registry.register(ConsoleCommand::of::<GameHooksCommand>());
   }
 
   /// Asks play to move the game played to the level `line` names, ignoring case. Refuses with no game played, one

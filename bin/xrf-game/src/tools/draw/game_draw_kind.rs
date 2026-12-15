@@ -1,6 +1,9 @@
+use serde::{Deserialize, Serialize};
+
 /// A-Life and level data tools can draw into the view, switched by `draw` and the View menu, off at start and never
-/// saved.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// saved. `draw` takes it by the name serde reads it by, [`Self::get_name`]'s.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub(crate) enum GameDrawKind {
   /// Squad points on the shown level, with lines to their assigned smart terrains.
   Squads,
@@ -72,12 +75,5 @@ impl GameDrawKind {
          points at its lower and upper climbing points"
       }
     }
-  }
-
-  /// Parses a kind `name`, ignoring case.
-  pub(crate) fn of_name(name: &str) -> Option<Self> {
-    Self::ALL
-      .into_iter()
-      .find(|kind| kind.get_name().eq_ignore_ascii_case(name))
   }
 }

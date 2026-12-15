@@ -10,7 +10,7 @@ before anything logs. It returns the run (`LogRun`), or `None` when no directory
 
 - `levels` (`LogLevels`, built from a `LogFilter`) decides which records pass. `set` changes the level for all targets
   or a target prefix at runtime, and `None` removes the change. Threads cache the filter, so a record costs one atomic
-  read. The game's console changes levels (`log_level`); the editor does not.
+  read. The game's console changes levels (`log level`); the editor does not.
 - `LogFilter::from_environment()` reads `RUST_LOG`. Without it the level is debug in debug builds and info in release,
   with naga, wgpu, offset_allocator, NGX's `xrf_dlss::ngx` and Symphonia's crates held at warn because their debug
   output stalls the render thread or floods the log a line per sound. Hosts that read their own records outside the

@@ -15,8 +15,9 @@ use crate::tests::fixtures::{NOTHING_DRAWN, console, extensions, lend_play, pane
 use crate::tools::devtools::game_menu_bar::GameMenuBar;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
+use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::tools::draw::game_debug_view::GameDebugView;
-use crate::tools::draw::game_draw_commands::GameDrawCommands;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;
@@ -115,7 +116,7 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
     [
       "settings save",
       "window_input off",
-      "screenshot",
+      "screenshot clean",
       "screenshot tools",
       "quit"
     ]
@@ -246,7 +247,7 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
   let following: Vec<DevtoolsMenu> = fill(&mut menu_bar, &open);
 
   assert_eq!(following[VIEW].title, "View");
-  assert_eq!(get_lines(&following[VIEW])[0], "free_camera on");
+  assert_eq!(get_lines(&following[VIEW])[0], "camera free on");
   assert_eq!(get_checked(&following[VIEW]), ["Normal picture"]);
 
   let flying: GameViewTarget =
@@ -254,7 +255,7 @@ fn marks_the_free_camera_in_the_view_menu_while_it_flies() {
   let menus: Vec<DevtoolsMenu> = fill_context(&mut menu_bar, &lend_nothing(&flying));
 
   assert_eq!(get_checked(&menus[VIEW]), ["Free camera", "Normal picture"]);
-  assert_eq!(get_lines(&menus[VIEW])[0], "free_camera off");
+  assert_eq!(get_lines(&menus[VIEW])[0], "camera free off");
   assert_eq!(
     get_checked(&fill(&mut menu_bar, &open)[VIEW]),
     ["Normal picture"],
@@ -285,7 +286,7 @@ fn lists_the_free_camera_then_every_kind_in_the_view_menu_each_checked_as_it_is_
   assert_eq!(
     get_lines(view)[..PICTURES],
     [
-      "free_camera off",
+      "camera free off",
       "draw squads off",
       "draw smarts on",
       "draw switch off",
@@ -318,7 +319,10 @@ fn offers_in_the_view_menu_each_kind_the_kinds_list_with_no_entry_of_its_own() {
       DevtoolsMenuItem {
         is_checked: is_drawn,
         is_group_start: index == 0,
-        ..DevtoolsMenuItem::new(kind.get_title(), GameDrawCommands::create_line(kind, !is_drawn))
+        ..DevtoolsMenuItem::new(
+          kind.get_title(),
+          GameDrawCommand::create_switch_line(kind, !is_drawn).expect("a draw line in its bounds"),
+        )
       }
     })
     .collect();
@@ -342,7 +346,10 @@ fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_
     .map(|(index, view)| DevtoolsMenuItem {
       is_checked: view == GameDebugView::Final,
       is_group_start: index == 0,
-      ..DevtoolsMenuItem::new(view.get_title(), GameDrawCommands::create_debug_view_line(view))
+      ..DevtoolsMenuItem::new(
+        view.get_title(),
+        GameViewDebugCommand::create_view_line(view).expect("a view line in its bounds"),
+      )
     })
     .collect();
 
@@ -363,10 +370,10 @@ fn offers_in_the_view_menu_each_picture_the_views_list_offers_as_a_group_of_its_
   assert_eq!(
     get_lines(&menus[VIEW])[PICTURES..PICTURES + 4],
     [
-      "debug_view off",
-      "debug_view ai_links",
-      "debug_view ai_high_cover",
-      "debug_view ai_low_cover"
+      "view debug off",
+      "view debug ai_links",
+      "view debug ai_high_cover",
+      "view debug ai_low_cover"
     ],
     "the normal picture, then the AI map's three"
   );
@@ -391,14 +398,14 @@ fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture
     "one picture at a time"
   );
   assert_eq!(
-    pictures[0].line, "debug_view off",
+    pictures[0].line, "view debug off",
     "the normal picture brings itself back"
   );
   assert_eq!(
-    pictures[1].line, "debug_view off",
+    pictures[1].line, "view debug off",
     "the one shown, chosen again, goes back"
   );
-  assert_eq!(pictures[2].line, "debug_view ai_high_cover", "another shows itself");
+  assert_eq!(pictures[2].line, "view debug ai_high_cover", "another shows itself");
 }
 
 #[test]
@@ -532,7 +539,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
   assert_eq!(
     items,
     [
-      ("Screenshot", "screenshot"),
+      ("Screenshot", "screenshot clean"),
       ("Screenshot with tools", "screenshot tools")
     ]
   );

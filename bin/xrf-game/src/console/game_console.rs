@@ -4,18 +4,18 @@ use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_logging::LogLevels;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
-use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_log_commands::GameLogCommands;
-use crate::console::commands::game_movement_commands::GameMovementCommands;
-use crate::console::commands::game_state_commands::GameStateCommands;
+use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
+use crate::console::commands::input::game_input_commands::GameInputCommands;
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::commands::log::game_log_commands::GameLogCommands;
+use crate::console::commands::movement::game_movement_commands::GameMovementCommands;
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
+use crate::console::commands::state::game_state_commands::GameStateCommands;
 use crate::console::commands::time::game_time_commands::GameTimeCommands;
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;
@@ -33,10 +33,12 @@ use crate::console::game_console_state::GameConsoleState;
 pub(crate) struct GameConsole {
   registry: ConsoleRegistry<GameConsoleFamily>,
   effects: Vec<GameConsoleEffect>,
+  /// The process logger's levels, which `log level` shows and sets.
+  log_levels: Arc<LogLevels>,
 }
 
 impl GameConsole {
-  /// Creates the console with the game's commands; log commands set `log_levels`, the process logger's.
+  /// Creates the console with the game's commands; `log level` sets `log_levels`, the process logger's.
   pub(crate) fn new(log_levels: Arc<LogLevels>) -> Self {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = ConsoleRegistry::default();
 
@@ -55,11 +57,12 @@ impl GameConsole {
     GameWeatherCommands::register(&mut registry);
     GameMusicCommands::register(&mut registry);
     GameStateCommands::register(&mut registry);
-    GameLogCommands::register(&mut registry, log_levels);
+    GameLogCommands::register(&mut registry);
 
     Self {
       registry,
       effects: Vec::new(),
+      log_levels,
     }
   }
 
@@ -91,17 +94,20 @@ impl GameConsole {
   ) -> ConsoleReply {
     self
       .registry
-      .execute(&mut Self::lend(&mut self.effects, play, game), text)
+      .execute(&mut Self::lend(&mut self.effects, &self.log_levels, play, game), text)
   }
 
   /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.
   pub(crate) fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
-    self.registry.complete(&Self::lend(&mut self.effects, play, None), line)
+    self
+      .registry
+      .complete(&Self::lend(&mut self.effects, &self.log_levels, play, None), line)
   }
 
-  /// Lends one line `play` and `game`, collecting its effects in `effects`.
+  /// Lends one line `play`, `game` and the logger's `log_levels`, collecting its effects in `effects`.
   fn lend<'a>(
     effects: &'a mut Vec<GameConsoleEffect>,
+    log_levels: &'a LogLevels,
     play: GameConsolePlay<'a>,
     game: Option<GameConsoleGame<'a>>,
   ) -> GameConsoleState<'a> {
@@ -120,6 +126,7 @@ impl GameConsole {
       flow,
       levels,
       effects,
+      log_levels,
       game,
     }
   }

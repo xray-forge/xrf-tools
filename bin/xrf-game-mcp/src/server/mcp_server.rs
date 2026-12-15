@@ -48,13 +48,13 @@ impl McpServer {
     its whole count in one frame, a jump of the view that bends the path, so keep it for one jump of the look or for \
     placing the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it \
     on from standing. To frame a view without \
-    moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `free_camera off` \
+    moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `camera free off` \
     puts the view back on the actor, and while the view is elsewhere a cyan post marks where the actor stands. \
     game_console `draw` lists what can be drawn into the view of A-Life and the level (squads, smart terrains, the \
     switch distances, the game graph, volumes) with its colours, `draw <kind> on|off` switches one for a capture, and \
-    game_read `status` names those drawn (`drawn`). `debug_view` lists the renderer's debug views (the AI map's \
+    game_read `status` names those drawn (`drawn`). `view debug` lists the renderer's debug views (the AI map's \
     missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
-    `debug_view <view>` shows one in place of the normal picture and `debug_view off` goes back; game_read `status` \
+    `view debug <view>` shows one in place of the normal picture and `view debug off` goes back; game_read `status` \
     names it (`debugView`). game_capture answers once its PNG is written, so read the file next: `mode` `tools` \
     (the default) is the frame the window shows, panels and overlays included; `clean` the world alone, a debug view \
     still shown; its answer carries the metadata the PNG holds. A game that dies is said so \

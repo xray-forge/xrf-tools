@@ -85,7 +85,7 @@ fn stands_the_free_camera_off_an_online_object_and_an_offline_one_looking_at_eac
   let mut console: GameConsole = console();
 
   // Stalker 2, online, 40 m along `+z` from the actor's view at the origin: stood on the near side, raised.
-  let online: ConsoleAnswer = go(&mut console, &game, &camera_manager, "goto 2");
+  let online: ConsoleAnswer = go(&mut console, &game, &camera_manager, "camera goto 2");
 
   assert!(!online.is_failed, "{online:?}");
   assert_eq!(online.lines[0], "2 stalker_2 stands at x 0.0 y 0.0 z 40.0");
@@ -104,7 +104,7 @@ fn stands_the_free_camera_off_an_online_object_and_an_offline_one_looking_at_eac
   );
 
   // Stalker 5, offline, from where the free camera now stands.
-  assert!(!go(&mut console, &game, &camera_manager, "goto 5").is_failed);
+  assert!(!go(&mut console, &game, &camera_manager, "camera goto 5").is_failed);
   assert_near(free_position(&camera_manager), Vec3::new(0.0, 2.0, 96.0));
   assert_eq!(
     GameConsoleCamera::place_near(Vec3::new(0.0, 0.0, 100.0), None).position,
@@ -118,7 +118,7 @@ fn stands_at_a_held_objects_holder_saying_so() {
   let Field { state, pda, .. } = field();
   let game: GameLoop<GameState> = start_loop(state, LoopSession::default());
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  let answer: ConsoleAnswer = go(&mut console(), &game, &camera_manager, &format!("goto {pda}"));
+  let answer: ConsoleAnswer = go(&mut console(), &game, &camera_manager, &format!("camera goto {pda}"));
 
   assert!(!answer.is_failed, "{answer:?}");
   assert_eq!(answer.lines[0], format!("{pda} pda stands at x 0.0 y 0.0 z 100.0"));
@@ -137,19 +137,19 @@ fn refuses_a_missing_object_one_on_another_level_and_a_line_naming_no_id() {
   let mut console: GameConsole = console();
 
   assert_eq!(
-    go(&mut console, &game, &camera_manager, "goto 999999"),
+    go(&mut console, &game, &camera_manager, "camera goto 999999"),
     ConsoleAnswer::fail("No object 999999: the registry holds none by that id, or let it go")
   );
   assert_eq!(
-    go(&mut console, &game, &camera_manager, &format!("goto {far}")),
+    go(&mut console, &game, &camera_manager, &format!("camera goto {far}")),
     ConsoleAnswer::fail(format!(
       "{far} stalker_far stands on level 7, not on the actor's level {LEVEL}: only the actor's level is shown"
     ))
   );
-  assert!(go(&mut console, &game, &camera_manager, "goto stalker").is_failed);
+  assert!(go(&mut console, &game, &camera_manager, "camera goto stalker").is_failed);
   assert!(!camera_manager.is_free(), "a refusal stands nothing");
   assert!(
-    wait_line(&mut run_line(&mut console, None, &camera_manager, "goto 2")).is_failed,
+    wait_line(&mut run_line(&mut console, None, &camera_manager, "camera goto 2")).is_failed,
     "no game runs"
   );
 }
@@ -184,7 +184,7 @@ fn goes_while_paused_and_during_a_replay_sending_the_loop_nothing() {
     );
     let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
 
-    assert!(!go(&mut console(), &game, &camera_manager, "goto 5").is_failed);
+    assert!(!go(&mut console(), &game, &camera_manager, "camera goto 5").is_failed);
     assert!(camera_manager.is_free());
     assert_eq!(seen.load(Ordering::Relaxed), 0, "nothing recorded");
   }

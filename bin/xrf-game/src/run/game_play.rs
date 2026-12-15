@@ -5,7 +5,7 @@ use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScan
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 use xrf_game_wire::CommandDeclaration;
 
-use crate::console::commands::game_input_commands::GameInputCommands;
+use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -102,9 +102,12 @@ impl<'a> GamePlay<'a> {
         // Before the layers feed theirs, which play either way, so an agent's played input never takes the window
         // back.
         if self.context.window_input.filter(&mut events) {
-          self
-            .context
-            .run_console(GameInputCommands::ON, GameConsoleSource::Takeover);
+          match GameWindowInputCommand::create_line(&GameWindowInputArguments { switch: Some(true) }) {
+            Ok(line) => {
+              self.context.run_console(&line, GameConsoleSource::Takeover);
+            }
+            Err(refusal) => log::error!("The takeover chord's line is refused: {refusal}"),
+          }
         }
 
         self.layers.feed(platform.get_time(), &mut events);

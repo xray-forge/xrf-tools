@@ -1,16 +1,16 @@
 use std::sync::Arc;
 use std::task::Waker;
 
-use xrf_game_console::ConsoleRegistry;
+use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
 use xrf_logging::LogTail;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::tools::control::game_pose_commands::GamePoseCommands;
-use crate::tools::devtools::game_panel_commands::GamePanelCommands;
+use crate::tools::control::game_camera_pose_command::GameCameraPoseCommand;
+use crate::tools::devtools::commands::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panels::GamePanels;
-use crate::tools::draw::game_draw_commands::GameDrawCommands;
+use crate::tools::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;
 use crate::tools::overlay::game_tools_overlay::GameToolsOverlay;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
@@ -43,13 +43,13 @@ impl GameTools {
   }
 
   /// Registers the tools' console commands: panels and tools mode, drawing, screenshots, the timings of the loop, the
-  /// main thread and the frames, and the pose.
+  /// main thread and the frames, and the camera group's pose.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     GamePanelCommands::register(registry);
     GameDrawCommands::register(registry);
     GameScreenshotCommands::register(registry);
     GameTimingsCommands::register(registry);
-    GamePoseCommands::register(registry);
+    registry.register(ConsoleCommand::of::<GameCameraPoseCommand>());
   }
 
   /// Creates the overlay's developer half, its drawer showing `log`, lent to the game's overlay through its hooks.

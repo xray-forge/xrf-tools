@@ -3,8 +3,9 @@ use std::time::Duration;
 use xrf_game_contract::MovementInputKind;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_wire::CommandDeclaration;
 
-use crate::console::commands::game_camera_commands::GameCameraCommands;
+use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
@@ -118,8 +119,10 @@ impl GamePlayerInput {
     self.held.note(input.kind, tick);
   }
 
-  /// Takes `event` during free flight: Escape ends it through the console line, the mouse turns, the wheel scales speed
-  /// and movement keys fly; other bound keys are kept and ignored.
+  /// Takes `event` during free flight: Escape ends it through the `camera free off` line, the mouse turns, the wheel
+  /// scales speed and movement keys fly; other bound keys are kept and ignored. A flight starts only from the camera
+  /// group's `Cheat` verbs, which the View menu runs, or from the bridge's free pose, a development build's, so Escape
+  /// sends that line only in a flight a cheat or the tools began.
   fn fly(
     event: &PlatformEvent,
     press: Option<GameBindingPress>,
@@ -131,7 +134,10 @@ impl GamePlayerInput {
         scancode: PlatformScancode::ESCAPE,
         is_down: true,
         is_repeat: false,
-      } => acts.push(GamePlayerAct::RunConsole(GameCameraCommands::LEAVE)),
+      } => match GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(false) }) {
+        Ok(line) => acts.push(GamePlayerAct::RunConsole(line)),
+        Err(refusal) => log::error!("Escape's line ending the free camera's flight is refused: {refusal}"),
+      },
       PlatformEventKind::MouseMoved { dx, dy, .. } => {
         situation
           .camera_manager

@@ -582,8 +582,13 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       };
     }
 
+    // A group sharing its name with a group of variables (`view` beside `view.`) adds what the context says of them.
     if self.is_group(name) {
-      return ConsoleAnswer::succeed(self.describe_group(name));
+      let mut lines: Vec<String> = self.describe_group(name);
+
+      lines.extend(context.describe_variable(name).unwrap_or_default());
+
+      return ConsoleAnswer::succeed(lines);
     }
 
     if let Some(command) = self.commands.get(name) {
@@ -641,26 +646,38 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     names
   }
 
-  /// Returns the Levenshtein distance between `left` and `right`.
+  /// Returns the optimal string alignment distance between `left` and `right`: the edits Levenshtein counts, with two
+  /// neighbouring characters swapped counted as one (Damerau's), as git counts the commands it suggests, so `giev` is
+  /// one edit from `give`.
   fn measure_distance(left: &str, right: &str) -> usize {
+    let left: Vec<char> = left.chars().collect();
     let right: Vec<char> = right.chars().collect();
-    let mut row: Vec<usize> = (0..=right.len()).collect();
+    // The rows of the left word's characters two back, for a swap, and one back, then the row being filled.
+    let mut before: Vec<usize> = vec![0; right.len() + 1];
+    let mut last: Vec<usize> = (0..=right.len()).collect();
+    let mut row: Vec<usize> = vec![0; right.len() + 1];
 
-    for (index, left_character) in left.chars().enumerate() {
-      let mut diagonal: usize = row[0];
-
+    for (index, left_character) in left.iter().enumerate() {
       row[0] = index + 1;
 
       for (column, right_character) in right.iter().enumerate() {
-        let above: usize = row[column + 1];
-        let replaced: usize = diagonal + usize::from(left_character != *right_character);
+        let replaced: usize = last[column] + usize::from(left_character != right_character);
+        let edited: usize = replaced.min(last[column + 1] + 1).min(row[column] + 1);
+        let is_swapped: bool =
+          index > 0 && column > 0 && *left_character == right[column - 1] && left[index - 1] == *right_character;
 
-        row[column + 1] = replaced.min(above + 1).min(row[column] + 1);
-        diagonal = above;
+        row[column + 1] = if is_swapped {
+          edited.min(before[column - 1] + 1)
+        } else {
+          edited
+        };
       }
+
+      std::mem::swap(&mut before, &mut last);
+      std::mem::swap(&mut last, &mut row);
     }
 
-    row[right.len()]
+    last[right.len()]
   }
 
   /// Formats `command`'s `help` line: name, usage and description.

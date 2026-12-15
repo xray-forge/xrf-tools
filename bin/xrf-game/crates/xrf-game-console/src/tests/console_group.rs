@@ -169,6 +169,11 @@ fn suggests_the_nearest_verb_where_a_groups_own_command_refuses_a_mistyped_one()
     ConsoleAnswer::fail("'rest' is past what tally takes; did you mean 'tally reset'?")
   );
   assert_eq!(
+    run(&registry, &mut tallied, "tally dad 3"),
+    ConsoleAnswer::fail("'dad' is past what tally takes; did you mean 'tally add'?"),
+    "two neighbouring letters swapped are one edit, in reach of a short verb"
+  );
+  assert_eq!(
     run(&registry, &mut tallied, "tally zzzz"),
     ConsoleAnswer::fail("'zzzz' is past what tally takes"),
     "a word far from every verb is refused alone"

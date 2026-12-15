@@ -25,11 +25,12 @@ use xrf_game_state::{
 };
 use xrf_game_ui::UiMainMenuAsk;
 use xrf_game_wire::{CommandDeclaration, CommandNoArguments};
+use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
 
-use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::console::commands::game_input_commands::GameInputCommands;
+use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
+use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
@@ -56,7 +57,6 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
-use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::input::game_action::GameAction;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
@@ -73,15 +73,18 @@ use crate::screen::game_main_menu::GameMainMenu;
 use crate::tests::fixtures::{
   GameScreenshotAskedFixture, StubView, console, extensions, panels, screenshot_saved, wait_line,
 };
-use crate::tools::devtools::game_panel_commands::GamePanelCommands;
+use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
+use crate::tools::devtools::commands::game_panel_command::GamePanelCommand;
+use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
 use crate::tools::devtools::game_panels::GamePanels;
+use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
+use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::tools::draw::game_debug_view::GameDebugView;
-use crate::tools::draw::game_draw_commands::GameDrawCommands;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
+use crate::tools::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::game_main_lap::GameMainLap;
 use crate::tools::timing::game_main_times::GameMainTimes;
@@ -304,6 +307,7 @@ impl Played {
       flow,
       levels,
       effects: &mut effects,
+      log_levels: &LogLevels::new(LogFilter::without_directives()),
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
         game_loop,
         alife_history: &self.alife_history,
@@ -640,6 +644,11 @@ fn sends_the_inventory_verbs_for_the_player_unless_an_owner_is_named() {
     idle.run("inventory gve medkit"),
     ConsoleAnswer::fail("owner is a whole number, not 'gve'; did you mean 'inventory give'?")
   );
+  assert_eq!(
+    idle.run("inventory giev medkit"),
+    ConsoleAnswer::fail("owner is a whole number, not 'giev'; did you mean 'inventory give'?"),
+    "two neighbouring letters swapped are one edit"
+  );
 
   let mut played: Played = Played::running(LoopSession::default());
 
@@ -701,11 +710,12 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "alife status",
       "attack",
       "bind",
-      "debug_view",
+      "camera",
+      "camera free",
+      "camera goto",
+      "camera pose",
       "draw",
       "find",
-      "free_camera",
-      "goto",
       "hooks",
       "inspect",
       "inventory",
@@ -720,7 +730,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory wield",
       "jump_to_level",
       "load",
-      "log_level",
+      "log",
+      "log level",
       "menu",
       "music",
       "music list",
@@ -731,7 +742,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "patrol list",
       "patrol walk",
       "pause",
-      "pose",
       "quit",
       "save",
       "saves",
@@ -753,6 +763,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "timings main",
       "timings tick",
       "tools",
+      "view",
+      "view debug",
       "weapon",
       "weapon aim",
       "weapon ammo",
@@ -1150,19 +1162,24 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
   assert!(played.get_panels().is_open(DevtoolsPanelKind::Graphics));
-  assert_eq!(played.run("panel GRAPHICS").lines, vec!["panel graphics shut"]);
+  assert_eq!(
+    played.run("panel GRAPHICS"),
+    ConsoleAnswer::fail("'GRAPHICS' is no name: one of graphics, alife, weather, inspector, audio, items"),
+    "a panel's name is its exact word"
+  );
+  assert_eq!(played.run("panel graphics").lines, vec!["panel graphics shut"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
   assert_eq!(
     played.run("panel frame"),
-    ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio, items")
+    ConsoleAnswer::fail("'frame' is no name: one of graphics, alife, weather, inspector, audio, items")
   );
   assert!(played.run("panel graphics maybe").is_failed);
   assert!(!played.get_panels().is_open(DevtoolsPanelKind::Graphics));
 
   // Each panel opens on its own.
-  assert_eq!(played.run("panel ALife on").lines, vec!["panel alife open"]);
+  assert_eq!(played.run("panel alife on").lines, vec!["panel alife open"]);
   assert!(played.get_panels().is_open(DevtoolsPanelKind::Alife));
   assert!(!played.get_panels().is_open(DevtoolsPanelKind::Graphics));
 
@@ -1194,7 +1211,7 @@ fn answers_that_a_tools_command_is_not_built_in_while_its_extension_is_missing()
     ("tools on", "tools"),
     ("inspect 3", "inspect"),
     ("draw squads on", "draw"),
-    ("debug_view albedo", "debug_view"),
+    ("view debug albedo", "view debug"),
     ("timings main", "timings main"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
@@ -1369,12 +1386,12 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   );
 
   // A debug view in place of the normal picture is said too, and goes as the normal picture comes back.
-  played.run("debug_view ai_links");
+  played.run("view debug ai_links");
   assert_eq!(
     played.run("timings frame 1").lines[1..],
     ["Drawing: squads, switch", "Debug view: ai_links"]
   );
-  played.run("debug_view off");
+  played.run("view debug off");
   assert_eq!(played.run("timings frame 1").lines[1..], ["Drawing: squads, switch"]);
 }
 
@@ -1564,7 +1581,7 @@ fn reads_the_tick_times_without_moving_the_state() {
 #[test]
 fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_not_listed() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
-  let listed: Vec<String> = played.run("debug_view").lines;
+  let listed: Vec<String> = played.run("view debug").lines;
 
   assert_eq!(listed.len(), GameDebugView::ALL.len());
   assert!(listed[0].starts_with("off (shown) - the finished frame"));
@@ -1572,23 +1589,27 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
     "ai_links - each AI map node over its cell by how many of its four neighbours it lacks: green none, yellow one, \
      orange two, red three, dark red all four"
   ));
-  assert!(played.run("debug_view AI_LINKS").lines[0].starts_with("Showing ai_links: "));
+  assert!(
+    played.run("view debug AI_LINKS").is_failed,
+    "a view's name is its exact word"
+  );
+  assert!(played.run("view debug ai_links").lines[0].starts_with("Showing ai_links: "));
   assert_eq!(played.get_panels().get_debug_view(), GameDebugView::AiLinks);
-  assert!(played.run("debug_view").lines[1].starts_with("ai_links (shown) - "));
+  assert!(played.run("view debug").lines[1].starts_with("ai_links (shown) - "));
   assert_eq!(
-    played.run("debug_view wireframe"),
+    played.run("view debug wireframe"),
     ConsoleAnswer::fail(format!(
-      "No debug view is named 'wireframe': show one of {}",
+      "'wireframe' is no view: one of {}",
       GameDebugView::ALL.map(GameDebugView::get_name).join(", ")
     ))
   );
-  assert!(played.run("debug_view albedo now").is_failed);
+  assert!(played.run("view debug albedo now").is_failed);
   assert_eq!(
     played.get_panels().get_debug_view(),
     GameDebugView::AiLinks,
     "a refused line changes nothing"
   );
-  played.run("debug_view off");
+  played.run("view debug off");
   assert_eq!(played.get_panels().get_debug_view(), GameDebugView::Final);
 }
 
@@ -1604,7 +1625,12 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
     "nothing drawn at start"
   );
   assert_eq!(played.run("draw squads").lines, ["draw squads on"]);
-  assert_eq!(played.run("draw SQUADS").lines, ["draw squads off"]);
+  assert_eq!(
+    played.run("draw SQUADS"),
+    ConsoleAnswer::fail("'SQUADS' is no kind: one of squads, smarts, switch, graph, volumes, ladders"),
+    "a kind's name is its exact word"
+  );
+  assert_eq!(played.run("draw squads").lines, ["draw squads off"]);
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw graph off").lines, ["draw graph off"]);
@@ -1620,9 +1646,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
   assert_eq!(
     played.run("draw labels"),
-    ConsoleAnswer::fail(
-      "Nothing to draw is named 'labels': draw one of squads, smarts, switch, graph, volumes, ladders"
-    )
+    ConsoleAnswer::fail("'labels' is no kind: one of squads, smarts, switch, graph, volumes, ladders")
   );
   assert_eq!(
     played.run("draw smarts maybe"),
@@ -1995,22 +2019,14 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   });
   wait_frame(&played);
 
-  let switches: [Option<GameConsoleSwitch>; 3] = [Some(GameConsoleSwitch::On), Some(GameConsoleSwitch::Off), None];
+  let switches: [Option<bool>; 3] = [Some(true), Some(false), None];
   let mut lines: Vec<String> = switches
     .into_iter()
-    .map(|switch| {
-      GamePauseCommand::create_line(&GamePauseArguments {
-        switch: switch.map(GameConsoleSwitch::is_on),
-      })
-    })
+    .map(|switch| GamePauseCommand::create_line(&GamePauseArguments { switch }))
     .chain(
       DevtoolsWeatherPanel::STEPS.map(|ticks| GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) })),
     )
-    .chain(switches.map(|switch| {
-      GameMenuCommand::create_line(&GameMenuArguments {
-        switch: switch.map(GameConsoleSwitch::is_on),
-      })
-    }))
+    .chain(switches.map(|switch| GameMenuCommand::create_line(&GameMenuArguments { switch })))
     .map(|line| line.expect("a pace or menu line in its bounds"))
     .chain(
       [true, false]
@@ -2041,31 +2057,37 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     .collect();
 
   for is_on in [true, false] {
-    lines.extend(DevtoolsPanelKind::ALL.map(|kind| GamePanelCommands::create_line(kind, is_on)));
-    lines.extend(GameDrawKind::ALL.map(|kind| GameDrawCommands::create_line(kind, is_on)));
-    lines.push(GamePanelCommands::create_tools_line(is_on));
-    lines.push(
-      GameWeatherSetCommand::create_line(&GameWeatherSetArguments {
-        cycle: String::from("w_clear1"),
-        cut: is_on,
-      })
-      .expect("a weather line in its bounds"),
+    lines.extend(
+      DevtoolsPanelKind::ALL
+        .map(|kind| GamePanelCommand::create_switch_line(kind, is_on).expect("a panel line in its bounds")),
+    );
+    lines.extend(
+      GameDrawKind::ALL
+        .map(|kind| GameDrawCommand::create_switch_line(kind, is_on).expect("a draw line in its bounds")),
+    );
+    lines.extend(
+      [
+        GameToolsCommand::create_switch_line(is_on),
+        GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(is_on) }),
+        GameWindowInputCommand::create_line(&GameWindowInputArguments { switch: Some(!is_on) }),
+        GameWeatherSetCommand::create_line(&GameWeatherSetArguments {
+          cycle: String::from("w_clear1"),
+          cut: is_on,
+        }),
+      ]
+      .map(|line| line.expect("a tools, camera, window input or weather line in its bounds")),
     );
   }
 
-  lines.extend(GameDebugView::ALL.map(GameDrawCommands::create_debug_view_line));
-  lines.extend(GameScreenshotKind::ALL.map(GameScreenshotCommands::create_line));
   lines.extend(
-    [
-      GameCameraCommands::ENTER,
-      GameCameraCommands::LEAVE,
-      GameInputCommands::OFF,
-      GameInputCommands::ON,
-    ]
-    .map(String::from),
+    GameDebugView::ALL.map(|view| GameViewDebugCommand::create_view_line(view).expect("a view line in its bounds")),
+  );
+  lines.extend(
+    GameScreenshotKind::ALL
+      .map(|kind| GameScreenshotCommand::create_kind_line(kind).expect("a screenshot line in its bounds")),
   );
   lines.extend([
-    GamePanelCommands::create_inspect_line(player_id()),
+    GameInspectCommand::create_object_line(player_id()).expect("an inspect line in its bounds"),
     GameWeatherFxCommand::create_line(&GameWeatherFxArguments {
       effect: Some(String::from("fx_surge_day_3")),
     })
@@ -2129,10 +2151,10 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
-  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 33 verbs of the alife,
-  // inventory, music, patrol, saves, settings, time, timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 33, "{lines:?}");
+  // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
+  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 36 verbs of the alife, camera,
+  // inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 36, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 
@@ -2171,7 +2193,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
     ]
   );
   assert!(
-    played.run("help debug_view").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")
+    played.run("help view debug").lines[1].starts_with("view: off, ai_links, ai_high_cover, ai_low_cover, albedo,")
   );
 
   let texture_lod: ConsoleAnswer = played.run("help render.texture_lod");
@@ -2339,7 +2361,7 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
   let mut stopped: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(
-    stopped.run("free_camera"),
+    stopped.run("camera free"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
@@ -2348,7 +2370,7 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
   wait_frame(&played);
 
   assert_eq!(
-    played.run("free_camera").lines,
+    played.run("camera free").lines,
     ["Free camera at x 0.0 y 0.0 z 0.0, 10 m/s; the actor stands where it was"]
   );
   assert!(played.camera_manager.is_free());
@@ -2359,17 +2381,17 @@ fn free_camera_switches_the_flight_from_where_the_actor_view_stands() {
       .map(|flight| flight.get_camera(Instant::now()).position),
     Some(Vec3::ZERO)
   );
-  assert_eq!(played.run("free_camera ON").lines, ["The free camera flies already"]);
+  assert_eq!(played.run("camera free ON").lines, ["The free camera flies already"]);
   assert_eq!(
-    played.run("free_camera").lines,
+    played.run("camera free").lines,
     ["Free camera off: the view follows the actor"]
   );
   assert!(!played.camera_manager.is_free());
   assert_eq!(
-    played.run("free_camera off").lines,
+    played.run("camera free off").lines,
     ["The view follows the actor already"]
   );
-  assert!(played.run("free_camera maybe").is_failed);
+  assert!(played.run("camera free maybe").is_failed);
   assert!(!played.camera_manager.is_free(), "a refusal changes nothing");
 }
 
@@ -2403,13 +2425,13 @@ fn free_camera_flies_while_paused_sending_the_loop_nothing() {
 
   let tick: u64 = wait_still(&played);
 
-  assert!(!played.run("free_camera on").is_failed, "a pause refuses it not");
+  assert!(!played.run("camera free on").is_failed, "a pause refuses it not");
   assert!(played.camera_manager.is_free());
   // Ticks stepped under the flight take nothing from it, and it flies on.
   wait_line(&mut played.ask("step 10"));
   assert_eq!(wait_still(&played), tick + 10);
   assert!(played.camera_manager.is_free());
-  assert!(!played.run("free_camera off").is_failed);
+  assert!(!played.run("camera free off").is_failed);
   assert_eq!(taken.load(Ordering::SeqCst), 0);
 }
 
@@ -2427,7 +2449,7 @@ fn free_camera_flies_during_a_replay_which_refuses_live_commands() {
   wait_frame(&played);
 
   assert!(played.run("noclip").is_failed, "a live command is let go");
-  assert!(!played.run("free_camera on").is_failed);
+  assert!(!played.run("camera free on").is_failed);
   assert!(played.camera_manager.is_free());
 }
 
@@ -2550,15 +2572,9 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
   );
 
   for (line, refusal) in [
-    ("screenshot jpg", "No screenshot is named 'jpg': take clean or tools"),
-    (
-      "screenshot TOOLS",
-      "No screenshot is named 'TOOLS': take clean or tools",
-    ),
-    (
-      "screenshot clean tools",
-      "'tools' is past what screenshot takes: clean or tools",
-    ),
+    ("screenshot jpg", "'jpg' is no kind: one of clean, tools"),
+    ("screenshot TOOLS", "'TOOLS' is no kind: one of clean, tools"),
+    ("screenshot clean tools", "'tools' is past what screenshot takes"),
   ] {
     assert_eq!(played.run(line), ConsoleAnswer::fail(refusal));
   }

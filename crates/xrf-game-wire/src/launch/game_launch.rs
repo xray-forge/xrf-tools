@@ -64,7 +64,7 @@ pub struct GameLaunch {
 
 impl GameLaunch {
   /// Log target of a bridge's whole session: the endpoint's requests, answers, attaches and leaves, and the game's
-  /// window input switched, so one filter (`log_level xrf_game::control debug`) shows it.
+  /// window input switched, so one filter (`log level xrf_game::control debug`) shows it.
   pub const LOG_TARGET: &'static str = "xrf_game::control";
 
   /// Maximum path length in characters for root, load, replay and record.

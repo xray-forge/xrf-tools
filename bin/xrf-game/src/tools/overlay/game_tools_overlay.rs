@@ -20,9 +20,9 @@ use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_running::GameRunning;
+use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
 use crate::tools::devtools::game_menu_bar::GameMenuBar;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
-use crate::tools::devtools::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_sources::GamePanelSources;
 use crate::tools::devtools::game_panels::GamePanels;
@@ -35,7 +35,7 @@ use crate::tools::overlay::game_tools_content::GameToolsContent;
 use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
-use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
+use crate::tools::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::tools::timing::game_main_times::GameMainTimes;
@@ -86,6 +86,16 @@ impl GameToolsOverlay {
   /// Returns whether tools mode is on, as the open panels among `extensions` hold it.
   fn is_tools(extensions: &GameExtensions) -> bool {
     extensions.get::<GamePanels>().is_some_and(GamePanels::is_tools)
+  }
+
+  /// Runs the `tools` line turning tools mode on where `is_tools`, else off, as a key's.
+  fn run_tools_line(context: &mut GameLayerContext<'_>, is_tools: bool) {
+    match GameToolsCommand::create_switch_line(is_tools) {
+      Ok(line) => {
+        context.run_console(&line, GameConsoleSource::Key);
+      }
+      Err(refusal) => log::error!("The tools key's line is refused: {refusal}"),
+    }
   }
 
   /// Returns the screenshot `event` asks for by the game's bindings, or `None` when bound otherwise or the drawer is
@@ -154,10 +164,12 @@ impl GameOverlayTools for GameToolsOverlay {
     let GameOverlayLent { host, context } = lent;
 
     if let Some(kind) = self.find_screenshot(event, context) {
-      context.run_console(
-        &GameScreenshotCommands::create_line(kind),
-        GameConsoleSource::Screenshot,
-      );
+      match GameScreenshotCommand::create_kind_line(kind) {
+        Ok(line) => {
+          context.run_console(&line, GameConsoleSource::Screenshot);
+        }
+        Err(refusal) => log::error!("The screenshot key's line is refused: {refusal}"),
+      }
 
       return true;
     }
@@ -165,12 +177,7 @@ impl GameOverlayTools for GameToolsOverlay {
     match self.drawer.take_key(event, host) {
       GameToolsTaken::Passed => return false,
       GameToolsTaken::Kept => {}
-      GameToolsTaken::ToolsAsked => {
-        context.run_console(
-          &GamePanelCommands::create_tools_line(!Self::is_tools(&context.extensions)),
-          GameConsoleSource::Key,
-        );
-      }
+      GameToolsTaken::ToolsAsked => Self::run_tools_line(context, !Self::is_tools(&context.extensions)),
       GameToolsTaken::PauseAsked if context.flow.get_running().is_some() => {
         match GamePauseCommand::create_line(&GamePauseArguments { switch: None }) {
           Ok(line) => {
@@ -196,9 +203,7 @@ impl GameOverlayTools for GameToolsOverlay {
         self.drawer.set_open(false, host);
         self.mirror_drawer(&mut context.extensions);
       }
-      OverlayHold::Tools => {
-        context.run_console(&GamePanelCommands::create_tools_line(false), GameConsoleSource::Key);
-      }
+      OverlayHold::Tools => Self::run_tools_line(context, false),
       OverlayHold::Screen | OverlayHold::Menu => {}
     }
   }

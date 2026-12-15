@@ -1,5 +1,9 @@
-/// Developer panel, opened with the console's `panel` command.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+use serde::{Deserialize, Serialize};
+
+/// Developer panel, opened with the console's `panel` command, which takes it by the name serde reads it by, its
+/// console name ([`Self::get_name`]).
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum DevtoolsPanelKind {
   /// Frame costs and rendering: recent frame times, phases, pass GPU times, sizes, counts, memory, render graph and
   /// editable render settings.
@@ -49,12 +53,5 @@ impl DevtoolsPanelKind {
       Self::Audio => "Audio",
       Self::Items => "Items",
     }
-  }
-
-  /// Parses a console panel name, ignoring case.
-  pub fn of_name(name: &str) -> Option<Self> {
-    Self::ALL
-      .into_iter()
-      .find(|kind| kind.get_name().eq_ignore_ascii_case(name))
   }
 }

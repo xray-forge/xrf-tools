@@ -283,7 +283,7 @@ impl McpTools {
           `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a replay plays, \
           `windowInput` `on` or `off`, `drawHidden`: whether the window is drawn while covered, or minimised on \
           macOS, so captures answer then, `drawn`: what `draw` draws into the view, `debugView`: the picture \
-          `debug_view` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
+          `view debug` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
           `pauseReasons` the names of the reasons that pause it (`developer`, `menu`), `untilTick` the tick a step \
           holds still at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
           open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
@@ -379,13 +379,13 @@ impl McpTools {
         "description": "Stand a camera at a position looking at a target, both in engine space. `actor` (the default) \
           stands the actor there, a walking one moved with it, as a recorded command the loop takes (refused in a \
           replay; while paused, taken once the game steps). `free` stands a free camera there, starting its flight \
-          where none flies (as `free_camera on`), the actor left standing: presentation's alone, so it is taken at \
+          where none flies (as `camera free on`), the actor left standing: presentation's alone, so it is taken at \
           once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the \
           sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects \
-          beyond its offline distance from the actor are not drawn. `free_camera off` (or Escape) puts the view back \
-          on the actor. The console's `pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` stands the same, held to the \
-          same bounds; its `goto <id>` stands the free camera a few metres off an object of the actor's level, \
-          looking at it, and `find <text>` finds the object's id.",
+          beyond its offline distance from the actor are not drawn. `camera free off` (or Escape) puts the view back \
+          on the actor. The console's `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` stands the same, held \
+          to the same bounds; its `camera goto <id>` stands the free camera a few metres off an object of the \
+          actor's level, looking at it, and `find <text>` finds the object's id.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -497,7 +497,7 @@ impl McpTools {
         "name": "game_console",
         "description": "Run a line in the game's console, as typed into its drawer, and answer its lines. `help` lists \
           the commands; `help <command>` says how one is written and lists the values each of its words takes (`help \
-          draw`, `help debug_view`); `help <variable>` says what a setting takes and the bounds it is held to. \
+          draw`, `help view debug`); `help <variable>` says what a setting takes and the bounds it is held to. \
           `settings list <part>` lists the variables (the settings, by dotted path); a variable alone shows it, with \
           a value sets it, as `view.shadows.resolution 2048`. A refused line is an error.",
         "inputSchema": {
@@ -524,10 +524,10 @@ impl McpTools {
           stood at (null with no game), and the record met. A tick or time goal fails at once while the game is \
           paused short of it (`pause`; a `step` that ends short fails as it ends) or its loop stopped, and every goal \
           fails at `timeout_ms` naming where it stood. A log wait sees only the records the logger takes at the \
-          levels standing (`log_level`), and never a console line's own echo (`xrf_game::console::line`), its own `console` line's or \
-          another's: only what the game logs otherwise meets it. The bridge takes one request at a time, so pass \
-          `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with `ticks` 10, \
-          `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
+          levels standing (`log level`), and never a console line's own echo (`xrf_game::console::line`), its own \
+          `console` line's or another's: only what the game logs otherwise meets it. The bridge takes one request at \
+          a time, so pass `console` to run a line once the wait is armed, as `game_console` runs it (`step 10` with \
+          `ticks` 10, `pause` with `log` `Game loop paused`); its answer comes with the wait's.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -570,7 +570,7 @@ impl McpTools {
           version). `mode` `tools` (the default) is the frame the window presents, the developer's readouts, \
           panels, menu bar and what `draw` draws included: how a panel is read. `clean` is the world alone, drawn \
           again by the renderer's screenshot with no egui overlay, no `draw` overlay, no volumes, no outline of the \
-          inspected object and no actor marker; a `debug_view` shows in both. Written off the game's main thread; \
+          inspected object and no actor marker; a `view debug` view shows in both. Written off the game's main thread; \
           a frame not drawn within 10 s, or eight shots still being written, is refused with its reason. Taken \
           while paused, from a free camera and in a replay; while the level loads a `tools` capture takes the \
           loading view.",

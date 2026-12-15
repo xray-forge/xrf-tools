@@ -1,8 +1,12 @@
+use serde::{Deserialize, Serialize};
+
 use crate::input::game_binding_press::GameBindingPress;
 
 /// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or the egui
-/// overlay, or the frame the window presents, with the overlay and tool drawing.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+/// overlay, or the frame the window presents, with the overlay and tool drawing. `screenshot` takes it by the name
+/// serde reads it by, [`Self::get_name`]'s.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub(crate) enum GameScreenshotKind {
   /// World alone, as a player keeps it.
   #[default]
@@ -29,11 +33,6 @@ impl GameScreenshotKind {
       Self::Clean => "the world alone",
       Self::Tools => "the frame as the window shows it, the tools in it",
     }
-  }
-
-  /// Returns the kind named `name`; `None` for an unknown name.
-  pub(crate) fn of_name(name: &str) -> Option<Self> {
-    Self::ALL.into_iter().find(|kind| kind.get_name() == name)
   }
 
   /// Returns the kind for a bound key `press`: `Tools` while tools mode shows them (`is_tools`), else `Clean`. `None`

@@ -78,7 +78,7 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 - **`pose`** places `camera` (`GamePoseCamera`). `actor`, the default, is a recorded loop command: it moves a walking
   actor, is refused in a replay, and while paused is taken on the next step. `free` places the free camera at once,
   also while paused or replaying. The answer holds `positionM`, `targetM`, `camera`, `view` and `taken` (null when
-  taken at once). The console `pose` line uses the same bounds (`GameRequestKind::check_pose`).
+  taken at once). The console `camera pose` line uses the same bounds (`GameRequestKind::check_pose`).
 - **`input`** plays steps (`GameInput`, named by `type`) as window events after earlier ones, answering with the
   `delivered` count once the last step ends:
   - `press`, `down`, `up` take SDL scancode names (`W`, `Grave`, `Return`, `Left Shift`). `press` holds the key 40 ms

@@ -103,7 +103,11 @@ fn lists_every_view_the_renderer_draws_but_the_upscalers_each_by_a_name_of_its_o
       "{view:?} is not listed, so no menu or line offers it"
     );
     assert_eq!(view.get_render(), render, "{view:?} draws another view");
-    assert_eq!(GameDebugView::of_name(view.get_name()), Some(view));
+    assert_eq!(
+      serde_json::to_value(view).expect("a name"),
+      view.get_name(),
+      "`view debug` takes {view:?} by the name the game writes"
+    );
   }
 
   assert_eq!(GameDebugView::ALL.len(), listed.len(), "the list holds nothing else");
@@ -143,6 +147,7 @@ fn lists_every_kind_drawn_each_by_a_name_of_its_own() {
   assert!(
     kinds
       .into_iter()
-      .all(|kind| GameDrawKind::of_name(kind.get_name()) == Some(kind))
+      .all(|kind| serde_json::to_value(kind).expect("a name") == kind.get_name()),
+    "`draw` takes each kind by the name the game writes"
   );
 }

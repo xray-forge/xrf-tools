@@ -8,7 +8,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameFrame, GameState};
 use xrf_math::glam::Vec3;
 
-use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::read::find::game_goto_object::GameGotoObject;
 use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
@@ -34,25 +33,20 @@ impl GameConsoleCamera<'_> {
   /// `goto` look height above the object's feet in metres, about chest height.
   pub(crate) const GOTO_LOOK_HEIGHT: f32 = 1.0;
 
-  /// Runs `free_camera [on|off]`: starts a free camera at the actor's current view, or follows the actor again;
-  /// switches without an argument.
-  pub(crate) fn switch(&self, argument: Option<&str>) -> ConsoleAnswer {
-    let is_free: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
-      Ok(Some(switch)) => switch.is_on(),
-      Ok(None) => !self.camera_manager.is_free(),
-      Err(refusal) => return refusal,
-    };
+  /// Runs `camera free [on|off]`: starts a free camera at the actor's current view (`switch` on), or follows the actor
+  /// again; switches with none.
+  pub(crate) fn switch(&self, switch: Option<bool>) -> ConsoleAnswer {
+    let is_free: bool = switch.unwrap_or_else(|| !self.camera_manager.is_free());
 
     if is_free { self.fly() } else { self.follow_actor() }
   }
 
-  /// Runs `goto <id>`: asks the loop where object `id` is shown, then places the free camera a few metres off, looking
-  /// at it. Refuses a missing id, an unknown object, or one on another level than the actor's.
-  pub(crate) fn go_to(&self, line: &str) -> ConsoleReply {
-    let word: &str = line.trim();
-    let Some(id) = word.parse::<u64>().ok().and_then(ObjectId::of_raw) else {
+  /// Runs `camera goto <id>`: asks the loop where object `raw` is shown, then places the free camera a few metres off,
+  /// looking at it. Refuses an id no object can have, an unknown object, or one on another level than the actor's.
+  pub(crate) fn go_to(&self, raw: u64) -> ConsoleReply {
+    let Some(id) = ObjectId::of_raw(raw) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(
-        "'{word}' is no object id: give its number, as find and the A-Life and inspector panels write it"
+        "'{raw}' is no object id: give its number, as find and the A-Life and inspector panels write it"
       )));
     };
     let camera_manager: Arc<GameCameraManager> = Arc::clone(self.camera_manager);
