@@ -1,7 +1,5 @@
-use std::fs;
-use std::path::PathBuf;
-
 use xrf_collections::HashSet;
+use xrf_testing::SnapshotFile;
 
 use crate::env_flag_kind::EnvFlagKind;
 use crate::env_flags::EnvFlags;
@@ -56,16 +54,12 @@ fn documents_every_variable_under_its_kind() {
   }
 }
 
-/// `ENVIRONMENT.md` is what the table writes: a stale one is rewritten and fails this once.
+/// `ENVIRONMENT.md` is what the table writes, held as a snapshot: a stale one fails this until it is rewritten.
 #[test]
-fn keeps_the_document_up_to_date() {
-  let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../ENVIRONMENT.md");
-  let expected: String = EnvironmentDocument::format();
-  let current: String = fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
-
-  if current != expected {
-    fs::write(&path, &expected).expect("ENVIRONMENT.md is writable");
-
-    panic!("ENVIRONMENT.md was stale and is rewritten: commit it");
-  }
+fn keeps_the_document_as_its_snapshot() {
+  SnapshotFile::new(
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../ENVIRONMENT.md"),
+    EnvironmentDocument::format(),
+  )
+  .keep();
 }

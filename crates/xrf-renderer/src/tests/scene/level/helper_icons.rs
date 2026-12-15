@@ -4,6 +4,7 @@ use image::{Rgba, RgbaImage};
 use resvg::{tiny_skia, usvg};
 use serde_json::{Value, json};
 use xrf_renderer_contract::RENDER_HELPER_ICONS;
+use xrf_testing::SnapshotFile;
 
 use crate::asset::render_assets::RenderAssets;
 use crate::scene::level::page::helpers::gpu::helper_icon_atlas::HelperIconAtlas;
@@ -37,18 +38,11 @@ fn format_manifest() -> String {
   )
 }
 
-/// The manifest is what the icons write: a stale one is rewritten and fails this once, its pictures and atlas then
-/// made again (`cargo make generate-helper-icons`).
+/// The manifest is what the icons write, held as a snapshot: a stale one fails this until it is rewritten, its
+/// pictures and atlas then made again (`cargo make generate-helper-icons`) and committed with it.
 #[test]
 fn the_manifest_names_every_icon_in_the_atlas_order() {
-  let path: PathBuf = get_sources().join("manifest.json");
-  let manifest: String = format_manifest();
-
-  if std::fs::read_to_string(&path).ok().as_deref() != Some(manifest.as_str()) {
-    std::fs::create_dir_all(get_sources()).expect("the icons' folder is made");
-    std::fs::write(&path, manifest).expect("the manifest is written");
-    panic!("rewritten: run `cargo make generate-helper-icons` and commit the manifest, its pictures and the atlas");
-  }
+  SnapshotFile::new(get_sources().join("manifest.json"), format_manifest()).keep();
 }
 
 #[test]

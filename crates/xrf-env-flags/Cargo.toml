@@ -12,6 +12,7 @@ specta = { workspace = true, optional = true }
 
 [dev-dependencies]
 xrf-collections = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Mirrors the readings into the frontend types, for the surface that lists them.

@@ -1,7 +1,9 @@
 use xrf_math::glam::{Mat4, UVec4, Vec3, Vec4};
 use xrf_renderer_derive::ShaderStruct;
 
-use crate::shader::{ShaderAddressSpace, ShaderDeclarations, ShaderLayoutVerifier, ShaderStruct, ShaderType};
+use crate::shader::{
+  GeneratedShaderFile, ShaderAddressSpace, ShaderDeclarations, ShaderLayoutVerifier, ShaderStruct, ShaderType,
+};
 
 /// A `vec3` followed by a scalar packs into sixteen bytes in WGSL and in Rust alike.
 #[repr(C)]
@@ -104,23 +106,12 @@ fn refuses_what_a_uniform_buffer_cannot_hold() {
 }
 
 #[test]
-fn rewrites_a_stale_generated_file_once() {
-  let file: crate::shader::GeneratedShaderFile = crate::shader::GeneratedShaderFile::new(
-    xrf_testing::GeneratedResources::path("generated_shader_file/frame.wgsl"),
-  );
+fn opens_a_generated_file_with_its_header() {
   let wgsl: String = ShaderDeclarations::new().declare::<Frame>().to_wgsl();
+  let file: String = GeneratedShaderFile::format(&wgsl);
 
-  assert!(file.sync(&wgsl).unwrap(), "a missing file is written");
-  assert!(!file.sync(&wgsl).unwrap(), "an up to date file is left");
-  assert!(
-    file
-      .sync(
-        "struct Other { value: f32, }
-"
-      )
-      .unwrap(),
-    "a stale file is rewritten"
-  );
+  assert_eq!(file.strip_prefix(GeneratedShaderFile::HEADER), Some(wgsl.as_str()));
+  assert!(GeneratedShaderFile::HEADER.contains("XRF_TEST_UPDATE_SNAPSHOTS=1"));
 }
 
 #[test]

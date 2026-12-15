@@ -184,7 +184,8 @@ The renderer's WGSL lives in `shaders/`.
 - each module's bindings, gathered from the parameters of every pass drawing with it (`PassParameters`).
 
 Each group of passes declares the structs and modules its passes use (`declare_shaders`). The test
-`every_generated_module_is_up_to_date` rewrites a stale file and fails once; commit the rewritten file.
+`keeps_every_generated_module_as_its_snapshot` fails on a stale file and writes nothing; rerun it with
+`XRF_TEST_UPDATE_SNAPSHOTS=1` to rewrite the file, then review and commit it.
 
 ## Features
 

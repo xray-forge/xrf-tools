@@ -25,7 +25,7 @@ use xrf_game_state::{
 };
 use xrf_game_ui::UiMainMenuAsk;
 use xrf_math::glam::Vec3;
-use xrf_testing::GoldenFile;
+use xrf_testing::SnapshotFile;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
@@ -2035,7 +2035,7 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 }
 
 #[test]
-fn keeps_help_and_help_of_every_command_and_settings_group_it_lists_as_their_golden_file() {
+fn keeps_help_and_help_of_every_command_and_settings_group_it_lists_as_their_snapshot() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let commands: Vec<String> = played
     .run("help")
@@ -2051,7 +2051,7 @@ fn keeps_help_and_help_of_every_command_and_settings_group_it_lists_as_their_gol
     .filter_map(|line| line.split_once(" = ").and_then(|(name, _)| name.split_once('.')))
     .map(|(group, _)| String::from(group))
     .collect();
-  let mut golden: Vec<String> = Vec::new();
+  let mut snapshot: Vec<String> = Vec::new();
 
   for asked in [String::from("help")]
     .into_iter()
@@ -2059,16 +2059,16 @@ fn keeps_help_and_help_of_every_command_and_settings_group_it_lists_as_their_gol
   {
     let answer: ConsoleAnswer = played.run(&asked);
 
-    golden.push(format!("> {asked}{}", if answer.is_failed { " (refused)" } else { "" }));
-    golden.extend(answer.lines);
-    golden.push(String::new());
+    snapshot.push(format!("> {asked}{}", if answer.is_failed { " (refused)" } else { "" }));
+    snapshot.extend(answer.lines);
+    snapshot.push(String::new());
   }
 
-  GoldenFile::keep(
-    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/golden"),
-    "console_help.txt",
-    &golden.join("\n"),
-  );
+  SnapshotFile::new(
+    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/console_help.txt"),
+    snapshot.join("\n"),
+  )
+  .keep();
 }
 
 #[test]

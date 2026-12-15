@@ -9243,6 +9243,7 @@ dependencies = [
  "serde",
  "specta",
  "xrf-collections",
+ "xrf-testing",
 ]
 
 [[package]]

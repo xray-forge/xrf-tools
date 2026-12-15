@@ -1,4 +1,4 @@
-// Generated from Rust declarations; do not edit. Regenerate with `cargo test`.
+// Generated from Rust declarations; do not edit. Regenerate with `XRF_TEST_UPDATE_SNAPSHOTS=1 cargo test`.
 
 struct Camera {
   view_projection: mat4x4<f32>,

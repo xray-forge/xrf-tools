@@ -6,7 +6,7 @@ use xrf_game_wire::{
   GameCaptureMode, GameFrameSection, GameInput, GameLaunch, GameLaunchMode, GameLaunchWindowInput, GamePoseCamera,
   GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
-use xrf_testing::GoldenFile;
+use xrf_testing::SnapshotFile;
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
@@ -107,16 +107,16 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
 }
 
 #[test]
-fn keeps_the_tools_it_lists_as_their_golden_file() {
+fn keeps_the_tools_it_lists_as_their_snapshot() {
   let mut server: McpServer = server();
   let listed: Value = answer(&mut server, r#"{"jsonrpc":"2.0","id":"a","method":"tools/list"}"#);
-  let golden: String = serde_json::to_string_pretty(&listed["result"]).expect("the list writes");
+  let snapshot: String = serde_json::to_string_pretty(&listed["result"]).expect("the list writes");
 
-  GoldenFile::keep(
-    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/golden"),
-    "tools_list.json",
-    &format!("{golden}\n"),
-  );
+  SnapshotFile::new(
+    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/tools_list.json"),
+    format!("{snapshot}\n"),
+  )
+  .keep();
 }
 
 #[test]

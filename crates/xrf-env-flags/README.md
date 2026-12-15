@@ -5,7 +5,8 @@ it accepts, its default, who reads it, and on which builds or platforms.
 
 - Workspace code reads a runtime variable only through its constant here, never through `std::env`, so every variable
   parses the same way.
-- A test writes the table out as the repository's [ENVIRONMENT.md](../../ENVIRONMENT.md). Never edit that file by hand.
+- The table writes the repository's [ENVIRONMENT.md](../../ENVIRONMENT.md), which a test holds as a snapshot. Never
+  edit that file by hand.
 
 ## Read a variable
 
@@ -57,10 +58,11 @@ Build scripts read their variables with `std::env` (as xrf-build-info's emitter 
 3. List it in `EnvFlags::ALL`, in the order the document shows. Write `readers` as binary names (`xrf-editor`,
    `xrf-cli`); `list_read_by` matches them exactly.
 4. Read it through the constant where it is needed.
-5. Run `cargo test --locked -p xrf-env-flags`. If `ENVIRONMENT.md` is out of date, the test rewrites it and fails once;
-   commit the file.
+5. Run `cargo test --locked -p xrf-env-flags`. If `ENVIRONMENT.md` is out of date, the test fails and writes nothing;
+   rerun it with `XRF_TEST_UPDATE_SNAPSHOTS=1` to rewrite the file, then review and commit it.
 
-Test-only and benchmark-only variables, such as `XRF_BENCH_CORPUS`, stay with their tests and out of the table.
+Test-only and benchmark-only variables, such as `XRF_BENCH_CORPUS` and `XRF_TEST_UPDATE_SNAPSHOTS`, stay with their
+tests and out of the table.
 
 ## Report the variables
 
@@ -75,4 +77,4 @@ The `typescript-bindings` feature derives Specta types for `EnvFlagKind` and `En
 
 ## Checks
 
-Run `cargo test --locked -p xrf-env-flags` from the repository root; it also keeps `ENVIRONMENT.md` in sync.
+Run `cargo test --locked -p xrf-env-flags` from the repository root; it also checks `ENVIRONMENT.md` against the table.

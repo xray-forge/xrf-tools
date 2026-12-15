@@ -12,7 +12,7 @@ use crate::syntax::ROOT_SECTION;
 
 /// Writes a config tree and answers its root.
 fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
-  GeneratedTree::fill(&format!("ltx_golden_contract/{name}"), files).expect("config tree")
+  GeneratedTree::fill(&format!("ltx_contract/{name}"), files).expect("config tree")
 }
 
 /// Renders a resolved [`Ltx`] as deterministic text.
@@ -530,7 +530,7 @@ fn a_value_is_cut_at_a_comment_as_the_engine_cuts_it() -> XrfResult {
 
 #[test]
 fn reads_and_writes_windows_1251_bytes_unchanged() -> XrfResult {
-  let root: PathBuf = GeneratedResources::create_dir("ltx_golden_contract/encoding")?;
+  let root: PathBuf = GeneratedResources::create_dir("ltx_contract/encoding")?;
 
   // Cyrillic in Windows-1251, which is what shipped configs carry. Written as bytes because the source file is UTF-8.
   let path: PathBuf = root.join("cyrillic.ltx");
@@ -564,7 +564,7 @@ fn refuses_a_value_that_windows_1251_cannot_hold() {
 
   assert!(
     ltx
-      .write_to_path(GeneratedResources::path("ltx_golden_contract/refused.ltx"))
+      .write_to_path(GeneratedResources::path("ltx_contract/refused.ltx"))
       .is_err()
   );
 }

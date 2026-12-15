@@ -358,10 +358,10 @@ shaders (`EXPERIMENTAL_RAY_QUERY`), with the adapter's own limits, for a tool tr
 
 ## Generated files
 
-`GeneratedShaderFile::sync` keeps a checked-in WGSL file written from Rust declarations (`ShaderDeclarations`, pass
-parameters' `get_wgsl_bindings`, permutations' `get_wgsl_overrides`), the same way the TypeScript bindings are kept: a
-test syncs it, rewrites it under a generated header when stale (line endings aside), and fails once. It passes once the
-file is committed.
+`GeneratedShaderFile::format` gives what a checked-in WGSL file written from Rust declarations holds
+(`ShaderDeclarations`, pass parameters' `get_wgsl_bindings`, permutations' `get_wgsl_overrides`): the declarations under
+a generated header. A test holds the committed file to it with `xrf-testing`'s `SnapshotFile`, which fails on a stale
+file and writes nothing; a run with `XRF_TEST_UPDATE_SNAPSHOTS=1` rewrites it for review.
 
 ## Checks
 

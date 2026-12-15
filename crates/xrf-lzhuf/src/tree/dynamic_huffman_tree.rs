@@ -517,7 +517,7 @@ mod tests {
     assert_tree_is_sound(&tree);
   }
 
-  /// Deterministic bits, so the golden test below needs no committed fixture.
+  /// Deterministic bits, so the digest test below needs no committed fixture.
   fn pseudo_random_source(length: usize) -> Vec<u8> {
     let mut state: u32 = 0x1234_5678;
 

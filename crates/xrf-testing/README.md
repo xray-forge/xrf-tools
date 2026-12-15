@@ -5,7 +5,7 @@ Shared support for XRF Rust tests. Add it as a dev-dependency.
 - Where generated test files live, and writing and reading them.
 - A generated tree of files, and noise that repeats on every run, for tests and benches.
 - Checking what a refused publication left behind.
-- Holding a printed surface to a committed golden file.
+- Holding what a test produced to a committed snapshot or generated file.
 - Filesystem links and non-UTF-8 names, for path tests.
 - Skipping a test the host cannot run, such as a GPU test on a host without a device.
 
@@ -63,7 +63,8 @@ process. `<target>` is the test binary's name without Cargo's hash; `<nanos>` is
 
 ## Types
 
-Every type is exported at the crate root, and all but `GeneratedTree`, which holds its directory, are unit structs. A `GeneratedResources` resource is a name relative to the run's
+Every type is exported at the crate root, and all but `GeneratedTree`, which holds its directory, and `SnapshotFile`,
+which holds its path and contents, are unit structs. A `GeneratedResources` resource is a name relative to the run's
 directory; operations ending in `path` or `root` answer absolute paths.
 
 | Operation                                       | Use                                                              |
@@ -87,7 +88,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 | `HostFilesystem::non_unicode_file_name`         | A file name the host accepts and `Path::to_str` refuses          |
 | `HostFilesystem::deny_listing`, `allow_listing` | Make a directory unlistable, so a walk fails, and undo it        |
 | `RefusedPublication::assert_left_previous`      | Assert a refused staged write left the previous file and no more |
-| `GoldenFile::keep`                              | Hold printed text to a committed file, refusing a stale one      |
+| `SnapshotFile::new`, `keep`, `keep_all`         | Hold produced text to committed files, refusing a stale one      |
 | `GpuRequirement::skip_without_device`           | Skip a GPU test that found no device                             |
 | `TestSkip::report`                              | Say why a test skips before it returns                           |
 
@@ -101,15 +102,26 @@ directory; operations ending in `path` or `root` answer absolute paths.
 - `sample_name(file!(), "x.chunk")` gives `<stem>/x.chunk` (with the host's separator), so one source file's tests share
   a directory.
 
-### Golden files
+### Snapshot files
 
-- `GoldenFile::keep(directory, name, actual)` compares `actual` with the committed file, its line endings read as `\n`.
-  A missing or differing file fails the test and is left as it is; the failure shows the first differing lines.
-- Updating is opt-in: with `GoldenFile::VARIABLE` (`XRF_TEST_UPDATE_GOLDEN`) set to anything but `0`, the file is
-  written and the test passes, saying so on stderr. Review the file's diff before committing it, so no rerun accepts
-  a changed surface unasked.
-- The caller names its own directory, such as `concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/golden")`; the file is
-  committed, unlike generated resources.
+A snapshot file is committed output a test holds what it produced to. It is one of two kinds, kept the same way:
+
+- a snapshot beside its test, under the crate's `src/tests/snapshots/`, such as a printed help text;
+- a generated file at its own path, such as the repository's `ENVIRONMENT.md` or a generated shader.
+
+`SnapshotFile::new(path, contents).keep()` compares `contents` with the committed file, its line endings read as `\n`.
+`SnapshotFile::keep_all(files)` does the same for many and fails once, naming every stale file.
+
+- A missing or differing file fails the test and is left as it is; the failure shows the first differing lines and
+  says how to update.
+- Updating is opt-in: with `SnapshotFile::VARIABLE` (`XRF_TEST_UPDATE_SNAPSHOTS`) set to anything but `0`, a stale file
+  is written, with its directories, and the test passes, saying so on stderr. Review the diff before committing it, so
+  no rerun accepts a changed output unasked.
+- The caller names the whole path, such as
+  `concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_help.txt")`; the file is committed, unlike generated
+  resources.
+- A generator that also runs outside tests, as a command writing the files, keeps its own writer; its test holds the
+  files with `SnapshotFile`.
 
 ### Paths and links
 
@@ -127,7 +139,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 ### Skipping
 
 - `TestSkip::report(reason)` prints `Skipped: <reason>` to stderr, shown by `cargo test -- --nocapture` or when the test
-  fails. It and a written golden file's note are the only places a test prints, since the workspace lints printing
+  fails. It and a written snapshot's note are the only places a test prints, since the workspace lints printing
   everywhere else. Use it where the host lacks something the test needs (timestamps, ray queries, an audio device)
   and the test returns early.
 - `GpuRequirement::skip_without_device(reason)` reports the skip through `TestSkip` and returns, so the test can return
@@ -139,6 +151,7 @@ directory; operations ending in `path` or `root` answer absolute paths.
 Run `cargo test --locked -p xrf-testing` from the repository root.
 
 Sources: the [generated resources](src/generated_resources.rs), [generated tree](src/generated_tree.rs),
-[golden file](src/golden_file.rs), [synthetic noise](src/synthetic_noise.rs), [host filesystem](src/host_filesystem.rs),
+[snapshot file](src/snapshot_file.rs), [synthetic noise](src/synthetic_noise.rs),
+[host filesystem](src/host_filesystem.rs),
 [refused publication](src/refused_publication.rs), [GPU requirement](src/gpu_requirement.rs) and
 [test skip](src/test_skip.rs).

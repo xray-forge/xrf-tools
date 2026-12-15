@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use xrf_game_contract::Difficulty;
 use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest, GameRules};
 use xrf_game_wire::GameLaunch;
-use xrf_testing::GoldenFile;
+use xrf_testing::SnapshotFile;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
@@ -370,13 +370,13 @@ fn sees_window_input_named_on_as_named_and_plays_it_on_unless_named() {
 }
 
 #[test]
-fn keeps_the_help_clap_prints_for_the_command_line_as_its_golden_file() {
+fn keeps_the_help_clap_prints_for_the_command_line_as_its_snapshot() {
   let help: clap::Error = GameArguments::try_parse_from(["xrf-game", "--help"]).expect_err("help is no command line");
 
   assert_eq!(help.kind(), ErrorKind::DisplayHelp);
-  GoldenFile::keep(
-    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/golden"),
-    "game_help.txt",
-    &help.to_string(),
-  );
+  SnapshotFile::new(
+    concat!(env!("CARGO_MANIFEST_DIR"), "/src/tests/snapshots/game_help.txt"),
+    help.to_string(),
+  )
+  .keep();
 }
