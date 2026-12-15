@@ -1,7 +1,5 @@
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
-use xrf_game_wire::GameLaunch;
 
-use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::input::game_window_takeover::GameWindowTakeover;
 
 /// Whether window input (keyboard, mouse, gamepads and focus) plays, owned for the run: set by the command line and
@@ -26,6 +24,9 @@ impl Default for GameWindowInput {
 }
 
 impl GameWindowInput {
+  /// Log target of window input switched, the bridge's session's, so one filter shows both.
+  pub(crate) const LOG_TARGET: &'static str = "xrf_game::control";
+
   /// Notice the overlay shows while window input is off, saying why and how to restore it.
   pub(crate) const NOTICE: &'static str = "Window input is off: this window's keyboard and mouse play nothing while \
     an agent drives the game. Press Ctrl+Shift+F10 to take them back (the agent's console line window_input on does \
@@ -38,11 +39,6 @@ impl GameWindowInput {
       is_release_due: false,
       takeover: GameWindowTakeover::default(),
     }
-  }
-
-  /// Creates window input from `--window-input`.
-  pub(crate) fn of_argument(argument: GameWindowInputArgument) -> Self {
-    Self::of_playing(argument == GameWindowInputArgument::On)
   }
 
   /// Returns whether window input plays.
@@ -96,7 +92,7 @@ impl GameWindowInput {
 
     if is_taken_back {
       log::info!(
-        target: GameLaunch::LOG_TARGET,
+        target: Self::LOG_TARGET,
         "Ctrl+Shift+F10 takes the window's keyboard and mouse back from the bridge"
       );
     }

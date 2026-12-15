@@ -5,6 +5,7 @@ use std::task::Waker;
 use std::time::Instant;
 
 use rayon::ThreadPool;
+use xrf_build_info::BuildInfo;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
@@ -12,7 +13,6 @@ use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
-use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_arrival::GameArrival;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
@@ -20,6 +20,7 @@ use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening::GameOpening;
+use crate::load::game_opening_request::GameOpeningRequest;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel::GameTravel;
 use crate::load::game_travel_level::GameTravelLevel;
@@ -29,6 +30,7 @@ use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_control_rotation::GameControlRotation;
 
 /// Main thread flow between window frames: no game, the menu showing, a game loading, drawing its view over the window
 /// with the player held while the game opens on its own thread and its level streams, or the game played. A game
@@ -50,6 +52,8 @@ pub(crate) struct GameFlow {
   tree: PathBuf,
   /// Movement mode a game started by name plays in.
   mode: MovementMode,
+  /// Build the run names, which every game's saves name.
+  build: BuildInfo,
   /// Whether a game that does not open ends play, as for a bridge's own start, rather than leaving no game.
   is_failure_fatal: bool,
   /// Pool the loads read on.
@@ -67,9 +71,9 @@ pub(crate) struct GameFlow {
 }
 
 impl GameFlow {
-  /// Creates the flow with no game, starting games on `tree` in movement `mode` with reads on `pool`. Load threads, and
-  /// later game loops, wake the main thread through `waker`.
-  pub(crate) fn new(tree: PathBuf, mode: MovementMode, pool: Arc<ThreadPool>, waker: Waker) -> Self {
+  /// Creates the flow with no game, starting games on `tree` in movement `mode` by `build` with reads on `pool`. Load
+  /// threads, and later game loops, wake the main thread through `waker`.
+  pub(crate) fn new(tree: PathBuf, mode: MovementMode, build: BuildInfo, pool: Arc<ThreadPool>, waker: Waker) -> Self {
     Self {
       loading: None,
       opening: None,
@@ -80,6 +84,7 @@ impl GameFlow {
       host: None,
       tree,
       mode,
+      build,
       is_failure_fatal: false,
       pool,
       camera_manager: Arc::new(GameCameraManager::default()),
@@ -124,8 +129,11 @@ impl GameFlow {
 
     self.loading = Some(GameLoading::new(&request.spawn, Arc::clone(&progress)));
     self.opening = Some(GameOpening::start(
-      request,
-      self.host.clone(),
+      GameOpeningRequest {
+        load: request,
+        host: self.host.clone(),
+        build: self.build.clone(),
+      },
       Arc::clone(&self.pool),
       Arc::clone(&progress),
       self.waker.clone(),

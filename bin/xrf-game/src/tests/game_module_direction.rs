@@ -1,38 +1,80 @@
-//! The direction the crate's modules depend in, read from its own sources: the developer tools live in `src/tools/`,
-//! with the crates only they use, and no file but theirs, the assembly's in `src/run/` and `main.rs` names them, with no
-//! exceptions. A path is caught wherever it is named: a `use` at any depth, grouped or `pub`, and a qualified path in
-//! an expression or a type, `super::` resolved by file.
+//! The direction the crate's modules depend in, read from its own sources. The root (arguments and the launch plan, the
+//! description, directories, crash reports, logging, the run's assembly, `main` and the library's root) names
+//! everything; the developer tools in `src/tools/` name all but the root; every other module is presentation, which
+//! names neither, nor the tools' crates, nor the control endpoint's wire. A path is caught wherever it is named: a `use`
+//! at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file. It
+//! takes no exceptions.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// One part of the crate the rest never depends on: its top-level `module` and the `crates` it owns, which no file
-/// outside its `homes` names.
+/// One part of the crate that presentation never depends on: its own `sources`, whose module paths it is named by, and
+/// the `crates` it owns, which no file outside its sources, its `homes` and the root's names.
 struct Layer {
   name: &'static str,
-  module: &'static str,
+  /// The layer's sources, which name it freely: a directory below the sources, ending in `/`, or one file. Each but the
+  /// crate's root files is the module path the layer is named by (`tools/` is `crate::tools`, `run/game_run.rs`
+  /// `crate::run::game_run`).
+  sources: &'static [&'static str],
   crates: &'static [&'static str],
-  /// The files that may name the layer: a directory below the sources, ending in `/`, or one file.
+  /// The files besides its own and the root's that may name the layer, written as `sources` are.
   homes: &'static [&'static str],
+  /// What a file naming the layer from outside does instead, said with its refusals.
+  fixes: &'static str,
 }
 
-/// The developer tools: their own module, the assembly that registers them and the binary that runs it.
+/// The root's sources: what the game's root crate keeps, which names every layer.
+const ROOT_SOURCES: &[&str] = &[
+  "arguments/",
+  "crash/",
+  "description/",
+  "directories/",
+  "launch/",
+  "logging/",
+  "run/game_app.rs",
+  "run/game_run.rs",
+  "run/game_run_headless.rs",
+  "run/game_tools.rs",
+  "lib.rs",
+  "main.rs",
+];
+
+/// The root, named by the tools until they leave the crate.
+const ROOT: Layer = Layer {
+  name: "root",
+  sources: ROOT_SOURCES,
+  crates: &[],
+  homes: &["tools/"],
+  fixes: "have the run's assembly pass the value in, as it passes the build, or map the root's type to presentation's \
+          beside the assembly, as `--window-input` becomes `GameWindowInput`",
+};
+
+/// The developer tools: their own module and the crates only they use.
 const TOOLS: Layer = Layer {
   name: "developer tools",
-  module: "tools",
+  sources: &["tools/"],
   crates: &["xrf_game_devtools", "xrf_game_endpoint"],
-  homes: &["tools/", "run/", "main.rs"],
+  homes: &[],
+  fixes: "move the file into `src/tools/`; take the tool's state through `GameExtensions`, which `GameTools` fills; \
+          keep the data in presentation and its formatting in the tools, as `GameMainTimes` and `GameMainTimesText`; \
+          or have the tool answer through a deferred console effect",
+};
+
+/// The control endpoint's wire, which the tools and the root map the game's own facts to.
+const WIRE: Layer = Layer {
+  name: "wire",
+  sources: &[],
+  crates: &["xrf_game_wire"],
+  homes: &["tools/"],
+  fixes: "keep the game's own constant or type, held equal to the wire's in `src/tests/game_wire_facts.rs`, and map it \
+          in `src/tools/control/` or the root",
 };
 
 /// The layers, each a row; a new layer is one more.
-const LAYERS: &[Layer] = &[TOOLS];
+const LAYERS: &[Layer] = &[ROOT, TOOLS, WIRE];
 
 /// The crate's test modules, which compose every layer and are checked by none.
 const SKIPPED: &str = "tests";
-
-/// What a file naming a layer from outside it does instead, said with every refusal.
-const FIXES: &str = "move the file into `src/tools/`; take the tool's state through `GameExtensions`, which `GameTools` \
-                     fills; or have the tool answer through a deferred console effect";
 
 /// One token of a source with comments, strings and characters left out, and the line it starts on.
 #[derive(Clone, Debug, PartialEq)]
@@ -384,12 +426,31 @@ impl PathFinder<'_> {
 }
 
 impl Layer {
-  /// Whether `file`, relative to the sources, is one of the layer's homes, which name it freely.
+  /// Whether `file`, relative to the sources, names the layer freely: one of its own sources, its homes or the root's.
   fn holds(&self, file: &str) -> bool {
-    self.homes.iter().any(|home| match home.strip_suffix('/') {
+    [self.sources, self.homes, ROOT_SOURCES]
+      .iter()
+      .any(|sources| sources.iter().any(|source| Self::is_within(file, source)))
+  }
+
+  /// Whether `file` is `source`: the file itself, or one below it when it is a directory.
+  fn is_within(file: &str, source: &str) -> bool {
+    match source.strip_suffix('/') {
       Some(directory) => file.strip_prefix(directory).is_some_and(|rest| rest.starts_with('/')),
-      None => file == *home,
-    })
+      None => file == source,
+    }
+  }
+
+  /// Returns the module path `source` is named by (`run/game_run.rs` is `run::game_run`); `None` for the crate's root
+  /// files, which nothing names by path.
+  fn find_module(source: &str) -> Option<Vec<&str>> {
+    let module: &str = match source.strip_suffix('/') {
+      Some(directory) => directory,
+      None if source == "lib.rs" || source == "main.rs" => return None,
+      None => source.strip_suffix(".rs")?,
+    };
+
+    Some(module.split('/').collect())
   }
 
   /// The path into the layer that `path` names (`crate::tools::draw::game_draw_kind::…`, `xrf_game_devtools`); `None`
@@ -397,11 +458,16 @@ impl Layer {
   fn reach(&self, path: &NamedPath) -> Option<String> {
     let segments: Vec<&str> = path.segments.iter().map(String::as_str).collect();
 
-    match segments.as_slice() {
-      ["::", name] => self.crates.contains(name).then(|| String::from(*name)),
-      [module, ..] if *module == self.module => Some(format!("crate::{}", segments.join("::"))),
-      _ => None,
+    if let ["::", name] = segments.as_slice() {
+      return self.crates.contains(name).then(|| String::from(*name));
     }
+
+    self
+      .sources
+      .iter()
+      .filter_map(|source| Self::find_module(source))
+      .any(|module| segments.starts_with(&module))
+      .then(|| format!("crate::{}", segments.join("::")))
   }
 }
 
@@ -476,7 +542,7 @@ fn read_source(src: &Path, file: &str) -> String {
 }
 
 /// The refusals `source`, the file `file` of the crate, earns from every layer: where it names one from outside its
-/// homes, the path it names and the layer.
+/// sources and homes, the path it names and the layer.
 fn refuse(file: &str, source: &str) -> Vec<String> {
   LAYERS
     .iter()
@@ -502,11 +568,18 @@ fn names_each_layer_only_from_its_own_modules() {
     lines.extend(refuse(&file, &read_source(&src, &file)));
   }
 
+  let fixes: Vec<String> = LAYERS
+    .iter()
+    .filter(|layer| lines.iter().any(|line| line.ends_with(&format!("({})", layer.name))))
+    .map(|layer| format!("for a path into the {}: {}", layer.name, layer.fixes))
+    .collect();
+
   assert!(
     lines.is_empty(),
-    "{} paths name a layer from outside it; for each, {FIXES}:\n{}",
+    "{} paths name a layer from outside it:\n{}\n{}",
     lines.len(),
-    lines.join("\n")
+    lines.join("\n"),
+    fixes.join("\n")
   );
 }
 
@@ -515,23 +588,17 @@ fn names_in_each_layer_only_modules_and_files_that_exist() {
   let src: PathBuf = src();
 
   for layer in LAYERS {
-    assert!(
-      src.join(layer.module).join("mod.rs").is_file(),
-      "layer {} names module {}, which the crate does not hold",
-      layer.name,
-      layer.module
-    );
-
-    for home in layer.homes {
-      let path: PathBuf = src.join(home.trim_end_matches('/'));
+    for source in layer.sources.iter().chain(layer.homes) {
+      let path: PathBuf = src.join(source.trim_end_matches('/'));
+      let is_held: bool = if source.ends_with('/') {
+        path.join("mod.rs").is_file()
+      } else {
+        path.is_file()
+      };
 
       assert!(
-        if home.ends_with('/') {
-          path.is_dir()
-        } else {
-          path.is_file()
-        },
-        "layer {} names home {home}, which the crate does not hold",
+        is_held,
+        "layer {} names {source}, which the crate does not hold",
         layer.name
       );
     }
@@ -539,37 +606,67 @@ fn names_in_each_layer_only_modules_and_files_that_exist() {
 }
 
 #[test]
-fn refuses_a_line_planted_in_a_game_file_that_names_the_tools() {
+fn refuses_a_line_planted_in_a_presentation_file_that_names_the_root_the_tools_or_the_wire() {
   let planted: &str = "\
 use crate::view::game_view_target::GameViewTarget;
 use crate::tools::devtools::game_panels::GamePanels;
 use xrf_game_endpoint::GameEndpoint;
+use crate::arguments::game_window_input_argument::GameWindowInputArgument;
+use crate::run::game_run::GameRun;
+use crate::run::game_run_end::GameRunEnd;
+use xrf_game_wire::GameLaunch;
 ";
 
   assert_eq!(
     refuse("view/game_view_target.rs", planted),
     vec![
+      "src/view/game_view_target.rs:4: -> crate::arguments::game_window_input_argument::GameWindowInputArgument (root)",
+      "src/view/game_view_target.rs:5: -> crate::run::game_run::GameRun (root)",
       "src/view/game_view_target.rs:2: -> crate::tools::devtools::game_panels::GamePanels (developer tools)",
       "src/view/game_view_target.rs:3: -> xrf_game_endpoint (developer tools)",
+      "src/view/game_view_target.rs:7: -> xrf_game_wire (wire)",
     ]
   );
   assert_eq!(
+    refuse(
+      "run/game_play.rs",
+      "use super::game_tools::GameTools;\nuse super::game_flow::GameFlow;\n"
+    ),
+    vec!["src/run/game_play.rs:1: -> crate::run::game_tools::GameTools (root)"],
+    "a play file of the run is presentation, its assembly's files the root's"
+  );
+  assert_eq!(
     refuse("toolsmith/game_toolsmith.rs", planted).len(),
-    2,
+    5,
     "a directory named like a home is not one"
   );
 
-  for home in ["tools/devtools/game_panels.rs", "run/game_tools.rs", "main.rs"] {
-    assert!(refuse(home, planted).is_empty(), "{home} names the tools freely");
+  for root in [
+    "run/game_tools.rs",
+    "run/game_run.rs",
+    "description/game_describer.rs",
+    "main.rs",
+    "lib.rs",
+  ] {
+    assert!(
+      refuse(root, planted).is_empty(),
+      "{root}, the root's, names every layer"
+    );
   }
+
+  assert!(
+    refuse("tools/devtools/game_panels.rs", planted).is_empty(),
+    "the tools name the root and the wire until they leave the crate"
+  );
 }
 
 /// A layer of the self-test alone: module `tools` and crate `xrf_tools`.
 const FIXTURE_LAYER: Layer = Layer {
   name: "tools",
-  module: "tools",
+  sources: &["tools/"],
   crates: &["xrf_tools"],
-  homes: &["tools/"],
+  homes: &[],
+  fixes: "",
 };
 
 #[test]

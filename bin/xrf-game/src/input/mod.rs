@@ -2,7 +2,6 @@ pub(crate) mod game_action;
 pub(crate) mod game_background;
 pub(crate) mod game_binding_press;
 pub(crate) mod game_bindings;
-pub(crate) mod game_control_rotation;
 pub(crate) mod game_controls;
 pub(crate) mod game_input_key;
 pub(crate) mod game_inventory_ask;

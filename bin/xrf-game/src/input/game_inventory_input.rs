@@ -3,7 +3,6 @@ use xrf_game_state::{GameControl, GameInventoryModel};
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
-use crate::screen::game_screen::GameScreen;
 
 /// Inventory keys read against the player's latest inventory model: use is the player's `GameControl::Use`, which the
 /// loop resolves at its tick against what the player looks at then, taking an item or telling a holder searched; drop
@@ -23,7 +22,7 @@ impl GameInventoryInput {
       },
       GameBindingPress::Slot(slot) => InventoryCommand::Activate { slot },
       GameBindingPress::QuickUse(slot) => InventoryCommand::UseQuick { slot },
-      GameBindingPress::Inventory => return Some(GameInventoryAsk::Open(GameScreen::Inventory)),
+      GameBindingPress::Inventory => return Some(GameInventoryAsk::OpenInventory),
       GameBindingPress::Movement(_)
       | GameBindingPress::Noclip
       | GameBindingPress::Weapon(_)

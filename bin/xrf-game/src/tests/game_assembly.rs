@@ -20,12 +20,12 @@ use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay::GameOverlay;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::run::game_tools::GameTools;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 use crate::tests::fixtures::extensions;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;
 use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;
-use crate::tools::timing::game_main_times::GameMainTimes;
 
 /// Nothing of the game's holding input.
 const NONE: OverlayHolds = OverlayHolds {

@@ -16,6 +16,7 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tests::fixtures::{console, create_lent, extensions, lend_play};
 use crate::tools::devtools::game_graphics_panel::GameGraphicsPanel;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
@@ -23,7 +24,7 @@ use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_settings::GamePanelSettings;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
 use crate::tools::memory::game_process_memory::GameProcessMemory;
-use crate::tools::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_main_times_text::GameMainTimesText;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
 fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a SettingValue> {
@@ -377,7 +378,7 @@ fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
 
   assert_eq!(
     panel.get_view_mut().get_graphics_mut().get_main(),
-    &times.create_table(),
+    &GameMainTimesText::create_table(&times),
     "the panel's table is the command's"
   );
   assert_eq!(panel.get_view_mut().get_graphics_mut().get_main().get_rows().len(), 10);

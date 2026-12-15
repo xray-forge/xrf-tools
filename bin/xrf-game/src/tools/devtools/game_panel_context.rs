@@ -16,12 +16,12 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;
 use crate::tools::memory::game_process_memory::GameProcessMemory;
-use crate::tools::timing::game_main_times::GameMainTimes;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_view::GameWeatherView;
 

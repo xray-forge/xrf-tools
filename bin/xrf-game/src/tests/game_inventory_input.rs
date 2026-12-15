@@ -5,7 +5,6 @@ use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel};
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
-use crate::screen::game_screen::GameScreen;
 
 /// Creates an inventory holding item 5 in slot 3 and item 6 in the ruck, slot `active_slot` in hand.
 fn inventory(active_slot: u8) -> GameInventoryModel {
@@ -60,7 +59,7 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Inventory, looked),
-    Some(GameInventoryAsk::Open(GameScreen::Inventory))
+    Some(GameInventoryAsk::OpenInventory)
   );
   assert_eq!(GameInventoryInput::read(GameBindingPress::Noclip, looked), None);
 }

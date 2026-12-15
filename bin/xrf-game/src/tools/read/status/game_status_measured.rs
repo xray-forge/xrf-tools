@@ -1,8 +1,8 @@
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;
 use crate::tools::read::status::game_memory_reading::GameMemoryReading;
-use crate::tools::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 
 /// Readout measurements taken with a status read: process and GPU memory, loop tick times and main thread times. Read

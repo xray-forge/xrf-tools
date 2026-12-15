@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::tools::timing::game_main_part::GameMainPart;
+use crate::run::timing::game_main_part::GameMainPart;
 
 /// Timer of one main thread iteration that reads the clock once per boundary, so each read ends one stretch and begins
 /// the next. Parts, the wait and stretches timed only in the total cost one read each. The next iteration starts where

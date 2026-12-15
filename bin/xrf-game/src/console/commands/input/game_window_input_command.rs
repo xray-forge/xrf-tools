@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::GameLaunch;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -29,7 +28,7 @@ impl GameWindowInputCommand {
 
     if window_input.set_playing(is_playing) {
       log::info!(
-        target: GameLaunch::LOG_TARGET,
+        target: GameWindowInput::LOG_TARGET,
         "The window's keyboard, mouse and gamepads {}",
         if is_playing {
           "play again"

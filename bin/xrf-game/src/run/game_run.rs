@@ -5,11 +5,12 @@ use std::task::Waker;
 use std::thread;
 
 use rayon::ThreadPool;
+use xrf_build_info::build_info;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::GameLoadRequest;
+use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogLevels;
@@ -77,6 +78,18 @@ impl GameRun {
     Self::run_windowed(plan, window, directories, log)
   }
 
+  /// Returns the process exit code of a run that ended so: 0 for a quit or a replay that passed, else the one the bridge
+  /// reads as a parting ([`GameLaunch::PARTED_EXIT_CODE`]).
+  pub fn get_exit_code(end: &GameRunEnd) -> u8 {
+    match end {
+      GameRunEnd::Quit(_) => 0,
+      GameRunEnd::Replayed(verdict) => match verdict.get_outcome() {
+        GameReplayOutcome::Passed => 0,
+        GameReplayOutcome::Parted => GameLaunch::PARTED_EXIT_CODE,
+      },
+    }
+  }
+
   /// Plays the windowed run `plan` asks for with its `window` options, as [`Self::run`] says.
   ///
   /// # Errors
@@ -107,6 +120,7 @@ impl GameRun {
     let mut flow: GameFlow = GameFlow::new(
       plan.read_tree()?,
       plan.run.get_mode(),
+      build_info!(),
       Arc::clone(&pool),
       waker.to_waker(),
     );
@@ -222,7 +236,7 @@ impl GameRun {
 
   /// Returns the window input mode `argument` names, logging once when it plays nothing.
   fn get_window_input(argument: GameWindowInputArgument) -> GameWindowInput {
-    let window_input: GameWindowInput = GameWindowInput::of_argument(argument);
+    let window_input: GameWindowInput = GameWindowInput::from(argument);
 
     if !window_input.is_playing() {
       log::info!(

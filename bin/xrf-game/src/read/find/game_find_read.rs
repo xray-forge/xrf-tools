@@ -12,8 +12,8 @@ use crate::read::game_read::GameRead;
 
 /// Find read: registry objects on any level whose name, section, class name or story id contains `text` (ASCII
 /// case-insensitive) or whose id it is, up to `rows`. Actor-level matches come first by distance (ties by id), then the
-/// rest by id, with a count of further matches; it walks records once and sorts only kept actor-level rows. Bounds are
-/// the bridge's (`GameReadSubject::check`).
+/// rest by id, with a count of further matches; it walks records once and sorts only kept actor-level rows. Its bounds
+/// are the bridge `find` read's too.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameFindRead {
   pub text: String,
@@ -23,6 +23,12 @@ pub(crate) struct GameFindRead {
 impl GameFindRead {
   /// Default row count, the panels'.
   pub(crate) const ROWS: usize = GameAlifeRead::PANEL.rows;
+
+  /// Most objects a read lists.
+  pub(crate) const MOST_ROWS: u64 = 200;
+
+  /// Longest text looked for, in characters.
+  pub(crate) const MOST_TEXT_CHARS: usize = 200;
 
   /// Returns whether object `id` with `record` matches trimmed `needle` by name, section, class name or story id,
   /// ignoring ASCII case, or is the object `asked` names by id.

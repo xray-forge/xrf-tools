@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -11,10 +10,10 @@ use crate::read::find::game_find_read::GameFindRead;
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameFindArguments {
   /// Part of a name, section, class or story id, ignoring case, or an id
-  #[argument(most = GameReadSubject::MOST_TEXT_CHARS)]
+  #[argument(most = GameFindRead::MOST_TEXT_CHARS)]
   pub(crate) text: String,
   /// The objects to show; 50 unless given, 200 at most
-  #[argument(max = GameReadSubject::MOST_ROWS)]
+  #[argument(max = GameFindRead::MOST_ROWS)]
   pub(crate) count: Option<u64>,
 }
 

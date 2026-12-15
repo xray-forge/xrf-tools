@@ -82,5 +82,6 @@ mod game_weapon_commands;
 mod game_weather;
 mod game_weather_panel;
 mod game_window_input;
+mod game_wire_facts;
 mod history;
 mod reads;

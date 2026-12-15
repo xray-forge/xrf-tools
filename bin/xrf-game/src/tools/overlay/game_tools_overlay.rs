@@ -17,6 +17,7 @@ use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_running::GameRunning;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
 use crate::tools::devtools::game_menu_bar::GameMenuBar;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
@@ -33,7 +34,7 @@ use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
-use crate::tools::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_main_times_text::GameMainTimesText;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -125,7 +126,7 @@ impl GameToolsOverlay {
         .game_loop
         .map(|game_loop| GameTickTimes::read(game_loop).create_readout_line()),
     );
-    lines.extend(panel_context.main_times.map(GameMainTimes::create_readout_line));
+    lines.extend(panel_context.main_times.map(GameMainTimesText::create_readout_line));
 
     lines
   }

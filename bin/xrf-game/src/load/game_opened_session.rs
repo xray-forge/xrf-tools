@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use rayon::ThreadPool;
-use xrf_build_info::build_info;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
 use xrf_game_state::{
@@ -50,9 +49,9 @@ pub(crate) struct GameOpenedSession {
 }
 
 impl GameOpenedSession {
-  /// Opens what `request` asks from `start`'s spawn with the run's host, by this build: the simulation's opening on
-  /// `pool` (the session and the actor's level read at once), each stage reported to `progress`, then what presentation
-  /// shows the session by: the level's drawn source, the camera effects and the player's hands.
+  /// Opens what `request` asks from `start`'s spawn with the run's host, by the build `start` names: the simulation's
+  /// opening on `pool` (the session and the actor's level read at once), each stage reported to `progress`, then what
+  /// presentation shows the session by: the level's drawn source, the camera effects and the player's hands.
   ///
   /// # Errors
   ///
@@ -68,6 +67,7 @@ impl GameOpenedSession {
       host,
       spawn,
       presentation,
+      build,
     } = start;
     // Kept apart from the spawn, which the opening takes.
     let level_name: String = spawn.level.name.clone();
@@ -78,7 +78,7 @@ impl GameOpenedSession {
       request,
       host: Arc::clone(game_host),
       spawn,
-      build: build_info!(),
+      build,
     }
     .open(GameSessionReadContext {
       pool,

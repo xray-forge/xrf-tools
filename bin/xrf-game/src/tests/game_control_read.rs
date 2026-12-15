@@ -41,6 +41,10 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::movement::game_movement_reading::GameMovementReading;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
+use crate::run::timing::game_main_lap::GameMainLap;
+use crate::run::timing::game_main_part::GameMainPart;
+use crate::run::timing::game_main_times::GameMainTimes;
+use crate::run::timing::game_main_window::GameMainWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_reading::GameSoundReading;
@@ -64,10 +68,6 @@ use crate::tools::read::status::game_status_measured::GameStatusMeasured;
 use crate::tools::read::status::game_status_reading::GameStatusReading;
 use crate::tools::read::status::game_status_shown::GameStatusShown;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::tools::timing::game_main_lap::GameMainLap;
-use crate::tools::timing::game_main_part::GameMainPart;
-use crate::tools::timing::game_main_times::GameMainTimes;
-use crate::tools::timing::game_main_window::GameMainWindow;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_free_flight::GameFreeFlight;
@@ -654,6 +654,30 @@ fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_
     json!({ "isOn": true, "panels": ["weather", "inspector"], "inspectedId": 3, "isDrawerOpen": true })
   );
   assert_eq!(status["recording"]["recordPath"], "session.jsonl");
+}
+
+/// The developer overlay, and the drawing it does into the view, is a development run's alone: a release run's tools
+/// shot holds the player's half, so its metadata says neither shows, as a clean shot's does in any run.
+#[test]
+fn says_a_tools_shot_shows_the_developer_layer_only_in_a_development_run() {
+  let shown = |is_development: bool, kind: GameScreenshotKind| -> (bool, bool) {
+    let mut presentation: GamePresentationStatus = stand_everything();
+
+    presentation.is_development = is_development;
+
+    let metadata: GameScreenshotMetadata = GameScreenshotMetadata::of(&presentation, None, kind);
+
+    (metadata.is_developer_layer_shown, metadata.is_drawn_shown)
+  };
+
+  assert_eq!(shown(true, GameScreenshotKind::Tools), (true, true));
+  assert_eq!(
+    shown(false, GameScreenshotKind::Tools),
+    (false, false),
+    "a release run assembles no developer overlay"
+  );
+  assert_eq!(shown(true, GameScreenshotKind::Clean), (false, false));
+  assert_eq!(shown(false, GameScreenshotKind::Clean), (false, false));
 }
 
 #[test]

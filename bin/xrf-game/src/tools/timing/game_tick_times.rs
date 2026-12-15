@@ -93,7 +93,7 @@ impl GameTickTimes {
   }
 
   /// Formats `time` as milliseconds to two decimals in a five-wide field, keeping the readout width; a dash for `None`.
-  /// `GameMainTimes` formats its line the same way.
+  /// `GameMainTimesText` formats its line the same way.
   pub(crate) fn format_readout(time: Option<Duration>) -> String {
     match time {
       Some(time) => format!("{:>5.2}", Self::in_milliseconds(time)),
@@ -102,7 +102,7 @@ impl GameTickTimes {
   }
 
   /// Formats `time` as milliseconds to three decimals, so microsecond spans still read; a dash for `None`.
-  /// `GameMainTimes` formats its table the same way.
+  /// `GameMainTimesText` formats its table the same way.
   pub(crate) fn format_table(time: Option<Duration>) -> String {
     time.map_or_else(
       || String::from(Self::UNREAD),

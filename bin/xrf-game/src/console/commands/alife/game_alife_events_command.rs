@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::GameReadSubject;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -12,7 +11,7 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameAlifeEventsArguments {
   /// The events to show, newest first; 50 unless given, 200 at most
-  #[argument(max = GameReadSubject::MOST_ROWS)]
+  #[argument(max = GameAlifeEventsReading::MOST_ROWS)]
   pub(crate) count: Option<u64>,
 }
 

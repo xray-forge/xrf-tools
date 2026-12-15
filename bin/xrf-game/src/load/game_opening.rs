@@ -7,7 +7,7 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
-use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLoadRequest, GameSpawnStart};
+use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
 use xrf_level_presentation::LevelAudio;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
@@ -16,6 +16,7 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
+use crate::load::game_opening_request::GameOpeningRequest;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_start::GamePresentationStart;
@@ -29,15 +30,14 @@ pub(crate) struct GameOpening {
 }
 
 impl GameOpening {
-  /// Starts opening `request` on `pool` with the run's `host`, or a host built from the request's tree when `None`,
-  /// reporting to `progress` and waking the main thread through `waker` for each message.
+  /// Starts opening `request` on `pool` with its host, or a host built from its tree when it has none, reporting to
+  /// `progress` and waking the main thread through `waker` for each message.
   ///
   /// # Errors
   ///
   /// Returns an error when the thread cannot start.
   pub(crate) fn start(
-    request: GameLoadRequest,
-    host: Option<Arc<GamePresentationHost>>,
+    request: GameOpeningRequest,
     pool: Arc<ThreadPool>,
     progress: Arc<GameLoadProgress>,
     waker: Waker,
@@ -54,7 +54,7 @@ impl GameOpening {
           }
         };
 
-        Self::open(&request, host, &pool, &progress, &tell);
+        Self::open(&request, &pool, &progress, &tell);
       })?;
 
     Ok(Self { events })
@@ -83,30 +83,33 @@ impl GameOpening {
     }
   }
 
-  /// Opens `request` with `host`, sending each result through `tell`, the session last.
+  /// Opens `request` with its host, sending each result through `tell`, the session last.
   fn open(
-    request: &GameLoadRequest,
-    host: Option<Arc<GamePresentationHost>>,
+    request: &GameOpeningRequest,
     pool: &Arc<ThreadPool>,
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
   ) {
-    let session: XrfResult<GameOpenedSession> = Self::open_host(request, host, pool, progress, tell)
-      .and_then(|start: GameOpeningStart| GameOpenedSession::open(request, start, pool, progress));
+    let session: XrfResult<GameOpenedSession> = Self::open_host(request, pool, progress, tell)
+      .and_then(|start: GameOpeningStart| GameOpenedSession::open(&request.load, start, pool, progress));
 
     tell(GameOpened::Session(Box::new(session)));
   }
 
-  /// Returns the run's host, `host` or one built from the request's tree and sent through `tell`, with the request's
-  /// spawn read, then the level's loading picture, sent through `tell`, read beside presentation's start. Building a
-  /// host mounts the tree, then opens its configs and materials while the spawn reads.
+  /// Returns the run's host, the request's or one built from its tree and sent through `tell`, with its spawn read,
+  /// then the level's loading picture, sent through `tell`, read beside presentation's start, and the request's build.
+  /// Building a host mounts the tree, then opens its configs and materials while the spawn reads.
   fn open_host(
-    request: &GameLoadRequest,
-    host: Option<Arc<GamePresentationHost>>,
+    request: &GameOpeningRequest,
     pool: &ThreadPool,
     progress: &GameLoadProgress,
     tell: &dyn Fn(GameOpened),
   ) -> XrfResult<GameOpeningStart> {
+    let GameOpeningRequest {
+      load: request,
+      host,
+      build,
+    } = request;
     // Presentation's start reads the spawn as it placed its objects, before the simulation's read takes them.
     let start = |host: Arc<GamePresentationHost>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart> {
       let seed: u64 = request.game.get_picture_seed();
@@ -130,10 +133,11 @@ impl GameOpening {
         presentation: presentation?,
         host,
         spawn,
+        build: build.clone(),
       })
     };
 
-    if let Some(host) = host {
+    if let Some(host) = host.clone() {
       let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
         GameSpawnStart::read(host.get_host().get_file_system(), &request.spawn)
       })?;

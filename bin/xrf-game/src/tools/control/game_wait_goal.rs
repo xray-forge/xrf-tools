@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
 use xrf_game_state::{GameFrame, GameState};
-use xrf_game_wire::GameWaitUntil;
+use xrf_game_wire::{GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatch;
 
 use crate::run::game_flow_stage::GameFlowStage;
@@ -38,7 +38,7 @@ impl GameWaitGoal {
 
     match until {
       GameWaitUntil::Log { text } => Ok(Self::Log(log.arm(&text))),
-      GameWaitUntil::Flow { flow } => Ok(Self::Flow(GameFlowStage::from(flow))),
+      GameWaitUntil::Flow { flow } => Ok(Self::Flow(Self::read_flow(flow))),
       GameWaitUntil::Tick { tick } => latest().map(|_| Self::Tick(tick)),
       GameWaitUntil::Ticks { ticks } => {
         latest().map(|frame| Self::Tick(frame.map_or(0, |frame| frame.tick).saturating_add(ticks)))
@@ -51,6 +51,15 @@ impl GameWaitGoal {
             .saturating_add((seconds * 1000.0).round() as u64),
         )
       }),
+    }
+  }
+
+  /// Returns the stage the wire's `flow` names, by the name the stage gives itself.
+  pub(crate) fn read_flow(flow: GameWaitFlow) -> GameFlowStage {
+    match flow {
+      GameWaitFlow::Menu => GameFlowStage::Menu,
+      GameWaitFlow::Loading => GameFlowStage::Loading,
+      GameWaitFlow::Playing => GameFlowStage::Playing,
     }
   }
 

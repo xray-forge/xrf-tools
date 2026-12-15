@@ -10,3 +10,4 @@ pub(crate) mod game_run_headless;
 pub(crate) mod game_running;
 pub(crate) mod game_startup;
 pub(crate) mod game_tools;
+pub(crate) mod timing;

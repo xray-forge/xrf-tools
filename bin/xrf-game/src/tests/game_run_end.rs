@@ -6,6 +6,7 @@ use xrf_game_wire::GameLaunch;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::run::game_quit_reason::GameQuitReason;
+use crate::run::game_run::GameRun;
 use crate::run::game_run_end::GameRunEnd;
 
 #[test]
@@ -13,12 +14,12 @@ fn says_why_a_quit_ended_the_run_exiting_zero() {
   let window: GameRunEnd = GameRunEnd::Quit(GameQuitReason::Window);
   let menu: GameRunEnd = GameRunEnd::Quit(GameQuitReason::Console(GameConsoleSource::Menu));
 
-  assert_eq!(window.get_exit_code(), 0);
+  assert_eq!(GameRun::get_exit_code(&window), 0);
   assert_eq!(
     window.describe(),
     "the window was closed or the system asked the game to quit"
   );
-  assert_eq!(menu.get_exit_code(), 0);
+  assert_eq!(GameRun::get_exit_code(&menu), 0);
   assert_eq!(menu.describe(), "`quit` from the menu");
   assert_eq!(
     GameRunEnd::Quit(GameQuitReason::BridgeEnded).describe(),
@@ -42,7 +43,7 @@ fn says_a_replay_ended_the_run_with_its_verdicts_code() {
     ..verdict
   });
 
-  assert_eq!(parted.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
+  assert_eq!(GameRun::get_exit_code(&parted), GameLaunch::PARTED_EXIT_CODE);
   assert_eq!(parted.describe(), "the replay reached its recording's end");
-  assert_eq!(recorded_again.get_exit_code(), 0);
+  assert_eq!(GameRun::get_exit_code(&recorded_again), 0);
 }

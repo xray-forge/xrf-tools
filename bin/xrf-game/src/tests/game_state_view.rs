@@ -18,13 +18,13 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
-use crate::input::game_control_rotation::GameControlRotation;
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
 use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_control_rotation::GameControlRotation;
 use crate::view::game_view_provider::GameViewProvider;
 
 #[test]

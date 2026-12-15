@@ -7,6 +7,7 @@ use xrf_logging::LogTail;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 use crate::tools::devtools::commands::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panels::GamePanels;
@@ -16,7 +17,6 @@ use crate::tools::overlay::game_tools_overlay::GameToolsOverlay;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
-use crate::tools::timing::game_main_times::GameMainTimes;
 
 /// The developer tools the game is assembled with, in one place: the state each keeps, inserted into the extensions
 /// the layer context holds and lends to console lines, and the console commands each registers, in every run; and the

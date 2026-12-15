@@ -1,5 +1,3 @@
-use xrf_game_wire::GameWaitFlow;
-
 /// Main thread flow stage.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum GameFlowStage {
@@ -18,16 +16,6 @@ impl GameFlowStage {
       Self::Menu => "menu",
       Self::Loading => "loading",
       Self::Playing => "playing",
-    }
-  }
-}
-
-impl From<GameWaitFlow> for GameFlowStage {
-  fn from(flow: GameWaitFlow) -> Self {
-    match flow {
-      GameWaitFlow::Menu => Self::Menu,
-      GameWaitFlow::Loading => Self::Loading,
-      GameWaitFlow::Playing => Self::Playing,
     }
   }
 }

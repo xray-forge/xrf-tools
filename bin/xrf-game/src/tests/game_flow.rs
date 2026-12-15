@@ -5,6 +5,7 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 
 use rayon::{ThreadPool, ThreadPoolBuilder};
+use xrf_build_info::build_info;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRules};
 
@@ -12,6 +13,7 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opening::GameOpening;
+use crate::load::game_opening_request::GameOpeningRequest;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_flow_stage::GameFlowStage;
 
@@ -25,7 +27,13 @@ fn missing_tree() -> PathBuf {
 
 /// Creates a flow on the missing tree.
 fn flow() -> GameFlow {
-  GameFlow::new(missing_tree(), MovementMode::Fly, pool(), Waker::noop().clone())
+  GameFlow::new(
+    missing_tree(),
+    MovementMode::Fly,
+    build_info!(),
+    pool(),
+    Waker::noop().clone(),
+  )
 }
 
 /// Waker double that notes it was woken.
@@ -118,15 +126,18 @@ fn tells_why_a_game_did_not_open() {
   let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true, false)));
   let woken: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
   let opening: GameOpening = GameOpening::start(
-    GameLoadRequest {
-      tree: missing_tree(),
-      spawn: String::from("all"),
-      game: GameLoadSource::new_game(Some(7), GameRules::default()),
-      mode: MovementMode::Fly,
-      recording: None,
-      is_paused: false,
+    GameOpeningRequest {
+      load: GameLoadRequest {
+        tree: missing_tree(),
+        spawn: String::from("all"),
+        game: GameLoadSource::new_game(Some(7), GameRules::default()),
+        mode: MovementMode::Fly,
+        recording: None,
+        is_paused: false,
+      },
+      host: None,
+      build: build_info!(),
     },
-    None,
     pool(),
     Arc::clone(&progress),
     Waker::from(Arc::new(NotingWake(Arc::clone(&woken)))),

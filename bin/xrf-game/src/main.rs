@@ -72,12 +72,12 @@ fn main() -> ExitCode {
     Ok(Ok(end)) => {
       log::info!(
         "Exiting with code {} after {:.1?}: {}",
-        end.get_exit_code(),
+        GameRun::get_exit_code(&end),
         ProcessStart::get_uptime(),
         end.describe()
       );
 
-      ExitCode::from(end.get_exit_code())
+      ExitCode::from(GameRun::get_exit_code(&end))
     }
     #[expect(
       clippy::print_stderr,

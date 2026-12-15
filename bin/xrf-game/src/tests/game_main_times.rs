@@ -3,11 +3,12 @@ use std::time::{Duration, Instant};
 use xrf_game_loop::LoopTiming;
 use xrf_game_overlay::OverlayBuildTimes;
 
+use crate::run::timing::game_main_lap::GameMainLap;
+use crate::run::timing::game_main_part::GameMainPart;
+use crate::run::timing::game_main_times::GameMainTimes;
+use crate::run::timing::game_main_window::GameMainWindow;
 use crate::tests::fixtures::micros;
-use crate::tools::timing::game_main_lap::GameMainLap;
-use crate::tools::timing::game_main_part::GameMainPart;
-use crate::tools::timing::game_main_times::GameMainTimes;
-use crate::tools::timing::game_main_window::GameMainWindow;
+use crate::tools::timing::game_main_times_text::GameMainTimesText;
 
 fn millis(millis: u64) -> Duration {
   Duration::from_millis(millis)
@@ -146,11 +147,11 @@ fn records_a_build_by_its_whole_time_the_games_side_and_the_layers_own_parts() {
 #[test]
 fn says_the_iterations_mean_and_worst_the_builds_mean_and_the_wakeups_in_one_readout_line() {
   assert_eq!(
-    measured().create_readout_line(),
+    GameMainTimesText::create_readout_line(&measured()),
     "Main  0.40 ms · worst  0.40 ms · build  0.90 ms ·    2 wakeups/s"
   );
   assert_eq!(
-    GameMainTimes::default().create_readout_line(),
+    GameMainTimesText::create_readout_line(&GameMainTimes::default()),
     "Main     - ms · worst     - ms · build     - ms ·    - wakeups/s",
     "a dash in each field before a second ran, the line as wide"
   );
@@ -159,7 +160,7 @@ fn says_the_iterations_mean_and_worst_the_builds_mean_and_the_wakeups_in_one_rea
 #[test]
 fn tabulates_the_iteration_and_the_build_by_part_and_says_what_the_window_covered() {
   assert_eq!(
-    measured().describe(),
+    GameMainTimesText::describe(&measured()),
     [
       "part           last ms  mean ms  worst ms  per s",
       "iteration        0.400    0.400     0.400      2",
@@ -176,8 +177,8 @@ fn tabulates_the_iteration_and_the_build_by_part_and_says_what_the_window_covere
     ]
   );
   assert_eq!(
-    measured().create_table().format_lines(),
-    measured().describe()[..11],
+    GameMainTimesText::create_table(&measured()).format_lines(),
+    GameMainTimesText::describe(&measured())[..11],
     "the panel's table is the command's"
   );
 }

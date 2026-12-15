@@ -21,6 +21,7 @@ use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
+use crate::screen::game_screen::GameScreen;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
@@ -124,11 +125,11 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
         context.send_player(control);
       }
       // Only over a game played; while it is open the overlay holds input and closes it.
-      Some(GameInventoryAsk::Open(screen)) => {
+      Some(GameInventoryAsk::OpenInventory) => {
         if context.flow.get_stage() == GameFlowStage::Playing
           && let Some(running) = context.flow.get_running_mut()
         {
-          running.set_screen(Some(screen));
+          running.set_screen(Some(GameScreen::Inventory));
         }
 
         return GameInputReply::Handled;

@@ -24,6 +24,9 @@ impl GameAlifeEventsReading {
   /// Default listed events, the panels' 50.
   pub(crate) const ROWS: usize = 50;
 
+  /// Most events a page lists, the bridge `events` read's bound too.
+  pub(crate) const MOST_ROWS: u64 = 200;
+
   /// Console answer while the history is empty.
   pub(crate) const NOTHING_TOLD: &'static str = "A-Life told nothing since the game began";
 

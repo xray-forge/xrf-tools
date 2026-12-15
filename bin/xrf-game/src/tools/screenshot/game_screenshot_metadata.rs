@@ -50,12 +50,13 @@ pub(crate) struct GameScreenshotMetadata {
   pub view: &'static str,
   /// Camera the picture was drawn through, actor eyes or free camera.
   pub camera: Option<GameCameraReading>,
-  /// Whether the picture includes the overlay: readouts, panels, menu bar, toast and notice.
+  /// Whether the picture includes the developer overlay: readouts, panels, menu bar, toast and notice. Only a tools
+  /// shot of a development run does, a release run assembling no developer overlay.
   pub is_developer_layer_shown: bool,
   /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
   pub drawn: Vec<&'static str>,
   /// Whether the picture includes view drawing over the world: `drawn` kinds, level volumes, inspected object outline
-  /// and actor marker. A clean shot holds none.
+  /// and actor marker. A clean shot holds none, nor does a release run's, which draws nothing into the view.
   pub is_drawn_shown: bool,
   /// Debug view shown, by `debug_view` name, or `off`; both kinds show it, as it is the picture itself.
   pub debug_view: &'static str,
@@ -89,6 +90,8 @@ impl GameScreenshotMetadata {
   ) -> Self {
     let game: Option<&GamePresentationStatusGame> = status.game.as_ref();
     let frame: Option<&GameFrame> = status.get_latest().map(|latest| &latest.state);
+    // The developer overlay, which also draws into the view, is assembled in a development run alone.
+    let is_developer_shown: bool = kind.is_tools() && status.is_development;
 
     Self {
       kind: kind.get_name(),
@@ -106,9 +109,9 @@ impl GameScreenshotMetadata {
       weather_cycle: game.and_then(|game| game.weather_cycle.clone()),
       view: status.view.view_target.get_name(),
       camera: status.view.camera.as_ref().map(GameCameraReading::of),
-      is_developer_layer_shown: kind.is_tools(),
+      is_developer_layer_shown: is_developer_shown,
       drawn: status.view.drawn.iter().map(|kind| kind.get_name()).collect(),
-      is_drawn_shown: kind.is_tools(),
+      is_drawn_shown: is_developer_shown,
       debug_view: status.view.debug_view.get_name(),
       drawn_width_px: report.map(|report| report.width),
       drawn_height_px: report.map(|report| report.height),

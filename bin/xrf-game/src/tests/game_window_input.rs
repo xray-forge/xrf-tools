@@ -79,7 +79,7 @@ fn plays_by_default_and_on_the_command_lines_default_and_stops_where_it_says_off
   let started = |line: &[&str]| -> bool {
     let plan: GameLaunchPlan = GameLaunchPlan::parse_from(line).expect("the line reads");
 
-    GameWindowInput::of_argument(plan.run.get_window().expect("a windowed run").window_input).is_playing()
+    GameWindowInput::from(plan.run.get_window().expect("a windowed run").window_input).is_playing()
   };
 
   assert!(GameWindowInput::default().is_playing());
@@ -234,7 +234,7 @@ fn the_chord_is_nothing_of_its_own_while_the_input_plays() {
 
 #[test]
 fn started_off_asks_nothing_let_go() {
-  let mut window_input: GameWindowInput = GameWindowInput::of_argument(GameWindowInputArgument::Off);
+  let mut window_input: GameWindowInput = GameWindowInput::from(GameWindowInputArgument::Off);
 
   assert!(!window_input.is_playing());
   assert!(!window_input.take_release(), "nothing was held before play");

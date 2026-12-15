@@ -3,8 +3,9 @@ use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
-use crate::tools::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_main_times_text::GameMainTimesText;
 
 /// `timings main`, a verb of the timings group: what the main thread's work cost over the last second, answered at
 /// once from the record the game is assembled with (`GameMainTimes`), also during loading.
@@ -26,7 +27,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsMainCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
     ConsoleReply::Now(
       state.with_extension(&Self::signature().format_name(), |times: &mut GameMainTimes| {
-        ConsoleAnswer::succeed(times.describe())
+        ConsoleAnswer::succeed(GameMainTimesText::describe(times))
       }),
     )
   }
