@@ -24,21 +24,30 @@ use xrf_game_state::{
   GameWorldCommand,
 };
 use xrf_game_ui::UiMainMenuAsk;
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_wire::{CommandDeclaration, CommandNoArguments};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
 use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
 use crate::console::commands::pace::game_pause_command::GamePauseCommand;
 use crate::console::commands::pace::game_step_arguments::GameStepArguments;
 use crate::console::commands::pace::game_step_command::GameStepCommand;
+use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
+use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::play::game_quit_command::GameQuitCommand;
+use crate::console::commands::play::game_stop_command::GameStopCommand;
+use crate::console::commands::save::game_load_arguments::GameLoadArguments;
+use crate::console::commands::save::game_load_command::GameLoadCommand;
+use crate::console::commands::save::game_save_arguments::GameSaveArguments;
+use crate::console::commands::save::game_save_command::GameSaveCommand;
+use crate::console::commands::save::game_saves_command::GameSavesCommand;
+use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
+use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
+use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
 use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
 use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
@@ -387,7 +396,7 @@ fn saves_the_settings_changed_here_once_and_says_so() {
   let mut played: Played = Played::new(GamePreset::High.get_settings(), vec![file.clone()]);
 
   assert_eq!(
-    played.run("cfg_save").lines,
+    played.run("settings save").lines,
     vec!["No setting changed since the last save"]
   );
 
@@ -395,7 +404,7 @@ fn saves_the_settings_changed_here_once_and_says_so() {
 
   assert_eq!(played.store.count_unsaved(), 1);
   assert_eq!(
-    played.run("cfg_save").lines,
+    played.run("settings save").lines,
     vec![format!("Saved 1 setting to '{}'", file.display())]
   );
   assert_eq!(
@@ -406,7 +415,7 @@ fn saves_the_settings_changed_here_once_and_says_so() {
     1024
   );
   assert_eq!(
-    played.run("cfg_save").lines,
+    played.run("settings save").lines,
     vec!["No setting changed since the last save"]
   );
 
@@ -414,16 +423,23 @@ fn saves_the_settings_changed_here_once_and_says_so() {
 }
 
 #[test]
-fn binds_keys_and_sets_the_sensitivity_through_the_store() {
+fn binds_main_and_second_keys_and_sets_the_sensitivity_through_the_store() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(played.run("bind forward Up").lines, vec!["input.bindings.forward = Up"]);
   assert_eq!(
-    played.run("bind_sec forward kW").lines,
+    played.run("bind forward kW second").lines,
     vec!["input.bindings_secondary.forward = W"]
   );
-  assert_eq!(played.run("sensitivity 0.004").lines, vec!["input.sensitivity = 0.004"]);
-  assert_eq!(played.run("sensitivity").lines, vec!["input.sensitivity = 0.004"]);
+  assert_eq!(
+    played.run("bind forward").lines,
+    vec!["input.bindings.forward = Up", "input.bindings_secondary.forward = W"]
+  );
+  assert_eq!(
+    played.run("input.sensitivity 0.004").lines,
+    vec!["input.sensitivity = 0.004"]
+  );
+  assert_eq!(played.run("input.sensitivity").lines, vec!["input.sensitivity = 0.004"]);
   assert!(played.store.take_changes().has(GameSettingsGroup::Input));
   assert_eq!(played.store.get().input.bindings.forward.as_deref(), Some("Up"));
 
@@ -443,28 +459,33 @@ fn helps_with_and_completes_binds_actions_from_every_action_the_game_binds() {
   let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
   let listed: String = format!("action: {}", names.join(", "));
 
-  for command in ["bind", "bind_sec"] {
-    let help: ConsoleAnswer = played.run(&format!("help {command}"));
+  let help: ConsoleAnswer = played.run("help bind");
 
-    assert_eq!(help.lines[1..], [listed.as_str()], "help {command}");
-    assert!(help.lines[0].contains("[key|none]"), "{:?}", help.lines);
+  assert_eq!(help.lines[1..], [listed.as_str()]);
+  assert!(
+    help.lines[0].starts_with("bind <action> [key|none] [second] - "),
+    "{:?}",
+    help.lines
+  );
 
-    let offered: Vec<String> = played
-      .complete(&format!("{command} "))
-      .choices
-      .into_iter()
-      .map(|choice| choice.name)
-      .collect();
+  let offered: Vec<String> = played
+    .complete("bind ")
+    .choices
+    .into_iter()
+    .map(|choice| choice.name)
+    .collect();
 
-    assert_eq!(offered, names, "{command}'s completion");
-  }
+  assert_eq!(offered, names, "bind's completion");
 
   // The help text carries no list of its own, which once left an action out.
   assert!(!played.run("help bind").lines[0].contains("forward"));
   assert!(listed.contains("screenshot"));
   assert_eq!(
     played.run("bind screenshot").lines,
-    ["input.bindings.screenshot = none"]
+    [
+      "input.bindings.screenshot = none",
+      "input.bindings_secondary.screenshot = none"
+    ]
   );
 }
 
@@ -498,7 +519,7 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
   );
   assert!(played.run("start all").lines[0].starts_with("Starting a new game from spawn 'all' with seed "));
 
-  played.run(GamePlayCommands::STOP);
+  played.run(&GameStopCommand::create_line(&CommandNoArguments {}).expect("the stop line"));
 
   assert!(matches!(
     played.console.take_effects().as_slice(),
@@ -518,18 +539,13 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
   for (line, refusal) in [
-    ("start", "No game was started: name the spawn to start, as 'all'"),
+    // The words are refused in the model's own, a spawn's name by play.
+    ("start", "start needs its spawn: start <spawn> [seed]"),
     ("start ../all", "No game was started: "),
     ("start all.spawn", "No game was started: "),
-    (
-      "start all seven",
-      "No game was started: the seed is a whole number from 0, as 7",
-    ),
-    ("start all -1", "No game was started: the seed is a whole number"),
-    (
-      "start all 7 more",
-      "'more' is past what start takes: a spawn and a seed",
-    ),
+    ("start all seven", "seed is a whole number, not 'seven'"),
+    ("start all -1", "seed is -1, past its bounds 0 to 9007199254740991"),
+    ("start all 7 more", "'more' is past what start takes"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
 
@@ -626,6 +642,14 @@ fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_s
   );
 }
 
+/// The name a line of `help` lists: a lone command's or a group's first word, a verb's two words under its group.
+fn read_help_name(line: &str) -> Option<String> {
+  let words: Vec<&str> = line.split_whitespace().collect();
+  let count: usize = if line.starts_with(' ') { 2 } else { 1 };
+
+  words.get(..count).map(|name| name.join(" "))
+}
+
 #[test]
 fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
@@ -633,30 +657,24 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     .run("help")
     .lines
     .iter()
-    .filter_map(|line| line.split_once(' ').map(|(name, _)| String::from(name)))
+    .filter_map(|line| read_help_name(line))
     .collect();
 
   assert_eq!(
     names,
     [
       "help",
-      "list",
       "activate",
-      "al_time_factor",
       "alife_events",
       "alife_status",
       "attack",
       "bind",
-      "bind_sec",
-      "cfg_save",
       "debug_view",
-      "delete_save",
       "draw",
       "drop",
       "find",
       "frame_times",
       "free_camera",
-      "game_time",
       "give",
       "goto",
       "hooks",
@@ -681,12 +699,15 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "quit",
       "save",
       "saves",
+      "saves delete",
       "screenshot",
-      "sensitivity",
       "set_music",
       "set_patrol_path",
       "set_weather",
       "set_weather_fx",
+      "settings",
+      "settings list",
+      "settings save",
       "spawn",
       "start",
       "state_check",
@@ -695,6 +716,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "stop",
       "take",
       "tick_times",
+      "time",
+      "time factor",
       "tools",
       "use",
       "weapon",
@@ -904,16 +927,16 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   let mut played: Played = Played::running(LoopSession::default());
 
   assert_eq!(
-    wait_line(&mut played.ask("al_time_factor")).lines,
-    vec!["al_time_factor = 10"]
+    wait_line(&mut played.ask("time factor")).lines,
+    vec!["time factor = 10"]
   );
   // Each answered once the tick that takes it took it.
   assert_eq!(
-    wait_line(&mut played.ask("al_time_factor 60")),
-    ConsoleAnswer::succeed(vec![String::from("al_time_factor = 60")])
+    wait_line(&mut played.ask("time factor 60")),
+    ConsoleAnswer::succeed(vec![String::from("time factor = 60")])
   );
   assert_eq!(
-    wait_line(&mut played.ask("game_time 22:00")),
+    wait_line(&mut played.ask("time 22:00")),
     ConsoleAnswer::succeed(vec![String::from("Game time moves forward to 22:00")])
   );
 
@@ -921,7 +944,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {
-    let time: ConsoleAnswer = wait_line(&mut played.ask("game_time"));
+    let time: ConsoleAnswer = wait_line(&mut played.ask("time"));
 
     if time.lines[0].starts_with("Game time 22:0") {
       assert!(time.lines[0].ends_with("at 60 game seconds a second"), "{time:?}");
@@ -933,9 +956,9 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
   }
 
   // Values it does not take are refused before anything is sent.
-  assert!(played.run("al_time_factor 0").is_failed);
-  assert!(played.run("al_time_factor fast").is_failed);
-  assert!(played.run("game_time 25:00").is_failed);
+  assert!(played.run("time factor 0").is_failed);
+  assert!(played.run("time factor fast").is_failed);
+  assert!(played.run("time 25:00").is_failed);
 }
 
 #[test]
@@ -943,7 +966,7 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   let mut played: Played = Played::running(LoopSession::default());
   let refused: ConsoleAnswer = wait_line(&mut played.send(
     GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 })),
-    "al_time_factor = 0",
+    "time factor = 0",
   ));
 
   assert_eq!(
@@ -953,15 +976,15 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
 
   // The factor stands as it was, and one the state takes is answered done.
   assert_eq!(
-    wait_line(&mut played.ask("al_time_factor")).lines,
-    vec!["al_time_factor = 10"]
+    wait_line(&mut played.ask("time factor")).lines,
+    vec!["time factor = 10"]
   );
   assert_eq!(
     wait_line(&mut played.send(
       GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 })),
-      "al_time_factor = 6"
+      "time factor = 6"
     )),
-    ConsoleAnswer::succeed(vec![String::from("al_time_factor = 6")])
+    ConsoleAnswer::succeed(vec![String::from("time factor = 6")])
   );
 }
 
@@ -972,7 +995,7 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
     GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: f32::INFINITY,
     })),
-    "al_time_factor = inf",
+    "time factor = inf",
   ));
   let response: serde_json::Value =
     serde_json::to_value(crate::tools::control::game_control::GameControl::describe_console_answer("7", refused))
@@ -995,10 +1018,10 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   assert!(matches!(
     played.send(
       GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
-      "al_time_factor = -1"
+      "time factor = -1"
     ),
     ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false })
-      if lines[..] == ["al_time_factor = -1", "Taken once the game steps again"]
+      if lines[..] == ["time factor = -1", "Taken once the game steps again"]
   ));
 
   wait_line(&mut played.ask("pause off"));
@@ -1581,7 +1604,7 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
     ..LoopSession::default()
   });
 
-  for line in ["al_time_factor 3", "game_time 22:00"] {
+  for line in ["time factor 3", "time 22:00"] {
     let refused: ConsoleAnswer = played.run(line);
 
     assert!(refused.is_failed, "{refused:?}");
@@ -1592,7 +1615,7 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
   }
 
   // A read is no change, so it answers while the replay plays.
-  assert!(!wait_line(&mut played.ask("game_time")).is_failed);
+  assert!(!wait_line(&mut played.ask("time")).is_failed);
 }
 
 #[test]
@@ -1854,22 +1877,22 @@ fn refuses_the_pace_and_time_lines_it_does_not_take_in_the_models_words_before_a
     ("pause maybe", "'maybe' is neither on nor off"),
     ("pause On Now", "'Now' is past what pause takes"),
     ("step 1 2", "'2' is past what step takes"),
-    ("al_time_factor 0", "factor is 0, past its bound above 0"),
-    ("al_time_factor -1", "factor is -1, past its bound above 0"),
-    ("al_time_factor inf", "factor is a finite number, not 'inf'"),
-    ("al_time_factor 1e39", "factor is a number an f32 holds, not '1e39'"),
-    ("al_time_factor 6 fast", "'fast' is past what al_time_factor takes"),
-    ("game_time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
-    ("game_time noon", "'noon' is no time of day: give hh:mm, as 22:00"),
-    ("game_time 22 00", "'00' is past what game_time takes"),
+    ("time factor 0", "factor is 0, past its bound above 0"),
+    ("time factor -1", "factor is -1, past its bound above 0"),
+    ("time factor inf", "factor is a finite number, not 'inf'"),
+    ("time factor 1e39", "factor is a number an f32 holds, not '1e39'"),
+    ("time factor 6 fast", "'fast' is past what time factor takes"),
+    ("time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
+    ("time noon", "'noon' is no time of day: give hh:mm, as 22:00"),
+    ("time 22 00", "'00' is past what time takes"),
   ] {
     assert_eq!(played.run(line), ConsoleAnswer::fail(refusal), "{line}");
   }
 
   assert!(read_pace(&played).is_running(), "a refusal changes nothing");
   assert_eq!(
-    wait_line(&mut played.ask("al_time_factor")).lines,
-    vec!["al_time_factor = 10"]
+    wait_line(&mut played.ask("time factor")).lines,
+    vec!["time factor = 10"]
   );
 }
 
@@ -1930,8 +1953,12 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     .chain(
       DevtoolsWeatherPanel::STEPS.map(|ticks| GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) })),
     )
-    .map(|line| line.expect("a pace line in its bounds"))
-    .chain(switches.map(GamePlayCommands::create_menu_line))
+    .chain(switches.map(|switch| {
+      GameMenuCommand::create_line(&GameMenuArguments {
+        switch: switch.map(GameConsoleSwitch::is_on),
+      })
+    }))
+    .map(|line| line.expect("a pace or menu line in its bounds"))
     .chain(
       [true, false]
         .into_iter()
@@ -1941,12 +1968,23 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
           UiMainMenuAsk::Saves => None,
         }),
     )
-    .chain([
-      GameSaveCommands::create_save_line("menu test"),
-      GameSaveCommands::create_load_line("menu test"),
-      GameSaveCommands::create_delete_line("menu test"),
-      String::from(GameSaveCommands::SAVES),
-    ])
+    .chain(
+      [
+        GameSaveCommand::create_line(&GameSaveArguments {
+          name: Some(String::from("menu test")),
+        }),
+        GameLoadCommand::create_line(&GameLoadArguments {
+          name: Some(String::from("menu test")),
+        }),
+        GameSavesDeleteCommand::create_line(&GameSavesDeleteArguments {
+          name: String::from("menu test"),
+        }),
+        GameSavesCommand::create_line(&CommandNoArguments {}),
+        GameSettingsSaveCommand::create_line(&CommandNoArguments {}),
+        GameQuitCommand::create_line(&CommandNoArguments {}),
+      ]
+      .map(|line| line.expect("a save, settings or quit line in its bounds")),
+    )
     .collect();
 
   for is_on in [true, false] {
@@ -1964,8 +2002,6 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
       GameCameraCommands::LEAVE,
       GameInputCommands::OFF,
       GameInputCommands::ON,
-      GameSettingsCommands::SAVE,
-      GamePlayCommands::QUIT,
     ]
     .map(String::from),
   );
@@ -2031,9 +2067,10 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's and bind_sec's 33
-  // actions each, which show the action's key, and jump_to_level's 2 levels of the game played.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 2 * 33 + 2, "{lines:?}");
+  // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
+  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 4 verbs of the time, saves and
+  // settings groups.
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 4, "{lines:?}");
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
@@ -2042,7 +2079,12 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
     let answer: ConsoleAnswer = wait_line(&mut reply);
 
-    assert!(!answer.is_failed, "'{line}' was refused: {:?}", answer.lines);
+    // A verb is taken as offered; one whose word no list gives (a save's name) asks for it.
+    assert!(
+      !answer.is_failed || answer.lines[0] == "saves delete needs its name: saves delete <name>",
+      "'{line}' was refused: {:?}",
+      answer.lines
+    );
   }
 }
 
@@ -2077,17 +2119,17 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 }
 
 #[test]
-fn keeps_help_and_help_of_every_command_and_settings_group_it_lists_as_their_snapshot() {
+fn keeps_help_and_help_of_every_group_command_and_settings_group_it_lists_as_their_snapshot() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
   let commands: Vec<String> = played
     .run("help")
     .lines
     .iter()
-    .filter_map(|line| line.split_once(' ').map(|(name, _)| String::from(name)))
+    .filter_map(|line| read_help_name(line))
     .filter(|name| name != "<variable>")
     .collect();
   let groups: BTreeSet<String> = played
-    .run("list")
+    .run("settings list")
     .lines
     .iter()
     .filter_map(|line| line.split_once(" = ").and_then(|(name, _)| name.split_once('.')))
@@ -2513,8 +2555,8 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   shoot(&mut replaying);
 }
 
-/// `save`, `load` and `delete_save` take the rest of the line as a name a save can have, spaces and all, or none
-/// (`delete_save` needs one); `save` asks for a game running.
+/// `save`, `load` and `saves delete` take the rest of the line as a name a save can have, spaces and all, or none
+/// (`saves delete` needs one); `save` asks for a game running.
 #[test]
 fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
@@ -2524,7 +2566,10 @@ fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   // A name is text kept in the save, never a path: one only too long is refused.
   assert_eq!(played.run("save ../a/b?").lines, vec![GameConsoleState::NO_GAME]);
   assert!(played.run(&format!("load {}", "x".repeat(65))).lines[0].starts_with("No save can be named so"));
-  assert_eq!(played.run("delete_save").lines, vec!["Name the save to delete"]);
+  assert_eq!(
+    played.run("saves delete").lines,
+    vec!["saves delete needs its name: saves delete <name>"]
+  );
 
   let mut reply: ConsoleReply = played.ask("load  first light ");
 

@@ -99,8 +99,20 @@ impl ConsoleContext for Counter {
     ConsoleAnswer::succeed(vec![format!("{name} = {number}")])
   }
 
+  /// Describes the resolution's bounds, and a group of variables by its count.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
-    (name == "view.shadows.resolution").then(|| vec![String::from("a whole number, held from 256 to 4096")])
+    if name == "view.shadows.resolution" {
+      return Some(vec![String::from("a whole number, held from 256 to 4096")]);
+    }
+
+    let group: String = format!("{}.", name.trim_end_matches('.'));
+    let count: usize = self
+      .list_variables()
+      .iter()
+      .filter(|variable| variable.name.starts_with(&group))
+      .count();
+
+    (count > 0).then(|| vec![format!("{group} holds {count} variables")])
   }
 
   /// Offers `bump` the count bumped so far and `shade` the kinds of its own.
@@ -337,14 +349,6 @@ fn completes_a_name_as_far_as_it_is_shared_then_a_group_at_a_time() {
     }
   );
   assert_eq!(complete("view.shadows.r").line, "view.shadows.resolution ");
-  assert_eq!(
-    complete("li").choices,
-    vec![choice(
-      "list",
-      "[part] - the variables, those whose name holds part",
-      "list "
-    )]
-  );
   assert!(complete("").choices.is_empty());
   assert_eq!(
     complete("zzz"),
@@ -357,14 +361,10 @@ fn completes_a_name_as_far_as_it_is_shared_then_a_group_at_a_time() {
 }
 
 #[test]
-fn lists_variables_and_commands_and_suggests_for_an_unknown_name() {
+fn lists_commands_and_suggests_variables_for_an_unknown_name() {
   let registry: ConsoleRegistry<Counter> = create_registry();
   let mut counter: Counter = Counter::default();
 
-  assert_eq!(
-    run(&registry, &mut counter, "list steps").lines,
-    vec!["view.shadows.steps = 0"]
-  );
   assert!(
     run(&registry, &mut counter, "help")
       .lines
@@ -430,7 +430,8 @@ fn helps_with_a_variable_by_its_value_and_what_the_context_knows_of_it() {
   );
   assert_eq!(
     run(&registry, &mut counter, "help view.shadows").lines,
-    vec!["view.shadows. is a group of 2 variables; `list view.shadows.` lists them"]
+    vec!["view.shadows. holds 2 variables"],
+    "a group of variables is the context's to describe"
   );
 }
 

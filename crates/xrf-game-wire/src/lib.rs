@@ -19,6 +19,7 @@ pub use crate::command::command_arguments::CommandArguments;
 pub use crate::command::command_availability::CommandAvailability;
 pub use crate::command::command_declaration::CommandDeclaration;
 pub use crate::command::command_kind::CommandKind;
+pub use crate::command::command_no_arguments::CommandNoArguments;
 pub use crate::command::command_presence::CommandPresence;
 pub use crate::command::command_real_bounds::CommandRealBounds;
 pub use crate::command::command_real_end::CommandRealEnd;

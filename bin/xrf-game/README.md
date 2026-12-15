@@ -96,8 +96,9 @@ Notes:
 - **Quick slots** each name an item section. Using one takes the first item of that section with uses left, from the
   belt first, then the ruck. Console `quick <1-4> <section|none>` sets a slot.
 - **Mouse buttons** are named `mouse1` to `mouse5` (left, right, middle, back, forward) in bindings.
-- **Your own bindings** (console `bind` and `bind_sec`, stored as `input.bindings` and `input.bindings_secondary`)
-  override the tree's keys. The settings file keeps only your overrides.
+- **Your own bindings** (console `bind <action> <key>`, its second key with `second` after the key, stored as
+  `input.bindings` and `input.bindings_secondary`) override the tree's keys. The settings file keeps only your
+  overrides.
 
 ## HUD
 
@@ -119,9 +120,12 @@ Grave opens the console drawer. A line is a command with arguments, or a dotted 
 with a value it sets it. The bridge's `game_console` tool runs the same lines. See
 [xrf-game-console](crates/xrf-game-console/README.md) for the registry.
 
-- `help` lists commands. `help <command>` shows its syntax and accepted words; `help <setting>` shows its value and
-  accepted values. An unknown name suggests the nearest ones.
-- Tab completes command names, setting names and argument words.
+- `help` lists commands, a group once with its verbs under it. `help <command>` shows its syntax and accepted words,
+  `help <group>` its verbs; `help <setting>` shows its value and accepted values. An unknown name suggests the nearest
+  ones.
+- A group is a noun with verbs (`time factor`, `saves delete`, `settings list`): the noun alone shows its state
+  (`time` the day, `saves` the saves) or lists its verbs (`settings`).
+- Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
   `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`.
 - A line with no answer within 20 s answers that the game did not respond, so a stuck loop never blocks later lines.
@@ -134,7 +138,7 @@ Commands worth knowing:
 | `start <spawn> [seed]`, `stop`                   | Start a new game (stopping the current one), or return to no game.        |
 | `jump_to_level <level>`                          | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
 | `save [name]`, `load [name]`                     | Save the game, or load a save; without a name, a quick save or the last.  |
-| `saves`, `delete_save <name>`                    | List the saves, or delete one with its backup.                            |
+| `saves`, `saves delete <name>`                   | List the saves, or delete one with its backup.                            |
 | `status`, `alife_status`, `hooks`                | Show the game, A-Life or the script hooks.                                |
 | `find <text> [count]`                            | Find objects by name, section, class, story id or id.                     |
 | `inspect <id>`                                   | Open the inspector on an object.                                          |
@@ -143,7 +147,8 @@ Commands worth knowing:
 | `patrol_list [count]`                            | List the level's patrols, nearest first.                                  |
 | `alife_events [count]`                           | Show recent A-Life switches.                                              |
 | `log_level [target] [level\|default]`            | Show or set the log level for all targets or a prefix.                    |
-| `cfg_save`                                       | Save the settings.                                                        |
+| `settings list [part]`, `settings save`          | List the settings, or save those changed.                                 |
+| `time [hh:mm]`, `time factor [factor]`           | Show or move the time of day, or its game seconds a second.               |
 
 ## Developer tools
 
@@ -275,7 +280,7 @@ Screenshots work while paused, from a free camera and during a replay. They are 
 
 Console `save [name]` and `load [name]`, F5 and F9, and the menu's Load last save save and load the game. The menu's
 Saves window lists every save with its thumbnail, level, time of day and age, scrolling past five, loads or deletes one
-(asking first), and saves the game played under a name typed; console `saves` and `delete_save <name>` do the same.
+(asking first), and saves the game played under a name typed; console `saves` and `saves delete <name>` do the same.
 The listing reads each save's front and decodes its thumbnail off the main thread.
 
 - A save's name is the rest of the line, spaces and all, up to 64 characters, and is the same name whatever its case.
@@ -367,7 +372,7 @@ the user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
 | Path                            | Contents                                                               |
 | ------------------------------- | ---------------------------------------------------------------------- |
-| `settings.ltx`                  | Settings that differ from the preset. Saved on quit and by `cfg_save`. |
+| `settings.ltx`                  | Settings unlike the preset's. Saved on quit and by `settings save`.    |
 | `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.          |
 | `screenshots/`, `captures/`     | Screenshots and bridge captures.                                       |
 | `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                                 |

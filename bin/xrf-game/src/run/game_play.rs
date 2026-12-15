@@ -3,11 +3,12 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
+use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
+use crate::console::commands::play::game_menu_command::GameMenuCommand;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
@@ -279,10 +280,12 @@ impl<'a> GamePlay<'a> {
     self.hand_cursor();
 
     if !is_kept && self.context.flow.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
-      self.context.run_console(
-        &GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::On)),
-        GameConsoleSource::Key,
-      );
+      match GameMenuCommand::create_line(&GameMenuArguments { switch: Some(true) }) {
+        Ok(line) => {
+          self.context.run_console(&line, GameConsoleSource::Key);
+        }
+        Err(refusal) => log::error!("Escape's line opening the menu is refused: {refusal}"),
+      }
     }
   }
 

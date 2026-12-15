@@ -136,7 +136,7 @@ fn turns_clicks_into_lines_and_a_load_over_a_game_closes_the_menu() {
   assert_eq!(
     window.take_asked(true),
     (
-      vec![String::from("save before the bridge"), String::from("delete_save old")],
+      vec![String::from("save before the bridge"), String::from("saves delete old")],
       false
     )
   );

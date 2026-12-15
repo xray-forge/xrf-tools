@@ -45,9 +45,9 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
     None
   );
   assert_eq!(
-    GameRequest::parse(r#"{"id":"8","kind":"console","line":"list shadows"}"#).map(|request| request.kind),
+    GameRequest::parse(r#"{"id":"8","kind":"console","line":"settings list shadows"}"#).map(|request| request.kind),
     Some(GameRequestKind::Console {
-      line: String::from("list shadows"),
+      line: String::from("settings list shadows"),
     })
   );
   assert_eq!(GameRequest::parse(r#"{"id":"5","kind":"dance"}"#), None);

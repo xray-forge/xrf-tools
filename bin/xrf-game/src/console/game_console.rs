@@ -12,13 +12,13 @@ use crate::console::commands::game_log_commands::GameLogCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_patrol_commands::GamePatrolCommands;
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_state_commands::GameStateCommands;
 use crate::console::commands::game_weapon_commands::GameWeaponCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
+use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::save::game_save_commands::GameSaveCommands;
+use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::time::game_time_commands::GameTimeCommands;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -75,6 +75,12 @@ impl GameConsole {
   #[cfg(test)]
   pub(crate) fn list_commands(&self) -> impl Iterator<Item = &xrf_game_console::ConsoleCommand<GameConsoleFamily>> {
     self.registry.list_commands()
+  }
+
+  /// Which builds hold the command line `text` runs, for tests to hold the lines the game sends to their builds.
+  #[cfg(test)]
+  pub(crate) fn find_availability(&self, text: &str) -> Option<xrf_game_wire::CommandAvailability> {
+    self.registry.find_availability(text)
   }
 
   /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer

@@ -15,10 +15,10 @@ tier = "presentation"
 
 [dependencies]
 log = { workspace = true }
+serde = { workspace = true }
 xrf-game-wire = { workspace = true }
 
 [dev-dependencies]
-serde = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

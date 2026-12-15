@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::CommandArguments;
 use crate::command::command_availability::CommandAvailability;
 use crate::command::command_declaration::CommandDeclaration;
+use crate::command::command_no_arguments::CommandNoArguments;
 use crate::line::game_request_kind::GameRequestKind;
 
 /// `pose` as the console takes it: two points, the second optional, and two keywords.
@@ -186,4 +187,15 @@ pub(super) struct RateArguments {
   /// How high, below 100
   #[argument(below = 100.0)]
   pub(super) ceiling: f64,
+}
+
+/// `quit`: a command that takes no argument.
+pub(super) struct Quit;
+
+impl CommandDeclaration for Quit {
+  const NAME: &'static str = "quit";
+  const ABOUT: &'static str = "quits the game";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
+
+  type Arguments = CommandNoArguments;
 }

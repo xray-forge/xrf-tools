@@ -360,12 +360,12 @@ fn draws_the_weather_disabled_under_its_reason_while_no_game_runs() {
 fn draws_why_a_time_or_a_pace_given_was_refused_under_where_it_was_given() {
   let mut weather: DevtoolsWeather = create_weather();
 
-  weather.time_refusal = Some(String::from("'00' is past what game_time takes"));
+  weather.time_refusal = Some(String::from("'00' is past what time takes"));
   weather.pace_refusal = Some(String::from("ticks is 0, past its bounds 1 to 360000"));
 
   let mut drawn: Drawn = Drawn::new(weather);
 
-  assert!(drawn.has_text("'00' is past what game_time takes"));
+  assert!(drawn.has_text("'00' is past what time takes"));
   assert!(drawn.has_text("ticks is 0, past its bounds 1 to 360000"));
 
   drawn.click("Dusk 21:00");

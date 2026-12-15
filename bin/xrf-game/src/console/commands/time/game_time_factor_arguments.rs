@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_wire::CommandArguments;
 
-/// What `al_time_factor` takes: the factor to set, shown with none.
+/// What `time factor` takes: the factor to set, shown with none.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameTimeFactorArguments {
   /// Game seconds a second, above 0; shown with none

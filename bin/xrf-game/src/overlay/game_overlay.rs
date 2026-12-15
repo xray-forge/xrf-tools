@@ -13,14 +13,18 @@ use xrf_game_state::{
   GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
 };
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
+use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_save_commands::GameSaveCommands;
+use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
+use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::save::game_load_arguments::GameLoadArguments;
+use crate::console::commands::save::game_load_command::GameLoadCommand;
+use crate::console::commands::save::game_save_arguments::GameSaveArguments;
+use crate::console::commands::save::game_save_command::GameSaveCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
 use crate::input::game_binding_press::GameBindingPress;
@@ -86,20 +90,26 @@ impl GameOverlay {
 
   /// Returns the line the quick save or quick load key runs, `None` for another key, while the drawer has the keyboard
   /// or while the menu is open, as X-Ray takes neither from its menu.
-  fn find_quick_line(
-    event: &PlatformEvent,
-    context: &GameLayerContext<'_>,
-    is_drawer_open: bool,
-  ) -> Option<&'static str> {
+  fn find_quick_line(event: &PlatformEvent, context: &GameLayerContext<'_>, is_drawer_open: bool) -> Option<String> {
     if is_drawer_open || context.flow.is_menu_open() {
       return None;
     }
 
-    match context.flow.get_running()?.read_input(event)? {
-      GameBindingPress::QuickSave => Some(GameSaveCommands::SAVE),
-      GameBindingPress::QuickLoad => Some(GameSaveCommands::LOAD),
-      _ => None,
-    }
+    Self::create_quick_line(context.flow.get_running()?.read_input(event)?)
+  }
+
+  /// Creates the line the quick save or quick load key `press` runs, `save` or `load` with no name; `None` for another
+  /// key, and for a line refused, which only a declaration past its own bounds makes, logged as the error it is.
+  pub(crate) fn create_quick_line(press: GameBindingPress) -> Option<String> {
+    let line: Result<String, CommandRefusal> = match press {
+      GameBindingPress::QuickSave => GameSaveCommand::create_line(&GameSaveArguments { name: None }),
+      GameBindingPress::QuickLoad => GameLoadCommand::create_line(&GameLoadArguments { name: None }),
+      _ => return None,
+    };
+
+    line
+      .inspect_err(|refusal| log::error!("The quick save or load key's line is refused: {refusal}"))
+      .ok()
   }
 
   /// Reads what holds input from each owner: the screen from the game running, the main menu from the flow, and the
@@ -211,7 +221,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let holds: OverlayHolds = self.read_holds(context);
 
     if let Some(line) = Self::find_quick_line(event, context, holds.is_drawer) {
-      context.run_console(line, GameConsoleSource::Save);
+      context.run_console(&line, GameConsoleSource::Save);
 
       return GameInputReply::Handled;
     }
@@ -252,10 +262,12 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       OverlayTaken::CloseAsked(OverlayHold::Screen) => self.close_screen(context),
       // Only over a game played: with none the menu is all there is.
       OverlayTaken::CloseAsked(OverlayHold::Menu) if context.flow.get_stage() == GameFlowStage::Playing => {
-        context.run_console(
-          &GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::Off)),
-          GameConsoleSource::Key,
-        );
+        match GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }) {
+          Ok(line) => {
+            context.run_console(&line, GameConsoleSource::Key);
+          }
+          Err(refusal) => log::error!("Escape's line closing the menu is refused: {refusal}"),
+        }
       }
       _ => {}
     }

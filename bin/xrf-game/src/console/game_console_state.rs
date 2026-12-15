@@ -7,8 +7,11 @@ use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 use xrf_game_state::{GameCommand, GameError, GameState};
+use xrf_game_wire::CommandDeclaration;
 
-use crate::console::commands::game_play_commands::GamePlayCommands;
+use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::settings::game_settings_list_arguments::GameSettingsListArguments;
+use crate::console::commands::settings::game_settings_list_command::GameSettingsListCommand;
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -191,55 +194,52 @@ impl GameConsoleState<'_> {
   pub(crate) const BINDINGS: &'static str = "input.bindings";
   pub(crate) const BINDINGS_SECONDARY: &'static str = "input.bindings_secondary";
 
-  /// Setting `sensitivity` sets.
-  pub(crate) const SENSITIVITY: &'static str = "input.sensitivity";
-
-  /// Binds the action in `argument` to the next key, by SDL name (X-Ray names read as SDL's), in bindings `group`, or
-  /// to none to restore the tree's. Shows the binding when no key is named.
-  pub(crate) fn bind(&mut self, group: &str, argument: Option<&str>) -> ConsoleAnswer {
-    let line: &str = argument.unwrap_or_default().trim();
-    let (name, key) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+  /// Binds the action named `name` to `key`, by SDL name (X-Ray names read as SDL's), in the second key's bindings
+  /// where `is_second`, else the main's, or to none to restore the tree's. Shows both of its bindings with no key.
+  pub(crate) fn bind(&mut self, name: &str, key: Option<&str>, is_second: bool) -> ConsoleAnswer {
     let Some(action) = GameAction::of_name(name) else {
       let names: Vec<&str> = GameAction::ALL.into_iter().map(GameAction::get_name).collect();
 
       return ConsoleAnswer::fail(format!("No action is named '{name}': bind one of {}", names.join(", ")));
     };
-    let path: String = format!("{group}.{}", action.get_name());
-    let key: &str = key.trim();
+    let path = |group: &str| format!("{group}.{}", action.get_name());
+    let Some(key) = key.map(str::trim).filter(|key| !key.is_empty()) else {
+      return self.show_settings(&[path(Self::BINDINGS), path(Self::BINDINGS_SECONDARY)]);
+    };
+    let path: String = path(if is_second {
+      Self::BINDINGS_SECONDARY
+    } else {
+      Self::BINDINGS
+    });
 
-    if key.is_empty() || key.eq_ignore_ascii_case("none") {
-      return self.set_or_show(&path, (!key.is_empty()).then_some(key));
+    if key.eq_ignore_ascii_case("none") {
+      return self.set_variable(&path, key);
     }
 
     if GameBindings::find_key(key).is_none() {
       return ConsoleAnswer::fail(format!(
-        "No key is named '{key}': name it as SDL does, as W or Left Shift"
+        "No key is named '{key}': name it in one word as SDL does or as X-Ray does, as W or kLSHIFT"
       ));
     }
 
     let sdl: String = GameKeyNames::to_sdl(key).unwrap_or_else(|| String::from(key));
 
-    self.set_or_show(&path, Some(&sdl))
+    self.set_variable(&path, &sdl)
   }
 
-  /// Sets the setting at `path` to `value`, or shows it when `None`.
-  pub(crate) fn set_or_show(&mut self, path: &str, value: Option<&str>) -> ConsoleAnswer {
-    match value.map(str::trim).filter(|value| !value.is_empty()) {
-      Some(value) => self.set_variable(path, value),
-      None => {
-        let shown: Option<String> = self
-          .settings
-          .get_entries()
-          .into_iter()
-          .find(|entry| entry.path == path)
-          .map(|entry| format!("{} = {}", entry.path, entry.value));
+  /// Shows the settings at `paths`, a line each, or refuses the first the settings do not hold.
+  fn show_settings(&self, paths: &[String]) -> ConsoleAnswer {
+    let entries: Vec<GameSettingEntry> = self.settings.get_entries();
+    let mut lines: Vec<String> = Vec::with_capacity(paths.len());
 
-        shown.map_or_else(
-          || ConsoleAnswer::fail(format!("The settings hold no {path}")),
-          |line| ConsoleAnswer::succeed(vec![line]),
-        )
+    for path in paths {
+      match entries.iter().find(|entry| entry.path == *path) {
+        Some(entry) => lines.push(format!("{} = {}", entry.path, entry.value)),
+        None => return ConsoleAnswer::fail(format!("The settings hold no {path}")),
       }
     }
+
+    ConsoleAnswer::succeed(lines)
   }
 
   /// Saves settings changed since the last save to the settings file, answering where, or that nothing changed.
@@ -260,6 +260,35 @@ impl GameConsoleState<'_> {
       if count == 1 { "setting" } else { "settings" },
       file.display()
     )
+  }
+
+  /// Describes the group of settings dotted path `name` opens (`view.shadows`) by its size and the line listing it;
+  /// none where no setting is in it.
+  fn describe_group(&self, name: &str) -> Option<Vec<String>> {
+    let group: String = format!("{}.", name.trim_end_matches('.'));
+    let count: usize = self
+      .settings
+      .get_entries()
+      .iter()
+      .filter(|entry| entry.path.starts_with(&group))
+      .count();
+
+    if count == 0 {
+      return None;
+    }
+
+    let listing: GameSettingsListArguments = GameSettingsListArguments {
+      part: Some(group.clone()),
+    };
+
+    Some(vec![match GameSettingsListCommand::create_line(&listing) {
+      Ok(line) => format!("{group} is a group of {count} variables; `{line}` lists them"),
+      Err(refusal) => {
+        log::error!("The line listing the settings group {group} is refused: {refusal}");
+
+        format!("{group} is a group of {count} variables")
+      }
+    }])
   }
 }
 
@@ -288,9 +317,12 @@ impl ConsoleContext for GameConsoleState<'_> {
     ConsoleAnswer::succeed(lines)
   }
 
-  /// Describes setting `name` (`GameSettingHelp`): kind, words or bounds, and for window settings when they apply.
+  /// Describes setting `name` (`GameSettingHelp`): kind, words or bounds, and for window settings when they apply;
+  /// or the group of settings `name` opens, with the line listing it.
   fn describe_variable(&self, name: &str) -> Option<Vec<String>> {
-    let mut lines: Vec<String> = GameSettingHelp::list_lines(name)?;
+    let Some(mut lines) = GameSettingHelp::list_lines(name) else {
+      return self.describe_group(name);
+    };
 
     if name.starts_with(Self::WINDOW_GROUP) {
       lines.push(String::from(Self::WINDOW_NEXT_START));

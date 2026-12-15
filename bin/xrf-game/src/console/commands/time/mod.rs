@@ -1,4 +1,5 @@
-//! The game time commands, the time factor and the time of day, declared, and their registrar.
+//! The game time group, `time` showing or moving the time of day and `time factor` its pace, declared, and its
+//! registrar.
 
 pub(crate) mod game_time_commands;
 pub(crate) mod game_time_factor_arguments;

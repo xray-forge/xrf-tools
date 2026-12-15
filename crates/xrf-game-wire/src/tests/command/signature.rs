@@ -1,10 +1,12 @@
 use crate::command::command_availability::CommandAvailability;
 use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_kind::CommandKind;
+use crate::command::command_no_arguments::CommandNoArguments;
 use crate::command::command_presence::CommandPresence;
 use crate::command::command_real_bounds::CommandRealBounds;
 use crate::command::command_signature::CommandSignature;
-use crate::tests::command::fixtures::{Draw, Echo, Give, Pose, WeatherSet};
+use crate::command::values::command_values::CommandValues;
+use crate::tests::command::fixtures::{Draw, Echo, Give, Pose, Quit, WeatherSet};
 
 #[test]
 fn writes_help_and_usage_in_the_console_s_format() {
@@ -108,4 +110,21 @@ fn reads_the_availability_each_declaration_states() {
   assert_eq!(Pose::signature().availability, CommandAvailability::Cheat);
   assert_eq!(Draw::signature().availability, CommandAvailability::Development);
   assert_eq!(Echo::signature().availability, CommandAvailability::Shipping);
+}
+
+#[test]
+fn takes_no_argument_where_its_arguments_are_none() {
+  let signature: CommandSignature = Quit::signature();
+
+  assert_eq!(signature.format_help(), "quit - quits the game");
+  assert_eq!(signature.create_schema()["properties"], serde_json::json!({}));
+  assert_eq!(
+    CommandValues::read_words(&signature, " ").map(|values| values.create_line(&signature)),
+    Ok(String::from("quit"))
+  );
+  assert_eq!(
+    CommandValues::read_words(&signature, "now").map_err(|refusal| refusal.to_string()),
+    Err(String::from("'now' is past what quit takes"))
+  );
+  assert_eq!(Quit::create_line(&CommandNoArguments {}), Ok(String::from("quit")));
 }

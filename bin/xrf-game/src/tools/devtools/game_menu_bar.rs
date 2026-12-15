@@ -2,16 +2,16 @@ use std::collections::BTreeSet;
 
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_state::GamePauseReason;
-use xrf_game_wire::{CommandDeclaration, CommandRefusal};
+use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
 use crate::console::commands::pace::game_pause_command::GamePauseCommand;
 use crate::console::commands::pace::game_step_arguments::GameStepArguments;
 use crate::console::commands::pace::game_step_command::GameStepCommand;
+use crate::console::commands::play::game_quit_command::GameQuitCommand;
+use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_commands::GamePanelCommands;
@@ -86,33 +86,47 @@ impl GameMenuBar {
   }
 
   /// Creates the General menu: save settings, window input (checked when `is_window_input`), clean and tools
-  /// screenshots, and quit.
+  /// screenshots, and quit. An item whose line its command refuses, a declaration past its own bounds, is left out
+  /// and logged as an error.
   fn create_general_menu(is_window_input: bool) -> DevtoolsMenu {
+    let save: Result<DevtoolsMenuItem, CommandRefusal> = GameSettingsSaveCommand::create_line(&CommandNoArguments {})
+      .map(|line| DevtoolsMenuItem::new("Save settings", line));
+    let quit: Result<DevtoolsMenuItem, CommandRefusal> =
+      GameQuitCommand::create_line(&CommandNoArguments {}).map(|line| DevtoolsMenuItem::new("Quit", line));
+    let items: Vec<DevtoolsMenuItem> = [
+      save,
+      Ok(DevtoolsMenuItem {
+        is_checked: is_window_input,
+        ..DevtoolsMenuItem::new(
+          "Window input",
+          if is_window_input {
+            GameInputCommands::OFF
+          } else {
+            GameInputCommands::ON
+          },
+        )
+      }),
+      Ok(DevtoolsMenuItem::new(
+        "Screenshot",
+        GameScreenshotCommands::create_line(GameScreenshotKind::Clean),
+      )),
+      Ok(DevtoolsMenuItem::new(
+        "Screenshot with tools",
+        GameScreenshotCommands::create_line(GameScreenshotKind::Tools),
+      )),
+      quit,
+    ]
+    .into_iter()
+    .filter_map(|item| {
+      item
+        .inspect_err(|refusal: &CommandRefusal| log::error!("A General menu item's line is refused: {refusal}"))
+        .ok()
+    })
+    .collect();
+
     DevtoolsMenu {
       title: String::from("General"),
-      items: vec![
-        DevtoolsMenuItem::new("Save settings", GameSettingsCommands::SAVE),
-        DevtoolsMenuItem {
-          is_checked: is_window_input,
-          ..DevtoolsMenuItem::new(
-            "Window input",
-            if is_window_input {
-              GameInputCommands::OFF
-            } else {
-              GameInputCommands::ON
-            },
-          )
-        },
-        DevtoolsMenuItem::new(
-          "Screenshot",
-          GameScreenshotCommands::create_line(GameScreenshotKind::Clean),
-        ),
-        DevtoolsMenuItem::new(
-          "Screenshot with tools",
-          GameScreenshotCommands::create_line(GameScreenshotKind::Tools),
-        ),
-        DevtoolsMenuItem::new("Quit", GamePlayCommands::QUIT),
-      ],
+      items,
     }
   }
 

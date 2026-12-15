@@ -112,7 +112,13 @@ fn lists_every_panel_marking_the_open_and_asking_to_toggle_each() {
   );
   assert_eq!(
     get_lines(&menus[0]),
-    ["cfg_save", "window_input off", "screenshot", "screenshot tools", "quit"]
+    [
+      "settings save",
+      "window_input off",
+      "screenshot",
+      "screenshot tools",
+      "quit"
+    ]
   );
   assert_eq!(get_checked(&menus[0]), ["Window input"]);
   assert_eq!(menus[1].items.len(), DevtoolsPanelKind::ALL.len());

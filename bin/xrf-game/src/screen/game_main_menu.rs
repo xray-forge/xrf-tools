@@ -1,9 +1,15 @@
 use xrf_game_overlay::OverlayImages;
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
+use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
+use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::play::game_quit_command::GameQuitCommand;
+use crate::console::commands::play::game_start_arguments::GameStartArguments;
+use crate::console::commands::play::game_start_command::GameStartCommand;
+use crate::console::commands::play::game_stop_command::GameStopCommand;
+use crate::console::commands::save::game_load_arguments::GameLoadArguments;
+use crate::console::commands::save::game_load_command::GameLoadCommand;
 use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 
@@ -66,27 +72,49 @@ impl GameMainMenu {
     lines
   }
 
-  /// Creates the buttons over a game when `is_over_game`, else over none.
+  /// Creates the buttons over a game when `is_over_game`, else over none, each running a declared command's built
+  /// line.
   pub(crate) fn create_items(is_over_game: bool) -> Vec<UiMainMenuItem> {
-    let start: String = GamePlayCommands::create_start_line(GamePlayCommands::MENU_SPAWN);
-    let quit: UiMainMenuItem = UiMainMenuItem::new("Quit", GamePlayCommands::QUIT);
-    let load: UiMainMenuItem = UiMainMenuItem::new("Load last save", GameSaveCommands::LOAD);
-    let saves: UiMainMenuItem = UiMainMenuItem::saves("Saves");
-
-    if is_over_game {
+    let start: Result<String, CommandRefusal> = GameStartCommand::create_line(&GameStartArguments {
+      spawn: String::from(GameStartCommand::MENU_SPAWN),
+      seed: None,
+    });
+    let load: Result<String, CommandRefusal> = GameLoadCommand::create_line(&GameLoadArguments { name: None });
+    let quit: Result<String, CommandRefusal> = GameQuitCommand::create_line(&CommandNoArguments {});
+    let items: Vec<Option<UiMainMenuItem>> = if is_over_game {
       vec![
-        UiMainMenuItem::new(
+        Self::create_item(
           "Resume",
-          GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::Off)),
+          GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }),
         ),
-        UiMainMenuItem::new("New game", start),
-        load,
-        saves,
-        UiMainMenuItem::new("Stop game", GamePlayCommands::STOP),
-        quit,
+        Self::create_item("New game", start),
+        Self::create_item("Load last save", load),
+        Some(UiMainMenuItem::saves("Saves")),
+        Self::create_item("Stop game", GameStopCommand::create_line(&CommandNoArguments {})),
+        Self::create_item("Quit", quit),
       ]
     } else {
-      vec![UiMainMenuItem::new("Start", start), load, saves, quit]
+      vec![
+        Self::create_item("Start", start),
+        Self::create_item("Load last save", load),
+        Some(UiMainMenuItem::saves("Saves")),
+        Self::create_item("Quit", quit),
+      ]
+    };
+
+    items.into_iter().flatten().collect()
+  }
+
+  /// Creates the button labelled `label` running `line`; none where its line is refused, which only a declaration
+  /// past its own bounds makes, logged as the error it is.
+  fn create_item(label: &str, line: Result<String, CommandRefusal>) -> Option<UiMainMenuItem> {
+    match line {
+      Ok(line) => Some(UiMainMenuItem::new(label, line)),
+      Err(refusal) => {
+        log::error!("The main menu's {label} line is refused: {refusal}");
+
+        None
+      }
     }
   }
 }

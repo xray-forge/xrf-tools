@@ -228,9 +228,9 @@ fn makes_each_ask_the_console_line_that_sets_it() {
       "set_weather w_storm1 cut",
       "set_weather_fx fx_rain",
       "set_weather_fx",
-      "game_time 21:00",
-      "al_time_factor 10",
-      "al_time_factor 37.5",
+      "time 21:00",
+      "time factor 10",
+      "time factor 37.5",
       "pause on",
       "pause off",
       "step 10"

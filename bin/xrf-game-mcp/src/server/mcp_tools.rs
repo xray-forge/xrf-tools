@@ -497,16 +497,16 @@ impl McpTools {
         "name": "game_console",
         "description": "Run a line in the game's console, as typed into its drawer, and answer its lines. `help` lists \
           the commands; `help <command>` says how one is written and lists the values each of its words takes (`help \
-          draw`, `help debug_view`); `help <variable>` says what a setting takes and the bounds it is held to. `list \
-          <part>` lists the variables (the settings, by dotted path); a variable alone shows it, with a value sets \
-          it, as `view.shadows.resolution 2048`. A refused line is an error.",
+          draw`, `help debug_view`); `help <variable>` says what a setting takes and the bounds it is held to. \
+          `settings list <part>` lists the variables (the settings, by dotted path); a variable alone shows it, with \
+          a value sets it, as `view.shadows.resolution 2048`. A refused line is an error.",
         "inputSchema": {
           "type": "object",
           "properties": {
             "line": {
               "type": "string",
               "maxLength": GameRequestKind::MOST_LINE_CHARS,
-              "description": "The line, as `noclip` or `list shadows`"
+              "description": "The line, as `noclip` or `settings list shadows`"
             }
           },
           "required": ["line"],

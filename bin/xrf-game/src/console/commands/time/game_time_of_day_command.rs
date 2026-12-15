@@ -7,8 +7,8 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 
-/// `game_time [hh:mm]`: shows the time of day, or moves game time forward to the next `hh:mm` through the loop, never
-/// back, recorded and refused during replays.
+/// `time [hh:mm]`, the time group's own command: shows the time of day, or moves game time forward to the next `hh:mm`
+/// through the loop, never back, recorded and refused during replays.
 pub(crate) struct GameTimeOfDayCommand;
 
 impl GameTimeOfDayCommand {
@@ -23,7 +23,7 @@ impl GameTimeOfDayCommand {
 }
 
 impl CommandDeclaration for GameTimeOfDayCommand {
-  const NAME: &'static str = "game_time";
+  const NAME: &'static str = "time";
   const ABOUT: &'static str = "shows the time of day, or moves the game's time forward to the next hh:mm, never back";
   const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 

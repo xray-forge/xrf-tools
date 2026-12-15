@@ -2,10 +2,16 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
+use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 
-use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
+use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::save::game_load_arguments::GameLoadArguments;
+use crate::console::commands::save::game_load_command::GameLoadCommand;
+use crate::console::commands::save::game_save_arguments::GameSaveArguments;
+use crate::console::commands::save::game_save_command::GameSaveCommand;
+use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
+use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
 use crate::save::game_save_entry::GameSaveEntry;
 use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_saves::GameSaves;
@@ -72,21 +78,44 @@ impl GameSavesWindow {
     for action in self.saves.take_asked() {
       match action {
         UiSavesAction::Load(name) => {
-          lines.push(GameSaveCommands::create_load_line(&name));
+          Self::push_line(
+            &mut lines,
+            GameLoadCommand::create_line(&GameLoadArguments { name: Some(name) }),
+          );
 
           if is_over_game {
-            lines.push(GamePlayCommands::create_menu_line(Some(GameConsoleSwitch::Off)));
+            Self::push_line(
+              &mut lines,
+              GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }),
+            );
           }
 
           is_closed = true;
         }
-        UiSavesAction::Delete(name) => lines.push(GameSaveCommands::create_delete_line(&name)),
-        UiSavesAction::Save(name) => lines.push(GameSaveCommands::create_save_line(&name)),
+        UiSavesAction::Delete(name) => Self::push_line(
+          &mut lines,
+          GameSavesDeleteCommand::create_line(&GameSavesDeleteArguments { name }),
+        ),
+        UiSavesAction::Save(name) => {
+          Self::push_line(
+            &mut lines,
+            GameSaveCommand::create_line(&GameSaveArguments { name: Some(name) }),
+          );
+        }
         UiSavesAction::Back => is_closed = true,
       }
     }
 
     (lines, is_closed)
+  }
+
+  /// Adds `line`, a declared command's built line, to `lines`; one refused, as a name past a console line's length
+  /// is, is logged and left out.
+  fn push_line(lines: &mut Vec<String>, line: Result<String, CommandRefusal>) {
+    match line {
+      Ok(line) => lines.push(line),
+      Err(refusal) => log::error!("A line of the saves window is refused: {refusal}"),
+    }
   }
 
   /// Shows a listing's saves, each thumbnail leased from `images` in place of the last listing's, or why it failed over

@@ -13,20 +13,26 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
   arguments before its `run`, and a refused line answers the model's words. A closure's command has no availability;
-  `list_commands` lists every command with its own.
+  `list_commands` lists every command with its own, and `find_availability(line)` says which builds hold the command
+  a line runs.
+- **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
+  a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
+  verb. A group with none answers its name alone with its verbs.
 - **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
   the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
-- **Registering.** `register` adds a command. Registering an existing name, including `help` and `list`, overrides it
-  and logs once.
-- **Running.** `execute(context, line)` runs a command by name, shows a variable by name, or sets a variable from a
-  name and value. `list [part]` lists variables. An unknown name fails with suggestions. `execute_values(context,
-  name, values)` runs a declared command with `CommandValues`, no line between; a closure's command runs only from a
-  line.
-- **Help.** `help` lists commands. `help <name>` shows a command's usage and argument values, a variable's value and
-  description, or a group's size. An unknown name lists the three nearest by edit distance.
+- **Registering.** `register` adds a command. Registering an existing name, including `help`, overrides it and logs
+  once.
+- **Running.** `execute(context, line)` runs a group's verb or a command by name, shows a variable by name, or sets a
+  variable from a name and value. An unknown name fails with suggestions. `execute_values(context, name, values)` runs
+  a declared command, a verb by its whole name, with `CommandValues`, no line between; a closure's command runs only
+  from a line.
+- **Help.** `help`, declared as `ConsoleHelpCommand` (`Shipping`) and run by the registry, lists commands, a group once
+  with its verbs indented under it. `help <name>` shows a command's or a verb's usage and argument values, a group's
+  lines, a variable's value and description, or what the context says of a group of variables. An unknown name lists
+  the three nearest by edit distance.
 - **Completion.** `complete(context, line)` works like Tab: it extends the line to the choices' common prefix and lists
-  the choices up to their next dot, with hints. For example, `view.s` offers `view.shadows.` (16 variables),
-  `view.sun_shafts.` and `view.sun_tint` (= 0.0).
+  the choices up to their next dot, with hints; a group's name is offered once, then its verbs. For example, `view.s`
+  offers `view.shadows.` (16 variables), `view.sun_shafts.` and `view.sun_tint` (= 0.0).
 - **Arguments.** After the command name, words complete from the `ConsoleArgument` values added with `with_argument`.
   Help, completion and parsing therefore share one list.
 

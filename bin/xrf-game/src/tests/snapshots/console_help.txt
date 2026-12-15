@@ -1,22 +1,16 @@
 > help
 help [name] - the commands; with a command's or a variable's name, what it takes
-list [part] - the variables, those whose name holds part
 activate <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
-al_time_factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
 alife_events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
 alife_status - where A-Life stands: its objects online and in squads, its distances, its last update
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
-bind <action> [key|none] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's; with no key shows the action's
-bind_sec <action> [key|none] - binds an action's second key, as bind does its main one
-cfg_save - saves the settings changed here to the settings file
+bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
 debug_view [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
-delete_save <name> - deletes save name and its backup
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
 drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
 frame_times [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
 free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
-game_time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
 give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
 goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
@@ -41,12 +35,15 @@ quick_use <1-4> [owner] - uses what a quick slot names as its quick_use key does
 quit - quits the game
 save [name] - saves the running game as name, or as the next of three quick saves
 saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
+  saves delete <name> - deletes save name and its backup
 screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
-sensitivity <radians a count> - shows or sets how far a count of the mouse turns the view, in X-Ray's mouse_sens place
 set_music <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
 set_patrol_path <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
 set_weather <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
 set_weather_fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+settings - lists its commands: list, save
+  settings list [part] - the variables, those whose name holds part
+  settings save - saves the settings changed here to the settings file
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
 start <spawn> [seed] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given
 state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same
@@ -55,6 +52,8 @@ step [ticks] - runs the game a number of ticks, one unless given, at its rate, t
 stop - stops the game running or loading, freeing it and its level, back to no game
 take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
 tick_times - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
+time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
+  time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
 use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so
 weapon [fire|release|aim|lower|reload|ammo|mode_next|mode_prev] - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode; or works it as its keys do, the trigger and the sights held until released and lowered
@@ -66,14 +65,8 @@ window_input [on|off] - shows whether the window's keyboard and mouse play; off 
 > help help
 help [name] - the commands; with a command's or a variable's name, what it takes
 
-> help list
-list [part] - the variables, those whose name holds part
-
 > help activate
 activate <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
-
-> help al_time_factor
-al_time_factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
 
 > help alife_events
 alife_events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
@@ -85,22 +78,12 @@ alife_status - where A-Life stands: its objects online and in squads, its distan
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
 
 > help bind
-bind <action> [key|none] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's; with no key shows the action's
+bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
 action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
-
-> help bind_sec
-bind_sec <action> [key|none] - binds an action's second key, as bind does its main one
-action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
-
-> help cfg_save
-cfg_save - saves the settings changed here to the settings file
 
 > help debug_view
 debug_view [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
 view: off, ai_links, ai_high_cover, ai_low_cover, albedo, albedo_range, gloss, normals, normal_maps, parallax, height_maps, sampled_mip, material, gbuffer_flags, depth, hemi, sun, detail_sun, detail_hemi, detail_light, light, specular, cascades, lights_per_cluster, ambient_occlusion, indirect_light, reflections, reflection_ends, luminance, overdraw, quad_overdraw, motion_vectors
-
-> help delete_save
-delete_save <name> - deletes save name and its backup
 
 > help draw
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
@@ -119,9 +102,6 @@ frame_times [seconds] - the frames drawn over the last seconds, 5 unless given a
 > help free_camera
 free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
 switch: on, off
-
-> help game_time
-game_time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
 
 > help give
 give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
@@ -198,13 +178,14 @@ save [name] - saves the running game as name, or as the next of three quick save
 
 > help saves
 saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
+  saves delete <name> - deletes save name and its backup
+
+> help saves delete
+saves delete <name> - deletes save name and its backup
 
 > help screenshot
 screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
 kind: clean, tools
-
-> help sensitivity
-sensitivity <radians a count> - shows or sets how far a count of the mouse turns the view, in X-Ray's mouse_sens place
 
 > help set_music
 set_music <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
@@ -217,6 +198,17 @@ set_weather <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-
 
 > help set_weather_fx
 set_weather_fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+
+> help settings
+settings - lists its commands: list, save
+  settings list [part] - the variables, those whose name holds part
+  settings save - saves the settings changed here to the settings file
+
+> help settings list
+settings list [part] - the variables, those whose name holds part
+
+> help settings save
+settings save - saves the settings changed here to the settings file
 
 > help spawn
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
@@ -242,6 +234,13 @@ take <item> [owner] - has an owner take an item, to its slot, the belt or the ru
 > help tick_times
 tick_times - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
 
+> help time
+time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
+  time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+
+> help time factor
+time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+
 > help tools
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
 switch: on, off
@@ -263,22 +262,22 @@ window_input [on|off] - shows whether the window's keyboard and mouse play; off 
 switch: on, off
 
 > help audio
-audio. is a group of 6 variables; `list audio.` lists them
+audio. is a group of 6 variables; `settings list audio.` lists them
 
 > help input
-input. is a group of 68 variables; `list input.` lists them
+input. is a group of 68 variables; `settings list input.` lists them
 
 > help render
-render. is a group of 15 variables; `list render.` lists them
+render. is a group of 15 variables; `settings list render.` lists them
 
 > help upscaling
-upscaling. is a group of 5 variables; `list upscaling.` lists them
+upscaling. is a group of 5 variables; `settings list upscaling.` lists them
 
 > help view
-view. is a group of 204 variables; `list view.` lists them
+view. is a group of 204 variables; `settings list view.` lists them
 
 > help window
-window. is a group of 3 variables; `list window.` lists them
+window. is a group of 3 variables; `settings list window.` lists them
 
 > help world
-world. is a group of 4 variables; `list world.` lists them
+world. is a group of 4 variables; `settings list world.` lists them

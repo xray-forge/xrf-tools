@@ -4,7 +4,7 @@ use xrf_game_state::{GameState, GameStatus};
 
 use crate::read::game_read::GameRead;
 
-/// `game_time` read without a time: the current time of day and time factor.
+/// `time` read without a time: the current time of day and time factor.
 pub(crate) struct GameTimeOfDayRead;
 
 impl GameRead for GameTimeOfDayRead {

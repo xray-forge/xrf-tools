@@ -17,7 +17,7 @@ pub type ConsoleRun<F> =
 
 /// Console command: name, usage and help for `help` and suggestions, listed arguments, availability, and handler.
 pub struct ConsoleCommand<F: ConsoleFamily> {
-  /// Name a line starts with.
+  /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
   pub name: String,
   /// Usage after the name, such as `<x> <y> <z>`; empty when it takes nothing.
   pub usage: String,
@@ -83,6 +83,16 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
         Self::run_declared::<C>(context, values)
       })),
     }
+  }
+
+  /// The group it is a verb of, its name's first word (`time` of `time factor`); none for a lone command.
+  pub fn get_group(&self) -> Option<&str> {
+    self.name.split_once(' ').map(|(group, _)| group)
+  }
+
+  /// Its name within its group (`factor` of `time factor`), or its whole name where it is a lone command.
+  pub fn get_verb(&self) -> &str {
+    self.name.split_once(' ').map_or(self.name.as_str(), |(_, verb)| verb)
   }
 
   /// Adds `argument` at the next position, for `help <command>` and completion.
