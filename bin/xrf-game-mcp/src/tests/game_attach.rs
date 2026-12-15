@@ -9,7 +9,7 @@ use std::{fs, thread};
 use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{
-  GameAttach, GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescription,
+  GameAttach, GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescribeResult, GameDescription,
   GameDescriptionDigest, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
 };
 
@@ -53,7 +53,7 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
             GameRequestKind::Read {
               subject: GameReadSubject::Status,
             } => GameResponse::succeed(id, json!({ "level": "zaton" })),
-            GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_description())),
+            GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_described())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
               GameResponse::succeed(id, json!(create_stood()))
             }
@@ -90,17 +90,21 @@ struct PlayedGame {
 }
 
 impl PlayedGame {
-  /// Starts a game listening in a directory named for `name`, describing `camera pose` alone as the bridge's tests
-  /// list it.
+  /// Starts a development run listening in a directory named for `name`, describing `camera pose` alone as the
+  /// bridge's tests list it.
   fn start(name: &str) -> Self {
-    Self::start_describing(name, describe(vec![describe_pose()]))
+    Self::start_describing(name, describe(vec![describe_pose()]), true)
   }
 
-  /// Starts a game listening in a directory named for `name`, offering what `description` says.
-  fn start_describing(name: &str, description: GameDescription) -> Self {
+  /// Starts a game listening in a directory named for `name`, offering what `description` says, a development run
+  /// where `is_development`.
+  fn start_describing(name: &str, description: GameDescription, is_development: bool) -> Self {
     let directory: PathBuf = create_directory(&format!("attach-{name}"));
-    let endpoint: GameEndpoint =
-      GameEndpoint::listen(&directory, description, Waker::noop().clone()).expect("listening");
+    let described: GameDescribeResult = GameDescribeResult {
+      description,
+      is_development,
+    };
+    let endpoint: GameEndpoint = GameEndpoint::listen(&directory, described, Waker::noop().clone()).expect("listening");
     let (sender, taken) = mpsc::channel::<GameEndpointMessage>();
     let (stop, stopped) = mpsc::channel::<()>();
     let until: Instant = Instant::now() + WAIT;
@@ -303,7 +307,8 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
     port,
     token: String::from("token"),
     process: exited.get_id(),
-    description_digest: None,
+    description_digest: GameDescriptionDigest::of(&describe(Vec::new())),
+    is_development: true,
   };
 
   fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
@@ -409,13 +414,83 @@ fn tells_the_agent_a_request_the_game_cannot_read_as_the_bridge_and_game_disagre
 }
 
 #[test]
-fn writes_the_digest_of_what_it_offers_into_its_attach_file() {
-  let game: PlayedGame = PlayedGame::start("digest");
+fn writes_the_digest_of_what_it_offers_and_the_runs_level_into_its_attach_file() {
+  let game: PlayedGame = PlayedGame::start_describing("digest", describe(vec![describe_pose()]), false);
+  let attach: GameAttach = game.read_attach();
 
   assert_eq!(
-    game.read_attach().description_digest,
-    Some(GameDescriptionDigest::of(&describe(vec![describe_pose()])))
+    attach.description_digest,
+    GameDescriptionDigest::of(&describe(vec![describe_pose()])),
+    "the description's alone, whatever the run's level"
   );
+  assert!(!attach.is_development);
+  game.stop();
+}
+
+/// The tools listed by name.
+fn list_names(server: &mut McpServer) -> Vec<String> {
+  let listed: Value = server
+    .handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
+    .expect("listed");
+
+  listed["result"]["tools"]
+    .as_array()
+    .expect("a list")
+    .iter()
+    .filter_map(|tool| tool["name"].as_str().map(String::from))
+    .collect()
+}
+
+/// A release run describing itself as listed is asked for nothing more, but lists anew for its level: the development
+/// command's tool left out, and a call to it unknown, as any tool not listed is.
+#[test]
+fn lists_a_release_run_anew_for_its_level_alone_leaving_its_development_commands_tools_out() {
+  let game: PlayedGame = PlayedGame::start_describing("release", describe(vec![describe_pose()]), false);
+  let mut server: McpServer = McpServer::new(game.create_bridge());
+
+  assert!(
+    list_names(&mut server).contains(&String::from("game_pose")),
+    "before any start, everything described"
+  );
+
+  let attached: Value = server
+    .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_attach"}}"#)
+    .expect("answered");
+
+  assert_eq!(
+    attached["result"]["content"][0]["text"],
+    json!(format!(
+      "Attached to the game (process {}) in a release run",
+      std::process::id()
+    ))
+  );
+  assert_eq!(
+    server.take_notification(),
+    Some(json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed" })),
+    "the same digest at another level"
+  );
+  assert!(!list_names(&mut server).contains(&String::from("game_pose")));
+
+  let called: Value = server
+    .handle_line(
+      r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_pose","arguments":{"position":[1,2,3]}}}"#,
+    )
+    .expect("answered");
+
+  assert_eq!(called["error"]["code"], json!(-32_602), "{called}");
+  assert_eq!(called["error"]["message"], json!("Unknown tool 'game_pose'."));
+
+  drop(server);
+
+  // The attach's status read, nothing asked for its description, then the leave: the call never reached the game.
+  assert!(matches!(
+    game.take(),
+    GameEndpointMessage::Request(GameRequest {
+      kind: GameRequestKind::Read { .. },
+      ..
+    })
+  ));
+  assert_eq!(game.take(), GameEndpointMessage::Left);
   game.stop();
 }
 
@@ -430,22 +505,10 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
     exposure: Some(String::from("spin")),
     answer: None,
   };
-  let game: PlayedGame = PlayedGame::start_describing("relist", describe(vec![describe_pose(), spin]));
+  let game: PlayedGame = PlayedGame::start_describing("relist", describe(vec![describe_pose(), spin]), true);
   let mut server: McpServer = McpServer::new(game.create_bridge());
-  let list = |server: &mut McpServer| {
-    let listed: Value = server
-      .handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
-      .expect("listed");
 
-    listed["result"]["tools"]
-      .as_array()
-      .expect("a list")
-      .iter()
-      .filter_map(|tool| tool["name"].as_str().map(String::from))
-      .collect::<Vec<String>>()
-  };
-
-  assert!(!list(&mut server).contains(&String::from("game_spin")));
+  assert!(!list_names(&mut server).contains(&String::from("game_spin")));
 
   let attached: Value = server
     .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_attach"}}"#)
@@ -466,10 +529,9 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
     Some(json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed" }))
   );
   assert_eq!(server.take_notification(), None, "told once");
-  assert_eq!(
-    list(&mut server)[list(&mut server).len() - 2..],
-    ["game_pose", "game_spin"]
-  );
+  let names: Vec<String> = list_names(&mut server);
+
+  assert_eq!(names[names.len() - 2..], ["game_pose", "game_spin"]);
 
   drop(server);
   game.stop();
@@ -480,9 +542,21 @@ fn asks_a_game_describing_itself_as_listed_for_nothing_more() {
   let game: PlayedGame = PlayedGame::start("same");
   let mut server: McpServer = McpServer::new(game.create_bridge());
 
-  server
+  let attached: Value = server
     .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_attach"}}"#)
     .expect("answered");
+
+  assert_eq!(
+    attached["result"]["content"][0]["text"],
+    json!(format!(
+      "Attached to the game (process {}) in a development run",
+      std::process::id()
+    ))
+  );
+  assert!(
+    list_names(&mut server).contains(&String::from("game_pose")),
+    "a development run offers its development commands' tools"
+  );
   server
     .handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_detach"}}"#)
     .expect("answered");

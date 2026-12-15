@@ -10,7 +10,8 @@ use std::{fs, thread};
 use serde::Serialize;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_wire::{
-  GameAttach, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameRequest, GameResponse,
+  GameAttach, GameDescribeResult, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameRequest,
+  GameResponse,
 };
 
 use crate::game_endpoint_inbox::GameEndpointInbox;
@@ -23,13 +24,14 @@ use crate::game_endpoint_report::GameEndpointReport;
 /// and input ending quits the game, so a dead bridge never leaves a game holding its executable. Started by hand
 /// (`listen`), it listens on a loopback port and writes `GameAttach` to the game directory, removed on exit; a
 /// connection's first line must be the run's token, one connection drives at a time, and leaving quits nothing. It
-/// keeps the description of the interfaces the game offers through it, made once at the run's start, whose digest its
-/// `ready` event and attach file carry, so a bridge asks for the description only where the one it lists differs.
+/// keeps the description of the interfaces the game offers through it, made once at the run's start, with the run's
+/// level: its `ready` event and attach file carry the description's digest, so a bridge asks for the description only
+/// where the one it lists differs, and the level, so a bridge lists what the run offers.
 pub struct GameEndpoint {
   messages: Receiver<GameEndpointMessage>,
   output: GameEndpointOutput,
-  /// What the game offers through it, answered to `describe`.
-  description: GameDescription,
+  /// What the game offers through it and the run's level, answered to `describe`.
+  described: GameDescribeResult,
   /// The description's digest, told on `ready` and in the attach file.
   digest: GameDescriptionDigest,
   /// Attach file this endpoint wrote, removed on drop.
@@ -45,13 +47,13 @@ impl GameEndpoint {
   /// Maximum token line length in bytes; tokens are 32 hex digits.
   const LONGEST_TOKEN: usize = 64;
 
-  /// Starts reading standard input for a game offering what `description` says, waking the game through `waker` for
-  /// each request.
+  /// Starts reading standard input for a game offering what `described` says at its level, waking the game through
+  /// `waker` for each request.
   ///
   /// # Errors
   ///
   /// Returns an error when the reader thread cannot start.
-  pub fn start(description: GameDescription, waker: Waker) -> XrfResult<Self> {
+  pub fn start(described: GameDescribeResult, waker: Waker) -> XrfResult<Self> {
     let (sender, messages) = mpsc::channel::<GameEndpointMessage>();
     let inbox: GameEndpointInbox = GameEndpointInbox { sender, waker };
 
@@ -64,27 +66,28 @@ impl GameEndpoint {
     Ok(Self {
       messages,
       output: Arc::new(Mutex::new(Some(Box::new(io::stdout())))),
-      digest: GameDescriptionDigest::of(&description),
-      description,
+      digest: GameDescriptionDigest::of(&described.description),
+      described,
       attach_file: None,
       report: GameEndpointReport::default(),
     })
   }
 
   /// Listens on a loopback port and writes `directory`'s `attach.json` for this game process, offering what
-  /// `description` says, waking the game through `waker` for each request.
+  /// `described` says at its level, waking the game through `waker` for each request.
   ///
   /// # Errors
   ///
   /// Returns an error when the port, attach file or listener thread fails.
-  pub fn listen(directory: &Path, description: GameDescription, waker: Waker) -> XrfResult<Self> {
-    let digest: GameDescriptionDigest = GameDescriptionDigest::of(&description);
+  pub fn listen(directory: &Path, described: GameDescribeResult, waker: Waker) -> XrfResult<Self> {
+    let digest: GameDescriptionDigest = GameDescriptionDigest::of(&described.description);
     let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let attach: GameAttach = GameAttach {
       port: listener.local_addr()?.port(),
       token: uuid::Uuid::new_v4().simple().to_string(),
       process: std::process::id(),
-      description_digest: Some(digest),
+      description_digest: digest,
+      is_development: described.is_development,
     };
     let attach_file: PathBuf = directory.join(GameAttach::FILE_NAME);
 
@@ -114,7 +117,7 @@ impl GameEndpoint {
     Ok(Self {
       messages,
       output,
-      description,
+      described,
       digest,
       attach_file: Some(attach_file),
       report: GameEndpointReport::default(),
@@ -123,7 +126,12 @@ impl GameEndpoint {
 
   /// What the game offers through it, as `describe` answers.
   pub fn get_description(&self) -> &GameDescription {
-    &self.description
+    &self.described.description
+  }
+
+  /// What the game offers through it with the run's level, the answer to `describe`.
+  pub fn get_described(&self) -> &GameDescribeResult {
+    &self.described
   }
 
   /// Takes the next waiting message, if any, logging a request, a refused line or a leave.
@@ -148,11 +156,12 @@ impl GameEndpoint {
   }
 
   /// Tells the current driver the game stands ready, showing `level` (`None` with no game started), with its
-  /// description's digest.
+  /// description's digest and the run's level.
   pub fn announce_ready(&self, level: Option<String>) {
     self.write_line(&GameEvent::Ready {
       level,
-      description_digest: Some(self.digest),
+      description_digest: self.digest,
+      is_development: self.described.is_development,
     });
   }
 

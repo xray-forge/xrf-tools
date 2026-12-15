@@ -10,7 +10,7 @@ use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameLoadRequest;
-use xrf_game_wire::GameLaunch;
+use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogLevels;
 use xrf_renderer::EmbeddedShaders;
@@ -121,8 +121,8 @@ impl GameRun {
 
     let console: GameConsole = Self::create_console(log.levels);
     // It answers once the game started at launch stands ready, or the first frame is drawn with none started.
-    let control: Option<GameControl> = Self::start_endpoint(window.endpoint, directories, &console, waker.to_waker())?
-      .map(|endpoint| {
+    let control: Option<GameControl> =
+      Self::start_endpoint(window, directories, &console, waker.to_waker())?.map(|endpoint| {
         GameControl::new(
           endpoint,
           is_starting,
@@ -245,19 +245,22 @@ impl GameRun {
     }
   }
 
-  /// Starts the control `endpoint` the plan asks for: standard input for a bridge child (`--mcp`), a listener for a
+  /// Starts the control endpoint `window` asks for: standard input for a bridge child (`--mcp`), a listener for a
   /// bridge attaching to a hand-started game (`--listen`), or none. Its reader wakes the main thread through `waker` on
   /// each request. It offers what the run holds, described once here from `console`, the one play runs lines on, as
-  /// `help --json` describes it: the console's registry does not change while the run lasts.
+  /// `help --json` describes it (the console's registry does not change while the run lasts), at the run's level.
   fn start_endpoint(
-    endpoint: Option<GameLaunchEndpoint>,
+    window: &GameWindowOptions,
     directories: &GameDirectories,
     console: &GameConsole,
     waker: Waker,
   ) -> XrfResult<Option<GameEndpoint>> {
-    let describe = || GameDescriber::describe_assembled(console);
+    let describe = || GameDescribeResult {
+      description: GameDescriber::describe_assembled(console),
+      is_development: window.is_development,
+    };
 
-    Ok(Some(match endpoint {
+    Ok(Some(match window.endpoint {
       Some(GameLaunchEndpoint::Streams) => GameEndpoint::start(describe(), waker)?,
       Some(GameLaunchEndpoint::Listen) => {
         let directory: PathBuf = directories

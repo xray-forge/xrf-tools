@@ -7,13 +7,14 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
 /// once or the save file opened at once (`load`), movement mode, seed, difficulty, replay or record file, start paused,
 /// a replay fast-forwarded, ending the game or saved and loaded back every so many ticks, a verified replay, preset,
-/// run settings, window input and a hidden window drawn. Unset fields keep the game's defaults: no game started,
-/// walking, a clock seed, the game's difficulty, running, a replay at the game's rate played on past its end, a window,
-/// the settings file, and window input on; but a windowed game's hidden window is drawn unless `draw_hidden` is false,
-/// as an agent captures the game wherever its window is. Values are bounded before any process starts (`check`);
-/// which options go together and which names a difficulty takes are the game's to judge, a refused start exiting with
-/// [`Self::USAGE_EXIT_CODE`] and its reason on standard error. The game starts with an argument list, never a shell
-/// (`create_command_line`).
+/// run settings, window input, a hidden window drawn and the run's level. Unset fields keep the game's defaults: no
+/// game started, walking, a clock seed, the game's difficulty, running, a replay at the game's rate played on past its
+/// end, a window, the settings file, window input on and the build's level; but a windowed game's hidden window is
+/// drawn unless `draw_hidden` is false, as an agent captures the game wherever its window is. No development option
+/// (`mode`, `paused`) is written unless set, so a release run refuses only what was asked of it. Values are bounded
+/// before any process starts (`check`); which options go together, which a run's level takes and which names a
+/// difficulty takes are the game's to judge, a refused start exiting with [`Self::USAGE_EXIT_CODE`] and its reason on
+/// standard error. The game starts with an argument list, never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -63,6 +64,10 @@ pub struct GameLaunch {
   /// captures answer wherever it is (`--draw-hidden`); on in a windowed game unless false, a player's own run drawing
   /// nothing hidden, and off in a headless one unless true.
   pub draw_hidden: Option<bool>,
+  /// Whether a windowed game runs as a development one, running the development commands and options
+  /// (`--development`), or as a release one refusing them (`--no-development`); the build's own level when unset, a
+  /// development one in a build with debug assertions.
+  pub development: Option<bool>,
 }
 
 impl GameLaunch {
@@ -157,10 +162,11 @@ impl GameLaunch {
 
   /// Returns the command line: the verb the start names, `verify` for a headless run, else `replay`, `load` or `start`
   /// for the first of `replay`, `load` and `spawn` given, none for the menu; then one word per option (`--name=value`)
-  /// in documented order, `--mcp` on a windowed game's, which serves the bridge over its standard streams; and after
-  /// `--` the verb's own values, so a value starting with a dash stays a value: `start`'s spawn, seed and difficulty in
-  /// the console's order, a difficulty without a seed passed over it as the console passes it. A field the verb takes
-  /// no value for is written as the option of its own name (`--seed=7` beside `load`), for the game to refuse.
+  /// in documented order, the run's level where set and `--mcp` on a windowed game's, which serves the bridge over its
+  /// standard streams; and after `--` the verb's own values, so a value starting with a dash stays a value: `start`'s
+  /// spawn, seed and difficulty in the console's order, a difficulty without a seed passed over it as the console
+  /// passes it. A field the verb takes no value for is written as the option of its own name (`--seed=7` beside
+  /// `load`), for the game to refuse.
   pub fn create_command_line(&self) -> Vec<String> {
     let verb: GameLaunchVerb = GameLaunchVerb::of(self);
     let mut line: Vec<String> = verb.get_name().map(String::from).into_iter().collect();
@@ -214,6 +220,15 @@ impl GameLaunch {
         .map(|window_input| format!("--window-input={}", window_input.get_name())),
     );
     line.extend(self.is_drawn_hidden().then(|| String::from("--draw-hidden")));
+    line.extend(
+      self
+        .development
+        .filter(|_| !self.is_headless)
+        .map(|is_development| match is_development {
+          true => String::from("--development"),
+          false => String::from("--no-development"),
+        }),
+    );
     line.extend((!self.is_headless).then(|| String::from("--mcp")));
 
     let values: Vec<String> = match verb {

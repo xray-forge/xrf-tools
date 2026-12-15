@@ -11,8 +11,11 @@ pub enum GameEvent {
     /// Level shown; `None` while no game runs.
     level: Option<String>,
     /// The digest of the description the game answers `describe` with, so a bridge asks for it only where the one it
-    /// lists differs; `None` from a game older than its description, which a bridge reads alike.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    description_digest: Option<GameDescriptionDigest>,
+    /// lists differs.
+    description_digest: GameDescriptionDigest,
+    /// Whether the run is a development one, running what its description marks `development`; a bridge lists the
+    /// tools such a run offers.
+    #[serde(rename = "development")]
+    is_development: bool,
   },
 }

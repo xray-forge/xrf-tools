@@ -44,11 +44,12 @@ game's log file holds every record; its standard error says only why a command l
 - **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words. A `code`
   (`GameErrorCode`) marks a refusal the bridge tells apart: `unreadable_request` for a line with an id that is no
   request, as `a 'pose' request is not one this game takes: unknown variant ...`.
-- **Event** (`GameEvent`): `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>"}`, sent once
-  the renderer reports every sector, particle and texture of the started game's level settled, so a capture after it
-  shows the whole level. A game started with no spawn opens on its menu and sends `{"event":"ready","level":null,...}`
-  once its first frame is drawn. `description_digest` is its description's (`GameDescriptionDigest`); a `ready` from a
-  game older than it, without one, reads alike.
+- **Event** (`GameEvent`):
+  `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>","development":true}`, sent once the
+  renderer reports every sector, particle and texture of the started game's level settled, so a capture after it shows
+  the whole level. A game started with no spawn opens on its menu and sends `{"event":"ready","level":null,...}` once
+  its first frame is drawn. `description_digest` is its description's (`GameDescriptionDigest`), `development` whether
+  the run is a development one; both are always written.
 
 The game's input ending quits it, so a dead bridge never leaves a game holding its executable; an attached connection
 ending is a leave, never a quit.
@@ -90,8 +91,9 @@ line the console takes whole crosses the wire; the game's tests, which link both
   ([Exposed commands](#exposed-commands)), and answers with the console's lines and its typed answer
   (`GameConsoleResult`: `lines`, and `value` where the command declares an answer) as `console` does, once the command
   answers: `camera pose` (`game_pose`) at the tick taking the actor's pose, at once while paused or for the free camera.
-- **`describe`** answers the game's `GameDescription`, the one `xrf-game help --json` prints, made once at the run's
-  start: `{"id":"4","kind":"describe"}`.
+- **`describe`** answers `GameDescribeResult`: `description`, the game's `GameDescription` whole as
+  `xrf-game help --json` prints it, made once at the run's start, and `development`, the run's level:
+  `{"id":"4","kind":"describe"}`.
 - **`input`** plays steps (`GameInput`, named by `type`) as window events after earlier ones, answering with the
   `delivered` count once the last step ends:
   - `press`, `down`, `up` take SDL scancode names (`W`, `Grave`, `Return`, `Left Shift`). `press` holds the key 40 ms
@@ -124,8 +126,10 @@ line the console takes whole crosses the wire; the game's tests, which link both
 `GameLaunch` has one field per game command-line value a bridge may pass: `root`, `spawn`, `load`, `mode` (`fly` or
 `walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists), `replay`, `record`, `paused`,
 `fast_forward`, `exit_at_end`, `save_every`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
-`GameLaunchWindowInput`) and `draw_hidden`. Unset fields take the game's defaults, except `draw_hidden`, which passes
-`--draw-hidden` to a windowed game unless false. The fields name the game's verb: `replay <file>` for a `replay`, else
+`GameLaunchWindowInput`), `draw_hidden` and `development`. Unset fields take the game's defaults, except
+`draw_hidden`, which passes `--draw-hidden` to a windowed game unless false. No development option (`mode`,
+`paused`) is written unasked. `development` true writes `--development`, false `--no-development`, on a windowed line
+alone; unset, the game runs at its build's level. The fields name the game's verb: `replay <file>` for a `replay`, else
 `load <file>` for a `load`, else `start <spawn> [seed] [difficulty]` for a `spawn`, and with none of them the bare
 command line, which opens the menu.
 `is_headless` names `verify <file>`, a replay run fast-forwarded to its end with no window, settings or endpoint. A
@@ -141,16 +145,16 @@ every verb, option and enumerated value `GameLaunch` writes to the `launch` sect
 A game started with `exit_at_end` exits at its replay's end with the verdict as its code: 0 passed or recorded again,
 `GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed. No other exit means 2.
 
-`GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, `--mcp` on a windowed
-game's, then `--` and the verb's own values, so the game starts with an argument list, never through a shell, and a
-value starting with a dash stays a value. A field the verb takes no value for is written as the option of its own
-name (`--seed=7` beside `load`, `--spawn=all` beside `replay`), which the game refuses.
+`GameLaunch::create_command_line` writes the verb, then each option as one `--name=value` word, the level and `--mcp`
+on a windowed game's, then `--` and the verb's own values, so the game starts with an argument list, never through a
+shell, and a value starting with a dash stays a value. A field the verb takes no value for is written as the option of
+its own name (`--seed=7` beside `load`, `--spawn=all` beside `replay`), which the game refuses.
 
 ## Attach file
 
 A game started with `--listen` writes `GameAttach` (loopback port, per-run token, process id, and its description's
-digest as `ready` carries it) as JSON to `GameAttach::FILE_NAME` (`attach.json`) in its directory, and removes it on
-exit. A bridge reads it to attach; a file without the digest, from an older game, reads alike.
+digest and the run's `development` as `ready` carries them) as JSON to `GameAttach::FILE_NAME` (`attach.json`) in its
+directory, and removes it on exit. A bridge reads it to attach.
 
 ## Exposed commands
 
@@ -183,8 +187,10 @@ type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section 
 
 The game builds it from what it holds, so a description has a stable order and no path, time or machine fact.
 `GameDescriptionDigest::of` hashes its canonical JSON (compact, keys in order) with 64-bit FNV-1a, written as sixteen
-hexadecimal digits, as `ready` and the attach file carry it; a test pins one digest. A bridge lists its tools from
-`help --json` at its start and asks a driven game to `describe` itself where the digest it tells differs. A later
+hexadecimal digits, as `ready` and the attach file carry it; a test pins one digest. The description is the build's
+whole catalog in every run, so its digest is one per build; a run's level rides beside it, never in it. A bridge lists
+its tools from `help --json` at its start and asks a driven game to `describe` itself where the digest it tells
+differs. A later
 section, such as the script API, is a field beside these.
 
 ## Checks

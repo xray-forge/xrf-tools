@@ -82,6 +82,7 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       preset: Some(String::from("high")),
       sets: vec![String::from("view.x=1")],
       draw_hidden: Some(true),
+      development: Some(true),
       ..GameLaunch::new("r", "all")
     },
     GameLaunch {
@@ -89,6 +90,12 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       load: Some(String::from("q.xrfgs")),
       record: Some(String::from("b.jsonl")),
       is_paused: true,
+      development: Some(false),
+      ..GameLaunch::default()
+    },
+    GameLaunch {
+      root: String::from("r"),
+      development: Some(false),
       ..GameLaunch::default()
     },
     GameLaunch {
@@ -230,6 +237,49 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
   for verb in ["start", "load", "replay", "verify"] {
     assert!(verbs.iter().any(|written| written == verb), "{verb} is written");
   }
+
+  for level in ["--development", "--no-development"] {
+    assert!(
+      launches
+        .iter()
+        .any(|launch| launch.create_command_line().iter().any(|word| word == level)),
+      "{level} is written"
+    );
+  }
+}
+
+/// `game_start` writes the options an agent asked for and none else: no development option a release run would refuse,
+/// and the run's level only where `development` names it.
+#[test]
+fn starts_with_no_development_option_an_agent_did_not_ask_for() {
+  let line = |arguments: Value| {
+    GameLaunch::of(&arguments)
+      .expect("the arguments read")
+      .create_command_line()
+  };
+
+  assert_eq!(
+    line(json!({ "root": "r", "spawn": "all" })),
+    ["start", "--root=r", "--draw-hidden", "--mcp", "--", "all"]
+  );
+  assert_eq!(
+    line(json!({ "root": "r", "spawn": "all", "development": false, "paused": true })),
+    [
+      "start",
+      "--root=r",
+      "--paused",
+      "--draw-hidden",
+      "--no-development",
+      "--mcp",
+      "--",
+      "all"
+    ],
+    "asked for together, the game refuses them, not the bridge"
+  );
+  assert_eq!(
+    line(json!({ "root": "r", "development": true })),
+    ["--root=r", "--draw-hidden", "--development", "--mcp"]
+  );
 }
 
 /// Returns every variant of `T` serde reads, by the names its error lists for an unknown one.

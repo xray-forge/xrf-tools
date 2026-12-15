@@ -32,7 +32,8 @@ pub enum GameRequestKind {
     values: Value,
   },
   /// Answers the game's description of the interfaces it holds (`GameDescription`), the one `xrf-game help --json`
-  /// prints, whose digest its `ready` event and attach file carry.
+  /// prints, whose digest its `ready` event and attach file carry, with the run's level beside it
+  /// (`GameDescribeResult`).
   Describe,
   /// Plays `inputs` in order after earlier ones; answered after the last step, including its wait.
   Input {

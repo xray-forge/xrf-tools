@@ -667,6 +667,24 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
     }
   }
 
+  // The bridge's `development` reads back as the level it names, unset as the build's.
+  for (development, is_development) in [(Some(true), true), (Some(false), false), (None, cfg!(debug_assertions))] {
+    let mut arguments: Value = json!({ "root": "r", "spawn": "all" });
+
+    if let Some(development) = development {
+      arguments["development"] = json!(development);
+    }
+
+    assert_eq!(
+      read_launch(arguments, false)
+        .get_window()
+        .expect("a window")
+        .is_development,
+      is_development,
+      "{development:?}"
+    );
+  }
+
   assert_eq!(GameWindowOptions::IS_DEVELOPMENT_UNNAMED, cfg!(debug_assertions));
   assert_eq!(
     GameWindowOptions::default().is_development,

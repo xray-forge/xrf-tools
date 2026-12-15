@@ -36,9 +36,14 @@ After its own tools the bridge lists one per command the game's description (`Ga
 description the command's help line, its `inputSchema` the command's `input` and its
 `outputSchema` the command's `answer` (MCP 2025-06-18). At its start it runs the game built beside it with
 `help --json` (`GameHelpChild`, 30 s at most); with no game built, or one that does not describe itself, it lists its
-own tools alone and warns with the game's path, the reason and `cargo make build-game`. A game it starts or attaches to tells its description's digest in its `ready` event or
-attach file; where it differs from the listed one's, the bridge asks it to `describe` itself, lists anew and sends
-`notifications/tools/list_changed` after that call's answer (`tools: { listChanged: true }`). A call is a `command`
+own tools alone and warns with the game's path, the reason and `cargo make build-game`. A game it starts or attaches
+to tells its description's digest and its run's level (`development`) in its `ready` event or attach file; where the
+digest differs from the listed one's, the bridge asks it to `describe` itself. It lists the exposed commands a run
+offers: every one in a development run, and before any start; in a release run only those the description marks
+`release`, a call to another refused as an unknown tool. Where the pair (digest, level) changes it lists anew and sends
+`notifications/tools/list_changed` after that call's answer (`tools: { listChanged: true }`). `game_start` and
+`game_attach` answer with the run's level, and `game_start` `development` writes `--development` (true) or
+`--no-development` (false), neither when unset. A call is a `command`
 request with the tool's arguments as values: the bridge refuses only arguments that are no object or that its schema
 does not name, and the game judges the values, its refusal reaching the agent as `The game refused: ...`. Tests list
 from a fixture holding `camera pose` as the game's pinned description holds it.

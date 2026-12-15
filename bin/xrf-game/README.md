@@ -539,7 +539,8 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
   the call: a name its description offers no tool by, and values the command's signature refuses, in the console's
   words;
 - **describe** answers the game's description, made once at the run's start from the console play runs lines on, as
-  `help --json` prints it; its digest goes on `ready` and into `attach.json`;
+  `help --json` prints it, with the run's level (`development`) beside it; its digest and the level go on `ready` and
+  into `attach.json`, and the bridge lists only the tools the run's level offers;
 - **wait** waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`);
 - **capture** takes a screenshot and answers its path, size and metadata;
 - **console** runs a line; **quit** quits;

@@ -11,8 +11,9 @@ opens no port.
 
 `GameEndpoint` runs a thread that reads request lines into a channel and wakes the game for each, so the game takes
 messages between frames without polling. `answer` writes a response and `announce_ready` the `ready` event, each as one
-line. It keeps the game's `GameDescription`, made once at the run's start, for the game to answer `describe` with
-(`get_description`); its `ready` event and attach file carry the description's digest.
+line. It keeps the game's `GameDescription`, made once at the run's start, with the run's level beside it
+(`GameDescribeResult`), for the game to answer `describe` with (`get_described`); its `ready` event and attach file
+carry the description's digest and the level.
 
 Every request taken and every answer sent is logged under `xrf_game_wire::GameLaunch::LOG_TARGET`
 (`xrf_game::control`), with the time each answer took. Requests that change the game are logged at info, reads, the
@@ -22,13 +23,18 @@ description and plain waits at debug, and failures at warn.
 use std::task::Waker;
 
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
-use xrf_game_wire::{GameConsoleDescription, GameDescription, GameLaunchDescription, GameResponse};
+use xrf_game_wire::{
+  GameConsoleDescription, GameDescribeResult, GameDescription, GameLaunchDescription, GameResponse,
+};
 
-let description: GameDescription = GameDescription::new(
-  GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
-  GameConsoleDescription { commands: Vec::new() },
-);
-let mut endpoint: GameEndpoint = GameEndpoint::start(description, Waker::noop().clone())?;
+let described: GameDescribeResult = GameDescribeResult {
+  description: GameDescription::new(
+    GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
+    GameConsoleDescription { commands: Vec::new() },
+  ),
+  is_development: false,
+};
+let mut endpoint: GameEndpoint = GameEndpoint::start(described, Waker::noop().clone())?;
 
 while let Some(message) = endpoint.take_message() {
   if let GameEndpointMessage::Request(request) = message {
@@ -51,10 +57,10 @@ input ended). Messages arrive in order; a line with no id to answer is skipped, 
 
 With `--mcp`, a dead bridge never leaves a game running and holding its executable.
 
-With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id and the description's digest,
-and is removed on exit. A
-connection's first line must be the token, within 5 s and at most 64 bytes. One connection drives at a time. When it
-leaves, the game drops its pending requests and releases its held input, so the next bridge finds an idle game.
+With `--listen`, `attach.json` (`GameAttach`) holds the port, a token, the process id, the description's digest and
+the run's level, and is removed on exit. A connection's first line must be the token, within 5 s and at most 64
+bytes. One connection drives at a time. When it leaves, the game drops its pending requests and releases its held
+input, so the next bridge finds an idle game.
 
 What each request does is up to the game's `tools/control/` module; see [xrf-game](../../README.md#control-endpoint).
 

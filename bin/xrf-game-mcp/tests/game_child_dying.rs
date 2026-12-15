@@ -11,7 +11,10 @@ use std::{fs, io};
 
 use log::{Level, Record};
 use xrf_game_mcp::{GameBridge, GameFailure, GameLogs};
-use xrf_game_wire::{GameEvent, GameLaunch, GameRequestKind};
+use xrf_game_wire::{
+  GameConsoleDescription, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchDescription,
+  GameRequestKind,
+};
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
 /// Spawn from which the stand-in dies at a request.
@@ -84,10 +87,11 @@ fn play_stand_in(arguments: &[String]) {
   write_log(logs, std::process::id());
 
   let mut output: io::Stdout = io::stdout();
-  // Ready as a game older than its description says it, telling no digest, so the bridge asks for none.
+  // Ready telling the digest of the description the bridge lists, so it asks for none, at the level it was asked for.
   let ready: String = serde_json::to_string(&GameEvent::Ready {
     level: Some(spawn.to_owned()),
-    description_digest: None,
+    description_digest: GameDescriptionDigest::of(&describe_nothing()),
+    is_development: !arguments.iter().any(|argument| argument == "--no-development"),
   })
   .expect("written");
 
@@ -106,6 +110,17 @@ fn play_stand_in(arguments: &[String]) {
   for line in lines {
     line.expect("read");
   }
+}
+
+/// The description the stand-in and its bridge share: no option and no command.
+fn describe_nothing() -> GameDescription {
+  GameDescription::new(
+    GameLaunchDescription {
+      options: Vec::new(),
+      verbs: Vec::new(),
+    },
+    GameConsoleDescription { commands: Vec::new() },
+  )
 }
 
 /// Writes game `process`'s log in `logs`, ending in a panic and a later error.
@@ -147,11 +162,12 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
     std::env::current_exe().expect("this executable"),
     GameLogs::new(vec![logs.clone()]),
     Vec::new(),
-  );
+  )
+  .with_description(Some(describe_nothing()));
 
   assert_eq!(
     bridge.start(&GameLaunch::new(&root, DIES)).expect("ready"),
-    format!("The game shows '{DIES}'")
+    format!("The game shows '{DIES}' in a development run")
   );
 
   let gone: String = bridge
@@ -180,10 +196,17 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
     "the dead game is let go"
   );
 
+  // Asked for a release run, the game tells it on `ready`, and the answer names it.
   assert_eq!(
-    bridge.start(&GameLaunch::new(&root, LIVES)).expect("a new start"),
-    format!("The game shows '{LIVES}'")
+    bridge
+      .start(&GameLaunch {
+        development: Some(false),
+        ..GameLaunch::new(&root, LIVES)
+      })
+      .expect("a new start"),
+    format!("The game shows '{LIVES}' in a release run")
   );
+  assert!(!bridge.is_development(), "the bridge lists for the run it drives");
   assert_eq!(bridge.quit().expect("quit"), "The game exited with exit code 0");
 
   let _ = fs::remove_dir_all(&logs);

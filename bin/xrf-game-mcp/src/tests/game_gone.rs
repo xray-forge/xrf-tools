@@ -5,13 +5,15 @@ use std::{fs, thread};
 
 use log::Level;
 use serde_json::json;
-use xrf_game_wire::{GameAttach, GameCaptureMode, GameLaunch, GameRequest, GameRequestKind, GameResponse};
+use xrf_game_wire::{
+  GameAttach, GameCaptureMode, GameDescriptionDigest, GameLaunch, GameRequest, GameRequestKind, GameResponse,
+};
 use xrf_logging::LogPanic;
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_exit::GameExit;
 use crate::bridge::log::game_logs::GameLogs;
-use crate::tests::fixtures::{create_directory, create_line};
+use crate::tests::fixtures::{create_directory, create_line, describe, describe_pose};
 
 /// Writes `process`'s game log in `logs`, ending with a panic and a later error.
 fn write_log(logs: &Path, process: u32) {
@@ -65,7 +67,9 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     token: String::from("token"),
     // The bridge asks whether this process runs the game by its image: this test executable stands in for it.
     process: std::process::id(),
-    description_digest: None,
+    // The description the bridge lists, so it asks for none.
+    description_digest: GameDescriptionDigest::of(&describe(vec![describe_pose()])),
+    is_development: true,
   };
 
   fs::create_dir_all(&logs).expect("the directory");
@@ -77,7 +81,8 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     std::env::current_exe().expect("this executable"),
     GameLogs::new(vec![logs]),
     vec![file],
-  );
+  )
+  .with_description(Some(describe(vec![describe_pose()])));
 
   bridge.attach().expect("attached");
 

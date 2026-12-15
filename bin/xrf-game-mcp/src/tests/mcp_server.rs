@@ -34,7 +34,7 @@ fn server() -> McpServer {
 
 /// The tools that server lists.
 fn list_tools() -> Value {
-  McpTools::new(Some(&GameDescribed::new(describe(vec![describe_pose()]))))
+  McpTools::new(Some(&GameDescribed::new(describe(vec![describe_pose()]))), true)
     .list()
     .clone()
 }
@@ -219,12 +219,10 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
     exposure: Some(String::from("quit")),
     ..spin.clone()
   };
-  let tools: McpTools = McpTools::new(Some(&GameDescribed::new(describe(vec![
-    free,
-    describe_pose(),
-    quit,
-    spin,
-  ]))));
+  let tools: McpTools = McpTools::new(
+    Some(&GameDescribed::new(describe(vec![free, describe_pose(), quit, spin]))),
+    true,
+  );
   let listed: &[Value] = tools.list().as_array().expect("a list");
   let names: Vec<&str> = listed.iter().filter_map(|tool| tool["name"].as_str()).collect();
   let find = |name: &str| listed.iter().find(|tool| tool["name"] == name).expect("listed");
@@ -257,10 +255,42 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   );
 
   // No game built, nothing described: the bridge's own tools alone.
-  let own: McpTools = McpTools::new(None);
+  let own: McpTools = McpTools::new(None, true);
 
   assert_eq!(own.list().as_array().map(Vec::len), Some(names.len() - 2));
   assert_eq!(own.get_digest(), None);
+}
+
+/// A development run lists every exposed command's tool; a release run only those its description says it runs, its
+/// own tools all the same.
+#[test]
+fn lists_a_release_run_only_the_exposed_commands_available_in_it() {
+  let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
+    name: String::from("camera spin"),
+    about: String::from("spins the camera"),
+    availability: GameAvailability::Release,
+    usage: String::new(),
+    input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+    exposure: Some(String::from("spin")),
+    answer: None,
+  };
+  let described: GameDescribed = GameDescribed::new(describe(vec![describe_pose(), spin]));
+  let names = |is_development: bool| {
+    McpTools::new(Some(&described), is_development)
+      .list()
+      .as_array()
+      .expect("a list")
+      .iter()
+      .filter_map(|tool| tool["name"].as_str().map(String::from))
+      .collect::<Vec<String>>()
+  };
+  let own: usize = McpTools::new(None, false).list().as_array().map_or(0, Vec::len);
+
+  assert_eq!(describe_pose().availability, GameAvailability::Development);
+  assert_eq!(names(true)[own..], ["game_pose", "game_spin"]);
+  assert_eq!(names(false)[own..], ["game_spin"], "the development command left out");
+  assert_eq!(names(false)[..own], names(true)[..own], "its own tools in any run");
+  assert!(!McpTools::new(Some(&described), false).is_development());
 }
 
 /// The fixture the bridge's tests list from is `camera pose` as the game's pinned description holds it.
@@ -320,7 +350,7 @@ fn enumerates_a_starts_difficulty_by_the_values_the_game_describes() {
   assert!(!listed.is_empty());
   assert_eq!(find_enum("game_start", "/properties/difficulty/enum"), listed);
 
-  let own: McpTools = McpTools::new(None);
+  let own: McpTools = McpTools::new(None, true);
   let difficulty: &Value = own
     .list()
     .as_array()

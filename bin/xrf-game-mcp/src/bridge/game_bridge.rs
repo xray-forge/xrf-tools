@@ -30,7 +30,8 @@ use crate::bridge::log::game_logs::GameLogs;
 /// Bridge tool backend: starts the game as a child or attaches to one started with `--listen`, and sends it requests;
 /// also reads game logs from disk, with or without a running game. Every failure names who failed (`GameFailure`). It
 /// keeps the description of the game it lists tools from: the built game's (`help --json`) from its start, then a
-/// driven game's own wherever its `ready` event or attach file tells another digest (`describe`).
+/// driven game's own wherever its `ready` event or attach file tells another digest (`describe`); and the level of the
+/// run it lists them for, as the same event or file tells it.
 pub struct GameBridge {
   /// Game executable started as the bridge's child.
   executable: PathBuf,
@@ -44,6 +45,9 @@ pub struct GameBridge {
   build: Option<GameBridgeBuild>,
   /// The description its tools are listed from; `None` while no game described itself.
   described: Option<GameDescribed>,
+  /// Whether its tools are listed for a development run: the level the last game started or attached to told, and
+  /// development before any, so everything described is listed.
+  is_development: bool,
 }
 
 impl GameBridge {
@@ -66,6 +70,7 @@ impl GameBridge {
       game: None,
       build: None,
       described: None,
+      is_development: true,
     }
   }
 
@@ -80,6 +85,20 @@ impl GameBridge {
   /// The description its tools are listed from; `None` while no game described itself.
   pub fn get_described(&self) -> Option<&GameDescribed> {
     self.described.as_ref()
+  }
+
+  /// Whether its tools are listed for a development run, every command described offered; a release run offers only
+  /// those it runs. The last game started or attached to tells it, and before any it is development.
+  pub fn is_development(&self) -> bool {
+    self.is_development
+  }
+
+  /// The word naming a run's level in an answer: `development` or `release`.
+  fn name_level(is_development: bool) -> &'static str {
+    match is_development {
+      true => "development",
+      false => "release",
+    }
   }
 
   /// Returns the bridge reporting, on start or attach, any build newer than `build`'s running one.
@@ -158,13 +177,16 @@ impl GameBridge {
       Ok(GameEvent::Ready {
         level: shown,
         description_digest,
+        is_development,
       }) => {
+        let run: &str = Self::name_level(is_development);
+
         self.game = Some(GameLink::Child(game));
-        self.learn(description_digest);
+        self.learn(description_digest, is_development);
 
         Ok(self.tell_newer(match shown {
-          Some(level) => format!("The game shows '{level}'"),
-          None => String::from("The game runs with no game started; game_console 'start all' starts one"),
+          Some(level) => format!("The game shows '{level}' in a {run} run"),
+          None => format!("The game runs with no game started in a {run} run; game_console 'start all' starts one"),
         }))
       }
       Err(error) if Self::is_gone(&error) => Err(self.describe_unready(game)),
@@ -337,19 +359,29 @@ impl GameBridge {
       )
       .map_err(GameFailure::of_error)?;
 
-    let answer: String = format!("Attached to the game (process {})", game.attach.process);
-    let digest: Option<GameDescriptionDigest> = game.attach.description_digest;
+    let GameAttach {
+      process,
+      description_digest,
+      is_development,
+      ..
+    } = game.attach;
+    let answer: String = format!(
+      "Attached to the game (process {process}) in a {} run",
+      Self::name_level(is_development)
+    );
 
     self.game = Some(GameLink::Attached(game));
-    self.learn(digest);
+    self.learn(description_digest, is_development);
 
     Ok(self.tell_newer(answer))
   }
 
-  /// Learns what the driven game offers where its `digest`, from its `ready` event or attach file, differs from the
-  /// listed description's: asks it for its description (`describe`) and lists from that. A game that does not answer
-  /// it leaves the list as it stands, which it logs; the game is driven all the same.
-  fn learn(&mut self, digest: Option<GameDescriptionDigest>) {
+  /// Learns what the driven game offers, from its `ready` event or attach file: the run's level, `is_development`, and,
+  /// where its `digest` differs from the listed description's, its description, asked for (`describe`). A game that
+  /// does not answer leaves the description as it stands, which it logs; the game is driven all the same.
+  fn learn(&mut self, digest: GameDescriptionDigest, is_development: bool) {
+    self.is_development = is_development;
+
     if !GameDescribed::is_other(self.described.as_ref(), digest) {
       return;
     }
@@ -357,7 +389,7 @@ impl GameBridge {
     let described: Result<GameDescription, String> = self
       .ask_result(GameRequestKind::Describe)
       .map_err(|failure| failure.to_string())
-      .and_then(|result| GameDescribed::read(result.unwrap_or_default()));
+      .and_then(|result| GameDescribed::read_answer(result.unwrap_or_default()));
 
     match described {
       Ok(description) => self.described = Some(GameDescribed::new(description)),

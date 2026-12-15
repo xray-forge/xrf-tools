@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
@@ -14,6 +14,7 @@ use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
+use crate::line::game_describe_result::GameDescribeResult;
 use crate::line::game_error_code::GameErrorCode;
 use crate::line::game_event::GameEvent;
 use crate::line::game_line::GameLine;
@@ -662,22 +663,34 @@ fn a_capture_defaults_to_tools_and_reads_its_mode() {
 
 #[test]
 fn tells_an_answer_from_an_event_and_skips_anything_else() {
+  let digest: Option<GameDescriptionDigest> = GameDescriptionDigest::parse("04eef5df12975628").ok();
+
   assert_eq!(
-    GameLine::parse(r#"{"event":"ready","level":"zaton"}"#),
-    Some(GameLine::Event(GameEvent::Ready {
+    GameLine::parse(r#"{"event":"ready","level":"zaton","description_digest":"04eef5df12975628","development":true}"#),
+    digest.map(|description_digest| GameLine::Event(GameEvent::Ready {
       level: Some(String::from("zaton")),
-      description_digest: None,
-    })),
-    "a game older than its description says no digest, and reads alike"
+      description_digest,
+      is_development: true,
+    }))
   );
   assert_eq!(
-    GameLine::parse(r#"{"event":"ready","level":null,"description_digest":"04eef5df12975628"}"#),
-    Some(GameLine::Event(GameEvent::Ready {
+    GameLine::parse(r#"{"event":"ready","level":null,"description_digest":"04eef5df12975628","development":false}"#),
+    digest.map(|description_digest| GameLine::Event(GameEvent::Ready {
       level: None,
-      description_digest: GameDescriptionDigest::parse("04eef5df12975628").ok(),
+      description_digest,
+      is_development: false,
     })),
-    "ready on the menu, no game started"
+    "ready on the menu, no game started, in a release run"
   );
+
+  for line in [
+    r#"{"event":"ready","level":"zaton"}"#,
+    r#"{"event":"ready","level":"zaton","description_digest":"04eef5df12975628"}"#,
+    r#"{"event":"ready","level":"zaton","development":true}"#,
+  ] {
+    assert_eq!(GameLine::parse(line), None, "a ready says its digest and level: {line}");
+  }
+
   assert_eq!(
     GameLine::parse(r#"{"id":"2","ok":true,"result":{"tick":5}}"#),
     Some(GameLine::Response(GameResponse::succeed("2", json!({ "tick": 5 }))))
@@ -690,43 +703,59 @@ fn tells_an_answer_from_an_event_and_skips_anything_else() {
 }
 
 #[test]
-fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_reads_an_older_one_without() {
+fn writes_a_ready_event_and_an_attach_file_with_the_digest_as_its_digits_and_the_runs_level() {
   let digest: GameDescriptionDigest = GameDescriptionDigest::parse("04eef5df12975628").expect("sixteen digits");
   let ready: GameEvent = GameEvent::Ready {
     level: Some(String::from("zaton")),
-    description_digest: Some(digest),
+    description_digest: digest,
+    is_development: false,
   };
   let attach: GameAttach = GameAttach {
     port: 4100,
     token: String::from("token"),
     process: 7,
-    description_digest: Some(digest),
+    description_digest: digest,
+    is_development: true,
   };
 
   assert_eq!(
     serde_json::to_value(&ready).expect("written"),
-    json!({ "event": "ready", "level": "zaton", "description_digest": "04eef5df12975628" })
+    json!({ "event": "ready", "level": "zaton", "description_digest": "04eef5df12975628", "development": false })
   );
   assert_eq!(digest.to_string(), "04eef5df12975628", "written as it displays");
+  assert_eq!(
+    serde_json::to_value(&attach).expect("written"),
+    json!({
+      "port": 4100, "token": "token", "process": 7, "description_digest": "04eef5df12975628", "development": true
+    })
+  );
   assert_eq!(
     serde_json::from_value::<GameAttach>(serde_json::to_value(&attach).expect("written")).expect("read"),
     attach
   );
-  assert_eq!(
-    serde_json::from_str::<GameAttach>(r#"{"port":4100,"token":"token","process":7}"#)
-      .expect("an older game's file reads")
-      .description_digest,
-    None
-  );
+
+  for file in [
+    r#"{"port":4100,"token":"token","process":7,"development":true}"#,
+    r#"{"port":4100,"token":"token","process":7,"description_digest":"04eef5df12975628"}"#,
+  ] {
+    assert!(
+      serde_json::from_str::<GameAttach>(file).is_err(),
+      "an attach file says its digest and level: {file}"
+    );
+  }
+
   assert!(
-    serde_json::from_str::<GameAttach>(r#"{"port":1,"token":"t","process":7,"description_digest":"12"}"#).is_err(),
+    serde_json::from_str::<GameAttach>(
+      r#"{"port":1,"token":"t","process":7,"description_digest":"12","development":true}"#
+    )
+    .is_err(),
     "a digest is sixteen hexadecimal digits"
   );
   assert!(GameDescriptionDigest::parse("04eef5df1297562g").is_err());
 }
 
 #[test]
-fn asks_for_the_description_and_carries_it_back_as_written() {
+fn asks_for_the_description_and_carries_it_back_as_written_with_the_runs_level_beside_it() {
   let description: GameDescription = GameDescription::new(
     GameLaunchDescription {
       options: Vec::new(),
@@ -734,10 +763,14 @@ fn asks_for_the_description_and_carries_it_back_as_written() {
     },
     GameConsoleDescription { commands: Vec::new() },
   );
+  let described: GameDescribeResult = GameDescribeResult {
+    description: description.clone(),
+    is_development: false,
+  };
   let request: GameRequest = GameRequest::parse(r#"{"id":"4","kind":"describe"}"#).expect("a request line");
   let answer: String = serde_json::to_string(&GameResponse::succeed(
     "4",
-    serde_json::to_value(&description).expect("written"),
+    serde_json::to_value(&described).expect("written"),
   ))
   .expect("written");
 
@@ -751,16 +784,27 @@ fn asks_for_the_description_and_carries_it_back_as_written() {
   let Some(GameLine::Response(response)) = GameLine::parse(&answer) else {
     panic!("an answer: {answer}");
   };
+  let result: Value = response.result.expect("a result");
 
   assert_eq!(
-    serde_json::from_value::<GameDescription>(response.result.expect("a result")).expect("a description"),
-    description
+    result,
+    json!({ "description": serde_json::to_value(&description).expect("written"), "development": false }),
+    "the description whole, as `help --json` prints it, the run's level beside it"
+  );
+  assert_eq!(
+    serde_json::from_value::<GameDescribeResult>(result).expect("a description and a level"),
+    described
+  );
+  assert_eq!(
+    GameDescriptionDigest::of(&described.description),
+    GameDescriptionDigest::of(&description),
+    "the digest is the description's alone, one per build"
   );
 }
 
 #[test]
 fn checks_a_command_requests_shape_alone_leaving_its_name_and_values_to_the_game() {
-  let check = |name: &str, values: serde_json::Value| {
+  let check = |name: &str, values: Value| {
     GameRequestKind::Command {
       name: String::from(name),
       values,

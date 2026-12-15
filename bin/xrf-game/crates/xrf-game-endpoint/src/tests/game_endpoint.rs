@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use std::{fs, thread};
 
 use xrf_game_wire::{
-  GameAttach, GameCaptureMode, GameConsoleDescription, GameDescription, GameErrorCode, GameLaunchDescription, GameLine,
-  GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+  GameAttach, GameCaptureMode, GameConsoleDescription, GameDescribeResult, GameDescription, GameErrorCode,
+  GameLaunchDescription, GameLine, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::game_endpoint::GameEndpoint;
@@ -107,18 +107,23 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-endpoint-unreadable-{}", std::process::id()));
   let mut endpoint: GameEndpoint = GameEndpoint::listen(
     &directory,
-    GameDescription::new(
-      GameLaunchDescription {
-        options: Vec::new(),
-        verbs: Vec::new(),
-      },
-      GameConsoleDescription { commands: Vec::new() },
-    ),
+    GameDescribeResult {
+      description: GameDescription::new(
+        GameLaunchDescription {
+          options: Vec::new(),
+          verbs: Vec::new(),
+        },
+        GameConsoleDescription { commands: Vec::new() },
+      ),
+      is_development: false,
+    },
     Waker::noop().clone(),
   )
   .expect("listening");
   let attach: GameAttach =
     serde_json::from_slice(&fs::read(directory.join(GameAttach::FILE_NAME)).expect("the attach file")).expect("read");
+
+  assert!(!attach.is_development, "the attach file tells the run's level");
   let mut bridge: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
 
   writeln!(bridge, "{}\n{{\"id\":\"9\",\"kind\":\"pose\"}}", attach.token).expect("written");

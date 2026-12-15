@@ -150,8 +150,8 @@ impl GameControl {
           deadline: now + Self::ANSWER_DEADLINE,
         });
       }
-      GameRequestKind::Describe => match serde_json::to_value(self.endpoint.get_description()) {
-        Ok(description) => self.endpoint.answer(&GameResponse::succeed(&id, description)),
+      GameRequestKind::Describe => match serde_json::to_value(self.endpoint.get_described()) {
+        Ok(described) => self.endpoint.answer(&GameResponse::succeed(&id, described)),
         Err(error) => self.endpoint.answer(&GameResponse::fail(
           &id,
           format!("the description cannot be written: {error}"),

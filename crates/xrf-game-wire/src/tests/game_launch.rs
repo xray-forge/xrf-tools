@@ -474,6 +474,67 @@ fn draws_a_hidden_window_unless_told_not_to() {
   );
 }
 
+#[test]
+fn writes_the_runs_level_only_where_asked_and_no_development_option_by_default() {
+  assert_eq!(
+    launch(json!({ "root": "r", "spawn": "all", "development": true })).create_command_line(),
+    [
+      "start",
+      "--root=r",
+      "--draw-hidden",
+      "--development",
+      "--mcp",
+      "--",
+      "all"
+    ]
+  );
+  assert_eq!(
+    launch(json!({ "root": "r", "development": false })).create_command_line(),
+    ["--root=r", "--draw-hidden", "--no-development", "--mcp"],
+    "a release run asked of a development build"
+  );
+  assert_eq!(
+    launch(json!({ "root": "r", "spawn": "all" })).create_command_line(),
+    ["start", "--root=r", "--draw-hidden", "--mcp", "--", "all"],
+    "unset, the game's own default: the build's level"
+  );
+  assert_eq!(
+    headless(json!({})).create_command_line(),
+    ["verify", "--root=r", "--", "a.jsonl"],
+    "a headless run takes no level"
+  );
+  assert_eq!(
+    GameLaunch {
+      development: Some(true),
+      ..headless(json!({}))
+    }
+    .create_command_line(),
+    ["verify", "--root=r", "--", "a.jsonl"],
+    "the level is written on a windowed line alone"
+  );
+
+  // The menu, a load and a replay write no development option an agent did not ask for.
+  for arguments in [
+    json!({ "root": "r" }),
+    json!({ "root": "r", "load": "q.xrfgs" }),
+    json!({ "root": "r", "replay": "a.jsonl" }),
+  ] {
+    let line: Vec<String> = launch(arguments.clone()).create_command_line();
+
+    assert!(
+      line
+        .iter()
+        .all(|word| !word.starts_with("--mode") && word != "--paused" && !word.ends_with("development")),
+      "{arguments}: {line:?}"
+    );
+  }
+
+  assert!(
+    GameLaunch::of(&json!({ "root": "r", "development": "yes" })).is_err(),
+    "a mistyped level is refused"
+  );
+}
+
 /// Returns a headless verify of `a.jsonl` with `arguments` beside it, as the bridge builds one.
 fn headless(arguments: Value) -> GameLaunch {
   let mut line: Value = json!({ "root": "r", "replay": "a.jsonl" });

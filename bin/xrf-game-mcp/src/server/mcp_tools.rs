@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use xrf_game_wire::{
-  GameConsoleCommandDescription, GameConsoleResult, GameDescriptionDigest, GameInput, GameLaunch, GameReadSubject,
-  GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescriptionDigest, GameInput, GameLaunch,
+  GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 
 use crate::bridge::game_bridge::GameBridge;
@@ -16,10 +16,11 @@ use crate::server::mcp_exposed_tool::McpExposedTool;
 use crate::server::mcp_tool_result::McpToolResult;
 
 /// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
-/// each command a game's description exposes (its `exposure`, a call the bridge names `game_<call>`) is one more,
-/// written from what the description says of it and called as a `command` request with its arguments as the command's
-/// values, answered with its lines as text and its typed answer as structured content. A list is made from one description, and made
-/// anew from the next once a game describes itself otherwise.
+/// each command a game's description exposes (its `exposure`, a call the bridge names `game_<call>`) and the run's
+/// level runs is one more, written from what the description says of it and called as a `command` request with its
+/// arguments as the command's values, answered with its lines as text and its typed answer as structured content. A
+/// list is made from one description at one level, and made anew once a game describes itself otherwise or tells
+/// another level.
 pub(crate) struct McpTools {
   /// Every tool `tools/list` answers: the bridge's own, then the exposed commands' in the description's order.
   listed: Value,
@@ -27,6 +28,8 @@ pub(crate) struct McpTools {
   exposed: Vec<McpExposedTool>,
   /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
   digest: Option<GameDescriptionDigest>,
+  /// Whether it lists for a development run, every exposed command, or for a release one, those available in it.
+  is_development: bool,
 }
 
 impl McpTools {
@@ -61,9 +64,10 @@ impl McpTools {
   ];
 
   /// Creates the list of the bridge's own tools and one per command `described` exposes, in its order, named for its
-  /// call (`name_exposed`); its own tools alone where no game described itself. An exposure whose tool is listed
-  /// already is left out, logged.
-  pub(crate) fn new(described: Option<&GameDescribed>) -> Self {
+  /// call (`name_exposed`): every one for a development run (`is_development`), only those available in a release run
+  /// otherwise, a call to one left out being unknown; its own tools alone where no game described itself. An exposure
+  /// whose tool is listed already is left out, logged.
+  pub(crate) fn new(described: Option<&GameDescribed>, is_development: bool) -> Self {
     static OWN: LazyLock<Value> = LazyLock::new(McpTools::create_own);
 
     let mut tools: Vec<Value> = OWN.as_array().cloned().unwrap_or_default();
@@ -76,6 +80,7 @@ impl McpTools {
     for command in described
       .iter()
       .flat_map(|described| &described.description.console.commands)
+      .filter(|command| is_development || command.availability == GameAvailability::Release)
     {
       let Some(call) = &command.exposure else {
         continue;
@@ -102,6 +107,7 @@ impl McpTools {
       listed: Value::Array(tools),
       exposed,
       digest: described.map(|described| described.digest),
+      is_development,
     }
   }
 
@@ -113,6 +119,11 @@ impl McpTools {
   /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
   pub(crate) fn get_digest(&self) -> Option<GameDescriptionDigest> {
     self.digest
+  }
+
+  /// Whether it lists for a development run.
+  pub(crate) fn is_development(&self) -> bool {
+    self.is_development
   }
 
   /// Returns tool `name`'s argument schema; `None` for a tool not listed.
@@ -259,10 +270,11 @@ impl McpTools {
           `spawn` a new game starts from that spawn at once and is ready once its level shows, with `load` the game \
           opens from that save file alike; without either the game opens on its menu, and game_console `start <spawn>` \
           starts one later. A first run compiles shaders for a while, and a game not ready by then is stopped. One \
-          game at a time. Unset, each option is the game's default: the player walks (`mode` `walk`), a new seed is \
-          made from the clock and logged, the game runs, the settings file's preset and values hold, and the window's \
-          keyboard and mouse play. Pass `window_input` `off` when testing, checking, measuring or capturing: input \
-          reaching the focused window has moved the player in earlier runs, and off only this bridge's input plays. \
+          game at a time. The answer names the run's level, `development` or `release`: a release run refuses the \
+          development commands and options and lists no tool for them. Unset, each option is the game's default: the \
+          player walks (`mode` `walk`), a new seed is made from the clock and logged, the game runs, the settings \
+          file's preset and values hold, the build's level holds, and the window's keyboard and mouse play. Pass \
+          `window_input` `off` when testing, checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, and off only this bridge's input plays. \
           Leave it on when the user asked for help in a game they play or will test after your setup, or hand it back \
           once the scene is set with game_console `window_input on`. A person at the machine can take the input back \
           with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
@@ -290,7 +302,8 @@ impl McpTools {
             "mode": {
               "type": "string",
               "enum": ["fly", "walk"],
-              "description": "How the player moves: `walk` on foot over the level's collision (the default) or `fly`"
+              "description": "How the player moves: `walk` on foot over the level's collision (the default) or `fly`; \
+                a development option, which a release run refuses"
             },
             "seed": {
               "type": "integer",
@@ -311,7 +324,8 @@ impl McpTools {
               to its end with this build's state digests"),
             "paused": {
               "type": "boolean",
-              "description": "Start held at the first tick, drawing on, until `pause off` or `step`; false unless given"
+              "description": "Start held at the first tick, drawing on, until `pause off` or `step`; false unless \
+                given; a development option, which a release run refuses"
             },
             "fast_forward": {
               "type": "boolean",
@@ -333,6 +347,13 @@ impl McpTools {
               "description": "Whether the window's frames are drawn while it is covered, or minimised on macOS, \
                 presenting nothing, so loads settle and captures answer wherever it is: true unless given; false \
                 draws nothing hidden, as a player's run does"
+            },
+            "development": {
+              "type": "boolean",
+              "description": "Whether the run is a development one, running the development commands and options \
+                and offering their tools (`--development`), or a release one refusing them (`--no-development`): \
+                false checks a true release run, true runs a release build as a development one. The build's own \
+                level unless given: development in a dev build, release in a release one"
             }
           },
           "required": ["root"],
@@ -388,7 +409,8 @@ impl McpTools {
       {
         "name": "game_attach",
         "description": "Attach to a game the user started by hand with `--listen`, instead of starting one, and \
-          drive it with every other tool. Reads how from the game's attach.json; one game at a time.",
+          drive it with every other tool. Reads how from the game's attach.json; one game at a time. The answer \
+          names the run's level, `development` or `release`, as game_start's does.",
         "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
       },
       {

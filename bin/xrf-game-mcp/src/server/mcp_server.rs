@@ -12,8 +12,9 @@ use crate::server::mcp_tools::McpTools;
 /// MCP server over standard streams speaking newline-delimited JSON-RPC 2.0 like the engine's
 /// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, ignoring
 /// notifications. Calls run one at a time; a start waits for the game to stand ready. Its tools are listed from the
-/// description the bridge holds; a call after which the bridge holds another (a game started or attached to describing
-/// itself otherwise) lists them anew and tells the client, `notifications/tools/list_changed` after its answer.
+/// description the bridge holds, for the level of the run it drives; a call after which the bridge holds another
+/// description or level (a game started or attached to describing itself otherwise, or running at another level) lists
+/// them anew and tells the client, `notifications/tools/list_changed` after its answer.
 pub struct McpServer {
   bridge: GameBridge,
   /// The tools listed, from the bridge's description.
@@ -41,9 +42,12 @@ impl McpServer {
     game_start with a tree's root and a spawn, as `all`, or with no spawn to open the game's menu and start one \
     later with game_console `start <spawn>` (`stop` goes back to the menu), waiting for it with game_wait `flow` \
     `playing`; `menu` opens the menu over a game, holding it paused. Its answer says where a newer build of this \
-    bridge stands, which runs once the server is reconnected. For testing, checking, measuring \
-    and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move the player; \
-    leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
+    bridge stands, which runs once the server is reconnected, and names the run's level, as game_attach's does: \
+    the developer advice below (`step`, `draw`, `view debug`, `find`, the `camera` commands, game_pose, game_start \
+    `mode` and `paused`) needs a development run, which a dev build's game runs by default; a release run refuses \
+    it and lists no game_pose. game_start `development` `false` checks a true release run. For testing, checking, \
+    measuring and captures pass game_start `window_input` `off`, so input reaching the focused window cannot move \
+    the player; leave it on when the user asked for help in a game they play or will test after your setup, and hand the \
     keyboard and mouse back with game_console `window_input on` once a scene is set. A person at the machine can take \
     them back with Ctrl+Shift+F10, so a pose may move after that: game_read `status` tells whether window input \
     plays (`windowInput`). A game this bridge starts is drawn while its window is covered, or minimised on macOS, \
@@ -82,7 +86,7 @@ impl McpServer {
   /// Creates a server whose tools drive the game through `bridge`, listed from the description it holds.
   pub fn new(bridge: GameBridge) -> Self {
     Self {
-      tools: McpTools::new(bridge.get_described()),
+      tools: McpTools::new(bridge.get_described(), bridge.is_development()),
       bridge,
       is_relisted: false,
     }
@@ -190,13 +194,14 @@ impl McpServer {
     }
   }
 
-  /// Lists the tools anew where the bridge holds a description other than the one they were listed from, marking the
-  /// client to be told.
+  /// Lists the tools anew where the bridge holds a description other than the one they were listed from, or lists for
+  /// a run of another level, marking the client to be told.
   fn relist(&mut self) {
     let digest: Option<GameDescriptionDigest> = self.bridge.get_described().map(|described| described.digest);
+    let is_development: bool = self.bridge.is_development();
 
-    if digest != self.tools.get_digest() {
-      self.tools = McpTools::new(self.bridge.get_described());
+    if digest != self.tools.get_digest() || is_development != self.tools.is_development() {
+      self.tools = McpTools::new(self.bridge.get_described(), is_development);
       self.is_relisted = true;
     }
   }
