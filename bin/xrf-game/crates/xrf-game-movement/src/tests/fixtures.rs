@@ -12,6 +12,7 @@ use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::mover_event::MoverEvent;
 use crate::input::movement_input::MovementInput;
+use crate::input::movement_sprint::MovementSprint;
 use crate::ladder::movement_ladder::MovementLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
@@ -122,7 +123,7 @@ impl TestMover {
         config: &self.config,
         id: player_id(),
         mover: &mut self.mover,
-        input: &mut self.input,
+        input: &self.input,
         heading: self.heading.turned(look.yaw, look.pitch),
         capabilities,
         physics,
@@ -154,6 +155,10 @@ impl TestMover {
 
   pub(crate) fn get_input(&self) -> &MovementInputState {
     &self.input
+  }
+
+  pub(crate) fn get_sprint(&self) -> MovementSprint {
+    self.mover.get_sprint()
   }
 
   pub(crate) fn get_mode(&self) -> MovementMode {

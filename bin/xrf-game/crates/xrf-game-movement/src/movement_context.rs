@@ -8,14 +8,14 @@ use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
 
 /// One mover's step: the movers' settings, the creature and its mover row, what its controller asks (the held input,
-/// which a step may turn a sprint off in, and the heading it faces), what its body may do, which it obeys, the physics
+/// which the body reads and never writes, and the heading it faces), what its body may do, which it obeys, the physics
 /// world and the level's ladders, the object registry, whose position of the creature it writes as a move or teleport,
 /// the game's time factor, the event destination and the exertion it writes for stamina to spend.
 pub struct MovementContext<'a> {
   pub config: &'a MovementConfig,
   pub id: ObjectId,
   pub mover: &'a mut Mover,
-  pub input: &'a mut MovementInputState,
+  pub input: &'a MovementInputState,
   /// Where the eye and the walk face: the controller's heading turned by any kick the view took.
   pub heading: MovementHeading,
   pub capabilities: MovementCapabilities,

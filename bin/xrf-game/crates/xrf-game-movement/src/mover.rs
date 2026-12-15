@@ -5,6 +5,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
 use crate::camera::movement_camera::MovementCamera;
+use crate::input::movement_sprint::MovementSprint;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::walk_stance::WalkStance;
@@ -14,15 +15,16 @@ use crate::movement_config::MovementConfig;
 use crate::movement_error::MovementError;
 
 /// A creature's moving body, a row of the world as Unreal's `UMoverComponent` is a component: its eye, its mode, its
-/// walking state (the physics world's character controller and its strides) and why it was stood elsewhere since the
-/// last step, if it was. What it is asked to do comes from its controller's intent; how each mode moves is the game's
-/// `MovementConfig`.
+/// walking state (the physics world's character controller and its strides), its sprint toggle and why it was stood
+/// elsewhere since the last step, if it was. What it is asked to do comes from its controller's intent, which it never
+/// writes; how each mode moves is the game's `MovementConfig`.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct Mover {
   pub(crate) camera: MovementCamera,
   pub(crate) mode: MovementMode,
   pub(crate) walk: WalkState,
   pub(crate) strides: WalkStrides,
+  pub(crate) sprint: MovementSprint,
   /// Why the camera was stood elsewhere since the last step; walking moves its actor there and the step teleports the
   /// creature's record for it.
   #[archived(
@@ -40,6 +42,7 @@ impl Mover {
       mode,
       walk: WalkState::default(),
       strides: WalkStrides::default(),
+      sprint: MovementSprint::default(),
       teleport: None,
     }
   }
@@ -55,6 +58,11 @@ impl Mover {
 
   pub fn get_walk(&self) -> &WalkState {
     &self.walk
+  }
+
+  /// Returns the sprint toggle: on from a press until a press or the walk ends it.
+  pub fn get_sprint(&self) -> MovementSprint {
+    self.sprint
   }
 
   /// Returns the walking actor's footing at the last step; `None` in flight.
@@ -124,9 +132,9 @@ impl Mover {
   }
 
   /// Moves into another level's physics world standing at `feet`, facing `heading`, the camera at `config`'s standing
-  /// eye height over them in either mode. Walking state of the old level is dropped, and the next walking step creates
-  /// the actor in the new world. The game teleports the creature's record to the entered level, so the next step moves
-  /// it on instead of counting another teleport.
+  /// eye height over them in either mode. Walking state of the old level is dropped, the sprint toggle kept, and the
+  /// next walking step creates the actor in the new world. The game teleports the creature's record to the entered
+  /// level, so the next step moves it on instead of counting another teleport.
   pub fn enter_level(&mut self, config: &MovementConfig, (feet, heading): (Vec3, MovementHeading)) {
     let eye: f32 = config.modes.walk.get_eye_height(WalkStance::Standing);
 

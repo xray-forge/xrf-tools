@@ -4,11 +4,14 @@ use crate::intent::movement_action::MovementAction;
 use crate::intent::movement_input_kind::MovementInputKind;
 use crate::intent::movement_lean::MovementLean;
 
-/// Held actions, the sprint toggle and a toggled lean, read by movement modes each step.
+/// What a controller asks with its movement keys: the actions held, the sprint toggle's presses counted and a toggled
+/// lean, read by movement modes each step and written by the controller alone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct MovementInputState {
   held: [bool; MovementAction::ALL.len()],
-  is_sprinting: bool,
+  /// Presses of the sprint toggle, wrapping: the body counts those since it last read it, and whether sprinting is on
+  /// is the body's own state.
+  sprint_presses: u8,
   /// Lean the `lookout_toggle` setting's presses left on, kept through a release of every key as X-Ray keeps it.
   toggled_lean: Option<MovementLean>,
 }
@@ -23,14 +26,9 @@ impl MovementInputState {
     f32::from(i8::from(self.is_held(positive)) - i8::from(self.is_held(negative)))
   }
 
-  /// Returns whether sprinting is toggled on.
-  pub fn is_sprinting(&self) -> bool {
-    self.is_sprinting
-  }
-
-  /// Turns sprinting off, as stopping does.
-  pub fn stop_sprinting(&mut self) {
-    self.is_sprinting = false;
+  /// Returns the sprint toggle's presses counted, wrapping, which the body compares with the count it last read.
+  pub fn get_sprint_presses(&self) -> u8 {
+    self.sprint_presses
   }
 
   /// Returns the side the player asks to lean to, held or toggled; `None` for both sides at once, which X-Ray refuses
@@ -51,7 +49,7 @@ impl MovementInputState {
     self.held.contains(&true)
   }
 
-  /// Applies `kind`: a press or release, a sprint toggle, a lean toggle, or releasing everything.
+  /// Applies `kind`: a press or release, counting a press of the sprint toggle, a lean toggle, or releasing everything.
   pub fn apply(&mut self, kind: MovementInputKind) {
     match kind {
       MovementInputKind::Action {
@@ -59,7 +57,7 @@ impl MovementInputState {
         is_pressed,
       } => {
         if is_pressed && !self.is_held(MovementAction::Sprint) {
-          self.is_sprinting = !self.is_sprinting;
+          self.sprint_presses = self.sprint_presses.wrapping_add(1);
         }
 
         self.held[MovementAction::Sprint.get_index()] = is_pressed;

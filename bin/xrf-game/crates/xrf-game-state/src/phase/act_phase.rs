@@ -113,9 +113,9 @@ impl GameState {
     Ok(())
   }
 
-  /// Moves every mover as its intent asks, weighing first what its owner carries and wears, then handing movement what
-  /// its stamina lets it do: one without an intent holds no key and faces where its eye does, one without stamina is
-  /// never tired.
+  /// Moves every mover as its intent asks, which it reads and never writes, weighing first what its owner carries and
+  /// wears, then handing movement what its stamina lets it do: one without an intent holds no key and faces where its
+  /// eye does, one without stamina is never tired.
   fn step_movers(&mut self, time: &LoopTime, phase: &ActPhase) -> XrfResult<()> {
     let GameWorld {
       objects,
@@ -151,7 +151,7 @@ impl GameState {
       let capabilities: MovementCapabilities = stamina
         .get(id)
         .map_or_else(MovementCapabilities::default, MovementCapabilities::from);
-      let (mut input, heading): (MovementInputState, MovementHeading) = intents.get(id).map_or(
+      let (input, heading): (MovementInputState, MovementHeading) = intents.get(id).map_or(
         (MovementInputState::default(), mover.get_camera().get_heading()),
         |intent| (intent.input, intent.heading),
       );
@@ -164,7 +164,7 @@ impl GameState {
           config: &self.static_data.movement,
           id,
           mover: &mut mover,
-          input: &mut input,
+          input: &input,
           heading: heading.turned(look.yaw, look.pitch),
           capabilities,
           physics: &mut self.level.physics,
@@ -175,12 +175,6 @@ impl GameState {
           exertion: &mut exertion,
         },
       )?;
-
-      if let Some(mut intent) = intents.get_mut(id, time.tick)
-        && intent.input != input
-      {
-        intent.input = input;
-      }
 
       self.channels.exertions.write(phase).push(exertion);
     }

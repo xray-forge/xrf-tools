@@ -55,6 +55,7 @@ impl Movement {
     let mut walk_events: Vec<MovementEvent> = Vec::new();
 
     mover.camera = MovementCamera::facing(mover.camera.position, heading);
+    mover.sprint.take_presses(input);
 
     match mover.mode {
       MovementMode::Fly => {
@@ -110,6 +111,7 @@ impl Movement {
           input,
           &mut mover.walk,
           WalkContext {
+            sprint: &mut mover.sprint,
             physics,
             ladders,
             capabilities,

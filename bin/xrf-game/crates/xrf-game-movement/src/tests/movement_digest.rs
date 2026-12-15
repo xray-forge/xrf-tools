@@ -203,8 +203,8 @@ fn moves_with_each_field_of_the_strides_and_the_input() {
           is_pressed: true,
         });
       }),
-      // Pressed and let go: nothing held, sprinting on.
-      DigestChange::new("sprinting", |input| {
+      // Pressed and let go: nothing held, a sprint press counted.
+      DigestChange::new("sprint presses", |input| {
         for is_pressed in [true, false] {
           input.apply(MovementInputKind::Action {
             action: MovementAction::Sprint,
@@ -246,6 +246,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
     mode: _,
     walk: _,
     strides: _,
+    sprint: _,
     teleport: _,
   } = Mover::default();
   let base: TestMover = TestMover::new(start(), MovementMode::Fly, MovementModes::default());
@@ -283,6 +284,22 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
       }
     )),
     "the modes are the game's static data, never digested"
+  );
+
+  let mut pressed: TestMover = base.clone();
+
+  pressed.apply(press(MovementAction::Sprint, true));
+  pressed.apply(press(MovementAction::Sprint, false));
+
+  let mut toggled: TestMover = pressed.clone();
+
+  walk(&mut toggled, &mut PhysicsWorld::new().expect("a world"), 1);
+
+  assert!(toggled.get_sprint().is_on());
+  assert_ne!(
+    StateHasher::hash_of(&toggled),
+    StateHasher::hash_of(&pressed),
+    "the body's sprint toggle, read from the press its step took"
   );
 
   let mut stood: TestMover = base.clone();

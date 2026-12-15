@@ -300,11 +300,49 @@ fn stopping_ends_a_sprint() {
   movement.apply(press(MovementAction::Sprint, true));
   movement.apply(press(MovementAction::Forward, true));
   step(&mut movement, &mut physics, 10);
-  assert!(movement.get_input().is_sprinting());
+  assert!(movement.get_sprint().is_on());
 
   movement.apply(press(MovementAction::Forward, false));
   step(&mut movement, &mut physics, 1);
-  assert!(!movement.get_input().is_sprinting());
+  assert!(!movement.get_sprint().is_on());
+}
+
+/// The toggle is the body's: a second press ends a sprint, a pose and a flight keep it, and the controller's input only
+/// counts the presses, which no step writes back.
+#[test]
+fn a_press_toggles_the_bodys_sprint_which_a_pose_and_a_flight_keep() {
+  let mut physics: PhysicsWorld = floor();
+  let mut movement: TestMover = walking();
+  let tap = |movement: &mut TestMover| {
+    movement.apply(press(MovementAction::Sprint, true));
+    movement.apply(press(MovementAction::Sprint, false));
+  };
+
+  tap(&mut movement);
+  movement.apply(press(MovementAction::Forward, true));
+  step(&mut movement, &mut physics, 10);
+  assert!(movement.get_sprint().is_on());
+
+  movement.apply(TestCommand::Pose(*movement.get_camera()));
+  step(&mut movement, &mut physics, 1);
+  assert!(movement.get_sprint().is_on(), "a pose keeps the toggle");
+
+  movement.apply(TestCommand::Noclip);
+  step(&mut movement, &mut physics, 1);
+  movement.apply(TestCommand::Noclip);
+  step(&mut movement, &mut physics, 1);
+  assert!(movement.get_sprint().is_on(), "a flight keeps the toggle");
+
+  tap(&mut movement);
+  step(&mut movement, &mut physics, 1);
+  assert!(!movement.get_sprint().is_on(), "a second press ends the sprint");
+  assert_eq!(movement.get_input().get_sprint_presses(), 2);
+
+  // Two presses between steps turn it over twice, on and off again.
+  tap(&mut movement);
+  tap(&mut movement);
+  step(&mut movement, &mut physics, 1);
+  assert!(!movement.get_sprint().is_on());
 }
 
 #[test]
@@ -697,7 +735,7 @@ fn sprints_only_running_forward_and_drops_the_toggle_otherwise() {
 
     step(&mut movement, &mut physics, 1);
 
-    movement.get_input().is_sprinting()
+    movement.get_sprint().is_on()
   };
 
   // Monolith keeps the toggle only while forward runs standing (`g_cl_CheckControls`).

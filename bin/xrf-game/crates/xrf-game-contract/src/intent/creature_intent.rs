@@ -12,7 +12,7 @@ use crate::intent::weapon_command::WeaponCommand;
 /// and the body's systems read each the same way, so the player is one creature among others.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct CreatureIntent {
-  /// The movement keys held, which a body's step may let go of, as an exhausted sprint stops.
+  /// The movement keys held and toggles pressed, which a body reads and never writes.
   pub input: MovementInputState,
   /// Where the body faces, before any kick its view took.
   pub heading: MovementHeading,

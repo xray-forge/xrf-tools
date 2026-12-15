@@ -22,9 +22,11 @@ depends on another.
 
 - **`CreatureIntent`**: what a creature's controller asks its body each tick, as Unreal's `AController` drives an
   `APawn`: the movement keys held, the heading to face, where to aim its firearm, and the firearm commands and item
-  uses given since the last tick. The player's input and AI controllers write it alike, and the body's systems read it.
-- **`MovementInputState`**: the held `MovementAction`s, the sprint toggle (as Call of Pripyat's `g_sprint_toggle on`)
-  and the toggled lean (as `g_lookout_toggle`: a press leans that way or stands up, and releasing every key keeps it).
+  uses given since the last tick. The player's input and AI controllers write it alike, and the body's systems read it;
+  only the firearm commands and item uses are taken from it as they are made.
+- **`MovementInputState`**: the held `MovementAction`s, the sprint toggle's presses counted (whether sprinting is on is
+  the body's, as Call of Pripyat's `g_sprint_toggle on` turns it) and the toggled lean (as `g_lookout_toggle`: a press
+  leans that way or stands up, and releasing every key keeps it).
   `apply` takes a `MovementInputKind` (a press or release, a lean toggle, or every key released), and `get_lean` gives
   the `MovementLean` asked for, none for both sides at once.
 - **`MovementHeading`**: a yaw and a pitch in engine space, with no roll. `of` gives a direction's heading, `turned`

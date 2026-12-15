@@ -32,8 +32,11 @@ released or offline movers from the physics world.
     jump. It refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the physics
     world's frame, where the walking step could not make it; a flyer is posed anywhere;
   - noclip, `Mover::toggle_mode`: switch between flying and walking. It refuses a walk there likewise.
-- The game applies each input to the creature's `MovementInputState`, which holds the held actions, the sprint toggle
-  and the toggled lean. A step reads it and may let go of the sprint, as stopping does.
+- The game applies each input to the creature's `MovementInputState`, which holds the held actions, the sprint toggle's
+  presses counted and the toggled lean. A step reads it and never writes it (`MovementContext` lends it shared).
+- **`MovementSprint`**, the mover's own, is whether sprinting is toggled on: each step turns it over once for each press
+  counted since the last, in either mode, and walking ends it unless running forward standing off a ladder, as stopping
+  does. A pose, a flight and a level entered keep it.
 
 ## Modes
 

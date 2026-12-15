@@ -25,6 +25,7 @@ pub use crate::event::movement_landing::MovementLanding;
 pub use crate::event::movement_step::MovementStep;
 pub use crate::event::mover_event::MoverEvent;
 pub use crate::input::movement_input::MovementInput;
+pub use crate::input::movement_sprint::MovementSprint;
 pub use crate::ladder::ladder_climb::LadderClimb;
 pub use crate::ladder::movement_ladder::MovementLadder;
 pub use crate::ladder::walk_ladder::WalkLadder;
