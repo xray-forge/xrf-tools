@@ -7,12 +7,12 @@ use serde_json::Value;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderCapture;
 
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::tools::screenshot::file::game_screenshot_png::GameScreenshotPng;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::tools::screenshot::game_screenshot_saved::GameScreenshotSaved;
 
 /// Screenshot job for the writer: the renderer frame channel, name and metadata read at the request, and the reply
 /// channel.
@@ -52,7 +52,7 @@ impl GameScreenshotJob {
       capture.width,
       capture.height,
       &metadata,
-      self.name.place.get_compression(),
+      GameScreenshotPng::get_compression(self.name.place),
     )?;
     let path: PathBuf = self
       .name

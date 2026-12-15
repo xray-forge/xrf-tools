@@ -20,9 +20,10 @@ pub struct GameControls {
 impl Default for GameControls {
   /// Creates Call of Pripyat's controls: W, S, A, D for `forward`, `back`, `lstrafe`, `rstrafe`; Space `jump`; Left
   /// Ctrl `crouch`; Left Shift `accel`; X `sprint_toggle`; Q, E for `llookout`, `rlookout`; F `use`; G `drop`; F12
-  /// `screenshot`; the left and right mouse buttons for `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9
-  /// for `wpn_firemode_next` and `wpn_firemode_prev`; 1 to 6 for `wpn_1` to `wpn_6`; F1 to F4 for `quick_use_1` to
-  /// `quick_use_4`; I for `inventory`; and N for the game's `noclip`.
+  /// `screenshot`; F5 and F9 for `quick_save` and `quick_load`; Pause `pause`; the left and right mouse buttons for
+  /// `wpn_fire` and `wpn_zoom`; R `wpn_reload`; Y `wpn_next`; 0 and 9 for `wpn_firemode_next` and `wpn_firemode_prev`;
+  /// 1 to 6 for `wpn_1` to `wpn_6`; F1 to F4 for `quick_use_1` to `quick_use_4`; I for `inventory`; and N for the
+  /// game's `noclip`.
   fn default() -> Self {
     let key = |action: GameAction, scancode: PlatformScancode| (action, GameInputKey::Key(scancode));
 
@@ -43,6 +44,7 @@ impl Default for GameControls {
         key(GameAction::Screenshot, PlatformScancode::F12),
         key(GameAction::QuickSave, PlatformScancode::F5),
         key(GameAction::QuickLoad, PlatformScancode::F9),
+        key(GameAction::Pause, PlatformScancode::PAUSE),
         key(GameAction::Noclip, Self::NOCLIP),
         (GameAction::Fire, GameInputKey::Mouse(PlatformMouseButton::Left)),
         (GameAction::Aim, GameInputKey::Mouse(PlatformMouseButton::Right)),

@@ -2,17 +2,14 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
-use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
 use xrf_logging::LogTail;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_extensions::GameExtensions;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::overlay::game_overlay_built::GameOverlayBuilt;
@@ -35,18 +32,16 @@ use crate::tools::overlay::game_tools_content::GameToolsContent;
 use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;
 use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
-use crate::tools::screenshot::game_screenshot_command::GameScreenshotCommand;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::tools::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
-/// The developer tools' half of the game's overlay, lent to it through its hooks: the console drawer and the tools'
-/// keys (`GameToolsDrawer`), the screenshot key, the readouts, the open panels, the menu bar in tools mode and what the
-/// tools draw into the view. Tools mode is the open panels' (`GamePanels`), read from the extensions when asked; each
-/// build reads where the game stands once (`GamePresentationStatus`) and shows every part from it, and times itself
-/// into `GameMainTimes`.
+/// The developer tools' half of the game's overlay in a development run, lent to it through its hooks: the console
+/// drawer and the tools' keys (`GameToolsDrawer`), the readouts, the open panels, the menu bar in tools mode and what
+/// the tools draw into the view. Tools mode is the open panels' (`GamePanels`), read from the extensions when asked;
+/// each build reads where the game stands once (`GamePresentationStatus`) and shows every part from it, and times
+/// itself into `GameMainTimes`.
 pub(crate) struct GameToolsOverlay {
   drawer: GameToolsDrawer,
   /// Log records the drawer shows.
@@ -96,15 +91,6 @@ impl GameToolsOverlay {
       }
       Err(refusal) => log::error!("The tools key's line is refused: {refusal}"),
     }
-  }
-
-  /// Returns the screenshot `event` asks for by the game's bindings, or `None` when bound otherwise or the drawer is
-  /// open, as in X-Ray. Tools mode takes a shot with tools, else a clean one; read before every layer, so it works in
-  /// tools mode, paused, flying and replaying.
-  fn find_screenshot(&self, event: &PlatformEvent, context: &GameLayerContext<'_>) -> Option<GameScreenshotKind> {
-    let press: GameBindingPress = context.flow.get_running()?.read_input(event)?;
-
-    GameScreenshotKind::of_key(press, self.drawer.is_open(), Self::is_tools(&context.extensions))
   }
 
   /// Mirrors the drawer into the open panels among `extensions`, for whoever reads where the game stands.
@@ -157,36 +143,15 @@ impl GameOverlayTools for GameToolsOverlay {
     })
   }
 
-  /// Takes the screenshot key while the drawer is shut and the console, tools and pause keys always. The screenshot,
-  /// tools and pause keys run `screenshot`, `tools` and `pause` lines, so each has one home; the pause only where a game
-  /// runs, as there is nothing to pause before.
+  /// Takes the console and tools keys always; the tools key runs a `tools` line, so tools mode has one home. The
+  /// screenshot and Pause keys are the player's, read by the game's overlay beside the quick keys.
   fn take_event(&mut self, event: &PlatformEvent, lent: GameOverlayLent<'_, '_>) -> bool {
     let GameOverlayLent { host, context } = lent;
-
-    if let Some(kind) = self.find_screenshot(event, context) {
-      match GameScreenshotCommand::create_kind_line(kind) {
-        Ok(line) => {
-          context.run_console(&line, GameConsoleSource::Screenshot);
-        }
-        Err(refusal) => log::error!("The screenshot key's line is refused: {refusal}"),
-      }
-
-      return true;
-    }
 
     match self.drawer.take_key(event, host) {
       GameToolsTaken::Passed => return false,
       GameToolsTaken::Kept => {}
       GameToolsTaken::ToolsAsked => Self::run_tools_line(context, !Self::is_tools(&context.extensions)),
-      GameToolsTaken::PauseAsked if context.flow.get_running().is_some() => {
-        match GamePauseCommand::create_line(&GamePauseArguments { switch: None }) {
-          Ok(line) => {
-            context.run_console(&line, GameConsoleSource::Key);
-          }
-          Err(refusal) => log::error!("The Pause key's line is refused: {refusal}"),
-        }
-      }
-      GameToolsTaken::PauseAsked => {}
     }
 
     self.mirror_drawer(&mut context.extensions);

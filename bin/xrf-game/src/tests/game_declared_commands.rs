@@ -7,7 +7,6 @@ use xrf_game_command::{
 use xrf_game_contract::Difficulty;
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
-use xrf_game_ui::UiSavesAction;
 use xrf_game_wire::GameReadSubject;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -72,6 +71,7 @@ use crate::console::commands::save::game_load_command::{GameLoadArguments, GameL
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
 use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::screenshot::game_screenshot_command::{GameScreenshotArguments, GameScreenshotCommand};
 use crate::console::commands::settings::game_bind_command::{GameBindArguments, GameBindCommand};
 use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
@@ -96,11 +96,9 @@ use crate::console::commands::weather::game_weather_list_command::{GameWeatherLi
 use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console::GameConsole;
-use crate::input::game_binding_press::GameBindingPress;
-use crate::overlay::game_overlay::GameOverlay;
 use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
-use crate::screen::game_saves_window::GameSavesWindow;
-use crate::tests::fixtures::{console, list_menu_lines};
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::tests::fixtures::console;
 use crate::tools::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
 use crate::tools::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};
 use crate::tools::devtools::commands::game_tools_command::{GameToolsArguments, GameToolsCommand};
@@ -108,8 +106,6 @@ use crate::tools::draw::commands::game_draw_command::{GameDrawArguments, GameDra
 use crate::tools::draw::commands::game_view_debug_command::{GameViewDebugArguments, GameViewDebugCommand};
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::tools::screenshot::game_screenshot_command::{GameScreenshotArguments, GameScreenshotCommand};
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::commands::game_timings_frame_command::{GameTimingsFrameArguments, GameTimingsFrameCommand};
 use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
 use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
@@ -519,78 +515,4 @@ fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own
     "the camera group registers it, not the tools"
   );
   assert_eq!(GameCameraPoseCommand::EXPOSURE, Some(CommandExposure { call: "pose" }));
-}
-
-/// A line the game's own menu, its saves window and the player's keys send names a command every run holds, as X-Ray's
-/// menu starts and loads through console lines; the screenshot key's lines are among them, and so are the Pause key's
-/// `pause` and the takeover chord's `window_input on`, the person at the machine's way back to the keyboard and mouse.
-/// The slot, quick use and weapon keys send no line: their acts go to the loop as the player's controls, so a
-/// `Development` declaration of the same act gates nothing they do. Lines the developer layer sends (the tools' menu
-/// bar and panels) may name any. So may Escape's `camera free off`: the player sends it only while a free camera flies,
-/// and only the camera group's `Development` verbs start one, the View menu running `camera free on` and the bridge's
-/// free pose standing on the same flight. So may the noclip key's `noclip`, a cheat by nature, which sends its line
-/// so the development gate refuses it in a release run as it refuses the line typed.
-#[test]
-fn names_a_release_command_in_every_line_the_menu_and_the_players_keys_send() {
-  let console: GameConsole = console();
-  let mut window: GameSavesWindow = GameSavesWindow::default();
-  let mut lines: Vec<String> = list_menu_lines();
-
-  for action in [
-    UiSavesAction::Load(String::from("first light")),
-    UiSavesAction::Delete(String::from("first light")),
-    UiSavesAction::Save(String::from("first light")),
-  ] {
-    window.lend().ask(action);
-  }
-
-  lines.extend(window.take_asked(true).0);
-  lines.extend(
-    [GameBindingPress::QuickSave, GameBindingPress::QuickLoad]
-      .into_iter()
-      .filter_map(GameOverlay::create_quick_line),
-  );
-  // Escape opens the menu over a game played and closes it again.
-  lines.extend([true, false].map(|is_open| {
-    GameMenuCommand::create_line(&GameMenuArguments { switch: Some(is_open) }).expect("a menu line in its bounds")
-  }));
-  lines.extend(
-    GameScreenshotKind::ALL
-      .map(|kind| GameScreenshotCommand::create_kind_line(kind).expect("a screenshot line in its bounds")),
-  );
-  lines.extend([
-    GamePauseCommand::create_release_line(&GamePauseArguments { switch: None }).expect("a pause line in its bounds"),
-    GameWindowInputCommand::create_release_line(&GameWindowInputArguments { switch: Some(true) })
-      .expect("a window input line in its bounds"),
-  ]);
-
-  assert_eq!(lines.len(), 8 * Difficulty::ALL.len() + 4 + 2 + 2 + 2 + 2, "{lines:?}");
-
-  for line in lines {
-    assert_eq!(
-      console.find_availability(&line),
-      Some(CommandAvailability::Release),
-      "'{line}' names no release command"
-    );
-  }
-
-  for line in [
-    GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(true) }),
-    GameCameraFreeCommand::create_line(&GameCameraFreeArguments { switch: Some(false) }),
-    GameCameraGotoCommand::create_line(&GameCameraGotoArguments { id: 12 }),
-    GameCameraPoseCommand::create_line(&GameCameraPoseArguments {
-      position: [1.0, 2.0, 3.0],
-      target: None,
-      free: true,
-      fade: false,
-    }),
-  ] {
-    let line: String = line.expect("a camera line in its bounds");
-
-    assert_eq!(
-      console.find_availability(&line),
-      Some(CommandAvailability::Development),
-      "'{line}' starts or ends a flight only in a development run"
-    );
-  }
 }

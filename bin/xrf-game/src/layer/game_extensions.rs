@@ -5,7 +5,9 @@ use xrf_collections::HashMap;
 /// State kept for what the game is assembled with, one value per type, as Bevy's resources or Unreal's subsystems: the
 /// developer tools' open panels, process memory, main thread times and screenshot writer. The assembly inserts each
 /// in one place (`GameTools`); the layer context holds them and lends them to console lines, so only the code that
-/// names a type reaches its value, and a command whose value is absent answers that it is not built in.
+/// names a type reaches its value, and a command whose value is absent answers that it is not built in. A value
+/// presentation reaches without naming a tool is kept as the boxed trait presentation declares
+/// (`Box<dyn GameScreenshotTaker>`).
 #[derive(Default)]
 pub(crate) struct GameExtensions {
   values: HashMap<TypeId, Box<dyn Any>>,

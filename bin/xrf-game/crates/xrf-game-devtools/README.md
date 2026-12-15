@@ -34,7 +34,6 @@ the tools hold it, and Escape closes the drawer first.
 |---------------------------|-------------------------------------------------------------------------|
 | Console key (scancode 53) | Open or close the drawer. Its character is never typed.                 |
 | F10 (scancode 67)         | Ask the game to toggle tools mode.                                      |
-| Pause/Break (scancode 72) | Ask the game to toggle pause, whatever holds input.                     |
 | Ctrl+L / Ctrl+O           | Lower the log filter level / show answers only.                         |
 | Ctrl+F                    | Move the keyboard to the log filter field and back; Enter also returns. |
 | Up / Down, Tab            | Pick a suggestion or recall the last 100 lines; Tab completes.          |

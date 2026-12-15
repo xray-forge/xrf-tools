@@ -42,6 +42,7 @@ use crate::console::commands::save::game_load_command::{GameLoadArguments, GameL
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
 use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
@@ -70,6 +71,10 @@ use crate::save::game_save_ask::GameSaveAsk;
 use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_written::GameSaveWritten;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tests::fixtures::{
   GameScreenshotAskedFixture, StubView, console, extensions, list_menu_lines, panels, screenshot_saved, wait_line,
 };
@@ -81,11 +86,6 @@ use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
 use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::tools::screenshot::game_screenshot_command::GameScreenshotCommand;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::timing::game_main_lap::GameMainLap;
 use crate::tools::timing::game_main_times::GameMainTimes;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -2256,10 +2256,10 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
+  // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 34 actions,
   // which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and the 36 verbs of the
   // alife, camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 4 + 36, "{lines:?}");
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 34 + 2 + 4 + 36, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

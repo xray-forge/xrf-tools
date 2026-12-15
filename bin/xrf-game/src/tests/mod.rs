@@ -2,6 +2,7 @@ mod fixtures;
 mod game_alife_panel;
 mod game_alife_read;
 mod game_alife_reading;
+mod game_assembly;
 mod game_attack_commands;
 mod game_audio_panel;
 mod game_background;

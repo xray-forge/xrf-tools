@@ -17,9 +17,11 @@ use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
+use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::hud::game_hud::GameHud;
@@ -41,14 +43,16 @@ use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::view::game_view_target::GameViewTarget;
 
 /// The overlay as the game runs it, above every other layer: the one egui host (`OverlayHost`) showing toasts, the
 /// window input notice, the paused banner, the loading view, the main menu, the player's HUD (`GameHud`) and screens,
-/// and what the developer tools it is assembled with lend through their hooks (`GameOverlayTools`), naming none of
-/// them. It takes keyboard and mouse while anything holds them: the player's screen (`GameRunning::get_screen`), the
-/// main menu (`GameFlow::is_menu_open`) or a hold of the tools', each read from its owner when asked. It builds about
-/// 30 times a second, sooner after input.
+/// the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what the developer tools it
+/// is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a development run's, a
+/// release run's `()`. It takes keyboard and mouse while anything holds them: the player's screen
+/// (`GameRunning::get_screen`), the main menu (`GameFlow::is_menu_open`) or a hold of the tools', each read from its
+/// owner when asked. It builds about 30 times a second, sooner after input.
 pub(crate) struct GameOverlay {
   host: OverlayHost,
   /// The tools lent each phase; `()` for none.
@@ -85,27 +89,47 @@ impl GameOverlay {
     }
   }
 
-  /// Returns the line the quick save or quick load key runs, `None` for another key, while the drawer has the keyboard
-  /// or while the menu is open, as X-Ray takes neither from its menu.
-  fn find_quick_line(event: &PlatformEvent, context: &GameLayerContext<'_>, is_drawer_open: bool) -> Option<String> {
-    if is_drawer_open || context.flow.is_menu_open() {
-      return None;
+  /// Runs the line a player's key beside the bindings asks by `event` under `holds` (`create_key_line`), returning
+  /// whether it was one. None runs while the drawer has the keyboard, as X-Ray's console takes its keys, nor where no
+  /// game runs; over the menu only the screenshot runs, as X-Ray takes no quick key and no pause from its menu.
+  fn run_key_line(event: &PlatformEvent, context: &mut GameLayerContext<'_>, holds: OverlayHolds) -> bool {
+    if holds.is_drawer {
+      return false;
     }
 
-    Self::create_quick_line(context.flow.get_running()?.read_input(event)?)
+    let Some(press) = context.flow.get_running().and_then(|running| running.read_input(event)) else {
+      return false;
+    };
+    let source: GameConsoleSource = match press {
+      GameBindingPress::Screenshot => GameConsoleSource::Screenshot,
+      _ if holds.is_menu => return false,
+      GameBindingPress::QuickSave | GameBindingPress::QuickLoad => GameConsoleSource::Save,
+      _ => GameConsoleSource::Key,
+    };
+    let Some(line) = Self::create_key_line(press, holds.is_tools) else {
+      return false;
+    };
+
+    context.run_console(&line, source);
+
+    true
   }
 
-  /// Creates the line the quick save or quick load key `press` runs, `save` or `load` with no name; `None` for another
+  /// Creates the line a player's key `press` runs beside the bindings, one every run holds (`create_release_line`):
+  /// quick save and quick load, `save` and `load` with no name; the screenshot, with the tools while tools mode shows
+  /// them (`is_tools`), else of the world alone (`GameScreenshotKind::of_key`); and Pause's `pause`. `None` for another
   /// key, and for a line refused, which only a declaration past its own bounds makes, logged as the error it is.
-  pub(crate) fn create_quick_line(press: GameBindingPress) -> Option<String> {
+  pub(crate) fn create_key_line(press: GameBindingPress, is_tools: bool) -> Option<String> {
     let line: Result<String, CommandRefusal> = match press {
-      GameBindingPress::QuickSave => GameSaveCommand::create_line(&GameSaveArguments { name: None }),
-      GameBindingPress::QuickLoad => GameLoadCommand::create_line(&GameLoadArguments { name: None }),
+      GameBindingPress::QuickSave => GameSaveCommand::create_release_line(&GameSaveArguments { name: None }),
+      GameBindingPress::QuickLoad => GameLoadCommand::create_release_line(&GameLoadArguments { name: None }),
+      GameBindingPress::Screenshot => GameScreenshotCommand::create_kind_line(GameScreenshotKind::of_key(is_tools)),
+      GameBindingPress::Pause => GamePauseCommand::create_release_line(&GamePauseArguments { switch: None }),
       _ => return None,
     };
 
     line
-      .inspect_err(|refusal| log::error!("The quick save or load key's line is refused: {refusal}"))
+      .inspect_err(|refusal| log::error!("The line of the key {press:?} is refused: {refusal}"))
       .ok()
   }
 
@@ -199,9 +223,9 @@ impl GameOverlay {
 }
 
 impl GameLayer<GameLayerContext<'_>> for GameOverlay {
-  /// Handles `event`: the tools' keys first, whatever holds, then the quick save and load keys, and all input while
-  /// anything holds it, seizing or releasing input as holds open or close. Escape closes the hold in front: the tools
-  /// close theirs, the player's screen closes here, and the menu runs `menu off`.
+  /// Handles `event`: the tools' keys first, whatever holds, then the player's keys beside the bindings, and all input
+  /// while anything holds it, seizing or releasing input as holds open or close. Escape closes the hold in front: the
+  /// tools close theirs, the player's screen closes here, and the menu runs `menu off`.
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
     if self.tools.take_event(
       event,
@@ -217,9 +241,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     let holds: OverlayHolds = self.read_holds(context);
 
-    if let Some(line) = Self::find_quick_line(event, context, holds.is_drawer) {
-      context.run_console(&line, GameConsoleSource::Save);
-
+    if Self::run_key_line(event, context, holds) {
       return GameInputReply::Handled;
     }
 
@@ -259,7 +281,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       OverlayTaken::CloseAsked(OverlayHold::Screen) => self.close_screen(context),
       // Only over a game played: with none the menu is all there is.
       OverlayTaken::CloseAsked(OverlayHold::Menu) if context.flow.get_stage() == GameFlowStage::Playing => {
-        match GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }) {
+        match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }) {
           Ok(line) => {
             context.run_console(&line, GameConsoleSource::Key);
           }

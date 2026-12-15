@@ -2,8 +2,8 @@ use xrf_game_contract::WeaponCommand;
 use xrf_game_movement::MovementInput;
 
 /// Ask of a bound key: actor movement input, the noclip toggle, an inventory ask resolved against the latest inventory
-/// model, a weapon command, or a screenshot, quick save or quick load the overlay takes first so it works in tools mode
-/// and paused.
+/// model, a weapon command, or a screenshot, quick save, quick load or pause the overlay takes first so it works in
+/// tools mode and paused.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GameBindingPress {
   /// Actor movement held or released.
@@ -27,6 +27,8 @@ pub(crate) enum GameBindingPress {
   /// Quick save and quick load on key down.
   QuickSave,
   QuickLoad,
+  /// Pause or resume on key down.
+  Pause,
 }
 
 impl GameBindingPress {
@@ -43,7 +45,8 @@ impl GameBindingPress {
       | Self::Weapon(_)
       | Self::Screenshot
       | Self::QuickSave
-      | Self::QuickLoad => None,
+      | Self::QuickLoad
+      | Self::Pause => None,
     }
   }
 
@@ -60,7 +63,8 @@ impl GameBindingPress {
       | Self::Inventory
       | Self::Screenshot
       | Self::QuickSave
-      | Self::QuickLoad => None,
+      | Self::QuickLoad
+      | Self::Pause => None,
     }
   }
 }

@@ -225,7 +225,7 @@ fn console_key_toggles_the_drawer_on_press_only_whatever_holds() {
 }
 
 #[test]
-fn asks_tools_mode_and_the_pause_by_their_keys_whatever_holds() {
+fn asks_tools_mode_by_its_key_whatever_holds_and_leaves_the_pause_key_to_the_game() {
   // The tools read their keys before any hold is asked, so what holds cannot change the answer.
   let ToolsHost { mut host, mut drawer } = ToolsHost::default();
 
@@ -234,27 +234,22 @@ fn asks_tools_mode_and_the_pause_by_their_keys_whatever_holds() {
     GameToolsTaken::ToolsAsked
   );
   assert_eq!(
-    drawer.take_key(&press(DevtoolsKeys::PAUSE), &mut host),
-    GameToolsTaken::PauseAsked
+    drawer.take_key(&create_key(DevtoolsKeys::TOOLS, true, true), &mut host),
+    GameToolsTaken::Kept,
+    "a repeat asks nothing and is kept from the game"
+  );
+  assert_eq!(
+    drawer.take_key(&create_key(DevtoolsKeys::TOOLS, false, false), &mut host),
+    GameToolsTaken::Kept
   );
 
-  for scancode in [DevtoolsKeys::TOOLS, DevtoolsKeys::PAUSE] {
+  for scancode in [PlatformScancode(26), PlatformScancode::PAUSE] {
     assert_eq!(
-      drawer.take_key(&create_key(scancode, true, true), &mut host),
-      GameToolsTaken::Kept,
-      "a repeat asks nothing and is kept from the game"
-    );
-    assert_eq!(
-      drawer.take_key(&create_key(scancode, false, false), &mut host),
-      GameToolsTaken::Kept
+      drawer.take_key(&press(scancode), &mut host),
+      GameToolsTaken::Passed,
+      "another key, Pause among them, is the game's to read"
     );
   }
-
-  assert_eq!(
-    drawer.take_key(&press(PlatformScancode(26)), &mut host),
-    GameToolsTaken::Passed,
-    "another key is the game's to read"
-  );
 }
 
 #[test]

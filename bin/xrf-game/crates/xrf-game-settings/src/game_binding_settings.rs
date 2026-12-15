@@ -45,6 +45,9 @@ pub struct GameBindingSettings {
   pub quick_save: Option<String>,
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub quick_load: Option<String>,
+  /// Pause and resume, bound to Pause in X-Ray's trees.
+  #[setting(supplied = Self::KEYS, none = "the tree's binding")]
+  pub pause: Option<String>,
   /// The trigger and the sights, bound to the left and right mouse buttons in X-Ray's trees.
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_fire: Option<String>,

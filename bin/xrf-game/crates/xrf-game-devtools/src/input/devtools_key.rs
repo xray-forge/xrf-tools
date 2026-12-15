@@ -5,6 +5,4 @@ pub enum DevtoolsKey {
   Console,
   /// Asks tools mode switched.
   Tools,
-  /// Asks the pause switched.
-  Pause,
 }

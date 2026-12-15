@@ -15,7 +15,7 @@ use crate::save::game_saves_listed::GameSavesListed;
 
 /// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
 /// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and
-/// turns its clicks into console lines.
+/// turns its clicks into console lines every run holds (`create_release_line`).
 #[derive(Debug, Default)]
 pub(crate) struct GameSavesWindow {
   saves: UiSaves,
@@ -76,13 +76,13 @@ impl GameSavesWindow {
         UiSavesAction::Load(name) => {
           Self::push_line(
             &mut lines,
-            GameLoadCommand::create_line(&GameLoadArguments { name: Some(name) }),
+            GameLoadCommand::create_release_line(&GameLoadArguments { name: Some(name) }),
           );
 
           if is_over_game {
             Self::push_line(
               &mut lines,
-              GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }),
+              GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }),
             );
           }
 
@@ -90,12 +90,12 @@ impl GameSavesWindow {
         }
         UiSavesAction::Delete(name) => Self::push_line(
           &mut lines,
-          GameSavesDeleteCommand::create_line(&GameSavesDeleteArguments { name }),
+          GameSavesDeleteCommand::create_release_line(&GameSavesDeleteArguments { name }),
         ),
         UiSavesAction::Save(name) => {
           Self::push_line(
             &mut lines,
-            GameSaveCommand::create_line(&GameSaveArguments { name: Some(name) }),
+            GameSaveCommand::create_release_line(&GameSaveArguments { name: Some(name) }),
           );
         }
         UiSavesAction::Back => is_closed = true,

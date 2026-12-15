@@ -45,7 +45,7 @@ impl GameToolsDrawer {
   }
 
   /// Reads the tools' keys from `event` whatever holds: the console key opens or shuts the drawer at once, the tools
-  /// and pause keys ask their switch, and a repeat or release of any is kept from the game.
+  /// key asks its switch, and a repeat or release of either is kept from the game.
   pub(crate) fn take_key(&mut self, event: &PlatformEvent, host: &mut OverlayHost) -> GameToolsTaken {
     if !DevtoolsKeys::is_own(event) {
       return GameToolsTaken::Passed;
@@ -58,7 +58,6 @@ impl GameToolsDrawer {
         GameToolsTaken::Kept
       }
       Some(DevtoolsKey::Tools) => GameToolsTaken::ToolsAsked,
-      Some(DevtoolsKey::Pause) => GameToolsTaken::PauseAsked,
       None => GameToolsTaken::Kept,
     }
   }

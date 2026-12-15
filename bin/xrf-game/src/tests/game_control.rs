@@ -19,6 +19,9 @@ use crate::console::flight::game_console_flights::GameConsoleFlights;
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
 use crate::tools::control::game_control::GameControl;
 use crate::tools::control::game_control_read::GameControlRead;
@@ -26,9 +29,6 @@ use crate::tools::control::game_wait::GameWait;
 use crate::tools::control::game_wait_goal::GameWaitGoal;
 use crate::tools::control::game_wait_log::GameWaitLog;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
-use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

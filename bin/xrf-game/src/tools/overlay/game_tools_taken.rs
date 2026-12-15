@@ -7,6 +7,4 @@ pub(crate) enum GameToolsTaken {
   Kept,
   /// The tools key, asking tools mode switched; kept from the game.
   ToolsAsked,
-  /// The pause key, asking the pause switched; kept from the game.
-  PauseAsked,
 }

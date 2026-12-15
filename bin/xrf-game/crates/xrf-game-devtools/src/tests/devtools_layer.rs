@@ -26,7 +26,6 @@ fn finds_its_keys_pressed_alone_and_owns_them_held_and_let_go() {
   for (scancode, key) in [
     (DevtoolsKeys::CONSOLE, DevtoolsKey::Console),
     (DevtoolsKeys::TOOLS, DevtoolsKey::Tools),
-    (DevtoolsKeys::PAUSE, DevtoolsKey::Pause),
   ] {
     assert_eq!(DevtoolsKeys::find_press(&create_key(scancode, true, false)), Some(key));
 

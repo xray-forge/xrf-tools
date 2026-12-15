@@ -101,11 +101,11 @@ missing.
 | I                         | Open or close the inventory. The game keeps running under it, as in X-Ray.                               |
 | N                         | Switch between walking and flying (noclip).                                                              |
 | F5, F9                    | Quick save; load the last save.                                                                          |
-| F12                       | Take a screenshot.                                                                                       |
-| Grave (`` ` ``)           | Open the console drawer.                                                                                 |
-| F10                       | Toggle tools mode.                                                                                       |
+| F12                       | Take a screenshot: the world alone, or the window with the tools in tools mode.                          |
+| Pause/Break               | Pause or resume.                                                                                         |
+| Grave (`` ` ``)           | Open the console drawer. Development runs only.                                                          |
+| F10                       | Toggle tools mode. Development runs only.                                                                |
 | Escape                    | Close the topmost thing: drawer, tools mode, inventory or search, menu, free camera; else open the menu. |
-| Pause/Break               | Pause or resume, whatever has the keyboard.                                                              |
 
 Notes:
 

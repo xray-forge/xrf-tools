@@ -1,10 +1,10 @@
 use xrf_game_console::{ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleValue};
 
+use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::game_console_family::GameConsoleFamily;
-use crate::tools::screenshot::game_screenshot_command::GameScreenshotCommand;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
-/// Console commands for screenshots: `screenshot`, taken off the main thread by the screenshot writer.
+/// Console commands for screenshots: `screenshot`, taken off the main thread by the game's screenshot taker.
 pub(crate) struct GameScreenshotCommands;
 
 impl GameScreenshotCommands {

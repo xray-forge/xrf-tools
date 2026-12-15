@@ -8,9 +8,9 @@ use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_camera_reading::GameCameraReading;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 /// Screenshot metadata written into the file as JSON and returned to bridge captures, following reading rules:
 /// camelCase, unknown values present as `null` with a named `...Absent` reason, and units in number names. Rendered

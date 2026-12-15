@@ -29,7 +29,7 @@ impl PlatformScancode {
   /// F12, the default screenshot key, as in X-Ray's trees.
   pub const F12: Self = Self(69);
 
-  /// Pause/Break, which toggles the developer pause.
+  /// Pause/Break, the default pause key, as in X-Ray's trees.
   pub const PAUSE: Self = Self(72);
 
   /// Left Control, crouch by default.

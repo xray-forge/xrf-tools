@@ -12,6 +12,7 @@ pub(crate) mod patrol;
 pub(crate) mod play;
 pub(crate) mod rules;
 pub(crate) mod save;
+pub(crate) mod screenshot;
 pub(crate) mod settings;
 pub(crate) mod state;
 pub(crate) mod time;

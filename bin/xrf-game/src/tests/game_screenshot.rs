@@ -8,20 +8,19 @@ use serde_json::{Map, Value};
 use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderCapture;
 
-use crate::input::game_binding_press::GameBindingPress;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
+use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tests::fixtures::{
   GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata,
   temporary_directory, wait_screenshot,
 };
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;
-use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::tools::screenshot::file::game_screenshot_png::GameScreenshotPng;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::tools::screenshot::game_screenshot_job::GameScreenshotJob;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::tools::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -292,30 +291,6 @@ fn a_frame_that_came_while_other_shots_were_written_is_taken_however_late_the_wr
 
   drop(writer);
   let _ = fs::remove_dir_all(&directory);
-}
-
-#[test]
-fn the_screenshot_key_takes_a_clean_shot_with_tools_mode_off_and_a_tools_shot_with_it_on() {
-  let press: GameBindingPress = GameBindingPress::Screenshot;
-
-  assert_eq!(
-    GameScreenshotKind::of_key(press, false, false),
-    Some(GameScreenshotKind::Clean)
-  );
-  assert_eq!(
-    GameScreenshotKind::of_key(press, false, true),
-    Some(GameScreenshotKind::Tools)
-  );
-  assert_eq!(
-    GameScreenshotKind::of_key(press, true, true),
-    None,
-    "the open drawer's line has the keyboard"
-  );
-  assert_eq!(
-    GameScreenshotKind::of_key(GameBindingPress::Noclip, false, false),
-    None,
-    "another binding's press is no shot"
-  );
 }
 
 #[test]

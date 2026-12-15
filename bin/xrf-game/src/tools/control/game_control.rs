@@ -19,6 +19,10 @@ use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tools::control::game_control_input::GameControlInput;
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_control_wait::GameControlWait;
@@ -28,10 +32,6 @@ use crate::tools::control::game_wait_goal::GameWaitGoal;
 use crate::tools::control::game_wait_log::GameWaitLog;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::read::status::game_status_shown::GameStatusShown;
-use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 /// Control endpoint handler, the topmost presentation layer: panel reads, the game's description, exposed commands,
 /// played input, console lines, waits, captures and quit. Each frame it announces readiness once, answers finished

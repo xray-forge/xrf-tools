@@ -5,9 +5,9 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
-use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::flight::game_console_source::GameConsoleSource;
+use crate::input::game_window_takeover::GameWindowTakeover;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::run::game_cursor::GameCursor;
@@ -37,8 +37,8 @@ pub(crate) struct GamePlay<'a> {
 
 impl<'a> GamePlay<'a> {
   /// Menu key when no layer kept it: Escape, after the overlay uses it to close the drawer, leave tools mode or
-  /// close the menu, and the player layer uses it to end a free camera flight. The Pause key belongs to the developer
-  /// tools (`DevtoolsKeys::PAUSE`).
+  /// close the menu, and the player layer uses it to end a free camera flight. The Pause key is the player's binding
+  /// (`GameAction::Pause`), which the overlay reads beside the quick keys.
   const ESCAPE_MENU: PlatformScancode = PlatformScancode::ESCAPE;
 
   /// Poll interval for showing the hidden window, since drawn frames wake nobody and only the first few matter.
@@ -101,13 +101,10 @@ impl<'a> GamePlay<'a> {
 
         // Before the layers feed theirs, which play either way, so an agent's played input never takes the window
         // back.
-        if self.context.window_input.filter(&mut events) {
-          match GameWindowInputCommand::create_line(&GameWindowInputArguments { switch: Some(true) }) {
-            Ok(line) => {
-              self.context.run_console(&line, GameConsoleSource::Takeover);
-            }
-            Err(refusal) => log::error!("The takeover chord's line is refused: {refusal}"),
-          }
+        if self.context.window_input.filter(&mut events)
+          && let Some(line) = GameWindowTakeover::create_line()
+        {
+          self.context.run_console(&line, GameConsoleSource::Takeover);
         }
 
         self.layers.feed(platform.get_time(), &mut events);
@@ -282,7 +279,7 @@ impl<'a> GamePlay<'a> {
     self.hand_cursor();
 
     if !is_kept && self.context.flow.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
-      match GameMenuCommand::create_line(&GameMenuArguments { switch: Some(true) }) {
+      match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(true) }) {
         Ok(line) => {
           self.context.run_console(&line, GameConsoleSource::Key);
         }

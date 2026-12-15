@@ -7,10 +7,10 @@ use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 
 /// What `screenshot` takes: what the picture holds, clean unless given.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -21,19 +21,19 @@ pub(crate) struct GameScreenshotArguments {
 }
 
 /// `screenshot [clean|tools]`, as in X-Ray: asks play for a shot, answering once the file is saved. It belongs to
-/// presentation, so it works while paused, from a free camera and during replays, and is never recorded; refused with
-/// no running game, and by play where the game is assembled without the writer (`GameScreenshotAsk::take`). The
-/// screenshot key and the General menu run it as lines.
+/// presentation, so it works in every run, while paused, from a free camera and during replays, and is never recorded;
+/// refused with no running game, and by play where the game is assembled without a taker (`GameScreenshotAsk::take`).
+/// The screenshot key and the tools' General menu run it as lines.
 pub(crate) struct GameScreenshotCommand;
 
 impl GameScreenshotCommand {
-  /// The line taking a `kind` screenshot.
+  /// The line taking a `kind` screenshot, one every run holds.
   ///
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no kind is.
   pub(crate) fn create_kind_line(kind: GameScreenshotKind) -> Result<String, CommandRefusal> {
-    Self::create_line(&GameScreenshotArguments { kind: Some(kind) })
+    Self::create_release_line(&GameScreenshotArguments { kind: Some(kind) })
   }
 
   /// Describes a finished shot: the saved file or why none was saved.

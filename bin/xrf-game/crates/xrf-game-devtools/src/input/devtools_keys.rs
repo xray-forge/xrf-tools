@@ -15,9 +15,6 @@ impl DevtoolsKeys {
   /// Tools mode toggle: F10, OpenXRay's editor key (`kEDITOR`).
   pub const TOOLS: PlatformScancode = PlatformScancode::F10;
 
-  /// Pause toggle: Pause/Break, X-Ray's default `kPAUSE`.
-  pub const PAUSE: PlatformScancode = PlatformScancode::PAUSE;
-
   /// Returns the tools' key `event` presses, or `None` for a repeat, a release or any other event.
   pub fn find_press(event: &PlatformEvent) -> Option<DevtoolsKey> {
     match event.kind {
@@ -41,7 +38,6 @@ impl DevtoolsKeys {
     match scancode {
       Self::CONSOLE => Some(DevtoolsKey::Console),
       Self::TOOLS => Some(DevtoolsKey::Tools),
-      Self::PAUSE => Some(DevtoolsKey::Pause),
       _ => None,
     }
   }

@@ -157,7 +157,7 @@ impl GameRun {
         layers.push(control);
       }
 
-      layers.push(GameOverlay::new(GameTools::overlay(log.tail)));
+      layers.push(GameOverlay::new(GameTools::overlay(log.tail, window.is_development)));
       layers.push(GamePlayerLayer::default());
 
       let mut play: GamePlay<'_> = GamePlay::new(

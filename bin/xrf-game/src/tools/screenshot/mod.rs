@@ -1,13 +1,8 @@
-//! In-game screenshots from console `screenshot`, the screenshot key, the tools bar and bridge captures: content kinds,
-//! PNG metadata and the single writer thread.
+//! The developer tools' screenshot writer, the taker of every shot play is asked for (`GameScreenshotTaker`): the
+//! single writer thread, the job it runs, the PNG metadata read from where the game stands, and the file's name,
+//! directories and encoding.
 
 pub(crate) mod file;
-pub(crate) mod game_screenshot_answer;
-pub(crate) mod game_screenshot_ask;
-pub(crate) mod game_screenshot_command;
-pub(crate) mod game_screenshot_commands;
 pub(crate) mod game_screenshot_job;
-pub(crate) mod game_screenshot_kind;
 pub(crate) mod game_screenshot_metadata;
-pub(crate) mod game_screenshot_saved;
 pub(crate) mod game_screenshot_writer;

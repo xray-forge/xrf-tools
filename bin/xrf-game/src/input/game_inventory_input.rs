@@ -29,7 +29,8 @@ impl GameInventoryInput {
       | GameBindingPress::Weapon(_)
       | GameBindingPress::Screenshot
       | GameBindingPress::QuickSave
-      | GameBindingPress::QuickLoad => return None,
+      | GameBindingPress::QuickLoad
+      | GameBindingPress::Pause => return None,
     };
 
     Some(GameInventoryAsk::Control(GameControl::Inventory(command)))

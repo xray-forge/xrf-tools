@@ -97,7 +97,7 @@ attack <creature> [target|off] - has a creature aim from its eye at a target's c
 
 > help bind
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
-action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
+action: forward, back, lstrafe, rstrafe, jump, crouch, accel, sprint_toggle, llookout, rlookout, use, drop, noclip, screenshot, quick_save, quick_load, pause, wpn_fire, wpn_zoom, wpn_reload, wpn_next, wpn_firemode_next, wpn_firemode_prev, wpn_1, wpn_2, wpn_3, wpn_4, wpn_5, wpn_6, inventory, quick_use_1, quick_use_2, quick_use_3, quick_use_4
 
 > help camera
 camera - lists its commands: free, goto, pose
@@ -371,7 +371,7 @@ switch: on, off
 audio. is a group of 6 variables; `settings list audio.` lists them
 
 > help input
-input. is a group of 68 variables; `settings list input.` lists them
+input. is a group of 70 variables; `settings list input.` lists them
 
 > help render
 render. is a group of 15 variables; `settings list render.` lists them

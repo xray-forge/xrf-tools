@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-use crate::input::game_binding_press::GameBindingPress;
-
 /// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or the egui
 /// overlay, or the frame the window presents, with the overlay and tool drawing. `screenshot` takes it by the name
 /// serde reads it by, [`Self::get_name`]'s.
@@ -35,14 +33,10 @@ impl GameScreenshotKind {
     }
   }
 
-  /// Returns the kind for a bound key `press`: `Tools` while tools mode shows them (`is_tools`), else `Clean`. `None`
-  /// when the press is no screenshot or the drawer is open (`is_drawer_open`) and has the keyboard.
-  pub(crate) fn of_key(press: GameBindingPress, is_drawer_open: bool, is_tools: bool) -> Option<Self> {
-    if press != GameBindingPress::Screenshot || is_drawer_open {
-      return None;
-    }
-
-    Some(if is_tools { Self::Tools } else { Self::Clean })
+  /// Returns the kind the screenshot key takes: `Tools` while tools mode shows them (`is_tools`), else `Clean`, the
+  /// only kind a release run's key takes, as it shows no tools.
+  pub(crate) fn of_key(is_tools: bool) -> Self {
+    if is_tools { Self::Tools } else { Self::Clean }
   }
 
   /// Returns whether the picture includes the overlay and tool drawing.

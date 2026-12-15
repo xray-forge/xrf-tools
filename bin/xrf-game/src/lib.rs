@@ -21,6 +21,7 @@ pub(crate) mod render;
 pub(crate) mod run;
 pub(crate) mod save;
 pub(crate) mod screen;
+pub(crate) mod screenshot;
 pub(crate) mod sound;
 #[cfg(test)]
 mod tests;
