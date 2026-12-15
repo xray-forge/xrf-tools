@@ -1,9 +1,10 @@
 use xrf_error::XrfResult;
+use xrf_geometry::PackGrid;
 use xrf_level::{
   BuildCformFile, BuildPrjFace, BuildPrjFile, BuildPrjMaterial, BuildPrjMuModel, BuildPrjMuReference, BuildPrjName,
   BuildPrjParams, BuildPrjShader, BuildPrjTexture, LevelCformFace, LevelCformGeometry,
 };
-use xrf_math::{Aabb, Matrix4x4, Vector2d, Vector3d};
+use xrf_math::{Aabb, EPS_L, Matrix4x4, Vector2d, Vector3d};
 use xrf_shaders::{ShaderCompilerFile, ShaderCompilerShader};
 
 use crate::geometry::collision::geometry_collector::GeometryCollector;
@@ -325,6 +326,62 @@ fn packs_a_point_into_a_vertex_strictly_within_a_millimetre_found_in_its_own_cel
   assert_eq!(collector.pack(&Vector3d::new(0.0004, 5.0, 5.0)), 5);
   assert_eq!(collector.pack(&Vector3d::new(-0.0001, 5.0, 5.0)), 6);
   assert_eq!(collector.into_vertices().len(), 7);
+}
+
+#[test]
+fn packs_every_point_as_a_scan_of_its_grid_cell_does() {
+  // A box 2.4 m wide, its cells 0.1 or 0.15 m: points crowd the borders on every axis, some outside the box.
+  let bounds: Aabb = Aabb {
+    min: Vector3d::new(-1.2, -1.2, -1.2),
+    max: Vector3d::new(1.2, 1.2, 1.2),
+  };
+  let size: Vector3d = &bounds.max - &bounds.min;
+  let cells: [usize; 3] = GeometryCollector::CELLS;
+  let get_cell = |point: &Vector3d| {
+    let axis = |value: f32, minimum: f32, size: f32, cells: usize| {
+      let cell: f32 = ((value - minimum) / size * cells as f32).floor();
+
+      if cell < 0.0 { cells } else { (cell as usize).min(cells) }
+    };
+
+    [
+      axis(point.x, bounds.min.x, size.x, cells[0]),
+      axis(point.y, bounds.min.y, size.y, cells[1]),
+      axis(point.z, bounds.min.z, size.z, cells[2]),
+    ]
+  };
+  let mut grid: PackGrid = PackGrid::new(cells);
+  let reach: Vector3d = grid.get_reach(&size);
+  let mut scanned: Vec<Vector3d> = Vec::new();
+  let mut collector: GeometryCollector = GeometryCollector::new(&bounds);
+  let mut state: u32 = 1;
+  let mut next = |count: u32| {
+    state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+    (state >> 8) % count
+  };
+
+  for _ in 0..40_000 {
+    // One of a few borders on each axis, then up to 2 mm to either side of it in steps of a fifth of a millimetre.
+    let mut axis = |width: f32| [-1.2, 0.0, 0.3, 1.2][next(4) as usize] + width * (next(21) as f32 - 10.0);
+    let point: Vector3d = Vector3d::new(axis(0.0002), axis(0.0002), axis(0.0002));
+    let cell: [usize; 3] = get_cell(&point);
+    let expected: u32 = grid
+      .get_filed(cell)
+      .iter()
+      .copied()
+      .find(|vertex| scanned[*vertex as usize].similar(&point, EPS_L))
+      .unwrap_or_else(|| {
+        let index: u32 = scanned.len() as u32;
+
+        scanned.push(point);
+        grid.file(index, cell, get_cell(&(&point + &reach)));
+        index
+      });
+
+    assert_eq!(collector.pack(&point), expected, "{point:?}");
+  }
+
+  assert_eq!(collector.into_vertices(), scanned);
 }
 
 #[test]

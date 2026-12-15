@@ -81,9 +81,10 @@ impl LightBaker {
       })
     };
     let mut phases: LevelCompilePhases = LevelCompilePhases::default();
+    let welded: BuildCformFile = phases.time("welded ray model", || {
+      GeometryRayModel::build_welded(mesh, project, shaders)
+    })?;
     let hemispheres: Vec<f32> = phases.time("hemispheres", || -> XrfResult<Vec<f32>> {
-      let welded: BuildCformFile = GeometryRayModel::build_welded(mesh, project, shaders)?;
-
       Ok(LightHemisphere::of(
         mesh,
         &sources.hemi,
@@ -91,6 +92,9 @@ impl LightBaker {
         &load(&welded.raycast_faces)?,
       ))
     })?;
+
+    drop(welded);
+
     let shadows: ShadowMaterials = load(&ray_model.raycast_faces)?;
 
     level.job.check_cancelled()?;
