@@ -1,13 +1,17 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandValues};
+use xrf_game_command::{
+  CommandAnswer, CommandAnswering, CommandArguments, CommandAvailability, CommandDeclaration, CommandValues,
+};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
+use crate::console_command_info::ConsoleCommandInfo;
 use crate::console_context::ConsoleContext;
 use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
+use crate::console_help_command::ConsoleHelpCommand;
 use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
@@ -88,6 +92,17 @@ struct ShoveArguments {
   /// How far
   #[argument(min = 1, max = 3)]
   distance: u32,
+}
+
+/// What `shove` answers beside its lines.
+#[derive(Serialize, CommandAnswer)]
+struct ShoveAnswer {
+  /// The count shoved to
+  count: u32,
+}
+
+impl CommandAnswering for Shove {
+  type Answer = ShoveAnswer;
 }
 
 impl ConsoleDeclaration<Nudged> for Shove {
@@ -331,6 +346,22 @@ fn lists_each_commands_availability_as_its_declaration_states_it() {
       ("steer", CommandAvailability::Cheat),
     ]
   );
+}
+
+#[test]
+fn accounts_for_every_command_a_line_runs_as_declared_the_built_in_help_among_them() {
+  let registry: ConsoleRegistry<Nudged> = create_registry().with(ConsoleCommand::answering::<Shove>());
+  let infos: Vec<ConsoleCommandInfo> = registry.list_infos();
+  let names: Vec<String> = infos.iter().map(|info| info.signature.format_name()).collect();
+
+  assert_eq!(names, ["aim", "help", "nudge", "shove", "steer"], "by whole name");
+  assert_eq!(infos[1].signature, ConsoleHelpCommand::signature());
+  assert_eq!(infos[2].signature, Nudge::signature());
+  assert_eq!(
+    infos[2].answer, None,
+    "a command declaring no answer answers lines alone"
+  );
+  assert_eq!(infos[3].answer, Some(ShoveAnswer::create_schema()));
 }
 
 #[test]

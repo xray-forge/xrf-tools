@@ -13,8 +13,10 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   [xrf-game-command](../xrf-game-command/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
   arguments before its `run`, and a refused line answers the model's words. Every command is declared:
-  `list_commands` lists each with its availability and whether the bridge offers it as a tool (`is_exposed`), and
-  `find_availability(line)` says which builds hold the command a line runs.
+  `list_commands` lists each with its availability and whether the bridge offers it as a tool (`is_exposed`),
+  `find_availability(line)` says which builds hold the command a line runs, and `list_infos` gives every command a line
+  runs, the built-in `help` among them, as declared (`ConsoleCommandInfo`: its signature and its answer's schema, where
+  it was registered with `ConsoleCommand::answering::<C>()`), which the game describes its console from.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
   verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four

@@ -20,6 +20,7 @@ mod game_crate_tiers;
 mod game_creature_cycles;
 mod game_debug_view;
 mod game_declared_commands;
+mod game_description;
 mod game_directories;
 mod game_draw_overlays;
 mod game_draw_read;

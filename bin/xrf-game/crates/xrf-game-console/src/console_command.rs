@@ -1,9 +1,13 @@
 use std::fmt;
 
-use xrf_game_command::{CommandAvailability, CommandRefusal, CommandSignature, CommandValues};
+use serde_json::Value;
+use xrf_game_command::{
+  CommandAnswer, CommandAnswering, CommandAvailability, CommandRefusal, CommandSignature, CommandValues,
+};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;
+use crate::console_command_info::ConsoleCommandInfo;
 use crate::console_context::ConsoleContext;
 use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
@@ -16,8 +20,8 @@ pub type ConsoleRun<F> =
   Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
 
 /// Console command, made from its declaration: name, usage and help for `help` and suggestions, listed arguments,
-/// availability, whether agents call it as a tool of its own, and the handlers running it from a line's words and from
-/// values.
+/// availability, whether agents call it as a tool of its own, the handlers running it from a line's words and from
+/// values, and its account as declared (`create_info`).
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
   pub name: String,
@@ -35,6 +39,10 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub run: ConsoleRun<F>,
   /// Handler run from values, no line between (`ConsoleRegistry::execute_values`).
   pub run_values: ConsoleValuesRun<F>,
+  /// Its declaration's signature, which everything above is read from, for its account (`create_info`).
+  signature: CommandSignature,
+  /// Its typed answer's schema (`CommandAnswer::create_schema`); none for a command answering lines alone.
+  answer: Option<fn() -> Value>,
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
@@ -47,6 +55,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     let signature: CommandSignature = C::signature();
     let arguments: Vec<ConsoleArgument> = signature.arguments.iter().map(ConsoleArgument::from).collect();
     let values_signature: CommandSignature = signature.clone();
+    let declared: CommandSignature = signature.clone();
 
     Self {
       name: signature.format_name(),
@@ -55,6 +64,8 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       arguments,
       availability: signature.availability,
       is_exposed: signature.is_exposed,
+      signature: declared,
+      answer: None,
       run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
         let held: Result<CommandValues, CommandRefusal> =
           CommandValues::read_words(&signature, words.unwrap_or_default()).and_then(|values| {
@@ -76,6 +87,23 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
           Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
         }
       }),
+    }
+  }
+
+  /// Creates the command `C` declares, as [`Self::of`] does, answering its typed answer (`CommandAnswering::Answer`)
+  /// beside its lines, whose schema its account gives (`create_info`).
+  pub fn answering<C: ConsoleDeclaration<F> + CommandAnswering + 'static>() -> Self {
+    Self {
+      answer: Some(<C::Answer as CommandAnswer>::create_schema),
+      ..Self::of::<C>()
+    }
+  }
+
+  /// Its account as declared: its signature and its typed answer's schema, where it declares one.
+  pub fn create_info(&self) -> ConsoleCommandInfo {
+    ConsoleCommandInfo {
+      signature: self.signature.clone(),
+      answer: self.answer.map(|create| create()),
     }
   }
 

@@ -1,4 +1,4 @@
-//! Game binary library: arguments, directories, logging, the window and presentation, the developer tools, and the
+//! Game binary library: arguments, the game's description of its interfaces, directories, logging, the window and presentation, the developer tools, and the
 //! run that opens a game of `xrf-game-state`'s simulation and feeds its state to the world, kept apart from `main` for
 //! testing. Drawing settings live in `xrf-game-settings`.
 
@@ -6,6 +6,7 @@ pub(crate) mod arguments;
 pub(crate) mod catalog;
 pub(crate) mod console;
 pub(crate) mod crash;
+pub(crate) mod description;
 pub(crate) mod directories;
 pub(crate) mod hud;
 pub(crate) mod input;
@@ -29,10 +30,12 @@ pub(crate) mod weather;
 
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;
+pub use crate::arguments::game_verb_argument::GameVerbArgument;
 pub use crate::console::flight::game_console_source::GameConsoleSource;
 pub use crate::crash::game_crash_handler::GameCrashHandler;
 pub use crate::crash::game_crash_report::GameCrashReport;
 pub use crate::crash::game_crash_reports::GameCrashReports;
+pub use crate::description::game_describer::GameDescriber;
 pub use crate::directories::game_directories::GameDirectories;
 pub use crate::input::game_action::GameAction;
 pub use crate::input::game_bindings::GameBindings;

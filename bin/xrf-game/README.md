@@ -40,6 +40,10 @@ cargo make run-game --root C:\Games\anomaly --start all
 | `--window-input on\|off`       | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
 | `--export-shaders [directory]` | Writes the built-in shaders as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree) and exits.                                        |
 
+`xrf-game help` prints these options and exits. `xrf-game help --json` prints the game's description instead, before
+anything else starts: its command-line options and console commands, their arguments and answers as JSON Schema, for
+documentation and tools to be generated from (`GameDescription` in [xrf-game-wire](../../crates/xrf-game-wire/README.md)).
+
 Without `--start`, `--load` or `--replay`, the game opens on its [menu](#the-menu). Without `--mcp` or `--listen`, it reads no
 endpoint input and opens no port.
 

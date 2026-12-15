@@ -12,6 +12,7 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameLoadRequest;
 use xrf_game_wire::GameLaunch;
 use xrf_job::ExecutionRequest;
+use xrf_logging::LogLevels;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ProcessActivity;
 
@@ -127,7 +128,7 @@ impl GameRun {
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
           Self::get_window_input(arguments),
-          GameConsole::new(log.levels).with_commands(GameTools::register),
+          Self::create_console(log.levels),
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
           extensions,
         )
@@ -151,6 +152,12 @@ impl GameRun {
     app.stop();
 
     played.unwrap_or_else(|payload| panic::resume_unwind(payload))
+  }
+
+  /// Creates the console the game is assembled with: every system's commands and the tools', `log level` setting
+  /// `log_levels`. It needs no game, window or data, so the game describes its console from it before anything starts.
+  pub(crate) fn create_console(log_levels: Arc<LogLevels>) -> GameConsole {
+    GameConsole::new(log_levels).with_commands(GameTools::register)
   }
 
   /// Writes the shaders compiled into the game under `directory`, telling the terminal where.

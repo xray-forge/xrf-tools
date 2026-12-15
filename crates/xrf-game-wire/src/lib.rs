@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod description;
 pub(crate) mod exposed;
 pub(crate) mod game_attach;
 pub(crate) mod launch;
@@ -8,6 +9,12 @@ pub(crate) mod line;
 #[cfg(test)]
 mod tests;
 
+pub use crate::description::game_console_command_description::GameConsoleCommandDescription;
+pub use crate::description::game_console_description::GameConsoleDescription;
+pub use crate::description::game_description::GameDescription;
+pub use crate::description::game_description_digest::GameDescriptionDigest;
+pub use crate::description::game_launch_description::GameLaunchDescription;
+pub use crate::description::game_launch_option_description::GameLaunchOptionDescription;
 pub use crate::exposed::game_camera_pose_command::{
   GameCameraPoseAnswer, GameCameraPoseArguments, GameCameraPoseCommand,
 };

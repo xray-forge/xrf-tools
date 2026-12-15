@@ -3,12 +3,13 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::thread;
+use std::{io, thread};
 
 use clap::Parser;
 use xrf_error::XrfResult;
 use xrf_game::{
-  GameArguments, GameCrashHandler, GameCrashReports, GameDirectories, GameLog, GameLogSetup, GameRun, GameRunEnd,
+  GameArguments, GameCrashHandler, GameCrashReports, GameDescriber, GameDirectories, GameLog, GameLogSetup, GameRun,
+  GameRunEnd, GameVerbArgument,
 };
 use xrf_game_settings::GameSettings;
 use xrf_logging::ProcessStart;
@@ -19,6 +20,23 @@ fn main() -> ExitCode {
   ProcessStart::stamp();
 
   let arguments: GameArguments = GameArguments::parse();
+
+  // A verb answers in place of a game, before the log, the crash handler or the game's directories start.
+  if let Some(GameVerbArgument::Help { json }) = arguments.verb {
+    return match GameDescriber::write_help(&mut io::stdout().lock(), json) {
+      Ok(()) => ExitCode::SUCCESS,
+      #[expect(
+        clippy::print_stderr,
+        reason = "a verb answers on the standard streams, with no log to tell"
+      )]
+      Err(error) => {
+        eprintln!("xrf-game: {error}");
+
+        ExitCode::FAILURE
+      }
+    };
+  }
+
   let directories: GameDirectories = GameDirectories::for_game();
 
   let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));

@@ -15,11 +15,13 @@ use xrf_game_state::{
 use xrf_game_wire::GameLaunchOptions;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
+use crate::arguments::game_verb_argument::GameVerbArgument;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
-/// Game command line: game tree, the game started at once, movement mode and per-run settings over the settings file.
+/// Game command line: game tree, the game started at once, movement mode, per-run settings over the settings file, and
+/// the verb answered in place of a game.
 #[derive(Clone, Debug, Default, Parser)]
-#[command(name = "xrf-game", version, about = "The XRF game")]
+#[command(name = "xrf-game", version, about = "The XRF game", disable_help_subcommand = true)]
 pub struct GameArguments {
   /// X-Ray game tree root: an installation with packed archives, or a loose `gamedata`. Without it the tree is the
   /// directory holding the executable.
@@ -101,6 +103,9 @@ pub struct GameArguments {
   /// never saved.
   #[arg(long = "set", value_name = "PATH=VALUE")]
   pub sets: Vec<String>,
+  /// The verb run in place of a game, `help`; none runs the game.
+  #[command(subcommand)]
+  pub verb: Option<GameVerbArgument>,
 }
 
 impl GameArguments {

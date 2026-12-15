@@ -50,7 +50,7 @@ impl GameTools {
     GameDrawCommands::register(registry);
     GameScreenshotCommands::register(registry);
     GameTimingsCommands::register(registry);
-    registry.register(ConsoleCommand::of::<GameCameraPoseCommand>());
+    registry.register(ConsoleCommand::answering::<GameCameraPoseCommand>());
   }
 
   /// Creates the overlay's developer half, its drawer showing `log`, lent to the game's overlay through its hooks.

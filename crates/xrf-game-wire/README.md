@@ -3,7 +3,7 @@
 Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
 [xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
 [xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
-words. The crate holds four contracts:
+words. The crate holds five contracts:
 
 - **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
   (`GameRequestKind::check`).
@@ -12,6 +12,8 @@ words. The crate holds four contracts:
 - **Exposed commands**: `GameExposedCommands`, the static catalog of the commands the bridge offers as tools of their
   own, each declared here with its arguments in the game's command model,
   [xrf-game-command](../../bin/xrf-game/crates/xrf-game-command/README.md).
+- **Description**: `GameDescription`, the format of the game's account of its own interfaces
+  ([Description](#description)).
 
 ## Use
 
@@ -165,6 +167,23 @@ A command answering a typed value beside its lines implements `CommandAnswering`
 agent reads. The game's `run` answers `ConsoleAnswer::answer::<C>(lines, &answer)`, the console shows the lines, and
 the bridge gives the lines as text and the value as the call's structured content. A command declaring none answers
 lines alone. Today the catalog lists `camera pose`; an exposed command adds its file and one entry.
+
+## Description
+
+`GameDescription` is the game's machine-readable account of its interfaces, printed by `xrf-game help --json`, so
+documentation, script annotations and an agent's tools are generated from one value. It is plain data naming no game
+type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section each:
+
+- `launch` (`GameLaunchDescription`): every command-line option in the order its help lists them, `--help` and
+  `--version` among them, each with its long `name`, `help`, `value_name`, `possible_values`, `default` and whether it
+  is a `flag`.
+- `console` (`GameConsoleDescription`): every command a console line runs, `help` among them, by whole name, each with
+  its `about`, `availability` (`shipping`, `cheat` or `development`), `usage`, its arguments as JSON Schema (`input`),
+  its `exposure` (the bridge tool calling it, or null) and the JSON Schema of its typed `answer` (or null).
+
+The game builds it from what it holds, so a description has a stable order and no path, time or machine fact.
+`GameDescriptionDigest::of` hashes its canonical JSON (compact, keys in order) with 64-bit FNV-1a, written as sixteen
+hexadecimal digits; a test pins one digest. A later section, such as the script API, is a field beside these.
 
 ## Checks
 

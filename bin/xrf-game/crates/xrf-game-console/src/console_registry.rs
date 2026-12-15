@@ -5,6 +5,7 @@ use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandRefusal, 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
+use crate::console_command_info::ConsoleCommandInfo;
 use crate::console_completion::ConsoleCompletion;
 use crate::console_context::ConsoleContext;
 use crate::console_family::ConsoleFamily;
@@ -75,6 +76,23 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// Lists the registered commands by whole name, `help` only where a command overrides it.
   pub fn list_commands(&self) -> impl Iterator<Item = &ConsoleCommand<F>> {
     self.commands.values()
+  }
+
+  /// Every command a line runs, as declared, by whole name: each registered one's account (`create_info`), and the
+  /// built-in `help`'s where no command takes its place.
+  pub fn list_infos(&self) -> Vec<ConsoleCommandInfo> {
+    let mut infos: Vec<ConsoleCommandInfo> = self.commands.values().map(ConsoleCommand::create_info).collect();
+
+    if !self.commands.contains_key(Self::HELP) {
+      infos.push(ConsoleCommandInfo {
+        signature: ConsoleHelpCommand::signature(),
+        answer: None,
+      });
+    }
+
+    infos.sort_by_cached_key(|info| info.signature.format_name());
+
+    infos
   }
 
   /// Which builds hold the command line `text` runs, as `execute` finds it: its command's own as declared, the

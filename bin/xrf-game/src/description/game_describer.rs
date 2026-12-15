@@ -1,0 +1,124 @@
+use std::io::{self, Write};
+use std::sync::Arc;
+
+use clap::{Arg, Command, CommandFactory};
+use xrf_game_console::ConsoleCommandInfo;
+use xrf_game_wire::{
+  GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameExposedCommands, GameLaunchDescription,
+  GameLaunchOptionDescription,
+};
+use xrf_logging::{LogFilter, LogLevels};
+
+use crate::arguments::game_arguments::GameArguments;
+use crate::console::game_console::GameConsole;
+use crate::run::game_run::GameRun;
+
+/// Describes the game's interfaces from what this build holds (`GameDescription`): the command line from its parser,
+/// and the console from the one the game is assembled with, every command registered with no game running, window
+/// open or data loaded. `xrf-game help` answers with it before anything of a run starts.
+pub struct GameDescriber;
+
+impl GameDescriber {
+  /// Describes this build's command line and console, the console's `log level` given levels installed nowhere, which
+  /// no description reads.
+  pub fn describe() -> GameDescription {
+    let console: GameConsole = GameRun::create_console(Arc::new(LogLevels::new(LogFilter::from_environment())));
+
+    GameDescription::new(Self::describe_launch(), Self::describe_console(&console))
+  }
+
+  /// Writes the `help` verb's answer to `output`: with `is_json` the description as indented JSON, else the command
+  /// line's help as `--help` writes it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `output` cannot be written to.
+  pub fn write_help(output: &mut impl Write, is_json: bool) -> io::Result<()> {
+    if is_json {
+      serde_json::to_writer_pretty(&mut *output, &Self::describe())?;
+      writeln!(output)
+    } else {
+      GameArguments::command().write_long_help(output)
+    }
+  }
+
+  /// Describes the command line's options as its parser knows them once built, `--help` and `--version` among them,
+  /// in the order its help lists them.
+  fn describe_launch() -> GameLaunchDescription {
+    let mut command: Command = GameArguments::command();
+
+    command.build();
+
+    GameLaunchDescription {
+      options: command
+        .get_arguments()
+        .filter(|argument| !argument.is_hide_set())
+        .map(Self::describe_option)
+        .collect(),
+    }
+  }
+
+  /// Describes `argument`: its long name, its long help where it has one, and the value it takes, none for a flag,
+  /// whose parser holds it false unless given.
+  fn describe_option(argument: &Arg) -> GameLaunchOptionDescription {
+    let is_flag: bool = !argument.get_action().takes_values();
+    let defaults: Vec<String> = argument
+      .get_default_values()
+      .iter()
+      .map(|value| value.to_string_lossy().into_owned())
+      .collect();
+
+    GameLaunchOptionDescription {
+      name: argument
+        .get_long()
+        .map_or_else(|| argument.get_id().to_string(), String::from),
+      help: argument
+        .get_long_help()
+        .or_else(|| argument.get_help())
+        .map(ToString::to_string)
+        .unwrap_or_default(),
+      value_name: argument
+        .get_value_names()
+        .filter(|_| !is_flag)
+        .map(|names| names.iter().map(ToString::to_string).collect::<Vec<String>>().join(" ")),
+      possible_values: if is_flag {
+        Vec::new()
+      } else {
+        argument
+          .get_possible_values()
+          .iter()
+          .filter(|value| !value.is_hide_set())
+          .map(|value| String::from(value.get_name()))
+          .collect()
+      },
+      default: (!is_flag && !defaults.is_empty()).then(|| defaults.join(",")),
+      is_flag,
+    }
+  }
+
+  /// Describes every command a line of `console` runs, by whole name.
+  pub(crate) fn describe_console(console: &GameConsole) -> GameConsoleDescription {
+    GameConsoleDescription {
+      commands: console.list_infos().into_iter().map(Self::describe_command).collect(),
+    }
+  }
+
+  /// Describes the command `info` declares: its exposure the tool the bridge's catalog offers it as, where it does.
+  fn describe_command(info: ConsoleCommandInfo) -> GameConsoleCommandDescription {
+    let name: String = info.signature.format_name();
+    let exposure: Option<String> = GameExposedCommands::find(&name).map(|command| String::from(command.tool));
+
+    GameConsoleCommandDescription {
+      name,
+      about: String::from(info.signature.about),
+      availability: serde_json::to_value(info.signature.availability)
+        .ok()
+        .and_then(|written| written.as_str().map(String::from))
+        .expect("an availability writes as its name"),
+      usage: info.signature.format_usage(),
+      input: info.signature.create_schema(),
+      exposure,
+      answer: info.answer,
+    }
+  }
+}

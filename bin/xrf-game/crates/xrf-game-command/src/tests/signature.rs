@@ -110,6 +110,11 @@ fn reads_the_availability_each_declaration_states() {
   assert_eq!(Pose::signature().availability, CommandAvailability::Cheat);
   assert_eq!(Draw::signature().availability, CommandAvailability::Development);
   assert_eq!(Echo::signature().availability, CommandAvailability::Shipping);
+  assert_eq!(
+    serde_json::to_value(CommandAvailability::Development).expect("an availability writes"),
+    serde_json::json!("development"),
+    "written by its lowercase name"
+  );
 }
 
 #[test]

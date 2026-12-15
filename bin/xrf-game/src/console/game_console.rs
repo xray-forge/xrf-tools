@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_command::CommandValues;
-use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
+use xrf_game_console::{ConsoleCommandInfo, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_logging::LogLevels;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
@@ -71,6 +71,12 @@ impl GameConsole {
   pub(crate) fn with_commands(mut self, register: impl FnOnce(&mut ConsoleRegistry<GameConsoleFamily>)) -> Self {
     register(&mut self.registry);
     self
+  }
+
+  /// Every command a line runs, as declared, by whole name (`ConsoleRegistry::list_infos`), as the game describes its
+  /// console.
+  pub(crate) fn list_infos(&self) -> Vec<ConsoleCommandInfo> {
+    self.registry.list_infos()
   }
 
   /// Lists the registered commands by name, for tests to read what each declares.

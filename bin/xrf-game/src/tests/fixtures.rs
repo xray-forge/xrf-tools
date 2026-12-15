@@ -42,6 +42,7 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::run::game_run::GameRun;
 use crate::run::game_tools::GameTools;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
@@ -226,7 +227,7 @@ pub(crate) fn panels(extensions: &GameExtensions) -> &GamePanels {
 
 /// Creates the game console with the tools' commands and log commands from the default rules, installed nowhere.
 pub(crate) fn console() -> GameConsole {
-  GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives()))).with_commands(GameTools::register)
+  GameRun::create_console(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
 /// Runs `line` in `console` with default settings, panels and window input, plus `game_loop` with still weather and
