@@ -1,11 +1,12 @@
 use crate::command::command_arguments::CommandArguments;
+use crate::command::command_availability::CommandAvailability;
 use crate::command::command_signature::CommandSignature;
 use crate::command::values::command_refusal::CommandRefusal;
 use crate::command::values::command_values::CommandValues;
 
 /// A command as every caller sees it, the console, the bridge and scripts alike: its name, group, about text, whether
-/// agents call it as a tool of its own, and the type its values read into. Declared on a unit struct; the console's
-/// command adds what it runs.
+/// agents call it as a tool of its own, which builds hold it, and the type its values read into. Declared on a unit
+/// struct; the console's command adds what it runs.
 pub trait CommandDeclaration {
   /// The name a line names it by, within its group where it has one.
   const NAME: &'static str;
@@ -19,6 +20,10 @@ pub trait CommandDeclaration {
   /// Whether the bridge offers it to agents as a tool of its own, its schema and description from its signature.
   const IS_EXPOSED: bool = false;
 
+  /// Which builds hold it. It has no default: a declaration states it, so none ships to players by being forgotten,
+  /// and none is kept from them.
+  const AVAILABILITY: CommandAvailability;
+
   /// The type its values read into.
   type Arguments: CommandArguments;
 
@@ -30,6 +35,7 @@ pub trait CommandDeclaration {
       about: Self::ABOUT,
       arguments: Self::Arguments::describe(),
       is_exposed: Self::IS_EXPOSED,
+      availability: Self::AVAILABILITY,
     }
   }
 

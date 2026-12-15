@@ -11,8 +11,9 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   context that owns its variables can be its own family: `type Context<'a> = Self`.
 - **Declared commands.** `ConsoleCommand::of::<C>()` makes a command of a unit struct implementing
   [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
-  name, usage, help and listed values come from its signature, a line's words are read into its typed arguments
-  before its `run`, and a refused line answers the model's words.
+  name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
+  arguments before its `run`, and a refused line answers the model's words. A closure's command has no availability;
+  `list_commands` lists every command with its own.
 - **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
   the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
 - **Registering.** `register` adds a command. Registering an existing name, including `help` and `list`, overrides it

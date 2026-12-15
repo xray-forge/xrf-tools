@@ -64,12 +64,7 @@ impl CommandArgument {
       return Ok(Value::from(held));
     }
 
-    Err(CommandRefusal::Bounds {
-      argument: self.name,
-      given,
-      min: bounds.format_min(),
-      max: bounds.format_max(),
-    })
+    Err(bounds.refuse(self.name, given, held))
   }
 
   /// `text` as at most `most` characters, and one word, neither blank nor holding a space, where `is_word` says so.

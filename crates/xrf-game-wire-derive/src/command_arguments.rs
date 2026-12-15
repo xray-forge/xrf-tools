@@ -161,23 +161,18 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
       quote!(#wire::CommandKind::of_whole(#min, #max))
     }
     Shape::Real(ty) | Shape::Point(ty) => {
-      let min: TokenStream = match (&attribute.min, &attribute.above) {
-        (Some(end), _) | (None, Some(end)) => quote!(f64::from(#end)),
-        (None, None) => quote!(f64::from(<#ty>::MIN)),
+      let end = |closed: &Option<Expr>, open: &Option<Expr>| match (closed, open) {
+        (Some(end), _) => quote!(#wire::CommandRealEnd::Closed(f64::from(#end))),
+        (None, Some(end)) => quote!(#wire::CommandRealEnd::Open(f64::from(#end))),
+        (None, None) => quote!(#wire::CommandRealEnd::Undeclared),
       };
-      let max: TokenStream = match (&attribute.max, &attribute.below) {
-        (Some(end), _) | (None, Some(end)) => quote!(f64::from(#end)),
-        (None, None) => quote!(f64::from(<#ty>::MAX)),
-      };
-      let is_min_open: bool = attribute.above.is_some();
-      let is_max_open: bool = attribute.below.is_some();
+      let min: TokenStream = end(&attribute.min, &attribute.above);
+      let max: TokenStream = end(&attribute.max, &attribute.below);
       let is_single: bool = matches!(ty, Type::Path(path) if path.path.is_ident("f32"));
       let bounds: TokenStream = quote! {
         #wire::CommandRealBounds {
           min: #min,
           max: #max,
-          is_min_open: #is_min_open,
-          is_max_open: #is_max_open,
           is_single: #is_single,
         }
       };

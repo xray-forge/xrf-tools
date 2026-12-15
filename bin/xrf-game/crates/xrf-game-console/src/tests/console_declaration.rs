@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use xrf_game_wire::{CommandArguments, CommandDeclaration, CommandValues};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -38,6 +38,7 @@ struct Nudge;
 impl CommandDeclaration for Nudge {
   const NAME: &'static str = "nudge";
   const ABOUT: &'static str = "nudges the counter";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = NudgeArguments;
 }
@@ -68,6 +69,7 @@ struct Shove;
 impl CommandDeclaration for Shove {
   const NAME: &'static str = "shove";
   const ABOUT: &'static str = "shoves the counter";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
   type Arguments = ShoveArguments;
 }
@@ -210,4 +212,22 @@ fn runs_a_declared_command_from_values_with_no_line() {
     ConsoleAnswer::fail("Unknown command 'nosuch'; `help` lists them")
   );
   assert_eq!(nudged.count, 3);
+}
+
+#[test]
+fn lists_each_commands_availability_as_its_declaration_states_it_and_none_for_a_closures() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let availabilities: Vec<(&str, Option<CommandAvailability>)> = registry
+    .list_commands()
+    .map(|command| (command.name.as_str(), command.availability))
+    .collect();
+
+  assert_eq!(
+    availabilities,
+    [
+      ("bump", None),
+      ("nudge", Some(CommandAvailability::Cheat)),
+      ("shove", Some(CommandAvailability::Development)),
+    ]
+  );
 }

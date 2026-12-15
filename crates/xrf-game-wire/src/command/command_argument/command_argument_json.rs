@@ -4,6 +4,7 @@ use crate::command::command_argument::command_argument::CommandArgument;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_presence::CommandPresence;
 use crate::command::command_real_bounds::CommandRealBounds;
+use crate::command::command_real_end::CommandRealEnd;
 use crate::command::values::command_refusal::CommandRefusal;
 
 /// An argument's value read from JSON, as MCP and a script send it, and its JSON schema.
@@ -68,24 +69,28 @@ impl CommandArgument {
     }
   }
 
-  /// A real number within `bounds` in a schema, an open end as JSON Schema's exclusive one.
+  /// A real number within `bounds` in a schema, an open end as JSON Schema's exclusive one and an undeclared end, its
+  /// type's own, not named.
   fn create_real_schema(bounds: &CommandRealBounds) -> Value {
-    let min: &str = if bounds.is_min_open {
-      "exclusiveMinimum"
-    } else {
-      "minimum"
-    };
-    let max: &str = if bounds.is_max_open {
-      "exclusiveMaximum"
-    } else {
-      "maximum"
-    };
+    let mut schema: Map<String, Value> = Map::from_iter([(String::from("type"), Value::from("number"))]);
 
-    Value::Object(Map::from_iter([
-      (String::from("type"), Value::from("number")),
-      (String::from(min), Value::from(bounds.min)),
-      (String::from(max), Value::from(bounds.max)),
-    ]))
+    Self::insert_real_end(&mut schema, bounds.min, "minimum", "exclusiveMinimum");
+    Self::insert_real_end(&mut schema, bounds.max, "maximum", "exclusiveMaximum");
+
+    Value::Object(schema)
+  }
+
+  /// Names a declared `end` in `schema`, by `closed` where it is taken itself, else by `open`.
+  fn insert_real_end(schema: &mut Map<String, Value>, end: CommandRealEnd, closed: &str, open: &str) {
+    match end {
+      CommandRealEnd::Closed(value) => {
+        schema.insert(String::from(closed), Value::from(value));
+      }
+      CommandRealEnd::Open(value) => {
+        schema.insert(String::from(open), Value::from(value));
+      }
+      CommandRealEnd::Undeclared => {}
+    }
   }
 
   /// One value checked against its kind.

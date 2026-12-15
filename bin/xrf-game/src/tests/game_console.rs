@@ -1854,19 +1854,10 @@ fn refuses_the_pace_and_time_lines_it_does_not_take_in_the_models_words_before_a
     ("pause maybe", "'maybe' is neither on nor off"),
     ("pause On Now", "'Now' is past what pause takes"),
     ("step 1 2", "'2' is past what step takes"),
-    (
-      "al_time_factor 0",
-      "factor is 0, past its bounds above 0 to 3.4028235e38",
-    ),
-    (
-      "al_time_factor -1",
-      "factor is -1, past its bounds above 0 to 3.4028235e38",
-    ),
+    ("al_time_factor 0", "factor is 0, past its bound above 0"),
+    ("al_time_factor -1", "factor is -1, past its bound above 0"),
     ("al_time_factor inf", "factor is a finite number, not 'inf'"),
-    (
-      "al_time_factor 1e39",
-      "factor is 1e39, past its bounds above 0 to 3.4028235e38",
-    ),
+    ("al_time_factor 1e39", "factor is a number an f32 holds, not '1e39'"),
     ("al_time_factor 6 fast", "'fast' is past what al_time_factor takes"),
     ("game_time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
     ("game_time noon", "'noon' is no time of day: give hh:mm, as 22:00"),

@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_wire::{CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -25,6 +25,7 @@ impl GameTimeOfDayCommand {
 impl CommandDeclaration for GameTimeOfDayCommand {
   const NAME: &'static str = "game_time";
   const ABOUT: &'static str = "shows the time of day, or moves the game's time forward to the next hh:mm, never back";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = GameTimeOfDayArguments;
 }

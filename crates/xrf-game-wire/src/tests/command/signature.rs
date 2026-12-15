@@ -1,3 +1,4 @@
+use crate::command::command_availability::CommandAvailability;
 use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_presence::CommandPresence;
@@ -100,4 +101,11 @@ fn reads_exposure_from_the_declaration() {
     !Draw::signature().is_exposed,
     "a command is not exposed unless declared so"
   );
+}
+
+#[test]
+fn reads_the_availability_each_declaration_states() {
+  assert_eq!(Pose::signature().availability, CommandAvailability::Cheat);
+  assert_eq!(Draw::signature().availability, CommandAvailability::Development);
+  assert_eq!(Echo::signature().availability, CommandAvailability::Shipping);
 }

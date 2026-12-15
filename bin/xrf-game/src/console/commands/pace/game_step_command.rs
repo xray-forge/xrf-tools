@@ -1,5 +1,5 @@
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_wire::{CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::pace::game_step_arguments::GameStepArguments;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -17,6 +17,7 @@ impl GameStepCommand {
 impl CommandDeclaration for GameStepCommand {
   const NAME: &'static str = "step";
   const ABOUT: &'static str = "runs the game a number of ticks, one unless given, at its rate, then pauses it";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = GameStepArguments;
 }

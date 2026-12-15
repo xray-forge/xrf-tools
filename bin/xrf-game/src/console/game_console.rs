@@ -71,6 +71,12 @@ impl GameConsole {
     self
   }
 
+  /// Lists the registered commands by name, for tests to read what each declares.
+  #[cfg(test)]
+  pub(crate) fn list_commands(&self) -> impl Iterator<Item = &xrf_game_console::ConsoleCommand<GameConsoleFamily>> {
+    self.registry.list_commands()
+  }
+
   /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer
   /// later.
   pub(crate) fn execute(

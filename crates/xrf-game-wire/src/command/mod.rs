@@ -3,10 +3,12 @@
 
 pub(crate) mod command_argument;
 pub(crate) mod command_arguments;
+pub(crate) mod command_availability;
 pub(crate) mod command_declaration;
 pub(crate) mod command_kind;
 pub(crate) mod command_presence;
 pub(crate) mod command_real_bounds;
+pub(crate) mod command_real_end;
 pub(crate) mod command_signature;
 pub(crate) mod serde_variants;
 pub(crate) mod values;

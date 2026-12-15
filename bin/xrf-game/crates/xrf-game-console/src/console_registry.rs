@@ -76,6 +76,11 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     self
   }
 
+  /// Lists the registered commands by name, `help` and `list` only where a command overrides them.
+  pub fn list_commands(&self) -> impl Iterator<Item = &ConsoleCommand<F>> {
+    self.commands.values()
+  }
+
   /// Runs `text` against `context`: a registered command first, then `help` and `list`, then a variable. Blank lines
   /// answer nothing; unknown names fail with suggested variables. Only commands may answer later.
   pub fn execute(&self, context: &mut F::Context<'_>, text: &str) -> ConsoleReply {

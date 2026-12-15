@@ -3,9 +3,10 @@ use serde_json::{Value, json};
 use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_real_bounds::CommandRealBounds;
+use crate::command::command_real_end::CommandRealEnd;
 use crate::command::command_signature::CommandSignature;
 use crate::command::values::command_values::CommandValues;
-use crate::tests::command::fixtures::{Echo, Pose, Scale, ScaleArguments};
+use crate::tests::command::fixtures::{Echo, Pose, Rate, Scale, ScaleArguments};
 
 /// The values `words` read as against `scale`, or the refusal's words.
 fn read_scale(words: &str) -> Result<CommandValues, String> {
@@ -19,18 +20,17 @@ fn derives_an_open_end_beside_a_closed_one_and_a_whole_numbers_as_the_next_one_i
   assert_eq!(
     scale.arguments[0].kind,
     CommandKind::Real(CommandRealBounds {
-      min: 0.0,
-      max: 10.0,
-      is_min_open: true,
-      is_max_open: true,
+      min: CommandRealEnd::Open(0.0),
+      max: CommandRealEnd::Open(10.0),
       is_single: true,
     })
   );
   assert_eq!(
     scale.arguments[1].kind,
     CommandKind::Real(CommandRealBounds {
+      min: CommandRealEnd::Undeclared,
+      max: CommandRealEnd::Undeclared,
       is_single: true,
-      ..CommandRealBounds::new(f64::from(f32::MIN), f64::from(f32::MAX))
     })
   );
   assert_eq!(scale.arguments[2].kind, CommandKind::Whole { min: 1, max: 4 });
@@ -51,7 +51,7 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
       "1 2 99999999999999999999",
       "steps is 99999999999999999999, past its bounds 1 to 4",
     ),
-    ("1 1e39", "limit is 1e39, past its bounds -3.4028235e38 to 3.4028235e38"),
+    ("1 1e39", "limit is a number an f32 holds, not '1e39'"),
     ("1 inf", "limit is a finite number, not 'inf'"),
   ] {
     assert_eq!(read_scale(words).map(|_| ()), Err(String::from(refusal)), "{words}");
@@ -62,6 +62,62 @@ fn takes_a_real_inside_its_bounds_and_refuses_one_at_or_past_each_end_open_or_cl
   assert_eq!(
     CommandValues::read_words(&Pose::signature(), "100000 -100000 0").map(|values| values.get("position").cloned()),
     Ok(Some(json!([100_000.0, -100_000.0, 0.0])))
+  );
+}
+
+#[test]
+fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
+  let rate: CommandSignature = Rate::signature();
+
+  for (words, refusal) in [
+    ("0 0 0", "factor is 0, past its bound above 0"),
+    ("-1 0 0", "factor is -1, past its bound above 0"),
+    ("1 -2 0", "depth is -2, past its bound at least -1"),
+    ("1 0 100", "ceiling is 100, past its bound below 100"),
+    // A value past what its type holds is refused as no number of it, naming no end the type alone sets.
+    ("1e39 0 0", "factor is a number an f32 holds, not '1e39'"),
+    ("-1e39 0 0", "factor is -1e39, past its bound above 0"),
+  ] {
+    assert_eq!(
+      CommandValues::read_words(&rate, words)
+        .map(|_| ())
+        .map_err(|refusal| refusal.to_string()),
+      Err(String::from(refusal)),
+      "{words}"
+    );
+  }
+
+  assert!(CommandValues::read_words(&rate, "3.4e38 1e300 -1e300").is_ok());
+  // An `f32` past what it holds is named past a declared end on its side.
+  assert_eq!(
+    CommandValues::read_words(&Pose::signature(), "1e39 0 0")
+      .map(|_| ())
+      .map_err(|refusal| refusal.to_string()),
+    Err(String::from("position is 1e39, past its bounds -100000 to 100000"))
+  );
+  assert_eq!(
+    CommandValues::read_json(&rate, &json!({ "factor": 0.0, "depth": 0, "ceiling": 0 }))
+      .map_err(|refusal| refusal.to_string()),
+    Err(String::from("factor is 0, past its bound above 0"))
+  );
+
+  let schema: Value = rate.create_schema();
+
+  assert_eq!(
+    schema["properties"]["factor"],
+    json!({ "type": "number", "exclusiveMinimum": 0.0, "description": "Game seconds a second, above 0" })
+  );
+  assert_eq!(
+    schema["properties"]["depth"],
+    json!({ "type": "number", "minimum": -1.0, "description": "How deep, at least -1" })
+  );
+  assert_eq!(
+    schema["properties"]["ceiling"],
+    json!({ "type": "number", "exclusiveMaximum": 100.0, "description": "How high, below 100" })
+  );
+  assert_eq!(
+    Scale::signature().create_schema()["properties"]["limit"],
+    json!({ "type": "number", "description": "The most it scales to" })
   );
 }
 

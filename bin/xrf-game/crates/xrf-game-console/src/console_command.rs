@@ -1,6 +1,6 @@
 use std::fmt;
 
-use xrf_game_wire::{CommandSignature, CommandValues};
+use xrf_game_wire::{CommandAvailability, CommandSignature, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;
@@ -15,7 +15,7 @@ use crate::console_values_run::ConsoleValuesRun;
 pub type ConsoleRun<F> =
   Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
 
-/// Console command: name, usage and help for `help` and suggestions, listed arguments, and handler.
+/// Console command: name, usage and help for `help` and suggestions, listed arguments, availability, and handler.
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Name a line starts with.
   pub name: String,
@@ -25,6 +25,8 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub help: String,
   /// Listed arguments by position after the name; free-form words such as numbers, ids and names have none.
   pub arguments: Vec<ConsoleArgument>,
+  /// Which builds hold it, as its declaration states; none for one made from a closure, which declares nothing.
+  pub availability: Option<CommandAvailability>,
   /// Handler.
   pub run: ConsoleRun<F>,
   /// Handler run from values, for a command made from its declaration (`of`); none for one made from a closure over
@@ -46,15 +48,16 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       usage: usage.into(),
       help: help.into(),
       arguments: Vec::new(),
+      availability: None,
       run: Box::new(move |context: &mut F::Context<'_>, argument: Option<&str>| run(context, argument).into()),
       run_values: None,
     }
   }
 
-  /// Creates the command `C` declares: its name, usage and help from its signature, and its listed arguments' values,
-  /// in order, for `help <command>` and completion. A line's words are read against its signature into its arguments
-  /// before it runs, a refusal answered in the model's words; values run it the same way with no line
-  /// (`ConsoleRegistry::execute_values`).
+  /// Creates the command `C` declares: its name, usage, help and availability from its signature, and its listed
+  /// arguments' values, in order, for `help <command>` and completion. A line's words are read against its signature
+  /// into its arguments before it runs, a refusal answered in the model's words; values run it the same way with no
+  /// line (`ConsoleRegistry::execute_values`).
   pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
     let signature: CommandSignature = C::signature();
     let arguments: Vec<ConsoleArgument> = signature
@@ -69,6 +72,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       usage: signature.format_usage(),
       help: String::from(signature.about),
       arguments,
+      availability: Some(signature.availability),
       run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
         match CommandValues::read_words(&signature, words.unwrap_or_default()) {
           Ok(values) => Self::run_declared::<C>(context, &values),
@@ -107,6 +111,7 @@ impl<F: ConsoleFamily> fmt::Debug for ConsoleCommand<F> {
       .field("usage", &self.usage)
       .field("help", &self.help)
       .field("arguments", &self.arguments)
+      .field("availability", &self.availability)
       .field("is_declared", &self.run_values.is_some())
       .finish_non_exhaustive()
   }

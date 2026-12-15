@@ -13,10 +13,11 @@ repeated, anything else required. The type gives the kind:
 - `bool`: an `on|off` switch; with `keyword`, a word that is the argument's name, true when given (`free`, `cut`), on a
   plain `bool` only.
 - A whole number type, `f32` or `f64`: a number within the type's range (a whole's within 2^53 - 1 either way, as
-  JSON carries it), or `min = ..` and `max = ..`, each any expression that casts to `i128` for a whole or that
-  `f64::from` takes for a real. `above = ..` and `below = ..` are an open end in place of either: a real's refuses the
-  end itself (`above 0` in a refusal, `exclusiveMinimum` in a schema), a whole's is the next whole number in. An
-  `f32` is read and written as one, so it narrows before its bounds hold it and writes as its own shortest form.
+  JSON carries it; a real's left unnamed in refusals and schemas), or `min = ..` and `max = ..`, each any expression
+  that casts to `i128` for a whole or that `f64::from` takes for a real. `above = ..` and `below = ..` are an open
+  end in place of either: a real's refuses the end itself (`above 0` in a refusal, `exclusiveMinimum` in a schema), a
+  whole's is the next whole number in. An `f32` is read and written as one, so it narrows before its bounds hold it
+  and writes as its own shortest form.
 - `[f32; 3]` or `[f64; 3]`: a point, x y z, each coordinate within its bounds, as a real's.
 - `String`: one word of at most `most = ..` characters, a `usize` (`CommandKind::LONGEST_WORD` unless given); with
   `supplied = ..` a word of the list the host names at run time (`"levels"`); with `rest` the rest of the line as

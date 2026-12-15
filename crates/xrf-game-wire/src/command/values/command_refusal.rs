@@ -33,6 +33,12 @@ pub enum CommandRefusal {
     given: String,
     values: &'static [&'static str],
   },
+  /// A number past its argument's one declared bound, named alone (`above 0`, `at most 10`).
+  Bound {
+    argument: &'static str,
+    given: String,
+    bound: String,
+  },
   /// A number past its argument's bounds.
   Bounds {
     argument: &'static str,
@@ -81,6 +87,7 @@ impl fmt::Display for CommandRefusal {
         given,
         values,
       } => write!(formatter, "'{given}' is no {argument}: one of {}", values.join(", ")),
+      Self::Bound { argument, given, bound } => write!(formatter, "{argument} is {given}, past its bound {bound}"),
       Self::Bounds {
         argument,
         given,

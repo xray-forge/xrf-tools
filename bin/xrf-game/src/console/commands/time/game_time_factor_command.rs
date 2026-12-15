@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_wire::{CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -14,6 +14,7 @@ pub(crate) struct GameTimeFactorCommand;
 impl CommandDeclaration for GameTimeFactorCommand {
   const NAME: &'static str = "al_time_factor";
   const ABOUT: &'static str = "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = GameTimeFactorArguments;
 }

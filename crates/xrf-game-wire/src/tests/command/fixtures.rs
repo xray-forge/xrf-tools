@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::CommandArguments;
+use crate::command::command_availability::CommandAvailability;
 use crate::command::command_declaration::CommandDeclaration;
 use crate::line::game_request_kind::GameRequestKind;
 
@@ -13,6 +14,7 @@ impl CommandDeclaration for Pose {
     recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black \
     across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds";
   const IS_EXPOSED: bool = true;
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = PoseArguments;
 }
@@ -49,6 +51,7 @@ impl CommandDeclaration for Draw {
   const NAME: &'static str = "draw";
   const ABOUT: &'static str = "lists what the view can draw of A-Life and the level, with its colours; with a kind \
     draws it or stops, on or off as given";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
   type Arguments = DrawArguments;
 }
@@ -81,6 +84,7 @@ impl CommandDeclaration for WeatherSet {
   const NAME: &'static str = "set";
   const GROUP: Option<&'static str> = Some("weather");
   const ABOUT: &'static str = "plays a weather cycle, fading over unless cut";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = WeatherSetArguments;
 }
@@ -101,6 +105,7 @@ pub(super) struct Echo;
 impl CommandDeclaration for Echo {
   const NAME: &'static str = "echo";
   const ABOUT: &'static str = "says the line";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
   type Arguments = EchoArguments;
 }
@@ -124,6 +129,7 @@ pub(super) struct Give;
 impl CommandDeclaration for Give {
   const NAME: &'static str = "give";
   const ABOUT: &'static str = "gives the sections";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = GiveArguments;
 }
@@ -141,6 +147,7 @@ pub(super) struct Scale;
 impl CommandDeclaration for Scale {
   const NAME: &'static str = "scale";
   const ABOUT: &'static str = "scales the view";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
   type Arguments = ScaleArguments;
 }
@@ -155,4 +162,28 @@ pub(super) struct ScaleArguments {
   /// How many steps, above 0 and below 5
   #[argument(above = 0, below = 5)]
   pub(super) steps: Option<u8>,
+}
+
+/// `rate`: reals each bounded at one end alone, the other end left to their types' own range.
+pub(super) struct Rate;
+
+impl CommandDeclaration for Rate {
+  const NAME: &'static str = "rate";
+  const ABOUT: &'static str = "sets the rate";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
+
+  type Arguments = RateArguments;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(super) struct RateArguments {
+  /// Game seconds a second, above 0
+  #[argument(above = 0.0)]
+  pub(super) factor: f32,
+  /// How deep, at least -1
+  #[argument(min = -1.0)]
+  pub(super) depth: f64,
+  /// How high, below 100
+  #[argument(below = 100.0)]
+  pub(super) ceiling: f64,
 }

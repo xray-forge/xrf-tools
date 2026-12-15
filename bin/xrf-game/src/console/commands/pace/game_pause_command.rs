@@ -1,5 +1,5 @@
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_wire::{CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -14,6 +14,7 @@ impl CommandDeclaration for GamePauseCommand {
   const NAME: &'static str = "pause";
   const ABOUT: &'static str = "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape \
     and Pause do, a step running stopped where it stands";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = GamePauseArguments;
 }

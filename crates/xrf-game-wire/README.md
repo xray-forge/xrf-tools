@@ -140,12 +140,15 @@ A game started with `--listen` writes `GameAttach` (loopback port, per-run token
 ## Command model
 
 A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GROUP` where it is a noun's verb
-(`weather set`), its `ABOUT` text, `IS_EXPOSED` where agents call it as a tool of its own, and its `Arguments` type,
-derived with `CommandArguments` ([xrf-game-wire-derive](../xrf-game-wire-derive/README.md)) beside serde's derives, so
-its arguments are declared once, as fields. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name,
-help (its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list,
-rest of the line) and `CommandPresence` (required, optional, repeated). A real's and a point's bounds are
-`CommandRealBounds`: each end taken itself or open, and the `f32` it narrows to where its type is one.
+(`weather set`), its `ABOUT` text, `IS_EXPOSED` where agents call it as a tool of its own, its `AVAILABILITY` (a
+`CommandAvailability`: `Shipping`, `Cheat` or `Development`, with no default, so every declaration states which builds
+hold it), and its `Arguments` type, derived with `CommandArguments`
+([xrf-game-wire-derive](../xrf-game-wire-derive/README.md)) beside serde's derives, so its arguments are declared once,
+as fields. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name, help (its field's doc),
+`CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list, rest of the line) and
+`CommandPresence` (required, optional, repeated). A real's and a point's bounds are `CommandRealBounds`: each end a
+`CommandRealEnd`, taken itself, open, or undeclared and left to its type's own range, which no refusal, help or schema
+names (`factor is 0, past its bound above 0`), and the `f32` it narrows to where its type is one.
 
 `CommandValues` is a JSON object checked against a signature, read from a console line's words (`read_words`) or from
 JSON (`read_json`), written back to words (`create_line`) and read into the arguments' type (`read_arguments`).
@@ -155,13 +158,14 @@ serde reads it by, read from its own `Deserialize`, so `Difficulty` declares its
 
 ```rust
 use serde::{Deserialize, Serialize};
-use xrf_game_wire::{CommandArguments, CommandDeclaration, CommandValues};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandValues};
 
 struct Step;
 
 impl CommandDeclaration for Step {
   const NAME: &'static str = "step";
   const ABOUT: &'static str = "runs the game a number of ticks, then pauses it";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = StepArguments;
 }
