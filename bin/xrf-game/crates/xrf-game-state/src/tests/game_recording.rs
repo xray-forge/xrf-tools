@@ -11,7 +11,6 @@ use xrf_game_loop::{
   LoopState, LoopStepper,
 };
 use xrf_game_movement::{MovementEvent, MovementMode, MoverEvent};
-use xrf_game_wire::GameLaunch;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
@@ -29,6 +28,7 @@ use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_check::GameReplayCheck;
+use crate::record::game_replay_outcome::GameReplayOutcome;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
@@ -374,7 +374,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched(), recorded.digests.len());
-  // At the recording's end the verdict is handed to whoever shares it: passed, and a run ending there exits with 0.
+  // At the recording's end the verdict is handed to whoever shares it: passed.
   assert_eq!(
     check.share_verdict().get().cloned(),
     Some(GameReplayVerdict {
@@ -386,7 +386,10 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
       is_recorded_again: false,
     })
   );
-  assert_eq!(check.share_verdict().get().expect("a verdict").get_exit_code(), 0);
+  assert_eq!(
+    check.share_verdict().get().expect("a verdict").get_outcome(),
+    GameReplayOutcome::Passed
+  );
 
   // Concluded, the check compares nothing more: a live load back to a recorded tick and play of the player's own
   // part from no digest.
@@ -775,7 +778,7 @@ fn says_where_a_replay_parted_from_its_recording() {
   assert_eq!(check.get_parted_at(), Some(400));
   assert_eq!(check.count_matched(), 3);
 
-  // A run ending at the replay's end says it parted; recorded again, the parting is expected and passes.
+  // The verdict says it parted; recorded again, the parting is expected and passes.
   let verdict: GameReplayVerdict = check.share_verdict().get().expect("a verdict").clone();
 
   // The walk faced on at tick 350, so by the digest the turn shows not in the intent but where it took the player: its
@@ -794,14 +797,14 @@ fn says_where_a_replay_parted_from_its_recording() {
       .ends_with("the state parting in fields world.objects.records, world.stores.movers, world.stores.weapons"),
     "{verdict}"
   );
-  assert!(!verdict.is_passed());
-  assert_eq!(verdict.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
-  assert!(
+  assert_eq!(verdict.get_outcome(), GameReplayOutcome::Parted);
+  assert_eq!(
     GameReplayVerdict {
       is_recorded_again: true,
       ..verdict
     }
-    .is_passed()
+    .get_outcome(),
+    GameReplayOutcome::Passed
   );
 
   std::fs::remove_file(&file).expect("the recording is removed");

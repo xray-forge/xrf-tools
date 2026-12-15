@@ -1,4 +1,5 @@
-use xrf_game_state::GameReplayVerdict;
+use xrf_game_state::{GameReplayOutcome, GameReplayVerdict};
+use xrf_game_wire::GameLaunch;
 
 use crate::run::game_quit_reason::GameQuitReason;
 
@@ -13,11 +14,15 @@ pub enum GameRunEnd {
 }
 
 impl GameRunEnd {
-  /// Returns the process exit code: 0 for a quit, else the replay verdict's (`GameReplayVerdict::get_exit_code`).
+  /// Returns the process exit code: 0 for a quit or a replay that passed, else the one the bridge reads as a parting
+  /// ([`GameLaunch::PARTED_EXIT_CODE`]).
   pub fn get_exit_code(&self) -> u8 {
     match self {
       Self::Quit(_) => 0,
-      Self::Replayed(verdict) => verdict.get_exit_code(),
+      Self::Replayed(verdict) => match verdict.get_outcome() {
+        GameReplayOutcome::Passed => 0,
+        GameReplayOutcome::Parted => GameLaunch::PARTED_EXIT_CODE,
+      },
     }
   }
 

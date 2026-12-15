@@ -7,8 +7,12 @@
 //! package, the closure of their crates reaches no crate of a windowed family. `cargo metadata --no-deps` lists only
 //! the workspace's packages, so a third-party crate is seen only where a workspace package declares it: one pulled in
 //! by another third-party crate alone is not seen.
+//!
+//! Below the tools no crate names a transport crate, the control endpoint's connection format (`xrf-game-wire`), by
+//! any edge: the game keeps its own facts, and tools or the root map them to the wire's values.
 
 mod fixtures;
 mod headless;
 mod metadata;
 mod tiers;
+mod transport;

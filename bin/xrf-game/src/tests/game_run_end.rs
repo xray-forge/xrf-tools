@@ -1,7 +1,8 @@
 //! How a run's end reads on the exit line: a quit exits 0 saying why, from where a `quit` line came; a replay says it
-//! ended with its verdict's code.
+//! ended, exiting 0 when it passed and with the wire's parted code when it parted.
 
 use xrf_game_state::GameReplayVerdict;
+use xrf_game_wire::GameLaunch;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::run::game_quit_reason::GameQuitReason;
@@ -36,8 +37,12 @@ fn says_a_replay_ended_the_run_with_its_verdicts_code() {
     is_recorded_again: false,
   };
   let parted: GameRunEnd = GameRunEnd::Replayed(verdict.clone());
+  let recorded_again: GameRunEnd = GameRunEnd::Replayed(GameReplayVerdict {
+    is_recorded_again: true,
+    ..verdict
+  });
 
-  assert_ne!(parted.get_exit_code(), 0);
-  assert_eq!(parted.get_exit_code(), verdict.get_exit_code());
+  assert_eq!(parted.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
   assert_eq!(parted.describe(), "the replay reached its recording's end");
+  assert_eq!(recorded_again.get_exit_code(), 0);
 }

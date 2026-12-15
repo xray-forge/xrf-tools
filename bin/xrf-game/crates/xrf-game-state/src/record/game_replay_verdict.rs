@@ -1,7 +1,7 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use xrf_game_wire::GameLaunch;
+use crate::record::game_replay_outcome::GameReplayOutcome;
 
 /// A replay's verdict shared between its check, which sets it once at the recording's end, and its readers.
 pub type GameReplayVerdictSlot = Arc<OnceLock<GameReplayVerdict>>;
@@ -26,18 +26,12 @@ pub struct GameReplayVerdict {
 }
 
 impl GameReplayVerdict {
-  /// Returns whether the replay passes: every digest matched, or it was recorded again.
-  pub fn is_passed(&self) -> bool {
-    self.parted_at.is_none() || self.is_recorded_again
-  }
-
-  /// Returns the exit code of a run ending at the replay's end: 0 when it passed, else the one the bridge reads as a
-  /// parting ([`GameLaunch::PARTED_EXIT_CODE`]).
-  pub fn get_exit_code(&self) -> u8 {
-    if self.is_passed() {
-      0
+  /// Returns whether the replay passed: every digest matched, or it was recorded again; else it parted.
+  pub fn get_outcome(&self) -> GameReplayOutcome {
+    if self.parted_at.is_none() || self.is_recorded_again {
+      GameReplayOutcome::Passed
     } else {
-      GameLaunch::PARTED_EXIT_CODE
+      GameReplayOutcome::Parted
     }
   }
 }

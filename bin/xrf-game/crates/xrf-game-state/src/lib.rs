@@ -38,6 +38,7 @@ pub use crate::model::weapon::game_weapon_model::GameWeaponModel;
 pub use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 pub use crate::record::game_recording_header::GameRecordingHeader;
 pub use crate::record::game_replay::GameReplay;
+pub use crate::record::game_replay_outcome::GameReplayOutcome;
 pub use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 pub use crate::record::game_state_digest::GameStateDigest;
 pub use crate::record::game_state_digests::GameStateDigests;

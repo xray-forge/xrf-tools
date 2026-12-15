@@ -8,12 +8,12 @@ use xrf_error::XrfResult;
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
-use xrf_game_wire::GameLaunch;
 
 use crate::fixtures::fixture_states::STEP;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
+use crate::record::game_replay_outcome::GameReplayOutcome;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::run::game_state_run::GameStateRun;
@@ -144,7 +144,7 @@ fn replays_a_recorded_walk_fast_forwarded_through_the_run_to_every_digest() {
       is_recorded_again: false,
     }
   );
-  assert_eq!(verdict.get_exit_code(), 0);
+  assert_eq!(verdict.get_outcome(), GameReplayOutcome::Passed);
 }
 
 #[test]
@@ -165,8 +165,7 @@ fn says_where_a_copy_of_the_walk_with_one_digest_changed_parted() {
   assert_eq!(verdict.parted_fields, Some(Vec::new()));
   assert_eq!(verdict.matched, 1);
   assert_eq!(verdict.recorded, DIGESTS);
-  assert!(!verdict.is_passed());
-  assert_eq!(verdict.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
+  assert_eq!(verdict.get_outcome(), GameReplayOutcome::Parted);
 }
 
 #[test]

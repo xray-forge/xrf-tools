@@ -9890,7 +9890,6 @@ dependencies = [
  "xrf-game-sound",
  "xrf-game-vitals",
  "xrf-game-weapons",
- "xrf-game-wire",
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-job",
