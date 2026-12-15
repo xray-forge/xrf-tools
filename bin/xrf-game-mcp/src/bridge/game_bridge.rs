@@ -8,16 +8,19 @@ use serde_json::Value;
 use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 use xrf_game_wire::{
-  GameAttach, GameLaunch, GameLaunchWindowInput, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+  GameAttach, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchWindowInput, GameReadSubject,
+  GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_bridge_build::GameBridgeBuild;
 use crate::bridge::game_child::GameChild;
+use crate::bridge::game_described::GameDescribed;
 use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::game_gone::GameGone;
 use crate::bridge::game_headless_child::GameHeadlessChild;
+use crate::bridge::game_help_child::GameHelpChild;
 use crate::bridge::game_link::GameLink;
 use crate::bridge::game_process::GameProcess;
 use crate::bridge::log::game_log_mark::GameLogMark;
@@ -25,7 +28,9 @@ use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
 
 /// Bridge tool backend: starts the game as a child or attaches to one started with `--listen`, and sends it requests;
-/// also reads game logs from disk, with or without a running game. Every failure names who failed (`GameFailure`).
+/// also reads game logs from disk, with or without a running game. Every failure names who failed (`GameFailure`). It
+/// keeps the description of the game it lists tools from: the built game's (`help --json`) from its start, then a
+/// driven game's own wherever its `ready` event or attach file tells another digest (`describe`).
 pub struct GameBridge {
   /// Game executable started as the bridge's child.
   executable: PathBuf,
@@ -37,6 +42,8 @@ pub struct GameBridge {
   game: Option<GameLink>,
   /// Running bridge build compared with the one built beside it; `None` when unknown.
   build: Option<GameBridgeBuild>,
+  /// The description its tools are listed from; `None` while no game described itself.
+  described: Option<GameDescribed>,
 }
 
 impl GameBridge {
@@ -58,7 +65,21 @@ impl GameBridge {
       attach_files,
       game: None,
       build: None,
+      described: None,
     }
+  }
+
+  /// Returns the bridge listing tools from `description`, as the game describing it offers them.
+  #[must_use]
+  pub fn with_description(mut self, description: Option<GameDescription>) -> Self {
+    self.described = description.map(GameDescribed::new);
+
+    self
+  }
+
+  /// The description its tools are listed from; `None` while no game described itself.
+  pub fn get_described(&self) -> Option<&GameDescribed> {
+    self.described.as_ref()
   }
 
   /// Returns the bridge reporting, on start or attach, any build newer than `build`'s running one.
@@ -70,7 +91,8 @@ impl GameBridge {
   }
 
   /// Creates a bridge over the game built beside it, with logs and attach file in `appdata` beside the executables,
-  /// else its local data directory; it reports newer bridge builds (`GameBridgeBuild`).
+  /// else its local data directory; it reports newer bridge builds (`GameBridgeBuild`) and lists the tools the built
+  /// game describes (`help --json`), its own alone where none is built or it does not describe itself, which it logs.
   pub fn locate() -> Self {
     let executable: PathBuf = std::env::current_exe()
       .ok()
@@ -83,8 +105,15 @@ impl GameBridge {
       .into_iter()
       .map(|directory| directory.join(GameAttach::FILE_NAME))
       .collect();
+    let description: Option<GameDescription> = GameHelpChild::describe(&executable, GameHelpChild::WAIT)
+      .inspect_err(|reason| {
+        log::warn!("The bridge lists its own tools alone, as the game does not describe itself: {reason}");
+      })
+      .ok();
 
-    Self::new(executable, GameLogs::locate(), attach_files).with_build(GameBridgeBuild::locate())
+    Self::new(executable, GameLogs::locate(), attach_files)
+      .with_build(GameBridgeBuild::locate())
+      .with_description(description)
   }
 
   /// Appends any newer bridge build notice to `answer`.
@@ -116,8 +145,12 @@ impl GameBridge {
       GameChild::start(&self.executable, &launch.create_command_line()).map_err(GameFailure::of_error)?;
 
     match game.channel.wait_ready(Self::READY_WAIT) {
-      Ok(shown) => {
+      Ok(GameEvent::Ready {
+        level: shown,
+        description_digest,
+      }) => {
         self.game = Some(GameLink::Child(game));
+        self.learn(description_digest);
 
         Ok(self.tell_newer(match shown {
           Some(level) => format!("The game shows '{level}'"),
@@ -284,10 +317,33 @@ impl GameBridge {
       .map_err(GameFailure::of_error)?;
 
     let answer: String = format!("Attached to the game (process {})", game.attach.process);
+    let digest: Option<GameDescriptionDigest> = game.attach.description_digest;
 
     self.game = Some(GameLink::Attached(game));
+    self.learn(digest);
 
     Ok(self.tell_newer(answer))
+  }
+
+  /// Learns what the driven game offers where its `digest`, from its `ready` event or attach file, differs from the
+  /// listed description's: asks it for its description (`describe`) and lists from that. A game that does not answer
+  /// it leaves the list as it stands, which it logs; the game is driven all the same.
+  fn learn(&mut self, digest: Option<GameDescriptionDigest>) {
+    if !GameDescribed::is_other(self.described.as_ref(), digest) {
+      return;
+    }
+
+    let described: Result<GameDescription, String> = self
+      .ask_result(GameRequestKind::Describe)
+      .map_err(|failure| failure.to_string())
+      .and_then(|result| GameDescribed::read(result.unwrap_or_default()));
+
+    match described {
+      Ok(description) => self.described = Some(GameDescribed::new(description)),
+      Err(reason) => {
+        log::warn!("The bridge lists the tools it listed, as the game it drives does not describe itself: {reason}");
+      }
+    }
   }
 
   /// Leaves an attached game, which keeps running, dropping pending answers and having the game release held input; a

@@ -2,15 +2,24 @@ use std::io::{BufRead, Write};
 
 use serde_json::{Map, Value, json};
 use xrf_error::XrfResult;
+use xrf_game_wire::GameDescriptionDigest;
 
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_failure::GameFailure;
+use crate::server::mcp_tool_result::McpToolResult;
 use crate::server::mcp_tools::McpTools;
 
 /// MCP server over standard streams speaking newline-delimited JSON-RPC 2.0 like the engine's
 /// (`xrf-engine/cli/mcp/McpStdioServer.ts`): `initialize`, `ping`, `tools/list` and `tools/call`, ignoring
-/// notifications. Calls run one at a time; a start waits for the game to stand ready.
+/// notifications. Calls run one at a time; a start waits for the game to stand ready. Its tools are listed from the
+/// description the bridge holds; a call after which the bridge holds another (a game started or attached to describing
+/// itself otherwise) lists them anew and tells the client, `notifications/tools/list_changed` after its answer.
 pub struct McpServer {
   bridge: GameBridge,
+  /// The tools listed, from the bridge's description.
+  tools: McpTools,
+  /// Whether the tools were listed anew since the client was last told.
+  is_relisted: bool,
 }
 
 impl McpServer {
@@ -66,9 +75,16 @@ impl McpServer {
     check did not pass (game_verify_replay's `The replay parted`), or says the game is gone or did not answer. Every tool refuses an argument it does not list and a value past its bound. \
     Ending this session detaches from a game attached to, which plays on, and quits one game_start started.";
 
-  /// Creates a server whose tools drive the game through `bridge`.
+  /// The notification telling the client the tools were listed anew.
+  const LIST_CHANGED: &'static str = "notifications/tools/list_changed";
+
+  /// Creates a server whose tools drive the game through `bridge`, listed from the description it holds.
   pub fn new(bridge: GameBridge) -> Self {
-    Self { bridge }
+    Self {
+      tools: McpTools::new(bridge.get_described()),
+      bridge,
+      is_relisted: false,
+    }
   }
 
   /// Answers each `input` line on `output` until input ends, then releases the driven game as `game_detach` does:
@@ -87,8 +103,13 @@ impl McpServer {
 
       if let Some(response) = self.handle_line(&line) {
         writeln!(output, "{response}")?;
-        output.flush()?;
       }
+
+      if let Some(notification) = self.take_notification() {
+        writeln!(output, "{notification}")?;
+      }
+
+      output.flush()?;
     }
 
     if let Err(failure) = self.bridge.detach() {
@@ -96,6 +117,11 @@ impl McpServer {
     }
 
     Ok(())
+  }
+
+  /// Returns the notification telling the client its tools were listed anew, once after they were; `None` otherwise.
+  pub fn take_notification(&mut self) -> Option<Value> {
+    std::mem::take(&mut self.is_relisted).then(|| json!({ "jsonrpc": "2.0", "method": Self::LIST_CHANGED }))
   }
 
   /// Returns the response to one message; `None` for notifications.
@@ -130,14 +156,14 @@ impl McpServer {
           id,
           json!({
             "protocolVersion": version,
-            "capabilities": { "tools": {} },
+            "capabilities": { "tools": { "listChanged": true } },
             "serverInfo": { "name": Self::NAME, "version": env!("CARGO_PKG_VERSION") },
             "instructions": Self::INSTRUCTIONS,
           }),
         )
       }
       "ping" => Self::succeed(id, json!({})),
-      "tools/list" => Self::succeed(id, json!({ "tools": McpTools::list() })),
+      "tools/list" => Self::succeed(id, json!({ "tools": self.tools.list() })),
       "tools/call" => self.call_tool(id, &parameters),
       _ => Self::fail(id, Self::METHOD_NOT_FOUND, &format!("Method '{method}' not found.")),
     })
@@ -147,7 +173,11 @@ impl McpServer {
     let name: &str = parameters.get("name").and_then(Value::as_str).unwrap_or_default();
     let arguments: Value = parameters.get("arguments").cloned().unwrap_or_else(|| json!({}));
 
-    match McpTools::call(&mut self.bridge, name, &arguments) {
+    let called: Option<Result<McpToolResult, GameFailure>> = self.tools.call(&mut self.bridge, name, &arguments);
+
+    self.relist();
+
+    match called {
       None => Self::fail(id, Self::INVALID_PARAMS, &format!("Unknown tool '{name}'.")),
       Some(result) => Self::succeed(
         id,
@@ -156,6 +186,17 @@ impl McpServer {
           Err(failure) => json!({ "content": [{ "type": "text", "text": failure.to_string() }], "isError": true }),
         },
       ),
+    }
+  }
+
+  /// Lists the tools anew where the bridge holds a description other than the one they were listed from, marking the
+  /// client to be told.
+  fn relist(&mut self) {
+    let digest: Option<GameDescriptionDigest> = self.bridge.get_described().map(|described| described.digest);
+
+    if digest != self.tools.get_digest() {
+      self.tools = McpTools::new(self.bridge.get_described());
+      self.is_relisted = true;
     }
   }
 

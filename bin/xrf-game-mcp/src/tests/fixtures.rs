@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 
 use log::{Level, Record};
+use serde_json::{Value, json};
+use xrf_game_wire::{GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription};
 use xrf_logging::{LogLayout, LogTimestamp};
 
 /// Creates an empty temporary directory named for `name` and this test process.
@@ -53,4 +55,111 @@ impl ExitedProcess {
   pub(crate) fn get_id(&self) -> u32 {
     self.child.id()
   }
+}
+
+/// `camera pose` as the game describes it, offered as the bridge's `game_pose`: held to the game's pinned description
+/// by `holds_the_pose_it_lists_from_as_the_game_describes_it`.
+pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
+  let described: Value = json!({
+    "name": "camera pose",
+    "about": "stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a \
+      recorded command answered at the tick taking it, at once while paused (taken once the game steps) and \
+      refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, \
+      the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at \
+      most 1 s",
+    "availability": "cheat",
+    "usage": "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
+    "input": {
+      "additionalProperties": false,
+      "properties": {
+        "fade": {
+          "description": "The view black across the jump until the renderer reports the place drawn whole, at most 1 s, then \
+            fading back; drawn as a cut however short. False unless given",
+          "type": "boolean"
+        },
+        "free": {
+          "description": "The free camera stands there instead of the actor, which stands where it was: started where none \
+            flies, as `camera free on` starts it, and taken at once, while paused and in a replay too, sending \
+            the loop nothing. Streaming, the sound's listener and a pick follow it; A-Life's switch stays with \
+            the actor, so objects beyond its offline distance from the actor are not drawn; `camera free off` \
+            puts the view back on the actor. False unless given",
+          "type": "boolean"
+        },
+        "position": {
+          "description": "Where the camera stands, x y z in metres in engine space",
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "target": {
+          "description": "The point it looks at, x y z in metres in engine space; as the view faces unless given",
+          "items": {
+            "maximum": 100000.0,
+            "minimum": -100000.0,
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": ["position"],
+      "type": "object"
+    },
+    "exposure": "game_pose",
+    "answer": {
+      "additionalProperties": false,
+      "properties": {
+        "free": {
+          "description": "Whether the free camera stands there rather than the actor",
+          "type": "boolean"
+        },
+        "position": {
+          "description": "Where the camera stands, x y z in metres in engine space",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "taken": {
+          "description": "The tick that took the actor's pose, before that tick's step, to wait on with game_wait's `tick`; \
+            null for the free camera, taken at once, and while paused, where the next step takes it",
+          "minimum": 0,
+          "type": ["integer", "null"]
+        },
+        "target": {
+          "description": "The point it looks at, x y z in metres in engine space; null where it faces as the view faced",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": ["array", "null"]
+        },
+        "view": {
+          "description": "What the view follows once stood: `actor` or `free`",
+          "type": "string"
+        }
+      },
+      "required": ["position", "target", "free", "taken", "view"],
+      "type": "object"
+    }
+  });
+
+  serde_json::from_value(described).expect("a command's description")
+}
+
+/// A game's description holding `commands` and no command-line option.
+pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
+  GameDescription::new(
+    GameLaunchDescription { options: Vec::new() },
+    GameConsoleDescription { commands },
+  )
 }

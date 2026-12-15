@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_command::CommandValues;
+use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleCommandInfo, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_logging::LogLevels;
 
@@ -77,6 +77,12 @@ impl GameConsole {
   /// console.
   pub(crate) fn list_infos(&self) -> Vec<ConsoleCommandInfo> {
     self.registry.list_infos()
+  }
+
+  /// The signature of the command `name` runs by its whole name (`ConsoleRegistry::find_signature`), which a call's
+  /// values are read against.
+  pub(crate) fn find_signature(&self, name: &str) -> Option<CommandSignature> {
+    self.registry.find_signature(name)
   }
 
   /// Lists the registered commands by name, for tests to read what each declares.

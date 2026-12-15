@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_wire::{GameCameraPoseCommand, GameRequestKind};
+use xrf_game_wire::GameCameraPoseCommand;
 
 use crate::console::game_console::GameConsole;
 use crate::tests::fixtures::{console, run_line, wait_line};
@@ -68,15 +68,17 @@ fn reads_every_form_of_the_line() {
 }
 
 #[test]
-fn refuses_a_line_past_its_bounds_in_the_words_the_bridge_refuses_its_call_in() {
+fn refuses_a_line_past_its_bounds_in_the_words_it_refuses_the_bridges_call_in() {
   let mut console: GameConsole = console();
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
+  // A call's values are read against the signature the console finds by the command's name, as the game takes them.
+  let signature: CommandSignature = console
+    .find_signature("camera pose")
+    .expect("camera pose is registered");
   let check = |values: Value| {
-    GameRequestKind::Command {
-      name: String::from("camera pose"),
-      values,
-    }
-    .check()
+    CommandValues::read_json(&signature, &values)
+      .err()
+      .map(|refusal| refusal.to_string())
   };
 
   for (line, values, refusal) in [

@@ -4,7 +4,6 @@ use xrf_game_command::{CommandAnswer, CommandDeclaration};
 use crate::exposed::game_camera_pose_command::{GameCameraPoseAnswer, GameCameraPoseCommand};
 use crate::exposed::game_exposed_command::GameExposedCommand;
 use crate::exposed::game_exposed_commands::GameExposedCommands;
-use crate::line::game_request_kind::GameRequestKind;
 
 #[test]
 fn lists_each_exposed_command_once_under_a_tool_of_its_own_found_by_tool_and_by_name() {
@@ -46,23 +45,19 @@ fn lists_each_exposed_command_once_under_a_tool_of_its_own_found_by_tool_and_by_
 }
 
 #[test]
-fn checks_a_command_request_against_its_signature_in_the_models_words() {
-  let check = |name: &str, values: Value| {
-    GameRequestKind::Command {
-      name: String::from(name),
-      values,
-    }
-    .check()
-  };
+fn reads_an_exposed_commands_values_against_its_signature_in_the_models_words() {
   let pose: GameExposedCommand = GameExposedCommands::find("camera pose").expect("pose is exposed");
+  let read = |values: Value| {
+    pose
+      .read_values(&values)
+      .map(drop)
+      .map_err(|refusal| refusal.to_string())
+  };
 
-  assert_eq!(check("camera pose", json!({ "position": [1, 2, 3] })), None);
+  assert_eq!(read(json!({ "position": [1, 2, 3] })), Ok(()));
   assert_eq!(
-    check(
-      "camera pose",
-      json!({ "position": [1, 2, 3], "target": [1, 2, 4], "free": true, "fade": true })
-    ),
-    None
+    read(json!({ "position": [1, 2, 3], "target": [1, 2, 4], "free": true, "fade": true })),
+    Ok(())
   );
   assert_eq!(
     pose
@@ -71,45 +66,35 @@ fn checks_a_command_request_against_its_signature_in_the_models_words() {
     Ok(None),
     "a null is a value left out"
   );
+  assert_eq!(
+    GameExposedCommands::require("camera free").err().as_deref(),
+    Some("'camera free' is no command the bridge offers as a tool")
+  );
 
-  for (name, values, refusal) in [
+  for (values, refusal) in [
     (
-      "camera free",
-      json!({}),
-      "'camera free' is no command the bridge offers as a tool",
-    ),
-    (
-      "camera pose",
       json!({ "position": [100_001, 0, 0] }),
       "position is 100001, past its bounds -100000 to 100000",
     ),
     (
-      "camera pose",
       json!({ "position": [1e39, 0, 0] }),
       "position is 1e39, past its bounds -100000 to 100000",
     ),
     (
-      "camera pose",
       json!({ "position": [1, 2] }),
       "position is three numbers, x y z, not '[1,2]'",
     ),
     (
-      "camera pose",
       json!({ "target": [1, 2, 3] }),
       "camera pose needs its position: camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
     ),
     (
-      "camera pose",
       json!({ "position": [1, 2, 3], "camera": "free" }),
       "camera pose takes no argument camera; it takes position, target, free, fade",
     ),
-    (
-      "camera pose",
-      json!([1, 2, 3]),
-      "camera pose's arguments must be an object",
-    ),
+    (json!([1, 2, 3]), "camera pose's arguments must be an object"),
   ] {
-    assert_eq!(check(name, values.clone()).as_deref(), Some(refusal), "{name} {values}");
+    assert_eq!(read(values.clone()).err().as_deref(), Some(refusal), "{values}");
   }
 }
 

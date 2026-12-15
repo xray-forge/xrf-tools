@@ -15,16 +15,22 @@ use crate::run::game_run::GameRun;
 
 /// Describes the game's interfaces from what this build holds (`GameDescription`): the command line from its parser,
 /// and the console from the one the game is assembled with, every command registered with no game running, window
-/// open or data loaded. `xrf-game help` answers with it before anything of a run starts.
+/// open or data loaded. `xrf-game help` answers with it before anything of a run starts, and a run the bridge drives
+/// describes its own console once at its start, for the line protocol's `describe`.
 pub struct GameDescriber;
 
 impl GameDescriber {
   /// Describes this build's command line and console, the console's `log level` given levels installed nowhere, which
   /// no description reads.
   pub fn describe() -> GameDescription {
-    let console: GameConsole = GameRun::create_console(Arc::new(LogLevels::new(LogFilter::from_environment())));
+    Self::describe_assembled(&GameRun::create_console(Arc::new(LogLevels::new(
+      LogFilter::from_environment(),
+    ))))
+  }
 
-    GameDescription::new(Self::describe_launch(), Self::describe_console(&console))
+  /// Describes this build's command line and `console`, one the game is assembled with (`GameRun::create_console`).
+  pub(crate) fn describe_assembled(console: &GameConsole) -> GameDescription {
+    GameDescription::new(Self::describe_launch(), Self::describe_console(console))
   }
 
   /// Writes the `help` verb's answer to `output`: with `is_json` the description as indented JSON, else the command

@@ -31,10 +31,16 @@ finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe`
 Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
 hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_input`, `game_console`,
 `game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one check.
-After its own tools the bridge lists one per exposed command of the wire's catalog (`GameExposedCommands`), its
-description and schema written from the command's signature and its call a `command` request whose values the wire
-checks on both sides, answered with the console's lines as text and, for a command declaring a typed answer, that
-answer as structured content by the `outputSchema` its tool lists (MCP 2025-06-18). The tool list is built once.
+After its own tools the bridge lists one per command the game's description (`GameDescription`) offers as a tool,
+named by its `exposure`: its description the command's help line, its `inputSchema` the command's `input` and its
+`outputSchema` the command's `answer` (MCP 2025-06-18). At its start it runs the game built beside it with
+`help --json` (`GameHelpChild`, 30 s at most); with no game built, or one that does not describe itself, it lists its
+own tools alone and logs why. A game it starts or attaches to tells its description's digest in its `ready` event or
+attach file; where it differs from the listed one's, the bridge asks it to `describe` itself, lists anew and sends
+`notifications/tools/list_changed` after that call's answer (`tools: { listChanged: true }`). A call is a `command`
+request with the tool's arguments as values: the bridge refuses only arguments that are no object or that its schema
+does not name, and the game judges the values, its refusal reaching the agent as `The game refused: ...`. Tests list
+from a fixture holding `camera pose` as the game's pinned description holds it.
 
 Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
 no log, a stale attach file), `The game refused: ` (the game's own answer), a sentence naming a check the game ran that

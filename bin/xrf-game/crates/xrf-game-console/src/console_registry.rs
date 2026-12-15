@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -93,6 +93,15 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     infos.sort_by_cached_key(|info| info.signature.format_name());
 
     infos
+  }
+
+  /// The signature of the command `name` runs by its whole name (`camera pose`), as `execute_values` finds it, which a
+  /// call's values are read against: a registered command's, the built-in `help`'s; none for a name no command has.
+  pub fn find_signature(&self, name: &str) -> Option<CommandSignature> {
+    match self.commands.get(name) {
+      Some(command) => Some(command.get_signature().clone()),
+      None => (name == Self::HELP).then(ConsoleHelpCommand::signature),
+    }
   }
 
   /// Which builds hold the command line `text` runs, as `execute` finds it: its command's own as declared, the

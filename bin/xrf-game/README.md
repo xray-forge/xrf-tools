@@ -515,7 +515,11 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
 
 - **input** plays keys and mouse as if they came from the window, and answers once the last step has run;
 - **command** runs an exposed command with values, as `game_pose` runs `camera pose`: the actor moved (refused
-  during a replay, answered at the tick taking it) or with `free` the free camera, answered at once;
+  during a replay, answered at the tick taking it) or with `free` the free camera, answered at once. The game judges
+  the call: a name its description offers no tool by, and values the command's signature refuses, in the console's
+  words;
+- **describe** answers the game's description, made once at the run's start from the console play runs lines on, as
+  `help --json` prints it; its digest goes on `ready` and into `attach.json`;
 - **wait** waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`);
 - **capture** takes a screenshot and answers its path, size and metadata;
 - **console** runs a line; **quit** quits;

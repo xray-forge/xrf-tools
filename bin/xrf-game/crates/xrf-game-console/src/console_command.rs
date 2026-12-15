@@ -99,6 +99,11 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
+  /// Its declaration's signature, which a call's values are read against (`CommandValues::read_json`).
+  pub fn get_signature(&self) -> &CommandSignature {
+    &self.signature
+  }
+
   /// Its account as declared: its signature and its typed answer's schema, where it declares one.
   pub fn create_info(&self) -> ConsoleCommandInfo {
     ConsoleCommandInfo {

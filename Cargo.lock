@@ -9696,7 +9696,6 @@ dependencies = [
  "xrf-collections",
  "xrf-directories",
  "xrf-error",
- "xrf-game-command",
  "xrf-game-endpoint",
  "xrf-game-wire",
  "xrf-logging",

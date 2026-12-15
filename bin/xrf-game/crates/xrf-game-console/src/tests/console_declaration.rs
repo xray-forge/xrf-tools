@@ -362,6 +362,13 @@ fn accounts_for_every_command_a_line_runs_as_declared_the_built_in_help_among_th
     "a command declaring no answer answers lines alone"
   );
   assert_eq!(infos[3].answer, Some(ShoveAnswer::create_schema()));
+  assert_eq!(
+    registry.find_signature("nudge"),
+    Some(Nudge::signature()),
+    "a call's values are read against the signature its name finds"
+  );
+  assert_eq!(registry.find_signature("help"), Some(ConsoleHelpCommand::signature()));
+  assert_eq!(registry.find_signature("nosuch"), None);
 }
 
 #[test]

@@ -49,8 +49,10 @@ fn play_stand_in(arguments: &[String]) {
   write_log(logs, std::process::id());
 
   let mut output: io::Stdout = io::stdout();
+  // Ready as a game older than its description says it, telling no digest, so the bridge asks for none.
   let ready: String = serde_json::to_string(&GameEvent::Ready {
     level: Some(spawn.to_owned()),
+    description_digest: None,
   })
   .expect("written");
 

@@ -1,28 +1,41 @@
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use xrf_game_command::{CommandAnswer, CommandDeclaration, CommandSignature};
 use xrf_game_wire::{
-  GameCameraPoseAnswer, GameCameraPoseCommand, GameCaptureMode, GameExposedCommands, GameFrameSection, GameInput,
-  GameLaunch, GameLaunchMode, GameLaunchWindowInput, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameCaptureMode, GameConsoleCommandDescription, GameDescription, GameFrameSection, GameInput, GameLaunch,
+  GameLaunchMode, GameLaunchWindowInput, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
 
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_described::GameDescribed;
 use crate::bridge::game_failure::GameFailure;
+use crate::bridge::game_help_child::GameHelpChild;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
+use crate::tests::fixtures::{describe, describe_pose};
 
+/// The farthest a pose's coordinate stands from the origin on each axis, as the game describes `camera pose`.
+const MOST_POSE_COORDINATE: f64 = 100_000.0;
+
+/// A bridge over no game, listing from a description of `camera pose` alone, as the game describes it.
 fn server() -> McpServer {
-  McpServer::new(GameBridge::new(
-    PathBuf::from("no-such-game.exe"),
-    GameLogs::new(Vec::new()),
-    Vec::new(),
-  ))
+  McpServer::new(
+    GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new())
+      .with_description(Some(describe(vec![describe_pose()]))),
+  )
+}
+
+/// The tools that server lists.
+fn list_tools() -> Value {
+  McpTools::new(Some(&GameDescribed::new(describe(vec![describe_pose()]))))
+    .list()
+    .clone()
 }
 
 fn answer(server: &mut McpServer, line: &str) -> Value {
@@ -126,7 +139,10 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
 
   assert!(refuse(&mut server, "game_read", r#"{"what":"status"}"#).contains("no game runs"));
   assert!(refuse(&mut server, "game_read", r#"{"what":"dreams"}"#).contains("unknown variant `dreams`"));
-  assert!(refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("position is three numbers, x y z"));
+  assert!(
+    refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("no game runs"),
+    "a pose's values are the game's to judge"
+  );
   assert!(refuse(&mut server, "game_capture", r#"{"mode":"jpeg"}"#).contains("unknown variant `jpeg`"));
   assert!(refuse(&mut server, "game_capture", r#"{"mode":"clean"}"#).contains("no game runs"));
   assert_eq!(
@@ -144,43 +160,15 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
 }
 
 #[test]
-fn refuses_a_pose_that_is_not_three_finite_numbers_each_before_a_game_is_asked_in_the_consoles_words() {
+fn leaves_an_exposed_commands_values_to_the_game_refusing_only_an_argument_its_schema_does_not_name() {
   let mut server: McpServer = server();
 
   for (arguments, refusal) in [
-    // Past `f32`'s range a coordinate turns infinite and would reach the game as null, a line it cannot read.
-    (
-      r#"{"position":[1e39,0,0],"target":[1,2,4],"free":true}"#,
-      "position is 1e39, past its bounds -100000 to 100000",
-    ),
-    (
-      r#"{"position":[100001,0,0],"target":[1,2,4]}"#,
-      "position is 100001, past its bounds -100000 to 100000",
-    ),
-    (
-      r#"{"position":[1,2,3],"target":[1,2,-100001]}"#,
-      "target is -100001, past its bounds -100000 to 100000",
-    ),
-    (
-      r#"{"position":[1,"a",2],"target":[1,2,4]}"#,
-      "position is three numbers, x y z, not '[1,\"a\",2]'",
-    ),
-    (
-      r#"{"position":[1e39,5,6,7],"target":[1,2,4]}"#,
-      "position is three numbers, x y z",
-    ),
-    (
-      r#"{"target":[1,2,4]}"#,
-      "camera pose needs its position: camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
-    ),
-    (
-      r#"{"position":[1,2,3],"free":"yes"}"#,
-      "free is true or false, not 'yes'",
-    ),
     (
       r#"{"position":[1,2,3],"camera":"free"}"#,
-      "game_pose takes no argument camera; it takes ",
+      "game_pose takes no argument camera; it takes fade, free, position, target",
     ),
+    ("[1,2,3]", "game_pose's arguments must be an object"),
   ] {
     let text: String = refuse(&mut server, "game_pose", arguments);
 
@@ -190,10 +178,13 @@ fn refuses_a_pose_that_is_not_three_finite_numbers_each_before_a_game_is_asked_i
     );
   }
 
-  // The target is optional, as the console's line leaves it out.
+  // Values past their bounds, of another kind or left out reach the game, whose console refuses them; here none runs.
   for arguments in [
+    r#"{"position":[1e39,0,0],"target":[1,2,4],"free":true}"#,
+    r#"{"position":[1,"a",2]}"#,
+    r#"{"target":[1,2,4]}"#,
+    r#"{"position":[1,2,3],"free":"yes"}"#,
     r#"{"position":[1,2,3],"target":[1,2,4]}"#,
-    r#"{"position":[1,2,3]}"#,
     r#"{"position":[100000,-100000,0],"free":true,"fade":true}"#,
   ] {
     assert!(
@@ -203,53 +194,98 @@ fn refuses_a_pose_that_is_not_three_finite_numbers_each_before_a_game_is_asked_i
   }
 }
 
-/// An exposed command's tool is written from its declaration's signature, so the tool and the console's help say the
-/// same: its schema the signature's, its description the command's help lines.
+/// An exposed command's tool is written from what the game describes of it, so the tool and the console's help say the
+/// same: its name the command's exposure, its schemas the command's input and answer, its description its help line.
 #[test]
-fn writes_each_exposed_commands_tool_from_its_signature_and_its_answer_type() {
-  for command in GameExposedCommands::ALL {
-    let signature: CommandSignature = command.signature();
-    let tool: &Value = McpTools::list()
-      .as_array()
-      .expect("a list")
-      .iter()
-      .find(|listed| listed["name"] == command.tool)
-      .expect("the tool is listed");
+fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
+  let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
+    name: String::from("camera spin"),
+    about: String::from("spins the camera"),
+    availability: String::from("cheat"),
+    usage: String::new(),
+    input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+    exposure: Some(String::from("game_spin")),
+    answer: None,
+  };
+  let free: GameConsoleCommandDescription = GameConsoleCommandDescription {
+    name: String::from("camera free"),
+    exposure: None,
+    ..spin.clone()
+  };
+  let tools: McpTools = McpTools::new(Some(&GameDescribed::new(describe(vec![free, describe_pose(), spin]))));
+  let listed: &[Value] = tools.list().as_array().expect("a list");
+  let names: Vec<&str> = listed.iter().filter_map(|tool| tool["name"].as_str()).collect();
+  let find = |name: &str| listed.iter().find(|tool| tool["name"] == name).expect("listed");
 
-    assert_eq!(tool["inputSchema"], signature.create_schema(), "{}", command.tool);
-    assert_eq!(
-      tool.get("outputSchema").cloned(),
-      command.create_answer_schema(),
-      "{}",
-      command.tool
-    );
-    assert_eq!(
-      tool["description"].as_str(),
-      Some(signature.describe().join("\n").as_str()),
-      "{}",
-      command.tool
-    );
-  }
-
+  assert_eq!(
+    names[names.len() - 2..],
+    ["game_pose", "game_spin"],
+    "after its own, in the description's order, a command offered as no tool left out"
+  );
+  assert_eq!(find("game_pose")["inputSchema"], describe_pose().input);
+  assert_eq!(find("game_pose").get("outputSchema"), describe_pose().answer.as_ref());
+  assert_eq!(
+    find("game_pose")["description"].as_str(),
+    Some(format!("camera pose {} - {}", describe_pose().usage, describe_pose().about).as_str())
+  );
+  assert_eq!(
+    find("game_spin")["description"],
+    json!("camera spin - spins the camera")
+  );
+  assert_eq!(find("game_spin").get("outputSchema"), None, "it answers lines alone");
   assert_eq!(
     find_schema("game_pose")["required"],
     json!(["position"]),
     "a pose's target is optional"
   );
-  assert_eq!(
-    McpTools::list()
-      .as_array()
-      .expect("a list")
-      .iter()
-      .find(|listed| listed["name"] == "game_pose")
-      .map(|tool| tool["outputSchema"].clone()),
-    Some(GameCameraPoseAnswer::create_schema()),
-    "game_pose lists camera pose's answer as its output"
+
+  // No game built, nothing described: the bridge's own tools alone.
+  let own: McpTools = McpTools::new(None);
+
+  assert_eq!(own.list().as_array().map(Vec::len), Some(names.len() - 2));
+  assert_eq!(own.get_digest(), None);
+}
+
+/// The fixture the bridge's tests list from is `camera pose` as the game's pinned description holds it.
+#[test]
+fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
+  let pinned: GameDescription = serde_json::from_slice(
+    &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
+      .expect("the game's pinned description"),
+  )
+  .expect("a description");
+  let offered: Vec<&GameConsoleCommandDescription> = pinned
+    .console
+    .commands
+    .iter()
+    .filter(|command| command.exposure.is_some())
+    .collect();
+
+  assert_eq!(offered, [&describe_pose()]);
+  assert_eq!(pinned.format_version, GameDescription::FORMAT_VERSION);
+}
+
+#[test]
+fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alone() {
+  let missing: String =
+    GameHelpChild::describe(Path::new("no-such-game.exe"), GameHelpChild::WAIT).expect_err("no game is built");
+
+  assert!(missing.starts_with("no-such-game.exe cannot start"), "{missing}");
+
+  // A program that is no game refuses the words and exits otherwise than with 0.
+  let this: PathBuf = std::env::current_exe().expect("this executable");
+  let refused: String = GameHelpChild::describe(&this, GameHelpChild::WAIT).expect_err("no game");
+
+  assert!(
+    refused.starts_with(&format!("'{} help --json' exited with", this.display())),
+    "{refused}"
   );
   assert_eq!(
-    GameCameraPoseCommand::signature().format_name(),
-    "camera pose",
-    "game_pose runs the console's camera pose"
+    GameDescribed::read(json!({ "format_version": 2, "launch": { "options": [] }, "console": { "commands": [] } })),
+    Err(format!(
+      "it is in format 2, and this bridge reads {}",
+      GameDescription::FORMAT_VERSION
+    ))
   );
 }
 
@@ -522,7 +558,8 @@ fn list_variants<T: DeserializeOwned>(wrap: impl Fn(&str) -> Value) -> Vec<Strin
 
 /// Returns the enum in tool `tool`'s schema at JSON pointer `path`.
 fn find_enum(tool: &str, path: &str) -> Vec<String> {
-  let schema: &Value = McpTools::list()
+  let tools: Value = list_tools();
+  let schema: &Value = tools
     .as_array()
     .expect("a list")
     .iter()
@@ -576,7 +613,7 @@ fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
 
 /// Returns tool `tool`'s argument schema.
 fn find_schema(tool: &str) -> Value {
-  McpTools::list()
+  list_tools()
     .as_array()
     .expect("a list")
     .iter()
@@ -739,25 +776,20 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       "game_pose",
       "/properties/position/items",
       "maximum",
-      f64::from(GameCameraPoseCommand::MOST_COORDINATE),
+      MOST_POSE_COORDINATE,
     ),
     (
       "game_pose",
       "/properties/position/items",
       "minimum",
-      -f64::from(GameCameraPoseCommand::MOST_COORDINATE),
+      -MOST_POSE_COORDINATE,
     ),
-    (
-      "game_pose",
-      "/properties/target/items",
-      "maximum",
-      f64::from(GameCameraPoseCommand::MOST_COORDINATE),
-    ),
+    ("game_pose", "/properties/target/items", "maximum", MOST_POSE_COORDINATE),
     (
       "game_pose",
       "/properties/target/items",
       "minimum",
-      -f64::from(GameCameraPoseCommand::MOST_COORDINATE),
+      -MOST_POSE_COORDINATE,
     ),
     (
       "game_input",
@@ -926,7 +958,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
   }
 
   // Every number and text an argument takes is bounded as above, or taken at any size on purpose.
-  for tool in McpTools::list().as_array().expect("a list") {
+  for tool in list_tools().as_array().expect("a list") {
     let name: &str = tool["name"].as_str().expect("a name");
     let mut scalars: Vec<String> = Vec::new();
 
@@ -1014,7 +1046,7 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
 
 #[test]
 fn closes_every_tools_schema_to_arguments_it_does_not_name() {
-  for tool in McpTools::list().as_array().expect("a list") {
+  for tool in list_tools().as_array().expect("a list") {
     assert_eq!(tool["inputSchema"]["additionalProperties"], false, "{}", tool["name"]);
   }
 }

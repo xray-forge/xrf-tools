@@ -3,15 +3,14 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use xrf_error::XrfResult;
-use xrf_game_command::CommandValues;
+use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_state::GameState;
 use xrf_game_wire::{
-  GameCaptureMode, GameConsoleResult, GameEvent, GameExposedCommand, GameExposedCommands, GameRequest, GameRequestKind,
-  GameResponse, GameWaitRequest,
+  GameCaptureMode, GameConsoleResult, GameDescription, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
 };
 
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
@@ -34,8 +33,8 @@ use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 
-/// Control endpoint handler, the topmost presentation layer: panel reads, exposed commands, played input, console
-/// lines, waits, captures and quit. Each frame it announces readiness once, answers finished input, answers arrived or
+/// Control endpoint handler, the topmost presentation layer: panel reads, the game's description, exposed commands,
+/// played input, console lines, waits, captures and quit. Each frame it announces readiness once, answers finished input, answers arrived or
 /// expired waits, takes messages in order (checked by `GameRequestKind::check`; a leave drops the bridge's requests and
 /// held input; input end or quit ends play), then answers waits again, an order the bridge relies on. Requests
 /// unanswered when play ends are answered as failed.
@@ -90,9 +89,9 @@ impl GameControl {
 
     if !self.is_announced && is_ready {
       self.is_announced = true;
-      self.endpoint.announce(&GameEvent::Ready {
-        level: context.flow.get_running().map(|running| running.get_level().to_owned()),
-      });
+      self
+        .endpoint
+        .announce_ready(context.flow.get_running().map(|running| running.get_level().to_owned()));
     }
 
     for response in self.input.take_answered() {
@@ -149,7 +148,14 @@ impl GameControl {
           deadline: now + Self::ANSWER_DEADLINE,
         });
       }
-      GameRequestKind::Command { name, values } => match Self::call(context, &name, &values) {
+      GameRequestKind::Describe => match serde_json::to_value(self.endpoint.get_description()) {
+        Ok(description) => self.endpoint.answer(&GameResponse::succeed(&id, description)),
+        Err(error) => self.endpoint.answer(&GameResponse::fail(
+          &id,
+          format!("the description cannot be written: {error}"),
+        )),
+      },
+      GameRequestKind::Command { name, values } => match self.call(context, &name, &values) {
         Ok(request_id) => self.waits.push(GameControlWait::Console {
           id,
           request_id,
@@ -205,12 +211,30 @@ impl GameControl {
 
   /// Runs exposed command `name` with `given`, its values, through the console as an agent's
   /// (`GameLayerContext::run_values`), returning the request id its answer comes by, answered as a console line is.
-  /// Refuses, as the request's check did on receipt, a name no exposed command has and values its signature refuses.
-  fn call(context: &mut GameLayerContext<'_>, name: &str, given: &Value) -> Result<GameConsoleRequestId, String> {
-    let command: GameExposedCommand = GameExposedCommands::require(name)?;
-    let values: CommandValues = command.read_values(given).map_err(|refusal| refusal.to_string())?;
+  /// The game is the judge of a call: it refuses a name the description it offers (`GameEndpoint::get_description`)
+  /// gives no tool (`exposure`), and values the command's signature refuses, in the console's words.
+  fn call(
+    &self,
+    context: &mut GameLayerContext<'_>,
+    name: &str,
+    given: &Value,
+  ) -> Result<GameConsoleRequestId, String> {
+    let refused = || format!("'{name}' is no command the bridge offers as a tool");
+    let description: &GameDescription = self.endpoint.get_description();
+    let is_exposed: bool = description
+      .console
+      .commands
+      .iter()
+      .any(|command| command.name == name && command.exposure.is_some());
 
-    Ok(context.run_values(&command.signature(), &values, GameConsoleSource::Agent))
+    if !is_exposed {
+      return Err(refused());
+    }
+
+    let signature: CommandSignature = context.find_signature(name).ok_or_else(refused)?;
+    let values: CommandValues = CommandValues::read_json(&signature, given).map_err(|refusal| refusal.to_string())?;
+
+    Ok(context.run_values(&signature, &values, GameConsoleSource::Agent))
   }
 
   /// Arms the wait `request` before running its console line, so the line can meet it; answers at once when it cannot,

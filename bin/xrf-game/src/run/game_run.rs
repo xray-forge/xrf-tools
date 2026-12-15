@@ -18,6 +18,7 @@ use xrf_renderer_host::ProcessActivity;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
+use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
@@ -83,15 +84,19 @@ impl GameRun {
       flow.start(request, true, !arguments.is_attended())?;
     }
 
-    let control: Option<GameControl> = Self::start_control(
-      arguments,
-      is_starting,
-      directories,
-      GameWaitLog {
-        watches: Arc::clone(&log.watches),
-        waker: waker.to_waker(),
-      },
-    )?;
+    let console: GameConsole = Self::create_console(log.levels);
+    // It answers once the game started at launch stands ready, or the first frame is drawn with none started.
+    let control: Option<GameControl> =
+      Self::start_endpoint(arguments, directories, &console, waker.to_waker())?.map(|endpoint| {
+        GameControl::new(
+          endpoint,
+          is_starting,
+          GameWaitLog {
+            watches: Arc::clone(&log.watches),
+            waker: waker.to_waker(),
+          },
+        )
+      });
 
     let extensions: GameExtensions = GameTools::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
 
@@ -128,7 +133,7 @@ impl GameRun {
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
           Self::get_window_input(arguments),
-          Self::create_console(log.levels),
+          console,
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
           extensions,
         )
@@ -205,28 +210,27 @@ impl GameRun {
   }
 
   /// Starts the control endpoint `arguments` ask for: standard input for a bridge child (`--mcp`), a listener for a
-  /// bridge attaching to a hand-started game (`--listen`), or none. It announces readiness once the game started at
-  /// launch stands ready, or the first frame is drawn when `is_starting` is false. Its reader wakes the main thread
-  /// through the `log` waker on each request, and its waits watch `log`.
-  fn start_control(
+  /// bridge attaching to a hand-started game (`--listen`), or none. Its reader wakes the main thread through `waker` on
+  /// each request. It offers what the run holds, described once here from `console`, the one play runs lines on, as
+  /// `help --json` describes it: the console's registry does not change while the run lasts.
+  fn start_endpoint(
     arguments: &GameArguments,
-    is_starting: bool,
     directories: &GameDirectories,
-    log: GameWaitLog,
-  ) -> XrfResult<Option<GameControl>> {
-    let waker: Waker = log.waker.clone();
-    let endpoint: GameEndpoint = if arguments.mcp {
-      GameEndpoint::start(waker)?
+    console: &GameConsole,
+    waker: Waker,
+  ) -> XrfResult<Option<GameEndpoint>> {
+    let describe = || GameDescriber::describe_assembled(console);
+
+    Ok(Some(if arguments.mcp {
+      GameEndpoint::start(describe(), waker)?
     } else if arguments.listen {
       let directory: PathBuf = directories
         .get_attach_directory()
         .ok_or_else(|| XrfError::not_found("the game has no directory to write how to attach to it"))?;
 
-      GameEndpoint::listen(&directory, waker)?
+      GameEndpoint::listen(&directory, describe(), waker)?
     } else {
       return Ok(None);
-    };
-
-    Ok(Some(GameControl::new(endpoint, is_starting, log)))
+    }))
   }
 }

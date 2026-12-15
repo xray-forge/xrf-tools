@@ -46,17 +46,18 @@ impl GameChannel {
     format!("{}-{}", self.prefix, self.next_id)
   }
 
-  /// Waits for the game's ready line, returning the level shown; `None` with no game started.
+  /// Waits for the game's ready line, returning it: the level shown, `None` with no game started, and the digest of
+  /// its description, `None` from a game older than its description.
   ///
   /// # Errors
   ///
   /// Returns an error when the output closes first or `timeout` passes.
-  pub(crate) fn wait_ready(&mut self, timeout: Duration) -> XrfResult<Option<String>> {
+  pub(crate) fn wait_ready(&mut self, timeout: Duration) -> XrfResult<GameEvent> {
     let deadline: Instant = Instant::now() + timeout;
 
     loop {
       match self.receive(deadline)? {
-        GameLine::Event(GameEvent::Ready { level }) => return Ok(level),
+        GameLine::Event(ready @ GameEvent::Ready { .. }) => return Ok(ready),
         GameLine::Response(_) => {}
       }
     }

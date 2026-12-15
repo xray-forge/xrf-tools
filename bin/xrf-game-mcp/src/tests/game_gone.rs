@@ -65,6 +65,7 @@ fn an_attached_game_whose_connection_closes_mid_request_is_said_gone_with_its_lo
     token: String::from("token"),
     // The bridge asks whether this process runs the game by its image: this test executable stands in for it.
     process: std::process::id(),
+    description_digest: None,
   };
 
   fs::create_dir_all(&logs).expect("the directory");

@@ -2,23 +2,32 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
-use xrf_game_command::CommandSignature;
 use xrf_game_wire::{
-  GameConsoleResult, GameExposedCommand, GameExposedCommands, GameInput, GameLaunch, GameReadSubject, GameRequestKind,
-  GameWaitRequest, GameWaitUntil,
+  GameConsoleCommandDescription, GameConsoleResult, GameDescriptionDigest, GameInput, GameLaunch, GameReadSubject,
+  GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_described::GameDescribed;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
+use crate::server::mcp_exposed_tool::McpExposedTool;
 use crate::server::mcp_tool_result::McpToolResult;
 
 /// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
-/// each exposed command (`GameExposedCommands`) is one more, written from its declaration's signature and answer type
-/// and called as a `command` request with its arguments as the command's values, answered with its lines as text and
-/// its typed answer as structured content.
-pub(crate) struct McpTools;
+/// each command a game's description offers as a tool of its own (its `exposure`) is one more, written from what the
+/// description says of it and called as a `command` request with its arguments as the command's values, answered
+/// with its lines as text and its typed answer as structured content. A list is made from one description, and made
+/// anew from the next once a game describes itself otherwise.
+pub(crate) struct McpTools {
+  /// Every tool `tools/list` answers: the bridge's own, then the exposed commands' in the description's order.
+  listed: Value,
+  /// The exposed commands' tools, in the order listed.
+  exposed: Vec<McpExposedTool>,
+  /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
+  digest: Option<GameDescriptionDigest>,
+}
 
 impl McpTools {
   /// Time a verified replay gets to end unless the call says, a windowed first run's shader compile included.
@@ -51,49 +60,85 @@ impl McpTools {
     },
   ];
 
-  /// Lists every tool for `tools/list`, built once.
-  pub(crate) fn list() -> &'static Value {
-    static TOOLS: LazyLock<Value> = LazyLock::new(McpTools::create_list);
+  /// Creates the list of the bridge's own tools and one per command `described` offers as a tool, in its order; its
+  /// own tools alone where no game described itself. An exposure naming a tool listed already is left out, logged.
+  pub(crate) fn new(described: Option<&GameDescribed>) -> Self {
+    static OWN: LazyLock<Value> = LazyLock::new(McpTools::create_own);
 
-    &TOOLS
+    let mut tools: Vec<Value> = OWN.as_array().cloned().unwrap_or_default();
+    let mut exposed: Vec<McpExposedTool> = Vec::new();
+
+    for command in described
+      .iter()
+      .flat_map(|described| &described.description.console.commands)
+    {
+      let Some(tool) = &command.exposure else {
+        continue;
+      };
+
+      if tools.iter().any(|listed| listed["name"] == *tool) {
+        log::warn!(
+          "'{}' is offered as tool '{tool}', which the bridge lists already",
+          command.name
+        );
+
+        continue;
+      }
+
+      tools.push(Self::create_exposed(tool, command));
+      exposed.push(McpExposedTool {
+        tool: tool.clone(),
+        command: command.name.clone(),
+      });
+    }
+
+    Self {
+      listed: Value::Array(tools),
+      exposed,
+      digest: described.map(|described| described.digest),
+    }
+  }
+
+  /// Lists every tool for `tools/list`.
+  pub(crate) fn list(&self) -> &Value {
+    &self.listed
+  }
+
+  /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
+  pub(crate) fn get_digest(&self) -> Option<GameDescriptionDigest> {
+    self.digest
   }
 
   /// Returns tool `name`'s argument schema; `None` for a tool not listed.
-  fn find_schema(name: &str) -> Option<&'static Value> {
-    Self::list()
+  fn find_schema(&self, name: &str) -> Option<&Value> {
+    self
+      .listed
       .as_array()?
       .iter()
       .find(|tool| tool["name"] == name)
       .map(|tool| &tool["inputSchema"])
   }
 
-  /// Creates the tool list: the bridge's own tools, then one per exposed command in the catalog's order.
-  fn create_list() -> Value {
-    let mut listed: Value = Self::create_own();
+  /// Creates `command`'s tool, named `tool`, from what the game describes of it: its description the command's help
+  /// line (its whole name, usage and what it does, as `help` writes it), its input schema its arguments' and, for a
+  /// command answering a typed value, its output schema that answer's.
+  fn create_exposed(tool: &str, command: &GameConsoleCommandDescription) -> Value {
+    let help: String = if command.usage.is_empty() {
+      format!("{} - {}", command.name, command.about)
+    } else {
+      format!("{} {} - {}", command.name, command.usage, command.about)
+    };
+    let mut listed: Value = json!({
+      "name": tool,
+      "description": help,
+      "inputSchema": command.input,
+    });
 
-    if let Some(tools) = listed.as_array_mut() {
-      tools.extend(GameExposedCommands::ALL.iter().map(Self::create_exposed));
+    if let Some(answer) = &command.answer {
+      listed["outputSchema"] = answer.clone();
     }
 
     listed
-  }
-
-  /// Creates exposed `command`'s tool from its declaration: its description the command's help (`describe`: its usage
-  /// and what it does, then each listed argument's values), its input schema the signature's (`create_schema`) and,
-  /// for a command answering a typed value, its output schema that answer's (`create_answer_schema`).
-  fn create_exposed(command: &GameExposedCommand) -> Value {
-    let signature: CommandSignature = command.signature();
-    let mut tool: Value = json!({
-      "name": command.tool,
-      "description": signature.describe().join("\n"),
-      "inputSchema": signature.create_schema(),
-    });
-
-    if let Some(answer) = command.create_answer_schema() {
-      tool["outputSchema"] = answer;
-    }
-
-    tool
   }
 
   /// Creates the bridge's own tools: names, descriptions and argument schemas.
@@ -636,21 +681,22 @@ impl McpTools {
 
   /// Calls tool `name` with `arguments`; `None` for unknown tools. Arguments not in the schema are refused first
   /// (`check_names`), and game requests are parsed as wire requests, so bridge and game apply one check
-  /// (`GameRequestKind::check`): an exposed command's arguments are its values, checked against its signature, and it
-  /// answers its lines as text and its typed answer, where it declares one, as structured content.
+  /// (`GameRequestKind::check`). An exposed command's arguments are its values, the game's to judge, and it answers
+  /// its lines as text and its typed answer, where it declares one, as structured content.
   pub(crate) fn call(
+    &self,
     bridge: &mut GameBridge,
     name: &str,
     arguments: &Value,
   ) -> Option<Result<McpToolResult, GameFailure>> {
-    let schema: &Value = Self::find_schema(name)?;
+    let schema: &Value = self.find_schema(name)?;
 
     if let Err(failure) = Self::check_names(name, schema, arguments) {
       return Some(Err(failure));
     }
 
-    if let Some(command) = GameExposedCommands::find_tool(name) {
-      return Some(Self::call_exposed(bridge, &command, arguments));
+    if let Some(exposed) = self.exposed.iter().find(|exposed| exposed.tool == name) {
+      return Some(Self::call_exposed(bridge, &exposed.command, arguments));
     }
 
     let called: Result<String, GameFailure> = match name {
@@ -680,15 +726,11 @@ impl McpTools {
     Some(called.map(McpToolResult::from))
   }
 
-  /// Calls exposed `command` with `arguments`, its values, answering its lines as text and its typed answer as
-  /// structured content.
-  fn call_exposed(
-    bridge: &mut GameBridge,
-    command: &GameExposedCommand,
-    arguments: &Value,
-  ) -> Result<McpToolResult, GameFailure> {
+  /// Calls the command named `command` by its whole name with `arguments`, its values, answering its lines as text and
+  /// its typed answer as structured content; the game refuses values its signature refuses.
+  fn call_exposed(bridge: &mut GameBridge, command: &str, arguments: &Value) -> Result<McpToolResult, GameFailure> {
     let result: Option<Value> = bridge.ask_result(GameRequestKind::Command {
-      name: command.signature().format_name(),
+      name: String::from(command),
       values: arguments.clone(),
     })?;
     let answered: GameConsoleResult = result

@@ -111,6 +111,12 @@ impl<'a> GameLayerContext<'a> {
     self.run_console_by(text, source, |console, play, game| console.execute(play, game, text))
   }
 
+  /// The signature of the console's command `name` by its whole name (`camera pose`), which a call's values are read
+  /// against before `run_values`; none for a name no command has.
+  pub(crate) fn find_signature(&self, name: &str) -> Option<CommandSignature> {
+    self.console.find_signature(name)
+  }
+
   /// Runs the command `signature` declares with `values` from `source`, as the bridge calls an exposed command, kept
   /// and shown as the line its values write (`camera pose 1 2 3 free`) and answered as a line is (`run_console`).
   pub(crate) fn run_values(

@@ -9,7 +9,8 @@ use std::{fs, thread};
 use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{
-  GameAttach, GameCameraPoseAnswer, GameConsoleResult, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+  GameAttach, GameConsoleCommandDescription, GameConsoleResult, GameDescription, GameDescriptionDigest,
+  GameReadSubject, GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::bridge::game_attached::GameAttached;
@@ -17,7 +18,7 @@ use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_process::GameProcess;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
-use crate::tests::fixtures::{ExitedProcess, create_directory};
+use crate::tests::fixtures::{ExitedProcess, create_directory, describe, describe_pose};
 
 /// Upper bound for every exchange, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(20);
@@ -26,21 +27,18 @@ const WAIT: Duration = Duration::from_secs(20);
 fn create_stood() -> GameConsoleResult {
   GameConsoleResult {
     lines: vec![String::from("Actor stood at x 1.0 y 2.0 z 3.0")],
-    value: Some(
-      serde_json::to_value(GameCameraPoseAnswer {
-        position: [1.0, 2.0, 3.0],
-        target: None,
-        free: false,
-        taken: Some(4210),
-        view: String::from("actor"),
-      })
-      .expect("written"),
-    ),
+    value: Some(json!({
+      "position": [1.0, 2.0, 3.0],
+      "target": null,
+      "free": false,
+      "taken": 4210,
+      "view": "actor"
+    })),
   }
 }
 
 /// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
-/// with its level and an actor's pose, and forwards every message to `taken` in order. The endpoint drops afterwards,
+/// with its level, its description and an actor's pose, and forwards every message to `taken` in order. The endpoint drops afterwards,
 /// as on game exit.
 fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
@@ -51,6 +49,7 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
             GameRequestKind::Read {
               subject: GameReadSubject::Status,
             } => GameResponse::succeed(id, json!({ "level": "zaton" })),
+            GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_description())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
               GameResponse::succeed(id, json!(create_stood()))
             }
@@ -81,10 +80,17 @@ struct PlayedGame {
 }
 
 impl PlayedGame {
-  /// Starts a game listening in a directory named for `name`.
+  /// Starts a game listening in a directory named for `name`, describing `camera pose` alone as the bridge's tests
+  /// list it.
   fn start(name: &str) -> Self {
+    Self::start_describing(name, describe(vec![describe_pose()]))
+  }
+
+  /// Starts a game listening in a directory named for `name`, offering what `description` says.
+  fn start_describing(name: &str, description: GameDescription) -> Self {
     let directory: PathBuf = create_directory(&format!("attach-{name}"));
-    let endpoint: GameEndpoint = GameEndpoint::listen(&directory, Waker::noop().clone()).expect("listening");
+    let endpoint: GameEndpoint =
+      GameEndpoint::listen(&directory, description, Waker::noop().clone()).expect("listening");
     let (sender, taken) = mpsc::channel::<GameEndpointMessage>();
     let (stop, stopped) = mpsc::channel::<()>();
     let until: Instant = Instant::now() + WAIT;
@@ -103,13 +109,15 @@ impl PlayedGame {
     serde_json::from_slice(&fs::read(&self.file).expect("the attach file")).expect("read")
   }
 
-  /// Creates a bridge using this game's attach file, with this test executable as the game image.
+  /// Creates a bridge using this game's attach file, with this test executable as the game image, listing from the
+  /// description of `camera pose` alone.
   fn create_bridge(&self) -> GameBridge {
     GameBridge::new(
       std::env::current_exe().expect("this executable"),
       GameLogs::new(Vec::new()),
       vec![self.file.clone()],
     )
+    .with_description(Some(describe(vec![describe_pose()])))
   }
 
   /// Takes the next message, waiting up to [`WAIT`].
@@ -285,6 +293,7 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
     port,
     token: String::from("token"),
     process: exited.get_id(),
+    description_digest: None,
   };
 
   fs::write(&file, serde_json::to_vec(&attach).expect("written")).expect("the attach file");
@@ -348,6 +357,100 @@ fn answers_an_exposed_commands_call_with_its_lines_as_text_and_its_typed_answer_
     stood.value.expect("a typed answer")
   );
   assert_eq!(answered["result"]["structuredContent"]["taken"], json!(4210));
+
+  drop(server);
+  game.stop();
+}
+
+#[test]
+fn writes_the_digest_of_what_it_offers_into_its_attach_file() {
+  let game: PlayedGame = PlayedGame::start("digest");
+
+  assert_eq!(
+    game.read_attach().description_digest,
+    Some(GameDescriptionDigest::of(&describe(vec![describe_pose()])))
+  );
+  game.stop();
+}
+
+#[test]
+fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_anew_and_tells_the_client() {
+  let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
+    name: String::from("camera spin"),
+    about: String::from("spins the camera"),
+    availability: String::from("cheat"),
+    usage: String::new(),
+    input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
+    exposure: Some(String::from("game_spin")),
+    answer: None,
+  };
+  let game: PlayedGame = PlayedGame::start_describing("relist", describe(vec![describe_pose(), spin]));
+  let mut server: McpServer = McpServer::new(game.create_bridge());
+  let list = |server: &mut McpServer| {
+    let listed: Value = server
+      .handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#)
+      .expect("listed");
+
+    listed["result"]["tools"]
+      .as_array()
+      .expect("a list")
+      .iter()
+      .filter_map(|tool| tool["name"].as_str().map(String::from))
+      .collect::<Vec<String>>()
+  };
+
+  assert!(!list(&mut server).contains(&String::from("game_spin")));
+
+  let attached: Value = server
+    .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_attach"}}"#)
+    .expect("answered");
+
+  assert_eq!(attached["result"]["isError"], json!(false), "{attached}");
+  // The attach's status read, then the description its digest told another of.
+  game.take();
+  assert!(matches!(
+    game.take(),
+    GameEndpointMessage::Request(GameRequest {
+      kind: GameRequestKind::Describe,
+      ..
+    })
+  ));
+  assert_eq!(
+    server.take_notification(),
+    Some(json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed" }))
+  );
+  assert_eq!(server.take_notification(), None, "told once");
+  assert_eq!(
+    list(&mut server)[list(&mut server).len() - 2..],
+    ["game_pose", "game_spin"]
+  );
+
+  drop(server);
+  game.stop();
+}
+
+#[test]
+fn asks_a_game_describing_itself_as_listed_for_nothing_more() {
+  let game: PlayedGame = PlayedGame::start("same");
+  let mut server: McpServer = McpServer::new(game.create_bridge());
+
+  server
+    .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"game_attach"}}"#)
+    .expect("answered");
+  server
+    .handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_detach"}}"#)
+    .expect("answered");
+
+  // The attach's status read and the leave, nothing between.
+  assert!(matches!(
+    game.take(),
+    GameEndpointMessage::Request(GameRequest {
+      kind: GameRequestKind::Read { .. },
+      ..
+    })
+  ));
+  assert_eq!(game.take(), GameEndpointMessage::Left);
+  assert_eq!(server.take_notification(), None);
 
   drop(server);
   game.stop();

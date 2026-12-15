@@ -31,7 +31,6 @@ uuid = { workspace = true, features = ["v4"] }
 xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
-xrf-game-command = { workspace = true }
 xrf-game-wire = { workspace = true }
 xrf-logging = { workspace = true }
 
