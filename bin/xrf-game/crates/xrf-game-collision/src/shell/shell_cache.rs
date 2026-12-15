@@ -52,6 +52,11 @@ impl ShellCache {
     self.shells.read_ahead(visuals);
   }
 
+  /// Forgets every shell read and every read ahead, keeping the source, as a new cache over it holds nothing.
+  pub fn clear(&mut self) {
+    self.shells.clear();
+  }
+
   /// Returns how many visuals were needed, a shell or not.
   pub fn count_read(&self) -> usize {
     self.shells.len()

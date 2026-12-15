@@ -94,6 +94,13 @@ impl<V: Send + 'static> ReadAhead<V> {
     self.values.extend(values);
   }
 
+  /// Forgets every value kept and every read ahead started, keeping the read and the pool, so the cache holds what a
+  /// new one over the same read holds. A read ahead still running ends with no one waiting for its answer.
+  pub fn clear(&mut self) {
+    self.values.clear();
+    self.pending.clear();
+  }
+
   /// Returns every value needed, in name order.
   pub fn values(&self) -> impl Iterator<Item = &V> {
     self.values.values()

@@ -82,6 +82,23 @@ fn reads_again_at_once_a_value_needed_before_its_read_ahead_ends() {
 }
 
 #[test]
+fn forgets_every_value_and_read_ahead_when_cleared_and_reads_each_again_when_needed() {
+  let pool: Arc<ThreadPool> = Arc::new(create_test_pool(1));
+  let (cache, reads) = counted();
+  let mut cache: ReadAhead<String> = cache.with_pool(Arc::clone(&pool));
+
+  cache.find_or_read("a");
+  cache.read_ahead(["b"]);
+  pool.install(|| ());
+  cache.clear();
+
+  assert_eq!((cache.len(), cache.count_pending()), (0, 0));
+  cache.find_or_read("a");
+  cache.find_or_read("b");
+  assert_eq!(reads.load(Ordering::SeqCst), 4, "each read again");
+}
+
+#[test]
 fn reads_every_value_needed_first_at_once_on_the_installed_pool() {
   let (mut cache, reads) = counted();
 

@@ -16,11 +16,11 @@ use crate::state::game_state::GameState;
 
 /// The heavy check of saving (`--save-every`), after Factorio's save-load tests: every `every` ticks of a replay to its
 /// end, through each part a load of its recording starts, the state is written as a whole save file in memory, read
-/// back and loaded in its own place between two ticks, and the replay's digests from there on tell whether the loaded
-/// game steps on as the saved one would have. A load passes only whole: the file reads back, the reader skips, defaults
-/// and drops nothing, the save names the game's own origin, and the state loaded digests as the state saved. A failed
-/// one keeps its file beside the recording, to be loaded and looked at, and faults the loop, so a check exiting at the
-/// replay's end fails.
+/// back and loaded in its own place between two ticks into fresh caches, as a new process loads it, and the replay's
+/// digests from there on tell whether the loaded game steps on as the saved one would have. A load passes only whole:
+/// the file reads back, the reader skips, defaults and drops nothing, the save names the game's own origin, and the
+/// state loaded digests as the state saved. A failed one keeps its file beside the recording, to be loaded and looked
+/// at, and faults the loop, so a check exiting at the replay's end fails.
 pub(crate) struct GameSaveRoundTrip {
   /// Ticks from one round trip to the next, at each tick they divide.
   every: u64,
@@ -82,9 +82,12 @@ impl GameSaveRoundTrip {
   }
 
   /// Reads the save file `bytes` written at `tick` back and loads it in place of `state`, refusing what does not come
-  /// back whole: another tick, another origin, or a read that skipped, defaulted or dropped anything. The digest is
+  /// back whole: another tick, another origin, or a read that skipped, defaulted or dropped anything. The load reads
+  /// into fresh caches, as a load in a new process does, so the replay on from it checks a cold load. The digest is
   /// compared after (`compare`), from the state before the save to the state loaded.
   fn load(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<()> {
+    state.caches.clear();
+
     let load: GameSaveLoad = self.codec.load(tick, state, bytes)?;
 
     if let Some(difference) = load.differences.first() {

@@ -65,6 +65,12 @@ impl HitBoxCache {
     self.sets.read_ahead(visuals);
   }
 
+  /// Forgets every hitbox set read and every read ahead, keeping the source and the material ids, as a new cache over
+  /// them holds nothing.
+  pub fn clear(&mut self) {
+    self.sets.clear();
+  }
+
   /// Returns the id of the game material named `name`, [`Self::NO_MATERIAL`] for one the library lacks.
   pub fn find_material(&self, name: &str) -> u16 {
     self.materials.get(name).copied().unwrap_or(Self::NO_MATERIAL)

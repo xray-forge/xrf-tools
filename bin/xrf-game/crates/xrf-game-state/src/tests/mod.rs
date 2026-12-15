@@ -1,6 +1,7 @@
 mod fixtures;
 mod game_bodies;
 mod game_body_release;
+mod game_caches;
 mod game_collision;
 mod game_combat;
 mod game_command;

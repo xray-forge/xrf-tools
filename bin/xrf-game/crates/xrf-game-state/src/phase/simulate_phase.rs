@@ -12,7 +12,6 @@ use xrf_game_sound::{MaterialContact, MaterialSounds, MaterialSoundsContext};
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
-use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -141,9 +140,12 @@ impl GameState {
           },
         )?;
 
-        if let Some(configs) = &self.static_data.configs {
-          GameHealthVisuals { configs }.read_new((bodies, time.tick), &mut self.caches.health_visuals);
-        }
+        // The visuals of the bodies given this tick, read ahead of their first hit, which then finds them read.
+        let given = bodies.get_bodies().iter_changed_since(time.tick).map(|(_, body)| body);
+
+        self
+          .caches
+          .get_health_visuals(self.static_data.configs.as_deref(), given);
       }
     }
 

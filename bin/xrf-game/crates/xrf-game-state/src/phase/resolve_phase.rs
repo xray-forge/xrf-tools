@@ -1,8 +1,9 @@
 use xrf_error::XrfResult;
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
+use xrf_game_body::CreatureBodies;
 use xrf_game_contract::Hit;
 use xrf_game_effects::{Effects, EffectsContext};
-use xrf_game_health::{Health, HealthContext};
+use xrf_game_health::{CreatureVisualConfigs, Health, HealthContext};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 use xrf_game_movement::MovementEvent;
@@ -84,11 +85,20 @@ impl GameState {
         let hits: Vec<Hit> = self.guard_hits(hits, time.tick);
 
         self.channels.hits.write(&phase).extend(hits);
+
+        // Each target's visual is read before its hit weighs it, so a creature loaded with its body weighs as one
+        // given its body in play.
+        let bodies: &CreatureBodies = &self.world.stores.bodies;
+        let targets = self.channels.hits.get().iter().filter_map(|hit| bodies.get(hit.target));
+        let visuals: &CreatureVisualConfigs = self
+          .caches
+          .get_health_visuals(self.static_data.configs.as_deref(), targets);
+
         Health::step(
           time,
           HealthContext {
             configs: &self.static_data.health,
-            visuals: &self.caches.health_visuals,
+            visuals,
             stores: &mut self.world.stores.health,
             registry: &self.static_data.attributes,
             attributes: &mut self.world.stores.attributes,
