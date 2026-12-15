@@ -16,6 +16,7 @@ use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
+use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_backend::RayBackend;
@@ -68,7 +69,7 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
       assert!(name.ends_with("(D3D12)"), "{name}");
     }
 
-    let gpu: RayGpuTracer = RayGpuTracer::new(device, &tracer, &ShadowMaterials::new_opaque(4))?;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: rays
         .iter()
@@ -80,13 +81,13 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
     };
 
     assert_eq!(
-      gpu.trace(&batch(RayGpuTracer::NO_SKIP), RayRules::DETAILS)?,
+      gpu.trace(&batch(RayGpuScene::NO_SKIP), RayRules::DETAILS)?,
       [0.0, 1.0, 0.0, 1.0],
       "{name}"
     );
     // By xrLC's rules a face stops a ray from either side: the ground's back too.
     assert_eq!(
-      gpu.trace(&batch(RayGpuTracer::NO_SKIP), RayRules::LEVEL)?,
+      gpu.trace(&batch(RayGpuScene::NO_SKIP), RayRules::LEVEL)?,
       [0.0, 0.0, 0.0, 1.0],
       "{name}"
     );
@@ -111,7 +112,7 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
       continue;
     };
     let name: String = device.name.clone();
-    let gpu: RayGpuTracer = RayGpuTracer::new(device, &tracer, &ShadowMaterials::new_opaque(4))?;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: vec![RayGpuSingle::new(&ray, 0, skip)],
       ray_count: 1,
@@ -119,18 +120,18 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
     };
 
     assert_eq!(
-      gpu.trace(&batch(gpu.get_skip(Some(met))), RayRules::LEVEL)?,
+      gpu.trace(&batch(gpu.scene.get_skip(Some(met))), RayRules::LEVEL)?,
       [1.0],
       "{name}"
     );
     assert_eq!(
-      gpu.trace(&batch(RayGpuTracer::NO_SKIP), RayRules::LEVEL)?,
+      gpu.trace(&batch(RayGpuScene::NO_SKIP), RayRules::LEVEL)?,
       [0.0],
       "{name}"
     );
     // The detail lighter's rules pass no face.
     assert_eq!(
-      gpu.trace(&batch(gpu.get_skip(Some(met))), RayRules::DETAILS)?,
+      gpu.trace(&batch(gpu.scene.get_skip(Some(met))), RayRules::DETAILS)?,
       [0.0],
       "{name}"
     );
@@ -209,9 +210,9 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
     hemi: vec![charts::sun(0.5)],
     sun: vec![charts::sun(0.8)],
   };
-  let samples: Vec<LightSamplePoint> = (0..48)
+  let samples: Vec<LightSamplePoint> = (0..600)
     .map(|index| {
-      let step: f32 = index as f32 / 48.0;
+      let step: f32 = index as f32 / 600.0;
 
       LightSamplePoint::new(
         Vec3::new(0.1 + 1.8 * step, 0.5, 0.2 + 1.6 * step),
@@ -249,7 +250,18 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
       continue;
     }
 
-    assert_eq!(light(RayBackend::Gpu, dxc.as_deref())?, on_cpu, "{dxc:?}");
+    let on_gpu: Vec<LightColor> = light(RayBackend::Gpu, dxc.as_deref())?;
+
+    assert_eq!(on_gpu.len(), on_cpu.len());
+
+    // The lamp's attenuation and cosine part from the CPU's in a last bit, some 500 times under a stored step.
+    for (on_gpu, on_cpu) in on_gpu.iter().zip(&on_cpu) {
+      assert!(
+        on_gpu.rgb.abs_diff_eq(on_cpu.rgb, 1.0e-6),
+        "{dxc:?}: {on_gpu:?}, {on_cpu:?}"
+      );
+      assert_eq!((on_gpu.hemi, on_gpu.sun), (on_cpu.hemi, on_cpu.sun), "{dxc:?}");
+    }
   }
 
   Ok(())

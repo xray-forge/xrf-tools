@@ -6,6 +6,7 @@ use crate::ai::ai_vertex::AiVertex;
 use crate::ai::cover::ai_cover_pass::AiCoverPass;
 use crate::ai::cover::ai_node_covers::AiNodeCovers;
 use crate::ray::gpu::ray_gpu_batch::RayGpuBatch;
+use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 
@@ -90,7 +91,7 @@ impl AiCoverGpuBatch {
               RayGpuSingle::new(
                 &ray,
                 (first + height_index * list.len() + target) as u32,
-                RayGpuTracer::NO_SKIP,
+                RayGpuScene::NO_SKIP,
               )
             })
           })

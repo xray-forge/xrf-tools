@@ -56,7 +56,7 @@ impl DetailGpuLighting<'_> {
               outcomes.extend(self.trace(&mut waiting, lighter, scope)?);
             }
 
-            waiting.batch.push(plan.as_ref(), |face| self.tracer.get_skip(face))
+            waiting.batch.push(plan.as_ref())
           }
           DetailSlotStage::Met(_) => 0,
         };

@@ -1,6 +1,6 @@
-use crate::ray::gpu::ray_gpu_origin::RayGpuOrigin;
 use crate::ray::gpu::ray_gpu_packet::RayGpuPacket;
 use crate::ray::gpu::ray_gpu_plan::RayGpuPlan;
+use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_group::RayGroup;
@@ -10,7 +10,8 @@ use crate::ray::ray_group::RayGroup;
 #[derive(Default)]
 pub(crate) struct RayGpuBatch {
   pub(crate) packets: Vec<RayGpuPacket>,
-  pub(crate) origins: Vec<RayGpuOrigin>,
+  /// Where each point's rays start, padded as the shader reads it.
+  pub(crate) origins: Vec<[f32; 4]>,
   pub(crate) singles: Vec<RayGpuSingle>,
   pub(crate) ray_count: usize,
 }
@@ -20,22 +21,16 @@ impl RayGpuBatch {
   const FULL_RAYS: usize = 1 << 23;
 
   /// Packets a batch holds at most: a dispatch's workgroups, less room for one more plan's.
-  const FULL_PACKETS: usize = RayGpuTracer::MOST_WORKGROUPS / 2;
+  const FULL_PACKETS: usize = RayGpuScene::MOST_WORKGROUPS / 2;
 
-  /// Adds `plan`'s rays, each point's face coded by `skip`, and returns its first ray's number.
-  pub(crate) fn push(&mut self, plan: &impl RayGpuPlan, skip: impl Fn(Option<u32>) -> u32) -> usize {
+  /// Adds `plan`'s rays, none passing a face, and returns its first ray's number.
+  pub(crate) fn push(&mut self, plan: &impl RayGpuPlan) -> usize {
     let first_ray: usize = self.ray_count;
     let first_origin: u32 = self.origins.len() as u32;
-    let codes: Vec<u32> = (0..plan.get_point_count())
-      .map(|point| skip(plan.get_skip(point)))
-      .collect();
 
-    self.origins.extend(
-      codes
-        .iter()
-        .enumerate()
-        .map(|(point, code)| RayGpuOrigin::new(plan.get_origin(point), plan.get_point(point), *code)),
-    );
+    self
+      .origins
+      .extend(plan.get_origins().map(|origin| origin.extend(0.0).to_array()));
 
     for group in plan.get_groups() {
       match group {
@@ -45,7 +40,7 @@ impl RayGpuBatch {
           range,
           facing,
           first,
-        } => self.packets.push(RayGpuPacket::new_directional(
+        } => self.packets.push(RayGpuPacket::new(
           *toward,
           *lift,
           *range,
@@ -53,20 +48,10 @@ impl RayGpuBatch {
           first_origin,
           (first_ray + *first as usize) as u32,
         )),
-        RayGroup::Lamp {
-          position,
-          facing,
-          first,
-        } => self.packets.push(RayGpuPacket::new_lamp(
-          *position,
-          *facing,
-          first_origin,
-          (first_ray + *first as usize) as u32,
-        )),
-        RayGroup::Single { ray, index, point } => self.singles.push(RayGpuSingle::new(
+        RayGroup::Single { ray, index } => self.singles.push(RayGpuSingle::new(
           ray,
           (first_ray + *index as usize) as u32,
-          codes[*point as usize],
+          RayGpuScene::NO_SKIP,
         )),
       }
     }

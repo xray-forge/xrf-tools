@@ -13,23 +13,8 @@ pub(crate) enum RayGroup {
     facing: [u32; Self::FACING_WORDS],
     first: u32,
   },
-  /// A packet for the light at `position`: a ray from each point `facing` marks, from its origin to the light,
-  /// numbered from `first` in the points' order.
-  Lamp {
-    position: Vec3,
-    facing: [u32; Self::FACING_WORDS],
-    first: u32,
-  },
-  /// One ray from point `point` toward a light at a position, numbered `index`.
-  Single {
-    ray: Ray,
-    index: u32,
-    #[cfg_attr(
-      not(feature = "gpu"),
-      expect(dead_code, reason = "read where the GPU passes the point's face")
-    )]
-    point: u32,
-  },
+  /// One ray toward a light at a position, numbered `index`.
+  Single { ray: Ray, index: u32 },
 }
 
 impl RayGroup {
@@ -44,6 +29,6 @@ impl RayGroup {
   /// Whether the group is traced as a packet rather than a single ray.
   #[cfg(feature = "gpu")]
   pub(crate) fn is_packet(&self) -> bool {
-    !matches!(self, Self::Single { .. })
+    matches!(self, Self::Directional { .. })
   }
 }

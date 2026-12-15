@@ -74,7 +74,7 @@ impl ImplicitLighter<'_> {
     })
   }
 
-  /// [`Self::light`] with the points' shadow rays traced on `gpu`.
+  /// [`Self::light`] with the points lit on `gpu`.
   ///
   /// # Errors
   ///
@@ -82,7 +82,7 @@ impl ImplicitLighter<'_> {
   #[cfg(feature = "gpu")]
   pub(crate) fn light_on_gpu(
     &self,
-    gpu: &crate::light::bake::light_gpu::LightGpu<'_>,
+    gpu: &crate::light::gpu::light_gpu::LightGpu,
     name: String,
     base: Vec<[u8; 4]>,
     width: u32,
@@ -90,7 +90,7 @@ impl ImplicitLighter<'_> {
     faces: &[u32],
   ) -> XrfResult<ImplicitMap> {
     self.light_by(name, base, width, height, faces, |points| {
-      gpu.light_points(self.lighter.lights, self.lighter.ray_faces, points)
+      gpu.light_points(self.lighter.ray_faces, points)
     })
   }
 
@@ -125,39 +125,48 @@ impl ImplicitLighter<'_> {
       let rows: Range<u32> = first..(first + band).min(height);
       let row_count: u64 = u64::from(rows.end - rows.start);
       let texels: Range<usize> = (rows.start * width) as usize..(rows.end * width) as usize;
-      let points: Vec<LightTexelPoint> = rows
-        .into_par_iter()
-        .map(|y| {
-          let mut row: Vec<LightTexelPoint> = Vec::new();
+      let points: Vec<LightTexelPoint> = {
+        xrf_profiler::scope!("implicit map points");
 
-          for x in 0..width {
-            let cell: &[u32] = &cells[((y / Self::CELL) * columns + x / Self::CELL) as usize];
+        rows
+          .into_par_iter()
+          .map(|y| {
+            let mut row: Vec<LightTexelPoint> = Vec::new();
 
-            for [jitter_x, jitter_y] in jitter {
-              let sample: Vector2d = Vector2d::new(
-                x as f32 / dimension_x + half_x + jitter_x * spread_x,
-                y as f32 / dimension_y + half_y + jitter_y * spread_y,
-              );
+            for x in 0..width {
+              let cell: &[u32] = &cells[((y / Self::CELL) * columns + x / Self::CELL) as usize];
 
-              for face in cell {
-                if let Some(weights) = LightChartLighter::get_barycentric(&self.coordinates[*face as usize], &sample) {
-                  row.push(self.get_sample(y * width + x, *face, &weights));
+              for [jitter_x, jitter_y] in jitter {
+                let sample: Vector2d = Vector2d::new(
+                  x as f32 / dimension_x + half_x + jitter_x * spread_x,
+                  y as f32 / dimension_y + half_y + jitter_y * spread_y,
+                );
+
+                for face in cell {
+                  if let Some(weights) = LightChartLighter::get_barycentric(&self.coordinates[*face as usize], &sample)
+                  {
+                    row.push(self.get_sample(y * width + x, *face, &weights));
+                  }
                 }
               }
             }
-          }
 
-          row
-        })
-        .collect::<Vec<_>>()
-        .into_iter()
-        .flatten()
-        .collect();
+            row
+          })
+          .collect::<Vec<_>>()
+          .into_iter()
+          .flatten()
+          .collect()
+      };
       let colors: Vec<LightColor> = light_points(&points)?;
+
+      xrf_profiler::scope!("implicit map assemble");
 
       LightChartLighter::assemble_into(&mut layer, texels, &points, &colors);
       scope.advance_by(row_count);
     }
+
+    xrf_profiler::scope!("implicit map borders");
 
     layer.fill_borders(254);
 

@@ -137,18 +137,6 @@ impl LightPoint {
     })
   }
 
-  /// The shadow ray from `point` toward a light at `position`, as [`Self::get_ray`] makes it for a light it gives
-  /// anything.
-  pub(crate) fn get_lamp_ray(point: &LightSamplePoint, position: Vec3) -> Ray {
-    let distance_squared: f32 = point.point.distance_squared(position);
-
-    Ray::new(
-      point.lifted,
-      Self::normalize_safe(position - point.point),
-      distance_squared.sqrt(),
-    )
-  }
-
   /// The light `point` gathers from `lights` of the roles `roles` names, in that order, through `tracer`, each face a
   /// ray meets stopping what `opacity` says of the hit. Each light's ray is first tested against the face that last
   /// stopped that light whole (`rayTrace`'s cached polygon), as the SDK does: where it stops this ray whole too, the

@@ -124,11 +124,12 @@ the texture's `.dds` in the textures.
 ### On the GPU
 
 `LightBackend` lights charts, implicit maps and the placements' vertex samples on the request's backend from the chart
-lighter's own ray scene. On the GPU (`LightGpu`) the points are planned (`LightPlan`), each light's rays made in the
-shader from the points
-(`RayLampMode::Packet`) and traced by the shared `RayGpuTracer` under `RayRules::LEVEL`. The GPU's arithmetic can differ
-from the CPU's in a last bit, which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps
-of the CPU's, and as close to xrLC's as the CPU's are.
+lighter's own ray scene. On the GPU (`LightGpu`, `light/gpu/`) the CPU finds the lights reaching each cluster of 256
+neighbouring points, and the light shader (`light_points.wgsl`) evaluates `LightPoint::LEVEL` at each point: it traces a
+ray toward every light that gives the point anything, under `RayRules::LEVEL`, and sums what comes through, so one
+colour a point is read back rather than an answer a ray. The GPU's arithmetic can differ from the CPU's in a last bit,
+which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps of the CPU's, and as close to
+xrLC's as the CPU's are.
 
 ## Detail lighter
 
@@ -180,9 +181,10 @@ one step and 99.97% exact on either backend, and the GPU compiles it in about 10
 - `RayRules` states how a ray meets faces, one source for the CPU and the GPU: `DETAILS` and `COVERS` stop at front
   faces and let `1 - alpha` through an alpha texel; `LEVEL` stops at either side, lets `1 - alpha²` through and passes
   the sample's own face.
-- A lighter plans its rays (`LightPlan`) as groups (`RayGroup`): a directional light's rays as a packet; a positioned
-  light's as a packet made where traced (`RayLampMode::Packet`, the lightmaps on the GPU) or as rays made on the CPU
-  (`RayLampMode::Single`, the detail lighter), which both backends then trace alike.
+- The detail lighter plans its rays (`LightPlan`) as groups (`RayGroup`): a directional light's rays as a packet, a
+  positioned light's as rays made on the CPU, which both backends then trace alike.
+- `RayGpuScene` is the ray scene on a GPU, which every shader tracing it is compiled against (`ray/gpu/ray_scene.wgsl`).
+  `RayGpuTracer` answers batches of rays for the detail lighter and the covers; the light step has a shader of its own.
 - `RayDevice` starts each compiler's device from `LevelCompileRequest::get_tracing`, falling back to the CPU under
   `Auto` and refusing `Gpu` where the build has no GPU backend.
 
@@ -195,7 +197,7 @@ one step and 99.97% exact on either backend, and the GPU compiles it in about 10
 The GPU backend is the `gpu` feature, off by default, so a build without it links no graphics code; the CLI and the
 editor turn it on. It starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan,
 on the requested GPU or the high-performance one. The ray model is uploaded once as two geometries: opaque faces, which
-end a ray, and alpha faces, which the shader dims the light through (`ray/gpu/shadow_rays.wgsl`). Faces passing light
+end a ray, and alpha faces, which the shader dims the light through (`ray/gpu/ray_scene.wgsl`). Faces passing light
 are left out.
 
 ### Shadow materials

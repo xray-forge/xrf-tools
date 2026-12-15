@@ -10,7 +10,6 @@ use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_group::RayGroup;
-use crate::ray::ray_lamp_mode::RayLampMode;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_scene::RayScene;
 
@@ -75,17 +74,8 @@ impl DetailSlotLighter<'_> {
 
     let points: Vec<LightSamplePoint> = Self::get_points(&triangles, center, low, high);
     let selected: LightRoles<Vec<u32>> = self.lights.select_reaching(sphere_center, sphere_radius);
-    let skips: Vec<Option<u32>> = vec![None; points.len()];
 
-    // A slot's few rays made on the CPU, so either backend gives each slot the same light.
-    Some(LightPlan::new(
-      LightPoint::DETAILS,
-      points,
-      skips,
-      self.lights,
-      selected,
-      RayLampMode::Single,
-    ))
+    Some(LightPlan::new(LightPoint::DETAILS, points, self.lights, selected))
   }
 
   /// How much light each of a plan's rays lets through, traced on the CPU: the product of the transmittances of every
@@ -97,7 +87,7 @@ impl DetailSlotLighter<'_> {
 
     for group in &plan.groups {
       match group {
-        RayGroup::Directional { first, .. } | RayGroup::Lamp { first, .. } => {
+        RayGroup::Directional { first, .. } => {
           let first: usize = *first as usize;
           let rays: Vec<Ray> = plan.make_rays(group);
 
@@ -105,7 +95,7 @@ impl DetailSlotLighter<'_> {
             transmittances[first + ray] *= rules.get_transmittance(shadows.get_opacity(&hit));
           });
         }
-        RayGroup::Single { ray, index, .. } => {
+        RayGroup::Single { ray, index } => {
           transmittances[*index as usize] = rules.trace(tracer, ray, |hit| shadows.get_opacity(hit)).transmittance;
         }
       }
