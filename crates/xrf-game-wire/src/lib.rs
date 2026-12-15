@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod command;
 pub(crate) mod game_attach;
 pub(crate) mod launch;
 pub(crate) mod line;
@@ -7,6 +8,20 @@ pub(crate) mod line;
 #[cfg(test)]
 mod tests;
 
+// The derive's expansion names `::xrf_game_wire`, which this crate's own tests derive under too.
+#[cfg(test)]
+extern crate self as xrf_game_wire;
+
+pub use xrf_game_wire_derive::CommandArguments;
+
+pub use crate::command::command_argument::command_argument::CommandArgument;
+pub use crate::command::command_arguments::CommandArguments;
+pub use crate::command::command_declaration::CommandDeclaration;
+pub use crate::command::command_kind::CommandKind;
+pub use crate::command::command_presence::CommandPresence;
+pub use crate::command::command_signature::CommandSignature;
+pub use crate::command::values::command_refusal::CommandRefusal;
+pub use crate::command::values::command_values::CommandValues;
 pub use crate::game_attach::GameAttach;
 pub use crate::launch::game_launch::GameLaunch;
 pub use crate::launch::game_launch_mode::GameLaunchMode;

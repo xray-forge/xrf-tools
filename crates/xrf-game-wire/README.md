@@ -3,12 +3,14 @@
 Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
 [xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
 [xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
-words. The crate holds three contracts:
+words. The crate holds four contracts:
 
 - **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
   (`GameRequestKind::check`).
 - **Launch**: `GameLaunch`, the options a bridge starts the game with and the command line they become.
 - **Attach file**: `GameAttach`, what a `--listen` game writes to `attach.json` so a bridge can find it.
+- **Command model**: `CommandDeclaration` and its `CommandSignature`, what the console, the bridge and scripts call a
+  command by.
 
 ## Use
 
@@ -134,6 +136,48 @@ list, never through a shell; the bridge adds `--mcp` to a windowed game's.
 
 A game started with `--listen` writes `GameAttach` (loopback port, per-run token, process id) as JSON to
 `GameAttach::FILE_NAME` (`attach.json`) in its directory, and removes it on exit. A bridge reads it to attach.
+
+## Command model
+
+A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GROUP` where it is a noun's verb
+(`weather set`), its `ABOUT` text, `IS_EXPOSED` where agents call it as a tool of its own, and its `Arguments` type,
+derived with `CommandArguments` ([xrf-game-wire-derive](../xrf-game-wire-derive/README.md)) beside serde's derives, so
+its arguments are declared once, as fields. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name,
+help (its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list,
+rest of the line) and `CommandPresence` (required, optional, repeated).
+
+`CommandValues` is a JSON object checked against a signature, read from a console line's words (`read_words`) or from
+JSON (`read_json`), written back to words (`create_line`) and read into the arguments' type (`read_arguments`).
+Refusals (`CommandRefusal`) are in the console's words. The signature writes `help`'s line and lists in the console's
+format (`format_help`, `describe`) and the bridge's tool schema (`create_schema`). A unit enum is a choice of the names
+serde reads it by, read from its own `Deserialize`, so `Difficulty` declares its values once.
+
+```rust
+use serde::{Deserialize, Serialize};
+use xrf_game_wire::{CommandArguments, CommandDeclaration, CommandValues};
+
+struct Step;
+
+impl CommandDeclaration for Step {
+  const NAME: &'static str = "step";
+  const ABOUT: &'static str = "runs the game a number of ticks, then pauses it";
+
+  type Arguments = StepArguments;
+}
+
+#[derive(Serialize, Deserialize, CommandArguments)]
+struct StepArguments {
+  /// The ticks to run, one unless given
+  #[argument(min = 1, max = 1_000)]
+  ticks: Option<u32>,
+}
+
+let values: CommandValues = CommandValues::read_words(&Step::signature(), "10").expect("a count");
+
+assert_eq!(Step::signature().format_help(), "step [ticks] - runs the game a number of ticks, then pauses it");
+assert_eq!(Step::read_arguments(&values).expect("read").ticks, Some(10));
+assert_eq!(values.create_line(&Step::signature()), "step 10");
+```
 
 ## Checks
 

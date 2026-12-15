@@ -9533,6 +9533,7 @@ dependencies = [
  "serde",
  "xrf-game-archive",
  "xrf-game-objects",
+ "xrf-game-wire",
  "xrf-math",
 ]
 
@@ -9932,6 +9933,16 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-game-wire-derive",
+]
+
+[[package]]
+name = "xrf-game-wire-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
