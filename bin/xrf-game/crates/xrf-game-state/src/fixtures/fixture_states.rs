@@ -24,7 +24,7 @@ use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, V
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
+use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance};
@@ -300,12 +300,11 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       characters: Arc::default(),
       engine: XrayEngine::default(),
     }),
-    caches: GameCaches {
-      hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
-      shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
-      health_visuals: CreatureVisualConfigs::default(),
-      custom_data: GameCustomData::default(),
-    },
+    caches: GameCaches::new(
+      HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
+      ShellCache::new(Arc::new(FixtureShells::of_fixture())),
+      GameCustomData::default(),
+    ),
     level: GameLevelState {
       name: String::from("floor"),
       physics,

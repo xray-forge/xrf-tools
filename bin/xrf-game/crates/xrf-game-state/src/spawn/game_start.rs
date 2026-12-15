@@ -170,7 +170,7 @@ impl GameStart {
     );
 
     let ladders: Arc<GameLadders> = Arc::new(GameLadders::of_spawn(&spawn.placed));
-    let custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
+    let mut custom_data: GameCustomData = GameCustomData::of_spawn(&spawn.placed, configs);
     let simulation: SimulationConfig = Self::read_simulation(configs, &spawn);
     let GameSpawn {
       placed, graph, patrols, ..
@@ -188,9 +188,9 @@ impl GameStart {
       engine,
       seed,
     };
-    let supplies: GameSupplies<'_> = GameSupplies {
+    let mut supplies: GameSupplies<'_> = GameSupplies {
       characters: &characters,
-      custom_data: &custom_data,
+      custom_data: &mut custom_data,
       graph: &graph,
       seed,
     };

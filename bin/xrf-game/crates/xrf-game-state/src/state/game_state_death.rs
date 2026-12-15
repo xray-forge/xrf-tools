@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use xrf_game_config::ConfigFile;
 use xrf_game_death::{DeathLoot, DeathLootPlan, DeathLootScene, LootMake};
 use xrf_game_graph::GameGraphLevel;
@@ -81,7 +83,7 @@ impl GameState {
       .holders
       .get(self.world.player)
       .map_or_else(WeaponDifficulty::default, |holder: &WeaponHolder| holder.difficulty);
-    let custom_data: Option<ConfigFile> = self.caches.custom_data.read(record);
+    let custom_data: Option<Arc<ConfigFile>> = self.caches.get_custom_data(record);
     let mut random: RandomStream = self.world.random.next(Self::DEATH_LOOT_DOMAIN, body, tick);
 
     DeathLoot::plan(
@@ -92,7 +94,7 @@ impl GameState {
         community,
         level,
         difficulty: difficulty as usize,
-        custom_data: custom_data.as_ref(),
+        custom_data: custom_data.as_deref(),
       },
       &mut random,
     )

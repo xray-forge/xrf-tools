@@ -6,7 +6,6 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_ballistics::BulletMaterials;
 use xrf_game_body::{HitBoxCache, SkeletonSource};
 use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
-use xrf_game_health::CreatureVisualConfigs;
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_objects::ObjectRegistry;
@@ -109,12 +108,7 @@ impl GameState {
         characters: start.characters,
         engine: start.engine,
       }),
-      caches: GameCaches {
-        hit_boxes,
-        shells,
-        health_visuals: CreatureVisualConfigs::default(),
-        custom_data: start.custom_data,
-      },
+      caches: GameCaches::new(hit_boxes, shells, start.custom_data),
       level: GameLevelState {
         name: start.level,
         physics,

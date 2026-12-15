@@ -8,3 +8,4 @@ pub(crate) mod game_spawn_start;
 pub(crate) mod game_start;
 pub(crate) mod game_supplies;
 pub(crate) mod spawn_id_index;
+pub(crate) mod spawned_custom_data;

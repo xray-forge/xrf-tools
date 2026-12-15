@@ -15,7 +15,8 @@ use crate::spawn::game_custom_data::GameCustomData;
 /// game seed at a named domain and each owner's id, so supplies are stable per seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
-  pub(crate) custom_data: &'a GameCustomData,
+  /// Every object's custom data, each owner's packet text parsed as it is first supplied.
+  pub(crate) custom_data: &'a mut GameCustomData,
   pub(crate) graph: &'a GameGraph,
   pub(crate) seed: u64,
 }
@@ -30,7 +31,7 @@ impl GameSupplies<'_> {
   /// game registers the spawn's; answers how many items were made and an issue for each supply text that could not be
   /// read.
   pub(crate) fn give(
-    &self,
+    &mut self,
     (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
     player: ObjectId,
   ) -> (usize, Vec<String>) {
@@ -54,7 +55,7 @@ impl GameSupplies<'_> {
   /// rule and draws as [`Self::give`]; nothing for an owner that is no stalker or trader. Answers as [`Self::give`]
   /// does.
   pub(crate) fn give_one(
-    &self,
+    &mut self,
     (objects, mut inventory): (&mut ObjectRegistry, InventoryMut<'_>),
     owner: ObjectId,
   ) -> (usize, Vec<String>) {
@@ -71,7 +72,7 @@ impl GameSupplies<'_> {
   /// Gives `owner` its PDA, its character's supplies unless its custom data keeps them back, then its custom data's,
   /// reading each section's custom data file once into `files`; answers how many items were made.
   fn supply(
-    &self,
+    &mut self,
     (objects, inventory): (&mut ObjectRegistry, &mut InventoryMut<'_>),
     owner: ObjectId,
     (files, issues): (&mut HashMap<String, SupplyList>, &mut ConfigIssues),
@@ -79,8 +80,13 @@ impl GameSupplies<'_> {
     let Some(record) = objects.get_records().get(owner).cloned() else {
       return 0;
     };
-    let own: SupplyList = match self.custom_data.find_spawned(record.spawn_id) {
-      Some(text) => Self::read_text(&record.name, Some(text), issues),
+    let own: SupplyList = match self.custom_data.get_spawned(record.spawn_id) {
+      Some(Ok(file)) => SupplyList::read(&file, issues),
+      Some(Err(error)) => {
+        issues.push_file(&record.name, format!("supplies nothing: {error}"));
+
+        SupplyList::default()
+      }
       None => self.read_section_file(&record, files, issues),
     };
     let character: SupplyList = if own.is_character_skipped {

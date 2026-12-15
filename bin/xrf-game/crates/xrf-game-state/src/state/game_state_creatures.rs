@@ -31,9 +31,9 @@ impl GameState {
       .err()
       .into_iter()
       .collect();
-    let supplies: GameSupplies<'_> = GameSupplies {
+    let mut supplies: GameSupplies<'_> = GameSupplies {
       characters: &static_data.characters,
-      custom_data: &caches.custom_data,
+      custom_data: caches.custom_data_mut(),
       graph: &static_data.graph,
       seed,
     };
