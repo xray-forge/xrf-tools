@@ -45,6 +45,7 @@ mod game_launch_plan;
 mod game_layers;
 mod game_loading;
 mod game_log_commands;
+mod game_main_menu;
 mod game_main_times;
 mod game_memory_watch;
 mod game_menu_bar;

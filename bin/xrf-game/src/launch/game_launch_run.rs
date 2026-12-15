@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_game_movement::MovementMode;
+use xrf_game_state::GameRules;
 
 use crate::arguments::game_mode_argument::GameModeArgument;
 use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
@@ -10,7 +11,7 @@ use crate::launch::game_window_options::GameWindowOptions;
 /// What a run of the game is, as its command line asks: a window on the menu, a game started at once from a spawn, a
 /// save or a recording, a recording verified to its end with nothing presenting it, the shaders exported, or the
 /// `help` verb answered in place of a run. Only a windowed run holds window options, and only a run starting a new game
-/// names its seed, so a contradiction has no value to stand in.
+/// names its seed and rules, so a contradiction has no value to stand in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameLaunchRun {
   /// The window opens on the menu with no game running; every game later started moves in `mode`.
@@ -26,6 +27,8 @@ pub enum GameLaunchRun {
     spawn: String,
     /// Simulation seed; from the clock unless given.
     seed: Option<u64>,
+    /// The rules the new game is played by: the difficulty named, the stalker's unless named.
+    rules: GameRules,
     /// Recording file the game is recorded to, made anew.
     record: Option<PathBuf>,
     /// Whether the game is held at its first tick.

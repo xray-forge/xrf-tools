@@ -69,6 +69,10 @@ impl McpTools {
     let mut tools: Vec<Value> = OWN.as_array().cloned().unwrap_or_default();
     let mut exposed: Vec<McpExposedTool> = Vec::new();
 
+    if let Some(described) = described {
+      Self::enumerate_start(&mut tools, described);
+    }
+
     for command in described
       .iter()
       .flat_map(|described| &described.description.console.commands)
@@ -125,6 +129,39 @@ impl McpTools {
   /// (`game_pose` for `pose`).
   fn name_exposed(call: &str) -> String {
     format!("game_{call}")
+  }
+
+  /// Lists in `game_start`'s schema, for each property named for an argument the `start` verb `described` takes of a
+  /// list (`difficulty`), that list as its enum, so its values are the game's and none the bridge's. Where no game
+  /// described itself, or its `start` lists none, the property stays the bounded text the game judges.
+  fn enumerate_start(tools: &mut [Value], described: &GameDescribed) {
+    let Some(start) = described
+      .description
+      .launch
+      .verbs
+      .iter()
+      .find(|verb| verb.name == GameLaunch::START_VERB)
+    else {
+      return;
+    };
+    let Some(properties) = tools
+      .iter_mut()
+      .find(|tool| tool["name"] == "game_start")
+      .and_then(|tool| tool.pointer_mut("/inputSchema/properties"))
+      .and_then(Value::as_object_mut)
+    else {
+      return;
+    };
+
+    for argument in start
+      .arguments
+      .iter()
+      .filter(|argument| !argument.possible_values.is_empty())
+    {
+      if let Some(property) = properties.get_mut(&argument.name) {
+        property["enum"] = json!(argument.possible_values);
+      }
+    }
   }
 
   /// Creates `command`'s tool, named `tool`, from what the game describes of it: its description the command's help
@@ -231,10 +268,11 @@ impl McpTools {
           with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
           (`windowInput`). The window is drawn while covered, or minimised on macOS, so loads settle and game_capture \
           answers wherever it is, at the background frame rate; pass `draw_hidden` false only for a run a person \
-          watches as a player would. Contradictions (`replay` with `load`, `spawn`, `mode` or `seed`, which a replay \
-          takes from its recording, or with `record` naming the same file; `load` with `spawn` or `seed`, which the \
-          save names; `seed`, `record` or `paused` with no `spawn`, `load` or `replay`; `fast_forward` without \
-          `replay`) and values past their bounds are refused before a game starts. To check a recording replays to \
+          watches as a player would. Contradictions (`replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, \
+          which a replay takes from its recording, or with `record` naming the same file; `load` with `spawn`, `seed` \
+          or `difficulty`, which the save names; `seed`, `difficulty`, `record` or `paused` with no `spawn`, `load` \
+          or `replay`; `fast_forward` without `replay`) and values past their bounds are refused before a game \
+          starts. To check a recording replays to \
           its digests, game_verify_replay does it in one call.",
         "inputSchema": {
           "type": "object",
@@ -259,6 +297,14 @@ impl McpTools {
               "minimum": 0,
               "maximum": GameLaunch::MOST_SEED,
               "description": "The new game's seed, the same seed starting the same game; from the clock unless given"
+            },
+            "difficulty": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": GameLaunch::LONGEST_NAME,
+              "description": "The difficulty the new game is played at, one the game lists for its `start`; the \
+                game's own unless given. A save keeps it, and game_console `rules difficulty <difficulty>` changes a \
+                running game's"
             },
             "replay": path("A recording to step again on this tree, its spawn, seed and mode its own"),
             "record": path("A file to record the session to, made anew; beside `replay`, the replay recorded again \

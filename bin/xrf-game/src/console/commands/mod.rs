@@ -10,6 +10,7 @@ pub(crate) mod music;
 pub(crate) mod pace;
 pub(crate) mod patrol;
 pub(crate) mod play;
+pub(crate) mod rules;
 pub(crate) mod save;
 pub(crate) mod settings;
 pub(crate) mod state;

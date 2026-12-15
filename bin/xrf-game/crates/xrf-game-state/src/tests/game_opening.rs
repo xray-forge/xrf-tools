@@ -141,6 +141,55 @@ fn opens_a_replay_of_its_recording_at_the_same_digest() {
   assert_eq!(digest(&session), OPENED);
 }
 
+/// A new game started at a difficulty records it in its header, and its replay, started by the header's rules as a
+/// replay's start takes them, plays at it to the digest recorded, which the stalker's game does not reach.
+#[test]
+fn records_a_new_games_difficulty_in_its_header_and_replays_at_it() {
+  let tree: OpeningTree = OpeningTree::write("difficulty-recorded");
+  let file: PathBuf = tree.get_recording("veteran");
+  let veteran: GameRules = GameRules {
+    difficulty: Difficulty::Veteran,
+  };
+  let recorded: String = {
+    let session: GameSession = tree
+      .open(
+        &GameLoadRequest {
+          game: GameLoadSource::New {
+            seed: SEED,
+            rules: veteran,
+          },
+          ..request(&tree, Some(GameRecordingRequest::Record(file.clone())))
+        },
+        spawn_start(SPAWN_GUID),
+      )
+      .expect("the veteran's game opens");
+
+    assert_eq!(session.state.rules, veteran);
+
+    digest(&session)
+  };
+  let header: GameRecordingHeader = GameReplay::read_header(&file).expect("the header reads");
+
+  assert_eq!(header.rules, veteran);
+  assert_ne!(recorded, OPENED, "the difficulty is digested");
+
+  let replayed: GameSession = tree
+    .open(
+      &GameLoadRequest {
+        game: GameLoadSource::New {
+          seed: header.seed,
+          rules: header.rules,
+        },
+        ..request(&tree, Some(replay(&file)))
+      },
+      spawn_start(SPAWN_GUID),
+    )
+    .expect("the replay opens");
+
+  assert_eq!(replayed.state.rules, veteran);
+  assert_eq!(digest(&replayed), recorded);
+}
+
 /// A game opened from a save of a veteran's game records the save's rules in its header and replays by them; a copy
 /// whose header names the stalker's over the same save is refused at its start, naming the line and both rules.
 #[test]

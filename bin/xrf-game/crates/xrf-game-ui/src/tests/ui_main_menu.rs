@@ -4,13 +4,14 @@ use crate::main_menu::ui_main_menu_item::UiMainMenuItem;
 use crate::main_menu::ui_main_menu_view::UiMainMenuView;
 use crate::tests::fixtures;
 
-/// Creates the menu with a Start, a Saves and a Quit button, over a game when `is_over_game`.
+/// Creates the menu with a Start, a difficulty, a Saves and a Quit button, over a game when `is_over_game`.
 fn create_menu(is_over_game: bool) -> UiMainMenu {
   let mut menu: UiMainMenu = UiMainMenu::default();
 
   menu.set_items(
     vec![
       UiMainMenuItem::new("Start", "start all"),
+      UiMainMenuItem::difficulty("Difficulty: stalker"),
       UiMainMenuItem::saves("Saves"),
       UiMainMenuItem::new("Quit", "quit"),
     ],
@@ -42,7 +43,7 @@ fn shows_the_buttons_and_dims_a_game_under_them() {
   );
 }
 
-/// A button asks its line, hinted beside its label, or the saves window, hinting none.
+/// A button asks its line, hinted beside its label, the saves window or the next difficulty, hinting none.
 #[test]
 fn asks_what_a_button_clicked_asks() {
   let menu: std::cell::RefCell<UiMainMenu> = std::cell::RefCell::new(create_menu(false));
@@ -58,11 +59,18 @@ fn asks_what_a_button_clicked_asks() {
   buttons.sort();
 
   // Each label followed by the line it hints.
-  assert_eq!(buttons, ["Quit quit", "Saves", "Start start all"]);
+  assert_eq!(
+    buttons,
+    ["Difficulty: stalker", "Quit quit", "Saves", "Start start all"]
+  );
   assert_eq!(
     fixtures::click(show, "Quit quit"),
     [UiMainMenuAsk::Line(String::from("quit"))]
   );
   assert_eq!(fixtures::click(show, "Saves"), [UiMainMenuAsk::Saves]);
+  assert_eq!(
+    fixtures::click(show, "Difficulty: stalker"),
+    [UiMainMenuAsk::Difficulty]
+  );
   assert!(menu.borrow_mut().take_asked().is_empty(), "taken once");
 }

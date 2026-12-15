@@ -4,9 +4,10 @@ use std::sync::Arc;
 use xrf_game_command::{
   CommandAvailability, CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments, CommandValues,
 };
+use xrf_game_contract::Difficulty;
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
-use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
+use xrf_game_ui::UiSavesAction;
 use xrf_game_wire::GameReadSubject;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -64,6 +65,9 @@ use crate::console::commands::play::game_start_command::{GameStartArguments, Gam
 use crate::console::commands::play::game_status_command::GameStatusCommand;
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::commands::play::game_travel_command::{GameTravelArguments, GameTravelCommand};
+use crate::console::commands::rules::game_rules_difficulty_command::{
+  GameRulesDifficultyArguments, GameRulesDifficultyCommand,
+};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
@@ -95,9 +99,8 @@ use crate::console::game_console::GameConsole;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::overlay::game_overlay::GameOverlay;
 use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
-use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_saves_window::GameSavesWindow;
-use crate::tests::fixtures::console;
+use crate::tests::fixtures::{console, list_menu_lines};
 use crate::tools::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
 use crate::tools::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};
 use crate::tools::devtools::commands::game_tools_command::{GameToolsArguments, GameToolsCommand};
@@ -113,7 +116,7 @@ use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCo
 
 /// Every registered command, each declared, by its whole name with the availability it states, the console's and the
 /// tools' alike.
-const DECLARED: [(&str, CommandAvailability); 68] = [
+const DECLARED: [(&str, CommandAvailability); 70] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -148,6 +151,8 @@ const DECLARED: [(&str, CommandAvailability); 68] = [
   ("patrol walk", CommandAvailability::Cheat),
   ("pause", CommandAvailability::Cheat),
   ("quit", CommandAvailability::Shipping),
+  ("rules", CommandAvailability::Shipping),
+  ("rules difficulty", CommandAvailability::Shipping),
   ("save", CommandAvailability::Shipping),
   ("saves", CommandAvailability::Shipping),
   ("saves delete", CommandAvailability::Shipping),
@@ -304,10 +309,17 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
   }
 
   for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
-    read_back::<GameStartCommand>(&GameStartArguments {
-      spawn: String::from(GameStartCommand::MENU_SPAWN),
-      seed,
-    });
+    for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
+      read_back::<GameStartCommand>(&GameStartArguments {
+        spawn: String::from(GameStartCommand::MENU_SPAWN),
+        seed,
+        difficulty,
+      });
+    }
+  }
+
+  for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
+    read_back::<GameRulesDifficultyCommand>(&GameRulesDifficultyArguments { difficulty });
   }
 
   for name in [Some("first light"), Some("quicksave_1"), None] {
@@ -520,14 +532,7 @@ fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own
 fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
   let console: GameConsole = console();
   let mut window: GameSavesWindow = GameSavesWindow::default();
-  let mut lines: Vec<String> = [true, false]
-    .into_iter()
-    .flat_map(GameMainMenu::create_items)
-    .filter_map(|item| match item.ask {
-      UiMainMenuAsk::Line(line) => Some(line),
-      UiMainMenuAsk::Saves => None,
-    })
-    .collect();
+  let mut lines: Vec<String> = list_menu_lines();
 
   for action in [
     UiSavesAction::Load(String::from("first light")),
@@ -552,7 +557,7 @@ fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
       .map(|kind| GameScreenshotCommand::create_kind_line(kind).expect("a screenshot line in its bounds")),
   );
 
-  assert_eq!(lines.len(), 8 + 4 + 2 + 2 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 8 * Difficulty::ALL.len() + 4 + 2 + 2 + 2, "{lines:?}");
 
   for line in lines {
     assert_eq!(

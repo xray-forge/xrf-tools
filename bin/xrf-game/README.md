@@ -21,15 +21,15 @@ cargo make run-game start all --root C:\Games\anomaly
 
 The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it opens on its [menu](#the-menu).
 
-| Command                               | Runs                                                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `xrf-game [window options]`           | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                                 |
-| `xrf-game start <spawn> [seed]`       | A new game from `spawns\<spawn>.spawn` at once, as the console's `start` does. The spawn is a name, not a path.               |
-| `xrf-game load <file>`                | A game opened from a save file at once, on the save's spawn with its seed.                                                    |
-| `xrf-game replay <file>`              | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
-| `xrf-game verify <file>`              | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
-| `xrf-game export-shaders [directory]` | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
-| `xrf-game help [--json]`              | This help, or with `--json` the game's description.                                                                           |
+| Command                                      | Runs                                                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `xrf-game [window options]`                  | The menu, with no game running. `--mode walk\|fly` sets how every game it later starts moves.                                 |
+| `xrf-game start <spawn> [seed] [difficulty]` | A new game from `spawns\<spawn>.spawn` (a name, not a path) at once, as the console's `start` does, stalker unless named.     |
+| `xrf-game load <file>`                       | A game opened from a save file at once, on the save's spawn with its seed and difficulty.                                     |
+| `xrf-game replay <file>`                     | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
+| `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
+| `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
+| `xrf-game help [--json]`                     | This help, or with `--json` the game's description.                                                                           |
 
 Options go after the verb. `--root <path>` names the game tree for every verb that reads one: an installation with
 archives, a directory of volumes, or loose `gamedata`; it defaults to the directory holding `xrf-game.exe`.
@@ -156,7 +156,8 @@ Commands worth knowing:
 
 | Command                                      | Effect                                                                    |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
-| `start <spawn> [seed]`, `stop`               | Start a new game (stopping the current one), or return to no game.        |
+| `start <spawn> [seed] [difficulty]`, `stop`  | Start a new game (stopping the current one), or return to no game.        |
+| `rules difficulty [difficulty]`              | Show or set the running game's difficulty, which its saves keep.          |
 | `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last.  |
 | `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                            |
@@ -202,7 +203,8 @@ In tools mode, a left click on the view selects the object under the cursor in t
 game and Quit; with no game, Start and Quit. With no game the menu is always shown; while a level loads, it is hidden
 and `menu` is refused.
 
-Each button runs a console line, shown as its hint. A game that fails to open returns to the menu and shows the error.
+Each button runs a console line, shown as its hint, but Difficulty: beside Start or New game, it names the difficulty
+the game they start plays at (`start all <difficulty>`), stalker until clicked, each click the next. A game that fails to open returns to the menu and shows the error.
 Tools mode hides the menu window, and the drawer and F10 still work over it.
 
 ## Window input

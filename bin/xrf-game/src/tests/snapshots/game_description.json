@@ -121,6 +121,20 @@
             "default": null,
             "flag": false,
             "required": false
+          },
+          {
+            "name": "difficulty",
+            "help": "Difficulty the new game is played at, which its saves keep; stalker unless named",
+            "value_name": "DIFFICULTY",
+            "possible_values": [
+              "novice",
+              "stalker",
+              "veteran",
+              "master"
+            ],
+            "default": null,
+            "flag": false,
+            "required": false
           }
         ],
         "options": [
@@ -1519,6 +1533,43 @@
         "answer": null
       },
       {
+        "name": "rules",
+        "about": "lists the rules the running game plays by, which its saves keep",
+        "availability": "shipping",
+        "usage": "",
+        "input": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
+        "name": "rules difficulty",
+        "about": "shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops",
+        "availability": "shipping",
+        "usage": "[difficulty]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "difficulty": {
+              "description": "The difficulty the running game plays at from the next tick; shown with none",
+              "enum": [
+                "novice",
+                "stalker",
+                "veteran",
+                "master"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "save",
         "about": "saves the running game as name, or as the next of three quick saves",
         "availability": "shipping",
@@ -1652,12 +1703,22 @@
       },
       {
         "name": "start",
-        "about": "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given",
+        "about": "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given",
         "availability": "shipping",
-        "usage": "<spawn> [seed]",
+        "usage": "<spawn> [seed] [difficulty]",
         "input": {
           "additionalProperties": false,
           "properties": {
+            "difficulty": {
+              "description": "The difficulty the new game is played at, which its saves keep; stalker unless given",
+              "enum": [
+                "novice",
+                "stalker",
+                "veteran",
+                "master"
+              ],
+              "type": "string"
+            },
             "seed": {
               "description": "The seed every random draw is keyed by; from the clock unless given",
               "maximum": 9007199254740991,

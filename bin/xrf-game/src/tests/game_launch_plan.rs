@@ -186,6 +186,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
     GameLaunchRun::Start {
       spawn: String::from("all"),
       seed: Some(7),
+      rules: GameRules::default(),
       record: None,
       is_paused: true,
       mode: MovementMode::Fly,
@@ -343,6 +344,44 @@ fn starts_no_game_unless_a_spawn_is_named_and_the_named_one_with_its_seed() {
   assert_eq!(request.spawn, "all");
   assert_eq!(request.game, GameLoadSource::new_game(Some(7), GameRules::default()));
   assert_eq!(request.recording, None::<GameRecordingRequest>);
+}
+
+/// `start`'s values are the console's words: a difficulty after the seed or alone, passing over it, in any case, the
+/// new game played by it; a seed or a difficulty the console's `start` refuses is refused in its words.
+#[test]
+fn starts_a_new_game_at_the_difficulty_its_words_name_as_the_console_reads_them() {
+  let veteran: GameRules = GameRules {
+    difficulty: Difficulty::Veteran,
+  };
+
+  for (words, seed) in [
+    (vec!["start", "all", "7", "veteran"], Some(7)),
+    (vec!["start", "all", "veteran"], None),
+    (vec!["start", "all", "VETERAN"], None),
+  ] {
+    let request: GameLoadRequest = plan(&[["xrf-game"].as_slice(), &words, &["--root", "r"]].concat())
+      .read_start()
+      .expect("the start reads")
+      .expect("a game starts");
+
+    let GameLoadSource::New { seed: played, rules } = request.game else {
+      panic!("{words:?} starts a new game");
+    };
+
+    assert_eq!(rules, veteran, "{words:?}");
+    assert!(seed.is_none_or(|seed| seed == played), "{words:?}: {played}");
+  }
+
+  for (words, refusal) in [
+    (["start", "all", "seven"], "seed is a whole number, not 'seven'"),
+    (["start", "all", "hard"], "seed is a whole number, not 'hard'"),
+  ] {
+    assert_eq!(refuse(&words), refusal, "{words:?}");
+  }
+
+  // A word past a seed is a difficulty or none, which the command line's own parser refuses.
+  assert_eq!(refuse_parse(&["start", "all", "7", "hard"]), ErrorKind::InvalidValue);
+  assert_eq!(refuse_parse(&["start", "all", "veteran", "7"]), ErrorKind::InvalidValue);
 }
 
 /// A replay starts the game its recording's header names: its spawn, mode, seed and rules.
@@ -506,18 +545,35 @@ fn reads_each_verb_line_the_bridge_writes_into_the_run_it_asks_for_with_the_brid
 
   assert_eq!(
     read_launch(
-      json!({ "root": "r", "spawn": "all", "seed": 7, "mode": "fly", "record": "-b.jsonl", "paused": true }),
+      json!({
+        "root": "r", "spawn": "all", "seed": 7, "difficulty": "master", "mode": "fly", "record": "-b.jsonl",
+        "paused": true
+      }),
       false
     ),
     GameLaunchRun::Start {
       spawn: String::from("all"),
       seed: Some(7),
+      rules: GameRules {
+        difficulty: Difficulty::Master,
+      },
       record: Some(PathBuf::from("-b.jsonl")),
       is_paused: true,
       mode: MovementMode::Fly,
       window: window.clone(),
     }
   );
+  // A difficulty with no seed passes over it.
+  assert!(matches!(
+    read_launch(json!({ "root": "r", "spawn": "all", "difficulty": "novice" }), false),
+    GameLaunchRun::Start {
+      seed: None,
+      rules: GameRules {
+        difficulty: Difficulty::Novice
+      },
+      ..
+    }
+  ));
   assert_eq!(
     read_launch(json!({ "root": "r", "load": "-q.xrfgs", "window_input": "off" }), false),
     GameLaunchRun::Load {

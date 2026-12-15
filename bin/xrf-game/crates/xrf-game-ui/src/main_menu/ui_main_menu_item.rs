@@ -23,4 +23,12 @@ impl UiMainMenuItem {
       ask: UiMainMenuAsk::Saves,
     }
   }
+
+  /// Creates the button labelled `label`, naming the difficulty chosen, stepping on to the next.
+  pub fn difficulty(label: impl Into<String>) -> Self {
+    Self {
+      label: label.into(),
+      ask: UiMainMenuAsk::Difficulty,
+    }
+  }
 }

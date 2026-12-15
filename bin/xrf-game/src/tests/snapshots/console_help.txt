@@ -37,6 +37,8 @@ patrol - lists its commands: list, walk
   patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
 quit - quits the game
+rules - lists the rules the running game plays by, which its saves keep
+  rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
 save [name] - saves the running game as name, or as the next of three quick saves
 saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
   saves delete <name> - deletes save name and its backup
@@ -45,7 +47,7 @@ settings - lists its commands: list, save
   settings list [part] - the variables, those whose name holds part
   settings save - saves the settings changed here to the settings file
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
-start <spawn> [seed] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given
+start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given
 state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same
 status - where the game stands: its tick and day, the camera, the objects
 step [ticks] - runs the game a number of ticks, one unless given, at its rate, then pauses it
@@ -219,6 +221,14 @@ switch: on, off
 > help quit
 quit - quits the game
 
+> help rules
+rules - lists the rules the running game plays by, which its saves keep
+  rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
+
+> help rules difficulty
+rules difficulty [difficulty] - shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops
+difficulty: novice, stalker, veteran, master
+
 > help save
 save [name] - saves the running game as name, or as the next of three quick saves
 
@@ -248,8 +258,9 @@ settings save - saves the settings changed here to the settings file
 spawn <section> - creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay
 
 > help start
-start <spawn> [seed] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given
+start <spawn> [seed] [difficulty] - starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given
 spawn: one of the spawns, none listed now
+difficulty: novice, stalker, veteran, master
 
 > help state_check
 state_check - copies the world as a save's snapshot would and writes each archived part as a save, reading it back strictly: the copy's cost, each part's bytes and costs, and whether it came back the same

@@ -72,7 +72,7 @@ bridge checks a start's values against their bounds alone; which options go toge
 | `game_pose`          | Runs the exposed `camera pose` with its values; `target` optional, `free` and `fade` off. |
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line value, their bounds checked before a
-process starts, and starts the game with the verb they name: `start <spawn> [seed]`, `load <file>`, `replay <file>`,
+process starts, and starts the game with the verb they name: `start <spawn> [seed] [difficulty]`, `load <file>`, `replay <file>`,
 or none for the menu ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with
 `record` its recording starts from that save. With no `spawn`, `load` or `replay` the game opens on its menu, and
 `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and

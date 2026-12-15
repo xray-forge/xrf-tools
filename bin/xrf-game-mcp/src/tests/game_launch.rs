@@ -135,6 +135,26 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       }),
   );
 
+  // A start's difficulty is named by the values the game lists for it, after a seed and alone.
+  let difficulties: Vec<String> = pinned
+    .launch
+    .verbs
+    .iter()
+    .find(|verb| verb.name == GameLaunch::START_VERB)
+    .and_then(|verb| verb.arguments.iter().find(|argument| argument.name == "difficulty"))
+    .map(|argument| argument.possible_values.clone())
+    .unwrap_or_default();
+
+  assert!(!difficulties.is_empty(), "the game lists its difficulties");
+
+  launches.extend(difficulties.into_iter().flat_map(|difficulty| {
+    [None, Some(7)].map(|seed| GameLaunch {
+      seed,
+      difficulty: Some(difficulty.clone()),
+      ..GameLaunch::new("r", "all")
+    })
+  }));
+
   for launch in &launches {
     let line: Vec<String> = launch.create_command_line();
     let (verb, words): (Option<&GameLaunchVerbDescription>, &[String]) =
@@ -174,15 +194,29 @@ fn writes_each_verb_option_and_enumerated_value_the_games_pinned_description_tak
       }
     }
 
-    assert!(
-      values.len() <= arguments.len(),
-      "{line:?}: the verb takes {arguments:?}"
-    );
-    assert!(
-      arguments
+    // Each value goes to the next argument that may take it, one listing its values only by one of them, an optional
+    // argument passed over where it may not; the game reads a verb's values as the console reads its words.
+    let mut at: usize = 0;
+
+    for value in values {
+      let taken: usize = arguments
         .iter()
-        .skip(values.len())
-        .all(|argument| !argument.is_required),
+        .enumerate()
+        .skip(at)
+        .find(|(_, argument)| argument.possible_values.is_empty() || argument.possible_values.contains(value))
+        .map(|(index, _)| index)
+        .unwrap_or_else(|| panic!("{line:?}: no argument of {arguments:?} takes '{value}'"));
+
+      assert!(
+        arguments[at..taken].iter().all(|argument| !argument.is_required),
+        "{line:?}: '{value}' passes over a needed argument"
+      );
+
+      at = taken + 1;
+    }
+
+    assert!(
+      arguments.iter().skip(at).all(|argument| !argument.is_required),
       "{line:?}: every argument the verb needs is written"
     );
   }

@@ -14,6 +14,7 @@ use crate::console::commands::music::game_music_commands::GameMusicCommands;
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::rules::game_rules_commands::GameRulesCommands;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::state::game_state_commands::GameStateCommands;
@@ -44,6 +45,7 @@ impl GameConsole {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = ConsoleRegistry::default();
 
     GamePlayCommands::register(&mut registry);
+    GameRulesCommands::register(&mut registry);
     GameSettingsCommands::register(&mut registry);
     GameMovementCommands::register(&mut registry);
     GameCameraCommands::register(&mut registry);

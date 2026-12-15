@@ -5,7 +5,7 @@ use xrf_game_command::{
 
 use crate::rules::difficulty::Difficulty;
 
-/// A command taking the difficulty, as the rules' command will.
+/// A command taking the difficulty, as the game's `rules difficulty` does.
 struct RulesDifficulty;
 
 impl CommandDeclaration for RulesDifficulty {
@@ -54,5 +54,23 @@ fn is_a_command_s_choice_of_its_serde_names() {
     Err(String::from(
       "'hard' is no difficulty: one of novice, stalker, veteran, master"
     ))
+  );
+}
+
+/// Every difficulty is listed once, at its index, and the next of each is the one after it, the master's the novice's.
+#[test]
+fn lists_every_difficulty_at_its_index_and_steps_on_to_the_next() {
+  for (index, difficulty) in Difficulty::ALL.into_iter().enumerate() {
+    assert_eq!(difficulty.get_index(), index);
+  }
+
+  assert_eq!(
+    Difficulty::ALL.map(Difficulty::get_next),
+    [
+      Difficulty::Stalker,
+      Difficulty::Veteran,
+      Difficulty::Master,
+      Difficulty::Novice
+    ]
   );
 }

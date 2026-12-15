@@ -14,6 +14,7 @@ use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_contract::Difficulty;
 use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_movement::MovementCamera;
@@ -24,6 +25,7 @@ use xrf_game_overlay::{
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
+use xrf_game_ui::UiMainMenuAsk;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
@@ -44,6 +46,7 @@ use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_run::GameRun;
 use crate::run::game_tools::GameTools;
+use crate::screen::game_main_menu::GameMainMenu;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panels::GamePanels;
@@ -298,6 +301,23 @@ pub(crate) fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
     assert!(Instant::now() < deadline, "the reply never came");
     std::thread::sleep(Duration::from_millis(1));
   }
+}
+
+/// Lists every line the main menu's buttons send, over a game and over none, its Start and New game at each
+/// difficulty.
+pub(crate) fn list_menu_lines() -> Vec<String> {
+  [true, false]
+    .into_iter()
+    .flat_map(|is_over_game| {
+      Difficulty::ALL
+        .into_iter()
+        .flat_map(move |difficulty| GameMainMenu::create_items(is_over_game, difficulty))
+    })
+    .filter_map(|item| match item.ask {
+      UiMainMenuAsk::Line(line) => Some(line),
+      UiMainMenuAsk::Saves | UiMainMenuAsk::Difficulty => None,
+    })
+    .collect()
 }
 
 /// Creates an audio server playing to no device, its control thread answering as in the game.

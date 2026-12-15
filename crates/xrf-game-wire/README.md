@@ -122,11 +122,12 @@ line the console takes whole crosses the wire; the game's tests, which link both
 ## Launch
 
 `GameLaunch` has one field per game command-line value a bridge may pass: `root`, `spawn`, `load`, `mode` (`fly` or
-`walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`, `exit_at_end`, `save_every`,
-`preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`, `GameLaunchWindowInput`) and `draw_hidden`.
-Unset fields take the game's defaults, except `draw_hidden`, which passes `--draw-hidden` to a windowed game unless
-false. The fields name the game's verb: `replay <file>` for a `replay`, else `load <file>` for a `load`, else
-`start <spawn> [seed]` for a `spawn`, and with none of them the bare command line, which opens the menu.
+`walk`, `GameLaunchMode`), `seed`, `difficulty` (a name the game lists), `replay`, `record`, `paused`,
+`fast_forward`, `exit_at_end`, `save_every`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
+`GameLaunchWindowInput`) and `draw_hidden`. Unset fields take the game's defaults, except `draw_hidden`, which passes
+`--draw-hidden` to a windowed game unless false. The fields name the game's verb: `replay <file>` for a `replay`, else
+`load <file>` for a `load`, else `start <spawn> [seed] [difficulty]` for a `spawn`, and with none of them the bare
+command line, which opens the menu.
 `is_headless` names `verify <file>`, a replay run fast-forwarded to its end with no window, settings or endpoint. A
 bridge sets it itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
 

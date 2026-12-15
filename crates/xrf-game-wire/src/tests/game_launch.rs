@@ -100,6 +100,42 @@ fn makes_each_typed_field_the_option_it_names() {
   );
 }
 
+/// A difficulty is `start`'s last value, after the seed where one is given; any other verb's is the option of its
+/// name, for the game to refuse.
+#[test]
+fn writes_a_starts_difficulty_after_its_seed_in_the_consoles_order() {
+  for (arguments, values) in [
+    (
+      json!({ "root": "r", "spawn": "all", "seed": 7, "difficulty": "veteran" }),
+      vec!["all", "7", "veteran"],
+    ),
+    (
+      json!({ "root": "r", "spawn": "all", "difficulty": "veteran" }),
+      vec!["all", "veteran"],
+    ),
+  ] {
+    let started: GameLaunch = launch(arguments.clone());
+    let line: Vec<String> = started.create_command_line();
+
+    assert_eq!(started.check(), None, "{arguments}");
+    assert_eq!(line[line.len() - values.len()..], values, "{arguments}: {line:?}");
+    assert!(!line.iter().any(|word| word.starts_with("--difficulty")), "{line:?}");
+  }
+
+  assert_eq!(
+    launch(json!({ "root": "r", "load": "q.xrfgs", "difficulty": "veteran" })).create_command_line(),
+    [
+      "load",
+      "--root=r",
+      "--difficulty=veteran",
+      "--draw-hidden",
+      "--mcp",
+      "--",
+      "q.xrfgs"
+    ]
+  );
+}
+
 #[test]
 fn starts_a_replay_by_its_recording_alone() {
   let replay: GameLaunch =
@@ -352,6 +388,14 @@ fn refuses_each_value_past_its_bound() {
       "'spawn' is 129 characters long, past the 128".to_owned(),
     ),
     (json!({ "root": "r", "spawn": "" }), "'spawn' is empty".to_owned()),
+    (
+      json!({ "root": "r", "spawn": "l", "difficulty": long_name }),
+      "'difficulty' is 129 characters long, past the 128".to_owned(),
+    ),
+    (
+      json!({ "root": "r", "spawn": "l", "difficulty": " " }),
+      "'difficulty' is empty".to_owned(),
+    ),
     (
       json!({ "root": "r", "replay": "a.jsonl", "save_every": GameLaunch::MOST_SAVE_EVERY + 1 }),
       "'save_every' 1000001 is past 1000000".to_owned(),

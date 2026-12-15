@@ -8,7 +8,7 @@ use clap::{CommandFactory, Parser};
 use xrf_directories::InstallLayout;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_state::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest, GameRules};
+use xrf_game_state::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::launch::game_launch_run::GameLaunchRun;
@@ -78,9 +78,9 @@ impl GameLaunchPlan {
     }
   }
 
-  /// Returns the game the run starts at once: a spawn's new game with its seed, recording and pause, a save's on its
-  /// spawn with recording and pause, or for a replay the game its recording's header names; `None` when it starts
-  /// none.
+  /// Returns the game the run starts at once: a spawn's new game with its seed, rules, recording and pause, a save's
+  /// on its spawn with recording and pause, or for a replay the game its recording's header names; `None` when it
+  /// starts none.
   ///
   /// # Errors
   ///
@@ -91,6 +91,7 @@ impl GameLaunchPlan {
       GameLaunchRun::Start {
         spawn,
         seed,
+        rules,
         record,
         is_paused,
         mode,
@@ -98,7 +99,7 @@ impl GameLaunchPlan {
       } => Ok(Some(GameLoadRequest {
         tree: self.read_tree()?,
         spawn: spawn.clone(),
-        game: GameLoadSource::new_game(*seed, GameRules::default()),
+        game: GameLoadSource::new_game(*seed, *rules),
         mode: *mode,
         recording: record.clone().map(GameRecordingRequest::Record),
         is_paused: *is_paused,

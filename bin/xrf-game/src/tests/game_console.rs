@@ -10,6 +10,7 @@ use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
 use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
+use xrf_game_contract::Difficulty;
 use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
@@ -24,7 +25,6 @@ use xrf_game_state::{
   GameCommand, GameLoadSource, GamePauseReason, GameRules, GameSaveProof, GameState, GameStateDigest, GameTimeCommand,
   GameWorldCommand,
 };
-use xrf_game_ui::UiMainMenuAsk;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
@@ -69,9 +69,8 @@ use crate::save::game_save_ask::GameSaveAsk;
 use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_written::GameSaveWritten;
-use crate::screen::game_main_menu::GameMainMenu;
 use crate::tests::fixtures::{
-  GameScreenshotAskedFixture, StubView, console, extensions, panels, screenshot_saved, wait_line,
+  GameScreenshotAskedFixture, StubView, console, extensions, list_menu_lines, panels, screenshot_saved, wait_line,
 };
 use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::commands::game_panel_command::GamePanelCommand;
@@ -513,7 +512,9 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
 
   assert_eq!(
     played.run("start all 7"),
-    ConsoleAnswer::succeed(vec![String::from("Starting a new game from spawn 'all' with seed 7")])
+    ConsoleAnswer::succeed(vec![String::from(
+      "Starting a new game from spawn 'all' with seed 7 at difficulty stalker"
+    )])
   );
   assert!(played.run("start all").lines[0].starts_with("Starting a new game from spawn 'all' with seed "));
 
@@ -532,6 +533,95 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
   ));
 }
 
+/// A new game plays at the difficulty its `start` names, after a seed or alone, which passes over the seed; the
+/// stalker's unless named.
+#[test]
+fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+
+  assert_eq!(
+    played.run("start all 7 veteran"),
+    ConsoleAnswer::succeed(vec![String::from(
+      "Starting a new game from spawn 'all' with seed 7 at difficulty veteran"
+    )])
+  );
+  assert!(played.run("start all MASTER").lines[0].ends_with(" at difficulty master"));
+  assert!(played.run("start all 7 hard").is_failed);
+
+  let started: Vec<(u64, GameRules)> = played
+    .console
+    .take_effects()
+    .into_iter()
+    .filter_map(|effect| match effect {
+      GameConsoleEffect::Start {
+        game: GameLoadSource::New { seed, rules },
+        ..
+      } => Some((seed, rules)),
+      _ => None,
+    })
+    .collect();
+
+  assert_eq!(started.len(), 2, "{started:?}");
+  assert_eq!(
+    started[0],
+    (
+      7,
+      GameRules {
+        difficulty: Difficulty::Veteran
+      }
+    )
+  );
+  assert_eq!(started[1].1.difficulty, Difficulty::Master);
+}
+
+/// `rules difficulty` shows the running game's difficulty and sets it through the loop, which the state then plays
+/// by; `rules` lists it among the rules. Neither runs with no game.
+#[test]
+fn shows_and_sets_the_running_games_difficulty_through_the_loop() {
+  let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
+
+  for line in ["rules", "rules difficulty", "rules difficulty veteran"] {
+    assert_eq!(
+      idle.run(line),
+      ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'"),
+      "{line}"
+    );
+  }
+
+  let mut played: Played = Played::running(LoopSession::default());
+
+  assert_eq!(
+    wait_line(&mut played.ask("rules difficulty")).lines,
+    ["rules difficulty = stalker"]
+  );
+  assert_eq!(
+    wait_line(&mut played.ask("rules difficulty veteran")),
+    ConsoleAnswer::succeed(vec![String::from("rules difficulty = veteran")])
+  );
+  assert_eq!(
+    played
+      .game
+      .as_ref()
+      .expect("a game runs")
+      .snapshot(|stepper| stepper.get_state().rules)
+      .recv_timeout(WAIT)
+      .expect("the loop answers"),
+    GameRules {
+      difficulty: Difficulty::Veteran
+    }
+  );
+  assert_eq!(
+    wait_line(&mut played.ask("rules difficulty")).lines,
+    ["rules difficulty = veteran"]
+  );
+  assert_eq!(
+    wait_line(&mut played.ask("rules")).lines,
+    ["rules difficulty = veteran"]
+  );
+  assert!(played.run("rules difficulty hard").is_failed);
+  assert!(played.run("rules dificulty").lines[0].ends_with("did you mean 'rules difficulty'?"));
+}
+
 #[test]
 fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_asking_nothing() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
@@ -543,7 +633,11 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
     ("start all.spawn", "No game was started: "),
     ("start all seven", "seed is a whole number, not 'seven'"),
     ("start all -1", "seed is -1, past its bounds 0 to 9007199254740991"),
-    ("start all 7 more", "'more' is past what start takes"),
+    (
+      "start all 7 more",
+      "'more' is no difficulty: one of novice, stalker, veteran, master",
+    ),
+    ("start all 7 veteran more", "'more' is past what start takes"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
 
@@ -745,6 +839,8 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "patrol walk",
       "pause",
       "quit",
+      "rules",
+      "rules difficulty",
       "save",
       "saves",
       "saves delete",
@@ -1671,7 +1767,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
 }
 
 #[test]
-fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
+fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() {
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
   log.end_at(1_000_000);
@@ -1681,7 +1777,7 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
     ..LoopSession::default()
   });
 
-  for line in ["time factor 3", "time 22:00"] {
+  for line in ["time factor 3", "time 22:00", "rules difficulty veteran"] {
     let refused: ConsoleAnswer = played.run(line);
 
     assert!(refused.is_failed, "{refused:?}");
@@ -1693,6 +1789,10 @@ fn says_a_time_command_is_not_taken_while_a_recorded_session_replays() {
 
   // A read is no change, so it answers while the replay plays.
   assert!(!wait_line(&mut played.ask("time")).is_failed);
+  assert_eq!(
+    wait_line(&mut played.ask("rules difficulty")).lines,
+    ["rules difficulty = stalker"]
+  );
 }
 
 #[test]
@@ -2033,15 +2133,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     )
     .chain(switches.map(|switch| GameMenuCommand::create_line(&GameMenuArguments { switch })))
     .map(|line| line.expect("a pace or menu line in its bounds"))
-    .chain(
-      [true, false]
-        .into_iter()
-        .flat_map(GameMainMenu::create_items)
-        .filter_map(|item| match item.ask {
-          UiMainMenuAsk::Line(line) => Some(line),
-          UiMainMenuAsk::Saves => None,
-        }),
-    )
+    .chain(list_menu_lines())
     .chain(
       [
         GameSaveCommand::create_line(&GameSaveArguments {
@@ -2157,9 +2249,9 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
-  // which show the action's keys, travel's 2 levels of the game played, and the 36 verbs of the alife, camera,
-  // inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 36, "{lines:?}");
+  // which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and the 36 verbs of the
+  // alife, camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 4 + 36, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

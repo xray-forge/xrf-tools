@@ -5,7 +5,8 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use xrf_game_wire::{
   GameCaptureMode, GameConsoleCommandDescription, GameDescription, GameFrameSection, GameInput, GameLaunch,
-  GameLaunchMode, GameLaunchWindowInput, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameLaunchMode, GameLaunchVerbDescription, GameLaunchWindowInput, GameReadSubject, GameRequestKind, GameWaitRequest,
+  GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
 
@@ -18,7 +19,7 @@ use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
-use crate::tests::fixtures::{describe, describe_pose};
+use crate::tests::fixtures::{describe, describe_pose, describe_start};
 
 /// The farthest a pose's coordinate stands from the origin on each axis, as the game describes `camera pose`.
 const MOST_POSE_COORDINATE: f64 = 100_000.0;
@@ -279,6 +280,56 @@ fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
 
   assert_eq!(offered, [&describe_pose()]);
   assert_eq!(pinned.format_version, GameDescription::FORMAT_VERSION);
+}
+
+/// The fixture's `start` is the game's pinned description's, its arguments and their values as the game lists them.
+#[test]
+fn holds_the_start_it_enumerates_from_as_the_game_describes_it() {
+  let pinned: GameDescription = serde_json::from_slice(
+    &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
+      .expect("the game's pinned description"),
+  )
+  .expect("a description");
+  let start: &GameLaunchVerbDescription = pinned
+    .launch
+    .verbs
+    .iter()
+    .find(|verb| verb.name == GameLaunch::START_VERB)
+    .expect("the game describes its start");
+
+  assert_eq!(
+    GameLaunchVerbDescription {
+      options: Vec::new(),
+      ..start.clone()
+    },
+    describe_start()
+  );
+}
+
+/// `game_start`'s difficulty is enumerated by the values the game's `start` lists for it, none the bridge's own; with
+/// no game described it is the bounded name the game judges.
+#[test]
+fn enumerates_a_starts_difficulty_by_the_values_the_game_describes() {
+  let listed: Vec<String> = describe_start()
+    .arguments
+    .into_iter()
+    .find(|argument| argument.name == "difficulty")
+    .expect("the start takes a difficulty")
+    .possible_values;
+
+  assert!(!listed.is_empty());
+  assert_eq!(find_enum("game_start", "/properties/difficulty/enum"), listed);
+
+  let own: McpTools = McpTools::new(None);
+  let difficulty: &Value = own
+    .list()
+    .as_array()
+    .and_then(|tools| tools.iter().find(|tool| tool["name"] == "game_start"))
+    .map(|tool| &tool["inputSchema"]["properties"]["difficulty"])
+    .expect("game_start takes a difficulty");
+
+  assert_eq!(difficulty.get("enum"), None);
+  assert_eq!(difficulty["maxLength"], json!(GameLaunch::LONGEST_NAME));
 }
 
 #[test]
@@ -688,6 +739,12 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     (
       "game_start",
       "/properties/spawn",
+      "maxLength",
+      GameLaunch::LONGEST_NAME as f64,
+    ),
+    (
+      "game_start",
+      "/properties/difficulty",
       "maxLength",
       GameLaunch::LONGEST_NAME as f64,
     ),

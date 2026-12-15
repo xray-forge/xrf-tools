@@ -4,7 +4,10 @@ use std::process::{Child, Command, Stdio};
 
 use log::{Level, Record};
 use serde_json::{Value, json};
-use xrf_game_wire::{GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription};
+use xrf_game_wire::{
+  GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
+  GameLaunchVerbDescription,
+};
 use xrf_logging::{LogLayout, LogTimestamp};
 
 /// Creates an empty temporary directory named for `name` and this test process.
@@ -156,12 +159,54 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
   serde_json::from_value(described).expect("a command's description")
 }
 
-/// A game's description holding `commands` and no command-line option.
+/// The `start` verb as the game describes its arguments, with none of its options: held to the game's pinned
+/// description by `holds_the_start_it_enumerates_from_as_the_game_describes_it`.
+pub(crate) fn describe_start() -> GameLaunchVerbDescription {
+  let described: Value = json!({
+    "name": "start",
+    "about": "Starts a new game from a spawn at once, as the console's `start` does",
+    "arguments": [
+      {
+        "name": "spawn",
+        "help": "Spawn to start a new game from (`all` for `spawns\\all.spawn`), by name; the level is the one its actor \
+          stands on",
+        "value_name": "SPAWN",
+        "possible_values": [],
+        "default": null,
+        "flag": false,
+        "required": true
+      },
+      {
+        "name": "seed",
+        "help": "Simulation seed, so the same seed starts the same game; without it a new one is made and logged",
+        "value_name": "SEED",
+        "possible_values": [],
+        "default": null,
+        "flag": false,
+        "required": false
+      },
+      {
+        "name": "difficulty",
+        "help": "Difficulty the new game is played at, which its saves keep; stalker unless named",
+        "value_name": "DIFFICULTY",
+        "possible_values": ["novice", "stalker", "veteran", "master"],
+        "default": null,
+        "flag": false,
+        "required": false
+      }
+    ],
+    "options": []
+  });
+
+  serde_json::from_value(described).expect("a verb's description")
+}
+
+/// A game's description holding `commands`, and of its command line the `start` verb's arguments alone.
 pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
       options: Vec::new(),
-      verbs: Vec::new(),
+      verbs: vec![describe_start()],
     },
     GameConsoleDescription { commands },
   )

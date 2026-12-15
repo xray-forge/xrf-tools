@@ -1,7 +1,7 @@
 use std::num::NonZeroU64;
 
 use xrf_game_movement::MovementMode;
-use xrf_game_state::GameFileSystem;
+use xrf_game_state::{GameFileSystem, GameRules};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
@@ -11,6 +11,7 @@ use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
+use crate::console::commands::play::game_start_command::{GameStartArguments as GameStartWords, GameStartCommand};
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;
 use crate::launch::game_replay_mode::GameReplayMode;
@@ -19,12 +20,14 @@ use crate::launch::game_replay_plan::GameReplayPlan;
 impl GameLaunchPlan {
   /// Reads parsed `arguments` into the plan: each verb into its run, the bare command line into the menu's. A verb
   /// takes only the options its run serves, so most contradictions never parse; this refuses the rest, naming options
-  /// as a bridge's `game_start` names them.
+  /// as a bridge's `game_start` names them. `start`'s values are read as the console's `start` reads its words, so
+  /// both take the same words and a difficulty alone passes over the seed.
   ///
   /// # Errors
   ///
   /// Refuses, saying why: a replay recorded again into its own file, saves loaded back every no tick or beside a
-  /// replay recorded again, whose partings are expected; or a spawn that names none of the spawns directory.
+  /// replay recorded again, whose partings are expected; `start`'s words as the console refuses them (a seed that is
+  /// no whole number in its bounds); or a spawn that names none of the spawns directory.
   pub fn read(arguments: GameArguments) -> Result<Self, String> {
     let GameArguments {
       tree,
@@ -47,12 +50,21 @@ impl GameLaunchPlan {
       GameVerbArgument::Start(GameStartArguments {
         spawn,
         seed,
+        difficulty,
         tree,
         record,
         paused,
         mode,
         window,
       }) => {
+        let words: Vec<&str> = [Some(spawn.as_str()), seed.as_deref(), difficulty.as_deref()]
+          .into_iter()
+          .flatten()
+          .collect();
+        let start: GameStartWords = GameStartCommand::read_words(&words).map_err(|refusal| refusal.to_string())?;
+        let rules: GameRules = start.get_rules();
+        let GameStartWords { spawn, seed, .. } = start;
+
         if let Some(reason) = GameFileSystem::check_spawn_name(&spawn) {
           return Err(reason);
         }
@@ -62,6 +74,7 @@ impl GameLaunchPlan {
           run: GameLaunchRun::Start {
             spawn,
             seed,
+            rules,
             record,
             is_paused: paused,
             mode: MovementMode::from(mode.unwrap_or_default()),
