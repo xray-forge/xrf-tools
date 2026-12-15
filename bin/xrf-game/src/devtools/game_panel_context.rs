@@ -10,7 +10,9 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
+use crate::devtools::game_panels::GamePanels;
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -62,8 +64,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
   pub process_memory: Option<GameProcessMemory>,
-  /// Main thread iteration and layer build costs as last recorded.
-  pub main_times: &'a GameMainTimes,
+  /// Main thread iteration and layer build costs as last recorded; `None` in a game assembled without them.
+  pub main_times: Option<&'a GameMainTimes>,
   /// The tree's item catalog; `None` before a load mounted a tree.
   pub items: Option<&'a Arc<GameItemCatalog>>,
   /// Item pictures the overlay keeps; `None` outside an overlay build.
@@ -93,9 +95,15 @@ impl<'a> GamePanelContext<'a> {
       frame_report: context.view.get_frame_report(),
       device: context.view.get_device(),
       click: None,
-      inspected: context.panels.get_inspected(),
-      process_memory: context.memory.get_last(),
-      main_times: &context.main_times,
+      inspected: context
+        .extensions
+        .get::<GamePanels>()
+        .and_then(GamePanels::get_inspected),
+      process_memory: context
+        .extensions
+        .get::<GameMemoryWatch>()
+        .and_then(GameMemoryWatch::get_last),
+      main_times: context.extensions.get::<GameMainTimes>(),
       items: context.flow.get_host().map(|host| host.get_items()),
       item_icons: None,
       now,

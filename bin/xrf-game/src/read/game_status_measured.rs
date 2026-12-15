@@ -1,4 +1,5 @@
 use crate::layer::game_layer_context::GameLayerContext;
+use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::read::game_memory_reading::GameMemoryReading;
 use crate::run::game_running::GameRunning;
 use crate::timing::game_main_times::GameMainTimes;
@@ -21,12 +22,18 @@ impl GameStatusMeasured {
   /// and the last recorded main thread times.
   pub(crate) fn read(context: &GameLayerContext<'_>) -> Self {
     Self {
-      memory: GameMemoryReading::of(context.memory.get_last(), context.view.get_frame_report().as_deref()),
+      memory: GameMemoryReading::of(
+        context
+          .extensions
+          .get::<GameMemoryWatch>()
+          .and_then(GameMemoryWatch::get_last),
+        context.view.get_frame_report().as_deref(),
+      ),
       tick_times: context
         .flow
         .get_running()
         .map(|running: &GameRunning| GameTickTimes::read(running.get_loop())),
-      main_times: context.main_times.clone(),
+      main_times: context.extensions.get::<GameMainTimes>().cloned().unwrap_or_default(),
     }
   }
 }

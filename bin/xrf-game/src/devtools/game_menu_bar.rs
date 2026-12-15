@@ -4,18 +4,18 @@ use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, Devtool
 use xrf_game_state::GamePauseReason;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_commands::GamePanelCommands;
 use crate::draw::game_debug_view::GameDebugView;
+use crate::draw::game_draw_commands::GameDrawCommands;
 use crate::draw::game_draw_kind::GameDrawKind;
+use crate::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 /// Game side of the tools menu bar: builds its menus while tools mode is on, handing them over only when changed, and

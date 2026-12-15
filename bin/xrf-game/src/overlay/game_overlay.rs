@@ -21,18 +21,17 @@ use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console_switch::GameConsoleSwitch;
 use crate::devtools::game_menu_bar::GameMenuBar;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
+use crate::devtools::game_panel_commands::GamePanelCommands;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_sources::GamePanelSources;
+use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
@@ -43,6 +42,7 @@ use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::overlay::game_overlay_build::GameOverlayBuild;
 use crate::overlay::game_overlay_host::GameOverlayHost;
@@ -57,7 +57,10 @@ use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
+use crate::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::timing::game_main_times::GameMainTimes;
+use crate::timing::game_render_commands::GameRenderCommands;
 use crate::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -191,7 +194,7 @@ impl GameOverlay {
   ) -> Option<GameScreenshotKind> {
     let press: GameBindingPress = context.flow.get_running()?.read_input(event)?;
 
-    GameScreenshotKind::of_key(press, is_drawer_open, context.panels.is_tools())
+    GameScreenshotKind::of_key(press, is_drawer_open, Self::is_tools(context))
   }
 
   /// Returns the line the quick save or quick load key runs, `None` for another key, while the drawer has the keyboard
@@ -212,12 +215,17 @@ impl GameOverlay {
     }
   }
 
+  /// Returns whether tools mode is on, as the open panels hold it; off in a game assembled without them.
+  fn is_tools(context: &GameLayerContext<'_>) -> bool {
+    context.extensions.get::<GamePanels>().is_some_and(GamePanels::is_tools)
+  }
+
   /// Reads what holds input from each owner: the drawer here, tools mode from the panels, the screen from the game
   /// running and the main menu from the flow.
   fn read_holds(&self, context: &GameLayerContext<'_>) -> OverlayHolds {
     self.host.hold(OverlayHolds {
       is_drawer: false,
-      is_tools: context.panels.is_tools(),
+      is_tools: Self::is_tools(context),
       is_screen: context
         .flow
         .get_running()
@@ -340,7 +348,10 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     // The drawer turns only on an event the overlay took; the context mirrors it for whoever reads where the game
     // stands.
-    context.panels.set_drawer_open(self.host.is_drawer_open());
+    if let Some(panels) = context.extensions.get_mut::<GamePanels>() {
+      panels.set_drawer_open(self.host.is_drawer_open());
+    }
+
     self.is_changed = true;
 
     // The clipboard is read only for a paste, here on the main thread, as SDL keeps it.
@@ -353,7 +364,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     match taken {
       GameOverlayTaken::ToolsAsked => {
         context.run_console(
-          &GamePanelCommands::create_tools_line(!context.panels.is_tools()),
+          &GamePanelCommands::create_tools_line(!Self::is_tools(context)),
           GameConsoleSource::Key,
         );
       }
@@ -483,7 +494,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     self.is_changed = false;
 
     // The process's memory, read at most once a second whatever the build's rate, for the readout and the panels.
-    context.memory.read_if_due(now, GameProcessMemory::read);
+    if let Some(memory) = context.extensions.get_mut::<GameMemoryWatch>() {
+      memory.read_if_due(now, GameProcessMemory::read);
+    }
 
     // Where the game stands, read once a build: the readout, the menu bar, the panels' simulation state and what the
     // tools draw are all shown from it, as the status read and a capture's metadata render it.
@@ -531,7 +544,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         .map(|game_loop| GameTickTimes::read(game_loop).create_readout_line()),
     );
     // What the main thread's work costs, under the loop's, kept on this thread; shown while the level opens too.
-    lines.push(panel_context.main_times.create_readout_line());
+    lines.extend(panel_context.main_times.map(GameMainTimes::create_readout_line));
 
     let camera: Vec<String> = GameReadoutLines::create_camera_lines(&status);
 
@@ -685,9 +698,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     // A window's close button shut these in the build; what the panels and the menu bar asked in it runs after, its
     // answers shown in the drawer and toasted while it is shut, then what the main menu asked, toasted on failure.
-    context
-      .panels
-      .close(self.host.get_devtools_mut().get_panels_mut().take_closed());
+    if let Some(panels) = context.extensions.get_mut::<GamePanels>() {
+      panels.close(self.host.get_devtools_mut().get_panels_mut().take_closed());
+    }
 
     for ask in self.sources.take_asks().into_iter().chain(self.menu_bar.take_asks()) {
       ask.run(context);
@@ -703,9 +716,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       context.window.get_clipboard_mut().write(&text);
     }
 
-    context
-      .main_times
-      .record_build(now, game_side, self.host.get_build_times());
+    if let Some(main_times) = context.extensions.get_mut::<GameMainTimes>() {
+      main_times.record_build(now, game_side, self.host.get_build_times());
+    }
   }
 
   /// Returns the next build time: now before the first, else a period after the last.

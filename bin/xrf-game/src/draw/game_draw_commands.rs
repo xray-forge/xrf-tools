@@ -9,8 +9,9 @@ use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Console commands for tool drawings and debug views. They belong to presentation, are never saved, recorded or sent
-/// to the loop, and work without a game, while paused and during replays. The View menu runs them as lines.
+/// Console commands for tool drawings and debug views, kept with the open panels the game is assembled with
+/// (`GamePanels`). They belong to presentation, are never saved, recorded or sent to the loop, and work without a game,
+/// while paused and during replays. The View menu runs them as lines.
 pub(crate) struct GameDrawCommands;
 
 impl GameDrawCommands {
@@ -23,7 +24,9 @@ impl GameDrawCommands {
         "lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or \
          off as given",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-          Self::run(state.panels, argument.unwrap_or_default())
+          state.with_extension(Self::DRAW, |panels: &mut GamePanels| {
+            Self::run(panels, argument.unwrap_or_default())
+          })
         },
       )
       .with_argument(ConsoleArgument::new(
@@ -39,7 +42,9 @@ impl GameDrawCommands {
         "lists the pictures the view can show in place of its normal one, with how their colours read; with a view \
          shows it, off going back to the normal picture",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-          Self::run_debug_view(state.panels, argument.unwrap_or_default())
+          state.with_extension(Self::DEBUG_VIEW, |panels: &mut GamePanels| {
+            Self::run_debug_view(panels, argument.unwrap_or_default())
+          })
         },
       )
       .with_argument(ConsoleArgument::new(

@@ -2,11 +2,9 @@ use std::time::Instant;
 
 use log::Level;
 use xrf_collections::HashMap;
-use xrf_game_wire::{GameRequestKind, GameResponse, GameWaitRequest};
+use xrf_game_wire::{GameLaunch, GameRequestKind, GameResponse, GameWaitRequest};
 
-use crate::game_endpoint::GameEndpoint;
-
-/// Log of a bridge's session under [`GameEndpoint::LOG_TARGET`], kept by the endpoint every request and answer passes
+/// Log of a bridge's session under [`GameLaunch::LOG_TARGET`], kept by the endpoint every request and answer passes
 /// through: when it starts driving and leaves, each request as the game takes it and its answer with the time it took.
 /// Requests that change the game (console lines, input, poses, captures, quit, a wait running a line) log at info,
 /// reads and plain waits at debug, as an agent sends many; a refusal or failure logs at warn whatever the request.
@@ -33,13 +31,13 @@ impl GameEndpointReport {
   pub(crate) fn take(&mut self, id: &str, kind: &GameRequestKind, now: Instant) {
     if !self.is_driven {
       self.is_driven = true;
-      log::info!(target: GameEndpoint::LOG_TARGET, "The bridge drives the game");
+      log::info!(target: GameLaunch::LOG_TARGET, "The bridge drives the game");
     }
 
     let level: Level = Self::get_level(kind);
 
     log::log!(
-      target: GameEndpoint::LOG_TARGET,
+      target: GameLaunch::LOG_TARGET,
       level,
       "Bridge request {id}: {}",
       Self::describe(kind)
@@ -51,7 +49,7 @@ impl GameEndpointReport {
   pub(crate) fn answer(&mut self, response: &GameResponse, now: Instant) {
     let id: &str = &response.id;
     let Some(taken) = self.taken.remove(id) else {
-      log::debug!(target: GameEndpoint::LOG_TARGET, "Bridge request {id} answered, no longer awaited");
+      log::debug!(target: GameLaunch::LOG_TARGET, "Bridge request {id} answered, no longer awaited");
 
       return;
     };
@@ -59,16 +57,16 @@ impl GameEndpointReport {
 
     match &response.error {
       Some(error) if !response.ok => {
-        log::warn!(target: GameEndpoint::LOG_TARGET, "Bridge request {id} refused after {took}: {error}");
+        log::warn!(target: GameLaunch::LOG_TARGET, "Bridge request {id} refused after {took}: {error}");
       }
-      _ => log::log!(target: GameEndpoint::LOG_TARGET, taken.level, "Bridge request {id} answered in {took}"),
+      _ => log::log!(target: GameLaunch::LOG_TARGET, taken.level, "Bridge request {id} answered in {took}"),
     }
   }
 
   /// Logs the bridge leaving, forgetting the requests it left unanswered.
   pub(crate) fn leave(&mut self) {
     log::info!(
-      target: GameEndpoint::LOG_TARGET,
+      target: GameLaunch::LOG_TARGET,
       "The bridge left: {} unanswered requests are dropped and its held input let go",
       self.taken.len()
     );

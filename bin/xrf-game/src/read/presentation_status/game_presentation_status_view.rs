@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_game_movement::MovementCamera;
 
+use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::layer::game_layer_context::GameLayerContext;
@@ -28,6 +29,7 @@ impl GamePresentationStatusView {
   /// Reads the view state of `context` at `now`.
   pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
     let camera_manager: &GameCameraManager = context.flow.get_camera_manager();
+    let panels: Option<&GamePanels> = context.extensions.get::<GamePanels>();
 
     Self {
       view_target: camera_manager.get_view_target(),
@@ -35,8 +37,8 @@ impl GamePresentationStatusView {
         .flow
         .get_running()
         .and_then(|running: &GameRunning| camera_manager.read_camera(running.get_loop().get_snapshots(), now)),
-      drawn: context.panels.get_drawn().clone(),
-      debug_view: context.panels.get_debug_view(),
+      drawn: panels.map(GamePanels::get_drawn).cloned().unwrap_or_default(),
+      debug_view: panels.map(GamePanels::get_debug_view).unwrap_or_default(),
     }
   }
 }

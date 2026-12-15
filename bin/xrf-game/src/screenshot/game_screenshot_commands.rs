@@ -46,7 +46,8 @@ impl GameScreenshotCommands {
   }
 
   /// Asks play for the shot `line` names, clean by default, answering once saved. Refuses unknown kinds, extra words,
-  /// or no running game.
+  /// or no running game; a game assembled without the writer refuses it once play takes the ask
+  /// (`GameScreenshotAsk::take`).
   fn run(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleReply {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let kind: GameScreenshotKind = match words.next() {
@@ -73,11 +74,13 @@ impl GameScreenshotCommands {
 
     let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-    state.effects.push(GameConsoleEffect::Screenshot(GameScreenshotAsk {
-      kind,
-      place: GameScreenshotPlace::Screenshots,
-      reply,
-    }));
+    state
+      .effects
+      .push(GameConsoleEffect::Deferred(Box::new(GameScreenshotAsk {
+        kind,
+        place: GameScreenshotPlace::Screenshots,
+        reply,
+      })));
 
     ConsoleReply::later(answer, Self::describe)
   }

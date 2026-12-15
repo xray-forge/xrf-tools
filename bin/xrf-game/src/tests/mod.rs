@@ -23,6 +23,7 @@ mod game_directories;
 mod game_draw_overlays;
 mod game_draw_read;
 mod game_drawing;
+mod game_extensions;
 mod game_flow;
 mod game_frame_report;
 mod game_frame_times;

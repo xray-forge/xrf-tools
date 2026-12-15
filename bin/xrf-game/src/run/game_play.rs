@@ -18,6 +18,7 @@ use crate::run::game_running::GameRunning;
 use crate::run::game_startup::GameStartup;
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_part::GameMainPart;
+use crate::timing::game_main_times::GameMainTimes;
 
 /// Main thread from window open to game end, as a chain of presentation layers over shared context. Each frame it waits
 /// for platform events until layer work is due or another thread wakes it, offers events down the chain, advances the
@@ -160,7 +161,10 @@ impl<'a> GamePlay<'a> {
       }
 
       lap.end(GameMainPart::Draw);
-      self.context.main_times.record_iteration(&lap);
+      if let Some(main_times) = self.context.extensions.get_mut::<GameMainTimes>() {
+        main_times.record_iteration(&lap);
+      }
+
       lap.restart();
 
       if let Some(reason) = self.context.get_quitting() {

@@ -15,11 +15,11 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, lend_play};
+use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, extensions, lend_play};
 use crate::weather::game_weather::GameWeather;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -69,7 +69,7 @@ impl GameSoundView for MusicView {
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
-  panels: GamePanels,
+  extensions: GameExtensions,
   game: Option<GameLoop<GameState>>,
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
@@ -86,7 +86,7 @@ impl Played {
     Self {
       store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
       console: console(),
-      panels: GamePanels::default(),
+      extensions: extensions(),
       game,
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
@@ -110,7 +110,7 @@ impl Played {
     });
 
     match self.console.execute(
-      lend_play(&mut self.store, &mut self.panels, &mut GameWindowInput::default()),
+      lend_play(&mut self.store, &mut self.extensions, &mut GameWindowInput::default()),
       game,
       line,
     ) {

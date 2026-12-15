@@ -47,7 +47,7 @@ impl GamePresentationStatus {
         .get_running()
         .map(|running| GamePresentationStatusGame::read(running, now)),
       view: GamePresentationStatusView::read(context, now),
-      tools: GamePresentationStatusTools::read(&context.panels),
+      tools: GamePresentationStatusTools::read(&context.extensions),
       is_window_input: context.window_input.is_playing(),
       is_background: context.background.is_background(&context.window_input),
       is_drawn_hidden: context.view.is_drawn_hidden(),

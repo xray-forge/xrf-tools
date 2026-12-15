@@ -10,6 +10,7 @@ use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameLoadRequest;
+use xrf_game_wire::GameLaunch;
 use xrf_job::ExecutionRequest;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ProcessActivity;
@@ -20,6 +21,7 @@ use crate::control::game_control::GameControl;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::layer::game_player_layer::GamePlayerLayer;
@@ -31,9 +33,9 @@ use crate::run::game_play::GamePlay;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_startup::GameStartup;
+use crate::run::game_tools::GameTools;
 use crate::save::game_saves::GameSaves;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
-use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 
 /// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
 /// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,
@@ -90,8 +92,7 @@ impl GameRun {
       },
     )?;
 
-    let screenshots: GameScreenshotWriter =
-      GameScreenshotWriter::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
+    let extensions: GameExtensions = GameTools::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
 
     let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
 
@@ -126,9 +127,9 @@ impl GameRun {
           GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
           flow,
           Self::get_window_input(arguments),
-          GameConsole::new(log.levels),
-          // Ends with play, before the app stops the renderer its jobs wait on.
-          screenshots,
+          GameConsole::new(log.levels).with_commands(GameTools::register),
+          // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
+          extensions,
         )
         .with_saves(GameSaves::new(directories.get_saves_directory())),
         layers,
@@ -177,7 +178,7 @@ impl GameRun {
 
     if !window_input.is_playing() {
       log::info!(
-        target: GameEndpoint::LOG_TARGET,
+        target: GameLaunch::LOG_TARGET,
         "The window's keyboard, mouse and gamepads are ignored: only the control endpoint's input plays"
       );
     }

@@ -19,12 +19,12 @@ use crate::devtools::game_audio_panel::GameAudioPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::{StubView, console, create_lent, lend_play, silent_audio};
+use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, silent_audio};
 
 /// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
 /// joined audio side.
@@ -284,7 +284,7 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
 fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   for (path, value) in [("audio.volumes.music", 0.25), ("audio.background", 0.33)] {
@@ -305,7 +305,7 @@ fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes
 
   for line in &lines {
     let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
       None,
       line,
     ) else {

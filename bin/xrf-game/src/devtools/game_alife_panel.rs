@@ -7,8 +7,8 @@ use xrf_game_devtools::{
 };
 use xrf_game_objects::ObjectId;
 
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_commands::GamePanelCommands;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::alife::game_alife_lists::GameAlifeLists;

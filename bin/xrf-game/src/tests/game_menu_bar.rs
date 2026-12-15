@@ -8,16 +8,16 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GamePauseReason;
 
-use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::game_console::GameConsole;
 use crate::devtools::game_menu_bar::GameMenuBar;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
+use crate::draw::game_draw_commands::GameDrawCommands;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
-use crate::tests::fixtures::{NOTHING_DRAWN, console, lend_play};
+use crate::layer::game_extensions::GameExtensions;
+use crate::tests::fixtures::{NOTHING_DRAWN, console, extensions, lend_play, panels};
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -88,11 +88,12 @@ fn get_lines(menu: &DevtoolsMenu) -> Vec<&str> {
   menu.items.iter().map(|item| item.line.as_str()).collect()
 }
 
-/// Runs `line` in `console` over `panels` and returns its first line.
-fn run(console: &mut GameConsole, panels: &mut GamePanels, line: &str) -> String {
+/// Runs `line` in `console` over `extensions` and returns its first line.
+fn run(console: &mut GameConsole, extensions: &mut GameExtensions, line: &str) -> String {
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut window_input: GameWindowInput = GameWindowInput::default();
-  let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, panels, &mut window_input), None, line) else {
+  let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, extensions, &mut window_input), None, line)
+  else {
     panic!("'{line}' answered later");
   };
 
@@ -397,7 +398,7 @@ fn checks_the_picture_shown_alone_a_click_on_it_going_back_to_the_normal_picture
 #[test]
 fn runs_a_view_menu_kind_through_the_console_drawing_it() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
   let menus: Vec<DevtoolsMenu> = fill(&mut menu_bar, &BTreeSet::new());
 
@@ -408,16 +409,16 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
   assert_eq!(asks, [GamePanelAsk::Console(String::from("draw smarts on"))]);
 
   for GamePanelAsk::Console(line) in asks {
-    assert_eq!(run(&mut console, &mut panels, &line), "draw smarts on");
+    assert_eq!(run(&mut console, &mut extensions, &line), "draw smarts on");
   }
 
-  assert_eq!(panels.get_drawn(), &BTreeSet::from([GameDrawKind::Smarts]));
+  assert_eq!(panels(&extensions).get_drawn(), &BTreeSet::from([GameDrawKind::Smarts]));
 
   let actor: GameViewTarget = GameViewTarget::Actor;
   let menus: Vec<DevtoolsMenu> = fill_context(
     &mut menu_bar,
     &GameMenuBarContext {
-      drawn: panels.get_drawn(),
+      drawn: panels(&extensions).get_drawn(),
       ..lend_nothing(&actor)
     },
   );
@@ -432,14 +433,14 @@ fn runs_a_view_menu_kind_through_the_console_drawing_it() {
 #[test]
 fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_again() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
   let actor: GameViewTarget = GameViewTarget::Actor;
-  let mut choose = |menu_bar: &mut GameMenuBar, panels: &mut GamePanels, label: &str| -> Vec<DevtoolsMenu> {
+  let mut choose = |menu_bar: &mut GameMenuBar, extensions: &mut GameExtensions, label: &str| -> Vec<DevtoolsMenu> {
     let menus: Vec<DevtoolsMenu> = fill_context(
       menu_bar,
       &GameMenuBarContext {
-        debug_view: panels.get_debug_view(),
+        debug_view: panels(extensions).get_debug_view(),
         ..lend_nothing(&actor)
       },
     );
@@ -452,32 +453,36 @@ fn runs_a_view_menu_picture_through_the_console_and_goes_back_on_choosing_it_aga
     menu_bar.lend_menu_bar().ask(item.line.clone());
 
     for GamePanelAsk::Console(line) in menu_bar.take_asks() {
-      run(&mut console, panels, &line);
+      run(&mut console, extensions, &line);
     }
 
     fill_context(
       menu_bar,
       &GameMenuBarContext {
-        debug_view: panels.get_debug_view(),
+        debug_view: panels(extensions).get_debug_view(),
         ..lend_nothing(&actor)
       },
     )
   };
 
-  let shown: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
+  let shown: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut extensions, "AI map: missing links");
 
-  assert_eq!(panels.get_debug_view(), GameDebugView::AiLinks);
+  assert_eq!(panels(&extensions).get_debug_view(), GameDebugView::AiLinks);
   assert_eq!(get_checked(&shown[VIEW]), ["AI map: missing links"]);
 
-  let again: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut panels, "AI map: missing links");
+  let again: Vec<DevtoolsMenu> = choose(&mut menu_bar, &mut extensions, "AI map: missing links");
 
-  assert_eq!(panels.get_debug_view(), GameDebugView::Final, "chosen again, it goes");
+  assert_eq!(
+    panels(&extensions).get_debug_view(),
+    GameDebugView::Final,
+    "chosen again, it goes"
+  );
   assert_eq!(get_checked(&again[VIEW]), ["Normal picture"]);
 
-  choose(&mut menu_bar, &mut panels, "Albedo");
-  choose(&mut menu_bar, &mut panels, "Normal picture");
+  choose(&mut menu_bar, &mut extensions, "Albedo");
+  choose(&mut menu_bar, &mut extensions, "Normal picture");
   assert_eq!(
-    panels.get_debug_view(),
+    panels(&extensions).get_debug_view(),
     GameDebugView::Final,
     "the normal picture brings itself back"
   );
@@ -528,7 +533,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
 
   // Clicked with no game running, the console refuses them for that alone.
   let mut console: GameConsole = console();
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
 
   for (_, line) in items {
     menu_bar.lend_menu_bar().ask(String::from(line));
@@ -536,7 +541,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
 
   for GamePanelAsk::Console(line) in menu_bar.take_asks() {
     assert_eq!(
-      run(&mut console, &mut panels, &line),
+      run(&mut console, &mut extensions, &line),
       "No game runs: wait for the one opening, or start one with 'start <spawn>'"
     );
   }
@@ -545,7 +550,7 @@ fn the_general_menu_offers_both_screenshots_as_the_console_s_lines() {
 #[test]
 fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
   let mut menu_bar: GameMenuBar = GameMenuBar::default();
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut console: GameConsole = console();
@@ -569,7 +574,7 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
     .into_iter()
     .map(|GamePanelAsk::Console(line)| {
       let ConsoleReply::Now(answer) =
-        console.execute(lend_play(&mut store, &mut panels, &mut window_input), None, &line)
+        console.execute(lend_play(&mut store, &mut extensions, &mut window_input), None, &line)
       else {
         panic!("'{line}' answered later");
       };
@@ -579,6 +584,6 @@ fn hands_each_item_clicked_over_as_its_console_line_which_the_console_runs() {
     .collect();
 
   assert_eq!(answers, ["panel alife open", "window_input off"]);
-  assert!(panels.is_open(DevtoolsPanelKind::Alife));
+  assert!(panels(&extensions).is_open(DevtoolsPanelKind::Alife));
   assert!(!window_input.is_playing());
 }

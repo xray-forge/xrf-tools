@@ -6,15 +6,15 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
-use crate::tests::fixtures::lend_play;
+use crate::layer::game_extensions::GameExtensions;
+use crate::tests::fixtures::{extensions, lend_play};
 
 /// Console over `levels`, as play holds it with no game running.
 struct Console {
   console: GameConsole,
   store: GameSettingsStore,
-  panels: GamePanels,
+  extensions: GameExtensions,
 }
 
 impl Console {
@@ -22,13 +22,13 @@ impl Console {
     Self {
       console: GameConsole::new(Arc::clone(levels)),
       store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
-      panels: GamePanels::default(),
+      extensions: extensions(),
     }
   }
 
   fn run(&mut self, line: &str) -> ConsoleAnswer {
     match self.console.execute(
-      lend_play(&mut self.store, &mut self.panels, &mut GameWindowInput::default()),
+      lend_play(&mut self.store, &mut self.extensions, &mut GameWindowInput::default()),
       None,
       line,
     ) {

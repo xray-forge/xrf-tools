@@ -6,21 +6,15 @@ use xrf_logging::LogLevels;
 use crate::console::commands::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::game_attack_commands::GameAttackCommands;
 use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
 use crate::console::commands::game_log_commands::GameLogCommands;
-use crate::console::commands::game_loop_commands::GameLoopCommands;
-use crate::console::commands::game_main_commands::GameMainCommands;
 use crate::console::commands::game_movement_commands::GameMovementCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
-use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_state_commands::GameStateCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
@@ -33,9 +27,10 @@ use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
 /// Game console: commands plus the effects lines ask of play. Variables are the settings store's, which play lends per
-/// line together with panels, window input and main thread times (`GameConsolePlay`) and the running game (`execute`);
-/// the drawer and the bridge enter lines alike. Commands live in a `ConsoleRegistry`, the hook point for scripts,
-/// filled by one registrar per system (`console/commands/`).
+/// line together with window input and the extensions the game is assembled with (`GameConsolePlay`) and the running
+/// game (`execute`); the drawer and the bridge enter lines alike. Commands live in a `ConsoleRegistry`, the hook point
+/// for scripts, filled by one registrar per system (`console/commands/`) and by the assembly's for what it adds, the
+/// tools' among them (`with_commands`).
 pub(crate) struct GameConsole {
   registry: ConsoleRegistry<GameConsoleFamily>,
   effects: Vec<GameConsoleEffect>,
@@ -58,13 +53,7 @@ impl GameConsole {
     GameWeaponCommands::register(&mut registry);
     GameAttackCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
-    GameLoopCommands::register(&mut registry);
-    GameMainCommands::register(&mut registry);
-    GameRenderCommands::register(&mut registry);
-    GameScreenshotCommands::register(&mut registry);
     GameSaveCommands::register(&mut registry);
-    GamePanelCommands::register(&mut registry);
-    GameDrawCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
     GameMusicCommands::register(&mut registry);
     GameStateCommands::register(&mut registry);
@@ -74,6 +63,12 @@ impl GameConsole {
       registry,
       effects: Vec::new(),
     }
+  }
+
+  /// Registers the commands `register` adds, as the assembly adds the tools'; a name registered again is overridden.
+  pub(crate) fn with_commands(mut self, register: impl FnOnce(&mut ConsoleRegistry<GameConsoleFamily>)) -> Self {
+    register(&mut self.registry);
+    self
   }
 
   /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer
@@ -102,18 +97,16 @@ impl GameConsole {
   ) -> GameConsoleState<'a> {
     let GameConsolePlay {
       settings,
-      panels,
       window_input,
-      main_times,
+      extensions,
       flow,
       levels,
     } = play;
 
     GameConsoleState {
       settings,
-      panels,
       window_input,
-      main_times,
+      extensions,
       flow,
       levels,
       effects,

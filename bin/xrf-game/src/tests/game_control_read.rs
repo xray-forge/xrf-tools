@@ -661,7 +661,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   let mut panels: GamePanels = GamePanels::default();
 
   assert_eq!(
-    GamePresentationStatusTools::read(&panels),
+    GamePresentationStatusTools::of(&panels),
     GamePresentationStatusTools::default()
   );
 
@@ -670,7 +670,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   panels.set_drawer_open(true);
 
   assert_eq!(
-    GamePresentationStatusTools::read(&panels),
+    GamePresentationStatusTools::of(&panels),
     GamePresentationStatusTools {
       is_on: true,
       panels: BTreeSet::from([DevtoolsPanelKind::Inspector]),
@@ -682,7 +682,7 @@ fn stands_the_inspected_object_only_while_the_inspector_shows_it() {
   panels.shut(DevtoolsPanelKind::Inspector);
 
   assert_eq!(
-    GamePresentationStatusTools::read(&panels).inspected,
+    GamePresentationStatusTools::of(&panels).inspected,
     None,
     "nothing is inspected while the inspector is shut"
   );

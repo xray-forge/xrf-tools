@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
+use crate::timing::game_render_commands::GameRenderCommands;
 
 #[test]
 fn reads_the_newest_frames_that_fit_in_the_span_oldest_first() {

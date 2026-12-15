@@ -17,11 +17,9 @@ use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
-use crate::memory::game_memory_watch::GameMemoryWatch;
-use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
+use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_quit_reason::GameQuitReason;
@@ -35,17 +33,10 @@ use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
-use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
-use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::screenshot::game_screenshot_job::GameScreenshotJob;
-use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::timing::game_main_times::GameMainTimes;
 
-/// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), open panels,
-/// window input, whether the game is in the background, process memory, main thread times, the screenshot writer and
-/// the console. Play owns it and lends it to each layer in turn, so no layer holds another.
+/// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), window input,
+/// whether the game is in the background, the extensions the game is assembled with (the tools' state) and the console.
+/// Play owns it and lends it to each layer in turn, so no layer holds another.
 pub(crate) struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -53,21 +44,15 @@ pub(crate) struct GameLayerContext<'a> {
   pub settings: GameSettingsStore,
   /// Running load and played game.
   pub flow: GameFlow,
-  /// Open developer panels, lent to console lines and drawn by the overlay.
-  pub panels: GamePanels,
   /// Window input state, lent to console lines, read where play takes window events, and noticed by the overlay
   /// while off.
   pub window_input: GameWindowInput,
   /// Whether the game is in the background, followed by play from every window event and told to the renderer and the
   /// running game's mixer on change.
   pub background: GameBackground,
-  /// Process memory, read at most once a second by the developer build and lent to panels and control reads.
-  pub memory: GameMemoryWatch,
-  /// Main thread iteration and developer build costs, recorded by play and the layer, lent to console lines and read by
-  /// readouts, panels and control reads.
-  pub main_times: GameMainTimes,
-  /// Screenshot writer thread for console and bridge shots, ended with play.
-  screenshots: GameScreenshotWriter,
+  /// State kept for what the game is assembled with, one value per type: the tools' open panels, process memory, main
+  /// thread times and screenshot writer, lent to console lines and read by the layers that name them; ended with play.
+  pub extensions: GameExtensions,
   /// Saves written and loads on their way.
   saves: GameSaves,
   console: GameConsole,
@@ -78,8 +63,8 @@ pub(crate) struct GameLayerContext<'a> {
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and
-  /// `screenshots`, keeping no saves until given a store (`with_saves`).
+  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and the
+  /// `extensions` the game is assembled with, keeping no saves until given a store (`with_saves`).
   pub(crate) fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
@@ -87,7 +72,7 @@ impl<'a> GameLayerContext<'a> {
     flow: GameFlow,
     window_input: GameWindowInput,
     console: GameConsole,
-    screenshots: GameScreenshotWriter,
+    extensions: GameExtensions,
   ) -> Self {
     let background: GameBackground = GameBackground::of_window(window);
 
@@ -96,12 +81,9 @@ impl<'a> GameLayerContext<'a> {
       view,
       settings,
       flow,
-      panels: GamePanels::default(),
       window_input,
       background,
-      memory: GameMemoryWatch::default(),
-      main_times: GameMainTimes::default(),
-      screenshots,
+      extensions,
       saves: GameSaves::new(None),
       console,
       console_flights: GameConsoleFlights::default(),
@@ -128,9 +110,8 @@ impl<'a> GameLayerContext<'a> {
     let reply: ConsoleReply = self.console.execute(
       GameConsolePlay {
         settings: &mut self.settings,
-        panels: &mut self.panels,
         window_input: &mut self.window_input,
-        main_times: &self.main_times,
+        extensions: &mut self.extensions,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
       },
@@ -150,7 +131,7 @@ impl<'a> GameLayerContext<'a> {
             log::error!("The game did not move to level '{level}': {error}");
           }
         }
-        GameConsoleEffect::Screenshot(ask) => self.take_screenshot(ask),
+        GameConsoleEffect::Deferred(work) => work.apply(self),
         GameConsoleEffect::Save(ask) => self.save_game(ask),
         GameConsoleEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
         GameConsoleEffect::ListSaves(reply) => self.saves.list(false, reply),
@@ -170,42 +151,6 @@ impl<'a> GameLayerContext<'a> {
     if let Err(error) = self.flow.start(request, false, false) {
       log::error!("The game from spawn '{spawn}' did not start: {error}");
     }
-  }
-
-  /// Takes the `ask` screenshot of the current view, answered once the writer saves it or at once with why not. The
-  /// renderer provides the frame (`GameView::screenshot` for clean, the presented frame with tools) and the writer
-  /// saves it, so the main thread never waits; nothing reaches the loop.
-  pub(crate) fn take_screenshot(&self, ask: GameScreenshotAsk) {
-    let GameScreenshotAsk { kind, place, reply } = ask;
-
-    // Refused before the renderer is asked, so a burst past the writer's room draws nothing more.
-    if let Some(reason) = self.screenshots.check_room() {
-      return GameScreenshotWriter::refuse(&reply, reason);
-    }
-
-    let asked: Instant = Instant::now();
-    let metadata: GameScreenshotMetadata = GameScreenshotMetadata::of(
-      &GamePresentationStatus::read(self, asked),
-      self.view.get_frame_report().as_deref(),
-      kind,
-    );
-    let frame: Receiver<XrfResult<RenderCapture>> = if kind.is_tools() {
-      self.view.capture()
-    } else {
-      self.view.screenshot()
-    };
-
-    self.screenshots.write(GameScreenshotJob {
-      frame,
-      name: GameScreenshotName {
-        place,
-        time: GameScreenshotTime::read_local(),
-        level: metadata.level.clone(),
-      },
-      metadata,
-      asked,
-      reply,
-    });
   }
 
   /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the
@@ -337,9 +282,8 @@ impl<'a> GameLayerContext<'a> {
     self.console.complete(
       GameConsolePlay {
         settings: &mut self.settings,
-        panels: &mut self.panels,
         window_input: &mut self.window_input,
-        main_times: &self.main_times,
+        extensions: &mut self.extensions,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
       },

@@ -19,8 +19,9 @@ impl GameLoopCommands {
       "what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the \
        frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began \
        more than a tick late",
-      |state: &mut GameConsoleState<'_>, _: Option<&str>| {
-        state.with_tick_times(|times| ConsoleAnswer::succeed(GameTickTimes::describe(times)))
+      |state: &mut GameConsoleState<'_>, _: Option<&str>| match state.get_loop() {
+        Some(game_loop) => ConsoleAnswer::succeed(GameTickTimes::read(game_loop).describe()),
+        None => ConsoleAnswer::fail(GameConsoleState::NO_GAME),
       },
     ));
   }

@@ -15,11 +15,11 @@ use crate::console::game_console::GameConsole;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
+use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, names};
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;
@@ -243,7 +243,7 @@ fn makes_each_ask_the_console_line_that_sets_it() {
 fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   panel
@@ -253,7 +253,7 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
 
   for GamePanelAsk::Console(line) in panel.take_asks() {
     let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
       None,
       &line,
     ) else {

@@ -8,7 +8,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
 
-use crate::console::commands::game_render_commands::GameRenderCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::control::game_read_reply::GameReadReply;
 use crate::devtools::game_audio_panel::GameAudioPanel;
@@ -31,6 +30,7 @@ use crate::render::game_frame_reading::GameFrameReading;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_reading::GameSoundReading;
 use crate::sound::game_sound_server::GameSoundServer;
+use crate::timing::game_render_commands::GameRenderCommands;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_reading::GameWeatherReading;
 use crate::weather::game_weather_shown::GameWeatherShown;

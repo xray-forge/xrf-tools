@@ -17,12 +17,12 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
-use crate::tests::fixtures::{console, create_lent, lend_play};
+use crate::tests::fixtures::{console, create_lent, extensions, lend_play};
 use crate::timing::game_main_times::GameMainTimes;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
@@ -371,7 +371,7 @@ fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
   let times: GameMainTimes = GameMainTimes::default();
 
   panel.fill(&GamePanelContext {
-    main_times: &times,
+    main_times: Some(&times),
     ..lend(&store, &frame_times, None)
   });
 
@@ -414,7 +414,7 @@ fn lists_the_settings_again_only_once_the_store_changed() {
 fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
@@ -443,7 +443,7 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
     .iter()
     .map(|line| {
       match console.execute(
-        lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+        lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
         None,
         line,
       ) {
@@ -465,7 +465,7 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   store
@@ -496,7 +496,7 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
   assert_eq!(lines, ["render.frame_rate.limit none"]);
 
   let ConsoleReply::Now(answer) = console.execute(
-    lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+    lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
     None,
     &lines[0],
   ) else {
@@ -523,7 +523,7 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 fn carries_a_value_holding_spaces_to_the_setting_whole() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   panel
@@ -536,7 +536,7 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
 
   for line in take_lines(&mut panel) {
     let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut panels, &mut GameWindowInput::default()),
+      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
       None,
       &line,
     ) else {

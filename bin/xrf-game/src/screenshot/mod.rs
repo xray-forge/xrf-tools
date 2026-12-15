@@ -4,6 +4,7 @@
 pub(crate) mod file;
 pub(crate) mod game_screenshot_answer;
 pub(crate) mod game_screenshot_ask;
+pub(crate) mod game_screenshot_commands;
 pub(crate) mod game_screenshot_job;
 pub(crate) mod game_screenshot_kind;
 pub(crate) mod game_screenshot_metadata;

@@ -5,6 +5,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::devtools::game_panels::GamePanels;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 
@@ -29,7 +30,10 @@ impl GameRenderCommands {
             argument.unwrap_or_default().trim()
           ));
         };
-        let drawing: Vec<String> = state.panels.describe_drawn();
+        let drawing: Vec<String> = state
+          .extensions
+          .get::<GamePanels>()
+          .map_or_else(Vec::new, GamePanels::describe_drawn);
 
         state.with_frame_times(|frame_times| Self::describe(frame_times, span, drawing))
       },

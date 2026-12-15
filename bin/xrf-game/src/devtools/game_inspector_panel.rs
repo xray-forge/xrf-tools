@@ -9,9 +9,9 @@ use xrf_game_overlay::OverlayViewClick;
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::game_console_state::GameConsoleState;
 use crate::devtools::game_panel_ask::GamePanelAsk;
+use crate::devtools::game_panel_commands::GamePanelCommands;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_outline::GamePanelOutline;
 use crate::devtools::game_panel_source::GamePanelSource;

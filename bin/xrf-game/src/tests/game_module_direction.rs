@@ -29,118 +29,6 @@ const LAYERS: &[Layer] = &[Layer {
   crates: &["xrf_game_devtools", "xrf_game_endpoint"],
   exceptions: &[
     Exception {
-      file: "console/commands/game_camera_commands.rs",
-      path: "crate::control::game_control_pose",
-    },
-    Exception {
-      file: "console/commands/game_camera_commands.rs",
-      path: "crate::control::game_control_stood",
-    },
-    Exception {
-      file: "console/commands/game_draw_commands.rs",
-      path: "crate::devtools::game_panels",
-    },
-    Exception {
-      file: "console/commands/game_draw_commands.rs",
-      path: "crate::draw::game_debug_view",
-    },
-    Exception {
-      file: "console/commands/game_draw_commands.rs",
-      path: "crate::draw::game_draw_kind",
-    },
-    Exception {
-      file: "console/commands/game_input_commands.rs",
-      path: "xrf_game_endpoint",
-    },
-    Exception {
-      file: "console/commands/game_loop_commands.rs",
-      path: "crate::timing::game_tick_times",
-    },
-    Exception {
-      file: "console/commands/game_panel_commands.rs",
-      path: "crate::devtools::game_panels",
-    },
-    Exception {
-      file: "console/commands/game_panel_commands.rs",
-      path: "xrf_game_devtools",
-    },
-    Exception {
-      file: "console/commands/game_screenshot_commands.rs",
-      path: "crate::screenshot::file",
-    },
-    Exception {
-      file: "console/commands/game_screenshot_commands.rs",
-      path: "crate::screenshot::game_screenshot_answer",
-    },
-    Exception {
-      file: "console/commands/game_screenshot_commands.rs",
-      path: "crate::screenshot::game_screenshot_ask",
-    },
-    Exception {
-      file: "console/commands/game_screenshot_commands.rs",
-      path: "crate::screenshot::game_screenshot_kind",
-    },
-    Exception {
-      file: "console/context/game_console_play.rs",
-      path: "crate::devtools::game_panels",
-    },
-    Exception {
-      file: "console/context/game_console_play.rs",
-      path: "crate::timing::game_main_times",
-    },
-    Exception {
-      file: "console/game_console_effect.rs",
-      path: "crate::screenshot::game_screenshot_ask",
-    },
-    Exception {
-      file: "console/game_console_state.rs",
-      path: "crate::devtools::game_panels",
-    },
-    Exception {
-      file: "console/game_console_state.rs",
-      path: "crate::timing::game_main_times",
-    },
-    Exception {
-      file: "console/game_console_state.rs",
-      path: "crate::timing::game_tick_times",
-    },
-    Exception {
-      file: "input/game_window_input.rs",
-      path: "xrf_game_endpoint",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::devtools::game_panels",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::memory::game_memory_watch",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::screenshot::file",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::screenshot::game_screenshot_ask",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::screenshot::game_screenshot_job",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::screenshot::game_screenshot_metadata",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::screenshot::game_screenshot_writer",
-    },
-    Exception {
-      file: "layer/game_layer_context.rs",
-      path: "crate::timing::game_main_times",
-    },
-    Exception {
       file: "overlay/game_overlay.rs",
       path: "crate::devtools::game_menu_bar",
     },
@@ -150,11 +38,19 @@ const LAYERS: &[Layer] = &[Layer {
     },
     Exception {
       file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_panel_commands",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
       path: "crate::devtools::game_panel_context",
     },
     Exception {
       file: "overlay/game_overlay.rs",
       path: "crate::devtools::game_panel_sources",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::devtools::game_panels",
     },
     Exception {
       file: "overlay/game_overlay.rs",
@@ -170,11 +66,27 @@ const LAYERS: &[Layer] = &[Layer {
     },
     Exception {
       file: "overlay/game_overlay.rs",
+      path: "crate::memory::game_memory_watch",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
       path: "crate::memory::game_process_memory",
     },
     Exception {
       file: "overlay/game_overlay.rs",
+      path: "crate::screenshot::game_screenshot_commands",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
       path: "crate::screenshot::game_screenshot_kind",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "overlay/game_overlay.rs",
+      path: "crate::timing::game_render_commands",
     },
     Exception {
       file: "overlay/game_overlay.rs",
@@ -206,6 +118,10 @@ const LAYERS: &[Layer] = &[Layer {
     },
     Exception {
       file: "read/game_status_measured.rs",
+      path: "crate::memory::game_memory_watch",
+    },
+    Exception {
+      file: "read/game_status_measured.rs",
       path: "crate::timing::game_main_times",
     },
     Exception {
@@ -227,6 +143,10 @@ const LAYERS: &[Layer] = &[Layer {
     Exception {
       file: "read/presentation_status/game_presentation_status_tools.rs",
       path: "xrf_game_devtools",
+    },
+    Exception {
+      file: "read/presentation_status/game_presentation_status_view.rs",
+      path: "crate::devtools::game_panels",
     },
     Exception {
       file: "read/presentation_status/game_presentation_status_view.rs",
@@ -253,6 +173,10 @@ const LAYERS: &[Layer] = &[Layer {
       path: "crate::timing::game_main_part",
     },
     Exception {
+      file: "run/game_play.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
       file: "run/game_run.rs",
       path: "crate::control::game_control",
     },
@@ -266,11 +190,55 @@ const LAYERS: &[Layer] = &[Layer {
     },
     Exception {
       file: "run/game_run.rs",
+      path: "xrf_game_endpoint",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::control::game_pose_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::devtools::game_panel_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::devtools::game_panels",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::draw::game_draw_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::memory::game_memory_watch",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::screenshot::file",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::screenshot::game_screenshot_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
       path: "crate::screenshot::game_screenshot_writer",
     },
     Exception {
-      file: "run/game_run.rs",
-      path: "xrf_game_endpoint",
+      file: "run/game_tools.rs",
+      path: "crate::timing::game_loop_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::timing::game_main_commands",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::timing::game_main_times",
+    },
+    Exception {
+      file: "run/game_tools.rs",
+      path: "crate::timing::game_render_commands",
     },
     Exception {
       file: "weather/game_weather_shown.rs",

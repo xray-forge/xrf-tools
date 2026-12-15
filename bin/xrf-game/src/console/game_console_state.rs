@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::fmt::Display;
 use std::path::Path;
 use std::sync::Mutex;
@@ -14,26 +15,23 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
-use crate::timing::game_main_times::GameMainTimes;
-use crate::timing::game_tick_times::GameTickTimes;
 
-/// State one console line runs against: the settings store (the console's variables), open panels, window input, main
-/// thread times, the flow stage, the levels a game can move to, the effects queue and the lent running game (loop,
-/// weather, view), absent while it opens.
+/// State one console line runs against: the settings store (the console's variables), window input, the extensions the
+/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the effects queue and the
+/// lent running game (loop, weather, view), absent while it opens.
 pub(crate) struct GameConsoleState<'a> {
   pub(crate) settings: &'a mut GameSettingsStore,
-  pub(crate) panels: &'a mut GamePanels,
   pub(crate) window_input: &'a mut GameWindowInput,
-  pub(crate) main_times: &'a GameMainTimes,
+  pub(crate) extensions: &'a mut GameExtensions,
   pub(crate) flow: GameFlowStage,
   /// Game graph level names of the game running; empty with none.
   pub(crate) levels: Vec<String>,
@@ -50,6 +48,23 @@ impl GameConsoleState<'_> {
 
   /// Answer to game reads while no game runs, also shown by panels for such controls.
   pub(crate) const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
+
+  /// Answers that `command` is not built in: the game was assembled without the extension it runs on.
+  pub(crate) fn describe_not_built_in(command: &str) -> ConsoleAnswer {
+    ConsoleAnswer::fail(format!("'{command}' is not built in this game"))
+  }
+
+  /// Runs `act` on the extension of type `T` that `command` runs on, or answers that `command` is not built in.
+  pub(crate) fn with_extension<T: Any, R: From<ConsoleAnswer>>(
+    &mut self,
+    command: &str,
+    act: impl FnOnce(&mut T) -> R,
+  ) -> R {
+    match self.extensions.get_mut::<T>() {
+      Some(extension) => act(extension),
+      None => Self::describe_not_built_in(command).into(),
+    }
+  }
 
   /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
   /// when no game runs.
@@ -157,14 +172,6 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Runs `act` on the loop's last published tick costs, or answers that no game runs.
-  pub(crate) fn with_tick_times(&self, act: impl FnOnce(&GameTickTimes) -> ConsoleAnswer) -> ConsoleAnswer {
-    match self.get_loop() {
-      Some(game_loop) => act(&GameTickTimes::read(game_loop)),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
-    }
-  }
-
   /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
   pub(crate) fn find_player(&self) -> Option<u64> {
     let game: &GameLoop<GameState> = self.get_loop()?;
@@ -176,7 +183,7 @@ impl GameConsoleState<'_> {
   }
 
   /// Returns the running game's loop, `None` while it opens.
-  fn get_loop(&self) -> Option<&GameLoop<GameState>> {
+  pub(crate) fn get_loop(&self) -> Option<&GameLoop<GameState>> {
     self.game.as_ref().map(|game| game.game_loop)
   }
 

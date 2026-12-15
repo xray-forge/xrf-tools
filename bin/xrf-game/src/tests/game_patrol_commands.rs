@@ -9,9 +9,9 @@ use xrf_game_state::fixtures::fixture_states::{patrol_state, start_loop};
 
 use crate::console::commands::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_panels::GamePanels;
 use crate::input::game_window_input::GameWindowInput;
-use crate::tests::fixtures::{console, lend_play, run_line, wait_line};
+use crate::layer::game_extensions::GameExtensions;
+use crate::tests::fixtures::{console, extensions, lend_play, run_line, wait_line};
 use crate::view::game_camera_manager::GameCameraManager;
 
 #[test]
@@ -84,18 +84,18 @@ fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them(
 fn completes_the_patrol_commands_by_name() {
   let mut console: GameConsole = console();
   let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut window_input: GameWindowInput = GameWindowInput::default();
 
   assert_eq!(
     console
-      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "set_pat")
+      .complete(lend_play(&mut settings, &mut extensions, &mut window_input), "set_pat")
       .line,
     "set_patrol_path "
   );
   assert_eq!(
     console
-      .complete(lend_play(&mut settings, &mut panels, &mut window_input), "patrol_l")
+      .complete(lend_play(&mut settings, &mut extensions, &mut window_input), "patrol_l")
       .line,
     "patrol_list "
   );

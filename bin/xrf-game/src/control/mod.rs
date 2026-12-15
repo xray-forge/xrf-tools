@@ -6,6 +6,7 @@ pub(crate) mod game_control_stood;
 pub(crate) mod game_control_wait;
 pub(crate) mod game_held_button;
 pub(crate) mod game_input_steps;
+pub(crate) mod game_pose_commands;
 pub(crate) mod game_read_reply;
 pub(crate) mod game_wait;
 pub(crate) mod game_wait_goal;

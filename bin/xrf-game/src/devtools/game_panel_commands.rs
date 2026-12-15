@@ -11,8 +11,9 @@ use crate::devtools::game_panels::GamePanels;
 use crate::read::inspect::game_inspect_read::GameInspectRead;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
-/// Console commands for developer panels, tools mode and the inspected object. `panel` and `tools` belong to
-/// presentation and work without a game and during replays; `inspect` reads the running game.
+/// Console commands for developer panels, tools mode and the inspected object, run on the open panels the game is
+/// assembled with (`GamePanels`). `panel` and `tools` belong to presentation and work without a game and during
+/// replays; `inspect` reads the running game.
 pub(crate) struct GamePanelCommands;
 
 impl GamePanelCommands {
@@ -66,7 +67,9 @@ impl GamePanelCommands {
         "[name] [on|off]",
         "lists the developer panels; with a name opens or shuts it, on or off as given",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-          Self::run(state.panels, argument.unwrap_or_default())
+          state.with_extension(Self::PANEL, |panels: &mut GamePanels| {
+            Self::run(panels, argument.unwrap_or_default())
+          })
         },
       )
       .with_argument(ConsoleArgument::new(
@@ -87,7 +90,9 @@ impl GamePanelCommands {
         "[on|off]",
         "switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too",
         |state: &mut GameConsoleState<'_>, argument: Option<&str>| {
-          Self::run_tools(state.panels, argument.unwrap_or_default())
+          state.with_extension(Self::TOOLS, |panels: &mut GamePanels| {
+            Self::run_tools(panels, argument.unwrap_or_default())
+          })
         },
       )
       .with_argument(GameConsoleSwitch::create_argument()),
@@ -95,8 +100,12 @@ impl GamePanelCommands {
   }
 
   /// Opens the inspector on the object id in `line` and asks the running game about it. Refuses a line without an id or
-  /// when no game runs.
+  /// when no game runs, and answers that it is not built in without the panels.
   fn inspect(state: &mut GameConsoleState<'_>, line: &str) -> ConsoleReply {
+    if state.extensions.get::<GamePanels>().is_none() {
+      return ConsoleReply::Now(GameConsoleState::describe_not_built_in(Self::INSPECT));
+    }
+
     let word: &str = line.trim();
     let Some(id) = word.parse::<u64>().ok().and_then(ObjectId::of_raw) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(
@@ -108,7 +117,10 @@ impl GamePanelCommands {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
     }
 
-    state.panels.inspect(id);
+    if let Some(panels) = state.extensions.get_mut::<GamePanels>() {
+      panels.inspect(id);
+    }
+
     state.ask(GameInspectRead {
       target: GameInspectTarget::Id(id),
     })

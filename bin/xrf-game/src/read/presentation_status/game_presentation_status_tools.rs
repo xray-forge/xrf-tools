@@ -4,6 +4,7 @@ use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
 
 use crate::devtools::game_panels::GamePanels;
+use crate::layer::game_extensions::GameExtensions;
 
 /// Developer tools as the screen shows them: tools mode, open panels, inspected object and console drawer.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -19,8 +20,14 @@ pub(crate) struct GamePresentationStatusTools {
 }
 
 impl GamePresentationStatusTools {
-  /// Reads the tools state from `panels`.
-  pub(crate) fn read(panels: &GamePanels) -> Self {
+  /// Reads the tools state from the open panels among `extensions`; tools off and nothing open in a game assembled
+  /// without them.
+  pub(crate) fn read(extensions: &GameExtensions) -> Self {
+    extensions.get::<GamePanels>().map(Self::of).unwrap_or_default()
+  }
+
+  /// Returns the tools state `panels` hold.
+  pub(crate) fn of(panels: &GamePanels) -> Self {
     Self {
       is_on: panels.is_tools(),
       panels: panels.get_open().clone(),

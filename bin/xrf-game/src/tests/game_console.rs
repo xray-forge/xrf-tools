@@ -1,3 +1,4 @@
+use std::any::Any;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -25,14 +26,11 @@ use xrf_game_ui::UiMainMenuAsk;
 use xrf_math::glam::Vec3;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
-use crate::console::commands::game_draw_commands::GameDrawCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
 use crate::console::commands::game_pace_commands::GamePaceCommands;
-use crate::console::commands::game_panel_commands::GamePanelCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_save_commands::GameSaveCommands;
-use crate::console::commands::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
 use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
@@ -48,11 +46,14 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::devtools::game_panel_commands::GamePanelCommands;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
+use crate::draw::game_draw_commands::GameDrawCommands;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_action::GameAction;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
@@ -66,8 +67,11 @@ use crate::screen::game_main_menu::GameMainMenu;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::tests::fixtures::{GameScreenshotAskedFixture, StubView, console, screenshot_saved, wait_line};
+use crate::tests::fixtures::{
+  GameScreenshotAskedFixture, StubView, console, extensions, panels, screenshot_saved, wait_line,
+};
 use crate::timing::game_main_lap::GameMainLap;
 use crate::timing::game_main_times::GameMainTimes;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -84,9 +88,8 @@ struct Played {
   game: Option<GameLoop<GameState>>,
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
-  panels: GamePanels,
   window_input: GameWindowInput,
-  main_times: GameMainTimes,
+  extensions: GameExtensions,
   camera_manager: Arc<GameCameraManager>,
   alife_history: GameAlifeHistory,
 }
@@ -100,9 +103,8 @@ impl Played {
       game: None,
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
-      panels: GamePanels::default(),
       window_input: GameWindowInput::default(),
-      main_times: GameMainTimes::default(),
+      extensions: extensions(),
       camera_manager: Arc::new(GameCameraManager::default()),
       alife_history: GameAlifeHistory::default(),
     }
@@ -118,6 +120,19 @@ impl Played {
       game: Some(game),
       ..Self::new(GameSettings::default(), Vec::new())
     }
+  }
+
+  /// Returns the open panels the lines run on.
+  fn get_panels(&self) -> &GamePanels {
+    panels(&self.extensions)
+  }
+
+  /// Returns the open panels the lines run on, to change.
+  fn get_panels_mut(&mut self) -> &mut GamePanels {
+    self
+      .extensions
+      .get_mut::<GamePanels>()
+      .expect("the assembly inserts the panels")
   }
 
   /// Returns the flow stage: a game played, or the menu with none.
@@ -161,9 +176,8 @@ impl Played {
     self.console.execute(
       GameConsolePlay {
         settings: &mut self.store,
-        panels: &mut self.panels,
         window_input: &mut self.window_input,
-        main_times: &self.main_times,
+        extensions: &mut self.extensions,
         flow,
         levels,
       },
@@ -184,7 +198,10 @@ impl Played {
       .take_effects()
       .into_iter()
       .filter_map(|effect| match effect {
-        GameConsoleEffect::Screenshot(GameScreenshotAsk { kind, place, reply }) => {
+        GameConsoleEffect::Deferred(work) => {
+          let any: Box<dyn Any> = work;
+          let GameScreenshotAsk { kind, place, reply } = *any.downcast::<GameScreenshotAsk>().expect("a screenshot");
+
           reply.send(answer(kind)).expect("the line awaits it");
 
           Some(GameScreenshotAskedFixture { kind, place })
@@ -247,9 +264,8 @@ impl Played {
     self.console.complete(
       GameConsolePlay {
         settings: &mut self.store,
-        panels: &mut self.panels,
         window_input: &mut self.window_input,
-        main_times: &self.main_times,
+        extensions: &mut self.extensions,
         flow,
         levels,
       },
@@ -272,9 +288,8 @@ impl Played {
     let levels: Vec<String> = self.list_levels();
     let state: GameConsoleState<'_> = GameConsoleState {
       settings: &mut self.store,
-      panels: &mut self.panels,
       window_input: &mut self.window_input,
-      main_times: &self.main_times,
+      extensions: &mut self.extensions,
       flow,
       levels,
       effects: &mut effects,
@@ -806,9 +821,8 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let mut reply: ConsoleReply = played.console.execute(
     GameConsolePlay {
       settings: &mut played.store,
-      panels: &mut played.panels,
       window_input: &mut played.window_input,
-      main_times: &played.main_times,
+      extensions: &mut played.extensions,
       flow: GameFlowStage::Playing,
       levels: Vec::new(),
     },
@@ -1060,7 +1074,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
-  assert!(played.panels.is_open(DevtoolsPanelKind::Graphics));
+  assert!(played.get_panels().is_open(DevtoolsPanelKind::Graphics));
   assert_eq!(played.run("panel GRAPHICS").lines, vec!["panel graphics shut"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
@@ -1070,16 +1084,16 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ConsoleAnswer::fail("No panel is named 'frame': open one of graphics, alife, weather, inspector, audio, items")
   );
   assert!(played.run("panel graphics maybe").is_failed);
-  assert!(!played.panels.is_open(DevtoolsPanelKind::Graphics));
+  assert!(!played.get_panels().is_open(DevtoolsPanelKind::Graphics));
 
   // Each panel opens on its own.
   assert_eq!(played.run("panel ALife on").lines, vec!["panel alife open"]);
-  assert!(played.panels.is_open(DevtoolsPanelKind::Alife));
-  assert!(!played.panels.is_open(DevtoolsPanelKind::Graphics));
+  assert!(played.get_panels().is_open(DevtoolsPanelKind::Alife));
+  assert!(!played.get_panels().is_open(DevtoolsPanelKind::Graphics));
 
   // A close button shuts it as play hands back what it shut.
   played.run("panel graphics on");
-  played.panels.close([DevtoolsPanelKind::Graphics]);
+  played.get_panels_mut().close([DevtoolsPanelKind::Graphics]);
 
   assert_eq!(
     played.run("panel").lines,
@@ -1095,18 +1109,51 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
 }
 
 #[test]
+fn answers_that_a_tools_command_is_not_built_in_while_its_extension_is_missing() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  played.extensions = GameExtensions::default();
+
+  for (line, command) in [
+    ("panel graphics on", "panel"),
+    ("tools on", "tools"),
+    ("inspect 3", "inspect"),
+    ("draw squads on", "draw"),
+    ("debug_view albedo", "debug_view"),
+    ("main_times", "main_times"),
+  ] {
+    let answer: ConsoleAnswer = played.run(line);
+
+    assert!(answer.is_failed, "'{line}' refused");
+    assert_eq!(
+      answer.lines,
+      [format!("'{command}' is not built in this game")],
+      "'{line}'"
+    );
+  }
+
+  played.extensions = extensions();
+
+  assert!(
+    !played.run("panel graphics on").is_failed,
+    "each answers once its extension is in"
+  );
+  assert!(!played.run("main_times").is_failed);
+}
+
+#[test]
 fn switches_tools_mode_on_and_off_whether_a_game_runs_or_not() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
-  assert!(!played.panels.is_tools());
+  assert!(!played.get_panels().is_tools());
   assert_eq!(played.run("tools").lines, ["tools on"]);
-  assert!(played.panels.is_tools());
+  assert!(played.get_panels().is_tools());
   assert_eq!(played.run("tools ON").lines, ["tools on"]);
   assert_eq!(played.run("tools off").lines, ["tools off"]);
-  assert!(!played.panels.is_tools());
+  assert!(!played.get_panels().is_tools());
   assert_eq!(played.run("tools").lines, ["tools on"]);
   assert!(played.run("tools maybe").is_failed);
-  assert!(played.panels.is_tools(), "a refusal changes nothing");
+  assert!(played.get_panels().is_tools(), "a refusal changes nothing");
 }
 
 #[test]
@@ -1181,7 +1228,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   assert!(
-    !played.panels.is_open(DevtoolsPanelKind::Inspector),
+    !played.get_panels().is_open(DevtoolsPanelKind::Inspector),
     "nothing to inspect"
   );
 
@@ -1189,13 +1236,13 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
 
   assert!(played.run("inspect").is_failed);
   assert!(played.run("inspect stalker_3").is_failed);
-  assert_eq!(played.panels.get_inspected(), None);
+  assert_eq!(played.get_panels().get_inspected(), None);
 
   let answer: ConsoleAnswer = wait_line(&mut played.ask("inspect 3"));
 
   assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
-  assert!(played.panels.is_open(DevtoolsPanelKind::Inspector));
-  assert_eq!(played.panels.get_inspected(), Some(ObjectId::of_index(3)));
+  assert!(played.get_panels().is_open(DevtoolsPanelKind::Inspector));
+  assert_eq!(played.get_panels().get_inspected(), Some(ObjectId::of_index(3)));
 
   let gone: ConsoleAnswer = wait_line(&mut played.ask("inspect 9999"));
 
@@ -1365,7 +1412,11 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
 
   lap.end_wait();
-  running.main_times.record_iteration(&lap);
+  running
+    .extensions
+    .get_mut::<GameMainTimes>()
+    .expect("the assembly inserts the main thread times")
+    .record_iteration(&lap);
 
   let answer: ConsoleAnswer = running.run("main_times");
   let cells: Vec<&str> = answer.lines[1].split_whitespace().collect();
@@ -1443,7 +1494,7 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
      orange two, red three, dark red all four"
   ));
   assert!(played.run("debug_view AI_LINKS").lines[0].starts_with("Showing ai_links: "));
-  assert_eq!(played.panels.get_debug_view(), GameDebugView::AiLinks);
+  assert_eq!(played.get_panels().get_debug_view(), GameDebugView::AiLinks);
   assert!(played.run("debug_view").lines[1].starts_with("ai_links (shown) - "));
   assert_eq!(
     played.run("debug_view wireframe"),
@@ -1454,12 +1505,12 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
   );
   assert!(played.run("debug_view albedo now").is_failed);
   assert_eq!(
-    played.panels.get_debug_view(),
+    played.get_panels().get_debug_view(),
     GameDebugView::AiLinks,
     "a refused line changes nothing"
   );
   played.run("debug_view off");
-  assert_eq!(played.panels.get_debug_view(), GameDebugView::Final);
+  assert_eq!(played.get_panels().get_debug_view(), GameDebugView::Final);
 }
 
 #[test]
@@ -1479,7 +1530,12 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw graph off").lines, ["draw graph off"]);
   assert_eq!(
-    played.panels.get_drawn().iter().copied().collect::<Vec<GameDrawKind>>(),
+    played
+      .get_panels()
+      .get_drawn()
+      .iter()
+      .copied()
+      .collect::<Vec<GameDrawKind>>(),
     [GameDrawKind::Smarts]
   );
   assert!(played.run("draw").lines[1].starts_with("draw smarts on - "));
@@ -1495,7 +1551,12 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   );
   assert!(played.run("draw smarts off now").is_failed);
   assert_eq!(
-    played.panels.get_drawn().iter().copied().collect::<Vec<GameDrawKind>>(),
+    played
+      .get_panels()
+      .get_drawn()
+      .iter()
+      .copied()
+      .collect::<Vec<GameDrawKind>>(),
     [GameDrawKind::Smarts],
     "a refused line changes nothing"
   );

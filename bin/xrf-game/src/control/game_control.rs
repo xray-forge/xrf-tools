@@ -183,11 +183,12 @@ impl GameControl {
       GameRequestKind::Capture { mode } => {
         let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-        context.take_screenshot(GameScreenshotAsk {
+        GameScreenshotAsk {
           kind: Self::get_capture_kind(mode),
           place: GameScreenshotPlace::Captures,
           reply,
-        });
+        }
+        .take(context);
         self.waits.push(GameControlWait::Answer {
           id,
           pending: Self::follow_capture(answer).until(

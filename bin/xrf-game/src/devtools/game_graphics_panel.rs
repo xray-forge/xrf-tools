@@ -15,6 +15,7 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
+use crate::timing::game_main_times::GameMainTimes;
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// Game side of the graphics panel: fills it while open with frame times, the frame report, the device and process
@@ -127,7 +128,11 @@ impl GamePanelSource for GameGraphicsPanel {
     graphics.set_ticks(context.game_loop.map_or_else(DevtoolsTable::default, |game_loop| {
       GameTickTimes::read(game_loop).create_table()
     }));
-    graphics.set_main(context.main_times.create_table());
+    graphics.set_main(
+      context
+        .main_times
+        .map_or_else(DevtoolsTable::default, GameMainTimes::create_table),
+    );
 
     if self.gpus.follow(context.device.as_ref(), context.now) || self.shown.as_ref() != Some(store.get()) {
       graphics.set_settings(GamePanelSettings::list(store, &Self::GROUPS, |list| {

@@ -6,6 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
+use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
@@ -31,6 +32,7 @@ use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
@@ -41,6 +43,8 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
+use crate::run::game_tools::GameTools;
+use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
@@ -137,7 +141,7 @@ pub(crate) fn create_lent<'a>(
     click: None,
     inspected: None,
     process_memory: None,
-    main_times: &UNTIMED,
+    main_times: Some(&UNTIMED),
     items: None,
     item_icons: None,
     now: Instant::now(),
@@ -184,26 +188,35 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
   }
 }
 
-/// Creates the play lend for a console line over `settings`, `panels` and `window_input`, with nothing timed and a game
-/// played.
+/// Creates the play lend for a console line over `settings`, `extensions` and `window_input`, with a game played.
 pub(crate) fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
-  panels: &'a mut GamePanels,
+  extensions: &'a mut GameExtensions,
   window_input: &'a mut GameWindowInput,
 ) -> GameConsolePlay<'a> {
   GameConsolePlay {
     settings,
-    panels,
     window_input,
-    main_times: &UNTIMED,
+    extensions,
     flow: GameFlowStage::Playing,
     levels: Vec::new(),
   }
 }
 
-/// Creates the game console with log commands from the default rules, installed nowhere.
+/// Creates the extensions the game is assembled with (`GameTools::start`): nothing open, nothing timed and a screenshot
+/// writer filing nowhere, which no console test reaches, as each takes the asks itself.
+pub(crate) fn extensions() -> GameExtensions {
+  GameTools::start(GameScreenshotDirectories::default(), Waker::noop().clone()).expect("the tools start")
+}
+
+/// Returns the open panels among `extensions`, which the assembly always inserts.
+pub(crate) fn panels(extensions: &GameExtensions) -> &GamePanels {
+  extensions.get::<GamePanels>().expect("the assembly inserts the panels")
+}
+
+/// Creates the game console with the tools' commands and log commands from the default rules, installed nowhere.
 pub(crate) fn console() -> GameConsole {
-  GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives())))
+  GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives()))).with_commands(GameTools::register)
 }
 
 /// Runs `line` in `console` with default settings, panels and window input, plus `game_loop` with still weather and
@@ -215,13 +228,13 @@ pub(crate) fn run_line(
   line: &str,
 ) -> ConsoleReply {
   let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut panels: GamePanels = GamePanels::default();
+  let mut extensions: GameExtensions = extensions();
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut weather: GameWeather = GameWeather::default();
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   console.execute(
-    lend_play(&mut settings, &mut panels, &mut window_input),
+    lend_play(&mut settings, &mut extensions, &mut window_input),
     game_loop.map(|game_loop| GameConsoleGame {
       game_loop,
       alife_history: &NOTHING_TOLD,
