@@ -503,6 +503,11 @@ impl ObjectRegistry {
     self.children.get(id).map_or(&[], Vec::as_slice)
   }
 
+  /// Returns the stamp of what each holder holds (`IdMap::get_stamp`), which every change of a holder moves.
+  pub fn get_children_stamp(&self) -> u64 {
+    self.children.get_stamp()
+  }
+
   /// Puts `id` last under `parent`, or under nothing, leaving who is online as it is, as a spawn's parents are read;
   /// `false`, changing nothing, when either is unknown or `id` is or holds `parent`. Private to the registry, so a
   /// change in play can only go through `transfer`.

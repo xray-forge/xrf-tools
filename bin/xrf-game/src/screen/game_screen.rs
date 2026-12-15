@@ -1,6 +1,7 @@
 use xrf_game_inventory::HolderSearch;
+use xrf_game_loop::LoopModel;
 use xrf_game_objects::ObjectId;
-use xrf_game_state::{GameEvent, GameFrame};
+use xrf_game_state::{GameEvent, GameSearchModel};
 
 /// A player's screen taking clicks over the game, one at a time, as X-Ray's actor menu shows one mode at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,13 +23,13 @@ impl GameScreen {
     }
   }
 
-  /// Returns whether the screen may stay open over `frame`: the inventory always, a search screen only while the frame
-  /// offers its holder, which it stops doing out of reach (X-Ray's `CUIActorMenu::CheckDistance`) or once the search
-  /// rule refuses it.
-  pub(crate) fn is_open_over(self, frame: &GameFrame) -> bool {
+  /// Returns whether the screen may stay open beside `searched`, the latest model of the holder its search subscribed
+  /// to: the inventory always, a search screen until its read refuses the holder, out of reach (X-Ray's
+  /// `CUIActorMenu::CheckDistance`) or by the search rule, and while the loop has yet to take the subscription.
+  pub(crate) fn is_open_over(self, searched: Option<&LoopModel<Option<GameSearchModel>>>) -> bool {
     match self {
       Self::Inventory => true,
-      Self::Search { holder } => frame.find_searchable(holder).is_some(),
+      Self::Search { .. } => searched.is_none_or(|searched| searched.model.is_some()),
     }
   }
 }

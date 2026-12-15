@@ -1,12 +1,12 @@
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
-use xrf_game_state::{GameInventoryFrame, GameItemFrame};
+use xrf_game_state::{GameInventoryModel, GameItemModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
 
-/// The player's inventory window over the frame: `xrf-game-ui`'s model of it, and the inventory command each click
+/// The player's inventory window over its model: `xrf-game-ui`'s model of it, and the inventory command each click
 /// asks for.
 pub(crate) struct GameInventoryWindow;
 
@@ -14,7 +14,7 @@ impl GameInventoryWindow {
   /// The window of `inventory`: its weight, the four quick slots, each named one with its count, and every item, as
   /// the tree's `catalog` shows it with the pictures `icons` holds.
   pub(crate) fn create(
-    inventory: &GameInventoryFrame,
+    inventory: &GameInventoryModel,
     catalog: Option<&GameItemCatalog>,
     icons: &GameItemIcons,
   ) -> UiInventory {
@@ -40,7 +40,7 @@ impl GameInventoryWindow {
 
   /// The command `action` asks of the player's inventory as the window showed `inventory`; `None` for closing, which is
   /// the window's, and for a quick slot set from an item no longer held.
-  pub(crate) fn read(action: UiInventoryAction, inventory: &GameInventoryFrame) -> Option<InventoryCommand> {
+  pub(crate) fn read(action: UiInventoryAction, inventory: &GameInventoryModel) -> Option<InventoryCommand> {
     match action {
       UiInventoryAction::Use { item } => Some(InventoryCommand::Use { item }),
       UiInventoryAction::Drop { item } => Some(InventoryCommand::Drop { item }),
@@ -60,7 +60,7 @@ impl GameInventoryWindow {
   }
 
   /// The row of `item`, named, pictured and described as `catalog` lists its section, else by its section alone.
-  fn create_item(item: &GameItemFrame, catalog: Option<&GameItemCatalog>, icons: &GameItemIcons) -> UiInventoryItem {
+  fn create_item(item: &GameItemModel, catalog: Option<&GameItemCatalog>, icons: &GameItemIcons) -> UiInventoryItem {
     let listed: Option<&GameCatalogItem> = catalog.and_then(|catalog| catalog.get(&item.section));
 
     UiInventoryItem {

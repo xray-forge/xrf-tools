@@ -4,7 +4,7 @@ use xrf_game_objects::ObjectId;
 /// An item an owner or a box holds, as the inventory and search windows and `inventory` show it: id, section, where it
 /// is, what it weighs and, for an eatable, the uses it has left.
 #[derive(Clone, Debug, PartialEq)]
-pub struct GameItemFrame {
+pub struct GameItemModel {
   pub id: ObjectId,
   pub section: String,
   /// `None` for an item standing in no place, as a box keeps its items.
@@ -14,7 +14,7 @@ pub struct GameItemFrame {
   pub uses_left: Option<u8>,
 }
 
-impl GameItemFrame {
+impl GameItemModel {
   /// Says where the item is, `slot 3`, `belt` or `ruck`; empty for one in no place.
   pub fn describe_place(&self) -> String {
     self.place.map(|place| place.to_string()).unwrap_or_default()

@@ -1,15 +1,15 @@
 use xrf_game_inventory::InventoryCommand;
-use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameSearchFrame};
+use xrf_game_state::{GameInventoryModel, GameItemModel, GameSearchModel};
 use xrf_game_ui::{UiSearch, UiSearchAction, UiSearchItem};
 
-/// The search window over the frame: `xrf-game-ui`'s model of a holder searched beside the player's inventory, and the
-/// inventory commands each click asks for.
+/// The search window over the holder's model: `xrf-game-ui`'s model of a holder searched beside the player's
+/// inventory, and the inventory commands each click asks for.
 pub(crate) struct GameSearchWindow;
 
 impl GameSearchWindow {
   /// The window searching `searchable` beside the player's `inventory`: the holder's name, the player's weight, and both
   /// sides' items.
-  pub(crate) fn create(searchable: &GameSearchFrame, inventory: &GameInventoryFrame) -> UiSearch {
+  pub(crate) fn create(searchable: &GameSearchModel, inventory: &GameInventoryModel) -> UiSearch {
     UiSearch {
       title: searchable.name.clone(),
       weight: inventory.describe_weight(),
@@ -20,7 +20,7 @@ impl GameSearchWindow {
 
   /// The commands `action` asks of the player searching `searchable` as the window showed it: take all takes each
   /// searched item in the order shown, each refused on its own; none for closing, which is the window's.
-  pub(crate) fn read(action: UiSearchAction, searchable: &GameSearchFrame) -> Vec<InventoryCommand> {
+  pub(crate) fn read(action: UiSearchAction, searchable: &GameSearchModel) -> Vec<InventoryCommand> {
     let holder: u64 = searchable.holder.get_raw();
 
     match action {
@@ -37,7 +37,7 @@ impl GameSearchWindow {
     }
   }
 
-  fn create_item(item: &GameItemFrame) -> UiSearchItem {
+  fn create_item(item: &GameItemModel) -> UiSearchItem {
     UiSearchItem {
       id: item.id.get_raw(),
       name: item.section.clone(),

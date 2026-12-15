@@ -22,3 +22,4 @@ pub(crate) mod inventory;
 pub(crate) mod movement;
 pub(crate) mod patrol;
 pub(crate) mod presentation_status;
+pub(crate) mod weapon;

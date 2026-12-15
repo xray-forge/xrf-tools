@@ -11,7 +11,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopSnapshots, 
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_state::fixtures::fixture_states;
-use xrf_game_state::{GameFrame, GameInventoryFrame, GamePauseReason, GamePose, GameState};
+use xrf_game_state::{GameFrame, GamePauseReason, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 use xrf_world::{WorldHostCycle, WorldObjectFrame, WorldObjectKey, WorldObjectProvider, WorldObjectRead};
@@ -58,11 +58,7 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(99),
-      active_item: None,
-      weapon: None,
-      condition: None,
-      inventory: GameInventoryFrame::default(),
-      searchable: Vec::new(),
+      hand: None,
     },
   }
 }

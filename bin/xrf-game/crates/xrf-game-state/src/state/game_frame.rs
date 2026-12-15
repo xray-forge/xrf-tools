@@ -5,17 +5,16 @@ use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
-use crate::state::game_condition_frame::GameConditionFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
+use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_pose::GamePose;
-use crate::state::game_search_frame::GameSearchFrame;
-use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 
 /// Shared sample of the game state for presentation after a tick: player camera and teleports, held actor input,
-/// feet position, movement mode and walking state, day time, and online object poses in id order so two frames blend in
-/// one pass. One-off happenings are events (`GameEvent`), and tool queries run between ticks. Frames are never
-/// digested; recording digests read the state itself.
+/// feet position, movement mode and walking state, day time, online object poses in id order so two frames blend in one
+/// pass, and the firearm in the player's hands. It holds what moves every tick; what the HUD and the player's windows
+/// show is subscribed to (`GameLoop::subscribe` with the state's model reads), one-off happenings are events
+/// (`GameEvent`), and tool queries run between ticks. Frames are never digested; recording digests read the state
+/// itself.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameFrame {
   /// Player camera after the tick: the walking actor's upright eye, or the flying camera, facing the presented heading
@@ -58,26 +57,13 @@ pub struct GameFrame {
   pub level_entered: u32,
   /// Game graph level played; `None` when the graph has no vertices on it.
   pub graph_level: Option<u8>,
-  /// Player object, the owner the drop key acts for.
+  /// Player object, the creature presentation's keys and windows act for.
   pub player: ObjectId,
-  /// Item in the player's active slot, which the drop key drops; `None` with empty hands.
-  pub active_item: Option<ObjectId>,
-  /// The firearm drawn; `None` with empty hands or another item in them.
-  pub weapon: Option<GameWeaponFrame>,
-  /// The player's condition, for the HUD's bars; `None` while the player is no creature.
-  pub condition: Option<GameConditionFrame>,
-  /// The player's inventory, for its window and the HUD's quick slots.
-  pub inventory: GameInventoryFrame,
-  /// Holders the player may search now, for the search window, which closes once its holder leaves.
-  pub searchable: Vec<GameSearchFrame>,
+  /// The firearm drawn, its motion and dispersion; `None` with empty hands or another item in them.
+  pub hand: Option<GameHandFrame>,
 }
 
 impl GameFrame {
-  /// Returns the holder `holder` the player may search now; `None` once it is out of reach or refused.
-  pub fn find_searchable(&self, holder: ObjectId) -> Option<&GameSearchFrame> {
-    self.searchable.iter().find(|searchable| searchable.holder == holder)
-  }
-
   /// Returns the time of day `alpha` of the way from this frame to `next`, wrapping forward across midnight.
   pub fn blend_time_of_day(&self, next: &Self, alpha: f32) -> f32 {
     let ahead: f32 = (next.time_of_day - self.time_of_day).rem_euclid(GameClock::DAY);

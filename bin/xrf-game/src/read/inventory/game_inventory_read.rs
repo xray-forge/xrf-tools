@@ -1,8 +1,8 @@
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_inventory::InventoryOwner;
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_state::GameState;
+use xrf_game_state::{GameInventoryModelRead, GameState};
 use xrf_spawn::AlifeClass;
 
 use crate::read::game_read::GameRead;
@@ -38,7 +38,7 @@ impl GameRead for GameInventoryRead {
 
     GameInventoryReport {
       owner: Some((owner.get_raw(), record.name.clone())),
-      inventory: state.get_inventory_frame(owner),
+      inventory: GameInventoryModelRead { owner }.build(state),
       max_walk_kg: (owner == player).then(|| state.static_data.stamina.max_walk_weight + state.get_load(owner).extra),
     }
   }

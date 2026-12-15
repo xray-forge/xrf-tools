@@ -1,9 +1,9 @@
-use crate::state::game_effect_frame::GameEffectFrame;
+use crate::model::condition::game_effect_model::GameEffectModel;
 
-/// The player's condition as a frame shows it, for the HUD's bars, as `CUIHudStatesWnd` reads the actor: health and
-/// stamina, satiety and radiation, whether it bleeds, and the lasting effects on it.
+/// The player's condition as the HUD's bars show it, as `CUIHudStatesWnd` reads the actor: health and stamina, satiety
+/// and radiation, whether it bleeds, and the lasting effects on it.
 #[derive(Clone, Debug, PartialEq)]
-pub struct GameConditionFrame {
+pub struct GameConditionModel {
   /// Health and stamina (`GetfHealth`, `GetPower`), from 0 to 1.
   pub health: f32,
   pub power: f32,
@@ -13,5 +13,5 @@ pub struct GameConditionFrame {
   /// What its wounds bleed by (`BleedingSpeed`), the summed sizes by its bleeding factor.
   pub bleeding: f32,
   /// The lasting effects on the player, in the order put on.
-  pub effects: Vec<GameEffectFrame>,
+  pub effects: Vec<GameEffectModel>,
 }

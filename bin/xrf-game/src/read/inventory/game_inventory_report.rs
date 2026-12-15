@@ -1,11 +1,11 @@
-use xrf_game_state::GameInventoryFrame;
+use xrf_game_state::GameInventoryModel;
 
 /// An owner's inventory as `inventory` reads it: who, its inventory as the window shows it, and for the player the
 /// weight it stops walking past. `None` names no owner the read found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameInventoryReport {
   pub owner: Option<(u64, String)>,
-  pub inventory: GameInventoryFrame,
+  pub inventory: GameInventoryModel,
   pub max_walk_kg: Option<f32>,
 }
 
@@ -18,7 +18,7 @@ impl GameInventoryReport {
         "No such inventory owner: give the id of a stalker, trader or the actor",
       ));
     };
-    let inventory: &GameInventoryFrame = &self.inventory;
+    let inventory: &GameInventoryModel = &self.inventory;
     let walking: String = self
       .max_walk_kg
       .map(|limit| format!(", stops walking past {limit:.1} kg"))

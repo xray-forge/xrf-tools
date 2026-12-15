@@ -10,11 +10,9 @@ use xrf_game_movement::{
   Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
-use xrf_game_objects::{
-  ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectWeapon, TeleportCause,
-};
+use xrf_game_objects::{ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, TeleportCause};
 use xrf_game_sound::{MaterialContact, MaterialContactKind};
-use xrf_game_weapons::{WeaponConfig, WeaponHand, WeaponHolder, Weapons};
+use xrf_game_weapons::WeaponHolder;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
@@ -28,6 +26,7 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
+use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
@@ -36,7 +35,6 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
-use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::state::game_world_command::GameWorldCommand;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
@@ -337,50 +335,15 @@ impl GameState {
     }
   }
 
-  /// The player's drawn firearm as a frame shows it; `None` with no firearm drawn.
-  fn get_weapon_frame(&self) -> Option<GameWeaponFrame> {
-    let objects: &ObjectRegistry = &self.world.objects;
+  /// The player's drawn firearm as a frame shows it, with the weapons system's clock and the player's dispersion;
+  /// `None` with no firearm drawn.
+  pub fn get_hand_frame(&self) -> Option<GameHandFrame> {
     let holder: &WeaponHolder = self.world.stores.weapons.holders.get(self.world.player)?;
-    let hand: &WeaponHand = holder.hand.as_ref()?;
-    let config: Option<&WeaponConfig> = self.static_data.weapons.get(&hand.section);
-    let row: Option<&ObjectWeapon> = objects.get_weapons().get(hand.item);
-    let ammo: Option<String> = config
-      .zip(row)
-      .and_then(|(config, row)| config.ammo_classes.get(usize::from(row.ammo_type)).cloned());
-    let fire_mode: Option<i8> = config.filter(|config| !config.fire_modes.is_empty()).map(|config| {
-      let mode: u8 = self
-        .world
-        .stores
-        .weapons
-        .items
-        .get(hand.item)
-        .map_or_else(|| config.get_start_fire_mode(), |item| item.fire_mode);
 
-      config.get_queue_size(mode)
-    });
-
-    Some(GameWeaponFrame {
-      hand: hand.clone(),
+    Some(GameHandFrame {
+      hand: holder.hand.clone()?,
       now: self.world.stores.weapons.now,
-      rounds: row.map_or(0, |row| row.rounds),
-      magazine_size: config.map_or(0, |config| config.magazine_size),
-      carried: ammo.as_deref().map_or(0, |section| {
-        let items: Vec<ObjectId> = self
-          .get_inventory()
-          .list(objects, self.world.player)
-          .into_iter()
-          .map(|(item, _)| item)
-          .collect();
-
-        Weapons::count_carried(objects, &items, section)
-      }),
-      ammo,
-      fire_mode,
       dispersion: holder.dispersion.current,
-      recoil: holder
-        .recoil
-        .filter(|recoil| recoil.weapon == hand.item)
-        .map_or((0.0, 0.0), |recoil| (recoil.vertical, recoil.horizontal)),
     })
   }
 }
@@ -586,11 +549,7 @@ impl LoopState for GameState {
       level_entered: self.level.entered,
       graph_level: self.level.graph_level,
       player: self.world.player,
-      active_item: self.get_inventory().get_active_item(objects, self.world.player),
-      weapon: self.get_weapon_frame(),
-      condition: self.get_condition_frame(),
-      inventory: self.get_inventory_frame(self.world.player),
-      searchable: self.get_search_frames(),
+      hand: self.get_hand_frame(),
     }
   }
 }

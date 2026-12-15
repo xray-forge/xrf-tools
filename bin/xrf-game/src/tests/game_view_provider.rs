@@ -6,9 +6,7 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopS
 use xrf_game_movement::{MovementCamera, MovementInput, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
 use xrf_game_state::fixtures::fixture_states::{assert_near, player_control, press_kind, state};
-use xrf_game_state::{
-  GameCommand, GameControl, GameFrame, GameInventoryFrame, GamePauseReason, GameState, GameWorldCommand,
-};
+use xrf_game_state::{GameCommand, GameControl, GameFrame, GamePauseReason, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
@@ -183,11 +181,7 @@ fn create_frame(tick: u64, position: Vec3) -> LoopFrame<GameFrame> {
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(0),
-      active_item: None,
-      weapon: None,
-      condition: None,
-      inventory: GameInventoryFrame::default(),
-      searchable: Vec::new(),
+      hand: None,
     },
   }
 }

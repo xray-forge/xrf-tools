@@ -9,19 +9,20 @@ use std::time::Duration;
 use xrf_game_ballistics::BulletHit;
 use xrf_game_contract::{Hit, Shot, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
-use xrf_game_loop::LoopStepper;
+use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectId;
 use xrf_game_weapons::WeaponEventKind;
 
 use crate::creature::attack_controller::AttackController;
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};
 use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id};
+use crate::model::weapon::game_weapon_model::GameWeaponModel;
+use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
-use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::state::game_world_command::GameWorldCommand;
 
 #[test]
@@ -134,20 +135,20 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
     .expect("given");
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponFrame {
+  let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponModel {
     run(
       stepper,
       vec![player_control(GameControl::Weapon(WeaponCommand::NextAmmoType))],
       150,
     );
 
-    stepper.get_frame().state.weapon.expect("the rifle drawn")
+    GameWeaponModelRead.build(stepper.get_state()).expect("the rifle drawn")
   };
 
   run(&mut stepper, Vec::new(), 60);
 
   // The 30 rounds loaded go to a new box, the full one carried having no room, and the armour-piercing box loads.
-  let piercing: GameWeaponFrame = switch(&mut stepper);
+  let piercing: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
     (piercing.ammo.as_deref(), piercing.rounds, piercing.carried),
@@ -155,7 +156,7 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
   );
 
   // Switched back, the first box carried loads, and the box the unload made is what is left.
-  let back: GameWeaponFrame = switch(&mut stepper);
+  let back: GameWeaponModel = switch(&mut stepper);
 
   assert_eq!(
     (back.ammo.as_deref(), back.rounds, back.carried),

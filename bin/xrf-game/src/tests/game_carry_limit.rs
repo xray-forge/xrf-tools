@@ -3,10 +3,10 @@ use xrf_game_effects::{
   EffectApplication, EffectDefinition, EffectDuration, EffectEvent, EffectId, EffectStacking, Effects, EffectsContext,
   StackPolicy,
 };
-use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectCreature;
 use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state};
-use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameEvent, GameState};
+use xrf_game_state::{GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState};
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
@@ -16,7 +16,7 @@ use crate::read::inventory::game_inventory_report::GameInventoryReport;
 fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
   let mut game: GameState = state();
 
-  // A creature, so the frame shows its condition.
+  // A creature, so its condition model shows.
   game
     .world
     .objects
@@ -76,16 +76,14 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
 
   let boosted = load(&stepper);
   let read: GameInventoryReport = GameInventoryRead { owner: None }.read(&stepper);
-  let condition: GameConditionFrame = stepper
-    .get_state()
-    .get_frame()
-    .condition
+  let condition: GameConditionModel = GameConditionModelRead
+    .build(stepper.get_state())
     .expect("the player's condition");
 
-  // The frame lists the booster with its time left, for the HUD.
+  // The condition model lists the booster with its time left, for the HUD.
   assert_eq!(
     condition.effects,
-    vec![GameEffectFrame {
+    vec![GameEffectModel {
       key: String::from("drug_booster:boost_max_weight"),
       remaining: Some(STEP * 4),
       stacks: 1,

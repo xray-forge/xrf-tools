@@ -1,4 +1,4 @@
-use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameQuickFrame};
+use xrf_game_state::{GameConditionModel, GameEffectModel, GameQuickModel};
 use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
@@ -29,24 +29,28 @@ impl GameHud {
     (config, half_width_tangent): (&GameCrosshairConfig, f32),
   ) -> Option<UiHud> {
     let GameHudFrame {
+      hand,
       weapon,
       condition,
       quick,
     } = frame;
 
-    if weapon.is_none() && condition.is_none() && quick.is_empty() {
+    if hand.is_none() && condition.is_none() && quick.is_empty() {
       return None;
     }
 
     let mut hud: UiHud = UiHud::default();
 
-    if let Some(weapon) = weapon {
-      hud.crosshair = (!weapon.hand.is_zoomed).then(|| UiCrosshair {
-        radius: config.get_radius((weapon.dispersion, half_width_tangent)),
+    if let Some(hand) = hand {
+      hud.crosshair = (!hand.hand.is_zoomed).then(|| UiCrosshair {
+        radius: config.get_radius((hand.dispersion, half_width_tangent)),
         length: config.length,
         color: config.get_rgba(),
       });
+    }
 
+    // The readout stands while the frame draws a firearm, as its model counts it.
+    if let Some(weapon) = weapon.filter(|_| hand.is_some()) {
       let rounds: String = match weapon.fire_mode {
         Some(mode) => format!("{}/{} {}", weapon.rounds, weapon.carried, Self::format_fire_mode(mode)),
         None => format!("{}/{}", weapon.rounds, weapon.carried),
@@ -76,7 +80,7 @@ impl GameHud {
 
   /// Writes a lasting effect as its key, its stacks past one and its whole seconds left, rounded up so the last second
   /// shows until it runs out.
-  pub(crate) fn format_effect(effect: &GameEffectFrame) -> String {
+  pub(crate) fn format_effect(effect: &GameEffectModel) -> String {
     let stacks: String = if effect.stacks > 1 {
       format!(" x{}", effect.stacks)
     } else {
@@ -90,12 +94,12 @@ impl GameHud {
   }
 
   /// Writes a quick slot as its key's number, the section and how many of it are held, as the HUD's quick slot cell.
-  pub(crate) fn format_quick(quick: &GameQuickFrame) -> String {
+  pub(crate) fn format_quick(quick: &GameQuickModel) -> String {
     format!("{} {} x{}", quick.slot, quick.section, quick.count)
   }
 
   /// The condition's bars, health marked while it bleeds past the HUD's mark.
-  fn create_bars(condition: &GameConditionFrame) -> Vec<UiHudBar> {
+  fn create_bars(condition: &GameConditionModel) -> Vec<UiHudBar> {
     let bar = |name: &str, share: f32, color: [u8; 4]| UiHudBar {
       name: String::from(name),
       share,

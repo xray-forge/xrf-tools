@@ -44,6 +44,7 @@ use xrf_spawn::{
   SpawnPatrolsChunk, U32Bytes,
 };
 
+use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::save::game_save_context::GameSaveContext;
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -54,14 +55,13 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_frame::GameFrame;
-use crate::state::game_inventory_frame::GameInventoryFrame;
+use crate::state::game_hand_frame::GameHandFrame;
 use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
-use crate::state::game_weapon_frame::GameWeaponFrame;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 
@@ -149,11 +149,7 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       level_entered: 0,
       graph_level: Some(LEVEL),
       player: ObjectId::of_index(0),
-      active_item: None,
-      weapon: None,
-      condition: None,
-      inventory: GameInventoryFrame::default(),
-      searchable: Vec::new(),
+      hand: None,
     },
   }
 }
@@ -178,18 +174,23 @@ pub fn holds_player(objects: &ObjectRegistry, level: u8) -> bool {
   objects.get_level_objects(level).any(|id| id == player_id())
 }
 
-/// Returns an AK-74 drawn and idle as a frame shows it: 27 of 30 rounds loaded, 90 carried, in `fire_mode`.
-pub fn drawn_rifle(fire_mode: Option<i8>) -> GameWeaponFrame {
-  GameWeaponFrame {
+/// Returns an AK-74 drawn and idle as a frame shows it, its shots not dispersing.
+pub fn drawn_rifle() -> GameHandFrame {
+  GameHandFrame {
     hand: WeaponHand::new(ObjectId::of_index(7), String::from("wpn_ak74")),
     now: 0,
+    dispersion: 0.0,
+  }
+}
+
+/// Returns the AK-74 of `drawn_rifle` as its model shows it: 27 of 30 rounds loaded, 90 carried, in `fire_mode`.
+pub fn loaded_rifle(fire_mode: Option<i8>) -> GameWeaponModel {
+  GameWeaponModel {
     rounds: 27,
     magazine_size: 30,
     ammo: Some(String::from("ammo_5.45x39_fmj")),
     carried: 90,
     fire_mode,
-    dispersion: 0.0,
-    recoil: (0.0, 0.0),
   }
 }
 

@@ -3,9 +3,10 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_contract::{MovementInputKind, WeaponCommand};
+use xrf_game_loop::LoopModel;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_state::{GameControl, GameWorldCommand};
+use xrf_game_state::{GameControl, GameInventoryModel, GameWorldCommand};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -113,10 +114,12 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     // The screenshot key is the overlay's, which takes it before this layer whatever holds the input.
     let press: Option<GameBindingPress> = context.flow.get_running().and_then(|running| running.read_input(event));
 
-    let running: Option<&GameRunning> = context.flow.get_running();
-    let inventory: Option<GameInventoryAsk> = press
-      .zip(running.and_then(GameRunning::get_latest))
-      .and_then(|(press, frame)| GameInventoryInput::read(press, &frame.state));
+    let carried: Option<Arc<LoopModel<GameInventoryModel>>> = context
+      .flow
+      .get_running()
+      .and_then(|running| running.get_hud_models().get_inventory());
+    let inventory: Option<GameInventoryAsk> =
+      press.and_then(|press| GameInventoryInput::read(press, carried.as_ref().map(|carried| &carried.model)));
 
     match inventory {
       // Refused only as every player command is, or by the inventory, which the loop logs.

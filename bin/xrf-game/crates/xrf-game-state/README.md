@@ -9,7 +9,15 @@ game, record it and replay it without presentation.
 
 - **`GameState`** is the loop state: the world (objects, stores, random streams), the game's progress, the static data
   read once, the level played, the tick's channels, and the script hooks. `GameCommand` is everything that changes it,
-  and `GameFrame` what a tick publishes for presentation to draw.
+  and `GameFrame` what a tick publishes for presentation to draw: what moves every tick, the firearm in hand's motion
+  (`GameHandFrame`) among it.
+- **Models** (`model/`) are what presentation subscribes to beside the frame (`GameLoop::subscribe`), each a
+  `LoopModelRead`: `GameWeaponModelRead` (rounds, ammo, fire mode), `GameConditionModelRead`,
+  `GameInventoryModelRead { owner }` and `GameSearchModelRead { owner, holder }`, which runs the search rule each tick
+  and builds `None` once it refuses. A `GameModelKey` names what a model is built from: registry table stamps, values
+  read straight where their row changes every tick, and store row ticks, with `is_fresh` so a write sharing the last
+  build's tick is not missed. `tests/game_models.rs` steps a fight and a search tick by tick, holding that an unmoved
+  key builds an equal model.
 - **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the
   creature it names a `GameControl`: input, a heading, the firearm's asks and the use key to its `CreatureIntent`, an
   `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the creature lacks, is

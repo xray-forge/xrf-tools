@@ -569,8 +569,9 @@ fn shows_the_drawn_firearm_and_sends_its_actions_naming_them_when_one_is_none() 
 
   wait_frame(&played);
 
+  // Read between two ticks, as `inventory` is.
   assert_eq!(
-    played.run("weapon"),
+    wait_line(&mut played.ask("weapon")),
     ConsoleAnswer::fail("The player has no firearm drawn: take one with 'activate <slot>'")
   );
   assert_eq!(

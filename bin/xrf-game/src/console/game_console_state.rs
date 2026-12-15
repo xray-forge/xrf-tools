@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
-use xrf_game_state::{GameCommand, GameError, GameFrame, GameState};
+use xrf_game_state::{GameCommand, GameError, GameState};
 
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::context::game_console_camera::GameConsoleCamera;
@@ -161,15 +161,6 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_tick_times(&self, act: impl FnOnce(&GameTickTimes) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.get_loop() {
       Some(game_loop) => act(&GameTickTimes::read(game_loop)),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
-    }
-  }
-
-  /// Runs `act` on the latest frame the loop published, or answers that no game runs or none is published yet.
-  pub(crate) fn with_latest(&self, act: impl FnOnce(&GameFrame) -> ConsoleAnswer) -> ConsoleAnswer {
-    match self.get_loop().map(|game| game.get_snapshots().get_latest()) {
-      Some(Some(frame)) => act(&frame.state),
-      Some(None) => ConsoleAnswer::fail("The game has published no frame yet"),
       None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }

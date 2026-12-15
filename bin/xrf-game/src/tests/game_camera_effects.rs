@@ -9,7 +9,7 @@ use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, Move
 use xrf_game_loop::LoopFrame;
 use xrf_game_movement::{MovementCamera, MovementMode, WalkPace, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
-use xrf_game_state::{GameFrame, GameInventoryFrame};
+use xrf_game_state::GameFrame;
 use xrf_math::glam::Vec3;
 use xrf_physics::GroundState;
 
@@ -198,11 +198,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(0),
-      active_item: None,
-      weapon: None,
-      condition: None,
-      inventory: GameInventoryFrame::default(),
-      searchable: Vec::new(),
+      hand: None,
     },
   }
 }

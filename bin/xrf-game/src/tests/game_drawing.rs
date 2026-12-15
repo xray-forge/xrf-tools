@@ -13,7 +13,7 @@ use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
-use xrf_game_state::{GameFrame, GameInventoryFrame, GamePose, GameState};
+use xrf_game_state::{GameFrame, GamePose, GameState};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
@@ -109,11 +109,7 @@ fn frame() -> LoopFrame<GameFrame> {
       level_entered: 0,
       graph_level: None,
       player: ObjectId::of_index(99),
-      active_item: None,
-      weapon: None,
-      condition: None,
-      inventory: GameInventoryFrame::default(),
-      searchable: Vec::new(),
+      hand: None,
     },
   }
 }

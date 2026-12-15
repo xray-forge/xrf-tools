@@ -338,9 +338,20 @@ fn transfers_an_object_online_or_offline_with_its_new_holder_and_what_it_holds()
   assert!(registry.is_online(id(4)));
 
   // Refused as `set_parent` refuses: nothing changes.
+  let stamp: u64 = registry.get_children_stamp();
+
   assert!(!registry.transfer(id(0), Some(id(9)), 9));
   assert!(registry.is_online(id(0)));
   assert_eq!(registry.get_parent(id(0)), None);
+  assert_eq!(
+    registry.get_children_stamp(),
+    stamp,
+    "a refused transfer holds nothing new"
+  );
+
+  // Each transfer moves what its holders hold.
+  assert!(registry.transfer(id(4), Some(id(0)), 10));
+  assert!(registry.get_children_stamp() > stamp);
 }
 
 #[test]

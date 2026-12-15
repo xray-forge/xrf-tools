@@ -110,7 +110,8 @@ The HUD shows on the actor's own view, never over the menu or a loading screen:
   aiming, and bottom right the loaded and carried rounds, the fire mode (`A` for automatic, else shots per pull) and
   the ammo section.
 
-Console `weapon` prints the drawn weapon's state, and `weapon <action>` operates it like its keys.
+Console `weapon` prints the drawn weapon's state between two ticks, its recoil too, and `weapon <action>` operates it
+like its keys.
 
 ## Console
 
@@ -405,7 +406,9 @@ Two threads do the work:
   ([xrf-game-loop](crates/xrf-game-loop/README.md)). Everything that changes the game is a `GameCommand` sent through
   `GameLoop::send`: a creature's `Control`, which the player's keys and windows send for the player alone
   (`GameRunning::send_player`), or a `World` change such as a pose, game time or a level. Each tick publishes a frame
-  (camera, poses, input) and events (sounds, shots, A-Life switches).
+  (camera, poses, input, the firearm in hand) and events (sounds, shots, A-Life switches). The HUD and the player's
+  windows subscribe to models the loop rebuilds only as what they show changes (`GameLoop::subscribe`): the running
+  game holds the HUD's, a search window its holder's while open.
 - **The main thread** reads those frames, draws, plays sound and handles input through a stack of layers, topmost
   first: the control endpoint (with `--mcp` or `--listen`), the developer tools, then the player. It sleeps until input
   arrives or something is due.

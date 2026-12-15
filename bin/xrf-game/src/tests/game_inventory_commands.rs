@@ -3,7 +3,7 @@ use std::convert::Infallible;
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{
-  GameCommand, GameControl, GameControlCommand, GameInventoryFrame, GameItemFrame, GameQuickFrame, GameWorldCommand,
+  GameCommand, GameControl, GameControlCommand, GameInventoryModel, GameItemModel, GameQuickModel, GameWorldCommand,
 };
 
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
@@ -114,16 +114,16 @@ fn refuses_missing_extra_and_mistyped_words_and_a_missing_player() {
 fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots() {
   let report: GameInventoryReport = GameInventoryReport {
     owner: Some((7, String::from("actor"))),
-    inventory: GameInventoryFrame {
+    inventory: GameInventoryModel {
       items: vec![
-        GameItemFrame {
+        GameItemModel {
           id: ObjectId::of_raw(12).expect("an id"),
           section: String::from("wpn_ak74"),
           place: Some(ItemPlace::Slot(3)),
           weight_kg: 3.2,
           uses_left: None,
         },
-        GameItemFrame {
+        GameItemModel {
           id: ObjectId::of_raw(13).expect("an id"),
           section: String::from("bread"),
           place: Some(ItemPlace::Ruck),
@@ -132,7 +132,7 @@ fn describes_the_owner_its_weights_each_item_with_its_uses_and_the_quick_slots()
         },
       ],
       active_slot: 3,
-      quick: vec![GameQuickFrame {
+      quick: vec![GameQuickModel {
         slot: 1,
         section: String::from("bread"),
         count: 1,

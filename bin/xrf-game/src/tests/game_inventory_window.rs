@@ -1,8 +1,8 @@
-//! The inventory window over the frame: what it shows of each item and quick slot, and the command each click asks.
+//! The inventory window over its model: what it shows of each item and quick slot, and the command each click asks.
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameQuickFrame};
+use xrf_game_state::{GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
@@ -13,8 +13,8 @@ use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 
 /// A rifle in slot 3, bread of one use and a spent flask in the ruck, the bread named in quick slot 2.
-fn inventory() -> GameInventoryFrame {
-  let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemFrame {
+fn inventory() -> GameInventoryModel {
+  let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemModel {
     id: ObjectId::of_raw(id).expect("an id"),
     section: String::from(section),
     place: Some(place),
@@ -22,14 +22,14 @@ fn inventory() -> GameInventoryFrame {
     uses_left,
   };
 
-  GameInventoryFrame {
+  GameInventoryModel {
     items: vec![
       item(12, "wpn_ak74", ItemPlace::Slot(3), None),
       item(13, "bread", ItemPlace::Ruck, Some(1)),
       item(14, "flask", ItemPlace::Ruck, Some(0)),
     ],
     active_slot: 3,
-    quick: vec![GameQuickFrame {
+    quick: vec![GameQuickModel {
       slot: 2,
       section: String::from("bread"),
       count: 1,

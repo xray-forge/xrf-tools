@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_config::ConfigFile;
 use xrf_game_state::fixtures::fixture_states;
-use xrf_game_state::{GameFrame, GameWeaponFrame};
+use xrf_game_state::{GameFrame, GameHandFrame};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
@@ -72,7 +72,7 @@ fn player_hud() -> GamePlayerHud {
 
 /// A frame drawing the rifle idling since microsecond `started`, aimed when `is_zoomed`.
 fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
-  let mut weapon: GameWeaponFrame = fixture_states::drawn_rifle(None);
+  let mut weapon: GameHandFrame = fixture_states::drawn_rifle();
 
   weapon.hand.is_zoomed = is_zoomed;
   weapon.hand.motion = Some(WeaponMotionPlay {
@@ -85,7 +85,7 @@ fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
   });
 
   GameFrame {
-    weapon: Some(weapon),
+    hand: Some(weapon),
     ..fixture_states::latest_frame(1).state
   }
 }

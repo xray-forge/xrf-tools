@@ -1,13 +1,12 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
-use xrf_game_state::{GameCommand, GameControl, GameControlCommand, GameFrame, GameWeaponFrame};
-use xrf_game_weapons::{WeaponHand, WeaponMotionPlay};
+use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::hud::game_hud::GameHud;
+use crate::read::weapon::game_weapon_read::GameWeaponRead;
 
-/// Console command for the player's drawn firearm: it shows the weapon as the latest frame holds it, or works it as
+/// Console command for the player's drawn firearm: it shows the weapon as it stands between two ticks, or works it as
 /// its keys do. Actions go through the loop, so they are recorded, replayed and refused during replays.
 pub(crate) struct GameWeaponCommands;
 
@@ -66,7 +65,7 @@ impl GameWeaponCommands {
       "shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode; or works \
        it as its keys do, the trigger and the sights held until released and lowered",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| match argument.map(str::trim) {
-        None | Some("") => ConsoleReply::Now(state.with_latest(Self::describe)),
+        None | Some("") => state.ask(GameWeaponRead),
         Some(name) => Self::run(state, name),
       },
     ));
@@ -90,66 +89,6 @@ impl GameWeaponCommands {
         Self::ACTIONS.map(|action| action.name).join(", ")
       ))),
     }
-  }
-
-  /// Describes the drawn firearm of `frame`, or says none is drawn.
-  fn describe(frame: &GameFrame) -> ConsoleAnswer {
-    let Some(weapon) = frame.weapon.as_ref() else {
-      return ConsoleAnswer::fail("The player has no firearm drawn: take one with 'activate <slot>'");
-    };
-
-    ConsoleAnswer::succeed(Self::create_lines(weapon))
-  }
-
-  /// Lines of `weapon`: what it is and does, its motion, its rounds as the HUD reads them, then any recoil playing.
-  pub(crate) fn create_lines(weapon: &GameWeaponFrame) -> Vec<String> {
-    let hand: &WeaponHand = &weapon.hand;
-    let motion: String = hand.motion.as_ref().map_or_else(
-      || String::from("no motion"),
-      |motion: &WeaponMotionPlay| match motion.end {
-        Some(end) => format!(
-          "motion {} {} of {} ms",
-          motion.alias,
-          weapon.now.saturating_sub(motion.started) / 1_000,
-          end.saturating_sub(motion.started) / 1_000
-        ),
-        None => format!("motion {} looping", motion.alias),
-      },
-    );
-
-    let mut lines: Vec<String> = [
-      format!(
-        "{} (item {}) {}{}",
-        hand.section,
-        hand.item.get_raw(),
-        hand.state.get_name(),
-        if hand.is_zoomed { ", aimed" } else { "" }
-      ),
-      motion,
-      format!(
-        "rounds {}/{}, carried {}{}",
-        weapon.rounds,
-        weapon.magazine_size,
-        weapon.carried,
-        weapon.fire_mode.map_or_else(String::new, |mode| format!(
-          ", fire mode {}",
-          GameHud::format_fire_mode(mode)
-        ))
-      ),
-      format!("ammo {}", weapon.ammo.as_deref().unwrap_or("none")),
-      format!("dispersion {:.2} degrees", weapon.dispersion.to_degrees()),
-    ]
-    .into();
-
-    if weapon.recoil != (0.0, 0.0) {
-      lines.push(format!(
-        "recoil {:.2} degrees up, {:.2} aside",
-        weapon.recoil.0.to_degrees(),
-        weapon.recoil.1.to_degrees()
-      ));
-    }
-
-    lines
   }
 }
 

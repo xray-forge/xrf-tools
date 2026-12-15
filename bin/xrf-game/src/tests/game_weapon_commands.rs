@@ -1,21 +1,20 @@
-//! The `weapon` console command's account of the drawn firearm.
+//! The `weapon` console read's account of the drawn firearm.
 
-use xrf_game_state::GameWeaponFrame;
 use xrf_game_state::fixtures::fixture_states;
+use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::{WeaponMotionPlay, WeaponState};
 
-use crate::console::commands::game_weapon_commands::GameWeaponCommands;
+use crate::read::weapon::game_weapon_report::GameWeaponReport;
 
 #[test]
 fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil() {
-  let mut rifle: GameWeaponFrame = fixture_states::drawn_rifle(Some(-1));
+  let mut hand: GameHandFrame = fixture_states::drawn_rifle();
 
-  rifle.now = 1_300_000;
-  rifle.dispersion = 1.5_f32.to_radians();
-  rifle.recoil = (0.5_f32.to_radians(), (-0.25_f32).to_radians());
-  rifle.hand.state = WeaponState::Reload;
-  rifle.hand.is_zoomed = true;
-  rifle.hand.motion = Some(WeaponMotionPlay {
+  hand.now = 1_300_000;
+  hand.dispersion = 1.5_f32.to_radians();
+  hand.hand.state = WeaponState::Reload;
+  hand.hand.is_zoomed = true;
+  hand.hand.motion = Some(WeaponMotionPlay {
     alias: String::from("anm_reload"),
     variant: 0,
     started: 1_000_000,
@@ -24,8 +23,14 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
     mark: None,
   });
 
+  let report: GameWeaponReport = GameWeaponReport {
+    hand,
+    weapon: fixture_states::loaded_rifle(Some(-1)),
+    recoil: (0.5_f32.to_radians(), (-0.25_f32).to_radians()),
+  };
+
   assert_eq!(
-    GameWeaponCommands::create_lines(&rifle),
+    report.describe(),
     [
       "wpn_ak74 (item 7) reload, aimed",
       "motion anm_reload 300 of 2500 ms",
@@ -39,13 +44,17 @@ fn says_the_drawn_firearms_state_motion_in_milliseconds_rounds_ammo_and_recoil()
 
 #[test]
 fn says_no_motion_or_ammo_and_leaves_the_fire_mode_out_of_a_weapon_without_modes() {
-  let rifle: GameWeaponFrame = GameWeaponFrame {
-    ammo: None,
-    ..fixture_states::drawn_rifle(None)
+  let report: GameWeaponReport = GameWeaponReport {
+    hand: fixture_states::drawn_rifle(),
+    weapon: GameWeaponModel {
+      ammo: None,
+      ..fixture_states::loaded_rifle(None)
+    },
+    recoil: (0.0, 0.0),
   };
 
   assert_eq!(
-    GameWeaponCommands::create_lines(&rifle),
+    report.describe(),
     [
       "wpn_ak74 (item 7) showing",
       "no motion",

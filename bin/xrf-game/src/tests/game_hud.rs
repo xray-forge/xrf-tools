@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use xrf_game_config::{ConfigFile, ConfigIssues};
 use xrf_game_state::fixtures::fixture_states;
-use xrf_game_state::{GameConditionFrame, GameEffectFrame, GameQuickFrame, GameWeaponFrame};
+use xrf_game_state::{GameConditionModel, GameEffectModel, GameHandFrame, GameQuickModel, GameWeaponModel};
 use xrf_game_ui::{UiCrosshair, UiHud};
 use xrf_math::glam::Vec4;
 
@@ -13,16 +13,17 @@ use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
 
-/// A HUD frame with `weapon` drawn and nothing else.
-fn of_weapon(weapon: &GameWeaponFrame) -> GameHudFrame<'_> {
+/// A HUD frame with `hand` drawn as `weapon` counts its rounds and nothing else.
+fn of_weapon<'a>(hand: &'a GameHandFrame, weapon: &'a GameWeaponModel) -> GameHudFrame<'a> {
   GameHudFrame {
+    hand: Some(hand),
     weapon: Some(weapon),
     ..GameHudFrame::default()
   }
 }
 
 /// A HUD frame with the player's `condition` and nothing else.
-fn of_condition(condition: &GameConditionFrame) -> GameHudFrame<'_> {
+fn of_condition(condition: &GameConditionModel) -> GameHudFrame<'_> {
   GameHudFrame {
     condition: Some(condition),
     ..GameHudFrame::default()
@@ -95,9 +96,12 @@ fn opens_the_gap_by_the_dispersion_through_the_lens_plus_its_narrowest() {
 fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
   let lens: (&GameCrosshairConfig, f32) = (&config, 1.0);
+  let hand: GameHandFrame = fixture_states::drawn_rifle();
+  let create =
+    |fire_mode: Option<i8>| GameHud::create(of_weapon(&hand, &fixture_states::loaded_rifle(fire_mode)), lens);
 
   assert_eq!(
-    GameHud::create(of_weapon(&fixture_states::drawn_rifle(Some(-1))), lens),
+    create(Some(-1)),
     Some(UiHud {
       crosshair: Some(UiCrosshair {
         radius: 0.0,
@@ -109,11 +113,11 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
     })
   );
   assert_eq!(
-    GameHud::create(of_weapon(&fixture_states::drawn_rifle(Some(3))), lens).map(|hud| hud.readout),
+    create(Some(3)).map(|hud| hud.readout),
     Some(vec![String::from("27/90 3"), String::from("ammo_5.45x39_fmj")])
   );
   assert_eq!(
-    GameHud::create(of_weapon(&fixture_states::drawn_rifle(None)), lens).map(|hud| hud.readout),
+    create(None).map(|hud| hud.readout),
     Some(vec![String::from("27/90"), String::from("ammo_5.45x39_fmj")])
   );
 }
@@ -121,13 +125,25 @@ fn shows_the_crosshair_and_the_rounds_fire_mode_and_ammo_of_the_drawn_firearm() 
 #[test]
 fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let mut aimed: GameWeaponFrame = fixture_states::drawn_rifle(None);
+  let mut aimed: GameHandFrame = fixture_states::drawn_rifle();
+  let loaded: GameWeaponModel = fixture_states::loaded_rifle(None);
 
   aimed.hand.is_zoomed = true;
 
   assert_eq!(
-    GameHud::create(of_weapon(&aimed), (&config, 1.0)).map(|hud| hud.crosshair),
+    GameHud::create(of_weapon(&aimed, &loaded), (&config, 1.0)).map(|hud| hud.crosshair),
     Some(None)
+  );
+  assert_eq!(
+    GameHud::create(
+      GameHudFrame {
+        weapon: Some(&loaded),
+        ..GameHudFrame::default()
+      },
+      (&config, 1.0)
+    ),
+    None,
+    "a model standing a tick past the firearm put away shows nothing"
   );
   assert_eq!(GameHud::create(GameHudFrame::default(), (&config, 1.0)), None);
 }
@@ -135,19 +151,19 @@ fn hides_the_crosshair_down_the_sights_and_shows_nothing_with_no_firearm_drawn()
 #[test]
 fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_while_bleeding() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let condition: GameConditionFrame = GameConditionFrame {
+  let condition: GameConditionModel = GameConditionModel {
     health: 0.5,
     power: 1.0,
     satiety: 0.25,
     radiation: 0.0,
     bleeding: 0.02,
     effects: vec![
-      GameEffectFrame {
+      GameEffectModel {
         key: String::from("bread:boost_health_restore"),
         remaining: Some(Duration::from_millis(4_200)),
         stacks: 1,
       },
-      GameEffectFrame {
+      GameEffectModel {
         key: String::from("vodka:boost_radiation_restore"),
         remaining: None,
         stacks: 2,
@@ -179,7 +195,7 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
     ]
   );
 
-  let seeping: GameConditionFrame = GameConditionFrame {
+  let seeping: GameConditionModel = GameConditionModel {
     bleeding: 0.005,
     ..condition
   };
@@ -191,12 +207,12 @@ fn shows_the_players_condition_as_bars_under_its_lasting_effects_health_marked_w
 #[test]
 fn shows_each_quick_slot_naming_a_section_by_its_number_and_count_even_with_none_left() {
   let config: GameCrosshairConfig = GameCrosshairConfig::default();
-  let quick = |slot: u8, section: &str, count: usize| GameQuickFrame {
+  let quick = |slot: u8, section: &str, count: usize| GameQuickModel {
     slot,
     section: String::from(section),
     count,
   };
-  let slots: [GameQuickFrame; 2] = [quick(1, "medkit", 2), quick(4, "bread", 0)];
+  let slots: [GameQuickModel; 2] = [quick(1, "medkit", 2), quick(4, "bread", 0)];
   let frame: GameHudFrame<'_> = GameHudFrame {
     quick: &slots,
     ..GameHudFrame::default()

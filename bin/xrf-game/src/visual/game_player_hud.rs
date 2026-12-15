@@ -187,7 +187,7 @@ impl GamePlayerHud {
   ) -> Option<(&'a WeaponHand, &'a WeaponConfig, &'a WeaponHudConfig)> {
     self.hands.visual.as_ref()?;
 
-    let hand: &WeaponHand = &frame.weapon.as_ref()?.hand;
+    let hand: &WeaponHand = &frame.hand.as_ref()?.hand;
     let config: &WeaponConfig = self.weapons.get(&hand.section)?;
 
     Some((hand, config, self.weapons.get_hud(&config.hud)?))
