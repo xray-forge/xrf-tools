@@ -125,12 +125,14 @@ impl GameBridge {
   }
 
   /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the level of the game
-  /// its spawn starts shown, or its first frame drawn with none started.
+  /// its spawn starts shown, or its first frame drawn with none started. Which options go together is the game's to
+  /// judge: one refusing its command line exits before standing ready, saying why on standard error.
   ///
   /// # Errors
   ///
-  /// Returns an error when `launch` is refused (`GameLaunch::check`), a game already runs, it cannot start, it exits
-  /// first (its log says why), or it is not ready in time, which stops it.
+  /// Returns an error when a value of `launch` is past its bound (`GameLaunch::check`), a game already runs, it cannot
+  /// start, it refuses its start ([`GameFailure::Start`], its standard error's tail), it exits first otherwise (its log
+  /// says why), or it is not ready in time, which stops it.
   pub fn start(&mut self, launch: &GameLaunch) -> Result<String, GameFailure> {
     if let Some(reason) = launch.check() {
       return Err(GameFailure::refused(reason));
@@ -157,7 +159,7 @@ impl GameBridge {
           None => String::from("The game runs with no game started; game_console 'start all' starts one"),
         }))
       }
-      Err(error) if Self::is_gone(&error) => Err(self.describe_gone(GameLink::Child(game), "before it stood ready")),
+      Err(error) if Self::is_gone(&error) => Err(self.describe_unready(game)),
       Err(_) => Err(GameFailure::Lost(format!(
         "The game was not ready within {} s; it is stopped",
         Self::READY_WAIT.as_secs()
@@ -174,9 +176,10 @@ impl GameBridge {
   /// # Errors
   ///
   /// Returns a failed check ([`GameFailure::Check`]) with the same lines when the replay parted from its recording
-  /// ([`GameLaunch::PARTED_EXIT_CODE`]); an error when `launch` is refused or names no replay, a game is already
-  /// driven, the game cannot start, exits otherwise (its log's errors said), or does not end within `within`, which
-  /// stops it.
+  /// ([`GameLaunch::PARTED_EXIT_CODE`]); the game's refusal of its start ([`GameFailure::Start`]) when it refused its
+  /// command line, as a headless one beside a preset; an error when a value of `launch` is past its bound or it names
+  /// no replay, a game is already driven, the game cannot start, exits otherwise (its log's errors said), or does not
+  /// end within `within`, which stops it.
   pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
     let checked: GameLaunch = Self::create_verify(launch)?;
 
@@ -189,12 +192,22 @@ impl GameBridge {
     let (process, exited): (u32, Option<GameExit>) = if checked.is_headless {
       let mut game: GameHeadlessChild =
         GameHeadlessChild::start(&self.executable, &line).map_err(GameFailure::of_error)?;
+      let exited: Option<GameExit> = game.wait_exit(within);
 
-      (game.get_process(), game.wait_exit(within))
+      if exited.is_some_and(GameExit::is_start_refused) {
+        return Err(GameFailure::refused_start(game.read_errors()));
+      }
+
+      (game.get_process(), exited)
     } else {
       let mut game: GameChild = GameChild::start(&self.executable, &line).map_err(GameFailure::of_error)?;
+      let exited: Option<GameExit> = game.wait_exit(within);
 
-      (game.get_process(), game.wait_exit(within))
+      if exited.is_some_and(GameExit::is_start_refused) {
+        return Err(GameFailure::refused_start(game.read_errors()));
+      }
+
+      (game.get_process(), exited)
     };
     let Some(exit) = exited else {
       return Err(GameFailure::Lost(format!(
@@ -237,12 +250,11 @@ impl GameBridge {
   }
 
   /// Returns the start `verify_replay` runs for `launch`: its replay fast-forwarded and ended at its end, a windowed
-  /// one with window input off.
+  /// one with window input off. Which options go together is the game's to judge.
   ///
   /// # Errors
   ///
-  /// Returns a refusal when `launch` names no replay or is refused (`GameLaunch::check`), as a headless one beside a
-  /// preset or settings is.
+  /// Returns a refusal when `launch` names no replay or a value past its bound (`GameLaunch::check`).
   pub(crate) fn create_verify(launch: &GameLaunch) -> Result<GameLaunch, GameFailure> {
     let checked: GameLaunch = GameLaunch {
       is_fast_forward: true,
@@ -477,6 +489,15 @@ impl GameBridge {
         ..
       }
     )
+  }
+
+  /// Describes a child `game` whose output closed before it stood ready: its refusal of its start where it exited so
+  /// ([`GameExit::is_start_refused`]), with the end of its standard error, else as gone (`describe_gone`).
+  fn describe_unready(&self, mut game: GameChild) -> GameFailure {
+    match game.wait_exit(Self::EXIT_WAIT) {
+      Some(exit) if exit.is_start_refused() => GameFailure::refused_start(game.read_errors()),
+      _ => self.describe_gone(GameLink::Child(game), "before it stood ready"),
+    }
   }
 
   /// Releases the driven game as gone during `when`, describing how (`describe_gone`).

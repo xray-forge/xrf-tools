@@ -196,73 +196,36 @@ fn refuses_a_free_argument_list_and_any_field_the_tool_has_not_naming_those_it_h
 }
 
 #[test]
-fn refuses_what_the_game_would_refuse_or_ignore_before_it_starts() {
-  for (arguments, refusal) in [
-    (json!({ "spawn": "all" }), "missing field `root`"),
-    (
-      json!({ "root": "r", "seed": 7 }),
-      "'seed' is of the game started at once: name its 'spawn' or 'load' too",
-    ),
-    (
-      json!({ "root": "r", "record": "b.jsonl" }),
-      "'record' is of the game started at once",
-    ),
-    (
-      json!({ "root": "r", "paused": true }),
-      "'paused' is of the game started at once",
-    ),
-    (
-      json!({ "root": "r", "spawn": "l", "fast_forward": true }),
-      "'fast_forward' is of a replay: name its 'replay' too",
-    ),
-    (
-      json!({ "root": "r", "exit_at_end": true }),
-      "'exit_at_end' is of a replay: name its 'replay' too",
-    ),
+fn leaves_which_options_go_together_to_the_game_writing_each_as_given() {
+  for (arguments, line) in [
     (
       json!({ "root": "r", "replay": "a.jsonl", "record": "a.jsonl" }),
-      "'replay' and 'record' name the same file",
+      vec!["--root=r", "--record=a.jsonl", "--replay=a.jsonl", "--draw-hidden"],
     ),
     (
-      json!({ "root": "r", "spawn": "l", "save_every": 100 }),
-      "'save_every' is of a replay: name its 'replay' too",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "save_every": 0 }),
-      "'save_every' counts ticks from 1",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "record": "b.jsonl", "save_every": 100 }),
-      "'save_every' cannot go with 'record'",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "spawn": "all" }),
-      "'spawn' cannot go with 'replay': a replay takes its spawn, seed and mode from its recording",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "mode": "walk" }),
-      "'mode' cannot go with 'replay'",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "seed": 7 }),
-      "'seed' cannot go with 'replay'",
-    ),
-    (
-      json!({ "root": "r", "replay": "a.jsonl", "load": "q.xrfgs" }),
-      "'load' cannot go with 'replay': a replay starts as its recording did",
+      json!({ "root": "r", "seed": 7 }),
+      vec!["--root=r", "--seed=7", "--draw-hidden"],
     ),
     (
       json!({ "root": "r", "load": "q.xrfgs", "spawn": "all" }),
-      "'spawn' cannot go with 'load': the save names its spawn",
+      vec!["--root=r", "--start=all", "--load=q.xrfgs", "--draw-hidden"],
     ),
     (
-      json!({ "root": "r", "load": "q.xrfgs", "seed": 7 }),
-      "'seed' cannot go with 'load': the save names its seed",
+      json!({ "root": "r", "replay": "a.jsonl", "save_every": 0 }),
+      vec!["--root=r", "--replay=a.jsonl", "--save-every=0", "--draw-hidden"],
     ),
-    (
-      json!({ "root": "r", "load": "q.xrfgs", "save_every": 100 }),
-      "'save_every' is of a replay: name its 'replay' too",
-    ),
+  ] {
+    let started: GameLaunch = launch(arguments.clone());
+
+    assert_eq!(started.check(), None, "{arguments}");
+    assert_eq!(started.create_command_line(), line, "{arguments}");
+  }
+}
+
+#[test]
+fn refuses_arguments_that_do_not_read_as_a_start() {
+  for (arguments, refusal) in [
+    (json!({ "spawn": "all" }), "missing field `root`"),
     (
       json!({ "root": "r", "spawn": "l", "mode": "swim" }),
       "unknown variant `swim`",
@@ -428,43 +391,24 @@ fn replays_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
 }
 
 #[test]
-fn refuses_beside_a_headless_run_a_preset_settings_or_an_option_of_a_window_in_the_rules_words() {
-  for (arguments, refusal) in [
-    (
-      json!({ "preset": "high" }),
-      "'preset' cannot go with 'headless': it reads no settings",
-    ),
-    (
-      json!({ "set": ["view.x=1"] }),
-      "'set' cannot go with 'headless': it reads no settings",
-    ),
-    (
-      json!({ "window_input": "off" }),
-      "'window_input' cannot go with 'headless': it opens no window",
-    ),
-    (
-      json!({ "draw_hidden": true }),
-      "'draw_hidden' cannot go with 'headless': it opens no window",
-    ),
-    (
-      json!({ "paused": true }),
-      "'paused' cannot go with 'headless': it replays to its end unheld",
-    ),
-    (
-      json!({ "exit_at_end": false }),
-      "'headless' runs a replay to its end: name its 'exit_at_end' too",
-    ),
-  ] {
-    assert_eq!(
-      headless(arguments.clone()).check().as_deref(),
-      Some(refusal),
-      "{arguments}"
-    );
-  }
-
+fn writes_beside_a_headless_run_what_the_game_judges_and_draws_nothing_hidden_unless_told_to() {
   assert_eq!(
-    headless(json!({ "draw_hidden": false })).check(),
-    None,
+    headless(json!({ "preset": "high", "draw_hidden": true })).create_command_line(),
+    [
+      "--root=r",
+      "--preset=high",
+      "--replay=a.jsonl",
+      "--fast-forward",
+      "--exit-at-end",
+      "--headless",
+      "--draw-hidden"
+    ],
+    "the game refuses a preset and a hidden window beside a headless run, not the wire"
+  );
+  assert!(
+    !headless(json!({ "draw_hidden": false }))
+      .create_command_line()
+      .contains(&String::from("--draw-hidden")),
     "drawing nothing hidden is a headless run's own"
   );
 }

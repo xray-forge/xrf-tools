@@ -1,13 +1,16 @@
-//! Bridge-started game dying while a request is in flight. This executable is the game stand-in: the bridge passes
-//! `--mcp`, so the target has no harness. It logs a panic, reports ready on a level named as its spawn, then started
-//! from spawn `dies` exits at the first request, else runs until input closes.
+//! Bridge-started game dying while a request is in flight, or refusing its start. This executable is the game
+//! stand-in: the bridge passes `--mcp` or `--headless`, so the target has no harness. Started headless, or from spawn
+//! `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs a
+//! panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request, else
+//! runs until input closes.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use std::{fs, io};
 
 use log::{Level, Record};
-use xrf_game_mcp::{GameBridge, GameLogs};
+use xrf_game_mcp::{GameBridge, GameFailure, GameLogs};
 use xrf_game_wire::{GameEvent, GameLaunch, GameRequestKind};
 use xrf_logging::{LogLayout, LogPanic, LogTimestamp};
 
@@ -17,17 +20,36 @@ const DIES: &str = "dies";
 /// Spawn from which the stand-in runs until quit.
 const LIVES: &str = "lives";
 
+/// Spawn from which the stand-in refuses its start.
+const REFUSES: &str = "refuses";
+
 /// Exit code of a dying stand-in.
 const EXIT_CODE: i32 = 3;
+
+/// What a refusing stand-in says on standard error, as the game writes a refused command line.
+const REFUSAL: &str = "error: 'preset' cannot go with 'headless': it reads no settings\n\nUsage: xrf-game [OPTIONS]\n";
 
 fn main() {
   let arguments: Vec<String> = std::env::args().collect();
 
-  if arguments.iter().any(|argument| argument == "--mcp") {
+  if arguments.iter().any(|argument| argument == "--headless") {
+    refuse_start();
+  } else if arguments.iter().any(|argument| argument == "--mcp") {
     play_stand_in(&arguments);
   } else {
     a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_start_is_taken();
+    a_start_the_game_refuses_is_answered_with_what_it_said_on_standard_error();
   }
+}
+
+/// Says why the start is refused on standard error and exits as the game does.
+fn refuse_start() -> ! {
+  let mut errors: io::Stderr = io::stderr();
+
+  write!(errors, "{REFUSAL}")
+    .and_then(|()| errors.flush())
+    .expect("said why");
+  std::process::exit(i32::from(GameLaunch::USAGE_EXIT_CODE));
 }
 
 /// Returns option `name` from `arguments` as the bridge writes it (`--name=value`).
@@ -45,6 +67,10 @@ fn read_option<'a>(arguments: &'a [String], name: &str) -> &'a str {
 fn play_stand_in(arguments: &[String]) {
   let logs: &Path = Path::new(read_option(arguments, "root"));
   let spawn: &str = read_option(arguments, "start");
+
+  if spawn == REFUSES {
+    refuse_start();
+  }
 
   write_log(logs, std::process::id());
 
@@ -152,4 +178,39 @@ fn a_started_game_dying_mid_request_is_said_gone_by_its_exit_code_and_a_new_star
   assert_eq!(bridge.quit().expect("quit"), "The game exited with exit code 0");
 
   let _ = fs::remove_dir_all(&logs);
+}
+
+/// A started or verified game exiting as one refusing its command line is answered with the end of its standard error,
+/// in the words the game said it.
+fn a_start_the_game_refuses_is_answered_with_what_it_said_on_standard_error() {
+  let mut bridge: GameBridge = GameBridge::new(
+    std::env::current_exe().expect("this executable"),
+    GameLogs::new(Vec::new()),
+    Vec::new(),
+  );
+  let refusal: String = format!("{}{}", GameFailure::START, REFUSAL.trim());
+
+  assert_eq!(
+    bridge
+      .start(&GameLaunch::new("r", REFUSES))
+      .expect_err("refused")
+      .to_string(),
+    refusal
+  );
+  assert_eq!(
+    bridge
+      .verify_replay(
+        &GameLaunch {
+          root: String::from("r"),
+          replay: Some(String::from("a.jsonl")),
+          preset: Some(String::from("high")),
+          is_headless: true,
+          ..GameLaunch::default()
+        },
+        Duration::from_secs(30),
+      )
+      .expect_err("refused")
+      .to_string(),
+    refusal
+  );
 }

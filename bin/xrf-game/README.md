@@ -47,7 +47,9 @@ documentation and tools to be generated from (`GameDescription` in [xrf-game-wir
 Without `--start`, `--load` or `--replay`, the game opens on its [menu](#the-menu). Without `--mcp` or `--listen`, it reads no
 endpoint input and opens no port.
 
-The game refuses contradictory options, by the same rules as the bridge's `game_start` (`GameArguments::check`):
+The game alone judges which options go together, reading its command line into one launch plan (`GameLaunchPlan`).
+It refuses, before anything of a run starts, with its reason and the usage on standard error and exit code 64 (BSD's
+`EX_USAGE`, the wire's `GameLaunch::USAGE_EXIT_CODE`), as it refuses an unknown option or a value it does not read:
 
 - `--replay` together with `--load`, `--start`, `--mode`, `--seed`, or a `--record` naming the replayed file;
 - `--load` together with `--start` or `--seed`, which the save names;
@@ -55,7 +57,11 @@ The game refuses contradictory options, by the same rules as the bridge's `game_
 - `--fast-forward`, `--exit-at-end` or `--save-every` without `--replay`;
 - `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing;
 - `--headless` without `--replay` or `--exit-at-end`, or beside `--mcp`, `--listen`, `--paused`, `--window-input`,
-  `--draw-hidden`, `--preset`, `--set` or `--export-shaders`, which serve a window, a bridge or the settings.
+  `--draw-hidden`, `--preset`, `--set` or `--export-shaders`, which serve a window, a bridge or the settings;
+- `--start` naming no spawn of the tree's `spawns` directory.
+
+`--help`, `--version` and `help` print and exit 0, whatever else is named. With `--export-shaders`, the export runs in
+place of any start.
 
 A run no one watches (`--mcp`, `--exit-at-end` or `--headless`) whose game fails to start exits with code 1 rather than
 wait at the menu.

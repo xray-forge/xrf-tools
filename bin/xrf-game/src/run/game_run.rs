@@ -16,11 +16,15 @@ use xrf_logging::LogLevels;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ProcessActivity;
 
-use crate::arguments::game_arguments::GameArguments;
+use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::console::game_console::GameConsole;
 use crate::description::game_describer::GameDescriber;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
+use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
+use crate::launch::game_launch_plan::GameLaunchPlan;
+use crate::launch::game_launch_run::GameLaunchRun;
+use crate::launch::game_window_options::GameWindowOptions;
 use crate::layer::game_extensions::GameExtensions;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
@@ -46,32 +50,63 @@ use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotD
 pub struct GameRun;
 
 impl GameRun {
-  /// Plays on the tree `arguments` name, starting the game they ask for, until the player or an agent quits, or a
-  /// replay asked to end the run reaches its end; the console shows `log` records and sets its levels.
+  /// Runs what `plan` asks: a recording verified headless (`run_headless`), the shaders exported, or a windowed run on
+  /// its tree, starting the game it asks for, until the player or an agent quits, or a replay asked to end the run
+  /// reaches its end; the console shows `log` records and sets its levels.
   ///
   /// # Errors
   ///
-  /// Returns an error for a missing tree or conflicting arguments, a game started for the bridge that does not open
-  /// (`GameSession::open`), or a window, renderer, loop or endpoint that cannot start.
-  pub fn run(
-    arguments: &GameArguments,
-    settings: &GameSettings,
+  /// Returns an error for a missing tree, a save or recording that does not read, a game started for the bridge that
+  /// does not open (`GameSession::open`), a window, renderer, loop or endpoint that cannot start, or the `help` verb,
+  /// which answers before any run.
+  pub fn run(plan: &GameLaunchPlan, directories: &GameDirectories, log: GameLog) -> XrfResult<GameRunEnd> {
+    let window: &GameWindowOptions = match &plan.run {
+      GameLaunchRun::Verify(replay) => return Self::run_headless(plan, replay),
+      GameLaunchRun::ExportShaders { directory } => {
+        Self::export_shaders(&plan.read_shader_directory(directory.as_deref())?)?;
+
+        return Ok(GameRunEnd::Quit(GameQuitReason::ShadersExported));
+      }
+      GameLaunchRun::Help { .. } => return Err(XrfError::internal("the help verb answers before any run starts")),
+      GameLaunchRun::Menu { window, .. }
+      | GameLaunchRun::Start { window, .. }
+      | GameLaunchRun::Load { window, .. }
+      | GameLaunchRun::Replay { window, .. } => window,
+    };
+
+    Self::run_windowed(plan, window, directories, log)
+  }
+
+  /// Plays the windowed run `plan` asks for with its `window` options, as [`Self::run`] says.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`Self::run`] returns for a windowed run.
+  fn run_windowed(
+    plan: &GameLaunchPlan,
+    window: &GameWindowOptions,
     directories: &GameDirectories,
     log: GameLog,
   ) -> XrfResult<GameRunEnd> {
-    if let Some(directory) = arguments.read_shader_export()? {
-      Self::export_shaders(&directory)?;
+    let settings: GameSettings = GameSettings::load(&directories.get_settings_files(), window.preset, &window.sets);
 
-      return Ok(GameRunEnd::Quit(GameQuitReason::ShadersExported));
-    }
+    log::info!(
+      "Settings resolved: window {:?} {}x{}, antialiasing {:?}, shadows {} at {}",
+      settings.window.mode,
+      settings.window.width,
+      settings.window.height,
+      settings.view.antialiasing,
+      if settings.view.shadows.is_enabled { "on" } else { "off" },
+      settings.view.shadows.resolution
+    );
 
-    let start: Option<GameLoadRequest> = arguments.read_start()?;
+    let start: Option<GameLoadRequest> = plan.read_start()?;
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
     let mut flow: GameFlow = GameFlow::new(
-      arguments.read_tree()?,
-      arguments.read_mode(),
+      plan.read_tree()?,
+      plan.run.get_mode(),
       Arc::clone(&pool),
       waker.to_waker(),
     );
@@ -81,13 +116,13 @@ impl GameRun {
     // does not wait for the level's. A start no one watches that fails ends the run, so a bridge tells why and a check
     // exiting at its replay's end fails rather than wait at the menu.
     if let Some(request) = start {
-      flow.start(request, true, !arguments.is_attended())?;
+      flow.start(request, true, !plan.run.is_attended())?;
     }
 
     let console: GameConsole = Self::create_console(log.levels);
     // It answers once the game started at launch stands ready, or the first frame is drawn with none started.
-    let control: Option<GameControl> =
-      Self::start_endpoint(arguments, directories, &console, waker.to_waker())?.map(|endpoint| {
+    let control: Option<GameControl> = Self::start_endpoint(window.endpoint, directories, &console, waker.to_waker())?
+      .map(|endpoint| {
         GameControl::new(
           endpoint,
           is_starting,
@@ -100,10 +135,10 @@ impl GameRun {
 
     let extensions: GameExtensions = GameTools::start(GameScreenshotDirectories::of(directories), waker.to_waker())?;
 
-    let mut app: GameApp = GameApp::start(settings, directories, &pool, &waker)?;
+    let mut app: GameApp = GameApp::start(&settings, directories, &pool, &waker)?;
 
     // Held while the run lasts: an agent waits on a covered window's frames, which App Nap would slow.
-    let _activity: Option<ProcessActivity> = arguments.draw_hidden.then(|| {
+    let _activity: Option<ProcessActivity> = window.is_drawn_hidden.then(|| {
       app.view.draw_hidden();
       log::info!(
         "The window is drawn while hidden, at the background frame rate, and presents nothing meanwhile; the process \
@@ -130,9 +165,9 @@ impl GameRun {
           &mut app.window,
           &app.view,
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
-          GameSettingsStore::new(settings.clone(), directories.get_settings_files()),
+          GameSettingsStore::new(settings, directories.get_settings_files()),
           flow,
-          Self::get_window_input(arguments),
+          Self::get_window_input(window.window_input),
           console,
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
           extensions,
@@ -184,9 +219,9 @@ impl GameRun {
     Ok(())
   }
 
-  /// Returns the window input mode from `arguments`, logging once when it plays nothing.
-  fn get_window_input(arguments: &GameArguments) -> GameWindowInput {
-    let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.read_window_input());
+  /// Returns the window input mode `argument` names, logging once when it plays nothing.
+  fn get_window_input(argument: GameWindowInputArgument) -> GameWindowInput {
+    let window_input: GameWindowInput = GameWindowInput::of_argument(argument);
 
     if !window_input.is_playing() {
       log::info!(
@@ -209,28 +244,28 @@ impl GameRun {
     }
   }
 
-  /// Starts the control endpoint `arguments` ask for: standard input for a bridge child (`--mcp`), a listener for a
+  /// Starts the control `endpoint` the plan asks for: standard input for a bridge child (`--mcp`), a listener for a
   /// bridge attaching to a hand-started game (`--listen`), or none. Its reader wakes the main thread through `waker` on
   /// each request. It offers what the run holds, described once here from `console`, the one play runs lines on, as
   /// `help --json` describes it: the console's registry does not change while the run lasts.
   fn start_endpoint(
-    arguments: &GameArguments,
+    endpoint: Option<GameLaunchEndpoint>,
     directories: &GameDirectories,
     console: &GameConsole,
     waker: Waker,
   ) -> XrfResult<Option<GameEndpoint>> {
     let describe = || GameDescriber::describe_assembled(console);
 
-    Ok(Some(if arguments.mcp {
-      GameEndpoint::start(describe(), waker)?
-    } else if arguments.listen {
-      let directory: PathBuf = directories
-        .get_attach_directory()
-        .ok_or_else(|| XrfError::not_found("the game has no directory to write how to attach to it"))?;
+    Ok(Some(match endpoint {
+      Some(GameLaunchEndpoint::Streams) => GameEndpoint::start(describe(), waker)?,
+      Some(GameLaunchEndpoint::Listen) => {
+        let directory: PathBuf = directories
+          .get_attach_directory()
+          .ok_or_else(|| XrfError::not_found("the game has no directory to write how to attach to it"))?;
 
-      GameEndpoint::listen(&directory, describe(), waker)?
-    } else {
-      return Ok(None);
+        GameEndpoint::listen(&directory, describe(), waker)?
+      }
+      None => return Ok(None),
     }))
   }
 }

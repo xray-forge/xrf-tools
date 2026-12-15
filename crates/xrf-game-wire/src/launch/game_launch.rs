@@ -2,7 +2,6 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::launch::game_launch_mode::GameLaunchMode;
-use crate::launch::game_launch_options::GameLaunchOptions;
 use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
@@ -11,9 +10,9 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 /// window input and a hidden window drawn. Unset fields keep the game's defaults: no game started, flying, a clock
 /// seed, running, a replay at the game's rate played on past its end, a window, the settings file, and window input
 /// on; but a windowed game's hidden window is drawn unless `draw_hidden` is false, as an agent captures the game
-/// wherever its window is. Values are bounded and contradictions refused before any process starts (`check`, the
-/// game's own rules in [`GameLaunchOptions`]); the game starts with an argument list, never a shell
-/// (`create_command_line`).
+/// wherever its window is. Values are bounded before any process starts (`check`); which options go together is the
+/// game's to judge, a refused start exiting with [`Self::USAGE_EXIT_CODE`] and its reason on standard error. The game
+/// starts with an argument list, never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -89,6 +88,11 @@ impl GameLaunch {
   /// recorded the replay again; 0 when it passed, 1 when the run failed.
   pub const PARTED_EXIT_CODE: u8 = 2;
 
+  /// Exit code of a game that refused its command line before anything of a run started: an option it does not take,
+  /// a value it does not read, or options that cannot go together, its reason on standard error. BSD's `EX_USAGE`, so
+  /// no exit code of a run means it.
+  pub const USAGE_EXIT_CODE: u8 = 64;
+
   /// Creates a start of a new game from `spawn` on the tree at `root` with default options.
   pub fn new(root: impl Into<String>, spawn: impl Into<String>) -> Self {
     Self {
@@ -107,11 +111,10 @@ impl GameLaunch {
     Self::deserialize(arguments).map_err(|error| format!("the arguments do not read: {error}"))
   }
 
-  /// Returns why the game cannot start with these options, if so: an empty or oversized value, options that cannot go
-  /// together ([`GameLaunchOptions::check`]), or a setting not in `path=value` form.
+  /// Returns why the game cannot start with these values, if so: an empty or oversized value, or a setting not in
+  /// `path=value` form. Whether the options go together is the game's to judge.
   pub fn check(&self) -> Option<String> {
     Self::check_text("root", &self.root, Self::LONGEST_PATH)
-      .or_else(|| self.get_options().check())
       .or_else(|| {
         [
           ("spawn", self.spawn.as_deref(), Self::LONGEST_NAME),
@@ -175,31 +178,6 @@ impl GameLaunch {
   /// since a headless game opens no window.
   pub fn is_drawn_hidden(&self) -> bool {
     self.draw_hidden.unwrap_or(!self.is_headless)
-  }
-
-  /// Returns which start options these name, for the rules the game applies to its own command line too: those of the
-  /// line the bridge starts the game with, its command line (`create_command_line`) and the `--mcp` it adds to a
-  /// windowed game's.
-  pub fn get_options(&self) -> GameLaunchOptions<'_> {
-    GameLaunchOptions {
-      is_spawn_named: self.spawn.is_some(),
-      is_load_named: self.load.is_some(),
-      is_mode_named: self.mode.is_some(),
-      is_seed_named: self.seed.is_some(),
-      replay: self.replay.as_deref(),
-      record: self.record.as_deref(),
-      is_paused: self.is_paused,
-      is_fast_forward: self.is_fast_forward,
-      is_exit_at_end: self.is_exit_at_end,
-      save_every: self.save_every,
-      is_headless: self.is_headless,
-      is_mcp: !self.is_headless,
-      is_window_input_named: self.window_input.is_some(),
-      is_draw_hidden: self.is_drawn_hidden(),
-      is_preset_named: self.preset.is_some(),
-      is_set_named: !self.sets.is_empty(),
-      ..GameLaunchOptions::default()
-    }
   }
 
   /// Returns why the run settings are invalid, if so: too many, too long, or not `path=value` with a path, as the game

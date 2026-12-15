@@ -17,7 +17,6 @@ pub use crate::description::game_launch_option_description::GameLaunchOptionDesc
 pub use crate::game_attach::GameAttach;
 pub use crate::launch::game_launch::GameLaunch;
 pub use crate::launch::game_launch_mode::GameLaunchMode;
-pub use crate::launch::game_launch_options::GameLaunchOptions;
 pub use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 pub use crate::line::arguments::game_capture_mode::GameCaptureMode;
 pub use crate::line::arguments::game_input::GameInput;

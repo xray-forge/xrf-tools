@@ -5,4 +5,5 @@ mod game_errors;
 mod game_gone;
 mod game_launch;
 mod game_logs;
+mod game_stderr_tail;
 mod mcp_server;

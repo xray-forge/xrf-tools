@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use std::{fmt, thread};
 
 use xrf_error::XrfResult;
+use xrf_game_wire::GameLaunch;
 
 /// Exit of a bridge-started game, with its code when the system gives one.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -18,6 +19,12 @@ impl GameExit {
   /// Creates the exit from `status`.
   pub(crate) fn of(status: ExitStatus) -> Self {
     Self { code: status.code() }
+  }
+
+  /// Returns whether the game refused its command line before anything of a run started
+  /// ([`GameLaunch::USAGE_EXIT_CODE`]).
+  pub(crate) fn is_start_refused(self) -> bool {
+    self.code == Some(i32::from(GameLaunch::USAGE_EXIT_CODE))
   }
 
   /// Waits up to `within` for `child` to exit, polling, returning how; `None` if it still runs then.

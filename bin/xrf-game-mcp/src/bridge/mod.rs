@@ -11,4 +11,5 @@ pub(crate) mod game_headless_child;
 pub(crate) mod game_help_child;
 pub(crate) mod game_link;
 pub(crate) mod game_process;
+pub(crate) mod game_stderr_tail;
 pub(crate) mod log;

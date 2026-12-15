@@ -1,21 +1,24 @@
 use std::io::ErrorKind;
 use std::path::Path;
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::Duration;
 
 use xrf_error::{XrfError, XrfResult};
 
 use crate::bridge::game_channel::GameChannel;
 use crate::bridge::game_exit::GameExit;
+use crate::bridge::game_stderr_tail::GameStderrTail;
 
-/// Game started as the bridge's child, using the line protocol over its standard input and output. Standard error is
-/// not piped; the log file holds every record. Dropping it closes the input, which quits the game, killing it only if
-/// it does not exit in time.
+/// Game started as the bridge's child, using the line protocol over its standard input and output. Its standard error
+/// is drained for the tail saying why it refused its command line; the log file holds every record. Dropping it closes
+/// the input, which quits the game, killing it only if it does not exit in time.
 pub(crate) struct GameChild {
   /// Game process.
   child: Child,
   /// Line protocol over its standard streams.
   pub(crate) channel: GameChannel,
+  /// The end of its standard error.
+  errors: GameStderrTail,
 }
 
 impl GameChild {
@@ -34,7 +37,7 @@ impl GameChild {
       .arg("--mcp")
       .stdin(Stdio::piped())
       .stdout(Stdio::piped())
-      .stderr(Stdio::null())
+      .stderr(Stdio::piped())
       .spawn()
       .map_err(|error| XrfError::io(format!("{} cannot start: {error}", executable.display()), error.kind()))?;
     let output: ChildStdout = child
@@ -45,11 +48,21 @@ impl GameChild {
       .stdin
       .take()
       .ok_or_else(|| XrfError::io("the game's input is not piped", ErrorKind::BrokenPipe))?;
+    let errors: ChildStderr = child
+      .stderr
+      .take()
+      .ok_or_else(|| XrfError::io("the game's standard error is not piped", ErrorKind::BrokenPipe))?;
 
     Ok(Self {
       child,
       channel: GameChannel::new(Box::new(input), output, "xrf-game-mcp-output")?,
+      errors: GameStderrTail::drain(errors, "xrf-game-mcp-errors")?,
     })
+  }
+
+  /// Returns the end of what the game wrote on standard error, for a game that exited (`GameStderrTail::wait_tail`).
+  pub(crate) fn read_errors(&self) -> Option<String> {
+    self.errors.wait_tail()
   }
 
   /// Returns whether the game still runs.

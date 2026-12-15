@@ -485,10 +485,6 @@ fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
   for (arguments, refusal) in [
     (r#"{"root":"r"}"#, "'replay' names the recording to verify"),
     (
-      r#"{"root":"r","replay":"a.jsonl","record":"a.jsonl"}"#,
-      "'replay' and 'record' name the same file",
-    ),
-    (
       r#"{"root":"r","replay":"a.jsonl","timeout_s":0}"#,
       "'timeout_s' must be a whole number from 1 to 3600",
     ),
@@ -513,11 +509,19 @@ fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
     );
   }
 
-  // A fast-forward on its own is refused at game_start as on the command line.
-  assert!(
-    refuse(&mut server, "game_start", r#"{"root":"r","fast_forward":true}"#)
-      .contains("'fast_forward' is of a replay: name its 'replay' too")
-  );
+  // Options that cannot go together are the game's to refuse: they reach the executable, which does not exist.
+  for (tool, arguments) in [
+    ("game_start", r#"{"root":"r","fast_forward":true}"#),
+    (
+      "game_verify_replay",
+      r#"{"root":"r","replay":"a.jsonl","record":"a.jsonl"}"#,
+    ),
+  ] {
+    assert!(
+      refuse(&mut server, tool, arguments).contains("cannot start"),
+      "{tool} {arguments}"
+    );
+  }
 }
 
 #[test]
@@ -527,7 +531,7 @@ fn says_who_refused_once_and_with_no_second_prefix() {
   for (name, arguments) in [
     ("game_read", r#"{"what":"status"}"#),
     ("game_read", r#"{"what":"alife","rows":201}"#),
-    ("game_start", r#"{"root":"r","seed":7}"#),
+    ("game_start", r#"{"root":"r","spawn":"l","seed":9007199254740992}"#),
     ("game_start", r#"{"root":"r","spawn":"l","arguments":[]}"#),
     ("game_log", r#"{"lines":0}"#),
     ("game_errors", "{}"),
@@ -543,6 +547,14 @@ fn says_who_refused_once_and_with_no_second_prefix() {
   assert_eq!(
     GameFailure::Game(String::from("a pose needs a running game")).to_string(),
     "The game refused: a pose needs a running game"
+  );
+  assert_eq!(
+    GameFailure::refused_start(Some(String::from("error: 'seed' is of the game started at once"))).to_string(),
+    "The game refused its start: error: 'seed' is of the game started at once"
+  );
+  assert_eq!(
+    GameFailure::refused_start(None).to_string(),
+    "The game refused its start: it said nothing on standard error"
   );
   // A check that did not pass says so in its own sentence, nobody having refused.
   assert_eq!(
@@ -1068,40 +1080,29 @@ fn closes_every_tools_schema_to_arguments_it_does_not_name() {
 }
 
 #[test]
-fn refuses_beside_a_headless_replay_verification_a_preset_or_settings_in_the_wires_words() {
+fn leaves_a_preset_or_settings_beside_a_headless_replay_verification_to_the_game_and_refuses_a_mistyped_headless() {
   let mut server: McpServer = server();
 
-  for (arguments, refusal) in [
-    (
-      r#"{"root":"r","replay":"a.jsonl","preset":"high"}"#,
-      "'preset' cannot go with 'headless': it reads no settings",
-    ),
-    (
-      r#"{"root":"r","replay":"a.jsonl","headless":true,"set":["view.x=1"]}"#,
-      "'set' cannot go with 'headless': it reads no settings",
-    ),
-    (
-      r#"{"root":"r","replay":"a.jsonl","headless":"yes"}"#,
-      "'headless' must be true or false",
-    ),
-  ] {
-    let text: String = refuse(&mut server, "game_verify_replay", arguments);
-
-    assert!(
-      text.starts_with(&format!("{}{refusal}", GameFailure::BRIDGE)),
-      "{arguments}: {text}"
-    );
-  }
-
-  // Windowed, a preset and settings reach the executable, which does not exist.
   assert!(
     refuse(
       &mut server,
       "game_verify_replay",
-      r#"{"root":"r","replay":"a.jsonl","headless":false,"preset":"high","set":["view.x=1"]}"#
+      r#"{"root":"r","replay":"a.jsonl","headless":"yes"}"#
     )
-    .contains("cannot start")
+    .starts_with(&format!("{}'headless' must be true or false", GameFailure::BRIDGE))
   );
+
+  // Headless or windowed, a preset and settings reach the executable, which does not exist: the game judges them.
+  for arguments in [
+    r#"{"root":"r","replay":"a.jsonl","preset":"high"}"#,
+    r#"{"root":"r","replay":"a.jsonl","headless":true,"set":["view.x=1"]}"#,
+    r#"{"root":"r","replay":"a.jsonl","headless":false,"preset":"high","set":["view.x=1"]}"#,
+  ] {
+    assert!(
+      refuse(&mut server, "game_verify_replay", arguments).contains("cannot start"),
+      "{arguments}"
+    );
+  }
 }
 
 #[test]

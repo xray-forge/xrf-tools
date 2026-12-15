@@ -5,13 +5,12 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::{io, thread};
 
-use clap::Parser;
 use xrf_error::XrfResult;
 use xrf_game::{
-  GameArguments, GameCrashHandler, GameCrashReports, GameDescriber, GameDirectories, GameLog, GameLogSetup, GameRun,
-  GameRunEnd, GameVerbArgument,
+  GameCrashHandler, GameCrashReports, GameDescriber, GameDirectories, GameLaunchPlan, GameLaunchRun, GameLog,
+  GameLogSetup, GameRun, GameRunEnd,
 };
-use xrf_game_settings::GameSettings;
+use xrf_game_wire::GameLaunch;
 use xrf_logging::ProcessStart;
 
 fn main() -> ExitCode {
@@ -19,11 +18,26 @@ fn main() -> ExitCode {
 
   ProcessStart::stamp();
 
-  let arguments: GameArguments = GameArguments::parse();
+  // A command line the game does not take, or whose options cannot go together, is refused before anything of a run
+  // starts, with its own exit code; `--help` and `--version` print and succeed.
+  let plan: GameLaunchPlan = match GameLaunchPlan::parse() {
+    Ok(plan) => plan,
+    Err(refused) => {
+      // Clap writes help and the version on standard output and a refusal on standard error; a stream that cannot be
+      // written to leaves the exit code to tell.
+      drop(refused.print());
+
+      return if refused.use_stderr() {
+        ExitCode::from(GameLaunch::USAGE_EXIT_CODE)
+      } else {
+        ExitCode::SUCCESS
+      };
+    }
+  };
 
   // A verb answers in place of a game, before the log, the crash handler or the game's directories start.
-  if let Some(GameVerbArgument::Help { json }) = arguments.verb {
-    return match GameDescriber::write_help(&mut io::stdout().lock(), json) {
+  if let GameLaunchRun::Help { is_json } = plan.run {
+    return match GameDescriber::write_help(&mut io::stdout().lock(), is_json) {
       Ok(()) => ExitCode::SUCCESS,
       #[expect(
         clippy::print_stderr,
@@ -41,7 +55,7 @@ fn main() -> ExitCode {
 
   let log: GameLog = GameLogSetup::install(&directories, env!("CARGO_PKG_VERSION"));
   let crash: Arc<GameCrashHandler> = GameCrashHandler {
-    is_attended: arguments.is_attended(),
+    is_attended: plan.run.is_attended(),
     version: env!("CARGO_PKG_VERSION"),
     log_file: log.file.clone(),
     settings_file: directories.get_settings_files().into_iter().find(|file| file.is_file()),
@@ -50,28 +64,9 @@ fn main() -> ExitCode {
   .install();
 
   // The run stops its window before a panic leaves it; the panic is told and goes on, so the process ends with 101. A
-  // build that aborts on panic never gets here: its hook told the panic. A headless run reads no settings and opens no
-  // window.
-  let ran: thread::Result<XrfResult<GameRunEnd>> = if arguments.headless {
-    panic::catch_unwind(AssertUnwindSafe(|| GameRun::run_headless(&arguments)))
-  } else {
-    let settings: GameSettings =
-      GameSettings::load(&directories.get_settings_files(), arguments.preset, &arguments.sets);
-
-    log::info!(
-      "Settings resolved: window {:?} {}x{}, antialiasing {:?}, shadows {} at {}",
-      settings.window.mode,
-      settings.window.width,
-      settings.window.height,
-      settings.view.antialiasing,
-      if settings.view.shadows.is_enabled { "on" } else { "off" },
-      settings.view.shadows.resolution
-    );
-
-    panic::catch_unwind(AssertUnwindSafe(|| {
-      GameRun::run(&arguments, &settings, &directories, log)
-    }))
-  };
+  // build that aborts on panic never gets here: its hook told the panic.
+  let ran: thread::Result<XrfResult<GameRunEnd>> =
+    panic::catch_unwind(AssertUnwindSafe(|| GameRun::run(&plan, &directories, log)));
 
   match ran {
     Ok(Ok(end)) => {

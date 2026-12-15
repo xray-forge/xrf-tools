@@ -6,6 +6,7 @@ use xrf_game_platform::{
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::input::game_window_input::GameWindowInput;
+use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::tests::fixtures::window_event;
 
 /// Returns a frame of window events: window news among player keys, text, mouse and focus.
@@ -76,9 +77,9 @@ fn keeps_every_event_where_the_windows_input_plays() {
 #[test]
 fn plays_by_default_and_on_the_command_lines_default_and_stops_where_it_says_off() {
   let started = |line: &[&str]| -> bool {
-    let arguments: GameArguments = GameArguments::try_parse_from(line).expect("the line reads");
+    let plan: GameLaunchPlan = GameLaunchPlan::parse_from(line).expect("the line reads");
 
-    GameWindowInput::of_argument(arguments.read_window_input()).is_playing()
+    GameWindowInput::of_argument(plan.run.get_window().expect("a windowed run").window_input).is_playing()
   };
 
   assert!(GameWindowInput::default().is_playing());

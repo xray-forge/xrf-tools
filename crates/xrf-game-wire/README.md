@@ -2,8 +2,8 @@
 
 Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
 [xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
-[xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
-words. The crate holds four contracts and names no command and no type of the game's:
+[xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same line checks, so they refuse the same input in the
+same words. The crate holds four contracts and names no command and no type of the game's:
 
 - **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
   (`GameRequestKind::check`).
@@ -33,7 +33,7 @@ assert!(matches!(GameLine::parse(&answer), Some(GameLine::Response(_))));
 ## Line protocol
 
 Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`). The
-game's standard error is not piped; its log file holds every record.
+game's log file holds every record; its standard error says only why a command line was refused or a run failed.
 
 - **Request** (`GameRequest`): an id and a `kind` with its arguments,
   `{"id":"3f0c9a1b-3","kind":"command","name":"camera pose","values":{"position":[1,2,3]}}`. Kinds
@@ -125,19 +125,15 @@ line the console takes whole crosses the wire; the game's tests, which link both
 `is_headless` passes `--headless`, a replay run to its end with no window, settings or endpoint. A bridge sets it
 itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
 
-`GameLaunch::check` refuses a start before any process runs:
-
-- a value past its bound: paths of 1,024 characters, names of 128, a seed past 2^53 - 1, more than 64 settings or one
-  past 512 characters;
-- what the game refuses itself: `replay` with `load`, `spawn`, `mode` or `seed`, or with `record` naming the same file
-  (a different one records the replay again); `load` with `spawn` or `seed`, which the save names; `seed`, `record` or
-  `paused` with no game started; `fast_forward` or `exit_at_end` with no replay; a headless run with no replay run to
-  its end, or beside `paused`, `preset`, `set`, `window_input` or `draw_hidden`; a `set` not in `path=value` form. Both
-  sides judge the options by one rule set, `GameLaunchOptions`, which the game's `GameArguments::check` fills from its
-  command line, and the game's tests hold each option to the bridge's verdict.
+`GameLaunch::check` refuses a value past its bound before any process runs: paths of 1,024 characters, names of 128, a
+seed past 2^53 - 1, more than 64 settings or one past 512 characters, or a `set` not in `path=value` form. Which options
+go together is the game's alone to judge: it reads its command line into its launch plan and refuses a contradiction
+(`replay` with `spawn`, a headless run beside `preset`) by exiting with `GameLaunch::USAGE_EXIT_CODE` (64) before
+anything of a run starts, its reason on standard error, which a bridge reads until `ready`. The bridge's tests hold
+every option and enumerated value `GameLaunch` writes to the `launch` section of the game's pinned description.
 
 A game started with `exit_at_end` exits at its replay's end with the verdict as its code: 0 passed or recorded again,
-`GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed.
+`GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed. No other exit means 2.
 
 `GameLaunch::create_command_line` writes each option as one `--name=value` word, so the game starts with an argument
 list, never through a shell; the bridge adds `--mcp` to a windowed game's.

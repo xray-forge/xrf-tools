@@ -1,4 +1,4 @@
-//! Game binary library: arguments, the game's description of its interfaces, directories, logging, the window and presentation, the developer tools, and the
+//! Game binary library: arguments and the launch plan read from them, the game's description of its interfaces, directories, logging, the window and presentation, the developer tools, and the
 //! run that opens a game of `xrf-game-state`'s simulation and feeds its state to the world, kept apart from `main` for
 //! testing. Drawing settings live in `xrf-game-settings`.
 
@@ -10,6 +10,7 @@ pub(crate) mod description;
 pub(crate) mod directories;
 pub(crate) mod hud;
 pub(crate) mod input;
+pub(crate) mod launch;
 pub(crate) mod layer;
 pub(crate) mod level;
 pub(crate) mod load;
@@ -31,6 +32,7 @@ pub(crate) mod weather;
 pub use crate::arguments::game_arguments::GameArguments;
 pub use crate::arguments::game_mode_argument::GameModeArgument;
 pub use crate::arguments::game_verb_argument::GameVerbArgument;
+pub use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 pub use crate::console::flight::game_console_source::GameConsoleSource;
 pub use crate::crash::game_crash_handler::GameCrashHandler;
 pub use crate::crash::game_crash_report::GameCrashReport;
@@ -42,6 +44,12 @@ pub use crate::input::game_bindings::GameBindings;
 pub use crate::input::game_controls::GameControls;
 pub use crate::input::game_input_key::GameInputKey;
 pub use crate::input::game_key_names::GameKeyNames;
+pub use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
+pub use crate::launch::game_launch_plan::GameLaunchPlan;
+pub use crate::launch::game_launch_run::GameLaunchRun;
+pub use crate::launch::game_replay_mode::GameReplayMode;
+pub use crate::launch::game_replay_plan::GameReplayPlan;
+pub use crate::launch::game_window_options::GameWindowOptions;
 pub use crate::logging::game_log::GameLog;
 pub use crate::logging::game_log_setup::GameLogSetup;
 pub use crate::render::game_view::GameView;
