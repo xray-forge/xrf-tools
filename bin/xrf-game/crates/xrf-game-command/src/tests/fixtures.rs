@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::CommandArguments;
-use crate::command_availability::CommandAvailability;
+use crate::availability::development::Development;
+use crate::availability::release::Release;
 use crate::command_declaration::CommandDeclaration;
 use crate::command_exposure::CommandExposure;
 use crate::command_no_arguments::CommandNoArguments;
@@ -20,8 +21,8 @@ impl CommandDeclaration for Pose {
     recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black \
     across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds";
   const EXPOSURE: Option<CommandExposure> = Some(CommandExposure { call: "pose" });
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = PoseArguments;
 }
 
@@ -57,8 +58,8 @@ impl CommandDeclaration for Draw {
   const NAME: &'static str = "draw";
   const ABOUT: &'static str = "lists what the view can draw of A-Life and the level, with its colours; with a kind \
     draws it or stops, on or off as given";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = DrawArguments;
 }
 
@@ -90,8 +91,8 @@ impl CommandDeclaration for WeatherSet {
   const NAME: &'static str = "set";
   const GROUP: Option<&'static str> = Some("weather");
   const ABOUT: &'static str = "plays a weather cycle, fading over unless cut";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = WeatherSetArguments;
 }
 
@@ -111,8 +112,8 @@ pub(super) struct Echo;
 impl CommandDeclaration for Echo {
   const NAME: &'static str = "echo";
   const ABOUT: &'static str = "says the line";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = EchoArguments;
 }
 
@@ -135,8 +136,8 @@ pub(super) struct Give;
 impl CommandDeclaration for Give {
   const NAME: &'static str = "give";
   const ABOUT: &'static str = "gives the sections";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GiveArguments;
 }
 
@@ -153,8 +154,8 @@ pub(super) struct Scale;
 impl CommandDeclaration for Scale {
   const NAME: &'static str = "scale";
   const ABOUT: &'static str = "scales the view";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = ScaleArguments;
 }
 
@@ -176,8 +177,8 @@ pub(super) struct Rate;
 impl CommandDeclaration for Rate {
   const NAME: &'static str = "rate";
   const ABOUT: &'static str = "sets the rate";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = RateArguments;
 }
 
@@ -200,7 +201,7 @@ pub(super) struct Quit;
 impl CommandDeclaration for Quit {
   const NAME: &'static str = "quit";
   const ABOUT: &'static str = "quits the game";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = CommandNoArguments;
 }

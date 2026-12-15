@@ -70,7 +70,7 @@ pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
       refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, \
       the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at \
       most 1 s",
-    "availability": "cheat",
+    "availability": "development",
     "usage": "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
     "input": {
       "additionalProperties": false,

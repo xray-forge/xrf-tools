@@ -75,10 +75,10 @@ impl GameMainMenu {
     lines
   }
 
-  /// Creates the buttons over a game when `is_over_game`, else over none, each running a declared command's built
-  /// line, Start or New game starting at `difficulty`.
+  /// Creates the buttons over a game when `is_over_game`, else over none, each running the built line of a command
+  /// every run holds (`create_release_line`), Start or New game starting at `difficulty`.
   pub(crate) fn create_items(is_over_game: bool, difficulty: Difficulty) -> Vec<UiMainMenuItem> {
-    let start: Result<String, CommandRefusal> = GameStartCommand::create_line(&GameStartArguments {
+    let start: Result<String, CommandRefusal> = GameStartCommand::create_release_line(&GameStartArguments {
       spawn: String::from(GameStartCommand::MENU_SPAWN),
       seed: None,
       difficulty: Some(difficulty),
@@ -87,19 +87,22 @@ impl GameMainMenu {
       "Difficulty: {}",
       GameRulesDifficultyCommand::name_value(difficulty)
     ));
-    let load: Result<String, CommandRefusal> = GameLoadCommand::create_line(&GameLoadArguments { name: None });
-    let quit: Result<String, CommandRefusal> = GameQuitCommand::create_line(&CommandNoArguments {});
+    let load: Result<String, CommandRefusal> = GameLoadCommand::create_release_line(&GameLoadArguments { name: None });
+    let quit: Result<String, CommandRefusal> = GameQuitCommand::create_release_line(&CommandNoArguments {});
     let items: Vec<Option<UiMainMenuItem>> = if is_over_game {
       vec![
         Self::create_item(
           "Resume",
-          GameMenuCommand::create_line(&GameMenuArguments { switch: Some(false) }),
+          GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }),
         ),
         Self::create_item("New game", start),
         Some(difficulty),
         Self::create_item("Load last save", load),
         Some(UiMainMenuItem::saves("Saves")),
-        Self::create_item("Stop game", GameStopCommand::create_line(&CommandNoArguments {})),
+        Self::create_item(
+          "Stop game",
+          GameStopCommand::create_release_line(&CommandNoArguments {}),
+        ),
         Self::create_item("Quit", quit),
       ]
     } else {

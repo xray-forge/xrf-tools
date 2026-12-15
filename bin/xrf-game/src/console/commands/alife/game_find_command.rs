@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_wire::GameReadSubject;
 
@@ -19,7 +19,7 @@ pub(crate) struct GameFindArguments {
 }
 
 /// `find <text> [count]`: finds objects by name, section, class, story id or id, read between two ticks within the
-/// bridge `find` read's bounds and wording. A read, so a development build's.
+/// bridge `find` read's bounds and wording. A read, so a development run's.
 pub(crate) struct GameFindCommand;
 
 impl CommandDeclaration for GameFindCommand {
@@ -27,8 +27,8 @@ impl CommandDeclaration for GameFindCommand {
   const ABOUT: &'static str = "finds the objects whose name, section, class or story id holds the text, ignoring case, \
     or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 \
     unless counted, 200 at most";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameFindArguments;
 }
 

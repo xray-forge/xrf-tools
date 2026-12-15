@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
+use xrf_game_command::{
+  CommandAvailability, CommandAvailabilityMarker, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues,
+};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -104,14 +106,14 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
   }
 
-  /// Which builds hold the command line `text` runs, as `execute` finds it: its command's own as declared, the
+  /// Which runs hold the command line `text` runs, as `execute` finds it: its command's own as declared, the
   /// built-in `help`'s; none for a group's name alone, a variable or no command.
   pub fn find_availability(&self, text: &str) -> Option<CommandAvailability> {
     let line: ConsoleLine<'_> = ConsoleLine::parse(text)?;
 
     match self.find_command(&line) {
       Some((command, _)) => Some(command.availability),
-      None if line.name == Self::HELP => Some(ConsoleHelpCommand::AVAILABILITY),
+      None if line.name == Self::HELP => Some(<ConsoleHelpCommand as CommandDeclaration>::Availability::AVAILABILITY),
       None => None,
     }
   }

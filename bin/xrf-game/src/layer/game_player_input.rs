@@ -121,8 +121,8 @@ impl GamePlayerInput {
 
   /// Takes `event` during free flight: Escape ends it through the `camera free off` line, the mouse turns, the wheel
   /// scales speed and movement keys fly; other bound keys are kept and ignored. A flight starts only from the camera
-  /// group's `Cheat` verbs, which the View menu runs, or from the bridge's free pose, a development build's, so Escape
-  /// sends that line only in a flight a cheat or the tools began.
+  /// group's `Development` verbs, which the View menu runs, or from the bridge's free pose, a development run's, so
+  /// Escape sends that line only in a flight a development command or the tools began.
   fn fly(
     event: &PlatformEvent,
     press: Option<GameBindingPress>,

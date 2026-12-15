@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -77,8 +77,8 @@ impl CommandDeclaration for GameDrawCommand {
   const NAME: &'static str = "draw";
   const ABOUT: &'static str = "lists what the view can draw of A-Life and the level, with its colours; with a kind \
     draws it or stops, on or off as given";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameDrawArguments;
 }
 

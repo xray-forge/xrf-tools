@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments, CommandValues};
+use xrf_game_command::{
+  CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments, CommandValues, Development, Release,
+};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_command::ConsoleCommand;
@@ -38,8 +40,8 @@ struct Tally;
 impl CommandDeclaration for Tally {
   const NAME: &'static str = "tally";
   const ABOUT: &'static str = "shows the tally";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = CommandNoArguments;
 }
 
@@ -56,8 +58,8 @@ impl CommandDeclaration for TallyAdd {
   const NAME: &'static str = "add";
   const GROUP: Option<&'static str> = Some("tally");
   const ABOUT: &'static str = "adds to the tally";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = TallyAddArguments;
 }
 
@@ -83,8 +85,8 @@ impl CommandDeclaration for TallyReset {
   const NAME: &'static str = "reset";
   const GROUP: Option<&'static str> = Some("tally");
   const ABOUT: &'static str = "sets the tally to nought";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -103,8 +105,8 @@ impl CommandDeclaration for ShelfList {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some("shelf");
   const ABOUT: &'static str = "lists the shelf";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -121,8 +123,8 @@ impl CommandDeclaration for ShelfClear {
   const NAME: &'static str = "clear";
   const GROUP: Option<&'static str> = Some("shelf");
   const ABOUT: &'static str = "clears the shelf";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -138,8 +140,8 @@ struct Bump;
 impl CommandDeclaration for Bump {
   const NAME: &'static str = "bump";
   const ABOUT: &'static str = "counts up";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -322,12 +324,12 @@ fn runs_a_groups_verb_from_values_by_its_whole_name_and_finds_what_builds_hold_a
   );
   assert_eq!(
     registry.find_availability("tally add 4"),
-    Some(CommandAvailability::Cheat)
+    Some(CommandAvailability::Development)
   );
-  assert_eq!(registry.find_availability("tally"), Some(CommandAvailability::Shipping));
+  assert_eq!(registry.find_availability("tally"), Some(CommandAvailability::Release));
   assert_eq!(
     registry.find_availability("help tally add"),
-    Some(CommandAvailability::Shipping)
+    Some(CommandAvailability::Release)
   );
   assert_eq!(
     registry.find_availability("shelf list"),

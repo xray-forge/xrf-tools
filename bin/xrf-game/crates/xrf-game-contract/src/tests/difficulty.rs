@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{
-  CommandArguments, CommandAvailability, CommandDeclaration, CommandKind, CommandSignature, CommandValues,
-};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandKind, CommandSignature, CommandValues, Release};
 
 use crate::rules::difficulty::Difficulty;
 
@@ -12,8 +10,8 @@ impl CommandDeclaration for RulesDifficulty {
   const NAME: &'static str = "difficulty";
   const GROUP: Option<&'static str> = Some("rules");
   const ABOUT: &'static str = "shows the game's difficulty, or sets it";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = RulesDifficultyArguments;
 }
 

@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
 
@@ -14,8 +14,8 @@ impl CommandDeclaration for GameWeaponAimCommand {
   const NAME: &'static str = "aim";
   const GROUP: Option<&'static str> = Some(GameWeaponCommands::WEAPON);
   const ABOUT: &'static str = "raises the sights as its key does, held until weapon lower";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

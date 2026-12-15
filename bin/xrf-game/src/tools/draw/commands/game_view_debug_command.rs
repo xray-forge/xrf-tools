@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -69,8 +69,8 @@ impl CommandDeclaration for GameViewDebugCommand {
   const GROUP: Option<&'static str> = Some(GameDrawCommands::VIEW);
   const ABOUT: &'static str = "lists the pictures the view can show in place of its normal one, with how their \
     colours read; with a view shows it, off going back to the normal picture";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameViewDebugArguments;
 }
 

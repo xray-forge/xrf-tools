@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
@@ -16,7 +16,7 @@ pub(crate) struct GamePatrolListArguments {
 }
 
 /// `patrol list [count]`, a verb of the patrol group: lists the spawn patrols of the actor's level, the nearest first,
-/// with their points. A cheat's, as it names the patrols `patrol walk` takes.
+/// with their points. A development run's, as it names the patrols `patrol walk` takes.
 pub(crate) struct GamePatrolListCommand;
 
 impl CommandDeclaration for GamePatrolListCommand {
@@ -24,8 +24,8 @@ impl CommandDeclaration for GamePatrolListCommand {
   const GROUP: Option<&'static str> = Some(GamePatrolCommands::PATROL);
   const ABOUT: &'static str = "lists the spawn patrols of the actor's level, the nearest first, with their points: 50 \
     unless counted, 200 at most";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GamePatrolListArguments;
 }
 

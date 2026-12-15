@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_state::{GameCommand, GameWorldCommand};
@@ -43,8 +43,8 @@ impl CommandDeclaration for GameRulesDifficultyCommand {
   const GROUP: Option<&'static str> = Some(GameRulesCommand::NAME);
   const ABOUT: &'static str = "shows or sets the running game's difficulty, which its saves keep, as X-Ray's \
     g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameRulesDifficultyArguments;
 }
 

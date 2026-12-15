@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
@@ -33,8 +33,8 @@ impl GameTimeOfDayCommand {
 impl CommandDeclaration for GameTimeOfDayCommand {
   const NAME: &'static str = "time";
   const ABOUT: &'static str = "shows the time of day, or moves the game's time forward to the next hh:mm, never back";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameTimeOfDayArguments;
 }
 

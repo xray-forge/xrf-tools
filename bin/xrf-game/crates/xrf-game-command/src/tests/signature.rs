@@ -1,4 +1,4 @@
-use crate::command_availability::CommandAvailability;
+use crate::availability::command_availability::CommandAvailability;
 use crate::command_declaration::CommandDeclaration;
 use crate::command_exposure::CommandExposure;
 use crate::command_kind::CommandKind;
@@ -6,7 +6,7 @@ use crate::command_no_arguments::CommandNoArguments;
 use crate::command_presence::CommandPresence;
 use crate::command_real_bounds::CommandRealBounds;
 use crate::command_signature::CommandSignature;
-use crate::tests::fixtures::{Draw, Echo, Give, Pose, Quit, WeatherSet};
+use crate::tests::fixtures::{Draw, Echo, EchoArguments, Give, Pose, Quit, WeatherSet};
 use crate::values::command_values::CommandValues;
 
 #[test]
@@ -109,13 +109,30 @@ fn reads_exposure_from_the_declaration() {
 
 #[test]
 fn reads_the_availability_each_declaration_states() {
-  assert_eq!(Pose::signature().availability, CommandAvailability::Cheat);
+  assert_eq!(Pose::signature().availability, CommandAvailability::Development);
   assert_eq!(Draw::signature().availability, CommandAvailability::Development);
-  assert_eq!(Echo::signature().availability, CommandAvailability::Shipping);
+  assert_eq!(Echo::signature().availability, CommandAvailability::Release);
   assert_eq!(
-    serde_json::to_value(CommandAvailability::Development).expect("an availability writes"),
-    serde_json::json!("development"),
+    [CommandAvailability::Release, CommandAvailability::Development]
+      .map(|availability| serde_json::to_value(availability).expect("an availability writes")),
+    [serde_json::json!("release"), serde_json::json!("development")],
     "written by its lowercase name"
+  );
+}
+
+/// A line every run holds is built only for a `Release` declaration: `create_release_line` is the line `create_line`
+/// writes, and a `Development` one (`Pose`) has none, which the compiler refuses.
+#[test]
+fn builds_a_release_line_as_its_line() {
+  let arguments: EchoArguments = EchoArguments {
+    times: Some(2),
+    volume: None,
+    line: String::from("hello there"),
+  };
+
+  assert_eq!(
+    Echo::create_release_line(&arguments).expect("a line"),
+    Echo::create_line(&arguments).expect("a line")
   );
 }
 

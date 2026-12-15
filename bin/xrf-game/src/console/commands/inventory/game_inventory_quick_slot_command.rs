@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
 
@@ -43,8 +43,8 @@ impl CommandDeclaration for GameInventoryQuickSlotCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "names an eatable item section in a quick slot, or empties it with none, as dropping an \
     item on the actor menu's quick slot does; the slot keeps the section once none is carried";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryQuickSlotArguments;
 }
 

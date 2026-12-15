@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandDeclaration, Release};
 
 use crate::console_help_arguments::ConsoleHelpArguments;
 
@@ -10,7 +10,7 @@ pub struct ConsoleHelpCommand;
 impl CommandDeclaration for ConsoleHelpCommand {
   const NAME: &'static str = "help";
   const ABOUT: &'static str = "the commands; with a command's or a variable's name, what it takes";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = ConsoleHelpArguments;
 }

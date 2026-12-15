@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 
@@ -50,8 +50,8 @@ impl CommandDeclaration for GameInventoryMoveCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "moves a held item to a slot by its number, the belt or the ruck, as dragging it in \
     the inventory does, by the item's rules";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryMoveArguments;
 }
 

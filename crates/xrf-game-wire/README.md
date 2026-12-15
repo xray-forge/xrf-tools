@@ -176,8 +176,9 @@ type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section 
   argument has its `name` (an option's long name, an argument's own), `help`, `value_name`, `possible_values`,
   `default`, whether it is a `flag` and whether it is `required`.
 - `console` (`GameConsoleDescription`): every command a console line runs, `help` among them, by whole name, each with
-  its `about`, `availability` (`shipping`, `cheat` or `development`), `usage`, its arguments as JSON Schema (`input`),
-  its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed `answer` (or null).
+  its `about`, `availability` (`GameConsoleCommandAvailability`: `release` or `development`), `usage`, its arguments
+  as JSON Schema (`input`), its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed
+  `answer` (or null).
 
 The game builds it from what it holds, so a description has a stable order and no path, time or machine fact.
 `GameDescriptionDigest::of` hashes its canonical JSON (compact, keys in order) with 64-bit FNV-1a, written as sixteen

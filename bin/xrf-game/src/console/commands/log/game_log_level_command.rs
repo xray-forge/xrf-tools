@@ -1,6 +1,6 @@
 use log::LevelFilter;
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_logging::{LogLevelChange, LogLevels};
 
@@ -110,8 +110,8 @@ impl CommandDeclaration for GameLogLevelCommand {
   const ABOUT: &'static str = "the log's level, from RUST_LOG at the start: alone shows it, a level sets every \
     target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file \
     and the drawer; the drawer's own filter (Control and L) only hides what was logged";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameLogLevelArguments;
 }
 

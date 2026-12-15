@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandAnswering, CommandArguments, CommandAvailability, CommandDeclaration, CommandExposure};
+use xrf_game_command::{CommandAnswering, CommandArguments, CommandDeclaration, CommandExposure, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
@@ -60,8 +60,8 @@ impl CommandDeclaration for GameCameraPoseCommand {
     and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the \
     actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s";
   const EXPOSURE: Option<CommandExposure> = Some(CommandExposure { call: "pose" });
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameCameraPoseArguments;
 }
 

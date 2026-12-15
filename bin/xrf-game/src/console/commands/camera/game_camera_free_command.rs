@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
@@ -14,7 +14,8 @@ pub(crate) struct GameCameraFreeArguments {
 }
 
 /// `camera free [on|off]`, a verb of the camera group: flies a camera of its own from the view, the actor standing, or
-/// follows the actor again. The View menu and Escape in flight run it as lines; only a cheat starts a flight.
+/// follows the actor again. The View menu and Escape in flight run it as lines; only a development command starts a
+/// flight.
 pub(crate) struct GameCameraFreeCommand;
 
 impl CommandDeclaration for GameCameraFreeCommand {
@@ -22,8 +23,8 @@ impl CommandDeclaration for GameCameraFreeCommand {
   const GROUP: Option<&'static str> = Some(GameCameraCommands::CAMERA);
   const ABOUT: &'static str =
     "flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameCameraFreeArguments;
 }
 

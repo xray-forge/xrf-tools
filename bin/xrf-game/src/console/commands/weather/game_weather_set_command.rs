@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_world::WorldWeatherTransition;
 
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameWeatherSetCommand {
   const NAME: &'static str = "set";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
   const ABOUT: &'static str = "plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameWeatherSetArguments;
 }
 

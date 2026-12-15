@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_devtools::DevtoolsPanelKind;
 
@@ -85,8 +85,8 @@ impl GamePanelCommand {
 impl CommandDeclaration for GamePanelCommand {
   const NAME: &'static str = "panel";
   const ABOUT: &'static str = "lists the developer panels; with a name opens or shuts it, on or off as given";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GamePanelArguments;
 }
 

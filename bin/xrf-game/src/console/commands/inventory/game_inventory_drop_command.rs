@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
 
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameInventoryDropCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str =
     "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryDropArguments;
 }
 

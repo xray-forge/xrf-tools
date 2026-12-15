@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
@@ -21,8 +21,8 @@ impl CommandDeclaration for GameSettingsListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GameSettingsCommands::SETTINGS);
   const ABOUT: &'static str = "the variables, those whose name holds part";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameSettingsListArguments;
 }
 

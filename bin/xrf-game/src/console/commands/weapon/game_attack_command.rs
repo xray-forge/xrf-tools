@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameWorldCommand};
 
@@ -53,8 +53,8 @@ impl CommandDeclaration for GameAttackCommand {
   const NAME: &'static str = "attack";
   const ABOUT: &'static str = "has a creature aim from its eye at a target's chest, the player unless an id is \
     given, and pull its trigger every half second with the firearm in its hands; off stops it";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameAttackArguments;
 }
 

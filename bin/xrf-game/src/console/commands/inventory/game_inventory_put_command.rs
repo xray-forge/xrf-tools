@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
 
@@ -27,8 +27,8 @@ impl CommandDeclaration for GameInventoryPutCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "has a living owner put a held item into an open inventory box or a dead stalker's \
     body, a body's ruck; a box that takes nothing in and a quest item are refused";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryPutArguments;
 }
 

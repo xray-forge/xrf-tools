@@ -1,6 +1,6 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
@@ -18,8 +18,8 @@ impl CommandDeclaration for GameSavesCommand {
   const NAME: &'static str = GameSaveCommands::SAVES;
   const ABOUT: &'static str =
     "lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = CommandNoArguments;
 }
 

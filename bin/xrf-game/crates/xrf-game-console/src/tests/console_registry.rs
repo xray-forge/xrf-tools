@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use log::{LevelFilter, Log, Metadata, Record};
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandNoArguments, Development, Release};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;
@@ -145,8 +145,8 @@ struct Bump;
 impl CommandDeclaration for Bump {
   const NAME: &'static str = "bump";
   const ABOUT: &'static str = "counts up";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = BumpArguments;
 }
 
@@ -164,8 +164,8 @@ struct Later;
 impl CommandDeclaration for Later {
   const NAME: &'static str = "later";
   const ABOUT: &'static str = "answers once replied to";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -201,8 +201,8 @@ impl Shade {
 impl CommandDeclaration for Shade {
   const NAME: &'static str = "shade";
   const ABOUT: &'static str = "shades the view";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = ShadeArguments;
 }
 
@@ -218,8 +218,8 @@ struct ModHelp;
 impl CommandDeclaration for ModHelp {
   const NAME: &'static str = "help";
   const ABOUT: &'static str = "a mod's help";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = CommandNoArguments;
 }
 
@@ -235,8 +235,8 @@ struct TwiceFirst;
 impl CommandDeclaration for TwiceFirst {
   const NAME: &'static str = "twice";
   const ABOUT: &'static str = "the first";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 
@@ -252,8 +252,8 @@ struct TwiceSecond;
 impl CommandDeclaration for TwiceSecond {
   const NAME: &'static str = "twice";
   const ABOUT: &'static str = "the second";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

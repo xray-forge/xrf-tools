@@ -670,7 +670,7 @@
       {
         "name": "attack",
         "about": "has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<creature> [target|off]",
         "input": {
           "additionalProperties": false,
@@ -699,7 +699,7 @@
       {
         "name": "bind",
         "about": "binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "<action> [key|none] [second]",
         "input": {
           "additionalProperties": false,
@@ -732,7 +732,7 @@
       {
         "name": "camera free",
         "about": "flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
@@ -750,7 +750,7 @@
       {
         "name": "camera goto",
         "about": "stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<id>",
         "input": {
           "additionalProperties": false,
@@ -773,7 +773,7 @@
       {
         "name": "camera pose",
         "about": "stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
         "input": {
           "additionalProperties": false,
@@ -928,7 +928,7 @@
       {
         "name": "help",
         "about": "the commands; with a command's or a variable's name, what it takes",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
@@ -1003,7 +1003,7 @@
       {
         "name": "inventory drop",
         "about": "drops a held item, the player's half a metre ahead on the ground, a creature's at its feet",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1032,7 +1032,7 @@
       {
         "name": "inventory give",
         "about": "makes an item of the section in an owner's hands, placed as a take places it, an ammo box full",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<section> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1061,7 +1061,7 @@
       {
         "name": "inventory move",
         "about": "moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<item> <slot|belt|ruck> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1097,7 +1097,7 @@
       {
         "name": "inventory put",
         "about": "has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<holder> <item> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1133,7 +1133,7 @@
       {
         "name": "inventory quick_slot",
         "about": "names an eatable item section in a quick slot, or empties it with none, as dropping an item on the actor menu's quick slot does; the slot keeps the section once none is carried",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<1-4> <section|none> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1169,7 +1169,7 @@
       {
         "name": "inventory quick_use",
         "about": "uses what a quick slot names as its quick_use key does: the first of its section with a use left on the belt, then in the ruck, at the next tick",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<1-4> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1198,7 +1198,7 @@
       {
         "name": "inventory take",
         "about": "has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1227,7 +1227,7 @@
       {
         "name": "inventory use",
         "about": "has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<item> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1256,7 +1256,7 @@
       {
         "name": "inventory wield",
         "about": "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<slot> [owner]",
         "input": {
           "additionalProperties": false,
@@ -1285,7 +1285,7 @@
       {
         "name": "load",
         "about": "loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
@@ -1337,7 +1337,7 @@
       {
         "name": "menu",
         "about": "opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
@@ -1381,7 +1381,7 @@
       {
         "name": "music set",
         "about": "plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<track>|auto",
         "input": {
           "additionalProperties": false,
@@ -1404,7 +1404,7 @@
       {
         "name": "noclip",
         "about": "switches between walking and flying through everything",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1447,7 +1447,7 @@
       {
         "name": "patrol list",
         "about": "lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[count]",
         "input": {
           "additionalProperties": false,
@@ -1467,7 +1467,7 @@
       {
         "name": "patrol walk",
         "about": "walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<id> [patrol] [continue|stop]",
         "input": {
           "additionalProperties": false,
@@ -1504,7 +1504,7 @@
       {
         "name": "pause",
         "about": "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands",
-        "availability": "cheat",
+        "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,
@@ -1522,7 +1522,7 @@
       {
         "name": "quit",
         "about": "quits the game",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1535,7 +1535,7 @@
       {
         "name": "rules",
         "about": "lists the rules the running game plays by, which its saves keep",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1548,7 +1548,7 @@
       {
         "name": "rules difficulty",
         "about": "shows or sets the running game's difficulty, which its saves keep, as X-Ray's g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[difficulty]",
         "input": {
           "additionalProperties": false,
@@ -1572,7 +1572,7 @@
       {
         "name": "save",
         "about": "saves the running game as name, or as the next of three quick saves",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[name]",
         "input": {
           "additionalProperties": false,
@@ -1591,7 +1591,7 @@
       {
         "name": "saves",
         "about": "lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1604,7 +1604,7 @@
       {
         "name": "saves delete",
         "about": "deletes save name and its backup",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "<name>",
         "input": {
           "additionalProperties": false,
@@ -1626,7 +1626,7 @@
       {
         "name": "screenshot",
         "about": "saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[clean|tools]",
         "input": {
           "additionalProperties": false,
@@ -1648,7 +1648,7 @@
       {
         "name": "settings list",
         "about": "the variables, those whose name holds part",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "[part]",
         "input": {
           "additionalProperties": false,
@@ -1668,7 +1668,7 @@
       {
         "name": "settings save",
         "about": "saves the settings changed here to the settings file",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1681,7 +1681,7 @@
       {
         "name": "spawn",
         "about": "creates a monster or stalker of the section online 4 m ahead of the player, at full health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<section>",
         "input": {
           "additionalProperties": false,
@@ -1704,7 +1704,7 @@
       {
         "name": "start",
         "about": "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays at the difficulty given, stalker unless given",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "<spawn> [seed] [difficulty]",
         "input": {
           "additionalProperties": false,
@@ -1769,7 +1769,7 @@
       {
         "name": "step",
         "about": "runs the game a number of ticks, one unless given, at its rate, then pauses it",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[ticks]",
         "input": {
           "additionalProperties": false,
@@ -1789,7 +1789,7 @@
       {
         "name": "stop",
         "about": "stops the game running or loading, freeing it and its level, back to no game",
-        "availability": "shipping",
+        "availability": "release",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -1802,7 +1802,7 @@
       {
         "name": "time",
         "about": "shows the time of day, or moves the game's time forward to the next hh:mm, never back",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[hh:mm]",
         "input": {
           "additionalProperties": false,
@@ -1822,7 +1822,7 @@
       {
         "name": "time factor",
         "about": "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[factor]",
         "input": {
           "additionalProperties": false,
@@ -1905,7 +1905,7 @@
       {
         "name": "travel",
         "about": "moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<level>",
         "input": {
           "additionalProperties": false,
@@ -1993,7 +1993,7 @@
       {
         "name": "weapon aim",
         "about": "raises the sights as its key does, held until weapon lower",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2006,7 +2006,7 @@
       {
         "name": "weapon ammo",
         "about": "reloads the drawn firearm with the next ammo type it takes, as its key does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2019,7 +2019,7 @@
       {
         "name": "weapon fire",
         "about": "pulls the drawn firearm's trigger as its key does, held until weapon release",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2032,7 +2032,7 @@
       {
         "name": "weapon lower",
         "about": "lowers the sights, as the aim key let up does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2045,7 +2045,7 @@
       {
         "name": "weapon mode_next",
         "about": "turns the fire mode forward, as its key does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2058,7 +2058,7 @@
       {
         "name": "weapon mode_prev",
         "about": "turns the fire mode back, as its key does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2071,7 +2071,7 @@
       {
         "name": "weapon release",
         "about": "lets the trigger go, as its key let up does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2084,7 +2084,7 @@
       {
         "name": "weapon reload",
         "about": "reloads the drawn firearm, as its key does",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "",
         "input": {
           "additionalProperties": false,
@@ -2110,7 +2110,7 @@
       {
         "name": "weather fx",
         "about": "plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "[effect]",
         "input": {
           "additionalProperties": false,
@@ -2148,7 +2148,7 @@
       {
         "name": "weather set",
         "about": "plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather",
-        "availability": "cheat",
+        "availability": "development",
         "usage": "<cycle> [cut]",
         "input": {
           "additionalProperties": false,
@@ -2175,7 +2175,7 @@
       {
         "name": "window_input",
         "about": "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back",
-        "availability": "development",
+        "availability": "release",
         "usage": "[on|off]",
         "input": {
           "additionalProperties": false,

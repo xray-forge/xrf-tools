@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameWorldCommand};
 
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameInventoryGiveCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str =
     "makes an item of the section in an owner's hands, placed as a take places it, an ammo box full";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryGiveArguments;
 }
 

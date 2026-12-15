@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -30,8 +30,8 @@ impl CommandDeclaration for GameTravelCommand {
   const ABOUT: &'static str = "moves the game played to a level of its game graph, holding it while the level loads; \
     the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it \
     stands";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameTravelArguments;
 }
 

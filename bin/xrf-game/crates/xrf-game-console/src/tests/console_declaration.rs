@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use xrf_game_command::{
   CommandAnswer, CommandAnswering, CommandArguments, CommandAvailability, CommandDeclaration, CommandValues,
+  Development, Release,
 };
 
 use crate::console_answer::ConsoleAnswer;
@@ -51,8 +52,8 @@ struct Nudge;
 impl CommandDeclaration for Nudge {
   const NAME: &'static str = "nudge";
   const ABOUT: &'static str = "nudges the counter";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = NudgeArguments;
 }
 
@@ -82,8 +83,8 @@ struct Shove;
 impl CommandDeclaration for Shove {
   const NAME: &'static str = "shove";
   const ABOUT: &'static str = "shoves the counter";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = ShoveArguments;
 }
 
@@ -119,8 +120,8 @@ struct Steer;
 impl CommandDeclaration for Steer {
   const NAME: &'static str = "steer";
   const ABOUT: &'static str = "steers the counter";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Release;
   type Arguments = SteerArguments;
 }
 
@@ -169,8 +170,8 @@ impl Aim {
 impl CommandDeclaration for Aim {
   const NAME: &'static str = "aim";
   const ABOUT: &'static str = "aims the counter";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = AimArguments;
 }
 
@@ -340,10 +341,10 @@ fn lists_each_commands_availability_as_its_declaration_states_it() {
   assert_eq!(
     availabilities,
     [
-      ("aim", CommandAvailability::Cheat),
-      ("nudge", CommandAvailability::Cheat),
+      ("aim", CommandAvailability::Development),
+      ("nudge", CommandAvailability::Development),
       ("shove", CommandAvailability::Development),
-      ("steer", CommandAvailability::Cheat),
+      ("steer", CommandAvailability::Release),
     ]
   );
 }

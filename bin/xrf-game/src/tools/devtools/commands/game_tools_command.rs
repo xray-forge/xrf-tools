@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -43,8 +43,8 @@ impl CommandDeclaration for GameToolsCommand {
   const NAME: &'static str = "tools";
   const ABOUT: &'static str =
     "switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameToolsArguments;
 }
 

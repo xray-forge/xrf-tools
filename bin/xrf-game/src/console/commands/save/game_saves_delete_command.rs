@@ -1,7 +1,7 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
@@ -21,15 +21,15 @@ pub(crate) struct GameSavesDeleteArguments {
 }
 
 /// `saves delete <name>`, a verb of the saves group: asks play to delete a save and its backup, answering once gone.
-/// Shipping, as the saves window runs it.
+/// Release, as the saves window runs it.
 pub(crate) struct GameSavesDeleteCommand;
 
 impl CommandDeclaration for GameSavesDeleteCommand {
   const NAME: &'static str = "delete";
   const GROUP: Option<&'static str> = Some(GameSaveCommands::SAVES);
   const ABOUT: &'static str = "deletes save name and its backup";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameSavesDeleteArguments;
 }
 

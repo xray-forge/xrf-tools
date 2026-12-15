@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -17,8 +17,8 @@ impl CommandDeclaration for GameTimingsMainCommand {
     for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with \
     its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations \
     and builds came a second";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

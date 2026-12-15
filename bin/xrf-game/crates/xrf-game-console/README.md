@@ -14,7 +14,7 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
   arguments before its `run`, and a refused line answers the model's words. Every command is declared:
   `list_commands` lists each with its availability and the remote call agents reach it by where it is exposed (`exposure`),
-  `find_availability(line)` says which builds hold the command a line runs, and `list_infos` gives every command a line
+  `find_availability(line)` says which runs hold the command a line runs, and `list_infos` gives every command a line
   runs, the built-in `help` among them, as declared (`ConsoleCommandInfo`: its signature and its answer's schema, where
   it was registered with `ConsoleCommand::answering::<C>()`), which the game describes its console from.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
@@ -28,7 +28,7 @@ did you mean 'time factor'?`), as cargo and git do; a word far from every verb i
 - **Running.** `execute(context, line)` runs a group's verb or a command by name, shows a variable by name, or sets a
   variable from a name and value. An unknown name fails with suggestions. `execute_values(context, name, values)` runs
   a command, a verb by its whole name, with `CommandValues`, no line between.
-- **Help.** `help`, declared as `ConsoleHelpCommand` (`Shipping`) and run by the registry, lists commands, a group once
+- **Help.** `help`, declared as `ConsoleHelpCommand` (`Release`) and run by the registry, lists commands, a group once
   with its verbs indented under it. `help <name>` shows a command's or a verb's usage and argument values, a group's
   lines, a variable's value and description, or what the context says of a group of variables. An unknown name lists
   the three nearest by edit distance, and `help <group>` of a group sharing its name with a group of variables (`view`

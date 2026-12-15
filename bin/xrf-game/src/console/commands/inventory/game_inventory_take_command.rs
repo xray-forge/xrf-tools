@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
 
@@ -26,8 +26,8 @@ impl CommandDeclaration for GameInventoryTakeCommand {
   const ABOUT: &'static str = "has an owner take an item, to its slot, the belt or the ruck by the item's rules: a \
     free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the \
     player within 3 m";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryTakeArguments;
 }
 

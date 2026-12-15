@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;
@@ -21,8 +21,8 @@ impl CommandDeclaration for GameWeatherFxCommand {
   const NAME: &'static str = "fx";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
   const ABOUT: &'static str = "plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameWeatherFxArguments;
 }
 

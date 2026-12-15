@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
@@ -37,8 +37,8 @@ impl CommandDeclaration for GameMusicSetCommand {
   const GROUP: Option<&'static str> = Some(GameMusicCommands::MUSIC);
   const ABOUT: &'static str =
     "plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameMusicSetArguments;
 }
 

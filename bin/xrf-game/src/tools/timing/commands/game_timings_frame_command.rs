@@ -2,7 +2,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -49,8 +49,8 @@ impl CommandDeclaration for GameTimingsFrameCommand {
   const GROUP: Option<&'static str> = Some(GameTimingsCommands::TIMINGS);
   const ABOUT: &'static str = "the frames drawn over the last seconds, 5 unless given and at most 10: their count, \
     median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameTimingsFrameArguments;
 }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
 
@@ -36,8 +36,8 @@ impl CommandDeclaration for GameInspectCommand {
   const NAME: &'static str = "inspect";
   const ABOUT: &'static str =
     "shows an object of the running game in the inspector panel, opening it, and says who it is";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameInspectArguments;
 }
 

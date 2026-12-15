@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, CommandValues, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_state::{GameFileSystem, GameLoadSource, GameRules};
@@ -32,7 +32,7 @@ impl GameStartArguments {
 }
 
 /// `start <spawn> [seed] [difficulty]`, as X-Ray's `start`: asks play to start a new game from a spawn, stopping any
-/// before, answering the seed and difficulty it plays. Shipping, as the menu's Start and New game run it. A difficulty
+/// before, answering the seed and difficulty it plays. Release, as the menu's Start and New game run it. A difficulty
 /// alone passes over the seed (`start all veteran`), as an optional word another argument takes does.
 pub(crate) struct GameStartCommand;
 
@@ -60,8 +60,8 @@ impl CommandDeclaration for GameStartCommand {
   const ABOUT: &'static str = "starts a new game from a spawn of the tree's spawns directory, as all, on its actor's \
     level, stopping any game before; the seed keys every random draw, from the clock unless given, and the game plays \
     at the difficulty given, stalker unless given";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameStartArguments;
 }
 

@@ -120,73 +120,73 @@ const DECLARED: [(&str, CommandAvailability); 70] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
-  ("attack", CommandAvailability::Cheat),
-  ("bind", CommandAvailability::Shipping),
-  ("camera free", CommandAvailability::Cheat),
-  ("camera goto", CommandAvailability::Cheat),
-  ("camera pose", CommandAvailability::Cheat),
+  ("attack", CommandAvailability::Development),
+  ("bind", CommandAvailability::Release),
+  ("camera free", CommandAvailability::Development),
+  ("camera goto", CommandAvailability::Development),
+  ("camera pose", CommandAvailability::Development),
   ("draw", CommandAvailability::Development),
   ("find", CommandAvailability::Development),
   ("hooks", CommandAvailability::Development),
   ("inspect", CommandAvailability::Development),
   ("inventory", CommandAvailability::Development),
-  ("inventory drop", CommandAvailability::Cheat),
-  ("inventory give", CommandAvailability::Cheat),
-  ("inventory move", CommandAvailability::Cheat),
-  ("inventory put", CommandAvailability::Cheat),
-  ("inventory quick_slot", CommandAvailability::Cheat),
-  ("inventory quick_use", CommandAvailability::Cheat),
-  ("inventory take", CommandAvailability::Cheat),
-  ("inventory use", CommandAvailability::Cheat),
-  ("inventory wield", CommandAvailability::Cheat),
-  ("load", CommandAvailability::Shipping),
+  ("inventory drop", CommandAvailability::Development),
+  ("inventory give", CommandAvailability::Development),
+  ("inventory move", CommandAvailability::Development),
+  ("inventory put", CommandAvailability::Development),
+  ("inventory quick_slot", CommandAvailability::Development),
+  ("inventory quick_use", CommandAvailability::Development),
+  ("inventory take", CommandAvailability::Development),
+  ("inventory use", CommandAvailability::Development),
+  ("inventory wield", CommandAvailability::Development),
+  ("load", CommandAvailability::Release),
   ("log level", CommandAvailability::Development),
-  ("menu", CommandAvailability::Shipping),
+  ("menu", CommandAvailability::Release),
   ("music", CommandAvailability::Development),
   ("music list", CommandAvailability::Development),
-  ("music set", CommandAvailability::Cheat),
-  ("noclip", CommandAvailability::Cheat),
+  ("music set", CommandAvailability::Development),
+  ("noclip", CommandAvailability::Development),
   ("panel", CommandAvailability::Development),
-  ("patrol list", CommandAvailability::Cheat),
-  ("patrol walk", CommandAvailability::Cheat),
-  ("pause", CommandAvailability::Cheat),
-  ("quit", CommandAvailability::Shipping),
-  ("rules", CommandAvailability::Shipping),
-  ("rules difficulty", CommandAvailability::Shipping),
-  ("save", CommandAvailability::Shipping),
-  ("saves", CommandAvailability::Shipping),
-  ("saves delete", CommandAvailability::Shipping),
-  ("screenshot", CommandAvailability::Shipping),
-  ("settings list", CommandAvailability::Shipping),
-  ("settings save", CommandAvailability::Shipping),
-  ("spawn", CommandAvailability::Cheat),
-  ("start", CommandAvailability::Shipping),
+  ("patrol list", CommandAvailability::Development),
+  ("patrol walk", CommandAvailability::Development),
+  ("pause", CommandAvailability::Release),
+  ("quit", CommandAvailability::Release),
+  ("rules", CommandAvailability::Release),
+  ("rules difficulty", CommandAvailability::Release),
+  ("save", CommandAvailability::Release),
+  ("saves", CommandAvailability::Release),
+  ("saves delete", CommandAvailability::Release),
+  ("screenshot", CommandAvailability::Release),
+  ("settings list", CommandAvailability::Release),
+  ("settings save", CommandAvailability::Release),
+  ("spawn", CommandAvailability::Development),
+  ("start", CommandAvailability::Release),
   ("state_check", CommandAvailability::Development),
   ("status", CommandAvailability::Development),
-  ("step", CommandAvailability::Cheat),
-  ("stop", CommandAvailability::Shipping),
-  ("time", CommandAvailability::Cheat),
-  ("time factor", CommandAvailability::Cheat),
+  ("step", CommandAvailability::Development),
+  ("stop", CommandAvailability::Release),
+  ("time", CommandAvailability::Development),
+  ("time factor", CommandAvailability::Development),
   ("timings frame", CommandAvailability::Development),
   ("timings main", CommandAvailability::Development),
   ("timings tick", CommandAvailability::Development),
   ("tools", CommandAvailability::Development),
-  ("travel", CommandAvailability::Cheat),
+  ("travel", CommandAvailability::Development),
   ("view debug", CommandAvailability::Development),
   ("weapon", CommandAvailability::Development),
-  ("weapon aim", CommandAvailability::Cheat),
-  ("weapon ammo", CommandAvailability::Cheat),
-  ("weapon fire", CommandAvailability::Cheat),
-  ("weapon lower", CommandAvailability::Cheat),
-  ("weapon mode_next", CommandAvailability::Cheat),
-  ("weapon mode_prev", CommandAvailability::Cheat),
-  ("weapon release", CommandAvailability::Cheat),
-  ("weapon reload", CommandAvailability::Cheat),
+  ("weapon aim", CommandAvailability::Development),
+  ("weapon ammo", CommandAvailability::Development),
+  ("weapon fire", CommandAvailability::Development),
+  ("weapon lower", CommandAvailability::Development),
+  ("weapon mode_next", CommandAvailability::Development),
+  ("weapon mode_prev", CommandAvailability::Development),
+  ("weapon release", CommandAvailability::Development),
+  ("weapon reload", CommandAvailability::Development),
   ("weather", CommandAvailability::Development),
-  ("weather fx", CommandAvailability::Cheat),
+  ("weather fx", CommandAvailability::Development),
   ("weather list", CommandAvailability::Development),
-  ("weather set", CommandAvailability::Cheat),
-  ("window_input", CommandAvailability::Development),
+  ("weather set", CommandAvailability::Development),
+  ("window_input", CommandAvailability::Release),
 ];
 
 /// Builds `C`'s line with `arguments` as the tools do, then reads the words after its name back against its signature
@@ -489,7 +489,7 @@ fn declares_every_registered_command_with_the_availability_it_states() {
   assert_eq!(registered, DECLARED);
   assert_eq!(
     console.find_availability("help"),
-    Some(CommandAvailability::Shipping),
+    Some(CommandAvailability::Release),
     "the console's own help is declared too"
   );
 }
@@ -521,15 +521,16 @@ fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own
   assert_eq!(GameCameraPoseCommand::EXPOSURE, Some(CommandExposure { call: "pose" }));
 }
 
-/// A line the game's own menu, its saves window and the player's keys send names a command every build holds, as
-/// X-Ray's menu starts and loads through console lines; the screenshot key's lines are among them. The slot, quick use
-/// and weapon keys send no line: their acts go to the loop as the player's controls, so a `Cheat` declaration of the
-/// same act gates nothing they do. Lines the developer layer sends (the tools' menu bar and panels, the Pause key and
-/// the takeover chord's `window_input on`) may name any. So may Escape's `camera free off`: the player sends it only
-/// while a free camera flies, and only the camera group's `Cheat` verbs start one, the View menu running `camera free
-/// on` and the bridge's free pose standing on the same flight.
+/// A line the game's own menu, its saves window and the player's keys send names a command every run holds, as X-Ray's
+/// menu starts and loads through console lines; the screenshot key's lines are among them, and so are the Pause key's
+/// `pause` and the takeover chord's `window_input on`, the person at the machine's way back to the keyboard and mouse.
+/// The slot, quick use and weapon keys send no line: their acts go to the loop as the player's controls, so a
+/// `Development` declaration of the same act gates nothing they do. Lines the developer layer sends (the tools' menu
+/// bar and panels) may name any. So may Escape's `camera free off`: the player sends it only while a free camera flies,
+/// and only the camera group's `Development` verbs start one, the View menu running `camera free on` and the bridge's
+/// free pose standing on the same flight.
 #[test]
-fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
+fn names_a_release_command_in_every_line_the_menu_and_the_players_keys_send() {
   let console: GameConsole = console();
   let mut window: GameSavesWindow = GameSavesWindow::default();
   let mut lines: Vec<String> = list_menu_lines();
@@ -556,14 +557,19 @@ fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
     GameScreenshotKind::ALL
       .map(|kind| GameScreenshotCommand::create_kind_line(kind).expect("a screenshot line in its bounds")),
   );
+  lines.extend([
+    GamePauseCommand::create_release_line(&GamePauseArguments { switch: None }).expect("a pause line in its bounds"),
+    GameWindowInputCommand::create_release_line(&GameWindowInputArguments { switch: Some(true) })
+      .expect("a window input line in its bounds"),
+  ]);
 
-  assert_eq!(lines.len(), 8 * Difficulty::ALL.len() + 4 + 2 + 2 + 2, "{lines:?}");
+  assert_eq!(lines.len(), 8 * Difficulty::ALL.len() + 4 + 2 + 2 + 2 + 2, "{lines:?}");
 
   for line in lines {
     assert_eq!(
       console.find_availability(&line),
-      Some(CommandAvailability::Shipping),
-      "'{line}' names no shipping command"
+      Some(CommandAvailability::Release),
+      "'{line}' names no release command"
     );
   }
 
@@ -582,8 +588,8 @@ fn names_a_shipping_command_in_every_line_the_menu_and_the_players_keys_send() {
 
     assert_eq!(
       console.find_availability(&line),
-      Some(CommandAvailability::Cheat),
-      "'{line}' starts or ends a flight only as a cheat"
+      Some(CommandAvailability::Development),
+      "'{line}' starts or ends a flight only in a development run"
     );
   }
 }

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -15,15 +15,15 @@ pub(crate) struct GameMenuArguments {
 
 /// `menu [on|off]`: over a game played holds or releases it under the menu's own reason, as Escape does; with no game
 /// the menu shows already and cannot close; while a game loads it refuses, as the load's view covers the window.
-/// Shipping, as Escape and the menu's Resume run it.
+/// Release, as Escape and the menu's Resume run it.
 pub(crate) struct GameMenuCommand;
 
 impl CommandDeclaration for GameMenuCommand {
   const NAME: &'static str = "menu";
   const ABOUT: &'static str = "opens the menu over the game played, holding it paused, or closes it; switches with \
     none, as Escape does. With no game the menu always shows";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameMenuArguments;
 }
 

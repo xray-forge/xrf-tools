@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameTimeFactorCommand {
   const NAME: &'static str = "factor";
   const GROUP: Option<&'static str> = Some(GameTimeOfDayCommand::NAME);
   const ABOUT: &'static str = "shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameTimeFactorArguments;
 }
 

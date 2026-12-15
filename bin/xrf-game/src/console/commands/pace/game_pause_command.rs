@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -13,15 +13,15 @@ pub(crate) struct GamePauseArguments {
 }
 
 /// `pause [on|off]`: holds the game under the developer pause, drawing on, or runs it again, as Escape and Pause do.
-/// A loop command: never recorded, taken during replays.
+/// A loop command: never recorded, taken during replays. Every run holds it, a player's pause; `step` is development's.
 pub(crate) struct GamePauseCommand;
 
 impl CommandDeclaration for GamePauseCommand {
   const NAME: &'static str = "pause";
   const ABOUT: &'static str = "pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape \
     and Pause do, a step running stopped where it stands";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Release;
   type Arguments = GamePauseArguments;
 }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
 
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameInventoryWieldCommand {
   const NAME: &'static str = "wield";
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryWieldArguments;
 }
 

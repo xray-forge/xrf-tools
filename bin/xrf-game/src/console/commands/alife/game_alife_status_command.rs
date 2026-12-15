@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
@@ -14,8 +14,8 @@ impl CommandDeclaration for GameAlifeStatusCommand {
   const NAME: &'static str = "status";
   const GROUP: Option<&'static str> = Some(GameAlifeCommands::ALIFE);
   const ABOUT: &'static str = "where A-Life stands: its objects online and in squads, its distances, its last update";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

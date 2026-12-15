@@ -5,7 +5,7 @@ use crate::console::commands::camera::game_camera_goto_command::GameCameraGotoCo
 use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 
-/// Console commands for the camera, every one `Cheat`. The free camera belongs to presentation, so `camera free`,
+/// Console commands for the camera, every one `Development`. The free camera belongs to presentation, so `camera free`,
 /// `camera goto` and a free `camera pose` are not recorded and work while paused or replaying; `camera pose` of the
 /// actor is a recorded loop command.
 pub(crate) struct GameCameraCommands;

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
@@ -15,15 +15,15 @@ pub(crate) struct GameInventoryArguments {
 }
 
 /// `inventory [owner]`, the inventory group's own command: lists what an owner holds, the player unless an id is
-/// given, read between ticks. A read of any owner's, so a development build's.
+/// given, read between ticks. A read of any owner's, so a development run's.
 pub(crate) struct GameInventoryCommand;
 
 impl CommandDeclaration for GameInventoryCommand {
   const NAME: &'static str = GameInventoryCommands::INVENTORY;
   const ABOUT: &'static str = "lists what an owner holds, the player unless an id is given: each item's id, section, \
     place and weight, with the weight carried against the carry limit";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameInventoryArguments;
 }
 

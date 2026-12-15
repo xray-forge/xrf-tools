@@ -1,12 +1,13 @@
+use crate::availability::command_availability_marker::CommandAvailabilityMarker;
+use crate::availability::release::Release;
 use crate::command_arguments::CommandArguments;
-use crate::command_availability::CommandAvailability;
 use crate::command_exposure::CommandExposure;
 use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
 
 /// A command as every caller sees it, the console, the bridge and scripts alike: its name, group, about text, whether
-/// agents call it as a call of its own, which builds hold it, and the type its values read into. Declared on a unit
+/// agents call it as a call of its own, which runs hold it, and the type its values read into. Declared on a unit
 /// struct; the console's command adds what it runs.
 pub trait CommandDeclaration {
   /// The name a line names it by, within its group where it has one.
@@ -22,9 +23,9 @@ pub trait CommandDeclaration {
   /// signature (the bridge's tool `game_<call>`); none for a command reached by console lines alone.
   const EXPOSURE: Option<CommandExposure> = None;
 
-  /// Which builds hold it. It has no default: a declaration states it, so none ships to players by being forgotten,
-  /// and none is kept from them.
-  const AVAILABILITY: CommandAvailability;
+  /// Which runs hold it, as a marker type: `Release` or `Development`. It has no default: a declaration states it, so
+  /// none reaches players by being forgotten, and none is kept from them; a caller requiring a level bounds by it.
+  type Availability: CommandAvailabilityMarker;
 
   /// The type its values read into.
   type Arguments: CommandArguments;
@@ -37,7 +38,7 @@ pub trait CommandDeclaration {
       about: Self::ABOUT,
       arguments: Self::Arguments::describe(),
       exposure: Self::EXPOSURE,
-      availability: Self::AVAILABILITY,
+      availability: Self::Availability::AVAILABILITY,
     }
   }
 
@@ -75,5 +76,19 @@ pub trait CommandDeclaration {
   /// Refuses arguments past their bounds.
   fn create_line(arguments: &Self::Arguments) -> Result<String, CommandRefusal> {
     Ok(Self::create_values(arguments)?.create_line(&Self::signature()))
+  }
+
+  /// The console line running it with `arguments`, as `create_line` writes it, for a command every run holds: the line
+  /// the game's menu, its windows and the player's keys send. A `Development` declaration has none, refused where it
+  /// is called, so a player's line cannot name a command a release run refuses.
+  ///
+  /// # Errors
+  ///
+  /// Refuses arguments past their bounds.
+  fn create_release_line(arguments: &Self::Arguments) -> Result<String, CommandRefusal>
+  where
+    Self: CommandDeclaration<Availability = Release>,
+  {
+    Self::create_line(arguments)
   }
 }

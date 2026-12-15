@@ -1,13 +1,13 @@
 use serde_json::{Map, Value};
 
+use crate::availability::command_availability::CommandAvailability;
 use crate::command_argument::command_argument::CommandArgument;
-use crate::command_availability::CommandAvailability;
 use crate::command_exposure::CommandExposure;
 use crate::command_presence::CommandPresence;
 
 /// What a command is called and what it takes, which its console help, its line's words, its JSON and its agent's
 /// schema are all read from: its name, its group, its about text, its arguments in order, the remote call agents reach
-/// it by where it is exposed, and which builds hold it.
+/// it by where it is exposed, and which runs hold it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandSignature {
   /// The name a line names it by, within its group where it has one (`set` of `weather set`).
@@ -19,7 +19,7 @@ pub struct CommandSignature {
   pub arguments: Vec<CommandArgument>,
   /// The remote call agents reach it by rather than through a console line; none for a command not exposed.
   pub exposure: Option<CommandExposure>,
-  /// Which builds hold it: shipping, cheat-enabled or development.
+  /// Which runs hold it, its declaration's marker's value: every run, or development runs only.
   pub availability: CommandAvailability,
 }
 

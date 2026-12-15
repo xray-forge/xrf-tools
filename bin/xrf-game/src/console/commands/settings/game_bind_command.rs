@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -34,8 +34,8 @@ impl CommandDeclaration for GameBindCommand {
   const NAME: &'static str = "bind";
   const ABOUT: &'static str = "binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none \
     to restore the tree's, its second key with second; with no key shows both of the action's";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameBindArguments;
 }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_wire::GameReadSubject;
 
@@ -17,7 +17,7 @@ pub(crate) struct GameAlifeEventsArguments {
 }
 
 /// `alife events [count]`, a verb of the A-Life group: lists the newest events of the history presentation keeps,
-/// within the bridge `events` read's bounds. A read, so a development build's.
+/// within the bridge `events` read's bounds. A read, so a development run's.
 pub(crate) struct GameAlifeEventsCommand;
 
 impl CommandDeclaration for GameAlifeEventsCommand {
@@ -25,8 +25,8 @@ impl CommandDeclaration for GameAlifeEventsCommand {
   const GROUP: Option<&'static str> = Some(GameAlifeCommands::ALIFE);
   const ABOUT: &'static str = "what A-Life told, the newest first, an event a line with the tick that told it and its \
     object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameAlifeEventsArguments;
 }
 

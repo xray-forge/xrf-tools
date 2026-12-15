@@ -1,8 +1,8 @@
 use clap::Parser;
 use xrf_game_command::CommandAnswer;
 use xrf_game_wire::{
-  GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameLaunchOptionDescription,
-  GameLaunchVerbDescription,
+  GameConsoleCommandAvailability, GameConsoleCommandDescription, GameDescription, GameDescriptionDigest,
+  GameLaunchOptionDescription, GameLaunchVerbDescription,
 };
 use xrf_testing::SnapshotFile;
 
@@ -40,7 +40,10 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
     described, registered,
     "every registered command and the console's own help, by name"
   );
-  assert_eq!(find_command(&description, "help").availability, "shipping");
+  assert_eq!(
+    find_command(&description, "help").availability,
+    GameConsoleCommandAvailability::Release
+  );
   assert!(
     description
       .launch

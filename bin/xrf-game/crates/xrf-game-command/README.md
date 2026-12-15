@@ -13,15 +13,15 @@ Declare a command, read a line's words into its values and its arguments, and wr
 
 ```rust
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandValues};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandValues, Development};
 
 struct Step;
 
 impl CommandDeclaration for Step {
   const NAME: &'static str = "step";
   const ABOUT: &'static str = "runs the game a number of ticks, then pauses it";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = StepArguments;
 }
 
@@ -43,19 +43,49 @@ assert_eq!(values.create_line(&Step::signature()), "step 10");
 
 A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GROUP` where it is a noun's verb
 (`weather set`), its `ABOUT` text, an `EXPOSURE` where agents reach it as a call of its own (a `CommandExposure`
-naming the call, `pose`, which the bridge offers as its tool `game_pose`), its `AVAILABILITY` (a
-`CommandAvailability`: `Shipping`, `Cheat` or `Development`, with no default, so every declaration states which builds
-hold it), and its `Arguments` type, derived with `CommandArguments` beside serde's derives, so its arguments are
-declared once, as fields; one taking nothing takes `CommandNoArguments`. `signature()` gives its `CommandSignature`:
-each `CommandArgument`'s name, help (its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real,
-text, point, supplied list, rest of the line) and `CommandPresence` (required, optional, repeated). A real's and a
-point's bounds are `CommandRealBounds`: each end a `CommandRealEnd`, taken itself, open, or undeclared and left to its
-type's own range, which no refusal, help or schema names (`factor is 0, past its bound above 0`), and the `f32` it
-narrows to where its type is one.
+naming the call, `pose`, which the bridge offers as its tool `game_pose`), its `Availability` and its `Arguments`
+type, derived with `CommandArguments` beside serde's derives, so its arguments are declared once, as fields; one taking
+nothing takes `CommandNoArguments`. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name, help
+(its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list, rest of
+the line) and `CommandPresence` (required, optional, repeated). A real's and a point's bounds are `CommandRealBounds`:
+each end a `CommandRealEnd`, taken itself, open, or undeclared and left to its type's own range, which no refusal,
+help or schema names (`factor is 0, past its bound above 0`), and the `f32` it narrows to where its type is one.
 
 A text word takes at most `CommandKind::LONGEST_WORD` characters and the rest of a line at most
 `CommandKind::LONGEST_REST` (32,768) unless its declaration says; a channel carrying lines holds its own bound at least
 that long.
+
+## Availability
+
+A declaration names which runs hold it by type, `type Availability = Release;` or `Development`, the two markers of
+the sealed `CommandAvailabilityMarker`, with no default, so every declaration states it. The signature carries the
+marker's value, `CommandAvailability::{Release, Development}` (`release` and `development` in the game's
+description), which help and the description read. A caller requiring a level bounds by the type:
+`create_release_line` builds a line only for a `Release` declaration, so a player's line naming a development command
+is refused where it is written:
+
+```rust,compile_fail,E0271
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+
+struct Step;
+
+impl CommandDeclaration for Step {
+  const NAME: &'static str = "step";
+  const ABOUT: &'static str = "runs the game a number of ticks, then pauses it";
+
+  type Availability = Development;
+  type Arguments = StepArguments;
+}
+
+#[derive(Serialize, Deserialize, CommandArguments)]
+struct StepArguments {
+  /// The ticks to run, one unless given
+  ticks: Option<u32>,
+}
+
+let _ = Step::create_release_line(&StepArguments { ticks: None });
+```
 
 ## Values and text
 

@@ -1,7 +1,7 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
@@ -21,14 +21,14 @@ pub(crate) struct GameSaveArguments {
 }
 
 /// `save [name]`: asks play to save the running game under the name given, the next quick save by default, answering
-/// once written. Shipping, as the quick save key and the saves window run it.
+/// once written. Release, as the quick save key and the saves window run it.
 pub(crate) struct GameSaveCommand;
 
 impl CommandDeclaration for GameSaveCommand {
   const NAME: &'static str = "save";
   const ABOUT: &'static str = "saves the running game as name, or as the next of three quick saves";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameSaveArguments;
 }
 

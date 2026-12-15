@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -16,8 +16,8 @@ impl CommandDeclaration for GameTimingsTickCommand {
   const ABOUT: &'static str = "what the game loop's ticks cost over the last second: the whole tick, the step, each \
     system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and \
     how many began more than a tick late";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

@@ -1,7 +1,7 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
+use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -49,8 +49,8 @@ impl CommandDeclaration for GameScreenshotCommand {
   const NAME: &'static str = "screenshot";
   const ABOUT: &'static str = "saves a screenshot to the screenshots directory: clean (the default) the world alone, \
     tools the frame as the window shows it, the developer's tools and what they draw included";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameScreenshotArguments;
 }
 

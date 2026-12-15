@@ -1,7 +1,7 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
@@ -21,15 +21,15 @@ pub(crate) struct GameLoadArguments {
 }
 
 /// `load [name]`: asks play to load the save named, the last written by default, answering once it is in place.
-/// Shipping, as the menu's Load last save, the quick load key and the saves window run it.
+/// Release, as the menu's Load last save, the quick load key and the saves window run it.
 pub(crate) struct GameLoadCommand;
 
 impl CommandDeclaration for GameLoadCommand {
   const NAME: &'static str = "load";
   const ABOUT: &'static str = "loads save name, or the last save written, as X-Ray's load_last_save: in place of the \
     running game on its level, else from its spawn";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
 
+  type Availability = Release;
   type Arguments = GameLoadArguments;
 }
 

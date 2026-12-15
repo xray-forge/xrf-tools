@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_wire::GameLaunch;
 
@@ -15,7 +15,8 @@ pub(crate) struct GameWindowInputArguments {
 }
 
 /// `window_input [on|off]`: shows whether the window's keyboard and mouse play, or sets it. The General menu and the
-/// bridge run it as lines, and the takeover chord runs it on (`GameWindowTakeover`).
+/// bridge run it as lines, and the takeover chord runs it on (`GameWindowTakeover`). Every run holds it, so the person
+/// at the machine can always take the keyboard and mouse back.
 pub(crate) struct GameWindowInputCommand;
 
 impl GameWindowInputCommand {
@@ -65,8 +66,8 @@ impl CommandDeclaration for GameWindowInputCommand {
   const NAME: &'static str = "window_input";
   const ABOUT: &'static str =
     "shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Release;
   type Arguments = GameWindowInputArguments;
 }
 

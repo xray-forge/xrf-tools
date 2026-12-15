@@ -2,10 +2,11 @@ use std::io::{self, Write};
 use std::sync::Arc;
 
 use clap::{Arg, Command, CommandFactory};
+use xrf_game_command::CommandAvailability;
 use xrf_game_console::ConsoleCommandInfo;
 use xrf_game_wire::{
-  GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
-  GameLaunchOptionDescription, GameLaunchVerbDescription,
+  GameConsoleCommandAvailability, GameConsoleCommandDescription, GameConsoleDescription, GameDescription,
+  GameLaunchDescription, GameLaunchOptionDescription, GameLaunchVerbDescription,
 };
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -138,14 +139,19 @@ impl GameDescriber {
     GameConsoleCommandDescription {
       name: info.signature.format_name(),
       about: String::from(info.signature.about),
-      availability: serde_json::to_value(info.signature.availability)
-        .ok()
-        .and_then(|written| written.as_str().map(String::from))
-        .expect("an availability writes as its name"),
+      availability: Self::describe_availability(info.signature.availability),
       usage: info.signature.format_usage(),
       input: info.signature.create_schema(),
       exposure: info.signature.exposure.map(|exposure| String::from(exposure.call)),
       answer: info.answer,
+    }
+  }
+
+  /// The wire's name for the runs `availability` holds a command in.
+  fn describe_availability(availability: CommandAvailability) -> GameConsoleCommandAvailability {
+    match availability {
+      CommandAvailability::Release => GameConsoleCommandAvailability::Release,
+      CommandAvailability::Development => GameConsoleCommandAvailability::Development,
     }
   }
 }

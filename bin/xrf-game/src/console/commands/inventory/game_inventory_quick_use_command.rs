@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
 
@@ -26,8 +26,8 @@ impl CommandDeclaration for GameInventoryQuickUseCommand {
   const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
   const ABOUT: &'static str = "uses what a quick slot names as its quick_use key does: the first of its section with \
     a use left on the belt, then in the ruck, at the next tick";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameInventoryQuickUseArguments;
 }
 

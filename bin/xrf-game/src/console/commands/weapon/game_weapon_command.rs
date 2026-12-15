@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
@@ -13,8 +13,8 @@ impl CommandDeclaration for GameWeaponCommand {
   const NAME: &'static str = GameWeaponCommands::WEAPON;
   const ABOUT: &'static str =
     "shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;
@@ -15,15 +15,15 @@ pub(crate) struct GameWeatherListArguments {
 }
 
 /// `weather list [all]`, a verb of the weather group: lists the cycles the level offers, the one it starts in marked,
-/// or every cycle the game has. A read, so a development build's.
+/// or every cycle the game has. A read, so a development run's.
 pub(crate) struct GameWeatherListCommand;
 
 impl CommandDeclaration for GameWeatherListCommand {
   const NAME: &'static str = "list";
   const GROUP: Option<&'static str> = Some(GameWeatherCommands::WEATHER);
   const ABOUT: &'static str = "the cycles the level offers, the first it starts in; all lists every cycle the game has";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
 
+  type Availability = Development;
   type Arguments = GameWeatherListArguments;
 }
 

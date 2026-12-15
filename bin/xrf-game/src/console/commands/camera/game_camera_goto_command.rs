@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
 use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
@@ -22,8 +22,8 @@ impl CommandDeclaration for GameCameraGotoCommand {
   const GROUP: Option<&'static str> = Some(GameCameraCommands::CAMERA);
   const ABOUT: &'static str = "stands the free camera a few metres off an object of the actor's level, looking at it, \
     at its holder's place where another holds it; the actor stands where it was";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameCameraGotoArguments;
 }
 

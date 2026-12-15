@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_state::{GameCommand, GameWorldCommand};
@@ -65,8 +65,8 @@ impl CommandDeclaration for GamePatrolWalkCommand {
   const ABOUT: &'static str = "walks an online creature of the level along a spawn patrol from its nearest point, at a \
     dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow \
     in a file behind; with an id alone, stops its walk where it stands";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GamePatrolWalkArguments;
 }
 

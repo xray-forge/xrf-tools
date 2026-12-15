@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameWorldCommand};
 
@@ -21,8 +21,8 @@ impl CommandDeclaration for GameSpawnCommand {
   const NAME: &'static str = "spawn";
   const ABOUT: &'static str = "creates a monster or stalker of the section online 4 m ahead of the player, at full \
     health, a stalker with a specific character and its supplies; recorded and replayed, so refused during a replay";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = GameSpawnArguments;
 }
 

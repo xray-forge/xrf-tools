@@ -1,4 +1,4 @@
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameWorldCommand};
 
@@ -12,8 +12,8 @@ pub(crate) struct GameNoclipCommand;
 impl CommandDeclaration for GameNoclipCommand {
   const NAME: &'static str = "noclip";
   const ABOUT: &'static str = "switches between walking and flying through everything";
-  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
+  type Availability = Development;
   type Arguments = CommandNoArguments;
 }
 

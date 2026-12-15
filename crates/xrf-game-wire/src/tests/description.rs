@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
 
+use crate::description::game_console_command_availability::GameConsoleCommandAvailability;
 use crate::description::game_console_command_description::GameConsoleCommandDescription;
 use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
@@ -40,7 +41,7 @@ fn describe() -> GameDescription {
       commands: vec![GameConsoleCommandDescription {
         name: String::from("step"),
         about: String::from("runs the game a number of ticks"),
-        availability: String::from("development"),
+        availability: GameConsoleCommandAvailability::Development,
         usage: String::from("[ticks]"),
         input: json!({ "type": "object", "properties": { "ticks": { "type": "integer" } }, "additionalProperties": false }),
         exposure: None,
@@ -70,10 +71,27 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
   assert_eq!(written["launch"]["verbs"][0]["name"], json!("start"));
   assert_eq!(written["launch"]["verbs"][0]["arguments"][0]["required"], json!(true));
   assert_eq!(written["console"]["commands"][0]["exposure"], Value::Null);
+  assert_eq!(written["console"]["commands"][0]["availability"], json!("development"));
   assert_eq!(
     serde_json::from_value::<GameDescription>(written).expect("a description reads"),
     describe(),
     "read back as written"
+  );
+}
+
+#[test]
+fn reads_an_availability_only_as_one_of_its_two_levels() {
+  assert_eq!(
+    [json!("release"), json!("development")]
+      .map(|written| serde_json::from_value::<GameConsoleCommandAvailability>(written).expect("a level reads")),
+    [
+      GameConsoleCommandAvailability::Release,
+      GameConsoleCommandAvailability::Development
+    ]
+  );
+  assert!(
+    serde_json::from_value::<GameConsoleCommandAvailability>(json!("cheat")).is_err(),
+    "no third level"
   );
 }
 
