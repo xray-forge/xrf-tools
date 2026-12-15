@@ -1,6 +1,8 @@
 use std::ops::{ControlFlow, Range};
 
 use xrf_geometry::TraceHit;
+use xrf_job::parallel::join;
+use xrf_job::parallel::prelude::*;
 use xrf_level::LevelLightRole;
 use xrf_math::glam::Vec3;
 use xrf_math::{Vector2d, Vector3d};
@@ -40,6 +42,9 @@ pub(crate) struct LightChartLighter<'a> {
 }
 
 impl LightChartLighter<'_> {
+  /// The rows of a chart a thread makes the points of at a time, so a chart filling a page is not one thread's work.
+  const BAND_ROWS: u32 = 32;
+
   /// The light and border `chart` takes, as `CDeflector::Light` leaves it: lit at its size ([`Self::calculate`]) and
   /// settled ([`Self::settle`]), lit again at a smaller size where it may shrink, then bordered ([`Self::expand`]).
   pub(crate) fn light(&self, chart: &LightChart) -> LitChart {
@@ -138,44 +143,24 @@ impl LightChartLighter<'_> {
   /// eighth-texel steps, every texel with no sample and no walk yet taking the edge's point there, facing the face
   /// (`L_Direct_Edge`).
   pub(crate) fn get_points(&self, chart: &LightChart, width: u32, height: u32) -> Vec<LightTexelPoint> {
-    let mut is_taken: Vec<bool> = vec![false; (width * height) as usize];
-    let mut points: Vec<LightTexelPoint> = Vec::new();
     let triangles: Vec<[Vector2d; 3]> =
       chart.remap([0, 0], [width, height], [width, height], LightmapOrientation::Upright);
-    let jitter: &[[f32; 2]] = self.scene.get_jitter();
+    let mut points: Vec<LightTexelPoint> = (0..height)
+      .step_by(Self::BAND_ROWS as usize)
+      .collect::<Vec<u32>>()
+      .into_par_iter()
+      .map(|first| {
+        let rows: Range<u32> = first..(first + Self::BAND_ROWS).min(height);
+
+        self.get_samples(chart, &triangles, width, height, rows)
+      })
+      .collect::<Vec<_>>()
+      .concat();
     let (dimension_x, dimension_y) = (width as f32, height as f32);
-    let (half_x, half_y) = (0.5 / dimension_x, 0.5 / dimension_y);
-    let (spread_x, spread_y) = (0.4999 / dimension_x, 0.4999 / dimension_y);
-    let sample = |x: u32, y: u32, [jitter_x, jitter_y]: [f32; 2]| {
-      Vector2d::new(
-        x as f32 / dimension_x + half_x + jitter_x * spread_x,
-        y as f32 / dimension_y + half_y + jitter_y * spread_y,
-      )
-    };
-    // Each texel's samples: the chart's face holding each, and where on it.
-    let mut held: Vec<Option<(usize, [f32; 3])>> = vec![None; (width * height) as usize * jitter.len()];
+    let mut is_taken: Vec<bool> = vec![false; (width * height) as usize];
 
-    for (index, triangle) in triangles.iter().enumerate() {
-      let (xs, ys) = Self::get_texels(triangle, width, height);
-
-      for y in ys {
-        for x in xs.clone() {
-          for (number, offset) in jitter.iter().enumerate() {
-            let slot: usize = (y * width + x) as usize * jitter.len() + number;
-
-            if held[slot].is_none() {
-              held[slot] = Self::get_barycentric(triangle, &sample(x, y, *offset)).map(|weights| (index, weights));
-            }
-          }
-        }
-      }
-    }
-
-    for texel in 0..(width * height) as usize {
-      for (index, weights) in held[texel * jitter.len()..(texel + 1) * jitter.len()].iter().flatten() {
-        is_taken[texel] = true;
-        points.push(self.get_sample(texel as u32, chart.faces[*index], weights));
-      }
+    for point in &points {
+      is_taken[point.texel as usize] = true;
     }
 
     let texel_size: f32 = (1.0 / width.max(height) as f32) / 8.0;
@@ -229,6 +214,53 @@ impl LightChartLighter<'_> {
     }
 
     points
+  }
+
+  /// The points of `rows`' texels of `chart` at `width` by `height`, its faces at `triangles` on it: each texel's jitter
+  /// samples, on the first face holding each. A texel's samples depend on no other row's.
+  fn get_samples(
+    &self,
+    chart: &LightChart,
+    triangles: &[[Vector2d; 3]],
+    width: u32,
+    height: u32,
+    rows: Range<u32>,
+  ) -> Vec<LightTexelPoint> {
+    let jitter: &[[f32; 2]] = self.scene.get_jitter();
+    let (dimension_x, dimension_y) = (width as f32, height as f32);
+    let (half_x, half_y) = (0.5 / dimension_x, 0.5 / dimension_y);
+    let (spread_x, spread_y) = (0.4999 / dimension_x, 0.4999 / dimension_y);
+    let first_texel: u32 = rows.start * width;
+    // Each texel's samples: the chart's face holding each, and where on it.
+    let mut held: Vec<Option<(usize, [f32; 3])>> = vec![None; rows.len() * width as usize * jitter.len()];
+
+    for (index, triangle) in triangles.iter().enumerate() {
+      let (xs, ys) = Self::get_texels(triangle, width, height);
+
+      for y in ys.start.max(rows.start)..ys.end.min(rows.end) {
+        for x in xs.clone() {
+          let slot: usize = (y * width + x - first_texel) as usize * jitter.len();
+
+          for (held, [jitter_x, jitter_y]) in held[slot..slot + jitter.len()].iter_mut().zip(jitter) {
+            if held.is_none() {
+              let sample: Vector2d = Vector2d::new(
+                x as f32 / dimension_x + half_x + jitter_x * spread_x,
+                y as f32 / dimension_y + half_y + jitter_y * spread_y,
+              );
+
+              *held = Self::get_barycentric(triangle, &sample).map(|weights| (index, weights));
+            }
+          }
+        }
+      }
+    }
+
+    held
+      .chunks_exact(jitter.len())
+      .zip(first_texel..)
+      .flat_map(|(samples, texel)| samples.iter().flatten().map(move |sample| (texel, sample)))
+      .map(|(texel, (index, weights))| self.get_sample(texel, chart.faces[*index], weights))
+      .collect()
   }
 
   /// The sample of `texel` at `weights` on `face`: its corners blended there, facing its corners' normals blended there and joined
@@ -329,25 +361,29 @@ impl LightChartLighter<'_> {
   /// texels or more tries half; where that holds a quarter, else three quarters; the other side as it is.
   fn get_shrunk(&self, layer: &LightmapLayer) -> Option<(u32, u32)> {
     let (width, height) = (layer.width, layer.height);
-    let side = |length: u32, test: &dyn Fn(u32) -> bool| {
-      if length < 2 {
-        return None;
-      }
-
-      if test(length / 2) {
-        Some(if test(length / 4) { length / 4 } else { length / 2 })
-      } else {
-        let three_quarters: u32 = length * 3 / 4;
-
-        test(three_quarters).then_some(three_quarters)
-      }
-    };
     let packed: Vec<[u8; 4]> = layer.get_packed();
-    let shrunk_width: Option<u32> = side(width, &|width| self.holds(layer, &packed, width, height));
-    let shrunk_height: Option<u32> = side(height, &|height| self.holds(layer, &packed, width, height));
+    let (shrunk_width, shrunk_height) = join(
+      || Self::get_shrunk_side(width, |width| self.holds(layer, &packed, width, height)),
+      || Self::get_shrunk_side(height, |height| self.holds(layer, &packed, width, height)),
+    );
 
     (shrunk_width.is_some() || shrunk_height.is_some())
       .then(|| (shrunk_width.unwrap_or(width), shrunk_height.unwrap_or(height)))
+  }
+
+  /// The least of a quarter, half and three quarters of `length` that `test` holds, a quarter tried only where half does.
+  fn get_shrunk_side(length: u32, test: impl Fn(u32) -> bool) -> Option<u32> {
+    if length < 2 {
+      return None;
+    }
+
+    if test(length / 2) {
+      Some(if test(length / 4) { length / 4 } else { length / 2 })
+    } else {
+      let three_quarters: u32 = length * 3 / 4;
+
+      test(three_quarters).then_some(three_quarters)
+    }
   }
 
   /// `rms_test`: whether `layer`, its texels `packed`, shrunk to `width` by `height` and grown back stays within

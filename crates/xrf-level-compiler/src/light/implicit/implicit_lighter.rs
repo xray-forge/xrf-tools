@@ -1,12 +1,14 @@
 use std::ops::Range;
+use std::sync::{Mutex, MutexGuard};
 
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_math::glam::Vec3;
 use xrf_math::{Vector2d, Vector3d};
 
 use crate::geometry::surface::geometry_normals::GeometryNormals;
+use crate::light::bake::light_pipeline::LightPipeline;
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
 use crate::light::lightmap::lit::light_texel_point::LightTexelPoint;
@@ -95,7 +97,7 @@ impl ImplicitLighter<'_> {
   }
 
   /// The map of texture `name`, of the texels `base` holds, over `faces`, its points lit by `light_points` a band of
-  /// rows at a time ([`Self::BAND_POINTS`]).
+  /// rows at a time ([`Self::BAND_POINTS`]), a few bands at once ([`LightPipeline`]).
   ///
   /// A texel takes half the mean light of every face under each of its jitter samples (`ImplicitExecute::Execute`),
   /// each facing its corners' normals blended there, the face itself let through. Unlit texels are then filled ring by
@@ -107,7 +109,7 @@ impl ImplicitLighter<'_> {
     width: u32,
     height: u32,
     faces: &[u32],
-    mut light_points: impl FnMut(&[LightTexelPoint]) -> XrfResult<Vec<LightColor>>,
+    light_points: impl Fn(&[LightTexelPoint]) -> XrfResult<Vec<LightColor>> + Sync,
   ) -> XrfResult<ImplicitMap> {
     let jitter: &[[f32; 2]] = self.lighter.scene.get_jitter();
     let (dimension_x, dimension_y) = (width as f32, height as f32);
@@ -115,13 +117,14 @@ impl ImplicitLighter<'_> {
     let (spread_x, spread_y) = (0.499 / dimension_x, 0.499 / dimension_y);
     let cells: Vec<Vec<u32>> = self.get_cells(faces, width, height);
     let columns: u32 = width.div_ceil(Self::CELL);
-    let mut layer: LightmapLayer = LightmapLayer::new(width, height);
+    let layer: Mutex<LightmapLayer> = Mutex::new(LightmapLayer::new(width, height));
     let band: u32 = Self::get_band_rows(width, height, jitter.len());
     let scope: JobScope = self.job.enter(Self::PROGRESS_ROWS, Some(u64::from(height)));
 
-    for first in (0..height).step_by(band as usize) {
+    LightPipeline::run(height.div_ceil(band) as usize, |index| {
       self.job.check_cancelled()?;
 
+      let first: u32 = index as u32 * band;
       let rows: Range<u32> = first..(first + band).min(height);
       let row_count: u64 = u64::from(rows.end - rows.start);
       let texels: Range<usize> = (rows.start * width) as usize..(rows.end * width) as usize;
@@ -162,9 +165,20 @@ impl ImplicitLighter<'_> {
 
       xrf_profiler::scope!("implicit map assemble");
 
+      // Filled on this thread alone, as no band may hold the map across parallel work.
+      let mut layer: MutexGuard<'_, LightmapLayer> = layer
+        .lock()
+        .map_err(|_| XrfError::internal("A band failed while filling its map"))?;
+
       LightChartLighter::assemble_into(&mut layer, texels, &points, &colors);
       scope.advance_by(row_count);
-    }
+
+      Ok(())
+    })?;
+
+    let mut layer: LightmapLayer = layer
+      .into_inner()
+      .map_err(|_| XrfError::internal("A band failed while filling its map"))?;
 
     xrf_profiler::scope!("implicit map borders");
 

@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::parallel::prelude::*;
@@ -23,8 +23,9 @@ pub(crate) struct LightGpuEvaluator {
   pipeline: wgpu::ComputePipeline,
   /// Every role's lights in turn.
   lights: wgpu::Buffer,
-  /// The batch's buffers and the bind group over them, made again larger when a batch outgrows them.
-  batch: Mutex<Option<LightGpuBatchBuffers>>,
+  /// Buffers no batch is using, each made again larger when a batch outgrows it; as many as batches were ever lit at
+  /// once.
+  idle: Mutex<Vec<LightGpuBatchBuffers>>,
 }
 
 /// A batch's buffers, each holding `capacity` of its records, and the bind group over them.
@@ -91,11 +92,12 @@ impl LightGpuEvaluator {
       layout,
       pipeline,
       lights,
-      batch: Mutex::new(None),
+      idle: Mutex::new(Vec::new()),
     })
   }
 
-  /// Adds to `colors` the light of each of `batch`'s points, `points`, in their order.
+  /// Adds to `colors` the light of each of `batch`'s points, `points`, in their order. Threads may each evaluate a batch
+  /// at once, the GPU taking them in turn.
   ///
   /// # Errors
   ///
@@ -110,20 +112,12 @@ impl LightGpuEvaluator {
       return Ok(());
     }
 
-    let mut buffers = self
-      .batch
-      .lock()
-      .map_err(|_| XrfError::internal("A light batch failed while holding the GPU's buffers"))?;
     let wanted: [usize; 3] = [points.len(), batch.clusters.len(), batch.cluster_lights.len()];
-
-    if buffers
-      .as_ref()
-      .is_some_and(|held| held.capacity.iter().zip(wanted).any(|(held, wanted)| *held < wanted))
-    {
-      *buffers = None;
-    }
-
-    let held: &LightGpuBatchBuffers = buffers.get_or_insert_with(|| self.create_batch_buffers(wanted));
+    let held: LightGpuBatchBuffers = self
+      .lock_idle()?
+      .pop()
+      .filter(|held| held.capacity.iter().zip(wanted).all(|(held, wanted)| *held >= wanted))
+      .unwrap_or_else(|| self.create_batch_buffers(wanted));
 
     {
       xrf_profiler::scope!("light batch upload");
@@ -152,7 +146,18 @@ impl LightGpuEvaluator {
             .map(LightColor::from),
         );
       },
-    )
+    )?;
+    self.lock_idle()?.push(held);
+
+    Ok(())
+  }
+
+  /// The idle buffers, locked only to take or give back one.
+  fn lock_idle(&self) -> XrfResult<MutexGuard<'_, Vec<LightGpuBatchBuffers>>> {
+    self
+      .idle
+      .lock()
+      .map_err(|_| XrfError::internal("A light batch failed while holding the GPU's buffers"))
   }
 
   /// Buffers holding `wanted` points, clusters and clusters' lights, with room to grow by half, and their bind group.

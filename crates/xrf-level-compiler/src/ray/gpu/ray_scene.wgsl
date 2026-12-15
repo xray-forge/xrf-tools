@@ -6,9 +6,9 @@ enable wgpu_ray_query;
 // passed. The structure holds two geometries: the opaque faces, any one of which stops the light, so the hardware ends
 // the ray at the first; and the alpha faces, each dimming the light by its texture's alpha at the nearest texel to the
 // hit's texture coordinates, wrapped as the SDK wraps them. Faces passing light are left out, as they change nothing.
-// Where a ray passes a face of its own, every face is a candidate, an opaque one taken unless it is the ray's own;
-// where the rules ask for the CPU's ray test, every face is a candidate too, taken only where that test meets it, so
-// grazing crossings the device's watertight test takes count as the CPU counts them.
+// Where a ray passes a face of its own, or the rules ask for the CPU's ray test, so that grazing crossings the device's
+// watertight test takes count as the CPU counts them, the opaque face the hardware ended at is held to that; only where
+// it does not count is the ray walked again, every face tested before it is taken.
 //
 // Every shader tracing the ray model is compiled after this file, its own bindings in group 1
 // (`RayGpuScene::create_pipelines`).
@@ -115,9 +115,21 @@ fn cross_face(is_alpha: bool, face: u32, origin: vec3<f32>, direction: vec3<f32>
   return vec3<f32>(u, v, select(0.0, 1.0, distance > 0.0 && distance <= range));
 }
 
+// `walk`'s answer where the opaque face the hardware ended the ray at does not stop it.
+const UNDECIDED: f32 = -1.0;
+
 // How much light passes from `origin` along `direction` within `range` by `rules`, the face of skip code `skip` passed
-// where they pass a ray's own.
-fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: u32) -> f32 {
+// where they pass a ray's own. The hardware ends the ray at an opaque face of its choosing, which is then held to the
+// rules: `UNDECIDED` where they pass that one, as others may lie behind it. With `is_each_tested` every opaque face is
+// held to them before it is taken, which always decides and costs a return to the shader for each.
+fn walk(
+  origin: vec3<f32>,
+  direction: vec3<f32>,
+  range: f32,
+  skip: u32,
+  rules: u32,
+  is_each_tested: bool,
+) -> f32 {
   let is_skipping: bool = (rules & RULE_SKIPPING) != 0u && skip != NO_SKIP;
   let is_cpu_test: bool = (rules & RULE_CPU_TEST) != 0u;
   // The face the SDK's culled ray test keeps is the side its corners' normal, `(p1 - p0) x (p2 - p0)`, points to,
@@ -128,7 +140,7 @@ fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: 
     flags |= RAY_FLAG_CULL_BACK_FACING;
   }
 
-  if (is_skipping || is_cpu_test) {
+  if (is_each_tested) {
     flags |= RAY_FLAG_FORCE_NO_OPAQUE;
   }
 
@@ -137,8 +149,6 @@ fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: 
 
   rayQueryInitialize(&query, scene, RayDesc(flags, 0xffu, 0.0, range, origin, direction));
 
-  // The alpha geometry's faces are candidates, and where a face is passed or tested again the opaque ones too, taken
-  // but for those; else the hardware commits the opaque ones itself.
   while (rayQueryProceed(&query)) {
     let candidate: RayIntersection = rayQueryGetCandidateIntersection(&query);
     let is_alpha: bool = candidate.geometry_index != 0u;
@@ -161,16 +171,42 @@ fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: 
     }
 
     if (!is_alpha) {
-      rayQueryConfirmIntersection(&query);
-      continue;
+      return 0.0;
     }
 
     transmittance *= alpha_transmittance(alpha_faces[candidate.primitive_index], barycentrics, rules);
+
+    // No later face gives light back.
+    if (transmittance == 0.0) {
+      return 0.0;
+    }
   }
 
-  if (rayQueryGetCommittedIntersection(&query).kind != RAY_QUERY_INTERSECTION_NONE) {
-    return 0.0;
+  let committed: RayIntersection = rayQueryGetCommittedIntersection(&query);
+
+  if (committed.kind == RAY_QUERY_INTERSECTION_NONE) {
+    return transmittance;
   }
 
-  return transmittance;
+  if (is_skipping && committed.primitive_index == skip) {
+    return UNDECIDED;
+  }
+
+  if (is_cpu_test && cross_face(false, committed.primitive_index, origin, direction, range).z == 0.0) {
+    return UNDECIDED;
+  }
+
+  return 0.0;
+}
+
+// How much light passes from `origin` along `direction` within `range` by `rules`, the face of skip code `skip` passed
+// where they pass a ray's own.
+fn trace(origin: vec3<f32>, direction: vec3<f32>, range: f32, skip: u32, rules: u32) -> f32 {
+  let transmittance: f32 = walk(origin, direction, range, skip, rules, false);
+
+  if (transmittance != UNDECIDED) {
+    return transmittance;
+  }
+
+  return walk(origin, direction, range, skip, rules, true);
 }

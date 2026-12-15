@@ -1,3 +1,6 @@
+use std::fmt::Display;
+use std::sync::mpsc;
+
 use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{BvhTracer, Tracer};
 use xrf_renderer_core::wgpu::util::DeviceExt;
@@ -183,7 +186,7 @@ impl RayGpuScene {
       resource: wgpu::BindingResource::AccelerationStructure(&tlas),
     }];
 
-    // The corners are read where a candidate is retested as the CPU tests it.
+    // The corners are read where a face is held to the CPU's test.
     for (buffer, binding) in buffers
       .iter()
       .chain(geometries.iter().map(|(corners, _)| corners))
@@ -331,7 +334,8 @@ impl RayGpuScene {
   }
 
   /// What `read` makes of the first `bytes` of `answers` once the GPU has run the dispatches `record` records into one
-  /// pass, the scene bound; `answers` is copied through `readback`, as large at least.
+  /// pass, the scene bound; `answers` is copied through `readback`, as large at least. Threads may each dispatch at once,
+  /// with buffers of their own.
   ///
   /// # Errors
   ///
@@ -364,15 +368,26 @@ impl RayGpuScene {
 
     let slice: wgpu::BufferSlice<'_> = readback.slice(..bytes);
 
+    let unfinished = |error: &dyn Display| XrfError::internal(format!("The GPU did not finish the {label}: {error}"));
+    let (answered, mapping) = mpsc::channel();
+
     {
       xrf_profiler::scope!("ray batch on the GPU", label);
 
-      self.queue.submit(std::iter::once(encoder.finish()));
-      slice.map_async(wgpu::MapMode::Read, |_| {});
+      // None for a submission refused, whose error the scope holds.
+      let submission: Option<wgpu::SubmissionIndex> = self.queue.submit(std::iter::once(encoder.finish()));
+
+      slice.map_async(wgpu::MapMode::Read, move |result| {
+        // Not received where the wait below failed first.
+        let _ = answered.send(result);
+      });
       self
         .device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .map_err(|error| XrfError::internal(format!("The GPU did not finish the {label}: {error}")))?;
+        .poll(wgpu::PollType::Wait {
+          submission_index: submission,
+          timeout: None,
+        })
+        .map_err(|error| unfinished(&error))?;
     }
 
     if let Some(error) = pollster::block_on(scope.pop()) {
@@ -381,6 +396,12 @@ impl RayGpuScene {
         self.name
       )));
     }
+
+    // Another thread's wait may have taken up this mapping and still be answering it.
+    mapping
+      .recv()
+      .map_err(|error| unfinished(&error))?
+      .map_err(|error| unfinished(&error))?;
 
     xrf_profiler::scope!("ray batch read back", label);
 

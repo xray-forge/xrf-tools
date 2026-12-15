@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_geometry::{BvhTracer, Ray};
+use xrf_geometry::{BvhTracer, Facing, Ray};
 use xrf_math::glam::Vec3;
 use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor};
 use xrf_testing::TestSkip;
@@ -135,6 +135,40 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
       [0.0],
       "{name}"
     );
+  }
+
+  Ok(())
+}
+
+#[test]
+fn stops_a_ray_at_another_face_than_its_own() -> XrfResult {
+  let tracer: BvhTracer = tracer();
+  // Down through the roof and the ground. The device ends the ray at whichever it likes, so passing each in turn also
+  // has it end at the one passed, the other still to be found.
+  let ray: Ray = Ray::new(Vec3::new(3.1, 10.0, 0.7), Vec3::NEG_Y, 20.0);
+  let mut met: Vec<u32> = Vec::new();
+
+  xrf_geometry::Tracer::for_each_hit_facing(&tracer, &ray, Facing::Both, |hit| met.push(hit.face));
+
+  assert_eq!(met.len(), 2, "the ray meets the roof and the ground");
+
+  for dxc in dxcs() {
+    let Some(device) = device(dxc.as_ref()) else {
+      continue;
+    };
+    let name: String = device.name.clone();
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+    let batch: RayGpuBatch = RayGpuBatch {
+      singles: met
+        .iter()
+        .zip(0..)
+        .map(|(face, index)| RayGpuSingle::new(&ray, index, gpu.scene.get_skip(Some(*face))))
+        .collect(),
+      ray_count: met.len(),
+      ..RayGpuBatch::default()
+    };
+
+    assert_eq!(gpu.trace(&batch, RayRules::LEVEL)?, [0.0, 0.0], "{name}");
   }
 
   Ok(())

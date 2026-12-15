@@ -129,7 +129,8 @@ neighbouring points, and the light shader (`light_points.wgsl`) evaluates `Light
 ray toward every light that gives the point anything, under `RayRules::LEVEL`, and sums what comes through, so one
 colour a point is read back rather than an answer a ray. The GPU's arithmetic can differ from the CPU's in a last bit,
 which compression can carry: on the proof levels the pages lie within p90 3, p99 12 steps of the CPU's, and as close to
-xrLC's as the CPU's are.
+xrLC's as the CPU's are. Groups of charts and bands of a map are lit a few at once (`LightPipeline`), so the GPU traces
+one while the CPU prepares and settles others.
 
 ## Detail lighter
 

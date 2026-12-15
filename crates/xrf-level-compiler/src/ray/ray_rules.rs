@@ -34,8 +34,9 @@ impl RayRules {
   /// xrLC's (`xrLC_Light/xrDeflectorLight.cpp`): a face stops a ray from either side (`ray_options(0)`), an alpha
   /// texel lets `1 - alpha²` through, and a ray passes its point's own face.
   ///
-  /// The GPU retests each face as the CPU does: with samples on their faces and grazing sky directions, the device's
-  /// watertight test takes crossings the CPU's determinant test turns away, a step of light apart on a lightmap.
+  /// The GPU takes a face only where the CPU's test meets it: with samples on their faces and grazing
+  /// sky directions, the device's watertight test takes crossings the CPU's determinant test turns away, a step of
+  /// light apart on a lightmap.
   pub(crate) const LEVEL: Self = Self {
     facing: Facing::Both,
     alpha: RayAlpha::Squared,

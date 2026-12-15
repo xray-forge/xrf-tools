@@ -3,6 +3,7 @@ use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_math::glam::Vec3;
 
+use crate::light::bake::light_pipeline::LightPipeline;
 use crate::light::gpu::light_gpu_batch::LightGpuBatch;
 use crate::light::gpu::light_gpu_cluster::LightGpuCluster;
 use crate::light::gpu::light_gpu_evaluator::LightGpuEvaluator;
@@ -23,8 +24,8 @@ use crate::ray::gpu::ray_gpu_scene::RayGpuScene;
 /// The CPU's threads find the lights reaching each cluster of points; the GPU traces every point's shadow rays and sums
 /// its light ([`LightGpuEvaluator`]), in dispatch-sized batches.
 ///
-/// Each face the device meets is retested as the CPU tests it, so a point's light is the CPU's but where the GPU's
-/// arithmetic parts in a last bit: one point in a few hundred on a level of trees, a few steps of light, which
+/// A face the device meets counts only where the CPU's test meets it, so a point's light is the CPU's but where the
+/// GPU's arithmetic parts in a last bit: one point in a few hundred on a level of trees, a few steps of light, which
 /// settling a chart can carry further.
 pub(crate) struct LightGpu {
   evaluator: LightGpuEvaluator,
@@ -57,9 +58,8 @@ impl LightGpu {
     self.evaluator.scene.get_name()
   }
 
-  /// Every chart of `charts` lit and bordered as [`LightChartLighter::light`] lights it, chunk by chunk: each chunk's
-  /// charts' points lit together, each chart settled, those shrinking lit again together, each bordered, the chunk
-  /// counted to `scope`.
+  /// Every chart of `charts` lit and bordered as [`LightChartLighter::light`] lights it, chunk by chunk, a few chunks
+  /// at once ([`LightPipeline`]), each counted to `scope`.
   ///
   /// # Errors
   ///
@@ -71,66 +71,92 @@ impl LightGpu {
     job: &JobHandle,
     scope: &JobScope,
   ) -> XrfResult<Vec<LitChart>> {
-    let mut lit: Vec<LitChart> = Vec::with_capacity(charts.len());
-    let mut start: usize = 0;
-
-    while start < charts.len() {
+    let chunks: Vec<&[LightChart]> = Self::get_chunks(charts, lighter.scene.jitter_samples.max(1) as usize);
+    let lit: Vec<Vec<LitChart>> = LightPipeline::run(chunks.len(), |chunk| {
       job.check_cancelled()?;
 
-      let mut end: usize = start;
+      let lit: Vec<LitChart> = self.light_chunk(lighter, chunks[chunk])?;
+
+      scope.advance_by(lit.len() as u64);
+
+      Ok(lit)
+    })?;
+
+    Ok(lit.into_iter().flatten().collect())
+  }
+
+  /// `charts` in runs of about [`Self::CHUNK_POINTS`] points at `samples` a texel, a chart at least.
+  fn get_chunks(charts: &[LightChart], samples: usize) -> Vec<&[LightChart]> {
+    let mut chunks: Vec<&[LightChart]> = Vec::new();
+    let mut rest: &[LightChart] = charts;
+
+    while !rest.is_empty() {
       let mut points: usize = 0;
-
-      while end < charts.len() && (end == start || points < Self::CHUNK_POINTS) {
-        points += (charts[end].width * charts[end].height) as usize * lighter.scene.jitter_samples.max(1) as usize;
-        end += 1;
-      }
-
-      let chunk: &[LightChart] = &charts[start..end];
-      let sizes: Vec<(u32, u32)> = chunk.iter().map(|chart| (chart.width, chart.height)).collect();
-      let firsts: Vec<_> = self.light_layers(lighter, chunk, &sizes)?;
-      let nexts: Vec<LitChartNext> = {
-        xrf_profiler::scope!("charts settle");
-
-        firsts.into_par_iter().map(|layer| lighter.settle(layer)).collect()
-      };
-      let (relit, sizes): (Vec<usize>, Vec<(u32, u32)>) = nexts
+      let count: usize = rest
         .iter()
-        .enumerate()
-        .filter_map(|(index, next)| match next {
-          LitChartNext::Relit(width, height) => Some((index, (*width, *height))),
-          _ => None,
+        .take_while(|chart| {
+          let is_taken: bool = points < Self::CHUNK_POINTS;
+
+          points += (chart.width * chart.height) as usize * samples;
+
+          is_taken
         })
-        .unzip();
-      let relit_charts: Vec<LightChart> = relit.iter().map(|index| chunk[*index].clone()).collect();
-      let seconds: Vec<LightmapLayer> = self.light_layers(lighter, &relit_charts, &sizes)?;
+        .count();
+      let (chunk, after) = rest.split_at(count);
 
-      xrf_profiler::scope!("charts border");
+      chunks.push(chunk);
+      rest = after;
+    }
 
-      // A chart to be lit again is none here, its second layer bordered beside the first ones.
-      let firsts: Vec<Option<LitChart>> = nexts
-        .into_par_iter()
-        .map(|next| match next {
-          LitChartNext::Lit(done) => Some(done),
-          LitChartNext::Bordered(layer) => Some(LightChartLighter::expand(layer)),
-          LitChartNext::Relit(..) => None,
-        })
-        .collect();
-      let mut seconds = seconds
-        .into_par_iter()
-        .map(LightChartLighter::expand)
-        .collect::<Vec<LitChart>>()
-        .into_iter();
+    chunks
+  }
 
-      for first in firsts {
-        lit.push(
-          first
-            .or_else(|| seconds.next())
-            .ok_or_else(|| XrfError::internal("A chart lit again has no second layer"))?,
-        );
-      }
+  /// Each of `chunk`'s charts lit and bordered: their points lit together, each chart settled, those shrinking lit
+  /// again together, each bordered.
+  fn light_chunk(&self, lighter: &LightChartLighter<'_>, chunk: &[LightChart]) -> XrfResult<Vec<LitChart>> {
+    let sizes: Vec<(u32, u32)> = chunk.iter().map(|chart| (chart.width, chart.height)).collect();
+    let firsts: Vec<_> = self.light_layers(lighter, chunk, &sizes)?;
+    let nexts: Vec<LitChartNext> = {
+      xrf_profiler::scope!("charts settle");
 
-      scope.advance_by(chunk.len() as u64);
-      start = end;
+      firsts.into_par_iter().map(|layer| lighter.settle(layer)).collect()
+    };
+    let (relit, sizes): (Vec<usize>, Vec<(u32, u32)>) = nexts
+      .iter()
+      .enumerate()
+      .filter_map(|(index, next)| match next {
+        LitChartNext::Relit(width, height) => Some((index, (*width, *height))),
+        _ => None,
+      })
+      .unzip();
+    let relit_charts: Vec<LightChart> = relit.iter().map(|index| chunk[*index].clone()).collect();
+    let seconds: Vec<LightmapLayer> = self.light_layers(lighter, &relit_charts, &sizes)?;
+
+    xrf_profiler::scope!("charts border");
+
+    // A chart to be lit again is none here, its second layer bordered beside the first ones.
+    let firsts: Vec<Option<LitChart>> = nexts
+      .into_par_iter()
+      .map(|next| match next {
+        LitChartNext::Lit(done) => Some(done),
+        LitChartNext::Bordered(layer) => Some(LightChartLighter::expand(layer)),
+        LitChartNext::Relit(..) => None,
+      })
+      .collect();
+    let mut seconds = seconds
+      .into_par_iter()
+      .map(LightChartLighter::expand)
+      .collect::<Vec<LitChart>>()
+      .into_iter();
+
+    let mut lit: Vec<LitChart> = Vec::with_capacity(chunk.len());
+
+    for first in firsts {
+      lit.push(
+        first
+          .or_else(|| seconds.next())
+          .ok_or_else(|| XrfError::internal("A chart lit again has no second layer"))?,
+      );
     }
 
     Ok(lit)
