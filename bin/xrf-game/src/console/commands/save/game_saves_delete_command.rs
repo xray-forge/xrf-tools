@@ -1,11 +1,11 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
-use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -43,4 +43,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSavesDeleteCommand {
       Err(reason) => ConsoleAnswer::fail(format!("No save was deleted: {reason}")),
     })
   }
+}
+
+/// What `saves delete` takes: the save to delete, the rest of the line.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameSavesDeleteArguments {
+  /// The save to delete, spaces and all
+  #[argument(rest)]
+  pub(crate) name: String,
 }

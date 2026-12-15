@@ -129,7 +129,7 @@ fn says_each_event_a_line_the_newest_first_then_what_is_left_out() {
     [
       "Tick 30: 4 switched online",
       "Tick 20: 3 switched offline",
-      "2 older events are kept: ask for more, as alife_events <count>",
+      "2 older events are kept: ask for more, as alife events <count>",
     ]
   );
   assert_eq!(
@@ -268,7 +268,7 @@ fn reads_the_history_and_the_hooks_sending_a_recorded_session_nothing() {
   let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
   let mut console: GameConsole = console();
 
-  for line in ["alife_events", "alife_events 3", "hooks"] {
+  for line in ["alife events", "alife events 3", "hooks"] {
     let answer: ConsoleAnswer = wait_line(&mut run_line(&mut console, Some(&game), &camera_manager, line));
 
     assert!(!answer.is_failed, "{line}: {answer:?}");

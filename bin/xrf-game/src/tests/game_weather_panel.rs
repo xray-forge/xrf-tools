@@ -224,10 +224,10 @@ fn makes_each_ask_the_console_line_that_sets_it() {
   assert_eq!(
     lines,
     [
-      "set_weather w_rain1",
-      "set_weather w_storm1 cut",
-      "set_weather_fx fx_rain",
-      "set_weather_fx",
+      "weather set w_rain1",
+      "weather set w_storm1 cut",
+      "weather fx fx_rain",
+      "weather fx",
       "time 21:00",
       "time factor 10",
       "time factor 37.5",
@@ -237,6 +237,33 @@ fn makes_each_ask_the_console_line_that_sets_it() {
     ]
   );
   assert!(panel.take_asks().is_empty(), "taken once");
+}
+
+#[test]
+fn refuses_a_cycle_no_line_takes_under_the_pickers_until_one_is_taken() {
+  let mut panel: GameWeatherPanel = GameWeatherPanel::default();
+
+  panel
+    .get_view_mut()
+    .get_weather_mut()
+    .ask(DevtoolsWeatherRequest::Cycle {
+      name: String::from("w clear"),
+      is_cut: false,
+    });
+
+  assert!(panel.take_asks().is_empty(), "no line holds a cycle of two words");
+  assert_eq!(
+    panel.get_view_mut().get_weather_mut().weather_refusal.as_deref(),
+    Some("cycle is one word, not 'w clear'")
+  );
+
+  panel
+    .get_view_mut()
+    .get_weather_mut()
+    .ask(DevtoolsWeatherRequest::Effect(None));
+
+  assert_eq!(panel.take_asks().len(), 1);
+  assert_eq!(panel.get_view_mut().get_weather_mut().weather_refusal, None);
 }
 
 #[test]

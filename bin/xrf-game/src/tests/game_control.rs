@@ -340,7 +340,7 @@ fn forgets_an_agents_console_answer_nobody_will_take_whether_it_came_or_not() {
   );
   let (reply, answer) = mpsc::channel::<ConsoleAnswer>();
   let later: GameConsoleRequestId = flights.begin(
-    "alife_status",
+    "alife status",
     ConsoleReply::later(answer, convert::identity),
     GameConsoleSource::Agent,
     now,

@@ -123,8 +123,10 @@ with a value it sets it. The bridge's `game_console` tool runs the same lines. S
 - `help` lists commands, a group once with its verbs under it. `help <command>` shows its syntax and accepted words,
   `help <group>` its verbs; `help <setting>` shows its value and accepted values. An unknown name suggests the nearest
   ones.
-- A group is a noun with verbs (`time factor`, `saves delete`, `settings list`): the noun alone shows its state
-  (`time` the day, `saves` the saves) or lists its verbs (`settings`).
+- A group is a noun with verbs (`time factor`, `saves delete`, `weather set`, `timings tick`): the noun alone shows
+  its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`) or lists its verbs (`settings`, `patrol`,
+  `timings`). A word that is no verb is the noun's value; where the noun's command refuses a word near a verb, the
+  refusal asks after it (`time faktor 3`: `did you mean 'time factor'?`).
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
   `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`.
@@ -133,22 +135,22 @@ with a value it sets it. The bridge's `game_console` tool runs the same lines. S
 
 Commands worth knowing:
 
-| Command                                          | Effect                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------- |
-| `start <spawn> [seed]`, `stop`                   | Start a new game (stopping the current one), or return to no game.        |
-| `jump_to_level <level>`                          | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
-| `save [name]`, `load [name]`                     | Save the game, or load a save; without a name, a quick save or the last.  |
-| `saves`, `saves delete <name>`                   | List the saves, or delete one with its backup.                            |
-| `status`, `alife_status`, `hooks`                | Show the game, A-Life or the script hooks.                                |
-| `find <text> [count]`                            | Find objects by name, section, class, story id or id.                     |
-| `inspect <id>`                                   | Open the inspector on an object.                                          |
-| `goto <id>`                                      | Fly the free camera to an object.                                         |
-| `set_patrol_path <id> <patrol> [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
-| `patrol_list [count]`                            | List the level's patrols, nearest first.                                  |
-| `alife_events [count]`                           | Show recent A-Life switches.                                              |
-| `log_level [target] [level\|default]`            | Show or set the log level for all targets or a prefix.                    |
-| `settings list [part]`, `settings save`          | List the settings, or save those changed.                                 |
-| `time [hh:mm]`, `time factor [factor]`           | Show or move the time of day, or its game seconds a second.               |
+| Command                                      | Effect                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `start <spawn> [seed]`, `stop`               | Start a new game (stopping the current one), or return to no game.        |
+| `jump_to_level <level>`                      | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
+| `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last.  |
+| `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                            |
+| `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                |
+| `find <text> [count]`                        | Find objects by name, section, class, story id or id.                     |
+| `inspect <id>`                               | Open the inspector on an object.                                          |
+| `goto <id>`                                  | Fly the free camera to an object.                                         |
+| `patrol walk <id> [patrol] [continue\|stop]` | Walk a creature or squad along a spawn patrol; without a patrol, stop it. |
+| `patrol list [count]`                        | List the level's patrols, nearest first.                                  |
+| `alife events [count]`                       | Show recent A-Life switches.                                              |
+| `log_level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |
+| `settings list [part]`, `settings save`      | List the settings, or save those changed.                                 |
+| `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.               |
 
 ## Developer tools
 
@@ -305,9 +307,9 @@ The listing reads each save's front and decodes its thumbnail off the main threa
 
 None of these affect the game state; they are never recorded or saved.
 
-- **Weather:** the game plays the level's first weather cycle. `weather`, `weather_list`, `set_weather` and
-  `set_weather_fx` show and change it.
-- **Music:** level music follows the world schedule. `music`, `music_list` and `set_music <track>|auto` show and steer
+- **Weather:** the game plays the level's first weather cycle. `weather`, `weather list`, `weather set` and
+  `weather fx` show and change it.
+- **Music:** level music follows the world schedule. `music`, `music list` and `music set <track>|auto` show and steer
   it, also during a replay.
 - **Grass** bends around the camera, walking creatures and your shots. `view.grass.bending.*` sets how it bends and
   `world.grass.*` sets what bends it.
@@ -401,8 +403,8 @@ Connect Tracy 0.14, then run. Scopes are coarse: per tick and system on the loop
 `alife`, ...), per stage on the main thread (`main iteration`, `main draw`, ...), and per stage while loading
 (`load level`, `load physics`, ...). Without the feature, the scopes compile to nothing.
 
-Timings are also available without Tracy: console `tick_times` and `main_times`, the graphics panel and the status read
-show the latest, mean and worst cost of each tick, system and main-thread stage over the last second.
+Timings are also available without Tracy: console `timings tick` and `timings main`, the graphics panel and the status
+read show the latest, mean and worst cost of each tick, system and main-thread stage over the last second.
 
 ## How it fits together
 

@@ -89,10 +89,49 @@ impl ConsoleDeclaration<Nudged> for Shove {
   }
 }
 
+/// `steer <heading> [gear] [on|off]`: a count, a choice declared unlisted, then a listed switch.
+struct Steer;
+
+impl CommandDeclaration for Steer {
+  const NAME: &'static str = "steer";
+  const ABOUT: &'static str = "steers the counter";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
+
+  type Arguments = SteerArguments;
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct SteerArguments {
+  /// Where to
+  heading: u32,
+  /// How hard, listed nowhere
+  #[argument(choice, unlisted)]
+  gear: Option<SteerGear>,
+  /// Whether it shows
+  switch: Option<bool>,
+}
+
+/// How hard `steer` steers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum SteerGear {
+  Low,
+  High,
+}
+
+impl ConsoleDeclaration<Nudged> for Steer {
+  fn run(nudged: &mut Nudged, arguments: SteerArguments) -> ConsoleReply {
+    nudged.count = arguments.heading;
+
+    ConsoleReply::Now(ConsoleAnswer::succeed(Vec::new()))
+  }
+}
+
 fn create_registry() -> ConsoleRegistry<Nudged> {
   ConsoleRegistry::default()
     .with(ConsoleCommand::of::<Nudge>())
     .with(ConsoleCommand::of::<Shove>())
+    .with(ConsoleCommand::of::<Steer>())
     .with(ConsoleCommand::new(
       "bump",
       "",
@@ -140,6 +179,42 @@ fn writes_a_declared_commands_help_and_listed_values_from_its_signature() {
         line: String::from("nudge off "),
       },
     ]
+  );
+}
+
+#[test]
+fn completes_past_an_unlisted_argument_at_the_words_position() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut nudged: Nudged = Nudged::default();
+
+  assert_eq!(
+    read_now(registry.execute(&mut nudged, "help steer")).lines,
+    [
+      "steer <heading> [gear] [on|off] - steers the counter",
+      "switch: on, off"
+    ],
+    "an unlisted argument lists no values"
+  );
+  assert_eq!(
+    registry.complete(&nudged, "steer 3 ").choices,
+    [],
+    "an unlisted argument offers none"
+  );
+  assert_eq!(
+    registry.complete(&nudged, "steer 3 low o").choices,
+    [
+      ConsoleChoice {
+        name: String::from("on"),
+        hint: String::from("switches it on"),
+        line: String::from("steer 3 low on "),
+      },
+      ConsoleChoice {
+        name: String::from("off"),
+        hint: String::from("switches it off"),
+        line: String::from("steer 3 low off "),
+      },
+    ],
+    "the switch after it keeps its position"
   );
 }
 
@@ -228,6 +303,7 @@ fn lists_each_commands_availability_as_its_declaration_states_it_and_none_for_a_
       ("bump", None),
       ("nudge", Some(CommandAvailability::Cheat)),
       ("shove", Some(CommandAvailability::Development)),
+      ("steer", Some(CommandAvailability::Cheat)),
     ]
   );
 }

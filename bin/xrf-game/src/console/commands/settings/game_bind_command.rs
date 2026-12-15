@@ -1,7 +1,7 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::settings::game_bind_arguments::GameBindArguments;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
@@ -24,4 +24,18 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameBindCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameBindArguments) -> ConsoleReply {
     ConsoleReply::Now(state.bind(&arguments.action, arguments.key.as_deref(), arguments.second))
   }
+}
+
+/// What `bind` takes: the action, the key to bind it to, and whether that is its second key.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameBindArguments {
+  /// The action to bind, by its X-Ray name
+  #[argument(supplied = "actions")]
+  pub(crate) action: String,
+  /// The key, one word by SDL's name or X-Ray's, none to restore the tree's; the action's keys shown with none
+  #[argument(usage = "[key|none]")]
+  pub(crate) key: Option<String>,
+  /// Bind the action's second key in place of its main one
+  #[argument(keyword)]
+  pub(crate) second: bool,
 }

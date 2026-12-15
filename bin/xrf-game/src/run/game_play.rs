@@ -6,8 +6,7 @@ use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;

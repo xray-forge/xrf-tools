@@ -4,7 +4,7 @@ use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
 /// Page of A-Life history: up to the requested newest events after a tick, with further matches, events dropped since
-/// start, and the oldest and newest held ticks. Written by the bridge `events` read and said by `alife_events`.
+/// start, and the oldest and newest held ticks. Written by the bridge `events` read and said by `alife events`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameAlifeEventsReading {
@@ -61,7 +61,7 @@ impl GameAlifeEventsReading {
       };
 
       lines.push(format!(
-        "{} older {kept} kept: ask for more, as alife_events <count>",
+        "{} older {kept} kept: ask for more, as alife events <count>",
         self.more_matched
       ));
     }

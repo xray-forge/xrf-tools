@@ -26,7 +26,7 @@ impl DevtoolsAudioPanel {
   /// Key of the settings rows.
   const SETTINGS_ID: &'static str = "devtools_audio";
 
-  /// Track list choice returning to the level schedule, as `set_music auto` does.
+  /// Track list choice returning to the level schedule, as `music set auto` does.
   const AUTO: &'static str = "auto";
 
   /// Returns the panel data for the game to fill.
@@ -148,7 +148,7 @@ impl DevtoolsAudioPanel {
   }
 
   /// Draws the track list showing the manual pick, else "auto", which is offered first; disabled under the reason when
-  /// picking is unavailable. Returns the clicked request.
+  /// picking is unavailable, and above why the last pick was refused. Returns the clicked request.
   fn show_track(ui: &mut egui::Ui, audio: &DevtoolsAudio) -> Option<DevtoolsAudioRequest> {
     if let Some(reason) = &audio.music_unavailable {
       ui.label(egui::RichText::new(reason).color(ui.visuals().weak_text_color()));
@@ -165,28 +165,35 @@ impl DevtoolsAudioPanel {
     let width: f32 =
       DevtoolsMonospace::measure(ui, longest) + ui.spacing().icon_width + ui.spacing().button_padding.x * 2.0;
 
-    ui.add_enabled_ui(audio.music_unavailable.is_none(), |ui| {
-      ui.horizontal(|ui| {
-        ui.label("track");
+    let picked: Option<DevtoolsAudioRequest> = ui
+      .add_enabled_ui(audio.music_unavailable.is_none(), |ui| {
+        ui.horizontal(|ui| {
+          ui.label("track");
 
-        let list: DevtoolsCombo<'_> = DevtoolsCombo {
-          key: "devtools_audio_track",
-          names: &audio.tracks,
-          picked: audio.chosen.as_ref(),
-          empty: DevtoolsComboEmpty::Offered(Self::AUTO),
-          width,
-        };
+          let list: DevtoolsCombo<'_> = DevtoolsCombo {
+            key: "devtools_audio_track",
+            names: &audio.tracks,
+            picked: audio.chosen.as_ref(),
+            empty: DevtoolsComboEmpty::Offered(Self::AUTO),
+            width,
+          };
 
-        list.show(ui).map(|pick| {
-          DevtoolsAudioRequest::Track(match pick {
-            DevtoolsComboPick::Name(name) => Some(name),
-            DevtoolsComboPick::Empty => None,
+          list.show(ui).map(|pick| {
+            DevtoolsAudioRequest::Track(match pick {
+              DevtoolsComboPick::Name(name) => Some(name),
+              DevtoolsComboPick::Empty => None,
+            })
           })
         })
+        .inner
       })
-      .inner
-    })
-    .inner
+      .inner;
+
+    if let Some(refusal) = &audio.music_refusal {
+      ui.label(egui::RichText::new(refusal).color(ui.visuals().error_fg_color));
+    }
+
+    picked
   }
 }
 

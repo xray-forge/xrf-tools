@@ -36,7 +36,7 @@ pub(crate) struct GameGraphicsPanel {
 }
 
 impl GameGraphicsPanel {
-  /// Strip span, matching the `frame_times` default.
+  /// Strip span, matching the `timings frame` default.
   const STRIP_SPAN: Duration = Duration::from_secs(5);
 
   /// How often memory is asked for while its section shows: each walk costs the frame it runs in a third of a
@@ -61,7 +61,7 @@ impl GameGraphicsPanel {
     &mut self.view
   }
 
-  /// Creates the strip from `times`, oldest first, with median, p99 and the `frame_times` line.
+  /// Creates the strip from `times`, oldest first, with median, p99 and the `timings frame` line.
   fn create_strip(times: Vec<f32>) -> DevtoolsFrameStrip {
     GameFrameTimesSummary::of(times.clone()).map_or_else(DevtoolsFrameStrip::default, |summary| DevtoolsFrameStrip {
       times,

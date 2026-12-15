@@ -1,5 +1,5 @@
 /// Graphics panel frame strip data: milliseconds between presented frames, oldest first, their median and p99, and the
-/// summary `frame_times` prints.
+/// summary `timings frame` prints.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DevtoolsFrameStrip {
   pub times: Vec<f32>,

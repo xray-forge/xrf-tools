@@ -54,18 +54,14 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Creates the command `C` declares: its name, usage, help and availability from its signature, and its listed
-  /// arguments' values, in order, for `help <command>` and completion. A line's words are read against its signature
+  /// Creates the command `C` declares: its name, usage, help and availability from its signature, and every argument
+  /// at its position with its listed values, none for one unlisted or listing none, for `help <command>` and
+  /// completion. A line's words are read against its signature
   /// into its arguments before it runs, a refusal answered in the model's words; values run it the same way with no
   /// line (`ConsoleRegistry::execute_values`).
   pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
     let signature: CommandSignature = C::signature();
-    let arguments: Vec<ConsoleArgument> = signature
-      .arguments
-      .iter()
-      .filter(|argument| argument.describe().is_some())
-      .map(ConsoleArgument::from)
-      .collect();
+    let arguments: Vec<ConsoleArgument> = signature.arguments.iter().map(ConsoleArgument::from).collect();
 
     Self {
       name: signature.format_name(),
@@ -95,10 +91,14 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     self.name.split_once(' ').map_or(self.name.as_str(), |(_, verb)| verb)
   }
 
-  /// Adds `argument` at the next position, for `help <command>` and completion.
+  /// Adds `argument` for `help <command>` and completion: at the position of the declared argument of its name,
+  /// whose values it gives (`bind`'s supplied actions), else at the next position.
   #[must_use]
   pub fn with_argument(mut self, argument: ConsoleArgument) -> Self {
-    self.arguments.push(argument);
+    match self.arguments.iter_mut().find(|held| held.name == argument.name) {
+      Some(held) => *held = argument,
+      None => self.arguments.push(argument),
+    }
 
     self
   }

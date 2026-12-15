@@ -1,10 +1,10 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -40,4 +40,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameLoadCommand {
       Err(reason) => ConsoleAnswer::fail(format!("No save was loaded: {reason}")),
     })
   }
+}
+
+/// What `load` takes: the save to load, the rest of the line, the last written with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameLoadArguments {
+  /// The save to load, spaces and all; the last save written with none
+  #[argument(rest)]
+  pub(crate) name: Option<String>,
 }

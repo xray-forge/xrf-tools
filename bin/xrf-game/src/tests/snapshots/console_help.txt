@@ -1,15 +1,15 @@
 > help
 help [name] - the commands; with a command's or a variable's name, what it takes
 activate <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
-alife_events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
-alife_status - where A-Life stands: its objects online and in squads, its distances, its last update
+alife - where A-Life stands: its objects online and in squads, its distances, its last update
+  alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
+  alife status - where A-Life stands: its objects online and in squads, its distances, its last update
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
 bind <action> [key|none] [second] - binds an action to a key in place of the tree's, a key by SDL's name or X-Ray's, none to restore the tree's, its second key with second; with no key shows both of the action's
 debug_view [view|off] - lists the pictures the view can show in place of its normal one, with how their colours read; with a view shows it, off going back to the normal picture
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
 drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
-frame_times [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
 free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
 give <section> [owner] - makes an item of the section in an owner's hands, placed as a take places it, an ammo box full
 goto <id> - stands the free camera a few metres off an object of the actor's level, looking at it, at its holder's place where another holds it; the actor stands where it was
@@ -19,14 +19,16 @@ inventory [owner] - lists what an owner holds, the player unless an id is given:
 jump_to_level <level> - moves the game played to a level of its game graph, holding it while the level loads; the actor arrives where X-Ray's jump_to_level puts it, on the level's vertex nearest along the graph from where it stands
 load [name] - loads save name, or the last save written, as X-Ray's load_last_save: in place of the running game on its level, else from its spawn
 log_level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
-main_times - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
 menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
 move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number, the belt or the ruck, as dragging it in the inventory does, by the item's rules
 music - what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it
-music_list - the music tracks the level has
+  music list - the music tracks the level has
+  music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
 noclip - switches between walking and flying through everything
 panel [name] [on|off] - lists the developer panels; with a name opens or shuts it, on or off as given
-patrol_list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+patrol - lists its commands: list, walk
+  patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
 pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres, looking at the target or as the view faces, as a recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds
 put <holder> <item> [owner] - has a living owner put a held item into an open inventory box or a dead stalker's body, a body's ruck; a box that takes nothing in and a quest item are refused
@@ -37,10 +39,6 @@ save [name] - saves the running game as name, or as the next of three quick save
 saves - lists the saves, newest first: each one's level, time of day, tick and age, or why it does not read
   saves delete <name> - deletes save name and its backup
 screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
-set_music <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
-set_patrol_path <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
-set_weather <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
-set_weather_fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
 settings - lists its commands: list, save
   settings list [part] - the variables, those whose name holds part
   settings save - saves the settings changed here to the settings file
@@ -51,14 +49,19 @@ status - where the game stands: its tick and day, the camera, the objects
 step [ticks] - runs the game a number of ticks, one unless given, at its rate, then pauses it
 stop - stops the game running or loading, freeing it and its level, back to no game
 take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
-tick_times - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
 time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
   time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+timings - lists its commands: frame, main, tick
+  timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
+  timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
+  timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
 use <item> [owner] - has a living owner eat, drink or apply a held item at the next tick: one of its uses taken, its effects put on, an item spent released where its section says so
 weapon [fire|release|aim|lower|reload|ammo|mode_next|mode_prev] - shows the player's drawn firearm: its state and motion, rounds loaded and carried, ammo and fire mode; or works it as its keys do, the trigger and the sights held until released and lowered
 weather - what weather plays: its cycle, the time it stands at, its keyframes, its effect
-weather_list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+  weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+  weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+  weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
 window_input [on|off] - shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back
 <variable> shows it, <variable> <value> sets it
 
@@ -68,11 +71,16 @@ help [name] - the commands; with a command's or a variable's name, what it takes
 > help activate
 activate <slot> [owner] - takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away
 
-> help alife_events
-alife_events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
+> help alife
+alife - where A-Life stands: its objects online and in squads, its distances, its last update
+  alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
+  alife status - where A-Life stands: its objects online and in squads, its distances, its last update
 
-> help alife_status
-alife_status - where A-Life stands: its objects online and in squads, its distances, its last update
+> help alife events
+alife events [count] - what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps
+
+> help alife status
+alife status - where A-Life stands: its objects online and in squads, its distances, its last update
 
 > help attack
 attack <creature> [target|off] - has a creature aim from its eye at a target's chest, the player unless an id is given, and pull its trigger every half second with the firearm in its hands; off stops it
@@ -95,9 +103,6 @@ drop <item> [owner] - drops a held item, the player's half a metre ahead on the 
 
 > help find
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
-
-> help frame_times
-frame_times [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
 
 > help free_camera
 free_camera [on|off] - flies a camera of its own from the view, the actor standing, or follows the actor again; switches with none
@@ -127,9 +132,6 @@ load [name] - loads save name, or the last save written, as X-Ray's load_last_sa
 > help log_level
 log_level [target] [error|warn|info|debug|trace|off|default] - the log's level, from RUST_LOG at the start: alone shows it, a level sets every target's, a target prefix and a level that target's, default takes one back. It decides what reaches the log file and the drawer; the drawer's own filter (Control and L) only hides what was logged
 
-> help main_times
-main_times - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
-
 > help menu
 menu [on|off] - opens the menu over the game played, holding it paused, or closes it; switches with none, as Escape does. With no game the menu always shows
 switch: on, off
@@ -139,9 +141,14 @@ move <item> <slot|belt|ruck> [owner] - moves a held item to a slot by its number
 
 > help music
 music - what music plays: its track and how far in, or the wait for the next; whether a pick or the schedule chose it
+  music list - the music tracks the level has
+  music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
 
-> help music_list
-music_list - the music tracks the level has
+> help music list
+music list - the music tracks the level has
+
+> help music set
+music set <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
 
 > help noclip
 noclip - switches between walking and flying through everything
@@ -151,8 +158,17 @@ panel [name] [on|off] - lists the developer panels; with a name opens or shuts i
 name: graphics, alife, weather, inspector, audio, items
 switch: on, off
 
-> help patrol_list
-patrol_list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+> help patrol
+patrol - lists its commands: list, walk
+  patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+  patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
+
+> help patrol list
+patrol list [count] - lists the spawn patrols of the actor's level, the nearest first, with their points: 50 unless counted, 200 at most
+
+> help patrol walk
+patrol walk <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
+route: stop, continue
 
 > help pause
 pause [on|off] - pauses the game's ticks, drawing on, or runs them again; switches with none, as Escape and Pause do, a step running stopped where it stands
@@ -187,18 +203,6 @@ saves delete <name> - deletes save name and its backup
 screenshot [clean|tools] - saves a screenshot to the screenshots directory: clean (the default) the world alone, tools the frame as the window shows it, the developer's tools and what they draw included
 kind: clean, tools
 
-> help set_music
-set_music <track>|auto - plays one of the level's tracks on repeat, or auto hands the music back to the level's schedule
-
-> help set_patrol_path
-set_patrol_path <id> [patrol] [continue|stop] - walks an online creature of the level along a spawn patrol from its nearest point, at a dead end turning back (continue, unless said) or stopping; a squad's first member walks it and the others follow in a file behind; with an id alone, stops its walk where it stands
-
-> help set_weather
-set_weather <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
-
-> help set_weather_fx
-set_weather_fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
-
 > help settings
 settings - lists its commands: list, save
   settings list [part] - the variables, those whose name holds part
@@ -231,15 +235,27 @@ stop - stops the game running or loading, freeing it and its level, back to no g
 > help take
 take <item> [owner] - has an owner take an item, to its slot, the belt or the ruck by the item's rules: a free one, the player within 2 m, or one out of an open inventory box or a dead stalker's body it searches, the player within 3 m
 
-> help tick_times
-tick_times - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
-
 > help time
 time [hh:mm] - shows the time of day, or moves the game's time forward to the next hh:mm, never back
   time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
 
 > help time factor
 time factor [factor] - shows or sets how many game seconds a second the day runs, as X-Ray's al_time_factor
+
+> help timings
+timings - lists its commands: frame, main, tick
+  timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
+  timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
+  timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
+
+> help timings frame
+timings frame [seconds] - the frames drawn over the last seconds, 5 unless given and at most 10: their count, median, p99 and worst, and what the tools draw into the view and the debug view it shows while either changes it
+
+> help timings main
+timings main - what the main thread's work cost over the last second: each iteration with its wait for events left out and its events, flow, console, layers' update and draw, then each build of the overlay with its game side, egui run and tessellation, each its latest, mean and worst milliseconds, and how many iterations and builds came a second
+
+> help timings tick
+timings tick - what the game loop's ticks cost over the last second: the whole tick, the step, each system in it and the frame's assembly, each its latest, mean and worst milliseconds, then how late ticks began and how many began more than a tick late
 
 > help tools
 tools [on|off] - switches tools mode, the menu bar and the panels taking the mouse, on or off as given; F10 switches it too
@@ -253,9 +269,18 @@ weapon [fire|release|aim|lower|reload|ammo|mode_next|mode_prev] - shows the play
 
 > help weather
 weather - what weather plays: its cycle, the time it stands at, its keyframes, its effect
+  weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+  weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+  weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
 
-> help weather_list
-weather_list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+> help weather fx
+weather fx [effect] - plays a weather effect, or stops the one playing, as X-Ray's level.set_weather_fx
+
+> help weather list
+weather list [all] - the cycles the level offers, the first it starts in; all lists every cycle the game has
+
+> help weather set
+weather set <cycle> [cut] - plays a weather cycle, fading over unless cut, as X-Ray's level.set_weather
 
 > help window_input
 window_input [on|off] - shows whether the window's keyboard and mouse play; off leaves only an agent's input, on gives them back

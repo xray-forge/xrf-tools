@@ -12,7 +12,7 @@ use crate::tools::timing::game_tick_times::GameTickTimes;
 /// Main thread work costs, always timed and kept on the main thread only: iteration work without the event wait and its
 /// parts, wakeups per second, and overlay builds split into game side, egui run and tessellation with builds
 /// per second. Each keeps the latest and the mean and worst over about a second (`GameMainWindow`), and every main
-/// times view (readout, graphics panel, `main_times`, status `main`) is formatted here like `GameTickTimes`.
+/// times view (readout, graphics panel, `timings main`, status `main`) is formatted here like `GameTickTimes`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameMainTimes {
   iterations: GameMainWindow,
@@ -112,7 +112,7 @@ impl GameMainTimes {
     )
   }
 
-  /// Creates the graphics panel table and first `main_times` lines: iteration and parts, then build and parts, with
+  /// Creates the graphics panel table and first `timings main` lines: iteration and parts, then build and parts, with
   /// latest, mean and worst milliseconds or a dash when unknown. The iteration row adds wakeups per second and the
   /// build row builds per second.
   pub(crate) fn create_table(&self) -> DevtoolsTable {
@@ -156,7 +156,7 @@ impl GameMainTimes {
     }
   }
 
-  /// Returns the `main_times` answer: table lines, then the window description.
+  /// Returns the `timings main` answer: table lines, then the window description.
   pub(crate) fn describe(&self) -> Vec<String> {
     let mut lines: Vec<String> = self.create_table().format_lines();
 

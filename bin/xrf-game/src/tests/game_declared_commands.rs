@@ -1,47 +1,65 @@
 use std::fmt::Debug;
 
+use xrf_game_navigation::PatrolRouteType;
 use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues};
+use xrf_game_wire::{
+  CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues, GameReadSubject,
+};
 
-use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
-use crate::console::commands::pace::game_pause_command::GamePauseCommand;
-use crate::console::commands::pace::game_step_arguments::GameStepArguments;
-use crate::console::commands::pace::game_step_command::GameStepCommand;
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
+use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
+use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
+use crate::console::commands::music::game_music_command::GameMusicCommand;
+use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
+use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
+use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
+use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
+use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::play::game_start_arguments::GameStartArguments;
-use crate::console::commands::play::game_start_command::GameStartCommand;
+use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
-use crate::console::commands::save::game_load_command::GameLoadCommand;
-use crate::console::commands::save::game_save_arguments::GameSaveArguments;
-use crate::console::commands::save::game_save_command::GameSaveCommand;
+use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
-use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
-use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
-use crate::console::commands::settings::game_bind_arguments::GameBindArguments;
-use crate::console::commands::settings::game_bind_command::GameBindCommand;
-use crate::console::commands::settings::game_settings_list_arguments::GameSettingsListArguments;
-use crate::console::commands::settings::game_settings_list_command::GameSettingsListCommand;
+use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::settings::game_bind_command::{GameBindArguments, GameBindCommand};
+use crate::console::commands::settings::game_settings_list_command::{
+  GameSettingsListArguments, GameSettingsListCommand,
+};
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
-use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
-use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
-use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
+use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
+use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
+use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
+use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
+use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console::GameConsole;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::overlay::game_overlay::GameOverlay;
+use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_saves_window::GameSavesWindow;
 use crate::tests::fixtures::console;
+use crate::tools::timing::commands::game_timings_frame_command::{GameTimingsFrameArguments, GameTimingsFrameCommand};
+use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
+use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
 /// Every declared command by its whole name with the availability it states, the console's and the tools' alike.
-const DECLARED: [(&str, CommandAvailability); 15] = [
+const DECLARED: [(&str, CommandAvailability); 30] = [
+  ("alife", CommandAvailability::Development),
+  ("alife events", CommandAvailability::Development),
+  ("alife status", CommandAvailability::Development),
   ("bind", CommandAvailability::Shipping),
   ("load", CommandAvailability::Shipping),
   ("menu", CommandAvailability::Shipping),
+  ("music", CommandAvailability::Development),
+  ("music list", CommandAvailability::Development),
+  ("music set", CommandAvailability::Cheat),
+  ("patrol list", CommandAvailability::Cheat),
+  ("patrol walk", CommandAvailability::Cheat),
   ("pause", CommandAvailability::Cheat),
   ("quit", CommandAvailability::Shipping),
   ("save", CommandAvailability::Shipping),
@@ -54,20 +72,24 @@ const DECLARED: [(&str, CommandAvailability); 15] = [
   ("stop", CommandAvailability::Shipping),
   ("time", CommandAvailability::Cheat),
   ("time factor", CommandAvailability::Cheat),
+  ("timings frame", CommandAvailability::Development),
+  ("timings main", CommandAvailability::Development),
+  ("timings tick", CommandAvailability::Development),
+  ("weather", CommandAvailability::Development),
+  ("weather fx", CommandAvailability::Cheat),
+  ("weather list", CommandAvailability::Development),
+  ("weather set", CommandAvailability::Cheat),
 ];
 
 /// The commands still made from closures over their text, which state no availability: one leaves this list for
 /// [`DECLARED`] as it is declared, and a new command is declared rather than added here.
-const UNDECLARED: [&str; 44] = [
+const UNDECLARED: [&str; 30] = [
   "activate",
-  "alife_events",
-  "alife_status",
   "attack",
   "debug_view",
   "draw",
   "drop",
   "find",
-  "frame_times",
   "free_camera",
   "give",
   "goto",
@@ -76,32 +98,21 @@ const UNDECLARED: [&str; 44] = [
   "inventory",
   "jump_to_level",
   "log_level",
-  "main_times",
   "move",
-  "music",
-  "music_list",
   "noclip",
   "panel",
-  "patrol_list",
   "pose",
   "put",
   "quick",
   "quick_use",
   "screenshot",
-  "set_music",
-  "set_patrol_path",
-  "set_weather",
-  "set_weather_fx",
   "spawn",
   "state_check",
   "status",
   "take",
-  "tick_times",
   "tools",
   "use",
   "weapon",
-  "weather",
-  "weather_list",
   "window_input",
 ];
 
@@ -192,6 +203,58 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     });
   }
 
+  for count in [Some(0), Some(50), Some(GameReadSubject::MOST_ROWS), None] {
+    read_back::<GameAlifeEventsCommand>(&GameAlifeEventsArguments { count });
+  }
+
+  for all in [true, false] {
+    read_back::<GameWeatherListCommand>(&GameWeatherListArguments { all });
+    read_back::<GameWeatherSetCommand>(&GameWeatherSetArguments {
+      cycle: String::from("w_rain1"),
+      cut: all,
+    });
+  }
+
+  for effect in [Some("fx_rain"), None] {
+    read_back::<GameWeatherFxCommand>(&GameWeatherFxArguments {
+      effect: effect.map(String::from),
+    });
+  }
+
+  for track in ["music\\zaton_2", "auto"] {
+    read_back::<GameMusicSetCommand>(&GameMusicSetArguments {
+      track: String::from(track),
+    });
+  }
+
+  for count in [Some(1), Some(GamePatrolListRead::MAX_ROWS), None] {
+    read_back::<GamePatrolListCommand>(&GamePatrolListArguments { count });
+  }
+
+  for (patrol, route) in [
+    (Some("walk"), Some(PatrolRouteType::Stop)),
+    (Some("walk"), Some(PatrolRouteType::Continue)),
+    (Some("walk"), None),
+    (None, None),
+  ] {
+    read_back::<GamePatrolWalkCommand>(&GamePatrolWalkArguments {
+      id: 12,
+      patrol: patrol.map(String::from),
+      route,
+    });
+  }
+
+  for seconds in [Some(0.5), Some(10.0), None] {
+    read_back::<GameTimingsFrameCommand>(&GameTimingsFrameArguments { seconds });
+  }
+
+  read_back::<GameAlifeCommand>(&CommandNoArguments {});
+  read_back::<GameAlifeStatusCommand>(&CommandNoArguments {});
+  read_back::<GameMusicCommand>(&CommandNoArguments {});
+  read_back::<GameMusicListCommand>(&CommandNoArguments {});
+  read_back::<GameWeatherCommand>(&CommandNoArguments {});
+  read_back::<GameTimingsTickCommand>(&CommandNoArguments {});
+  read_back::<GameTimingsMainCommand>(&CommandNoArguments {});
   read_back::<GameQuitCommand>(&CommandNoArguments {});
   read_back::<GameStopCommand>(&CommandNoArguments {});
   read_back::<GameSavesCommand>(&CommandNoArguments {});

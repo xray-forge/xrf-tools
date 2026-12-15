@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::game_time_of_day_read::GameTimeOfDayRead;
@@ -46,4 +46,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimeOfDayCommand {
       &format!("Game time moves forward to {time}"),
     )
   }
+}
+
+/// What `time` takes: the time of day to move forward to, shown with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameTimeOfDayArguments {
+  /// The time of day to move forward to, hh:mm; shown with none
+  #[argument(usage = "[hh:mm]")]
+  pub(crate) time: Option<String>,
 }

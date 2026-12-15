@@ -26,7 +26,8 @@ repeated, anything else required. The type gives the kind:
   values once (`Difficulty`).
 
 Beside any of those, `usage = ".."` writes the argument's usage in place of the derived one (`<x> <y> <z>`), and
-`unlisted` leaves a switch or a choice out of `help <command>`'s lists. A key on a kind it does not fit is refused.
+`unlisted` leaves a switch or a choice out of `help <command>`'s lists and completion; it still holds its position.
+A key on a kind it does not fit is refused.
 
 ## Checks
 

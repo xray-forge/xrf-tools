@@ -89,11 +89,11 @@ fn starts_in_the_games_own_cycle_and_says_so_where_the_level_offers_none() {
       weather: &mut weather,
       view: &view,
     }
-    .list(None)
+    .list(false)
     .lines,
     vec![
       "The level offers no cycle the game has, so it starts in [default]",
-      "2 more cycles the game has: weather_list all lists every one"
+      "2 more cycles the game has: weather list all lists every one"
     ]
   );
 }
@@ -130,23 +130,24 @@ fn sets_any_cycle_the_game_has_fading_unless_cut_and_refuses_one_it_has_not() {
   };
 
   assert_eq!(
-    context.set(Some("w_rain1")),
+    context.set("w_rain1", WorldWeatherTransition::Fade),
     ConsoleAnswer::succeed(vec![String::from("Weather fading to w_rain1")])
   );
   assert_eq!(
-    context.set(Some("w_indoor_default cut")),
+    context.set("w_indoor_default", WorldWeatherTransition::Cut),
     ConsoleAnswer::succeed(vec![String::from("Weather cut to w_indoor_default")])
   );
-  assert!(context.set(Some("w_snow")).is_failed);
-  assert!(context.set(Some("w_rain1 slowly")).is_failed);
-  assert!(context.set(None).is_failed);
+  assert_eq!(
+    context.set("w_snow", WorldWeatherTransition::Fade),
+    ConsoleAnswer::fail("The game has no weather cycle 'w_snow': weather list names them")
+  );
   assert_eq!(
     view.take(),
     vec![
       play("w_rain1", WorldWeatherTransition::Fade),
       play("w_indoor_default", WorldWeatherTransition::Cut)
     ],
-    "a refused line asks nothing of the view"
+    "a refused cycle asks nothing of the view"
   );
 }
 
@@ -163,7 +164,7 @@ fn plays_and_stops_an_effect_the_game_has_and_a_new_cycle_ends_it() {
   assert!(!context.set_effect(Some("fx_surge_day_3")).is_failed);
   assert_eq!(context.weather.get_effect(), Some("fx_surge_day_3"));
 
-  context.set(Some("w_clear2"));
+  context.set("w_clear2", WorldWeatherTransition::Fade);
 
   assert_eq!(context.weather.get_effect(), None);
   assert!(!context.set_effect(None).is_failed);
@@ -189,14 +190,14 @@ fn lists_the_offered_cycles_first_marked_and_every_cycle_when_asked() {
   };
 
   assert_eq!(
-    context.list(None).lines,
+    context.list(false).lines,
     vec![
       "w_clear1 (the level starts in it)",
       "w_clear2",
-      "2 more cycles the game has: weather_list all lists every one"
+      "2 more cycles the game has: weather list all lists every one"
     ]
   );
-  assert_eq!(context.list(Some("all")).lines.len(), 4);
+  assert_eq!(context.list(true).lines.len(), 4);
 }
 
 #[test]
@@ -211,7 +212,7 @@ fn shows_the_cycle_asked_and_that_no_report_came_yet_without_waiting() {
     }
     .show()
     .lines,
-    vec!["No weather plays: the game has no cycle; set_weather plays one"]
+    vec!["No weather plays: the game has no cycle; weather set plays one"]
   );
 
   weather.start(&view);

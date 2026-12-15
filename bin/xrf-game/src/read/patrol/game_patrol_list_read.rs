@@ -9,7 +9,7 @@ use crate::read::game_read::GameRead;
 use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 
-/// `patrol_list` read: up to `rows` spawn patrols whose first point lies on the actor's level, by the straight distance
+/// `patrol list` read: up to `rows` spawn patrols whose first point lies on the actor's level, by the straight distance
 /// from the actor to their nearest point, then by name. It walks the patrols once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GamePatrolListRead {

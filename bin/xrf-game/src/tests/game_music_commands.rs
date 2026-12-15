@@ -137,7 +137,7 @@ fn says_what_plays_and_lists_the_levels_tracks() {
     ]
   );
   assert_eq!(
-    lines(&played.run(&view, "music_list")),
+    lines(&played.run(&view, "music list")),
     ["music\\zaton_1", "music\\zaton_2"]
   );
 }
@@ -148,11 +148,11 @@ fn plays_a_track_by_its_name_and_hands_the_music_back_to_the_schedule_with_auto(
   let mut played: Played = Played::new(Some(LoopSession::default()));
 
   assert_eq!(
-    lines(&played.run(&view, "set_music MUSIC\\zaton_2")),
-    ["Music music\\zaton_2 plays, again each time it ends, until set_music auto"]
+    lines(&played.run(&view, "music set MUSIC\\zaton_2")),
+    ["Music music\\zaton_2 plays, again each time it ends, until music set auto"]
   );
   assert_eq!(
-    lines(&played.run(&view, "set_music auto")),
+    lines(&played.run(&view, "music set auto")),
     ["Music back to the level's schedule"]
   );
   assert_eq!(
@@ -181,12 +181,15 @@ fn refuses_a_track_the_level_has_not_no_track_no_level_and_no_game() {
   };
 
   assert_eq!(
-    refusal(played.run(&view, "set_music zaton_9")),
-    "The level has no music track 'zaton_9': music_list names them"
+    refusal(played.run(&view, "music set zaton_9")),
+    "The level has no music track 'zaton_9': music list names them"
   );
-  assert!(refusal(played.run(&view, "set_music")).starts_with("Name a track, or auto"));
   assert_eq!(
-    refusal(played.run(&unread, "set_music auto")),
+    refusal(played.run(&view, "music set")),
+    "music set needs its track: music set <track>|auto"
+  );
+  assert_eq!(
+    refusal(played.run(&unread, "music set auto")),
     "The level's sounds are not read yet"
   );
   assert_eq!(
@@ -198,7 +201,7 @@ fn refuses_a_track_the_level_has_not_no_track_no_level_and_no_game() {
   let mut none: Played = Played::new(None);
 
   assert_eq!(
-    refusal(none.run(&view, "music_list")),
+    refusal(none.run(&view, "music list")),
     "No game runs: wait for the one opening, or start one with 'start <spawn>'"
   );
 }
@@ -221,8 +224,8 @@ fn plays_a_track_while_a_replay_lets_live_commands_go_and_sends_the_loop_nothing
     played.run(&view, "noclip").is_failed,
     "a live command is let go while the replay plays"
   );
-  assert!(!played.run(&view, "set_music music\\zaton_2").is_failed);
-  assert!(!played.run(&view, "set_music auto").is_failed);
+  assert!(!played.run(&view, "music set music\\zaton_2").is_failed);
+  assert!(!played.run(&view, "music set auto").is_failed);
 
   // Some ticks pass, each seen by the observer a recording writes through.
   let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");

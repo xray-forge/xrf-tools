@@ -48,6 +48,9 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   /// Indent of a group's verb under its group in `help`.
   const VERB_INDENT: &'static str = "  ";
 
+  /// Letters a verb has at most for a typo of it to reach one edit, not two.
+  const SHORT_VERB: usize = 4;
+
   /// Adds `command`, returning any command it overrides. Overrides, including of `help`, are logged once.
   pub fn register(&mut self, command: ConsoleCommand<F>) -> Option<ConsoleCommand<F>> {
     let name: String = command.name.clone();
@@ -88,16 +91,52 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   }
 
   /// Runs `text` against `context`: a group's verb or a registered command first, then `help`, a group's verbs, then a
-  /// variable. Blank lines answer nothing; unknown names fail with suggested variables. Only commands may answer later.
+  /// variable. Blank lines answer nothing; unknown names fail with suggested variables; a group's own command refusing
+  /// words whose first is near a verb suggests it. Only commands may answer later.
   pub fn execute(&self, context: &mut F::Context<'_>, text: &str) -> ConsoleReply {
     let Some(line) = ConsoleLine::parse(text) else {
       return ConsoleReply::Now(ConsoleAnswer::default());
     };
 
     match self.find_command(&line) {
+      Some((command, Some(words))) if self.is_group(&command.name) => {
+        self.suggest_verb(&command.name, words, (command.run)(context, Some(words)))
+      }
       Some((command, words)) => (command.run)(context, words),
       None => ConsoleReply::Now(self.execute_builtin(context, line)),
     }
+  }
+
+  /// Suggests group `group`'s verb nearest the first of `words` after its own command's refusal `reply` of them,
+  /// where it is near enough to be a mistyped verb read as the command's value (`time faktor 3`), as cargo and git
+  /// suggest a command; a refusal of words far from every verb is left as it is. A reply at once alone: a later one is
+  /// the game's answer, never a word's refusal.
+  fn suggest_verb(&self, group: &str, words: &str, reply: ConsoleReply) -> ConsoleReply {
+    let ConsoleReply::Now(mut answer) = reply else {
+      return reply;
+    };
+    let typed: &str = words.split_whitespace().next().unwrap_or_default();
+    let nearest: Option<&str> = self
+      .list_verbs(group)
+      .map(ConsoleCommand::get_verb)
+      .map(|verb| (verb, Self::measure_distance(typed, verb)))
+      .filter(|(verb, distance)| *distance <= Self::measure_typo_reach(verb))
+      .min_by_key(|(_, distance)| *distance)
+      .map(|(verb, _)| verb);
+
+    if answer.is_failed
+      && let Some(verb) = nearest
+      && let Some(line) = answer.lines.last_mut()
+    {
+      *line = format!("{line}; did you mean '{group} {verb}'?");
+    }
+
+    ConsoleReply::Now(answer)
+  }
+
+  /// The edit distance a typo of `verb` reaches: one for a verb of four letters or fewer, else two.
+  fn measure_typo_reach(verb: &str) -> usize {
+    if verb.chars().count() <= Self::SHORT_VERB { 1 } else { 2 }
   }
 
   /// Runs registered command `name`, a group's verb by its whole name (`time factor`), with `values` against
@@ -492,7 +531,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     let mut lines: Vec<String> = vec![self.format_group(group)];
 
     if let Some(command) = self.commands.get(group) {
-      lines.extend(command.arguments.iter().map(ConsoleArgument::describe));
+      lines.extend(command.arguments.iter().filter_map(ConsoleArgument::describe));
     }
 
     lines.extend(self.format_verbs(group));
@@ -579,7 +618,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   fn describe_command(command: &ConsoleCommand<F>) -> Vec<String> {
     let mut lines: Vec<String> = vec![Self::format_command(command)];
 
-    lines.extend(command.arguments.iter().map(ConsoleArgument::describe));
+    lines.extend(command.arguments.iter().filter_map(ConsoleArgument::describe));
 
     lines
   }

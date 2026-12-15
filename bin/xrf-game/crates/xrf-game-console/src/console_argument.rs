@@ -27,11 +27,11 @@ impl ConsoleArgument {
     }
   }
 
-  /// Describes it for `help <command>`, such as `kind: squads, smarts, switch`.
-  pub fn describe(&self) -> String {
+  /// Describes it for `help <command>`, such as `kind: squads, smarts, switch`; none where it lists no values.
+  pub fn describe(&self) -> Option<String> {
     let names: Vec<&str> = self.values.iter().map(|value| value.name.as_str()).collect();
 
-    format!("{}: {}", self.name, names.join(", "))
+    (!names.is_empty()).then(|| format!("{}: {}", self.name, names.join(", ")))
   }
 
   /// The completion hint beside `value` of an argument of `kind`: a switch's; none for a choice's.
@@ -44,14 +44,19 @@ impl ConsoleArgument {
   }
 }
 
-/// A declared argument's values as `help <command>` lists them and completion offers them: a switch's and a choice's.
+/// A declared argument at its position, with its values as `help <command>` lists them and completion offers them: a
+/// switch's and a choice's; none for the rest and for one declared unlisted, which still holds its place.
 impl From<&CommandArgument> for ConsoleArgument {
   fn from(argument: &CommandArgument) -> Self {
+    let values: &[&str] = if argument.is_listed {
+      argument.kind.list_values()
+    } else {
+      &[]
+    };
+
     Self::new(
       argument.name,
-      argument
-        .kind
-        .list_values()
+      values
         .iter()
         .map(|value| ConsoleValue::new(*value, Self::describe_value(&argument.kind, value))),
     )

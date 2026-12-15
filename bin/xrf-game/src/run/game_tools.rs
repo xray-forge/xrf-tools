@@ -16,10 +16,8 @@ use crate::tools::overlay::game_tools_overlay::GameToolsOverlay;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::tools::timing::game_loop_commands::GameLoopCommands;
-use crate::tools::timing::game_main_commands::GameMainCommands;
+use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::tools::timing::game_main_times::GameMainTimes;
-use crate::tools::timing::game_render_commands::GameRenderCommands;
 
 /// The developer tools the game is assembled with, in one place: the state each keeps, inserted into the extensions
 /// the layer context holds and lends to console lines, the console commands each registers, and the overlay's
@@ -44,15 +42,13 @@ impl GameTools {
     Ok(extensions)
   }
 
-  /// Registers the tools' console commands: panels and tools mode, drawing, screenshots, loop, main thread and frame
-  /// timing, and the pose.
+  /// Registers the tools' console commands: panels and tools mode, drawing, screenshots, the timings of the loop, the
+  /// main thread and the frames, and the pose.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     GamePanelCommands::register(registry);
     GameDrawCommands::register(registry);
     GameScreenshotCommands::register(registry);
-    GameLoopCommands::register(registry);
-    GameMainCommands::register(registry);
-    GameRenderCommands::register(registry);
+    GameTimingsCommands::register(registry);
     GamePoseCommands::register(registry);
   }
 

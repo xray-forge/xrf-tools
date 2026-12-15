@@ -277,7 +277,31 @@ fn makes_a_track_picked_and_auto_the_console_lines_that_set_them() {
     .map(|GamePanelAsk::Console(line)| line)
     .collect();
 
-  assert_eq!(lines, ["set_music zaton_2", "set_music auto"]);
+  assert_eq!(lines, ["music set zaton_2", "music set auto"]);
+}
+
+#[test]
+fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
+  let mut panel: GameAudioPanel = GameAudioPanel::default();
+
+  panel
+    .get_view_mut()
+    .get_audio_mut()
+    .ask(DevtoolsAudioRequest::Track(Some(String::from("zaton 3"))));
+
+  assert!(panel.take_asks().is_empty(), "no line holds a track of two words");
+  assert_eq!(
+    panel.get_view_mut().get_audio_mut().music_refusal.as_deref(),
+    Some("track is one word, not 'zaton 3'")
+  );
+
+  panel
+    .get_view_mut()
+    .get_audio_mut()
+    .ask(DevtoolsAudioRequest::Track(None));
+
+  assert_eq!(panel.take_asks().len(), 1);
+  assert_eq!(panel.get_view_mut().get_audio_mut().music_refusal, None);
 }
 
 #[test]

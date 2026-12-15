@@ -1,7 +1,8 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::pace::game_step_arguments::GameStepArguments;
+use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
@@ -26,4 +27,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameStepCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameStepArguments) -> ConsoleReply {
     state.with_pace(|pace| pace.step(arguments.ticks.unwrap_or(Self::DEFAULT_TICKS)))
   }
+}
+
+/// What `step` takes: how many ticks to run before pausing.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameStepArguments {
+  /// The ticks to run, one unless given
+  #[argument(min = 1, max = GameConsolePace::MOST_TICKS)]
+  pub(crate) ticks: Option<u64>,
 }

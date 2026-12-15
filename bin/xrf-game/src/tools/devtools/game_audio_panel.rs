@@ -12,7 +12,7 @@ use xrf_world::{
   WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
 };
 
-use crate::console::commands::game_music_commands::GameMusicCommands;
+use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::game_console_state::GameConsoleState;
 use crate::sound::game_music_report_text::GameMusicReportText;
@@ -80,7 +80,7 @@ impl GameAudioPanel {
 
     audio.tracks = music.map_or_else(Vec::new, |music| music.tracks.clone());
     audio.chosen = music.and_then(|music| music.chosen.clone());
-    // The console's own reasons, as `set_music` refuses then.
+    // The console's own reasons, as `music set` refuses then.
     audio.music_unavailable = match (report, music) {
       (None, _) => Some(String::from(GameConsoleMusic::NO_LEVEL)),
       (Some(_), None) => Some(String::from(GameConsoleMusic::NOT_READ)),
@@ -322,16 +322,20 @@ impl GamePanelSource for GameAudioPanel {
       .map(|age| DevtoolsAnswerAge::Answered { age });
   }
 
-  /// Takes settings set and tracks picked as console lines, bounded as the console bounds them.
+  /// Takes settings set and tracks picked as console lines, bounded as the console bounds them. A track no line takes
+  /// is refused under the track list until one is taken.
   fn take_asks(&mut self) -> Vec<GamePanelAsk> {
-    self
-      .view
-      .get_audio_mut()
-      .take_asked()
+    let audio: &mut DevtoolsAudio = self.view.get_audio_mut();
+    let asked: Vec<DevtoolsAudioRequest> = audio.take_asked();
+
+    asked
       .into_iter()
       .filter_map(|ask| match ask {
         DevtoolsAudioRequest::Setting { path, value } => GamePanelSettings::create_line(&path, value.as_ref()),
-        DevtoolsAudioRequest::Track(track) => Some(GameMusicCommands::create_set_music_line(track.as_deref())),
+        DevtoolsAudioRequest::Track(track) => GamePanelAsk::take_line(
+          GameMusicSetCommand::create_track_line(track.as_deref()),
+          &mut audio.music_refusal,
+        ),
       })
       .map(GamePanelAsk::Console)
       .collect()

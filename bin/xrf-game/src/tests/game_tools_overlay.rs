@@ -361,12 +361,12 @@ fn asks_for_the_clipboard_on_a_paste_only_and_types_what_it_is_handed() {
   assert!(tools.host.take_paste_asked());
   assert!(!tools.host.take_paste_asked(), "asked once");
 
-  tools.host.paste(String::from("alife_status"));
+  tools.host.paste(String::from("alife status"));
   build_bare(&mut tools, NONE);
 
   assert_eq!(
     tools.drawer.get_layer_mut().get_console_mut().take_typed().as_deref(),
-    Some("alife_status")
+    Some("alife status")
   );
 }
 

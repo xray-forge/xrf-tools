@@ -9,8 +9,7 @@ use xrf_game_wire::CommandDeclaration;
 use xrf_logging::LogTail;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
-use crate::console::commands::pace::game_pause_command::GamePauseCommand;
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -38,8 +37,8 @@ use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::tools::timing::game_main_times::GameMainTimes;
-use crate::tools::timing::game_render_commands::GameRenderCommands;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 use crate::view::game_view_target::GameViewTarget;
 
@@ -105,7 +104,7 @@ impl GameToolsOverlay {
     }
   }
 
-  /// Creates the frame readout's lines: the view's latest frame report, the 1% low over the span the `frame_times`
+  /// Creates the frame readout's lines: the view's latest frame report, the 1% low over the span the `timings frame`
   /// line reads, so the two agree, and process memory; then the game's lines from `status`, what the loop's ticks cost
   /// and what the main thread's work costs, shown while the level opens too.
   fn create_frame_lines(status: &GamePresentationStatus, panel_context: &GamePanelContext<'_>) -> Vec<String> {
@@ -114,7 +113,7 @@ impl GameToolsOverlay {
       .frame_times
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
-      .read(GameRenderCommands::SPAN);
+      .read(GameTimingsFrameCommand::SPAN);
     let mut lines: Vec<String> = DevtoolsReadout::get_lines(
       panel_context.frame_report.as_deref(),
       GameFrameTimesSummary::of(times).map(|summary| summary.p99),

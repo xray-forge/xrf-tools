@@ -1,10 +1,10 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::save::game_save_arguments::GameSaveArguments;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -44,4 +44,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSaveCommand {
       Err(reason) => ConsoleAnswer::fail(format!("The game was not saved: {reason}")),
     })
   }
+}
+
+/// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameSaveArguments {
+  /// The name to save as, spaces and all; the next of three quick saves with none
+  #[argument(rest)]
+  pub(crate) name: Option<String>,
 }

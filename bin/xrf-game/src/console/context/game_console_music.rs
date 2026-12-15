@@ -11,7 +11,7 @@ pub(crate) struct GameConsoleMusic<'a> {
 }
 
 impl GameConsoleMusic<'_> {
-  /// `set_music` word restoring the schedule.
+  /// `music set` word restoring the schedule.
   pub(crate) const AUTO: &'static str = "auto";
 
   /// Answer while no level is shown.
@@ -29,7 +29,7 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// Runs `music_list`: the level's tracks, sorted by name.
+  /// Runs `music list`: the level's tracks, sorted by name.
   pub(crate) fn list(&self) -> ConsoleAnswer {
     match self.read() {
       Ok(music) if music.tracks.is_empty() => ConsoleAnswer::succeed(vec![String::from(GameMusicReportText::NO_MUSIC)]),
@@ -38,14 +38,9 @@ impl GameConsoleMusic<'_> {
     }
   }
 
-  /// Runs `set_music <track>|auto`: repeats a level track from its start until `auto` restores the schedule.
-  pub(crate) fn set(&self, argument: Option<&str>) -> ConsoleAnswer {
-    let name: &str = argument.unwrap_or_default().trim();
-
-    if name.is_empty() {
-      return ConsoleAnswer::fail("Name a track, or auto for the level's schedule: music_list names the tracks");
-    }
-
+  /// Runs `music set <track>|auto`: repeats level track `name`, in any case, from its start until `auto` restores
+  /// the schedule.
+  pub(crate) fn set(&self, name: &str) -> ConsoleAnswer {
     let music: WorldSoundMusicReport = match self.read() {
       Ok(music) => music,
       Err(reason) => return ConsoleAnswer::fail(reason),
@@ -55,7 +50,7 @@ impl GameConsoleMusic<'_> {
     } else if let Some(track) = music.tracks.iter().find(|track| track.eq_ignore_ascii_case(name)) {
       WorldMusicCommand::Play { track: track.clone() }
     } else {
-      return ConsoleAnswer::fail(format!("The level has no music track '{name}': music_list names them"));
+      return ConsoleAnswer::fail(format!("The level has no music track '{name}': music list names them"));
     };
 
     if !self.view.play_music(&command) {
@@ -64,7 +59,7 @@ impl GameConsoleMusic<'_> {
 
     ConsoleAnswer::succeed(vec![match &command {
       WorldMusicCommand::Play { track } => {
-        format!("Music {track} plays, again each time it ends, until set_music auto")
+        format!("Music {track} plays, again each time it ends, until music set auto")
       }
       _ => String::from("Music back to the level's schedule"),
     }])

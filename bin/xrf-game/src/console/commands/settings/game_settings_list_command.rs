@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
-use crate::console::commands::settings::game_settings_list_arguments::GameSettingsListArguments;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 
@@ -35,4 +35,11 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSettingsListCommand {
       ConsoleAnswer::succeed(lines)
     })
   }
+}
+
+/// What `settings list` takes: part of the names to list, every setting with none.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameSettingsListArguments {
+  /// Part of a setting's dotted path; every setting with none
+  pub(crate) part: Option<String>,
 }

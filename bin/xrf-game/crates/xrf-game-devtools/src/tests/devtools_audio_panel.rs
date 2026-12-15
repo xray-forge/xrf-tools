@@ -333,6 +333,32 @@ fn draws_the_track_list_disabled_under_the_reason_while_none_can_be_picked() {
 }
 
 #[test]
+fn draws_why_a_track_picked_was_refused_under_the_list_left_live() {
+  let mut audio: DevtoolsAudio = create_music(None);
+
+  audio.music_refusal = Some(String::from("track is one word, not 'zaton 3'"));
+
+  let mut panel: DevtoolsAudioPanel = create_panel(audio);
+  let context: egui::Context = egui::Context::default();
+
+  context.all_styles_mut(|style| style.animation_time = 0.0);
+  click(&mut panel, &context, "Music and ambient");
+
+  let painted: Vec<String> = paint_texts(&mut panel, &context);
+
+  assert!(has(&painted, "track is one word, not 'zaton 3'"), "{painted:?}");
+
+  click(&mut panel, &context, "auto");
+  click(&mut panel, &context, "zaton_2");
+
+  assert_eq!(
+    panel.get_audio_mut().take_asked(),
+    [DevtoolsAudioRequest::Track(Some(String::from("zaton_2")))],
+    "a refusal shown leaves the list live"
+  );
+}
+
+#[test]
 fn says_why_nothing_shows_and_no_section_while_no_level_is_heard() {
   let painted: Vec<String> = paint_texts(&mut create_panel(create_absent(Vec::new())), &egui::Context::default());
 

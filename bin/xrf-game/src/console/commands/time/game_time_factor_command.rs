@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
 use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -32,4 +32,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimeFactorCommand {
       ),
     }
   }
+}
+
+/// What `time factor` takes: the factor to set, shown with none.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameTimeFactorArguments {
+  /// Game seconds a second, above 0; shown with none
+  #[argument(above = 0.0)]
+  pub(crate) factor: Option<f32>,
 }

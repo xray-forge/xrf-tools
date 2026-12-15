@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_frame_times_summary::GameFrameTimesSummary;
-use crate::tools::timing::game_render_commands::GameRenderCommands;
 
 #[test]
 fn reads_the_newest_frames_that_fit_in_the_span_oldest_first() {
@@ -81,14 +80,9 @@ fn says_a_summary_with_its_frame_rate() {
 
 #[test]
 fn reads_a_span_of_seconds_up_to_what_is_kept() {
-  assert_eq!(GameRenderCommands::read_span(None), Some(Duration::from_secs(5)));
-  assert_eq!(GameRenderCommands::read_span(Some(" ")), Some(Duration::from_secs(5)));
-  assert_eq!(
-    GameRenderCommands::read_span(Some("2.5")),
-    Some(Duration::from_millis(2_500))
-  );
-  assert_eq!(GameRenderCommands::read_span(Some("10")), Some(Duration::from_secs(10)));
-  assert_eq!(GameRenderCommands::read_span(Some("0")), None);
-  assert_eq!(GameRenderCommands::read_span(Some("10.5")), None);
-  assert_eq!(GameRenderCommands::read_span(Some("five")), None);
+  assert_eq!(GameFrameTimes::check_span(2.5), Some(Duration::from_millis(2_500)));
+  assert_eq!(GameFrameTimes::check_span(10.0), Some(Duration::from_secs(10)));
+  assert_eq!(GameFrameTimes::check_span(0.0), None);
+  assert_eq!(GameFrameTimes::check_span(10.5), None);
+  assert_eq!(GameFrameTimes::check_span(f32::NAN), None);
 }

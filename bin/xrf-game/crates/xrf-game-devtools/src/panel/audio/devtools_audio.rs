@@ -30,6 +30,8 @@ pub struct DevtoolsAudio {
   pub chosen: Option<String>,
   /// Reason no track can be picked now, if any.
   pub music_unavailable: Option<String>,
+  /// Why the last track picked was refused as given, shown under the track list until one is taken.
+  pub music_refusal: Option<String>,
   /// Ambient sound channels and time until each plays next.
   pub channels: DevtoolsTable,
   /// Mixer lines: real voices against targets, load and gains.

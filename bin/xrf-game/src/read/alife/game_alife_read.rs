@@ -13,20 +13,20 @@ use crate::read::alife::game_alife_report::GameAlifeReport;
 use crate::read::game_read::GameRead;
 
 /// A-Life read: registry state and up to `rows` nearest online objects and squads with online members, sorted on the
-/// loop thread by squared distance and id. `alife_status` asks for no rows; the A-Life panel asks for lists.
+/// loop thread by squared distance and id. `alife status` asks for no rows; the A-Life panel asks for lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameAlifeRead {
   pub rows: usize,
 }
 
 impl GameAlifeRead {
-  /// `alife_status` read, without lists.
+  /// `alife status` read, without lists.
   pub(crate) const STATUS: Self = Self { rows: 0 };
 
   /// A-Life panel read, 50 rows per list.
   pub(crate) const PANEL: Self = Self { rows: 50 };
 
-  /// Finds the lists from `player`; `None` without its record. With no rows nothing is weighed, so `alife_status` stays
+  /// Finds the lists from `player`; `None` without its record. With no rows nothing is weighed, so `alife status` stays
   /// constant time.
   fn find_lists(&self, objects: &ObjectRegistry, player: ObjectId) -> Option<GameAlifeLists> {
     let at: Vec3 = objects.get_records().get(player)?.position;

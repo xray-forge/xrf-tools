@@ -116,7 +116,8 @@ impl DevtoolsWeatherPanel {
     }
   }
 
-  /// Draws the cycle picker with the cut toggle, and the effect picker with a stop button.
+  /// Draws the cycle picker with the cut toggle, the effect picker with a stop button, and why the last asked was
+  /// refused.
   fn show_weather(&mut self, ui: &mut egui::Ui, asked: &mut Vec<DevtoolsWeatherRequest>) {
     let weather: &DevtoolsWeather = &self.weather;
 
@@ -148,6 +149,7 @@ impl DevtoolsWeatherPanel {
           asked.push(DevtoolsWeatherRequest::Effect(None));
         }
       });
+      Self::show_refusal(ui, weather.weather_refusal.as_ref());
     });
   }
 

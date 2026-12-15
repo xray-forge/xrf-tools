@@ -32,7 +32,7 @@ use crate::tools::read::status::game_status_reading::GameStatusReading;
 use crate::tools::read::status::game_status_shown::GameStatusShown;
 use crate::tools::read::weather::game_weather_reading::GameWeatherReading;
 use crate::tools::read::weather::game_weather_shown::GameWeatherShown;
-use crate::tools::timing::game_render_commands::GameRenderCommands;
+use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::weather::game_weather::GameWeather;
 
 /// Control endpoint reads: each panel's own read, written as JSON, with status adding what presentation shows
@@ -146,7 +146,7 @@ impl GameControlRead {
     sections: Option<Vec<GameFrameSection>>,
     seconds: Option<f32>,
   ) -> GameReadReply {
-    let span: Duration = seconds.map_or(GameRenderCommands::SPAN, Duration::from_secs_f32);
+    let span: Duration = seconds.map_or(GameTimingsFrameCommand::SPAN, Duration::from_secs_f32);
     let sections: Vec<GameFrameSection> = sections.unwrap_or_else(|| GameFrameSection::DEFAULT.to_vec());
     let is_memory_asked: bool = sections.contains(&GameFrameSection::Memory);
     let times: Vec<f32> =

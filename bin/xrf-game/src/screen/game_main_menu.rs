@@ -2,14 +2,11 @@ use xrf_game_overlay::OverlayImages;
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::play::game_start_arguments::GameStartArguments;
-use crate::console::commands::play::game_start_command::GameStartCommand;
+use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
-use crate::console::commands::save::game_load_command::GameLoadCommand;
+use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 

@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameFileSystem, GameLoadSource, GameRules};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
-use crate::console::commands::play::game_start_arguments::GameStartArguments;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -44,4 +44,14 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameStartCommand {
 
     ConsoleReply::Now(ConsoleAnswer::succeed(vec![answer]))
   }
+}
+
+/// What `start` takes: the spawn to start from and the seed of its random draws.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(crate) struct GameStartArguments {
+  /// A spawn of the tree's spawns directory, by its name
+  #[argument(supplied = "spawns")]
+  pub(crate) spawn: String,
+  /// The seed every random draw is keyed by; from the clock unless given
+  pub(crate) seed: Option<u64>,
 }

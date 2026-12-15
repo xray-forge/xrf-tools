@@ -30,28 +30,21 @@ use xrf_testing::SnapshotFile;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_music_commands::GameMusicCommands;
-use crate::console::commands::game_weather_commands::GameWeatherCommands;
-use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
-use crate::console::commands::pace::game_pause_command::GamePauseCommand;
-use crate::console::commands::pace::game_step_arguments::GameStepArguments;
-use crate::console::commands::pace::game_step_command::GameStepCommand;
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
+use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
+use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
-use crate::console::commands::save::game_load_command::GameLoadCommand;
-use crate::console::commands::save::game_save_arguments::GameSaveArguments;
-use crate::console::commands::save::game_save_command::GameSaveCommand;
+use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
-use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
-use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
+use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
-use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
-use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
-use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
+use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
+use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
+use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -499,7 +492,8 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
   );
   // Asked of a game that is not there, a read fails at once rather than waits.
   assert!(played.run("status").is_failed);
-  assert!(played.run("alife_status").is_failed);
+  assert!(played.run("alife status").is_failed);
+  assert!(played.run("alife").is_failed);
 
   played.run("quit");
 
@@ -665,15 +659,15 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
     [
       "help",
       "activate",
-      "alife_events",
-      "alife_status",
+      "alife",
+      "alife events",
+      "alife status",
       "attack",
       "bind",
       "debug_view",
       "draw",
       "drop",
       "find",
-      "frame_times",
       "free_camera",
       "give",
       "goto",
@@ -683,14 +677,16 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "jump_to_level",
       "load",
       "log_level",
-      "main_times",
       "menu",
       "move",
       "music",
-      "music_list",
+      "music list",
+      "music set",
       "noclip",
       "panel",
-      "patrol_list",
+      "patrol",
+      "patrol list",
+      "patrol walk",
       "pause",
       "pose",
       "put",
@@ -701,10 +697,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "saves",
       "saves delete",
       "screenshot",
-      "set_music",
-      "set_patrol_path",
-      "set_weather",
-      "set_weather_fx",
       "settings",
       "settings list",
       "settings save",
@@ -715,14 +707,19 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "step",
       "stop",
       "take",
-      "tick_times",
       "time",
       "time factor",
+      "timings",
+      "timings frame",
+      "timings main",
+      "timings tick",
       "tools",
       "use",
       "weapon",
       "weather",
-      "weather_list",
+      "weather fx",
+      "weather list",
+      "weather set",
       "window_input",
       "<variable>"
     ]
@@ -739,12 +736,13 @@ fn lists_and_completes_the_commands_that_answer_later_as_any_other() {
       .iter()
       .any(|line| line.starts_with("status - where the game stands"))
   );
+  assert!(help.iter().any(|line| line.starts_with("alife - where A-Life stands")));
   assert!(
     help
       .iter()
-      .any(|line| line.starts_with("alife_status - where A-Life stands"))
+      .any(|line| line.starts_with("  alife status - where A-Life stands"))
   );
-  assert_eq!(played.complete("alife_s").line, "alife_status ");
+  assert_eq!(played.complete("alife s").line, "alife status ");
 }
 
 #[test]
@@ -752,14 +750,14 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(
-    played.run("alife_events"),
+    played.run("alife events"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
   played = Played::running(LoopSession::default());
 
   assert_eq!(
-    played.run("alife_events"),
+    played.run("alife events"),
     ConsoleAnswer::succeed(vec![String::from("A-Life told nothing since the game began")])
   );
 
@@ -774,32 +772,32 @@ fn says_the_newest_of_alifes_events_as_counted_within_the_reads_bounds() {
   }
 
   assert_eq!(
-    played.run("alife_events 2").lines,
+    played.run("alife events 2").lines,
     [
       "Tick 20: 3 switched online",
       "Tick 10: 2 switched online",
-      "1 older event is kept: ask for more, as alife_events <count>",
+      "1 older event is kept: ask for more, as alife events <count>",
     ]
   );
-  assert_eq!(played.run("alife_events").lines.len(), 3, "50 unless counted");
+  assert_eq!(played.run("alife events").lines.len(), 3, "50 unless counted");
   assert_eq!(
-    played.run("alife_events 201"),
-    ConsoleAnswer::fail("'rows' 201 is past the 200 a read lists")
+    played.run("alife events 201"),
+    ConsoleAnswer::fail("count is 201, past its bounds 0 to 200")
   );
   assert_eq!(
-    played.run("alife_events many"),
-    ConsoleAnswer::fail("'many' is no count: give a whole number of events")
+    played.run("alife events many"),
+    ConsoleAnswer::fail("count is a whole number, not 'many'")
   );
   assert_eq!(
-    played.run("alife_events 2 3"),
-    ConsoleAnswer::fail("'3' is more than alife_events takes: a count alone")
+    played.run("alife events 2 3"),
+    ConsoleAnswer::fail("'3' is past what alife events takes")
   );
 }
 
 #[test]
 fn answers_a_read_of_the_running_game_once_the_loop_read_it() {
   let mut played: Played = Played::running(LoopSession::default());
-  let mut reply: ConsoleReply = played.ask("alife_status");
+  let mut reply: ConsoleReply = played.ask("alife status");
 
   assert!(matches!(reply, ConsoleReply::Later(_)));
 
@@ -889,7 +887,7 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
   );
 
   // Read between two ticks, before the replacing one or after it, never in the middle of it.
-  let answer: ConsoleAnswer = wait_line(&mut played.ask("alife_status"));
+  let answer: ConsoleAnswer = wait_line(&mut played.ask("alife status"));
 
   assert!(!answer.is_failed, "{answer:?}");
 }
@@ -1151,7 +1149,7 @@ fn answers_that_a_tools_command_is_not_built_in_while_its_extension_is_missing()
     ("inspect 3", "inspect"),
     ("draw squads on", "draw"),
     ("debug_view albedo", "debug_view"),
-    ("main_times", "main_times"),
+    ("timings main", "timings main"),
   ] {
     let answer: ConsoleAnswer = played.run(line);
 
@@ -1169,7 +1167,7 @@ fn answers_that_a_tools_command_is_not_built_in_while_its_extension_is_missing()
     !played.run("panel graphics on").is_failed,
     "each answers once its extension is in"
   );
-  assert!(!played.run("main_times").is_failed);
+  assert!(!played.run("timings main").is_failed);
 }
 
 #[test]
@@ -1289,7 +1287,7 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   let mut played: Played = Played::running(LoopSession::default());
 
   assert_eq!(
-    played.run("frame_times"),
+    played.run("timings frame"),
     ConsoleAnswer::fail("No frame was reported over the last 5.0 s")
   );
 
@@ -1302,22 +1300,22 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   }
 
   assert_eq!(
-    played.run("frame_times").lines,
+    played.run("timings frame").lines,
     vec!["248 frames over 5.0 s: median 20.0 ms, p99 20.0 ms, worst 50.0 ms (50 fps)"]
   );
   assert_eq!(
-    played.run("frame_times 1").lines,
+    played.run("timings frame 1").lines,
     vec!["48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)"]
   );
-  assert!(played.run("frame_times 0").is_failed);
-  assert!(played.run("frame_times 11").is_failed);
-  assert!(played.run("frame_times fast").is_failed);
+  assert!(played.run("timings frame 0").is_failed);
+  assert!(played.run("timings frame 11").is_failed);
+  assert!(played.run("timings frame fast").is_failed);
 
   // While the tools draw anything, the reading says what, so a measured run cannot hide a forgotten overlay.
   played.run("draw switch on");
   played.run("draw squads on");
   assert_eq!(
-    played.run("frame_times 1").lines,
+    played.run("timings frame 1").lines,
     vec![
       "48 frames over 1.0 s: median 20.0 ms, p99 50.0 ms, worst 50.0 ms (48 fps)",
       "Drawing: squads, switch"
@@ -1327,11 +1325,11 @@ fn reads_the_views_recent_frame_times_at_once_over_the_span_asked() {
   // A debug view in place of the normal picture is said too, and goes as the normal picture comes back.
   played.run("debug_view ai_links");
   assert_eq!(
-    played.run("frame_times 1").lines[1..],
+    played.run("timings frame 1").lines[1..],
     ["Drawing: squads, switch", "Debug view: ai_links"]
   );
   played.run("debug_view off");
-  assert_eq!(played.run("frame_times 1").lines[1..], ["Drawing: squads, switch"]);
+  assert_eq!(played.run("timings frame 1").lines[1..], ["Drawing: squads, switch"]);
 }
 
 #[test]
@@ -1339,7 +1337,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
 
   assert_eq!(
-    idle.run("tick_times"),
+    idle.run("timings tick"),
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
 
@@ -1350,7 +1348,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   });
 
   assert_eq!(
-    held.run("tick_times").lines,
+    held.run("timings tick").lines,
     [
       "span           last ms  mean ms  worst ms",
       "tick                 -        -         -",
@@ -1397,7 +1395,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
     std::thread::sleep(Duration::from_millis(20));
   }
 
-  let answer: ConsoleAnswer = played.run("tick_times");
+  let answer: ConsoleAnswer = played.run("timings tick");
 
   assert!(!answer.is_failed);
   assert_eq!(answer.lines.len(), 32, "{:?}", answer.lines);
@@ -1433,11 +1431,15 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
 
   // The main thread runs while the level opens, so its times answer with no game.
-  assert_eq!(idle.run("main_times").lines, untimed);
+  assert_eq!(idle.run("timings main").lines, untimed);
 
   let mut running: Played = Played::running(LoopSession::default());
 
-  assert_eq!(running.run("main_times").lines, untimed, "a game adds nothing to them");
+  assert_eq!(
+    running.run("timings main").lines,
+    untimed,
+    "a game adds nothing to them"
+  );
 
   // One iteration timed: its latest stands at once, its mean and rate once a second ran.
   let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
@@ -1449,7 +1451,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
     .expect("the assembly inserts the main thread times")
     .record_iteration(&lap);
 
-  let answer: ConsoleAnswer = running.run("main_times");
+  let answer: ConsoleAnswer = running.run("timings main");
   let cells: Vec<&str> = answer.lines[1].split_whitespace().collect();
 
   assert!(!answer.is_failed);
@@ -1469,8 +1471,8 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   let tick: u64 = played.read_tick();
 
   for _ in 0..3 {
-    assert!(!played.run("main_times").is_failed);
-    assert!(!played.run("tick_times").is_failed);
+    assert!(!played.run("timings main").is_failed);
+    assert!(!played.run("timings tick").is_failed);
   }
 
   let deadline: Instant = Instant::now() + WAIT;
@@ -1504,8 +1506,8 @@ fn reads_the_tick_times_without_moving_the_state() {
   let tick: u64 = played.read_tick();
 
   for _ in 0..3 {
-    assert!(!played.run("tick_times").is_failed);
-    assert!(!played.run("main_times").is_failed);
+    assert!(!played.run("timings tick").is_failed);
+    assert!(!played.run("timings main").is_failed);
     assert!(!wait_line(&mut played.ask("status")).is_failed);
   }
 
@@ -1882,8 +1884,13 @@ fn refuses_the_pace_and_time_lines_it_does_not_take_in_the_models_words_before_a
     ("time factor inf", "factor is a finite number, not 'inf'"),
     ("time factor 1e39", "factor is a number an f32 holds, not '1e39'"),
     ("time factor 6 fast", "'fast' is past what time factor takes"),
+    // A word that is no verb is the time of day, refused as one; a mistyped verb is refused naming the nearest verb.
     ("time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
     ("time noon", "'noon' is no time of day: give hh:mm, as 22:00"),
+    (
+      "time faktor 3",
+      "'3' is past what time takes; did you mean 'time factor'?",
+    ),
     ("time 22 00", "'00' is past what time takes"),
   ] {
     assert_eq!(played.run(line), ConsoleAnswer::fail(refusal), "{line}");
@@ -1991,7 +1998,13 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     lines.extend(DevtoolsPanelKind::ALL.map(|kind| GamePanelCommands::create_line(kind, is_on)));
     lines.extend(GameDrawKind::ALL.map(|kind| GameDrawCommands::create_line(kind, is_on)));
     lines.push(GamePanelCommands::create_tools_line(is_on));
-    lines.push(GameWeatherCommands::create_weather_line("w_clear1", is_on));
+    lines.push(
+      GameWeatherSetCommand::create_line(&GameWeatherSetArguments {
+        cycle: String::from("w_clear1"),
+        cut: is_on,
+      })
+      .expect("a weather line in its bounds"),
+    );
   }
 
   lines.extend(GameDebugView::ALL.map(GameDrawCommands::create_debug_view_line));
@@ -2007,16 +2020,19 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   );
   lines.extend([
     GamePanelCommands::create_inspect_line(player_id()),
-    GameWeatherCommands::create_effect_line(Some("fx_surge_day_3")),
-    GameWeatherCommands::create_effect_line(None),
+    GameWeatherFxCommand::create_line(&GameWeatherFxArguments {
+      effect: Some(String::from("fx_surge_day_3")),
+    })
+    .expect("an effect line in its bounds"),
+    GameWeatherFxCommand::create_line(&GameWeatherFxArguments { effect: None }).expect("a stop line in its bounds"),
     GameTimeOfDayCommand::create_line(&GameTimeOfDayArguments {
       time: Some(String::from("09:00")),
     })
     .expect("a time line in its bounds"),
     GameTimeFactorCommand::create_line(&GameTimeFactorArguments { factor: Some(10.0) })
       .expect("a factor line in its bounds"),
-    GameMusicCommands::create_set_music_line(Some("zaton_2")),
-    GameMusicCommands::create_set_music_line(None),
+    GameMusicSetCommand::create_track_line(Some("zaton_2")).expect("a track line in its bounds"),
+    GameMusicSetCommand::create_track_line(None).expect("an auto line in its bounds"),
   ]);
 
   // The music needs a level's sounds the tests do not read: refused for that alone, never for the line.
@@ -2068,9 +2084,11 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 6 kinds by 2, debug_view's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
-  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 4 verbs of the time, saves and
-  // settings groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 4, "{lines:?}");
+  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 16 verbs of the alife, music,
+  // patrol, saves, settings, time, timings and weather groups.
+  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 16, "{lines:?}");
+  // A second of frames for `timings frame` to read.
+  played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
@@ -2079,9 +2097,14 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
 
     let answer: ConsoleAnswer = wait_line(&mut reply);
 
-    // A verb is taken as offered; one whose word no list gives (a save's name) asks for it.
+    // A verb is taken as offered; one whose word no list gives (a save's name, a cycle, a track, a creature) asks for
+    // it, as `<verb> needs its <argument>: <usage>`, and the music needs a level's sounds the tests do not read.
+    let asked: String = format!("{} needs its ", line.trim());
+
     assert!(
-      !answer.is_failed || answer.lines[0] == "saves delete needs its name: saves delete <name>",
+      !answer.is_failed
+        || answer.lines[0].starts_with(&asked)
+        || [GameConsoleMusic::NO_LEVEL, GameConsoleMusic::NOT_READ].contains(&answer.lines[0].as_str()),
       "'{line}' was refused: {:?}",
       answer.lines
     );

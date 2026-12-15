@@ -3,18 +3,15 @@ use xrf_game_devtools::{
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
-use xrf_game_wire::{CommandDeclaration, CommandRefusal};
+use xrf_game_wire::CommandDeclaration;
 use xrf_world::WorldWeatherReport;
 
-use crate::console::commands::game_weather_commands::GameWeatherCommands;
-use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
-use crate::console::commands::pace::game_pause_command::GamePauseCommand;
-use crate::console::commands::pace::game_step_arguments::GameStepArguments;
-use crate::console::commands::pace::game_step_command::GameStepCommand;
-use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
-use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
-use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
-use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
+use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
+use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
+use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
+use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 use crate::console::game_console_state::GameConsoleState;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
@@ -151,23 +148,6 @@ impl GameWeatherPanel {
 
     table
   }
-
-  /// The built `line`, clearing `refusal`, the panel's refusal where it was given; none for a refused one, kept as
-  /// `refusal` to show there.
-  fn take_line(line: Result<String, CommandRefusal>, refusal: &mut Option<String>) -> Option<String> {
-    match line {
-      Ok(line) => {
-        *refusal = None;
-
-        Some(line)
-      }
-      Err(refused) => {
-        *refusal = Some(refused.to_string());
-
-        None
-      }
-    }
-  }
 }
 
 impl GamePanelSource for GameWeatherPanel {
@@ -219,23 +199,32 @@ impl GamePanelSource for GameWeatherPanel {
     asked
       .into_iter()
       .filter_map(|ask| match ask {
-        DevtoolsWeatherRequest::Cycle { name, is_cut } => Some(GameWeatherCommands::create_weather_line(&name, is_cut)),
-        DevtoolsWeatherRequest::Effect(name) => Some(GameWeatherCommands::create_effect_line(name.as_deref())),
-        DevtoolsWeatherRequest::TimeOfDay(time) => Self::take_line(
+        DevtoolsWeatherRequest::Cycle { name, is_cut } => GamePanelAsk::take_line(
+          GameWeatherSetCommand::create_line(&GameWeatherSetArguments {
+            cycle: name,
+            cut: is_cut,
+          }),
+          &mut weather.weather_refusal,
+        ),
+        DevtoolsWeatherRequest::Effect(effect) => GamePanelAsk::take_line(
+          GameWeatherFxCommand::create_line(&GameWeatherFxArguments { effect }),
+          &mut weather.weather_refusal,
+        ),
+        DevtoolsWeatherRequest::TimeOfDay(time) => GamePanelAsk::take_line(
           GameTimeOfDayCommand::create_line(&GameTimeOfDayArguments { time: Some(time) }),
           &mut weather.time_refusal,
         ),
-        DevtoolsWeatherRequest::TimeFactor(factor) => Self::take_line(
+        DevtoolsWeatherRequest::TimeFactor(factor) => GamePanelAsk::take_line(
           GameTimeFactorCommand::create_line(&GameTimeFactorArguments { factor: Some(factor) }),
           &mut weather.time_refusal,
         ),
-        DevtoolsWeatherRequest::Pause(is_paused) => Self::take_line(
+        DevtoolsWeatherRequest::Pause(is_paused) => GamePanelAsk::take_line(
           GamePauseCommand::create_line(&GamePauseArguments {
             switch: Some(is_paused),
           }),
           &mut weather.pace_refusal,
         ),
-        DevtoolsWeatherRequest::Step(ticks) => Self::take_line(
+        DevtoolsWeatherRequest::Step(ticks) => GamePanelAsk::take_line(
           GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) }),
           &mut weather.pace_refusal,
         ),

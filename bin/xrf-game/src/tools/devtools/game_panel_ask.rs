@@ -1,3 +1,5 @@
+use xrf_game_wire::CommandRefusal;
+
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;
 
@@ -9,6 +11,23 @@ pub(crate) enum GamePanelAsk {
 }
 
 impl GamePanelAsk {
+  /// The built `line`, clearing `refusal`, the panel's refusal where it was given; none for a refused one, kept as
+  /// `refusal` to show there.
+  pub(crate) fn take_line(line: Result<String, CommandRefusal>, refusal: &mut Option<String>) -> Option<String> {
+    match line {
+      Ok(line) => {
+        *refusal = None;
+
+        Some(line)
+      }
+      Err(refused) => {
+        *refusal = Some(refused.to_string());
+
+        None
+      }
+    }
+  }
+
   /// Runs the ask against `context`.
   pub(crate) fn run(self, context: &mut GameLayerContext<'_>) {
     match self {

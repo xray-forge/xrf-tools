@@ -17,7 +17,9 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   a line runs.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
-  verb. A group with none answers its name alone with its verbs.
+  verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four
+  letters or fewer), the refusal suggests it (`'3' is past what time takes; did you mean 'time factor'?`), as cargo
+  and git do; a word far from every verb is refused alone. A group with none answers its name alone with its verbs.
 - **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
   the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
 - **Registering.** `register` adds a command. Registering an existing name, including `help`, overrides it and logs

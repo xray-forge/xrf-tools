@@ -148,14 +148,40 @@ fn runs_a_groups_verb_by_its_second_word_and_the_groups_own_command_by_its_name_
   assert_eq!(run(&registry, &mut tallied, "tally").lines, ["at 3"]);
   assert_eq!(run(&registry, &mut tallied, "tally reset").lines, ["at 0"]);
   assert_eq!(run(&registry, &mut tallied, "shelf list").lines, ["empty"]);
-  // A word that is no verb goes to the group's own command, which refuses it in the model's words.
-  assert_eq!(
-    run(&registry, &mut tallied, "tally boo"),
-    ConsoleAnswer::fail("'boo' is past what tally takes")
-  );
   assert_eq!(
     run(&registry, &mut tallied, "tally add 10"),
     ConsoleAnswer::fail("amount is 10, past its bounds 1 to 9")
+  );
+}
+
+#[test]
+fn suggests_the_nearest_verb_where_a_groups_own_command_refuses_a_mistyped_one() {
+  let registry: ConsoleRegistry<Tallied> = create_registry();
+  let mut tallied: Tallied = Tallied::default();
+
+  // A mistyped verb goes to the group's own command, which refuses it in the model's words, the nearest verb after.
+  assert_eq!(
+    run(&registry, &mut tallied, "tally ad 3"),
+    ConsoleAnswer::fail("'ad' is past what tally takes; did you mean 'tally add'?")
+  );
+  assert_eq!(
+    run(&registry, &mut tallied, "tally rest"),
+    ConsoleAnswer::fail("'rest' is past what tally takes; did you mean 'tally reset'?")
+  );
+  assert_eq!(
+    run(&registry, &mut tallied, "tally zzzz"),
+    ConsoleAnswer::fail("'zzzz' is past what tally takes"),
+    "a word far from every verb is refused alone"
+  );
+  assert_eq!(
+    run(&registry, &mut tallied, "tally add 0"),
+    ConsoleAnswer::fail("amount is 0, past its bounds 1 to 9"),
+    "a verb's own refusal suggests none"
+  );
+  assert_eq!(
+    run(&registry, &mut tallied, "bump twice"),
+    ConsoleAnswer::succeed(Vec::new()),
+    "a lone command's words are its own"
   );
 }
 

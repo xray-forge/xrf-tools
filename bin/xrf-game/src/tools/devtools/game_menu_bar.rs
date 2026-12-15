@@ -6,10 +6,8 @@ use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
-use crate::console::commands::pace::game_pause_command::GamePauseCommand;
-use crate::console::commands::pace::game_step_arguments::GameStepArguments;
-use crate::console::commands::pace::game_step_command::GameStepCommand;
+use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
+use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;

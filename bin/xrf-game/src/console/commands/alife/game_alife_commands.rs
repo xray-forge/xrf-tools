@@ -4,10 +4,11 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleRe
 use xrf_game_state::{GameCommand, GameSpawnCommand, GameWorldCommand};
 use xrf_game_wire::GameReadSubject;
 
+use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
+use crate::console::commands::alife::game_alife_events_command::GameAlifeEventsCommand;
+use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::alife::game_alife_read::GameAlifeRead;
-use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::find::game_find_read::GameFindRead;
 
 /// Console commands for A-Life: state reads between loop ticks, the event history presentation keeps, and the spawn of
@@ -15,14 +16,14 @@ use crate::read::find::game_find_read::GameFindRead;
 pub(crate) struct GameAlifeCommands;
 
 impl GameAlifeCommands {
+  /// The A-Life group's name: `alife` shows where it stands, its verbs its status and its events.
+  pub(crate) const ALIFE: &'static str = "alife";
+
   /// Registers A-Life commands; `find` uses the bridge `find` read's bounds and wording.
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
-    registry.register(ConsoleCommand::new(
-      "alife_status",
-      "",
-      "where A-Life stands: its objects online and in squads, its distances, its last update",
-      |state: &mut GameConsoleState<'_>, _| state.ask(GameAlifeRead::STATUS),
-    ));
+    registry.register(ConsoleCommand::of::<GameAlifeCommand>());
+    registry.register(ConsoleCommand::of::<GameAlifeStatusCommand>());
+    registry.register(ConsoleCommand::of::<GameAlifeEventsCommand>());
     registry.register(ConsoleCommand::new(
       "find",
       "<text> [count]",
@@ -30,13 +31,6 @@ impl GameAlifeCommands {
        any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, \
        200 at most",
       |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::find(state, argument.unwrap_or_default()),
-    ));
-    registry.register(ConsoleCommand::new(
-      "alife_events",
-      "[count]",
-      "what A-Life told, the newest first, an event a line with the tick that told it and its object's id: 50 unless \
-       counted, 200 at most, of the last 5000 the game keeps",
-      |state: &mut GameConsoleState<'_>, argument: Option<&str>| Self::list_events(state, argument.unwrap_or_default()),
     ));
     registry.register(ConsoleCommand::new(
       "spawn",
@@ -60,33 +54,6 @@ impl GameAlifeCommands {
       })),
       &format!("Spawned [{section}]"),
     )
-  }
-
-  /// Lists the newest A-Life events, as many as `line` asks, within the bridge `events` read's bounds.
-  fn list_events(state: &GameConsoleState<'_>, line: &str) -> ConsoleAnswer {
-    let mut words: SplitWhitespace<'_> = line.split_whitespace();
-    let rows: Option<u64> = match words.next() {
-      None => None,
-      Some(word) => match word.parse::<u64>() {
-        Ok(rows) => Some(rows),
-        Err(_) => return ConsoleAnswer::fail(format!("'{word}' is no count: give a whole number of events")),
-      },
-    };
-
-    if let Some(word) = words.next() {
-      return ConsoleAnswer::fail(format!("'{word}' is more than alife_events takes: a count alone"));
-    }
-
-    if let Some(reason) = (GameReadSubject::Events { after_tick: None, rows }).check() {
-      return ConsoleAnswer::fail(reason);
-    }
-
-    let rows: usize = rows.map_or(GameAlifeEventsReading::ROWS, |rows| {
-      usize::try_from(rows).unwrap_or(usize::MAX)
-    });
-
-    state
-      .with_alife_history(|history| ConsoleAnswer::succeed(GameAlifeEventsReading::of(history, None, rows).describe()))
   }
 
   /// Finds objects matching `line`'s word, up to its count, as the bridge `find` read does and within its bounds.

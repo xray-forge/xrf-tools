@@ -4,14 +4,10 @@ use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
-use crate::console::commands::save::game_load_command::GameLoadCommand;
-use crate::console::commands::save::game_save_arguments::GameSaveArguments;
-use crate::console::commands::save::game_save_command::GameSaveCommand;
-use crate::console::commands::save::game_saves_delete_arguments::GameSavesDeleteArguments;
-use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
+use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
+use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
 use crate::save::game_save_entry::GameSaveEntry;
 use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_saves::GameSaves;

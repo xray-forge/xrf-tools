@@ -6,7 +6,7 @@ use xrf_game_state::GameState;
 
 /// Loop tick costs read once from what the loop publishes beside its pace (`LoopSnapshots::get_timings`), never from
 /// the state: whole tick, step, each system and frame assembly, with latest, mean and worst over the last second and
-/// lateness. The readout, graphics panel, `tick_times` and status `loop` are formatted here, so they agree.
+/// lateness. The readout, graphics panel, `timings tick` and status `loop` are formatted here, so they agree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameTickTimes {
   timings: LoopTimings,
@@ -50,8 +50,8 @@ impl GameTickTimes {
     )
   }
 
-  /// Creates the graphics panel table and first `tick_times` lines: latest, mean and worst milliseconds per span, then
-  /// lateness, with a dash when unknown.
+  /// Creates the graphics panel table and first `timings tick` lines: latest, mean and worst milliseconds per span,
+  /// then lateness, with a dash when unknown.
   pub(crate) fn create_table(&self) -> DevtoolsTable {
     let mut table: DevtoolsTable = DevtoolsTable::new(vec![
       DevtoolsTableColumn::text("span"),
@@ -84,7 +84,7 @@ impl GameTickTimes {
     }
   }
 
-  /// Returns the `tick_times` answer: table lines, then the window description.
+  /// Returns the `timings tick` answer: table lines, then the window description.
   pub(crate) fn describe(&self) -> Vec<String> {
     let mut lines: Vec<String> = self.create_table().format_lines();
 

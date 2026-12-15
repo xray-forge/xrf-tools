@@ -301,7 +301,7 @@ impl McpTools {
           `console`, `layers update`, `draw`) and `builds` (the overlay's `build`, its `game side`, `egui \
           run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and `wakeupsPerS` and \
           `buildsPerS`), `alife` (status, last update, the online objects and squads nearest the player), `events` \
-          (A-Life's events the game keeps, the last 5000 at most, as the A-Life panel's Events and `alife_events` show \
+          (A-Life's events the game keeps, the last 5000 at most, as the A-Life panel's Events and `alife events` show \
           them: those told after `after_tick` (all unless given), the newest first, each with its `tick`, `objectId`, \
           `kind` (`switched`, with `direction` `online` or `offline`); `dropped` how many the history let go since the \
           game began, `oldestTick` and `newestTick` of all it keeps (null while empty), `moreMatched` past `rows`; \

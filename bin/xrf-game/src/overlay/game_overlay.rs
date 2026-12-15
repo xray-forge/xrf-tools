@@ -17,12 +17,9 @@ use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::play::game_menu_arguments::GameMenuArguments;
-use crate::console::commands::play::game_menu_command::GameMenuCommand;
-use crate::console::commands::save::game_load_arguments::GameLoadArguments;
-use crate::console::commands::save::game_load_command::GameLoadCommand;
-use crate::console::commands::save::game_save_arguments::GameSaveArguments;
-use crate::console::commands::save::game_save_command::GameSaveCommand;
+use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
+use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::hud::game_hud::GameHud;

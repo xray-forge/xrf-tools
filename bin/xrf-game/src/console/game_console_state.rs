@@ -10,8 +10,9 @@ use xrf_game_state::{GameCommand, GameError, GameState};
 use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
-use crate::console::commands::settings::game_settings_list_arguments::GameSettingsListArguments;
-use crate::console::commands::settings::game_settings_list_command::GameSettingsListCommand;
+use crate::console::commands::settings::game_settings_list_command::{
+  GameSettingsListArguments, GameSettingsListCommand,
+};
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
