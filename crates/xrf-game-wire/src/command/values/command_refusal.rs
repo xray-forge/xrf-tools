@@ -33,6 +33,12 @@ pub enum CommandRefusal {
     given: String,
     values: &'static [&'static str],
   },
+  /// A word that is none of the values its host supplies now for a supplied argument (the levels of the game played).
+  Supplied {
+    argument: &'static str,
+    given: String,
+    values: Vec<String>,
+  },
   /// A number past its argument's one declared bound, named alone (`above 0`, `at most 10`).
   Bound {
     argument: &'static str,
@@ -87,6 +93,20 @@ impl fmt::Display for CommandRefusal {
         given,
         values,
       } => write!(formatter, "'{given}' is no {argument}: one of {}", values.join(", ")),
+      Self::Supplied {
+        argument,
+        given,
+        values,
+      } if values.is_empty() => {
+        write!(formatter, "'{given}' is no {argument}: none is listed now")
+      }
+      Self::Supplied {
+        argument,
+        given,
+        values,
+      } => {
+        write!(formatter, "'{given}' is no {argument}: one of {}", values.join(", "))
+      }
       Self::Bound { argument, given, bound } => write!(formatter, "{argument} is {given}, past its bound {bound}"),
       Self::Bounds {
         argument,

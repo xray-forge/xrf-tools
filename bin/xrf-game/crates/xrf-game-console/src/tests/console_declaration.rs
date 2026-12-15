@@ -10,12 +10,14 @@ use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
 use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
+use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
 
-/// Context counting nudges, with no variables.
+/// Context counting nudges, with no variables, listing the targets `aim` takes where it knows them.
 #[derive(Default)]
 struct Nudged {
   count: u32,
+  targets: Option<Vec<ConsoleValue>>,
 }
 
 impl ConsoleContext for Nudged {
@@ -25,6 +27,13 @@ impl ConsoleContext for Nudged {
 
   fn set_variable(&mut self, name: &str, _value: &str) -> ConsoleAnswer {
     ConsoleAnswer::fail(format!("no variable {name}"))
+  }
+
+  fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
+    match list {
+      Aim::TARGETS => self.targets.clone(),
+      _ => None,
+    }
   }
 }
 
@@ -127,21 +136,41 @@ impl ConsoleDeclaration<Nudged> for Steer {
   }
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct AimArguments {
+  /// What to aim at
+  #[argument(supplied = Aim::TARGETS)]
+  target: String,
+}
+
+/// `aim <target>`: a word of a list the context supplies.
+struct Aim;
+
+impl Aim {
+  /// The supplied list of what `aim` takes.
+  const TARGETS: &'static str = "targets";
+}
+
+impl CommandDeclaration for Aim {
+  const NAME: &'static str = "aim";
+  const ABOUT: &'static str = "aims the counter";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
+
+  type Arguments = AimArguments;
+}
+
+impl ConsoleDeclaration<Nudged> for Aim {
+  fn run(_: &mut Nudged, arguments: AimArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![format!("aimed at {}", arguments.target)]))
+  }
+}
+
 fn create_registry() -> ConsoleRegistry<Nudged> {
   ConsoleRegistry::default()
     .with(ConsoleCommand::of::<Nudge>())
     .with(ConsoleCommand::of::<Shove>())
     .with(ConsoleCommand::of::<Steer>())
-    .with(ConsoleCommand::new(
-      "bump",
-      "",
-      "counts up",
-      |nudged: &mut Nudged, _| {
-        nudged.count += 1;
-
-        ConsoleAnswer::succeed(Vec::new())
-      },
-    ))
+    .with(ConsoleCommand::of::<Aim>())
 }
 
 /// The answer to `reply`, which every command here gives at once.
@@ -279,10 +308,6 @@ fn runs_a_declared_command_from_values_with_no_line() {
     ConsoleAnswer::fail("shove's arguments do not read: missing field `distance`")
   );
   assert_eq!(
-    read_now(registry.execute_values(&mut nudged, "bump", &values)),
-    ConsoleAnswer::fail("'bump' runs only from a line: it declares no values")
-  );
-  assert_eq!(
     read_now(registry.execute_values(&mut nudged, "nosuch", &values)),
     ConsoleAnswer::fail("Unknown command 'nosuch'; `help` lists them")
   );
@@ -290,9 +315,9 @@ fn runs_a_declared_command_from_values_with_no_line() {
 }
 
 #[test]
-fn lists_each_commands_availability_as_its_declaration_states_it_and_none_for_a_closures() {
+fn lists_each_commands_availability_as_its_declaration_states_it() {
   let registry: ConsoleRegistry<Nudged> = create_registry();
-  let availabilities: Vec<(&str, Option<CommandAvailability>)> = registry
+  let availabilities: Vec<(&str, CommandAvailability)> = registry
     .list_commands()
     .map(|command| (command.name.as_str(), command.availability))
     .collect();
@@ -300,10 +325,67 @@ fn lists_each_commands_availability_as_its_declaration_states_it_and_none_for_a_
   assert_eq!(
     availabilities,
     [
-      ("bump", None),
-      ("nudge", Some(CommandAvailability::Cheat)),
-      ("shove", Some(CommandAvailability::Development)),
-      ("steer", Some(CommandAvailability::Cheat)),
+      ("aim", CommandAvailability::Cheat),
+      ("nudge", CommandAvailability::Cheat),
+      ("shove", CommandAvailability::Development),
+      ("steer", CommandAvailability::Cheat),
     ]
+  );
+}
+
+#[test]
+fn helps_completes_and_holds_a_supplied_word_to_the_values_the_context_lists() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut unknowing: Nudged = Nudged::default();
+
+  assert_eq!(
+    read_now(registry.execute(&mut unknowing, "help aim")).lines,
+    [
+      "aim <target> - aims the counter",
+      "target: one of the targets, none listed now"
+    ],
+    "a list the context gives none of now is named"
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut unknowing, "aim Far")),
+    ConsoleAnswer::succeed(vec![String::from("aimed at Far")]),
+    "and its word is taken as given, for the command to check"
+  );
+
+  let mut knowing: Nudged = Nudged {
+    targets: Some(vec![
+      ConsoleValue::new("near", "Close by"),
+      ConsoleValue::new("far", ""),
+    ]),
+    ..Nudged::default()
+  };
+
+  assert_eq!(
+    read_now(registry.execute(&mut knowing, "help aim")).lines,
+    ["aim <target> - aims the counter", "target: near, far"]
+  );
+  assert_eq!(registry.complete(&knowing, "aim n").choices[0].hint, "Close by");
+  assert_eq!(registry.complete(&knowing, "aim F").line, "aim far ");
+  assert_eq!(
+    read_now(registry.execute(&mut knowing, "aim FAR")),
+    ConsoleAnswer::succeed(vec![String::from("aimed at far")]),
+    "a word in any case, held as the list spells it"
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut knowing, "aim mid")),
+    ConsoleAnswer::fail("'mid' is no target: one of near, far")
+  );
+
+  let exact: CommandValues = CommandValues::read_json(&Aim::signature(), &json!({ "target": "far" })).expect("values");
+  let cased: CommandValues = CommandValues::read_json(&Aim::signature(), &json!({ "target": "FAR" })).expect("values");
+
+  assert_eq!(
+    read_now(registry.execute_values(&mut knowing, "aim", &exact)),
+    ConsoleAnswer::succeed(vec![String::from("aimed at far")])
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut knowing, "aim", &cased)),
+    ConsoleAnswer::fail("'FAR' is no target: one of near, far"),
+    "values name a supplied word exactly"
   );
 }

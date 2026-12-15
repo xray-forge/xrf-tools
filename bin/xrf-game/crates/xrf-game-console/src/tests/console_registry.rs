@@ -1,16 +1,17 @@
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
 use log::{LevelFilter, Log, Metadata, Record};
+use serde::{Deserialize, Serialize};
+use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments};
 
 use crate::console_answer::ConsoleAnswer;
-use crate::console_argument::ConsoleArgument;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
 use crate::console_completion::ConsoleCompletion;
 use crate::console_context::ConsoleContext;
+use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
 use crate::console_line::ConsoleLine;
 use crate::console_registry::ConsoleRegistry;
@@ -61,8 +62,8 @@ impl Log for KeptLog {
 
 static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
 
-/// Context with two number variables, a `bump` run counter, the reply channel for `later`, and shade kinds it offers
-/// beyond those `shade` lists.
+/// Context with two number variables, a `bump` run counter, the reply channel for `later`, and the shade kinds it lists
+/// beyond the three every counter shades with.
 #[derive(Default)]
 struct Counter {
   resolution: u32,
@@ -115,13 +116,15 @@ impl ConsoleContext for Counter {
     (count > 0).then(|| vec![format!("{group} holds {count} variables")])
   }
 
-  /// Offers `bump` the count bumped so far and `shade` the kinds of its own.
-  fn list_argument_values(&self, command: &str, place: usize) -> Vec<ConsoleValue> {
-    match (command, place) {
-      ("bump", 0) => vec![ConsoleValue::new(self.bumped.to_string(), "bumped so far")],
-      ("shade", 0) => self.kinds.clone(),
-      _ => Vec::new(),
-    }
+  /// Lists the shade kinds: the three every counter shades with, then its own.
+  fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
+    let shared: [ConsoleValue; 3] = [
+      ConsoleValue::new("soft", "Soft edges"),
+      ConsoleValue::new("sharp", "Sharp edges"),
+      ConsoleValue::new("smooth", "Smoothed"),
+    ];
+
+    (list == Shade::KINDS).then(|| shared.into_iter().chain(self.kinds.iter().cloned()).collect())
   }
 }
 
@@ -130,54 +133,141 @@ impl ConsoleFamily for Counter {
   type Context<'a> = Self;
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct BumpArguments {
+  /// How many times, once unless given
+  times: Option<u32>,
+}
+
+/// `bump [times]`: counts up.
+struct Bump;
+
+impl CommandDeclaration for Bump {
+  const NAME: &'static str = "bump";
+  const ABOUT: &'static str = "counts up";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
+
+  type Arguments = BumpArguments;
+}
+
+impl ConsoleDeclaration<Counter> for Bump {
+  fn run(counter: &mut Counter, arguments: BumpArguments) -> ConsoleReply {
+    counter.bumped += arguments.times.unwrap_or(1);
+
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![format!("bumped {}", counter.bumped)]))
+  }
+}
+
+/// `later`: answers once replied to.
+struct Later;
+
+impl CommandDeclaration for Later {
+  const NAME: &'static str = "later";
+  const ABOUT: &'static str = "answers once replied to";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Counter> for Later {
+  fn run(counter: &mut Counter, _: CommandNoArguments) -> ConsoleReply {
+    let (sender, reply) = mpsc::channel::<u32>();
+
+    counter.asked.push(sender);
+
+    ConsoleReply::later(reply, |number: u32| {
+      ConsoleAnswer::succeed(vec![format!("{number} came")])
+    })
+  }
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct ShadeArguments {
+  /// How to shade it
+  #[argument(supplied = Shade::KINDS)]
+  kind: String,
+  /// Whether it shows
+  switch: Option<bool>,
+}
+
+/// `shade <kind> [on|off]`: a kind of the list the counter supplies, then a switch.
+struct Shade;
+
+impl Shade {
+  /// The supplied list of the kinds `shade` takes.
+  const KINDS: &'static str = "kinds";
+}
+
+impl CommandDeclaration for Shade {
+  const NAME: &'static str = "shade";
+  const ABOUT: &'static str = "shades the view";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = ShadeArguments;
+}
+
+impl ConsoleDeclaration<Counter> for Shade {
+  fn run(_: &mut Counter, arguments: ShadeArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![format!("shaded {}", arguments.kind)]))
+  }
+}
+
+/// `help`, declared over the console's own as a mod's would be.
+struct ModHelp;
+
+impl CommandDeclaration for ModHelp {
+  const NAME: &'static str = "help";
+  const ABOUT: &'static str = "a mod's help";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Shipping;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Counter> for ModHelp {
+  fn run(_: &mut Counter, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("the mod's own help")]))
+  }
+}
+
+/// `twice`, registered first.
+struct TwiceFirst;
+
+impl CommandDeclaration for TwiceFirst {
+  const NAME: &'static str = "twice";
+  const ABOUT: &'static str = "the first";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Counter> for TwiceFirst {
+  fn run(_: &mut Counter, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("first")]))
+  }
+}
+
+/// `twice` again, registered over the first.
+struct TwiceSecond;
+
+impl CommandDeclaration for TwiceSecond {
+  const NAME: &'static str = "twice";
+  const ABOUT: &'static str = "the second";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Counter> for TwiceSecond {
+  fn run(_: &mut Counter, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("second")]))
+  }
+}
+
 fn create_registry() -> ConsoleRegistry<Counter> {
   ConsoleRegistry::default()
-    .with(ConsoleCommand::new(
-      "bump",
-      "[times]",
-      "counts up",
-      |counter: &mut Counter, argument: Option<&str>| {
-        counter.bumped += argument.and_then(|times| times.parse().ok()).unwrap_or(1);
-
-        ConsoleAnswer::succeed(vec![format!("bumped {}", counter.bumped)])
-      },
-    ))
-    .with(ConsoleCommand::new(
-      "later",
-      "",
-      "answers once replied to",
-      |counter: &mut Counter, _| {
-        let (sender, reply) = mpsc::channel::<u32>();
-
-        counter.asked.push(sender);
-
-        ConsoleReply::later(reply, |number: u32| {
-          ConsoleAnswer::succeed(vec![format!("{number} came")])
-        })
-      },
-    ))
-    .with(
-      ConsoleCommand::new(
-        "shade",
-        "<kind> [on|off]",
-        "shades the view",
-        |_: &mut Counter, argument: Option<&str>| {
-          ConsoleAnswer::succeed(vec![format!("shaded {}", argument.unwrap_or_default())])
-        },
-      )
-      .with_argument(ConsoleArgument::new(
-        "kind",
-        [
-          ConsoleValue::new("soft", "Soft edges"),
-          ConsoleValue::new("sharp", "Sharp edges"),
-          ConsoleValue::new("smooth", "Smoothed"),
-        ],
-      ))
-      .with_argument(ConsoleArgument::new(
-        "switch",
-        [ConsoleValue::new("on", ""), ConsoleValue::new("off", "")],
-      )),
-    )
+    .with(ConsoleCommand::of::<Bump>())
+    .with(ConsoleCommand::of::<Later>())
+    .with(ConsoleCommand::of::<Shade>())
 }
 
 /// Runs `text`; every line except `later` answers at once.
@@ -221,30 +311,10 @@ fn answers_a_command_later_once_replied_to_or_once_nothing_can_reply() {
 }
 
 #[test]
-fn registers_a_command_that_carries_its_own_state_and_overrides_a_builtin() {
+fn registers_a_command_overriding_the_builtin_help() {
   let mut registry: ConsoleRegistry<Counter> = create_registry();
   let mut counter: Counter = Counter::default();
-  // What a script's command would hold: something of its own, here how often it ran.
-  let calls: Arc<AtomicU32> = Arc::new(AtomicU32::new(0));
-  let counted: Arc<AtomicU32> = Arc::clone(&calls);
-
-  registry.register(ConsoleCommand::new(
-    "ping",
-    "",
-    "answers pong",
-    move |_: &mut Counter, _| {
-      counted.fetch_add(1, Ordering::Relaxed);
-
-      ConsoleAnswer::succeed(vec![String::from("pong")])
-    },
-  ));
-
-  assert_eq!(run(&registry, &mut counter, "ping").lines, vec!["pong"]);
-  assert_eq!(calls.load(Ordering::Relaxed), 1);
-
-  let replaced = registry.register(ConsoleCommand::new("help", "", "a mod's help", |_: &mut Counter, _| {
-    ConsoleAnswer::succeed(vec![String::from("the mod's own help")])
-  }));
+  let replaced: Option<ConsoleCommand<Counter>> = registry.register(ConsoleCommand::of::<ModHelp>());
 
   assert!(replaced.is_none(), "help is no registered command, so none is replaced");
   assert_eq!(run(&registry, &mut counter, "help").lines, vec!["the mod's own help"]);
@@ -256,12 +326,8 @@ fn replaces_a_command_registered_twice_and_logs_it_once() {
   let log: &KeptLog = KeptLog::install();
   let mut registry: ConsoleRegistry<Counter> = create_registry();
   let mut counter: Counter = Counter::default();
-  let first: ConsoleCommand<Counter> = ConsoleCommand::new("twice", "", "the first", |_: &mut Counter, _| {
-    ConsoleAnswer::succeed(vec![String::from("first")])
-  });
-  let second: ConsoleCommand<Counter> = ConsoleCommand::new("twice", "", "the second", |_: &mut Counter, _| {
-    ConsoleAnswer::succeed(vec![String::from("second")])
-  });
+  let first: ConsoleCommand<Counter> = ConsoleCommand::of::<TwiceFirst>();
+  let second: ConsoleCommand<Counter> = ConsoleCommand::of::<TwiceSecond>();
 
   assert!(registry.register(first).is_none());
   assert_eq!(log.count("'twice'"), 0, "a first registration overrides nothing");
@@ -499,7 +565,6 @@ fn completes_a_word_past_the_name_from_the_list_its_place_takes() {
 fn completes_a_word_from_the_values_the_state_offers_after_those_listed() {
   let registry: ConsoleRegistry<Counter> = create_registry();
   let counter: Counter = Counter {
-    bumped: 12,
     kinds: vec![ConsoleValue::new("stippled", "Offered by the state")],
     ..Counter::default()
   };
@@ -508,8 +573,6 @@ fn completes_a_word_from_the_values_the_state_offers_after_those_listed() {
     completion.choices.iter().map(|choice| choice.name.clone()).collect()
   };
 
-  // A command listing no argument completes from the state's values alone.
-  assert_eq!(complete("bump 1").line, "bump 12 ");
   assert_eq!(names(&complete("shade s")), ["soft", "sharp", "smooth", "stippled"]);
   assert_eq!(complete("shade st").line, "shade stippled ");
   assert_eq!(

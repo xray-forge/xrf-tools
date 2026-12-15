@@ -12,7 +12,8 @@ pub enum CommandKind {
   Switch,
   /// A word that is its argument's name, true when given and false when left out (`free`, `cut`); a boolean in JSON.
   Flag,
-  /// One of a unit enum's variants, by the names serde reads it by.
+  /// One of a unit enum's variants, by the names serde reads it by: a line's word in any case, as consoles read it,
+  /// JSON exactly.
   Choice { values: &'static [&'static str] },
   /// A whole number from `min` to `max`, both taken.
   Whole { min: i64, max: i64 },
@@ -23,7 +24,8 @@ pub enum CommandKind {
   /// Three finite numbers, x y z, each within its bounds; an array of three in JSON.
   Point(CommandRealBounds),
   /// One word of the list its host names `list` and knows only at run time (levels, spawns, actions), at most `most`
-  /// characters: the description says where to look, and the host checks the word as it uses it.
+  /// characters. The host supplies the list's values by that name, and a word is held to them where it lists them now
+  /// (`CommandValues::hold_supplied`), else left for the host to check as it uses it.
   Supplied { list: &'static str, most: usize },
   /// The rest of the line as written, at most `most` characters: the escape from typed arguments, always the last.
   Rest { most: usize },

@@ -12,22 +12,20 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 - **Declared commands.** `ConsoleCommand::of::<C>()` makes a command of a unit struct implementing
   [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
-  arguments before its `run`, and a refused line answers the model's words. A closure's command has no availability;
-  `list_commands` lists every command with its own, and `find_availability(line)` says which builds hold the command
+  arguments before its `run`, and a refused line answers the model's words. Every command is declared:
+  `list_commands` lists each with its availability, and `find_availability(line)` says which builds hold the command
   a line runs.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
   verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four
   letters or fewer; two neighbouring letters swapped are one), the refusal suggests it (`'3' is past what time takes;
-  did you mean 'time factor'?`), as cargo and git do; a word far from every verb is refused alone. A group with none answers its name alone with its verbs.
-- **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
-  the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
+  did you mean 'time factor'?`), as cargo and git do; a word far from every verb is refused alone. A group with none
+  answers its name alone with its verbs.
 - **Registering.** `register` adds a command. Registering an existing name, including `help`, overrides it and logs
   once.
 - **Running.** `execute(context, line)` runs a group's verb or a command by name, shows a variable by name, or sets a
   variable from a name and value. An unknown name fails with suggestions. `execute_values(context, name, values)` runs
-  a declared command, a verb by its whole name, with `CommandValues`, no line between; a closure's command runs only
-  from a line.
+  a command, a verb by its whole name, with `CommandValues`, no line between.
 - **Help.** `help`, declared as `ConsoleHelpCommand` (`Shipping`) and run by the registry, lists commands, a group once
   with its verbs indented under it. `help <name>` shows a command's or a verb's usage and argument values, a group's
   lines, a variable's value and description, or what the context says of a group of variables. An unknown name lists
@@ -36,8 +34,15 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 - **Completion.** `complete(context, line)` works like Tab: it extends the line to the choices' common prefix and lists
   the choices up to their next dot, with hints; a group's name is offered once, then its verbs. For example, `view.s`
   offers `view.shadows.` (16 variables), `view.sun_shafts.` and `view.sun_tint` (= 0.0).
-- **Arguments.** After the command name, words complete from the `ConsoleArgument` values added with `with_argument`.
-  Help, completion and parsing therefore share one list.
+- **Arguments.** After the command name, words complete from each `ConsoleArgument`'s values: a switch's and a
+  choice's from the signature, hints added with `with_argument` (`draw`'s kinds with their titles).
+- **Supplied lists.** An argument the model declares supplied (`travel`'s `levels`, `bind`'s `actions`) takes the
+  values the context lists by that name, with hints, through its one hook, `ConsoleContext::list_supplied`: completion
+  offers them, `help <command>` lists them (`level: zaton, jupiter`), and a line's word is held to them in any case and
+  refused naming them; values from `execute_values` are held exactly. Listing none now (no game played), help names
+  the list (`level: one of the levels, none listed now`) and the word is taken as given, for its command to check.
+- **Case.** A line's word for a switch, a choice or a supplied list is read in any ASCII case and held as declared
+  (`draw SQUADS`), as consoles read it; JSON values are exact.
 
 ## Answers
 

@@ -86,17 +86,55 @@ impl CommandArgument {
     Ok(Value::from(text))
   }
 
-  /// `word` as one of a choice's `values`.
-  pub(super) fn check_choice(&self, word: &str, values: &'static [&'static str]) -> Result<Value, CommandRefusal> {
-    if values.contains(&word) {
-      return Ok(Value::from(word));
+  /// `word` as one of a choice's `values`, held as the choice spells it: in any case where `is_any_case`, as a line's
+  /// words are read, else exactly as written, as JSON is.
+  pub(super) fn check_choice(
+    &self,
+    word: &str,
+    values: &'static [&'static str],
+    is_any_case: bool,
+  ) -> Result<Value, CommandRefusal> {
+    match Self::find_value(values.iter().copied(), word, is_any_case) {
+      Some(value) => Ok(Value::from(value)),
+      None => Err(CommandRefusal::Choice {
+        argument: self.name,
+        given: String::from(word),
+        values,
+      }),
     }
+  }
 
-    Err(CommandRefusal::Choice {
-      argument: self.name,
-      given: String::from(word),
-      values,
-    })
+  /// `word` as one of `listed`, the values its host supplies now, held as the list spells it: in any case where
+  /// `is_any_case`, as a line's words are read, else exactly as written, as JSON is.
+  pub(crate) fn check_supplied(
+    &self,
+    word: &str,
+    listed: &[String],
+    is_any_case: bool,
+  ) -> Result<Value, CommandRefusal> {
+    match Self::find_value(listed.iter().map(String::as_str), word, is_any_case) {
+      Some(value) => Ok(Value::from(value)),
+      None => Err(CommandRefusal::Supplied {
+        argument: self.name,
+        given: String::from(word),
+        values: listed.to_vec(),
+      }),
+    }
+  }
+
+  /// The one of `values` that `word` names: the value written as it is, else, where `is_any_case`, the first that
+  /// differs from it only in ASCII case, as consoles read a word.
+  fn find_value<'a>(
+    mut values: impl Iterator<Item = &'a str> + Clone,
+    word: &str,
+    is_any_case: bool,
+  ) -> Option<&'a str> {
+    let any_case = |value: &&str| is_any_case && value.eq_ignore_ascii_case(word);
+
+    values
+      .clone()
+      .find(|value| *value == word)
+      .or_else(|| values.find(any_case))
   }
 
   /// Refuses `given` as not `expected`, a value of another kind.

@@ -140,7 +140,7 @@ Commands worth knowing:
 | Command                                      | Effect                                                                    |
 | -------------------------------------------- | ------------------------------------------------------------------------- |
 | `start <spawn> [seed]`, `stop`               | Start a new game (stopping the current one), or return to no game.        |
-| `jump_to_level <level>`                      | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
+| `travel <level>`                             | Move the actor to another level, as X-Ray's `jump_to_level` does.         |
 | `save [name]`, `load [name]`                 | Save the game, or load a save; without a name, a quick save or the last.  |
 | `saves`, `saves delete <name>`               | List the saves, or delete one with its backup.                            |
 | `status`, `alife`, `hooks`                   | Show the game, A-Life or the script hooks.                                |
@@ -432,7 +432,7 @@ Data lives for one of three spans:
 
 - **The run:** the window, the renderer and the mounted tree with its configs, materials and audio.
 - **The game:** the seed, game time, object registry, A-Life, the player and the script hooks. `stop` drops it.
-- **The level:** the physics world, obstacles, navigation grid and the level view. `jump_to_level` replaces it.
+- **The level:** the physics world, obstacles, navigation grid and the level view. `travel` replaces it.
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
 `tier`, and `src/tests/game_crate_tiers.rs` fails on a crate with no tier, one naming a tier its own may not, or one of

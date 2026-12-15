@@ -101,7 +101,9 @@ impl CommandArgument {
       CommandKind::Switch | CommandKind::Flag => {
         value.as_bool().map(Value::Bool).ok_or_else(|| refuse("true or false"))
       }
-      CommandKind::Choice { values } => self.check_choice(value.as_str().ok_or_else(|| refuse("a word"))?, values),
+      CommandKind::Choice { values } => {
+        self.check_choice(value.as_str().ok_or_else(|| refuse("a word"))?, values, false)
+      }
       CommandKind::Whole { min, max } => {
         let whole: i64 = match (value.as_i64(), value.as_f64()) {
           (Some(whole), _) => whole,

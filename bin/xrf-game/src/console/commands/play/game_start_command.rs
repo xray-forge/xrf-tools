@@ -11,7 +11,7 @@ use crate::console::game_console_state::GameConsoleState;
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameStartArguments {
   /// A spawn of the tree's spawns directory, by its name
-  #[argument(supplied = "spawns")]
+  #[argument(supplied = GameStartCommand::SPAWNS)]
   pub(crate) spawn: String,
   /// The seed every random draw is keyed by; from the clock unless given
   pub(crate) seed: Option<u64>,
@@ -22,6 +22,10 @@ pub(crate) struct GameStartArguments {
 pub(crate) struct GameStartCommand;
 
 impl GameStartCommand {
+  /// The supplied list of the tree's spawns, which the console lists none of yet, so a spawn's name is play's to
+  /// check.
+  pub(crate) const SPAWNS: &'static str = "spawns";
+
   /// Spawn the menu's Start and New game start from.
   pub(crate) const MENU_SPAWN: &'static str = "all";
 }

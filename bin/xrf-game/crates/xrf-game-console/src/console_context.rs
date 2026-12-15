@@ -17,10 +17,11 @@ pub trait ConsoleContext {
     None
   }
 
-  /// Lists the values command `command`, by its whole name, takes at argument `place` (0 first) that only the program
-  /// state knows, such as the levels of the game played, completed after those its `ConsoleArgument` lists. The
-  /// default offers none.
-  fn list_argument_values(&self, _command: &str, _place: usize) -> Vec<ConsoleValue> {
-    Vec::new()
+  /// Lists the values of supplied list `list` that only the program state knows, by the name an argument the model
+  /// declares supplied gives it (`levels`), each with its completion hint: completion offers them, `help <command>`
+  /// lists them and a line's word is held to them, in any case. None where it lists none now (no game played), a
+  /// word then taken as given for its command to check. The default lists none.
+  fn list_supplied(&self, _list: &str) -> Option<Vec<ConsoleValue>> {
+    None
   }
 }

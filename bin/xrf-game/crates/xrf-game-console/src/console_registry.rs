@@ -3,7 +3,6 @@ use std::collections::BTreeMap;
 use xrf_game_wire::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
-use crate::console_argument::ConsoleArgument;
 use crate::console_choice::ConsoleChoice;
 use crate::console_command::ConsoleCommand;
 use crate::console_completion::ConsoleCompletion;
@@ -78,13 +77,13 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     self.commands.values()
   }
 
-  /// Which builds hold the command line `text` runs, as `execute` finds it: a declared command's own, the built-in
-  /// `help`'s; none for a closure's command, which declares none, a group's name alone, a variable or no command.
+  /// Which builds hold the command line `text` runs, as `execute` finds it: its command's own as declared, the
+  /// built-in `help`'s; none for a group's name alone, a variable or no command.
   pub fn find_availability(&self, text: &str) -> Option<CommandAvailability> {
     let line: ConsoleLine<'_> = ConsoleLine::parse(text)?;
 
     match self.find_command(&line) {
-      Some((command, _)) => command.availability,
+      Some((command, _)) => Some(command.availability),
       None if line.name == Self::HELP => Some(ConsoleHelpCommand::AVAILABILITY),
       None => None,
     }
@@ -141,15 +140,10 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
   /// Runs registered command `name`, a group's verb by its whole name (`time factor`), with `values` against
   /// `context`, as an agent or a script calls it, no line between; the built-in `help` too. Refuses a name no command
-  /// is registered by, and a command made from a closure over its text, which runs only from a line.
+  /// is registered by.
   pub fn execute_values(&self, context: &mut F::Context<'_>, name: &str, values: &CommandValues) -> ConsoleReply {
     match self.commands.get(name) {
-      Some(ConsoleCommand {
-        run_values: Some(run), ..
-      }) => run(context, values),
-      Some(_) => ConsoleReply::Now(ConsoleAnswer::fail(format!(
-        "'{name}' runs only from a line: it declares no values"
-      ))),
+      Some(command) => (command.run_values)(context, values),
       None if name == Self::HELP => ConsoleReply::Now(match ConsoleHelpCommand::read_arguments(values) {
         Ok(arguments) => self.help(context, arguments),
         Err(refusal) => ConsoleAnswer::fail(refusal.to_string()),
@@ -189,7 +183,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
     if self.is_group(line.name) {
       return match line.argument {
-        None => ConsoleAnswer::succeed(self.describe_group(line.name)),
+        None => ConsoleAnswer::succeed(self.describe_group(context, line.name)),
         Some(argument) => self.refuse_verb(line.name, argument),
       };
     }
@@ -351,16 +345,12 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
       _ => (name, given.len() - 1),
     };
 
-    if let Some(command) = self.commands.get(whole) {
-      offered.extend(
-        command
-          .arguments
-          .get(place)
-          .map_or(&[][..], |argument| &argument.values)
-          .iter()
-          .cloned(),
-      );
-      offered.extend(context.list_argument_values(whole, place));
+    if let Some(argument) = self
+      .commands
+      .get(whole)
+      .and_then(|command| command.arguments.get(place))
+    {
+      offered.extend(argument.list_values(context));
     }
 
     Self::offer(line, word, &offered)
@@ -527,11 +517,11 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
   /// Returns group `group`'s lines, as `help <group>` and its name alone answer: its own command's line and argument
   /// lists, or what its name alone does, then each verb's line.
-  fn describe_group(&self, group: &str) -> Vec<String> {
+  fn describe_group(&self, context: &F::Context<'_>, group: &str) -> Vec<String> {
     let mut lines: Vec<String> = vec![self.format_group(group)];
 
     if let Some(command) = self.commands.get(group) {
-      lines.extend(command.arguments.iter().filter_map(ConsoleArgument::describe));
+      lines.extend(Self::describe_arguments(context, command));
     }
 
     lines.extend(self.format_verbs(group));
@@ -571,7 +561,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     if let [group, verb] = words.as_slice()
       && let Some(command) = self.commands.get(&format!("{group} {verb}"))
     {
-      return ConsoleAnswer::succeed(Self::describe_command(command));
+      return ConsoleAnswer::succeed(Self::describe_command(context, command));
     }
 
     if let Some(extra) = words.get(1) {
@@ -584,7 +574,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
 
     // A group sharing its name with a group of variables (`view` beside `view.`) adds what the context says of them.
     if self.is_group(name) {
-      let mut lines: Vec<String> = self.describe_group(name);
+      let mut lines: Vec<String> = self.describe_group(context, name);
 
       lines.extend(context.describe_variable(name).unwrap_or_default());
 
@@ -592,7 +582,7 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     }
 
     if let Some(command) = self.commands.get(name) {
-      return ConsoleAnswer::succeed(Self::describe_command(command));
+      return ConsoleAnswer::succeed(Self::describe_command(context, command));
     }
 
     if self.list_builtins().any(|builtin| builtin == name) {
@@ -620,12 +610,24 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
   }
 
   /// Returns `command`'s lines in `help <command>`: its line, then its listed arguments' values.
-  fn describe_command(command: &ConsoleCommand<F>) -> Vec<String> {
+  fn describe_command(context: &F::Context<'_>, command: &ConsoleCommand<F>) -> Vec<String> {
     let mut lines: Vec<String> = vec![Self::format_command(command)];
 
-    lines.extend(command.arguments.iter().filter_map(ConsoleArgument::describe));
+    lines.extend(Self::describe_arguments(context, command));
 
     lines
+  }
+
+  /// Returns `command`'s listed arguments' lines in `help`, each with its values, a supplied list's as `context` lists
+  /// them now.
+  fn describe_arguments<'a>(
+    context: &'a F::Context<'_>,
+    command: &'a ConsoleCommand<F>,
+  ) -> impl Iterator<Item = String> + 'a {
+    command
+      .arguments
+      .iter()
+      .filter_map(move |argument| argument.describe(context))
   }
 
   /// Returns the command and variable names nearest `name` by edit distance, nearest first, ties by name.

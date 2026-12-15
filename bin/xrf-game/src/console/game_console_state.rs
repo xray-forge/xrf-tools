@@ -10,7 +10,8 @@ use xrf_game_state::{GameCommand, GameError, GameState};
 use xrf_game_wire::CommandDeclaration;
 use xrf_logging::LogLevels;
 
-use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::play::game_travel_command::GameTravelCommand;
+use crate::console::commands::settings::game_bind_command::GameBindCommand;
 use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
 };
@@ -337,12 +338,20 @@ impl ConsoleContext for GameConsoleState<'_> {
     Some(lines)
   }
 
-  /// Offers `jump_to_level` the levels of the game running.
-  fn list_argument_values(&self, command: &str, place: usize) -> Vec<ConsoleValue> {
-    if command != GamePlayCommands::JUMP_TO_LEVEL || place != 0 {
-      return Vec::new();
+  /// Lists the game graph's levels while a game runs, and every bindable action with what it does; the tree's
+  /// spawns are listed nowhere yet, so a spawn's word is play's to check.
+  fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
+    match list {
+      GameTravelCommand::LEVELS => {
+        (!self.levels.is_empty()).then(|| self.levels.iter().map(|level| ConsoleValue::new(level, "")).collect())
+      }
+      GameBindCommand::ACTIONS => Some(
+        GameAction::ALL
+          .into_iter()
+          .map(|action| ConsoleValue::new(action.get_name(), action.get_title()))
+          .collect(),
+      ),
+      _ => None,
     }
-
-    self.levels.iter().map(|level| ConsoleValue::new(level, "")).collect()
   }
 }

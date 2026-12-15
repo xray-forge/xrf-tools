@@ -166,7 +166,7 @@ impl GameFlow {
     true
   }
 
-  /// Moves the game played to game graph level `level`, as `jump_to_level` does: holds its loop, reads the level beside
+  /// Moves the game played to game graph level `level`, as `travel` asks: holds its loop, reads the level beside
   /// it, enters it at a stepped tick and shows it, releasing the loop once it streamed in.
   ///
   /// # Errors

@@ -555,9 +555,9 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
 }
 
 #[test]
-fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
+fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   let mut played: Played = Played::running(LoopSession::default());
-  let moved: ConsoleAnswer = played.run("jump_to_level JUPITER");
+  let moved: ConsoleAnswer = played.run("travel JUPITER");
 
   assert!(!moved.is_failed, "{moved:?}");
   assert_eq!(moved.lines, ["Moving to level 'jupiter'"]);
@@ -566,16 +566,14 @@ fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
     [GameConsoleEffect::JumpToLevel { level }] if level == "jupiter"
   ));
 
-  // Completed from the game's own levels.
-  assert_eq!(played.complete("jump_to_level ju").line, "jump_to_level jupiter ");
+  // Completed and listed from the game's own levels, a word none is refused naming them.
+  assert_eq!(played.complete("travel JU").line, "travel jupiter ");
+  assert_eq!(played.run("help travel").lines[1], "level: zaton, jupiter");
 
-  let unknown: ConsoleAnswer = played.run("jump_to_level pripyat");
+  let unknown: ConsoleAnswer = played.run("travel pripyat");
 
   assert!(unknown.is_failed);
-  assert_eq!(
-    unknown.lines,
-    ["No level was entered: the game graph has no level 'pripyat'; it has zaton, jupiter"]
-  );
+  assert_eq!(unknown.lines, ["'pripyat' is no level: one of zaton, jupiter"]);
 
   // With no game played, or one replaying its own level changes, nothing is asked.
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
@@ -589,9 +587,14 @@ fn asks_play_to_move_the_game_to_a_level_of_its_graph_named_in_any_case() {
   let mut idle: Played = Played::new(GameSettings::default(), Vec::new());
 
   for played in [&mut replaying, &mut idle] {
-    assert!(played.run("jump_to_level jupiter").is_failed);
+    assert!(played.run("travel jupiter").is_failed);
     assert!(played.console.take_effects().is_empty());
   }
+
+  assert_eq!(
+    idle.run("travel jupiter").lines,
+    ["No game is played: travel moves a game once it plays"]
+  );
 }
 
 #[test]
@@ -728,7 +731,6 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "inventory take",
       "inventory use",
       "inventory wield",
-      "jump_to_level",
       "load",
       "log",
       "log level",
@@ -763,6 +765,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "timings main",
       "timings tick",
       "tools",
+      "travel",
       "view",
       "view debug",
       "weapon",
@@ -1163,11 +1166,10 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
   assert!(played.get_panels().is_open(DevtoolsPanelKind::Graphics));
   assert_eq!(
-    played.run("panel GRAPHICS"),
-    ConsoleAnswer::fail("'GRAPHICS' is no name: one of graphics, alife, weather, inspector, audio, items"),
-    "a panel's name is its exact word"
+    played.run("panel GRAPHICS").lines,
+    vec!["panel graphics shut"],
+    "a panel's name in any case, as consoles read a word"
   );
-  assert_eq!(played.run("panel graphics").lines, vec!["panel graphics shut"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics on").lines, vec!["panel graphics open"]);
   assert_eq!(played.run("panel graphics off").lines, vec!["panel graphics shut"]);
@@ -1590,8 +1592,8 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
      orange two, red three, dark red all four"
   ));
   assert!(
-    played.run("view debug AI_LINKS").is_failed,
-    "a view's name is its exact word"
+    played.run("view debug AI_LINKS").lines[0].starts_with("Showing ai_links: "),
+    "a view's name in any case, as consoles read a word"
   );
   assert!(played.run("view debug ai_links").lines[0].starts_with("Showing ai_links: "));
   assert_eq!(played.get_panels().get_debug_view(), GameDebugView::AiLinks);
@@ -1609,7 +1611,11 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
     GameDebugView::AiLinks,
     "a refused line changes nothing"
   );
-  played.run("view debug off");
+  assert_eq!(
+    played.run("view debug off").lines,
+    ["Debug view off: the finished frame, every pass applied"],
+    "the normal picture answers as the view going back to it"
+  );
   assert_eq!(played.get_panels().get_debug_view(), GameDebugView::Final);
 }
 
@@ -1626,11 +1632,10 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   );
   assert_eq!(played.run("draw squads").lines, ["draw squads on"]);
   assert_eq!(
-    played.run("draw SQUADS"),
-    ConsoleAnswer::fail("'SQUADS' is no kind: one of squads, smarts, switch, graph, volumes, ladders"),
-    "a kind's name is its exact word"
+    played.run("draw SQUADS").lines,
+    ["draw squads off"],
+    "a kind's name in any case, as consoles read a word"
   );
-  assert_eq!(played.run("draw squads").lines, ["draw squads off"]);
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw graph off").lines, ["draw graph off"]);
@@ -2152,7 +2157,7 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
   }
 
   // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 33 actions,
-  // which show the action's keys, jump_to_level's 2 levels of the game played, and the 36 verbs of the alife, camera,
+  // which show the action's keys, travel's 2 levels of the game played, and the 36 verbs of the alife, camera,
   // inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
   assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 33 + 2 + 36, "{lines:?}");
   // A second of frames for `timings frame` to read.
@@ -2538,6 +2543,7 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
     ("screenshot", GameScreenshotKind::Clean),
     ("screenshot clean", GameScreenshotKind::Clean),
     ("screenshot  tools ", GameScreenshotKind::Tools),
+    ("screenshot TOOLS", GameScreenshotKind::Tools),
   ] {
     let mut reply: ConsoleReply = played.ask(line);
 
@@ -2573,7 +2579,6 @@ fn screenshot_takes_clean_or_tools_and_refuses_anything_else() {
 
   for (line, refusal) in [
     ("screenshot jpg", "'jpg' is no kind: one of clean, tools"),
-    ("screenshot TOOLS", "'TOOLS' is no kind: one of clean, tools"),
     ("screenshot clean tools", "'tools' is past what screenshot takes"),
   ] {
     assert_eq!(played.run(line), ConsoleAnswer::fail(refusal));

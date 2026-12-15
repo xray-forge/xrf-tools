@@ -14,17 +14,19 @@ pub struct CommandArgument {
   pub presence: CommandPresence,
   /// Its usage as its declaration writes it in place of the derived one (`<x> <y> <z>`); none for the derived one.
   pub usage: Option<&'static str>,
-  /// Whether `help <command>` lists its values: a switch's and a choice's unless declared unlisted.
+  /// Whether `help <command>` lists its values and completion offers them: a switch's, a choice's and a supplied
+  /// list's, the last as its host lists them, unless declared unlisted.
   pub is_listed: bool,
 }
 
 impl CommandArgument {
-  /// Argument `name` of `kind`, given as `presence`, its values listed where its kind has any.
+  /// Argument `name` of `kind`, given as `presence`, its values listed where its kind has any or its host supplies
+  /// them.
   pub fn new(name: &'static str, help: &'static str, kind: CommandKind, presence: CommandPresence) -> Self {
     Self {
       name,
       help,
-      is_listed: !kind.list_values().is_empty(),
+      is_listed: !kind.list_values().is_empty() || matches!(kind, CommandKind::Supplied { .. }),
       kind,
       presence,
       usage: None,

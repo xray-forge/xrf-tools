@@ -60,6 +60,7 @@ use crate::console::commands::play::game_quit_command::GameQuitCommand;
 use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 use crate::console::commands::play::game_status_command::GameStatusCommand;
 use crate::console::commands::play::game_stop_command::GameStopCommand;
+use crate::console::commands::play::game_travel_command::{GameTravelArguments, GameTravelCommand};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
@@ -108,8 +109,9 @@ use crate::tools::timing::commands::game_timings_frame_command::{GameTimingsFram
 use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
 use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;
 
-/// Every declared command by its whole name with the availability it states, the console's and the tools' alike.
-const DECLARED: [(&str, CommandAvailability); 67] = [
+/// Every registered command, each declared, by its whole name with the availability it states, the console's and the
+/// tools' alike.
+const DECLARED: [(&str, CommandAvailability); 68] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -162,6 +164,7 @@ const DECLARED: [(&str, CommandAvailability); 67] = [
   ("timings main", CommandAvailability::Development),
   ("timings tick", CommandAvailability::Development),
   ("tools", CommandAvailability::Development),
+  ("travel", CommandAvailability::Cheat),
   ("view debug", CommandAvailability::Development),
   ("weapon", CommandAvailability::Development),
   ("weapon aim", CommandAvailability::Cheat),
@@ -178,10 +181,6 @@ const DECLARED: [(&str, CommandAvailability); 67] = [
   ("weather set", CommandAvailability::Cheat),
   ("window_input", CommandAvailability::Development),
 ];
-
-/// The commands still made from closures over their text, which state no availability: one leaves this list for
-/// [`DECLARED`] as it is declared, and a new command is declared rather than added here.
-const UNDECLARED: [&str; 1] = ["jump_to_level"];
 
 /// Builds `C`'s line with `arguments` as the tools do, then reads the words after its name back against its signature
 /// into its arguments, which are `arguments` again.
@@ -436,6 +435,9 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
   read_back::<GameSpawnCommand>(&GameSpawnArguments {
     section: String::from("bloodsucker_normal"),
   });
+  read_back::<GameTravelCommand>(&GameTravelArguments {
+    level: String::from("jupiter"),
+  });
   read_back::<GameWeaponCommand>(&CommandNoArguments {});
   read_back::<GameWeaponFireCommand>(&CommandNoArguments {});
   read_back::<GameWeaponReleaseCommand>(&CommandNoArguments {});
@@ -463,24 +465,14 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
 }
 
 #[test]
-fn states_every_declared_commands_availability_and_lists_every_command_left_undeclared() {
+fn declares_every_registered_command_with_the_availability_it_states() {
   let console: GameConsole = console();
-  let declared: Vec<(&str, CommandAvailability)> = console
+  let registered: Vec<(&str, CommandAvailability)> = console
     .list_commands()
-    .filter_map(|command| {
-      command
-        .availability
-        .map(|availability| (command.name.as_str(), availability))
-    })
-    .collect();
-  let undeclared: Vec<&str> = console
-    .list_commands()
-    .filter(|command| command.availability.is_none())
-    .map(|command| command.name.as_str())
+    .map(|command| (command.name.as_str(), command.availability))
     .collect();
 
-  assert_eq!(declared, DECLARED);
-  assert_eq!(undeclared, UNDECLARED);
+  assert_eq!(registered, DECLARED);
   assert_eq!(
     console.find_availability("help"),
     Some(CommandAvailability::Shipping),

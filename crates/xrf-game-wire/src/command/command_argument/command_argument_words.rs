@@ -37,7 +37,7 @@ impl CommandArgument {
         command: String::from(command),
         word: String::from(word),
       }),
-      CommandKind::Choice { values } => self.check_choice(word, values),
+      CommandKind::Choice { values } => self.check_choice(word, values, true),
       CommandKind::Whole { min, max } => match word.parse::<i64>() {
         Ok(whole) => self.check_whole(whole, *min, *max),
         Err(_) if Self::is_whole_word(word) => Err(self.refuse_whole_bounds(String::from(word), *min, *max)),

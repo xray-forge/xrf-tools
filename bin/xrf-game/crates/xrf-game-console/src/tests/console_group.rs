@@ -96,34 +96,70 @@ impl ConsoleDeclaration<Tallied> for TallyReset {
   }
 }
 
-/// The tally's group with its own command, and `shelf`'s, of closures, with none.
+/// `shelf list`, a verb of a group with no command of its own.
+struct ShelfList;
+
+impl CommandDeclaration for ShelfList {
+  const NAME: &'static str = "list";
+  const GROUP: Option<&'static str> = Some("shelf");
+  const ABOUT: &'static str = "lists the shelf";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Tallied> for ShelfList {
+  fn run(_: &mut Tallied, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![String::from("empty")]))
+  }
+}
+
+/// `shelf clear`, the shelf's other verb.
+struct ShelfClear;
+
+impl CommandDeclaration for ShelfClear {
+  const NAME: &'static str = "clear";
+  const GROUP: Option<&'static str> = Some("shelf");
+  const ABOUT: &'static str = "clears the shelf";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Development;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Tallied> for ShelfClear {
+  fn run(_: &mut Tallied, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(Vec::new()))
+  }
+}
+
+/// `bump`, a lone command.
+struct Bump;
+
+impl CommandDeclaration for Bump {
+  const NAME: &'static str = "bump";
+  const ABOUT: &'static str = "counts up";
+  const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
+
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<Tallied> for Bump {
+  fn run(tallied: &mut Tallied, _: CommandNoArguments) -> ConsoleReply {
+    tallied.tally += 1;
+
+    ConsoleReply::Now(ConsoleAnswer::succeed(Vec::new()))
+  }
+}
+
+/// The tally's group with its own command, `shelf`'s with none, and a lone command.
 fn create_registry() -> ConsoleRegistry<Tallied> {
   ConsoleRegistry::default()
     .with(ConsoleCommand::of::<TallyReset>())
     .with(ConsoleCommand::of::<Tally>())
     .with(ConsoleCommand::of::<TallyAdd>())
-    .with(ConsoleCommand::new(
-      "shelf list",
-      "",
-      "lists the shelf",
-      |_: &mut Tallied, _| ConsoleAnswer::succeed(vec![String::from("empty")]),
-    ))
-    .with(ConsoleCommand::new(
-      "shelf clear",
-      "",
-      "clears the shelf",
-      |_: &mut Tallied, _| ConsoleAnswer::succeed(Vec::new()),
-    ))
-    .with(ConsoleCommand::new(
-      "bump",
-      "",
-      "counts up",
-      |tallied: &mut Tallied, _| {
-        tallied.tally += 1;
-
-        ConsoleAnswer::succeed(Vec::new())
-      },
-    ))
+    .with(ConsoleCommand::of::<ShelfList>())
+    .with(ConsoleCommand::of::<ShelfClear>())
+    .with(ConsoleCommand::of::<Bump>())
 }
 
 /// The answer to `text`, which every command here gives at once.
@@ -185,8 +221,8 @@ fn suggests_the_nearest_verb_where_a_groups_own_command_refuses_a_mistyped_one()
   );
   assert_eq!(
     run(&registry, &mut tallied, "bump twice"),
-    ConsoleAnswer::succeed(Vec::new()),
-    "a lone command's words are its own"
+    ConsoleAnswer::fail("'twice' is past what bump takes"),
+    "a lone command's words are its own, near no verb"
   );
 }
 
@@ -295,8 +331,7 @@ fn runs_a_groups_verb_from_values_by_its_whole_name_and_finds_what_builds_hold_a
   );
   assert_eq!(
     registry.find_availability("shelf list"),
-    None,
-    "a closure declares none"
+    Some(CommandAvailability::Development)
   );
   assert_eq!(
     registry.find_availability("shelf"),

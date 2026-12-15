@@ -9,7 +9,7 @@ use crate::console::game_console_state::GameConsoleState;
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
 pub(crate) struct GameBindArguments {
   /// The action to bind, by its X-Ray name
-  #[argument(supplied = "actions")]
+  #[argument(supplied = GameBindCommand::ACTIONS)]
   pub(crate) action: String,
   /// The key, one word by SDL's name or X-Ray's, none to restore the tree's; the action's keys shown with none
   #[argument(usage = "[key|none]")]
@@ -22,8 +22,13 @@ pub(crate) struct GameBindArguments {
 /// `bind <action> [key|none] [second]`, X-Ray's `bind` and `bind_sec` in one: binds an action's main key, or its second
 /// with `second`, in place of the tree's, stored as `input.bindings` and `input.bindings_secondary`; with no key shows
 /// both. The key is one word, so a key SDL names in two (`Left Shift`) is given by X-Ray's name (`kLSHIFT`). The
-/// action is the word of a list the game holds, every action `GameAction` binds.
+/// action is a word of the list the console supplies, every action `GameAction` binds.
 pub(crate) struct GameBindCommand;
+
+impl GameBindCommand {
+  /// The supplied list of the actions a key binds, which the console lists with what each does.
+  pub(crate) const ACTIONS: &'static str = "actions";
+}
 
 impl CommandDeclaration for GameBindCommand {
   const NAME: &'static str = "bind";

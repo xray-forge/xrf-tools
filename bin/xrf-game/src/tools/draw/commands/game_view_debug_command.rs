@@ -32,7 +32,8 @@ impl GameViewDebugCommand {
     Self::create_line(&GameViewDebugArguments { view: Some(view) })
   }
 
-  /// Lists the views with none given, marking the one shown, else shows `view`.
+  /// Lists the views with none given, marking the one shown, else shows `view`, the normal picture answered as the
+  /// view going back to it.
   fn show(panels: &mut GamePanels, view: Option<GameDebugView>) -> ConsoleAnswer {
     let Some(view) = view else {
       return ConsoleAnswer::succeed(Self::list(panels));
@@ -40,7 +41,10 @@ impl GameViewDebugCommand {
 
     panels.set_debug_view(view);
 
-    ConsoleAnswer::succeed(vec![format!("Showing {}: {}", view.get_name(), view.describe())])
+    ConsoleAnswer::succeed(vec![match view {
+      GameDebugView::Final => format!("Debug view off: {}", view.describe()),
+      _ => format!("Showing {}: {}", view.get_name(), view.describe()),
+    }])
   }
 
   /// Returns one line per view: name, `(shown)` mark and colours.

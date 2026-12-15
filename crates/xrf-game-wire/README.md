@@ -155,7 +155,13 @@ where its type is one.
 JSON (`read_json`), written back to words (`create_line`) and read into the arguments' type (`read_arguments`).
 Refusals (`CommandRefusal`) are in the console's words. The signature writes `help`'s line and lists in the console's
 format (`format_help`, `describe`) and the bridge's tool schema (`create_schema`). A unit enum is a choice of the names
-serde reads it by, read from its own `Deserialize`, so `Difficulty` declares its values once.
+serde reads it by, read from its own `Deserialize`, so `Difficulty` declares its values once. A choice's word is read
+in any ASCII case and held as serde names it (`draw SQUADS`), as consoles read words; its JSON is exact.
+
+A supplied list (`#[argument(supplied = ..)]`, `CommandKind::Supplied`) is a word of a list only the host knows at run
+time, named in the model (`levels`) and filled by the host: `hold_supplied` holds read values to the list the host
+gives by that name, in any case for words and exactly for JSON, refusing a word none matches naming the list, and
+leaves the word as given where the host gives no list now. Its schema stays a bounded string.
 
 ```rust
 use serde::{Deserialize, Serialize};
