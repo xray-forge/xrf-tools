@@ -1,12 +1,9 @@
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
+use xrf_game_presentation::{GameCrosshairConfig, GameHeadBobConfig, GameObjectVisuals, GameSoundCues};
 use xrf_game_state::{GameConfigs, GameSpawnStart};
 
-use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
-use crate::sound::game_sound_cues::GameSoundCues;
-use crate::view::camera_effects::game_head_bob_config::GameHeadBobConfig;
-use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// What presentation starts a new game with, read from the run's configs and the spawn before the simulation's read
 /// (`GameSessionRead`) takes it: the controls, the sounds' first-person volumes, the head bob, the crosshair and the looks of spawn

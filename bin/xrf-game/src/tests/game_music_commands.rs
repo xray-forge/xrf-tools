@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
+use xrf_game_presentation::{GameFrameTimes, GameSoundView, GameWeather};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, state};
 use xrf_game_state::{GameCommand, GameState};
@@ -17,10 +18,7 @@ use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, extensions, lend_play};
-use crate::weather::game_weather::GameWeather;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

@@ -1,6 +1,7 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
+use xrf_game_presentation::GameSaves;
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
@@ -9,7 +10,6 @@ use crate::console::commands::play::game_start_command::{GameStartArguments, Gam
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 
 /// Game side of the main menu: fills its buttons for the flow, handing them over only when changed, keeps the saves

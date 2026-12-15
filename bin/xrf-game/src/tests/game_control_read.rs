@@ -19,6 +19,10 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopPauseReason, LoopSession,
 use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_overlay::OverlayBuildTimes;
+use xrf_game_presentation::{
+  GameCameraManager, GameFrameTimes, GameFreeFlight, GameMemoryView, GameSoundHeard, GameSoundReading, GameSoundServer,
+  GameSoundView, GameViewTarget, GameWeatherReportReading,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
@@ -39,17 +43,11 @@ use xrf_world::{
 use crate::console::game_console_state::GameConsoleState;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::movement::game_movement_reading::GameMovementReading;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::render::game_memory_view::GameMemoryView;
 use crate::run::timing::game_main_lap::GameMainLap;
 use crate::run::timing::game_main_part::GameMainPart;
 use crate::run::timing::game_main_times::GameMainTimes;
 use crate::run::timing::game_main_window::GameMainWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::sound::game_sound_heard::GameSoundHeard;
-use crate::sound::game_sound_reading::GameSoundReading;
-use crate::sound::game_sound_server::GameSoundServer;
-use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{StubView, create_lent, presentation_status, presentation_status_game};
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_read_reply::GameReadReply;
@@ -69,10 +67,6 @@ use crate::tools::read::status::game_status_reading::GameStatusReading;
 use crate::tools::read::status::game_status_shown::GameStatusShown;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 use crate::tools::timing::game_tick_times::GameTickTimes;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_free_flight::GameFreeFlight;
-use crate::view::game_view_target::GameViewTarget;
-use crate::weather::game_weather_report_reading::GameWeatherReportReading;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

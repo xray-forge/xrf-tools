@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_loop::LoopPace;
+use xrf_game_presentation::GameViewTarget;
 
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::view::game_view_target::GameViewTarget;
 
 /// State lent for one menu bar fill: open panels, drawn kinds, debug view, loop pace, view target and window input.
 #[derive(Clone, Copy)]

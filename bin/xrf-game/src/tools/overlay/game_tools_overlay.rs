@@ -5,9 +5,9 @@ use std::time::Instant;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::{GameFrameTimesSummary, GameItemIcons, GameViewTarget};
 use xrf_logging::LogTail;
 
-use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_extensions::GameExtensions;
@@ -15,7 +15,6 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::overlay::game_overlay_built::GameOverlayBuilt;
 use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::run::game_running::GameRunning;
 use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
@@ -36,7 +35,6 @@ use crate::tools::read::presentation_status::game_presentation_status::GamePrese
 use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::tools::timing::game_main_times_text::GameMainTimesText;
 use crate::tools::timing::game_tick_times::GameTickTimes;
-use crate::view::game_view_target::GameViewTarget;
 
 /// The developer tools' half of the game's overlay in a development run, lent to it through its hooks: the console
 /// drawer and the tools' keys (`GameToolsDrawer`), the readouts, the open panels, the menu bar in tools mode and what

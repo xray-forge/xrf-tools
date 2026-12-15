@@ -1,12 +1,12 @@
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_movement::MovementCamera;
+use xrf_game_presentation::GameFreeFlight;
 use xrf_game_state::{GameClock, GameFrame};
 use xrf_math::glam::Vec3;
 
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
-use crate::view::game_free_flight::GameFreeFlight;
 
 /// Game lines of the developer readouts: tick and pace, day and cycle, and debug view under the frame readout; camera
 /// view, free camera speed and actor place in the camera readout. Their only source of wording and order, read from

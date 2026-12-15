@@ -4,13 +4,13 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
 use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
 use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::console::game_console_state::GameConsoleState;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// The pose `camera pose` stands, read from its arguments whether a console line or a call of its exposure (the
 /// bridge's `game_pose`) gave them: camera position and target in engine space, which camera, and whether the jump is

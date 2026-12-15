@@ -6,6 +6,7 @@ use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsWeather, DevtoolsWeatherRequest};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
+use xrf_game_presentation::{GameFrameTimes, GameWeather, GameWeatherNames, GameWeatherView};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GamePauseReason, GameState};
@@ -14,15 +15,11 @@ use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, 
 use crate::console::game_console::GameConsole;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
-use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, names};
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
 use crate::tools::devtools::game_weather_panel::GameWeatherPanel;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

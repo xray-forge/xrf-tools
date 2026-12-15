@@ -1,16 +1,14 @@
 use serde::Serialize;
+use xrf_game_presentation::{
+  GameFramePhasesReading, GameFrameTimesSummary, GameGpuMemoryReading, GameGroupCostReading, GameParticlesReading,
+  GamePassCostReading,
+};
 use xrf_game_wire::GameFrameSection;
 use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
   RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderStaticReport,
 };
 
-use crate::render::game_frame_phases_reading::GameFramePhasesReading;
-use crate::render::game_frame_times_summary::GameFrameTimesSummary;
-use crate::render::game_gpu_memory_reading::GameGpuMemoryReading;
-use crate::render::game_group_cost_reading::GameGroupCostReading;
-use crate::render::game_particles_reading::GameParticlesReading;
-use crate::render::game_pass_cost_reading::GamePassCostReading;
 use crate::tools::memory::game_process_memory::GameProcessMemory;
 
 /// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then

@@ -6,6 +6,7 @@ use xrf_game_contract::{MovementInputKind, WeaponCommand};
 use xrf_game_loop::LoopModel;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_state::{GameControl, GameInventoryModel};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -22,7 +23,6 @@ use crate::layer::game_player_taken::GamePlayerTaken;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
 use crate::screen::game_screen::GameScreen;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
 /// loop still steps and plays step events such as footsteps. The player is held while the loading view covers the

@@ -2,14 +2,10 @@
 
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::{GameCatalogItem, GameItemCatalog, GameItemCategory, GameItemIcons, GameItemPicture};
 use xrf_game_state::{GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
-use crate::catalog::game_catalog_item::GameCatalogItem;
-use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_category::GameItemCategory;
-use crate::catalog::game_item_icons::GameItemIcons;
-use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 
 /// A rifle in slot 3, bread of one use and a spent flask in the ruck, the bread named in quick slot 2.

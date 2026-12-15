@@ -7,6 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_devtools::{
   DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory, DevtoolsSetting, DevtoolsSettingChoice,
 };
+use xrf_game_presentation::{GameFrameTimes, GameMemoryView};
 use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
@@ -14,8 +15,6 @@ use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 use crate::console::game_console::GameConsole;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::render::game_memory_view::GameMemoryView;
 use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tests::fixtures::{console, create_lent, extensions, lend_play};
 use crate::tools::devtools::game_graphics_panel::GameGraphicsPanel;

@@ -10,13 +10,13 @@ use xrf_game_overlay::{
   OverlayView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
+use xrf_game_presentation::{GameHud, GameHudFrame, GameItemIcons, GameViewTarget};
 use xrf_game_state::{
   GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
 };
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_world::WorldHostCamera;
 
-use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
@@ -24,8 +24,6 @@ use crate::console::commands::save::game_save_command::{GameSaveArguments, GameS
 use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::hud::game_hud::GameHud;
-use crate::hud::game_hud_frame::GameHudFrame;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -44,7 +42,6 @@ use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::view::game_view_target::GameViewTarget;
 
 /// The overlay as the game runs it, above every other layer: the one egui host (`OverlayHost`) showing toasts, the
 /// window input notice, the paused banner, the loading view, the main menu, the player's HUD (`GameHud`) and screens,

@@ -3,14 +3,12 @@
 //! `fixture_states`.
 
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::task::Waker;
 use std::time::{Duration, Instant};
 
-use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
@@ -23,6 +21,11 @@ use xrf_game_overlay::{
   OverlayViewClick,
 };
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
+pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{silent_audio, temporary_directory};
+use xrf_game_presentation::{
+  GameCameraManager, GameFrameTimes, GameMemoryView, GamePickView, GameSoundView, GameViewTarget, GameWeather,
+  GameWeatherView,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_ui::UiMainMenuAsk;
@@ -40,9 +43,6 @@ use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay_content::GameOverlayContent;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::render::game_memory_view::GameMemoryView;
-use crate::render::game_pick_view::GamePickView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_run::GameRun;
 use crate::run::game_tools::GameTools;
@@ -52,7 +52,6 @@ use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
-use crate::sound::game_sound_view::GameSoundView;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::game_debug_view::GameDebugView;
@@ -69,10 +68,6 @@ use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::tools::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::tools::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_view_target::GameViewTarget;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// Unchanged camera manager for lends that read nothing of it.
 pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> =
@@ -323,13 +318,6 @@ pub(crate) fn list_menu_lines() -> Vec<String> {
     .collect()
 }
 
-/// Creates an audio server playing to no device, its control thread answering as in the game.
-pub(crate) fn silent_audio() -> AudioServer {
-  let AudioEngineParts { engine, .. } = AudioEngineParts::new(AudioEngineSettings::default());
-
-  AudioServer::start_on(engine, None, |_: AudioEvent| {}).expect("the audio control starts")
-}
-
 /// Creates a window event of `kind` 7 ms into the run.
 pub(crate) fn window_event(kind: PlatformEventKind) -> PlatformEvent {
   PlatformEvent {
@@ -455,14 +443,6 @@ pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
       .collect(),
     frame: 42,
   }
-}
-
-/// Returns an emptied directory for test `name` under the system temporary directory.
-pub(crate) fn temporary_directory(name: &str) -> PathBuf {
-  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
-  let _ = fs::remove_dir_all(&directory);
-
-  directory
 }
 
 /// Polls `answer` until the writer answers, failing after `wait`.

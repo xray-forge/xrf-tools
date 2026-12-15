@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, start_loop, state};
 use xrf_game_wire::GameReadSubject;
@@ -16,7 +17,6 @@ use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
 use crate::tests::fixtures::{console, run_line, wait_line};
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Level the actor is not on.
 const ELSEWHERE: u8 = 7;

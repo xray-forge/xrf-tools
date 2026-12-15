@@ -3,14 +3,13 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_presentation::{GameSaveAnswer, GameSaveAsk};
 use xrf_game_save::SaveName;
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_ask::GameSaveAsk;
 
 /// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

@@ -6,13 +6,13 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_hooks::{HookKind, HookListing};
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::ObjectRegistry;
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{hooked_state, resolved_hooks, start_loop};
 
 use crate::read::game_read::GameRead;
 use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::tests::fixtures::{console, run_line, wait_line};
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Splits each line of `answer` into words: point name, kind and default state.
 fn split_lines(answer: &ConsoleAnswer) -> Vec<Vec<String>> {

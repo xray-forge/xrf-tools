@@ -2,14 +2,12 @@ use std::sync::mpsc::{self, Receiver, Sender};
 
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_presentation::{GameSaveEntry, GameSaveListing, GameSavesListed};
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::save::game_save_entry::GameSaveEntry;
-use crate::save::game_save_listing::GameSaveListing;
-use crate::save::game_saves_listed::GameSavesListed;
 
 /// `saves`, the saves group's own command: asks play to list the saves, newest first, answering a line each.
 pub(crate) struct GameSavesCommand;

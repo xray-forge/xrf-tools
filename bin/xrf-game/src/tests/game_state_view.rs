@@ -9,6 +9,7 @@ use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
+use xrf_game_presentation::{GameCameraManager, GameControlRotation, GameViewProvider};
 use xrf_game_settings::GameInputSettings;
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, stepper, travel_state,
@@ -23,9 +24,6 @@ use crate::read::find::game_find_report::GameFindReport;
 use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_control_rotation::GameControlRotation;
-use crate::view::game_view_provider::GameViewProvider;
 
 #[test]
 fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_games_day() {

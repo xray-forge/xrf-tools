@@ -4,9 +4,9 @@ use std::rc::Rc;
 use std::sync::Mutex;
 
 use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel, DevtoolsPanelKind};
+use xrf_game_presentation::GameFrameTimes;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
-use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;

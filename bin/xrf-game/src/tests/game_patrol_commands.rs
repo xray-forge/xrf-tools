@@ -4,6 +4,7 @@ use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_navigation::PatrolRouteType;
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{patrol_state, start_loop};
@@ -13,7 +14,6 @@ use crate::console::game_console::GameConsole;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{console, extensions, lend_play, run_line, wait_line};
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// The arguments `patrol walk` reads from `words`, or its refusal's words.
 fn read_walk(words: &str) -> Result<GamePatrolWalkArguments, String> {

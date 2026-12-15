@@ -7,16 +7,15 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleReply;
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
+use xrf_game_presentation::{GameCameraManager, GameSaves};
 use xrf_game_state::{GameLoadSource, GameRules};
 use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
 
 use crate::console::commands::play::game_start_command::GameStartCommand;
 use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::save::game_saves::GameSaves;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::tests::fixtures::{console, run_line};
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// What a filled menu shows: its buttons' labels, top first, and the line its Start or New game sends.
 #[derive(Debug, PartialEq)]

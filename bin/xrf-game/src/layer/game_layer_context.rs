@@ -6,6 +6,10 @@ use xrf_error::XrfResult;
 use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
+use xrf_game_presentation::{
+  GameLoadAnswer, GameLoadAsk, GameLoadFlight, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveJob,
+  GameSaveRestored, GameSaves, GameView,
+};
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GameLoadRequest, GameLoadSource};
@@ -22,19 +26,9 @@ use crate::console::game_console_effect::GameConsoleEffect;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
-use crate::render::game_view::GameView;
 use crate::run::game_flow::GameFlow;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
-use crate::save::game_load_answer::GameLoadAnswer;
-use crate::save::game_load_ask::GameLoadAsk;
-use crate::save::game_load_flight::GameLoadFlight;
-use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_ask::GameSaveAsk;
-use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
-use crate::save::game_save_job::GameSaveJob;
-use crate::save::game_save_restored::GameSaveRestored;
-use crate::save::game_saves::GameSaves;
 
 /// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), window input,
 /// whether the game is in the background, the extensions the game is assembled with (the tools' state), the console and

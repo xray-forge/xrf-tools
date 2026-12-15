@@ -1,8 +1,6 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_presentation::{GameMusicReportText, GameSoundView};
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport};
-
-use crate::sound::game_music_report_text::GameMusicReportText;
-use crate::sound::game_sound_view::GameSoundView;
 
 /// Level music lent to a console line through the view's world. It belongs to presentation: nothing is sent to the
 /// loop, recorded or saved.

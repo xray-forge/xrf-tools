@@ -8,6 +8,11 @@ use xrf_game_loop::{GameLoop, LoopError, LoopFrame, LoopModel, LoopPace, LoopSub
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::{
+  GameCameraEffects, GameCameraManager, GameCrosshairConfig, GameHudModels, GameObjectProvider, GameObjectVisuals,
+  GamePlayerHud, GameSaveLoaded, GameSaveRestored, GameSoundCues, GameView, GameViewProvider, GameViewTarget,
+  GameWeather, GameWeatherNames,
+};
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{
@@ -22,8 +27,6 @@ use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::hud::game_crosshair_config::GameCrosshairConfig;
-use crate::hud::game_hud_models::GameHudModels;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
@@ -31,20 +34,7 @@ use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::render::game_view::GameView;
-use crate::save::game_save_loaded::GameSaveLoaded;
-use crate::save::game_save_restored::GameSaveRestored;
 use crate::screen::game_screen::GameScreen;
-use crate::sound::game_sound_cues::GameSoundCues;
-use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_view_provider::GameViewProvider;
-use crate::view::game_view_target::GameViewTarget;
-use crate::visual::game_object_provider::GameObjectProvider;
-use crate::visual::game_object_visuals::GameObjectVisuals;
-use crate::visual::game_player_hud::GamePlayerHud;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
 
 /// Running game on the main thread: the loop, level weather, key bindings (tree controls with player bindings over
 /// them), event playback (the sounds the loop chose) and history (A-Life), and the host kept for later levels.

@@ -4,6 +4,7 @@ use std::time::Instant;
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::LoopPace;
 use xrf_game_movement::MovementCamera;
+use xrf_game_presentation::{GameFreeFlight, GameViewTarget};
 use xrf_game_state::GamePauseReason;
 use xrf_game_state::fixtures::fixture_states::latest_frame;
 use xrf_math::glam::Vec3;
@@ -13,8 +14,6 @@ use crate::tools::devtools::game_readout_lines::GameReadoutLines;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
-use crate::view::game_free_flight::GameFreeFlight;
-use crate::view::game_view_target::GameViewTarget;
 
 /// Creates a status at tick 4210 at 9:00 with `sim_state`, `cycle` asked and `debug_view` shown.
 fn stand_at_4210(sim_state: LoopPace, cycle: Option<&str>, debug_view: GameDebugView) -> GamePresentationStatus {

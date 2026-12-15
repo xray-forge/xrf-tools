@@ -2,16 +2,13 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
+use xrf_game_presentation::{GameSaveEntry, GameSaveListing, GameSaves, GameSavesListed};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
 use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
 use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
-use crate::save::game_save_entry::GameSaveEntry;
-use crate::save::game_save_listing::GameSaveListing;
-use crate::save::game_saves::GameSaves;
-use crate::save::game_saves_listed::GameSavesListed;
 
 /// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
 /// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and

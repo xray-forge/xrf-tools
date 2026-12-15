@@ -1,13 +1,11 @@
 use std::cell::RefCell;
 
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_presentation::{GameWeather, GameWeatherNames, GameWeatherView};
 use xrf_world::{WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::tests::fixtures::names;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// Request made of a view, in order.
 #[derive(Clone, Debug, PartialEq)]

@@ -3,6 +3,7 @@ use xrf_game_devtools::{
   DevtoolsPanel, DevtoolsTable, DevtoolsTableColumn, DevtoolsWeather, DevtoolsWeatherPanel, DevtoolsWeatherRequest,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
+use xrf_game_presentation::{GameWeather, GameWeatherNames, GameWeatherReportText};
 use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
 use xrf_world::WorldWeatherReport;
 
@@ -17,9 +18,6 @@ use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
 use crate::tools::read::weather::game_weather_shown::GameWeatherShown;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
-use crate::weather::game_weather_report_text::GameWeatherReportText;
 
 /// Game side of the weather and time panel: fills it while open with day, pace, requested weather, level cycles,
 /// effects and the view's report and mix, plus why controls are unavailable. Asks become each command's own line

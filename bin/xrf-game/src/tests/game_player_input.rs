@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_presentation::{GameCameraManager, GameFreeFlight};
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -12,8 +13,6 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_free_flight::GameFreeFlight;
 
 /// Input sensitivity in radians per mouse count.
 const SENSITIVITY: f32 = 0.0025;

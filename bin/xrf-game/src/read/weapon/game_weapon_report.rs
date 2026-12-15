@@ -1,7 +1,6 @@
+use xrf_game_presentation::GameHud;
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::WeaponMotionPlay;
-
-use crate::hud::game_hud::GameHud;
 
 /// The player's drawn firearm as `weapon` reads it: what it does and its motion as the frame holds them, its rounds as
 /// the HUD's model counts them, and the recoil playing, which only this read shows.

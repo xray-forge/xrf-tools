@@ -1,10 +1,6 @@
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_presentation::{GameWeather, GameWeatherNames, GameWeatherReportText, GameWeatherView};
 use xrf_world::{WorldWeatherReport, WorldWeatherTransition};
-
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
-use crate::weather::game_weather_report_text::GameWeatherReportText;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// Running game weather lent to a console line, with its view. It belongs to presentation: nothing reaches the loop, is
 /// recorded or saved.

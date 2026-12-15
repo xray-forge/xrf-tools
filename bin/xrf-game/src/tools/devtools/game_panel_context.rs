@@ -4,26 +4,21 @@ use std::time::Instant;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
+use xrf_game_presentation::{
+  GameFrameTimes, GameItemCatalog, GameItemIcons, GameMemoryView, GamePickView, GameSoundServer, GameSoundView,
+  GameWeather, GameWeatherView,
+};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
-use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_icons::GameItemIcons;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::render::game_memory_view::GameMemoryView;
-use crate::render::game_pick_view::GamePickView;
 use crate::run::game_running::GameRunning;
 use crate::run::timing::game_main_times::GameMainTimes;
-use crate::sound::game_sound_server::GameSoundServer;
-use crate::sound::game_sound_view::GameSoundView;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;
 use crate::tools::memory::game_process_memory::GameProcessMemory;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_view::GameWeatherView;
 
 /// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running loop
 /// with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory, main

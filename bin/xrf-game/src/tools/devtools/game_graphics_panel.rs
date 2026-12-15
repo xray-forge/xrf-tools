@@ -6,10 +6,10 @@ use xrf_game_devtools::{
   DevtoolsFrameStrip, DevtoolsGraphics, DevtoolsGraphicsPanel, DevtoolsGraphicsRequest, DevtoolsPanel,
   DevtoolsProcessMemory, DevtoolsTable,
 };
+use xrf_game_presentation::GameFrameTimesSummary;
 use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::RenderMemoryReport;
 
-use crate::render::game_frame_times_summary::GameFrameTimesSummary;
 use crate::tools::devtools::game_gpu_choices::GameGpuChoices;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;

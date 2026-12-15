@@ -1,13 +1,12 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_loop::GameLoop;
+use xrf_game_presentation::{GameCameraManager, GameFrameTimes};
 use xrf_game_state::GameState;
 
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Running game lent to a console line: loop, weather, level music, view, frame times, view target and A-Life history.
 pub(crate) struct GameConsoleGame<'a> {

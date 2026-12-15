@@ -11,6 +11,7 @@ use xrf_game_contract::{MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports};
+use xrf_game_presentation::{GameDrawView, GameObjectVisuals};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, record, state};
 use xrf_game_state::{GameFrame, GamePose, GameState};
@@ -18,7 +19,6 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
 
-use crate::render::game_draw_view::GameDrawView;
 use crate::tests::fixtures::NOTHING_DRAWN;
 use crate::tools::devtools::game_panel_outline::GamePanelOutline;
 use crate::tools::draw::game_debug_view::GameDebugView;
@@ -26,7 +26,6 @@ use crate::tools::draw::game_draw_colors::GameDrawColors;
 use crate::tools::draw::game_draw_context::GameDrawContext;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::tools::draw::game_drawing::GameDrawing;
-use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

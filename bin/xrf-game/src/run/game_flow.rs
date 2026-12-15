@@ -10,6 +10,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
+use xrf_game_presentation::{GameCameraManager, GameControlRotation, GameView};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
@@ -26,11 +27,8 @@ use crate::load::game_travel::GameTravel;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
-use crate::render::game_view::GameView;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_running::GameRunning;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_control_rotation::GameControlRotation;
 
 /// Main thread flow between window frames: no game, the menu showing, a game loading, drawing its view over the window
 /// with the player held while the game opens on its own thread and its level streams, or the game played. A game

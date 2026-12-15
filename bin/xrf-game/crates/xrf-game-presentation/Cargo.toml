@@ -1,0 +1,69 @@
+[package]
+name = "xrf-game-presentation"
+version = "0.1.0"
+publish = false
+description = "XRF game: presentation's leaves: item catalog, HUD, loading picture, saves, sound, weather, visuals, render and view"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "presentation"
+
+[features]
+# Shared test helpers for a dependent crate's tests: a silent audio server and an emptied temporary directory. Nothing
+# in a normal build turns this on.
+fixtures = []
+
+[dependencies]
+log = { workspace = true }
+png = { workspace = true }
+serde = { workspace = true }
+xrf-animation-envelope = { workspace = true }
+xrf-anm = { workspace = true }
+xrf-audio = { workspace = true }
+xrf-cache = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-dds = { workspace = true }
+xrf-directories = { workspace = true }
+xrf-environment = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-animation = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-contract = { workspace = true }
+xrf-game-inventory = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-movement = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-game-overlay = { workspace = true }
+xrf-game-platform = { workspace = true }
+xrf-game-save = { workspace = true }
+xrf-game-settings = { workspace = true }
+xrf-game-state = { workspace = true }
+xrf-game-ui = { workspace = true }
+xrf-game-weapons = { workspace = true }
+xrf-level-presentation = { workspace = true }
+xrf-level-source = { workspace = true }
+xrf-ltx = { workspace = true }
+xrf-math = { workspace = true }
+xrf-physics = { workspace = true }
+xrf-random = { workspace = true }
+xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-spawn = { workspace = true }
+xrf-translation = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
+xrf-world = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-game-state = { workspace = true, features = ["fixtures"] }
+
+[lints]
+workspace = true

@@ -7,12 +7,12 @@ use xrf_game_platform::{
   Platform, PlatformSize, PlatformWaker, PlatformWindow, PlatformWindowHandle, PlatformWindowMode,
   PlatformWindowRequest,
 };
+use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
 use xrf_renderer_contract::RenderWorkers;
 use xrf_renderer_host::HostedWindow;
 
 use crate::directories::game_directories::GameDirectories;
-use crate::render::game_view::GameView;
 
 /// Level-independent application started on the main thread as SDL requires: platform, window (hidden until
 /// `GameStartup` shows it) and renderer. It starts while a game started at launch opens, so renderer startup (device,

@@ -7,14 +7,13 @@ use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
+use xrf_game_presentation::{GameFrameTimes, GamePickView};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
-use crate::render::game_frame_times::GameFrameTimes;
-use crate::render::game_pick_view::GamePickView;
 use crate::tests::fixtures::{StubView, create_lent};
 use crate::tools::devtools::game_inspector_panel::GameInspectorPanel;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;

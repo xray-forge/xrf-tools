@@ -1,10 +1,10 @@
 use std::time::{Duration, Instant};
 
 use xrf_game_platform::{PlatformWindow, PlatformWindowCommand, PlatformWindowHandle};
+use xrf_game_presentation::GameView;
 use xrf_logging::ProcessStart;
 use xrf_renderer_host::HostedWindow;
 
-use crate::render::game_view::GameView;
 use crate::run::game_cursor::GameCursor;
 
 /// First show of the game window, so nothing half built is seen. The window opens hidden and shows once a frame drawn

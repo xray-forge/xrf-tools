@@ -3,11 +3,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsAnswerAge};
 use xrf_game_loop::{GameLoop, LoopClock, LoopSession, LoopStepper};
+use xrf_game_presentation::GameFrameTimes;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::state;
 
-use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
 use crate::tools::devtools::game_alife_panel::GameAlifePanel;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;

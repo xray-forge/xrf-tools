@@ -32,6 +32,8 @@ libm = "0.2.16"
 log = "0.4.34"
 notify = "9.0.0"
 naga = { version = "31.0.0", features = ["wgsl-in"] }
+# The game's screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.
+png = "0.18.1"
 pollster = "1.0.1"
 proc-macro2 = "1.0.107"
 quote = "1.0.47"
@@ -140,6 +142,7 @@ xrf-game-navigation = { path = "bin/xrf-game/crates/xrf-game-navigation" }
 xrf-game-objects = { path = "bin/xrf-game/crates/xrf-game-objects" }
 xrf-game-overlay = { path = "bin/xrf-game/crates/xrf-game-overlay" }
 xrf-game-platform = { path = "bin/xrf-game/crates/xrf-game-platform" }
+xrf-game-presentation = { path = "bin/xrf-game/crates/xrf-game-presentation" }
 xrf-game-save = { path = "bin/xrf-game/crates/xrf-game-save" }
 xrf-game-script = { path = "bin/xrf-game/crates/xrf-game-script" }
 xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }

@@ -36,20 +36,15 @@ tracy-memory = ["tracy", "xrf-profiler/tracy-memory"]
 clap = { workspace = true }
 egui = { workspace = true }
 log = { workspace = true }
-# Screenshots carry their metadata in a text chunk, which `image`'s encoder does not write.
-png = "0.18.1"
+png = { workspace = true }
 rayon = "1.12.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
-xrf-animation-envelope = { workspace = true }
-xrf-anm = { workspace = true }
 xrf-audio = { workspace = true, features = ["steam-audio"] }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-build-info = { workspace = true }
-xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-gamemtl = { workspace = true }
@@ -73,6 +68,7 @@ xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
+xrf-game-presentation = { workspace = true }
 xrf-game-save = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
@@ -84,22 +80,17 @@ xrf-job = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
-xrf-ltx = { workspace = true }
 xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-random = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-core = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-setting-schema = { workspace = true }
 xrf-spawn = { workspace = true }
-xrf-translation = { workspace = true }
-xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
-xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
@@ -113,8 +104,10 @@ windows = { workspace = true, features = [
 [dev-dependencies]
 xrf-audio-scene = { workspace = true }
 xrf-engine-target = { workspace = true }
+xrf-environment = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-effects = { workspace = true }
+xrf-game-presentation = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }

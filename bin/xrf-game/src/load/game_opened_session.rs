@@ -4,6 +4,9 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
+use xrf_game_presentation::{
+  GameCameraEffectsConfig, GameCrosshairConfig, GameHands, GameObjectVisuals, GamePlayerHud, GameSoundCues,
+};
 use xrf_game_state::{
   GameConfigs, GameFileSystem, GameHost, GameLevelSession, GameLoadRequest, GameSession, GameSessionOpening,
   GameSessionReadContext,
@@ -12,16 +15,10 @@ use xrf_level_presentation::LevelRenderSource;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::WorldLevelSource;
 
-use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
-use crate::sound::game_sound_cues::GameSoundCues;
-use crate::view::camera_effects::game_camera_effects_config::GameCameraEffectsConfig;
-use crate::visual::game_hands::GameHands;
-use crate::visual::game_object_visuals::GameObjectVisuals;
-use crate::visual::game_player_hud::GamePlayerHud;
 
 /// A session opened with what presentation shows it by, with the run's host (tree, configs, materials, audio server):
 /// the world level source and its environment, how the loop's sounds are heard, the camera effects, the crosshair,

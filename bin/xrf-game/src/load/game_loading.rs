@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_overlay::OverlayLoading;
+use xrf_game_presentation::GameView;
 use xrf_logging::ProcessStart;
 use xrf_renderer_contract::RenderLoadReport;
 
@@ -9,7 +10,6 @@ use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading_cut::GameLoadingCut;
 use crate::load::game_loading_end::GameLoadingEnd;
-use crate::render::game_view::GameView;
 
 /// One level load as play shows it: shared progress and the loading view over the level until every stage ends, with
 /// player input held. The main thread holds one per load (new game, saved game, a save put in place or level travel)

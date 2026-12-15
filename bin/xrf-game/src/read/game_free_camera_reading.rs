@@ -1,9 +1,9 @@
 use std::time::Instant;
 
 use serde::Serialize;
+use xrf_game_presentation::GameFreeFlight;
 
 use crate::read::game_camera_reading::GameCameraReading;
-use crate::view::game_free_flight::GameFreeFlight;
 
 /// Free camera as agents read it: camera as the readout shows it and flight speed without boost.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]

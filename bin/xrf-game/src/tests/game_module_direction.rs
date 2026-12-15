@@ -608,7 +608,7 @@ fn names_in_each_layer_only_modules_and_files_that_exist() {
 #[test]
 fn refuses_a_line_planted_in_a_presentation_file_that_names_the_root_the_tools_or_the_wire() {
   let planted: &str = "\
-use crate::view::game_view_target::GameViewTarget;
+use xrf_game_presentation::GameViewTarget;
 use crate::tools::devtools::game_panels::GamePanels;
 use xrf_game_endpoint::GameEndpoint;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
@@ -618,13 +618,13 @@ use xrf_game_wire::GameLaunch;
 ";
 
   assert_eq!(
-    refuse("view/game_view_target.rs", planted),
+    refuse("screen/game_main_menu.rs", planted),
     vec![
-      "src/view/game_view_target.rs:4: -> crate::arguments::game_window_input_argument::GameWindowInputArgument (root)",
-      "src/view/game_view_target.rs:5: -> crate::run::game_run::GameRun (root)",
-      "src/view/game_view_target.rs:2: -> crate::tools::devtools::game_panels::GamePanels (developer tools)",
-      "src/view/game_view_target.rs:3: -> xrf_game_endpoint (developer tools)",
-      "src/view/game_view_target.rs:7: -> xrf_game_wire (wire)",
+      "src/screen/game_main_menu.rs:4: -> crate::arguments::game_window_input_argument::GameWindowInputArgument (root)",
+      "src/screen/game_main_menu.rs:5: -> crate::run::game_run::GameRun (root)",
+      "src/screen/game_main_menu.rs:2: -> crate::tools::devtools::game_panels::GamePanels (developer tools)",
+      "src/screen/game_main_menu.rs:3: -> xrf_game_endpoint (developer tools)",
+      "src/screen/game_main_menu.rs:7: -> xrf_game_wire (wire)",
     ]
   );
   assert_eq!(
@@ -674,7 +674,7 @@ fn finds_a_path_named_in_each_way_a_source_can_name_it() {
   let source: &str = "\
 use xrf_tools_wire::ToolsWire;
 pub use crate::tools::game_tool::GameTool;
-use crate::{view::game_view::GameView, tools::game_panel::GamePanel};
+use crate::{screen::game_screen::GameScreen, tools::game_panel::GamePanel};
 use crate::tools::{game_panels::GamePanels, game_readout::GameReadout};
 use super::super::tools::game_menu::GameMenu;
 // use crate::tools::game_hidden::GameHidden;
@@ -687,7 +687,7 @@ fn read() {
   let _ = 'a';
 }
 ";
-  let edges: Vec<String> = find_violations(&FIXTURE_LAYER, "view/game_view_target.rs", source)
+  let edges: Vec<String> = find_violations(&FIXTURE_LAYER, "screen/game_main_menu.rs", source)
     .into_iter()
     .map(|violation| format!("{}: {}", violation.line, violation.edge))
     .collect();

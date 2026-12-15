@@ -2,8 +2,8 @@ use std::time::Instant;
 
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::GameItemIcons;
 
-use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay_built::GameOverlayBuilt;

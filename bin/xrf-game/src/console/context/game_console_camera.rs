@@ -5,6 +5,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopSnapshots};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::GameCameraManager;
 use xrf_game_state::{GameFrame, GameState};
 use xrf_math::glam::Vec3;
 
@@ -12,7 +13,6 @@ use crate::read::find::game_goto_object::GameGotoObject;
 use crate::read::find::game_goto_read::GameGotoRead;
 use crate::read::find::game_goto_report::GameGotoReport;
 use crate::read::game_read::GameRead;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// View target lent to camera commands, with the loop the actor's view is read from. Nothing reaches the loop: the free
 /// camera belongs to presentation, so it is never recorded and works while paused or replaying.

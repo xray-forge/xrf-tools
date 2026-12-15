@@ -4,8 +4,10 @@ The native game, an early prototype. It starts a new game from a spawn of an X-R
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
 The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. The binary's library
-holds the rest except `main`, so the game's arguments, files, bindings, view, presentation and run are all tested.
-Settings live in [xrf-game-settings](crates/xrf-game-settings/README.md).
+holds the rest except `main`, so the game's arguments, files, bindings, presentation and run are all tested.
+Presentation's leaves (sound, weather, visuals, the view and the renderer's side) live in
+[xrf-game-presentation](crates/xrf-game-presentation/README.md), settings in
+[xrf-game-settings](crates/xrf-game-settings/README.md).
 
 ## Quick start
 
@@ -515,6 +517,8 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 - [xrf-game-platform](crates/xrf-game-platform/README.md): the window and input over SDL 3.
 - [xrf-game-overlay](crates/xrf-game-overlay/README.md): the single egui host for every screen.
 - [xrf-game-ui](crates/xrf-game-ui/README.md): the player's screens: HUD, inventory, search, menu.
+- [xrf-game-presentation](crates/xrf-game-presentation/README.md): presentation's leaves for now: the item catalog,
+  HUD models, saves, sound, weather, visuals, the renderer's view and the camera. The rest of presentation follows.
 
 **Tools**, naming every tier but the root:
 

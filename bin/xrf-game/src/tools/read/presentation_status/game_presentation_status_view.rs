@@ -2,14 +2,13 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use xrf_game_movement::MovementCamera;
+use xrf_game_presentation::{GameCameraManager, GameViewTarget};
 
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_running::GameRunning;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_view_target::GameViewTarget;
 
 /// View state as presentation holds it: view target, render camera, overlays drawn and debug view shown.
 #[derive(Clone, Debug, PartialEq)]

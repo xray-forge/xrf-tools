@@ -1,10 +1,7 @@
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
+use xrf_game_presentation::{GameCatalogItem, GameItemCatalog, GameItemIcons};
 use xrf_game_state::{GameInventoryModel, GameItemModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
-
-use crate::catalog::game_catalog_item::GameCatalogItem;
-use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_icons::GameItemIcons;
 
 /// The player's inventory window over its model: `xrf-game-ui`'s model of it, and the inventory command each click
 /// asks for.

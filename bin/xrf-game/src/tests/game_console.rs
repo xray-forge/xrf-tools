@@ -18,6 +18,10 @@ use xrf_game_loop::{
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayToast;
+use xrf_game_presentation::{
+  GameCameraManager, GameFrameTimes, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveLoaded,
+  GameSaveWritten, GameWeather, GameWeatherNames,
+};
 use xrf_game_save::SaveName;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id, state};
@@ -63,16 +67,9 @@ use crate::input::game_action::GameAction;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::render::game_frame_times::GameFrameTimes;
 use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::timing::game_main_lap::GameMainLap;
 use crate::run::timing::game_main_times::GameMainTimes;
-use crate::save::game_load_ask::GameLoadAsk;
-use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_ask::GameSaveAsk;
-use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
-use crate::save::game_save_loaded::GameSaveLoaded;
-use crate::save::game_save_written::GameSaveWritten;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
@@ -88,9 +85,6 @@ use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
 use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
-use crate::view::game_camera_manager::GameCameraManager;
-use crate::weather::game_weather::GameWeather;
-use crate::weather::game_weather_names::GameWeatherNames;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

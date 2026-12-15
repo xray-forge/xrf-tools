@@ -8,6 +8,7 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::{GameCameraManager, GameFrameTimes};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};
@@ -18,7 +19,6 @@ use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReadin
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{console, create_lent, run_line, wait_line};
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_read_reply::GameReadReply;
@@ -27,7 +27,6 @@ use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;
 use crate::tools::read::status::game_status_shown::GameStatusShown;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the event of object `index` switched `direction`.
 fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {

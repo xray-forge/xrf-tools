@@ -3,10 +3,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::{GameCameraManager, GameDrawView};
 use xrf_renderer_contract::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
 use crate::read::game_panel_read::GamePanelRead;
-use crate::render::game_draw_view::GameDrawView;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_colors::GameDrawColors;
 use crate::tools::draw::game_draw_context::GameDrawContext;
@@ -15,7 +15,6 @@ use crate::tools::draw::game_draw_overlays::GameDrawOverlays;
 use crate::tools::draw::game_drawn_graph::GameDrawnGraph;
 use crate::tools::read::draw::game_draw_read::GameDrawRead;
 use crate::tools::read::draw::game_draw_report::GameDrawReport;
-use crate::view::game_camera_manager::GameCameraManager;
 
 /// Tool drawings and their only sender. The outline is sent on change; overlays are sent only when they differ: drawn
 /// kinds built from a state snapshot read four times a second while any is drawn, a mark for an undrawn outlined
