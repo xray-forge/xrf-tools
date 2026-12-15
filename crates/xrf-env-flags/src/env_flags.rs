@@ -49,8 +49,9 @@ impl EnvFlags {
     name: "RUST_LOG",
     kind: EnvFlagKind::PassThrough,
     value: EnvFlagValue::Text,
-    default: "`info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build)",
-    readers: &["xrf-editor", "xrf-cli"],
+    default: "`info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build), `warn` \
+              for xrf-game-mcp, its own records and its log's first line at `info`",
+    readers: &["xrf-editor", "xrf-cli", "xrf-game-mcp"],
     condition: None,
     description: "Log filter in `env_logger` syntax, for example `info,wgpu_hal=warn`.",
   });

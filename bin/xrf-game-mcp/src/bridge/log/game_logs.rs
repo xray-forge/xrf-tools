@@ -30,7 +30,8 @@ impl GameLogs {
   /// Game local data identifier, naming the fallback directory for logs and the attach file.
   pub(crate) const IDENTIFIER: &'static str = "com.xrf.game";
 
-  /// Prefix of every game log name; bridge logs never have it.
+  /// Prefix of every game log name; the bridge's own (`GameBridgeLogSetup::LOG_NAME`) and other applications' logs
+  /// beside them never have it.
   pub(crate) const PREFIX: &'static str = "xrf-game.";
 
   /// Initial tail read window from the log's end, quadrupled until it holds enough; covers a few thousand records in
@@ -43,8 +44,13 @@ impl GameLogs {
   /// Locates the log directories as the game does: beside the executables, else its local data directory.
   pub fn locate() -> Self {
     Self {
-      directories: DataDirectories::for_identifier(Self::IDENTIFIER).get_logs_directories(),
+      directories: Self::locate_directories(),
     }
+  }
+
+  /// Returns the game's log directories, best first: `appdata/logs` beside the executables, else its local data's.
+  pub(crate) fn locate_directories() -> Vec<PathBuf> {
+    DataDirectories::for_identifier(Self::IDENTIFIER).get_logs_directories()
   }
 
   /// Creates logs over `directories` only, for tests.

@@ -98,8 +98,8 @@ Read by third-party libraries. The application logs them at startup along with i
 Log filter in `env_logger` syntax, for example `info,wgpu_hal=warn`.
 
 - Takes: text.
-- Default: `info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build).
-- Read by: `xrf-editor`, `xrf-cli`.
+- Default: `info` for xrf-editor (`debug` in a debug build), `error` for xrf-cli (`warn` in a debug build), `warn` for xrf-game-mcp, its own records and its log's first line at `info`.
+- Read by: `xrf-editor`, `xrf-cli`, `xrf-game-mcp`.
 
 ### `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`
 

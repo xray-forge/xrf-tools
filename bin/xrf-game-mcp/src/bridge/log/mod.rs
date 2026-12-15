@@ -1,3 +1,4 @@
+pub(crate) mod game_bridge_log_setup;
 pub(crate) mod game_error_group;
 pub(crate) mod game_error_key;
 pub(crate) mod game_errors;

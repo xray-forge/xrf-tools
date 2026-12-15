@@ -337,16 +337,27 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
   let missing: String =
     GameHelpChild::describe(Path::new("no-such-game.exe"), GameHelpChild::WAIT).expect_err("no game is built");
 
-  assert!(missing.starts_with("no-such-game.exe cannot start"), "{missing}");
+  assert!(missing.starts_with("it cannot start: "), "{missing}");
+
+  // The warning names the game and the reason once each, and what lists the game's tools.
+  let warning: String = GameBridge::describe_own_tools_alone(Path::new("no-such-game.exe"), &missing);
+
+  assert!(
+    warning.starts_with(&format!(
+      "The bridge lists its own tools alone, as the game 'no-such-game.exe' does not describe itself: {missing}. "
+    )),
+    "{warning}"
+  );
+  assert!(
+    warning.ends_with("Build it with `cargo make build-game` in xrf-tools; the next game_start lists its tools"),
+    "{warning}"
+  );
 
   // A program that is no game refuses the words and exits otherwise than with 0.
   let this: PathBuf = std::env::current_exe().expect("this executable");
   let refused: String = GameHelpChild::describe(&this, GameHelpChild::WAIT).expect_err("no game");
 
-  assert!(
-    refused.starts_with(&format!("'{} help --json' exited with", this.display())),
-    "{refused}"
-  );
+  assert!(refused.starts_with("`help --json` exited with"), "{refused}");
   assert_eq!(
     GameDescribed::read(json!({
       "format_version": GameDescription::FORMAT_VERSION + 1,

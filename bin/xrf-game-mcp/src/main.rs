@@ -5,14 +5,20 @@
 use std::io::{self, BufReader};
 use std::process::ExitCode;
 
-use xrf_game_mcp::{GameBridge, McpServer};
+use xrf_game_mcp::{GameBridge, GameBridgeLogSetup, McpServer};
 
 fn main() -> ExitCode {
-  // Its standard output carries the protocol, so it logs nothing: the game's log file holds every record.
+  // Its standard output carries the protocol alone, so it logs to standard error and its own log file.
+  GameBridgeLogSetup::install();
+
   let mut server: McpServer = McpServer::new(GameBridge::locate());
 
   match server.serve(BufReader::new(io::stdin().lock()), io::stdout().lock()) {
     Ok(()) => ExitCode::SUCCESS,
-    Err(_) => ExitCode::FAILURE,
+    Err(error) => {
+      log::error!("The bridge stops, as its client's streams failed: {error}");
+
+      ExitCode::FAILURE
+    }
   }
 }

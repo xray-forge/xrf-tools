@@ -32,11 +32,12 @@ impl GameHelpChild {
   ///
   /// # Errors
   ///
-  /// Refuses, saying why, a game that cannot start, does not answer within `within` (it is stopped), exits otherwise
-  /// than with 0, or writes no description this bridge reads (`GameDescribed::read`).
+  /// Refuses, saying why but not naming `executable`, which the caller names, a game that cannot start, does not answer
+  /// within `within` (it is stopped), exits otherwise than with 0, or writes no description this bridge reads
+  /// (`GameDescribed::read`).
   pub(crate) fn describe(executable: &Path, within: Duration) -> Result<GameDescription, String> {
     let mut game: Self = Self::start(executable)?;
-    let said: String = format!("'{} {}'", executable.display(), Self::ARGUMENTS.join(" "));
+    let said: String = format!("`{}`", Self::ARGUMENTS.join(" "));
     let exit: GameExit = GameExit::wait(&mut game.child, within)
       .map_err(|error| format!("{said} cannot be awaited: {error}"))?
       .ok_or_else(|| format!("{said} did not answer within {} s; it is stopped", within.as_secs()))?;
@@ -68,9 +69,9 @@ impl GameHelpChild {
       .stdout(Stdio::piped())
       .stderr(Stdio::null())
       .spawn()
-      .map_err(|error| format!("{} cannot start: {error}", executable.display()))?;
+      .map_err(|error| format!("it cannot start: {error}"))?;
     let Some(mut stdout) = child.stdout.take() else {
-      return Err(String::from("the game's output is not piped"));
+      return Err(String::from("its output is not piped"));
     };
     let (sender, output) = mpsc::channel::<io::Result<Vec<u8>>>();
 
@@ -79,7 +80,7 @@ impl GameHelpChild {
       .spawn(move || {
         let _ = sender.send(Self::read_all(&mut stdout));
       })
-      .map_err(|error| format!("the game's output cannot be read: {error}"))?;
+      .map_err(|error| format!("its output cannot be read: {error}"))?;
 
     Ok(Self { child, output })
   }

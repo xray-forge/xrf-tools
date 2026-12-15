@@ -9,6 +9,9 @@ use crate::levels::log_level_change::LogLevelChange;
 pub struct LogFilter {
   /// Directives in `RUST_LOG` syntax, if set.
   directives: Option<String>,
+  /// The host's rules without directives, in `RUST_LOG` syntax; `None` for [`Self::DEFAULT_LEVEL`] with
+  /// [`Self::QUIET_TARGETS`] at warn.
+  defaults: Option<&'static str>,
 }
 
 impl LogFilter {
@@ -35,13 +38,17 @@ impl LogFilter {
   pub fn from_environment() -> Self {
     Self {
       directives: EnvFlags::RUST_LOG.read_text(),
+      defaults: None,
     }
   }
 
   /// Returns the default rules, as without `RUST_LOG`.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn without_directives() -> Self {
-    Self { directives: None }
+    Self {
+      directives: None,
+      defaults: None,
+    }
   }
 
   /// Creates rules from `directives` in `RUST_LOG` syntax.
@@ -49,10 +56,22 @@ impl LogFilter {
   pub fn from_directives(directives: &str) -> Self {
     Self {
       directives: Some(String::from(directives)),
+      defaults: None,
     }
   }
 
-  /// Builds the start filter: the directives, else [`Self::DEFAULT_LEVEL`] with [`Self::QUIET_TARGETS`] at warn.
+  /// Returns the rules with `defaults`, in `RUST_LOG` syntax, standing for the build default where no directives are
+  /// set: for a host quieter than an application, such as a server whose standard error its client keeps.
+  #[must_use]
+  pub fn with_defaults(self, defaults: &'static str) -> Self {
+    Self {
+      defaults: Some(defaults),
+      ..self
+    }
+  }
+
+  /// Builds the start filter: the directives, else the host's defaults, else [`Self::DEFAULT_LEVEL`] with
+  /// [`Self::QUIET_TARGETS`] at warn.
   pub fn build_filter(&self) -> Filter {
     self.build_filter_with(&[])
   }
@@ -62,11 +81,14 @@ impl LogFilter {
   pub fn build_filter_with(&self, changes: &[LogLevelChange]) -> Filter {
     let mut filter: env_filter::Builder = env_filter::Builder::new();
 
-    match &self.directives {
-      Some(directives) => {
+    match (&self.directives, self.defaults) {
+      (Some(directives), _) => {
         filter.parse(directives);
       }
-      None => {
+      (None, Some(defaults)) => {
+        filter.parse(defaults);
+      }
+      (None, None) => {
         filter.filter_level(Self::DEFAULT_LEVEL);
 
         for target in Self::QUIET_TARGETS {
@@ -82,11 +104,13 @@ impl LogFilter {
     filter.build()
   }
 
-  /// Describes the rules for people: `RUST_LOG` as written, else the default level and quiet targets.
+  /// Describes the rules for people: `RUST_LOG` as written, else the host's defaults, else the default level and quiet
+  /// targets.
   pub fn describe(&self) -> String {
-    match &self.directives {
-      Some(directives) => format!("RUST_LOG '{directives}'"),
-      None => format!(
+    match (&self.directives, self.defaults) {
+      (Some(directives), _) => format!("RUST_LOG '{directives}'"),
+      (None, Some(defaults)) => format!("'{defaults}' (no RUST_LOG)"),
+      (None, None) => format!(
         "{} for every target, {} at warn (no RUST_LOG)",
         Self::DEFAULT_LEVEL.as_str().to_lowercase(),
         Self::QUIET_TARGETS.join(", ")

@@ -1,6 +1,6 @@
 use std::fs;
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use log::LevelFilter;
@@ -106,14 +106,22 @@ impl GameBridge {
       .map(|directory| directory.join(GameAttach::FILE_NAME))
       .collect();
     let description: Option<GameDescription> = GameHelpChild::describe(&executable, GameHelpChild::WAIT)
-      .inspect_err(|reason| {
-        log::warn!("The bridge lists its own tools alone, as the game does not describe itself: {reason}");
-      })
+      .inspect_err(|reason| log::warn!("{}", Self::describe_own_tools_alone(&executable, reason)))
       .ok();
 
     Self::new(executable, GameLogs::locate(), attach_files)
       .with_build(GameBridgeBuild::locate())
       .with_description(description)
+  }
+
+  /// Says why the bridge lists its own tools alone, the game `executable` not describing itself for `reason`, and what
+  /// lists the game's.
+  pub(crate) fn describe_own_tools_alone(executable: &Path, reason: &str) -> String {
+    format!(
+      "The bridge lists its own tools alone, as the game '{}' does not describe itself: {reason}. Build it with `cargo \
+       make build-game` in xrf-tools; the next game_start lists its tools",
+      executable.display()
+    )
   }
 
   /// Appends any newer bridge build notice to `answer`.

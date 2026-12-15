@@ -1,7 +1,8 @@
 # xrf-logging
 
 Logging for native applications: every record goes to the console and to the run's log file, panics included, so
-release builds without a console still leave a log. The editor and the game both use it, each under its own name.
+release builds without a console still leave a log. The editor, the game and the game's MCP bridge use it, each under
+its own name; the console is standard error, never standard output.
 
 ## Setup
 
@@ -13,8 +14,9 @@ before anything logs. It returns the run (`LogRun`), or `None` when no directory
   read. The game's console changes levels (`log level`); the editor does not.
 - `LogFilter::from_environment()` reads `RUST_LOG`. Without it the level is debug in debug builds and info in release,
   with naga, wgpu, offset_allocator, NGX's `xrf_dlss::ngx` and Symphonia's crates held at warn because their debug
-  output stalls the render thread or floods the log a line per sound. Hosts that read their own records outside the
-  logger, such as the editor's UI log, filter with the same `LogFilter`.
+  output stalls the render thread or floods the log a line per sound. `with_defaults(directives)` puts a host's own
+  rules in place of that default, as the game's MCP bridge keeps to warnings. Hosts that read their own records outside
+  the logger, such as the editor's UI log, filter with the same `LogFilter`.
 - `tail`, a `LogTail`, keeps passing records at or above its level as `LogEntry` values (level, target, message) for an
   in-app viewer such as the game's console. `take` returns a `LogTaken` with the entries and how many were dropped once
   the bounded buffer filled. `set_level` changes its level at runtime. The editor installs no tail.

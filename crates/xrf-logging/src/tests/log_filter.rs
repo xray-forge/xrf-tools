@@ -34,3 +34,19 @@ fn takes_every_directive_as_written_over_the_default() {
   assert!(passes(&filter, "naga::front", Level::Debug));
   assert!(!passes(&filter, "xrf_world::level", Level::Info));
 }
+
+#[test]
+fn takes_a_hosts_defaults_without_directives_and_the_directives_over_them() {
+  let quiet: LogFilter = LogFilter::without_directives().with_defaults("warn,xrf_game_mcp=info");
+  let filter: Filter = quiet.build_filter();
+
+  assert!(passes(&filter, "xrf_game_mcp::bridge", Level::Info));
+  assert!(!passes(&filter, "xrf_game_mcp::bridge", Level::Debug));
+  assert!(!passes(&filter, "xrf_directories", Level::Info));
+  assert!(passes(&filter, "xrf_directories", Level::Warn));
+  assert_eq!(quiet.describe(), "'warn,xrf_game_mcp=info' (no RUST_LOG)");
+
+  let written: Filter = LogFilter::from_directives("debug").with_defaults("warn").build_filter();
+
+  assert!(passes(&written, "xrf_directories", Level::Debug));
+}

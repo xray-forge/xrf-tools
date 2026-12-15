@@ -36,7 +36,7 @@ After its own tools the bridge lists one per command the game's description (`Ga
 description the command's help line, its `inputSchema` the command's `input` and its
 `outputSchema` the command's `answer` (MCP 2025-06-18). At its start it runs the game built beside it with
 `help --json` (`GameHelpChild`, 30 s at most); with no game built, or one that does not describe itself, it lists its
-own tools alone and logs why. A game it starts or attaches to tells its description's digest in its `ready` event or
+own tools alone and warns with the game's path, the reason and `cargo make build-game`. A game it starts or attaches to tells its description's digest in its `ready` event or
 attach file; where it differs from the listed one's, the bridge asks it to `describe` itself, lists anew and sends
 `notifications/tools/list_changed` after that call's answer (`tools: { listChanged: true }`). A call is a `command`
 request with the tool's arguments as values: the bridge refuses only arguments that are no object or that its schema
@@ -116,6 +116,11 @@ process's log; otherwise the log a mark names, else the newest. The answer's fir
 Both end with a `Mark:` (`<file>@<offset>`); passed back as `after`, it limits the answer to newer records, or reads
 from the top when the log is another file.
 
+The bridge's own records (`GameBridgeLogSetup`) never reach standard output, which carries the protocol alone: they go
+to standard error, which an MCP client keeps in its server log, and to `xrf-game-mcp.<UTC start>.<process>.log` in the
+same logs directory, the last 10 runs kept. `game_log` and `game_errors` never read it, as it lacks the `xrf-game.`
+prefix. Without `RUST_LOG` it keeps warnings, and info from the bridge and the first line, which names the file.
+
 ### Game lifetime
 
 A game that exits or closes its output or connection is reported gone by the next tool, with a child's exit code and
@@ -128,4 +133,6 @@ quit. The server answers `initialize`, `ping`, `tools/list` and `tools/call` wit
 Run `cargo test --locked -p xrf-game-mcp` from the repository root, or `cargo make check-game` for every game crate,
 the wire and this bridge included. The attach tests drive the game's real `GameEndpoint` (a dev-dependency), so a
 handshake change fails on both sides. `tests/game_child_dying.rs` has no test harness: the bridge starts that
-test's executable as its game with `--mcp`, which no harness accepts.
+test's executable as its game with `--mcp`, which no harness accepts. `tests/bridge_streams.rs` runs a copy of the
+bridge in a folder with no game, holding its standard output to the protocol and its warning to standard error and its
+log.

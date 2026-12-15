@@ -1,10 +1,13 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use log::Level;
 use serde_json::{Value, json};
+use xrf_logging::LogRun;
 
+use crate::bridge::log::game_bridge_log_setup::GameBridgeLogSetup;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
@@ -78,6 +81,45 @@ fn reads_the_newest_game_log_and_no_other_log_while_no_game_is_driven_and_says_s
   assert!(answer.contains("2 earlier records left out"), "{answer}");
   assert!(answer.ends_with("] ran status\n[2026-11-29T00:00:04.000Z WARN  xrf_audio] a voice is dropped"));
 
+  let _ = fs::remove_dir_all(&logs);
+}
+
+/// The bridge writes its own log beside the game's, named as its logger names it, and with the bridge's process
+/// number: no read takes it for the game's, though it is newer and holds an error.
+#[test]
+fn never_takes_the_bridges_own_newer_log_for_the_games() {
+  let logs: PathBuf = create_directory("bridge");
+  let game: PathBuf = write_log(
+    &logs,
+    &format!("xrf-game.2026-11-27T01-00-00Z.{}.log", std::process::id()),
+  );
+  let bridge: LogRun = LogRun::open(GameBridgeLogSetup::LOG_NAME, std::slice::from_ref(&logs)).expect("opened");
+  let mut file: &fs::File = &bridge.log.file;
+
+  file
+    .write_all(create_line(5, Level::Error, "xrf_game_mcp", "the bridge's error").as_bytes())
+    .expect("written");
+  age(&game);
+
+  let reads: GameLogs = GameLogs::new(vec![logs.clone()]);
+
+  for driven in [None, Some(std::process::id())] {
+    let answer: String = reads.read(&query(json!({})), driven).expect("read");
+    let errors: String = reads.read_errors(None, driven).expect("read");
+
+    assert!(answer.starts_with(&format!("Log: {}", game.display())), "{answer}");
+    assert!(
+      !answer.contains("the bridge's") && !errors.contains("the bridge's"),
+      "{errors}"
+    );
+  }
+
+  assert!(
+    !reads.describe_end(std::process::id()).contains("the bridge's"),
+    "a departed game's end is its own log's"
+  );
+
+  drop(bridge);
   let _ = fs::remove_dir_all(&logs);
 }
 
