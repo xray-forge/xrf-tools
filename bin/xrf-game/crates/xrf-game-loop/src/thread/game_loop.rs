@@ -10,6 +10,8 @@ use xrf_job::ThreadPriority;
 
 use crate::clock::loop_clock::LoopClock;
 use crate::loop_stepper::LoopStepper;
+use crate::model::loop_model_read::LoopModelRead;
+use crate::model::loop_subscription::LoopSubscription;
 use crate::record::loop_logged_restore::LoopLoggedRestore;
 use crate::record::loop_observer::LoopObserver;
 use crate::record::loop_replay::LoopReplay;
@@ -23,7 +25,7 @@ use crate::snapshot::loop_status::LoopStatus;
 use crate::state::loop_outcome::LoopOutcome;
 use crate::state::loop_state::LoopState;
 use crate::thread::loop_answer::LoopAnswer;
-use crate::thread::loop_control::LoopControl;
+use crate::thread::loop_control::{LoopControl, LoopModelRefresh};
 use crate::thread::loop_error::LoopError;
 use crate::thread::loop_holds::LoopHolds;
 use crate::thread::loop_loaded::LoopLoaded;
@@ -43,10 +45,10 @@ const MOST_BEHIND: u64 = 25;
 const PAUSED_WAIT: Duration = Duration::from_millis(10);
 
 /// Game loop stepping the game state on its own thread at its clock's rate, or a fast-forwarded replay's ticks back to
-/// back until its end. Each tick it sleeps until due, takes loop
-/// controls and commands, steps, publishes the frame and queues events. Named holds pause it, steps advance it a number
-/// of ticks under them, and snapshots read it between ticks. A step fault stops it with a logged status. Sessions can
-/// replay recorded commands, be witnessed and start held. Dropping it stops and joins the thread.
+/// back until its end. Each tick it sleeps until due, takes loop controls and commands, steps, publishes the frame,
+/// refreshes its subscribed models and queues events. Named holds pause it, steps advance it a number of ticks under
+/// them, and snapshots and subscriptions read it between ticks. A step fault stops it with a logged status. Sessions
+/// can replay recorded commands, be witnessed and start held. Dropping it stops and joins the thread.
 pub struct GameLoop<S: LoopState> {
   sender: Sender<LoopSentCommand<S>>,
   control: Sender<LoopControl<S>>,
@@ -116,6 +118,7 @@ impl<S: LoopState> GameLoop<S> {
         is_fast_forward,
         observer,
         round_trip,
+        subscriptions: Vec::new(),
         times: LoopTickTimes::new(S::SYSTEMS.len()),
         window,
       };
@@ -256,6 +259,18 @@ impl<S: LoopState> GameLoop<S> {
     answer
   }
 
+  /// Subscribes to a model of the state `read` builds, kept fresh on the loop thread until the returned handle drops:
+  /// built when the subscription arrives, held or not, then again after a published frame or a load only when the
+  /// read's key changed or the state was put back from outside, by a load or a round trip. Subscriptions change no state and reach neither the
+  /// observer nor a recording.
+  pub fn subscribe<R: LoopModelRead<S>>(&self, read: R) -> LoopSubscription<R::Model> {
+    let subscription: LoopSubscription<R::Model> = LoopSubscription::new();
+
+    self.send_control(LoopControl::Subscribe(subscription.create_refresh(read)));
+
+    subscription
+  }
+
   /// Replaces the state between ticks with what `load` makes of it and moves the loop to `tick`, the tick it was saved
   /// at, publishing its frame and pace, tells the observer, so a recording keeps the load, and replies with what `load`
   /// made. The loop's holds stay as they were, but a step running ends, as the tick it ran to was counted on the state
@@ -357,6 +372,8 @@ struct LoopThread<S: LoopState> {
   observer: Option<Box<dyn LoopObserver<S>>>,
   /// Check taking the state out and putting it back after each step.
   round_trip: Option<Box<dyn LoopRoundTrip<S>>>,
+  /// Refreshes of the models subscribed to, in arrival order; one whose handle dropped goes the next time it runs.
+  subscriptions: Vec<LoopModelRefresh<S>>,
   /// Current tick's times, overwritten each tick.
   times: LoopTickTimes,
   /// Tick time aggregates, published each tick beside the pace.
@@ -502,6 +519,11 @@ impl<S: LoopState> LoopThread<S> {
       self.times.frame = framing.elapsed();
       outlets.snapshots.publish(self.clock.get_instant(tick), frame);
 
+      let modelling: Instant = Instant::now();
+
+      self.refresh_models();
+      self.times.models = modelling.elapsed();
+
       // The step's last frame is published before its pace says it holds still there.
       if let Some(step) = self.step
         && tick >= step.until
@@ -581,7 +603,7 @@ impl<S: LoopState> LoopThread<S> {
   }
 
   /// Takes over from a load put in place at tick `from`, now at tick `to`: a step running stops, the clock runs on from
-  /// `to`, the frame and pace are published and the observer sees the state loaded.
+  /// `to`, the frame and pace are published, the subscribed models refreshed and the observer sees the state loaded.
   fn finish_restore(&mut self, from: u64, to: u64, outlets: &LoopOutlets<S>) {
     match self.step.take() {
       Some(step) => log::info!(
@@ -597,10 +619,20 @@ impl<S: LoopState> LoopThread<S> {
     outlets
       .snapshots
       .publish(self.clock.get_instant(to), self.stepper.get_frame());
+    self.refresh_models();
 
     if let Some(observer) = &mut self.observer {
       observer.on_restore(from, &self.stepper);
     }
+  }
+
+  /// Refreshes every subscribed model, dropping those whose handles are gone.
+  fn refresh_models(&mut self) {
+    xrf_profiler::scope!("loop models");
+
+    let stepper: &LoopStepper<S> = &self.stepper;
+
+    self.subscriptions.retain_mut(|refresh| refresh(stepper));
   }
 
   /// Ends the step `reason` asked, if any, returning its target tick; the asker's pause or resume takes the loop back.
@@ -633,7 +665,7 @@ impl<S: LoopState> LoopThread<S> {
   }
 
   /// Takes one loop control. Pace changes are published before replying and the asker is woken afterwards, since a held
-  /// loop publishes no waking frame; snapshot readers likewise.
+  /// loop publishes no waking frame; snapshot readers and subscribers likewise.
   fn take(&mut self, control: LoopControl<S>, outlets: &LoopOutlets<S>) {
     let tick: u64 = self.stepper.get_time().tick;
 
@@ -696,6 +728,11 @@ impl<S: LoopState> LoopThread<S> {
         let _ = reply.send(LoopStepTaken { from: tick, until });
       }
       LoopControl::Snapshot(read) => read(&self.stepper),
+      LoopControl::Subscribe(mut refresh) => {
+        if refresh(&self.stepper) {
+          self.subscriptions.push(refresh);
+        }
+      }
       LoopControl::Restore { tick: to, load } => {
         let loaded: LoopLoaded = match &self.replay {
           Some(replay) => load(Err(XrfError::invalid(format!(

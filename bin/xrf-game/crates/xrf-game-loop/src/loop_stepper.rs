@@ -17,6 +17,9 @@ pub struct LoopStepper<S> {
   state: S,
   /// Loads put in place since the stepper was made (`restore`), which its frames carry.
   restores: u64,
+  /// Times the state was put back from outside since the stepper was made: each load (`restore`) and each round trip
+  /// (`round_trip`), whatever came back. Subscriptions key on it, since what comes back carries no change stamps.
+  replacements: u64,
 }
 
 impl<S: LoopState> LoopStepper<S> {
@@ -32,6 +35,7 @@ impl<S: LoopState> LoopStepper<S> {
       time: LoopTime { tick, step },
       state,
       restores: 0,
+      replacements: 0,
     }
   }
 
@@ -41,6 +45,18 @@ impl<S: LoopState> LoopStepper<S> {
 
   pub fn get_state(&self) -> &S {
     &self.state
+  }
+
+  /// Returns the loads put in place since the stepper was made, which its frames carry: a change means the state was
+  /// replaced rather than stepped.
+  pub fn get_restores(&self) -> u64 {
+    self.restores
+  }
+
+  /// Returns the times the state was put back from outside, by a load or a round trip: a change means the state may
+  /// hold the same rows under other change stamps, so nothing keyed on them still stands.
+  pub fn get_replacements(&self) -> u64 {
+    self.replacements
   }
 
   /// Applies the commands that arrived since the last tick, in order, and advances one step, returning the step's
@@ -119,16 +135,20 @@ impl<S: LoopState> LoopStepper<S> {
       step: self.time.step,
     };
     self.restores += 1;
+    self.replacements += 1;
 
     Ok(loaded)
   }
 
-  /// Runs `round_trip` on the state at the tick it stands at, which stays where it is whatever comes back.
+  /// Runs `round_trip` on the state at the tick it stands at, which stays where it is whatever comes back. It counts as
+  /// a replacement, not a load: its frames do not tell it apart.
   ///
   /// # Errors
   ///
   /// Returns `round_trip`'s error.
   pub fn round_trip(&mut self, round_trip: &mut dyn LoopRoundTrip<S>) -> XrfResult<()> {
+    self.replacements += 1;
+
     round_trip.round_trip(self.time.tick, &mut self.state)
   }
 

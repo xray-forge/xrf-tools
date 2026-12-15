@@ -815,7 +815,8 @@ fn answers_the_status_read_with_the_loops_tick_times_by_span_in_microseconds() {
       "body",
       "script update",
       "publish",
-      "frame"
+      "frame",
+      "models"
     ]
   );
   assert_eq!(ticks["windowTicks"], 100, "a second at the default rate");

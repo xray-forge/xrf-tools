@@ -12,7 +12,7 @@ use crate::timing::loop_timings::LoopTimings;
 pub(crate) struct LoopTimingWindow {
   /// Ticks per window.
   length: u32,
-  /// Running sums of tick, step, spans and frame, in published order.
+  /// Running sums of tick, step, spans, frame and models, in published order.
   spans: LoopTimingSums,
   lateness: LoopTimingSums,
   /// Ticks in the running window that began more than a tick late.
@@ -31,6 +31,7 @@ impl LoopTimingWindow {
       .chain(std::iter::once(LoopTimings::STEP))
       .chain(spans.iter().map(LoopSpan::get_name))
       .chain(std::iter::once(LoopTimings::FRAME))
+      .chain(std::iter::once(LoopTimings::MODELS))
       .map(LoopTiming::named)
       .collect();
 
@@ -61,7 +62,7 @@ impl LoopTimingWindow {
       [times.tick, times.step]
         .into_iter()
         .chain(times.spans.iter().copied())
-        .chain(std::iter::once(times.frame)),
+        .chain([times.frame, times.models]),
     );
     self.lateness.record(
       std::slice::from_mut(&mut self.timings.lateness),

@@ -15,6 +15,11 @@ through lookups. Its types are archived for saves and the replay digest through
 - **`ObjectTable`** is a sparse table by id, public so system crates can own per-object state. Rows are kept in id
   order, so a walk costs the number of rows, not the registry's size. Lookups binary-search; inserts and removals shift
   later rows.
+- **Stamps.** Each table keeps a `u64` stamp (`get_stamp`) that its mutating methods alone move: every change, and
+  every `&mut` lent by `get_mut` or `iter_mut`, whether or not it is then written. A call that changes nothing (a
+  missed id, a walk dropping no row) leaves it. An equal stamp is an unchanged table, so a subscribed model keys on it
+  rather than comparing rows. A stamp is no state: equality, saves and the digest leave it out, and a table read from a
+  save starts its own count.
 
 ## Records
 
@@ -87,9 +92,9 @@ names them: the section and the slot, padded to four digits.
 ## Saves and digest
 
 Records, tables and the registry are `Archived` ([xrf-game-archive](../xrf-game-archive/README.md)), derived or by
-hand. `IdMap` and `ObjectTable` write rows in id order and refuse a save out of order, so the same rows always digest
-the same. Classes are written by config name. After reading, the registry rebuilds its level index and reserves every
-record's slot, so a save without an allocator never hands out a slot already in use.
+hand. `IdMap` and `ObjectTable` write rows in id order, never their stamps, and refuse a save out of order, so the
+same rows always digest the same. Classes are written by config name. After reading, the registry rebuilds its level
+index and reserves every record's slot, so a save without an allocator never hands out a slot already in use.
 
 ## New game
 

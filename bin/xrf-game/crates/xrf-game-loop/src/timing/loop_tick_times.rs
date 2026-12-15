@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-/// One tick's timings on the loop thread: the whole tick, the state's step, each span, and frame assembly, plus how
-/// late the tick began. Reused every tick, so timing allocates nothing.
+/// One tick's timings on the loop thread: the whole tick, the state's step, each span, frame assembly and the
+/// subscriptions' models, plus how late the tick began. Reused every tick, so timing allocates nothing.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct LoopTickTimes {
   pub tick: Duration,
@@ -9,6 +9,8 @@ pub(crate) struct LoopTickTimes {
   /// Time per state span, by index.
   pub spans: Vec<Duration>,
   pub frame: Duration,
+  /// Subscriptions' refresh after the frame.
+  pub models: Duration,
   pub lateness: Duration,
 }
 

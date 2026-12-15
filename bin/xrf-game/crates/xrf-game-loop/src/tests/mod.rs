@@ -3,6 +3,7 @@ mod loop_command_log;
 mod loop_deferred;
 mod loop_replay;
 mod loop_stepper;
+mod models;
 mod snapshots;
 mod test_state;
 mod thread;

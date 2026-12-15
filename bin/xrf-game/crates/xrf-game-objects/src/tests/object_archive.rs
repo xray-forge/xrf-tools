@@ -8,6 +8,7 @@ use xrf_math::glam::Vec3;
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
+use crate::id::object_table::ObjectTable;
 use crate::record::object_ammo::ObjectAmmo;
 use crate::record::object_box::ObjectBox;
 use crate::record::object_character::ObjectCharacter;
@@ -254,4 +255,39 @@ fn refuses_a_registry_save_without_records_even_tolerantly() {
   let mut reader: StateReader<'_> = StateReader::new(&bytes, StateReadMode::Tolerant, &keys).expect("a name table");
 
   assert!(reader.read_whole::<ObjectRegistry>().is_err());
+}
+
+/// A stamp is no state: tables of the same rows write the same save and digest whatever their stamps, and read back
+/// equal.
+#[test]
+fn writes_and_digests_a_table_the_same_whatever_its_stamp() {
+  let mut map: IdMap<u32> = IdMap::default();
+  let mut stamped_map: IdMap<u32> = IdMap::default();
+  let mut table: ObjectTable<u32> = ObjectTable::default();
+  let mut stamped_table: ObjectTable<u32> = ObjectTable::default();
+
+  for index in [1, 4] {
+    map.insert(id(index), index);
+    stamped_map.insert(id(index), index);
+    table.insert(id(index), index);
+    stamped_table.insert(id(index), index);
+  }
+
+  stamped_map.get_mut(id(1));
+  stamped_map.iter_mut().for_each(drop);
+  stamped_table.get_mut(id(4));
+  stamped_table.iter_mut().for_each(drop);
+
+  assert_ne!(map.get_stamp(), stamped_map.get_stamp());
+  assert_ne!(table.get_stamp(), stamped_table.get_stamp());
+  assert_eq!(encode(&map), encode(&stamped_map));
+  assert_eq!(encode(&table), encode(&stamped_table));
+  assert_eq!(StateHasher::hash_of(&map), StateHasher::hash_of(&stamped_map));
+  assert_eq!(StateHasher::hash_of(&table), StateHasher::hash_of(&stamped_table));
+
+  let (read_map, _): (IdMap<u32>, Vec<String>) = decode(&encode(&stamped_map), StateReadMode::Strict);
+  let (read_table, _): (ObjectTable<u32>, Vec<String>) = decode(&encode(&stamped_table), StateReadMode::Strict);
+
+  assert_eq!(read_map, map);
+  assert_eq!(read_table, table);
 }

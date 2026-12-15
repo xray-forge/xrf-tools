@@ -87,3 +87,36 @@ fn iterates_from_an_id_on_whether_or_not_it_holds_one() {
   assert_eq!(ids(10), Vec::<u32>::new());
   assert_eq!(ids(u32::MAX), Vec::<u32>::new());
 }
+
+#[test]
+fn moves_its_stamp_on_each_change_and_each_lent_mut_and_never_on_a_read() {
+  let mut table: IdMap<u32> = IdMap::default();
+  let mut stamp: u64 = table.get_stamp();
+  let mut assert_moved = |table: &IdMap<u32>, moved: bool, what: &str| {
+    assert_eq!(table.get_stamp() != stamp, moved, "{what}");
+    stamp = table.get_stamp();
+  };
+
+  table.insert(id(1), 10);
+  assert_moved(&table, true, "insert");
+  table.insert(id(1), 11);
+  assert_moved(&table, true, "insert over a row");
+  table.get_mut(id(1));
+  assert_moved(&table, true, "a lent row");
+  table.iter_mut().for_each(drop);
+  assert_moved(&table, true, "a lent walk");
+  table.remove(id(1));
+  assert_moved(&table, true, "remove");
+
+  table.insert(id(2), 20);
+  assert_moved(&table, true, "insert");
+  table.get(id(2));
+  table.contains(id(2));
+  table.iter().for_each(drop);
+  table.iter_from(id(0)).for_each(drop);
+  table.find_in_slot(2);
+  assert_moved(&table, false, "reads");
+  table.get_mut(id(3));
+  table.remove(id(3));
+  assert_moved(&table, false, "a miss lends and changes nothing");
+}

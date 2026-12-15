@@ -7,10 +7,15 @@ use crate::id::object_id::ObjectId;
 /// Dense table of values by object id: lookups index directly and iteration runs in id order, the same every run, which
 /// deterministic steps rely on. Values keep their ids, so stale ids find nothing. Only the registry adds and removes
 /// rows; others read or change values in place.
+///
+/// Its stamp (`get_stamp`) moves on every change and every `&mut` it lends, so a reader can tell an unchanged table
+/// without comparing rows. The stamp is no state: saves, the digest and equality leave it out.
 #[derive(Clone, Debug)]
 pub struct IdMap<T> {
   slots: Vec<Option<IdEntry<T>>>,
   count: usize,
+  /// Changes and lent `&mut`s so far, bumped by the mutating methods alone.
+  stamp: u64,
 }
 
 impl<T> Default for IdMap<T> {
@@ -18,6 +23,7 @@ impl<T> Default for IdMap<T> {
     Self {
       slots: Vec::new(),
       count: 0,
+      stamp: 0,
     }
   }
 }
@@ -33,9 +39,9 @@ impl<T: PartialEq> PartialEq for IdMap<T> {
 impl<T: Eq> Eq for IdMap<T> {}
 
 impl<T: Archived> Archived for IdMap<T> {
-  /// Writes the row count, then each row with its id in id order, as its digest does.
+  /// Writes the row count, then each row with its id in id order, as its digest does; the stamp is no state.
   fn write<W: StateWriter>(&self, writer: &mut W) {
-    let Self { slots, count } = self;
+    let Self { slots, count, stamp: _ } = self;
 
     writer.begin_sequence(*count);
 
@@ -79,6 +85,8 @@ impl<T> IdMap<T> {
   pub(crate) fn insert(&mut self, id: ObjectId, value: T) -> Option<T> {
     let index: usize = id.get_slot();
 
+    self.bump();
+
     if self.slots.len() <= index {
       self.slots.resize_with(index + 1, || None);
     }
@@ -102,9 +110,17 @@ impl<T> IdMap<T> {
       return None;
     }
 
-    self.count -= 1;
+    let value: Option<T> = slot.take().map(|entry| entry.value);
 
-    slot.take().map(|entry| entry.value)
+    self.count -= 1;
+    self.bump();
+
+    value
+  }
+
+  /// Returns the stamp, which moves on every change and every `&mut` lent: an equal stamp is an unchanged table.
+  pub fn get_stamp(&self) -> u64 {
+    self.stamp
   }
 
   pub fn get(&self, id: ObjectId) -> Option<&T> {
@@ -116,12 +132,18 @@ impl<T> IdMap<T> {
       .map(|entry| &entry.value)
   }
 
+  /// Lends the value at `id`, moving the stamp when it does, whether or not the value is then written.
   pub fn get_mut(&mut self, id: ObjectId) -> Option<&mut T> {
+    if !self.contains(id) {
+      return None;
+    }
+
+    self.bump();
+
     self
       .slots
       .get_mut(id.get_slot())?
       .as_mut()
-      .filter(|entry| entry.id == id)
       .map(|entry| &mut entry.value)
   }
 
@@ -159,11 +181,18 @@ impl<T> IdMap<T> {
       .filter_map(|slot| slot.as_ref().map(|entry| (entry.id, &entry.value)))
   }
 
-  /// Iterates values mutably with ids in id order.
+  /// Iterates values mutably with ids in id order, moving the stamp once for the walk lent.
   pub fn iter_mut(&mut self) -> impl Iterator<Item = (ObjectId, &mut T)> {
+    self.bump();
+
     self
       .slots
       .iter_mut()
       .filter_map(|slot| slot.as_mut().map(|entry| (entry.id, &mut entry.value)))
+  }
+
+  /// Moves the stamp on; the mutating methods alone call it.
+  fn bump(&mut self) {
+    self.stamp += 1;
   }
 }

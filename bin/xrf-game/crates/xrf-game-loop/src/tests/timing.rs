@@ -33,6 +33,7 @@ fn tick(micros: u64, late: u64) -> LoopTickTimes {
     step: self::micros(micros),
     spans: vec![self::micros(micros); SPANS.len()],
     frame: self::micros(micros),
+    models: self::micros(micros),
     lateness: self::micros(late),
   }
 }
@@ -47,7 +48,7 @@ fn names_the_loops_spans_around_the_states_before_any_tick() {
   let timings: &LoopTimings = window.get_timings();
   let names: Vec<&str> = timings.spans.iter().map(|timing| timing.name).collect();
 
-  assert_eq!(names, ["tick", "step", "movement", "alife", "frame"]);
+  assert_eq!(names, ["tick", "step", "movement", "alife", "frame", "models"]);
   assert_eq!(timings.lateness, LoopTiming::named("lateness"));
   assert_eq!(timings.window, None);
   assert_eq!(timings.late_ticks, None);
@@ -234,7 +235,11 @@ fn publishes_what_its_ticks_cost_beside_its_pace() {
     .map(|timing| timing.name)
     .collect();
 
-  assert_eq!(names, ["tick", "step", "counter", "frame"], "named from the start");
+  assert_eq!(
+    names,
+    ["tick", "step", "counter", "frame", "models"],
+    "named from the start"
+  );
 
   // A second of ticks at the default rate ends the first window.
   let deadline: Instant = Instant::now() + WAIT;

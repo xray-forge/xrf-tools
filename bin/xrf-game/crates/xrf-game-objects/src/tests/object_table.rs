@@ -111,3 +111,74 @@ fn walks_its_own_rows_alone_over_a_registry_of_many_more_objects() {
       .all(|((before, _), (after, _))| before < after)
   );
 }
+
+#[test]
+fn moves_its_stamp_on_each_change_and_each_lent_mut_and_never_on_a_read() {
+  let mut registry: ObjectRegistry = ObjectRegistry::default();
+  let mut table: ObjectTable<u32> = ObjectTable::default();
+  let mut stamp: u64 = table.get_stamp();
+  let mut assert_moved = |table: &ObjectTable<u32>, moved: bool, what: &str| {
+    assert_eq!(table.get_stamp() != stamp, moved, "{what}");
+    stamp = table.get_stamp();
+  };
+
+  for index in 0..4 {
+    let created: ObjectId = registry.create(record(), None).expect("an id");
+
+    registry.bring_online(created, 0);
+    table.insert(created, index);
+  }
+
+  assert_moved(&table, true, "insert");
+  table.get_mut(id(0));
+  assert_moved(&table, true, "a lent row");
+  table.iter_mut().for_each(drop);
+  assert_moved(&table, true, "a lent walk");
+  table.remove(id(0));
+  assert_moved(&table, true, "remove");
+  table.retain(|_, value| *value != 3);
+  assert_moved(&table, true, "a retain dropping a row");
+
+  registry.take_lifecycle();
+  registry.release(id(1));
+  registry.take_offline(id(2));
+
+  let lifecycle: ObjectLifecycle = registry.take_lifecycle();
+
+  table.forget(&lifecycle);
+  assert_moved(&table, true, "a forget dropping a row");
+  table.forget_offline(&lifecycle);
+  assert_moved(&table, true, "a forget dropping a row taken offline");
+
+  table.insert(id(5), 5);
+  assert_moved(&table, true, "insert");
+  table.get(id(5));
+  table.contains(id(5));
+  table.iter().for_each(drop);
+  assert_moved(&table, false, "reads");
+  table.get_mut(id(6));
+  table.remove(id(6));
+  table.retain(|_, _| true);
+  table.forget(&lifecycle);
+  table.forget_offline(&ObjectLifecycle::default());
+  assert_moved(&table, false, "a miss or a walk dropping nothing changes nothing");
+}
+
+#[test]
+fn equals_a_table_of_the_same_rows_whatever_its_stamp() {
+  let mut written: ObjectTable<u32> = ObjectTable::default();
+  let mut fresh: ObjectTable<u32> = ObjectTable::default();
+
+  written.insert(id(1), 1);
+  written.insert(id(2), 2);
+  written.remove(id(2));
+  written.get_mut(id(1));
+  fresh.insert(id(1), 1);
+
+  assert_ne!(written.get_stamp(), fresh.get_stamp());
+  assert_eq!(written, fresh);
+
+  fresh.insert(id(1), 10);
+
+  assert_ne!(written, fresh, "rows still count");
+}

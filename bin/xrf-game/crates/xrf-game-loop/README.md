@@ -43,6 +43,7 @@ Named holds (`LoopPauseReason`) pause the loop. Holds are a set, so releasing tw
 | `resume(reason)`      | Releases that hold. With no holds left, ticking resumes one tick from now; the held time is dropped. |
 | `step(reason, ticks)` | Runs that many ticks despite all holds, then holds for `reason`. Releasing `reason` ends it early.   |
 | `snapshot`            | Reads the state between ticks, held or not, for status, console reads, level changes and saves.      |
+| `subscribe(read)`     | Keeps a model of the state fresh until the returned handle drops (see Subscribed models).            |
 
 Each call replies on a channel once taken. `LoopSession::paused_by` starts the loop held at its first tick, so a replay
 can be stepped from the start. Dropping the loop stops and joins its thread.
@@ -84,10 +85,28 @@ takes it, so paused and stepped sessions replay to the same result as straight o
   no longer steps as an error, and `LoopPace` (running, paused at a tick, or stepping to a tick).
 - **Events:** `LoopEvents` queues each step's events with their tick. Unlike frames, events are never dropped or
   merged.
-- **Timings:** `get_timings` returns, per tick: the whole tick without sleep, the state step, each system's span and
-  frame assembly, each with its latest, mean and worst over the last second, plus how late ticks started. Only the
-  loop thread reads the clock, and the state never reads times back, so timed and untimed runs match and nothing timed
-  is recorded. `LoopTimingSums` does the window arithmetic and is public, so the main thread can reuse it.
+- **Timings:** `get_timings` returns, per tick: the whole tick without sleep, the state step, each system's span,
+  frame assembly and the subscribed models (`models`), each with its latest, mean and worst over the last second, plus
+  how late ticks started. Only the loop thread reads the clock, and the state never reads times back, so timed and
+  untimed runs match and nothing timed is recorded. `LoopTimingSums` does the window arithmetic and is public, so the
+  main thread can reuse it.
+
+## Subscribed models
+
+A screen that shows what changes seldom subscribes to a model of it rather than rebuilding it from every frame.
+
+- **`LoopModelRead<S>`** names the read: `find_key(&S)`, a cheap `Eq` key of what the model is built from, and
+  `build(&S)`, the model. Both take the state shared, so a read cannot write it.
+- **`GameLoop::subscribe(read)`** sends the read to the loop thread as a control, like `snapshot`, and returns a
+  `LoopSubscription<M>` whose `get_latest` is an `Arc<LoopModel<M>>`: the model and the tick it was built at.
+- **Fresh by key.** The loop keeps each subscription's last key with the stepper's count of states put back from
+  outside (`get_replacements`: each load and each round trip, since what comes back carries no change stamps) and
+  rebuilds only when either changed: after each published frame, after each load, and once when the subscription
+  arrives, so a held loop answers at once. The refresh is timed as the `models` span. Frames count loads alone
+  (`restores`), so a round trip is never drawn as a load.
+- **Unsubscribing is dropping the handle.** The loop holds a `Weak` to its slot and lets the read go, unread, once the
+  handle is gone. With nothing subscribed no read runs, as in a headless run.
+- Subscriptions change no state and reach neither the observer nor a recording.
 
 ## Checks
 

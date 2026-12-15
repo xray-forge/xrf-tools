@@ -11,6 +11,11 @@ use crate::thread::loop_step_taken::LoopStepTaken;
 /// Snapshot reader, reading the state between ticks and replying on its own channel.
 pub(crate) type LoopRead<S> = Box<dyn FnOnce(&LoopStepper<S>) + Send>;
 
+/// Subscription's refresh, run on the loop thread after each published frame, each load and once on arrival: it
+/// builds and publishes its model when what the model is built from changed, and answers `false`, reading nothing, once
+/// its handle is gone, so the loop drops it.
+pub(crate) type LoopModelRefresh<S> = Box<dyn FnMut(&LoopStepper<S>) -> bool + Send>;
+
 /// Load replacing the state between ticks, as a saved game is put in place: given the stepper, or why the loop refused
 /// the load, it returns whether the state was replaced and the answer the loop sends on its own channel once it took
 /// over.
@@ -37,6 +42,8 @@ pub(crate) enum LoopControl<S> {
   },
   /// Reads the state between ticks.
   Snapshot(LoopRead<S>),
+  /// Keeps a model of the state fresh until its handle drops, answering once at once.
+  Subscribe(LoopModelRefresh<S>),
   /// Replaces the state between ticks and moves the loop to `tick`, the tick it was saved at.
   Restore { tick: u64, load: LoopLoad<S> },
 }
