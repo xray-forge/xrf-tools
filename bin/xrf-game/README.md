@@ -506,7 +506,8 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
 [xrf-game-endpoint](crates/xrf-game-endpoint/README.md). The bridge's tools map to these requests:
 
 - **input** plays keys and mouse as if they came from the window, and answers once the last step has run;
-- **pose** moves the actor (refused during a replay), or with `camera: "free"` the free camera;
+- **command** runs an exposed command with values, as `game_pose` runs `camera pose`: the actor moved (refused
+  during a replay, answered at the tick taking it) or with `free` the free camera, answered at once;
 - **wait** waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`);
 - **capture** takes a screenshot and answers its path, size and metadata;
 - **console** runs a line; **quit** quits;

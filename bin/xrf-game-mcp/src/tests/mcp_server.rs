@@ -3,8 +3,9 @@ use std::path::PathBuf;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use xrf_game_wire::{
-  GameCaptureMode, GameFrameSection, GameInput, GameLaunch, GameLaunchMode, GameLaunchWindowInput, GamePoseCamera,
-  GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
+  CommandAnswer, CommandDeclaration, CommandSignature, GameCameraPoseAnswer, GameCameraPoseCommand, GameCaptureMode,
+  GameExposedCommands, GameFrameSection, GameInput, GameLaunch, GameLaunchMode, GameLaunchWindowInput, GameReadSubject,
+  GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
 
@@ -89,14 +90,14 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
       "game_attach",
       "game_detach",
       "game_read",
-      "game_pose",
       "game_input",
       "game_console",
       "game_wait",
       "game_capture",
       "game_log",
       "game_errors",
-      "game_quit"
+      "game_quit",
+      "game_pose"
     ]
   );
   assert!(
@@ -125,7 +126,7 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
 
   assert!(refuse(&mut server, "game_read", r#"{"what":"status"}"#).contains("no game runs"));
   assert!(refuse(&mut server, "game_read", r#"{"what":"dreams"}"#).contains("unknown variant `dreams`"));
-  assert!(refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("the arguments do not read"));
+  assert!(refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("position is three numbers, x y z"));
   assert!(refuse(&mut server, "game_capture", r#"{"mode":"jpeg"}"#).contains("unknown variant `jpeg`"));
   assert!(refuse(&mut server, "game_capture", r#"{"mode":"clean"}"#).contains("no game runs"));
   assert_eq!(
@@ -143,39 +144,113 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
 }
 
 #[test]
-fn refuses_a_pose_that_is_not_three_finite_numbers_each_before_a_game_is_asked() {
+fn refuses_a_pose_that_is_not_three_finite_numbers_each_before_a_game_is_asked_in_the_consoles_words() {
   let mut server: McpServer = server();
-  let bound: String = String::from(
-    "The bridge refused: a pose's position and target must be finite numbers of at most 100000 m either way",
-  );
 
   for (arguments, refusal) in [
     // Past `f32`'s range a coordinate turns infinite and would reach the game as null, a line it cannot read.
     (
-      r#"{"position":[1e39,0,0],"target":[1,2,4],"camera":"free"}"#,
-      bound.as_str(),
+      r#"{"position":[1e39,0,0],"target":[1,2,4],"free":true}"#,
+      "position is 1e39, past its bounds -100000 to 100000",
     ),
-    (r#"{"position":[100001,0,0],"target":[1,2,4]}"#, bound.as_str()),
+    (
+      r#"{"position":[100001,0,0],"target":[1,2,4]}"#,
+      "position is 100001, past its bounds -100000 to 100000",
+    ),
+    (
+      r#"{"position":[1,2,3],"target":[1,2,-100001]}"#,
+      "target is -100001, past its bounds -100000 to 100000",
+    ),
     (
       r#"{"position":[1,"a",2],"target":[1,2,4]}"#,
-      "invalid type: string \"a\"",
+      "position is three numbers, x y z, not '[1,\"a\",2]'",
     ),
     (
       r#"{"position":[1e39,5,6,7],"target":[1,2,4]}"#,
-      "the arguments do not read",
+      "position is three numbers, x y z",
     ),
     (
-      r#"{"position":[1,2,3],"target":[1,2,4],"camera":"eyes"}"#,
-      "unknown variant `eyes`",
+      r#"{"target":[1,2,4]}"#,
+      "camera pose needs its position: camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]",
+    ),
+    (
+      r#"{"position":[1,2,3],"free":"yes"}"#,
+      "free is true or false, not 'yes'",
+    ),
+    (
+      r#"{"position":[1,2,3],"camera":"free"}"#,
+      "game_pose takes no argument camera; it takes ",
     ),
   ] {
     let text: String = refuse(&mut server, "game_pose", arguments);
 
-    assert!(text.starts_with(GameFailure::BRIDGE), "{arguments}: {text}");
-    assert!(text.contains(refusal), "{arguments}: {text}");
+    assert!(
+      text.starts_with(&format!("{}{refusal}", GameFailure::BRIDGE)),
+      "{arguments}: {text}"
+    );
   }
 
-  assert!(refuse(&mut server, "game_pose", r#"{"position":[1,2,3],"target":[1,2,4]}"#).contains("no game runs"));
+  // The target is optional, as the console's line leaves it out.
+  for arguments in [
+    r#"{"position":[1,2,3],"target":[1,2,4]}"#,
+    r#"{"position":[1,2,3]}"#,
+    r#"{"position":[100000,-100000,0],"free":true,"fade":true}"#,
+  ] {
+    assert!(
+      refuse(&mut server, "game_pose", arguments).contains("no game runs"),
+      "{arguments}"
+    );
+  }
+}
+
+/// An exposed command's tool is written from its declaration's signature, so the tool and the console's help say the
+/// same: its schema the signature's, its description the command's help lines.
+#[test]
+fn writes_each_exposed_commands_tool_from_its_signature_and_its_answer_type() {
+  for command in GameExposedCommands::ALL {
+    let signature: CommandSignature = command.signature();
+    let tool: &Value = McpTools::list()
+      .as_array()
+      .expect("a list")
+      .iter()
+      .find(|listed| listed["name"] == command.tool)
+      .expect("the tool is listed");
+
+    assert_eq!(tool["inputSchema"], signature.create_schema(), "{}", command.tool);
+    assert_eq!(
+      tool.get("outputSchema").cloned(),
+      command.create_answer_schema(),
+      "{}",
+      command.tool
+    );
+    assert_eq!(
+      tool["description"].as_str(),
+      Some(signature.describe().join("\n").as_str()),
+      "{}",
+      command.tool
+    );
+  }
+
+  assert_eq!(
+    find_schema("game_pose")["required"],
+    json!(["position"]),
+    "a pose's target is optional"
+  );
+  assert_eq!(
+    McpTools::list()
+      .as_array()
+      .expect("a list")
+      .iter()
+      .find(|listed| listed["name"] == "game_pose")
+      .map(|tool| tool["outputSchema"].clone()),
+    Some(GameCameraPoseAnswer::create_schema()),
+    "game_pose lists camera pose's answer as its output"
+  );
+  assert_eq!(
+    GameCameraPoseCommand::signature().format_name(),
+    "camera pose",
+    "game_pose runs the console's camera pose"
+  );
 }
 
 #[test]
@@ -465,7 +540,7 @@ fn find_enum(tool: &str, path: &str) -> Vec<String> {
 
 #[test]
 fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
-  let pairs: [(Vec<String>, Vec<String>); 7] = [
+  let pairs: [(Vec<String>, Vec<String>); 6] = [
     (
       find_enum("game_capture", "/properties/mode/enum"),
       list_variants::<GameCaptureMode>(|name| json!(name)),
@@ -481,10 +556,6 @@ fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
     (
       find_enum("game_input", "/properties/inputs/items/properties/type/enum"),
       list_variants::<GameInput>(|name| json!({ "type": name })),
-    ),
-    (
-      find_enum("game_pose", "/properties/camera/enum"),
-      list_variants::<GamePoseCamera>(|name| json!(name)),
     ),
     (
       find_enum("game_start", "/properties/mode/enum"),
@@ -668,25 +739,25 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       "game_pose",
       "/properties/position/items",
       "maximum",
-      f64::from(GameRequestKind::MOST_COORDINATE),
+      f64::from(GameCameraPoseCommand::MOST_COORDINATE),
     ),
     (
       "game_pose",
       "/properties/position/items",
       "minimum",
-      -f64::from(GameRequestKind::MOST_COORDINATE),
+      -f64::from(GameCameraPoseCommand::MOST_COORDINATE),
     ),
     (
       "game_pose",
       "/properties/target/items",
       "maximum",
-      f64::from(GameRequestKind::MOST_COORDINATE),
+      f64::from(GameCameraPoseCommand::MOST_COORDINATE),
     ),
     (
       "game_pose",
       "/properties/target/items",
       "minimum",
-      -f64::from(GameRequestKind::MOST_COORDINATE),
+      -f64::from(GameCameraPoseCommand::MOST_COORDINATE),
     ),
     (
       "game_input",

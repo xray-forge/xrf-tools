@@ -16,7 +16,8 @@ pub type ConsoleRun<F> =
   Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
 
 /// Console command, made from its declaration: name, usage and help for `help` and suggestions, listed arguments,
-/// availability, and the handlers running it from a line's words and from values.
+/// availability, whether agents call it as a tool of its own, and the handlers running it from a line's words and from
+/// values.
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
   pub name: String,
@@ -28,6 +29,8 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub arguments: Vec<ConsoleArgument>,
   /// Which builds hold it, as its declaration states.
   pub availability: CommandAvailability,
+  /// Whether the bridge offers it to agents as a tool of its own, as its declaration states.
+  pub is_exposed: bool,
   /// Handler run from a line's words.
   pub run: ConsoleRun<F>,
   /// Handler run from values, no line between (`ConsoleRegistry::execute_values`).
@@ -35,8 +38,8 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
-  /// Creates the command `C` declares: its name, usage, help and availability from its signature, and every argument
-  /// at its position with its listed values, none for one unlisted or listing none, for `help <command>` and
+  /// Creates the command `C` declares: its name, usage, help, availability and exposure from its signature, and every
+  /// argument at its position with its listed values, none for one unlisted or listing none, for `help <command>` and
   /// completion. A line's words are read against its signature into its arguments before it runs, a word of a
   /// supplied list held to the values the context lists (`ConsoleContext::list_supplied`) in any case, and a refusal
   /// answered in the model's words; values run it the same way with no line, a supplied word held exactly.
@@ -51,6 +54,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       help: String::from(signature.about),
       arguments,
       availability: signature.availability,
+      is_exposed: signature.is_exposed,
       run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
         let held: Result<CommandValues, CommandRefusal> =
           CommandValues::read_words(&signature, words.unwrap_or_default()).and_then(|values| {
@@ -123,6 +127,7 @@ impl<F: ConsoleFamily> fmt::Debug for ConsoleCommand<F> {
       .field("help", &self.help)
       .field("arguments", &self.arguments)
       .field("availability", &self.availability)
+      .field("is_exposed", &self.is_exposed)
       .finish_non_exhaustive()
   }
 }

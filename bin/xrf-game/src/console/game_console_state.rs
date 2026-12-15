@@ -90,25 +90,41 @@ impl GameConsoleState<'_> {
   /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
   /// answers `done` at once with a note, leaving a later refusal to the log.
   pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
+    let done: String = String::from(done);
+
+    self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done]))
+  }
+
+  /// Sends `command` as [`Self::send`] does, answering `taken` of the tick that took it, or of none at once while
+  /// paused, where the next step takes it, its lines then closed by a note.
+  pub(crate) fn send_taken(
+    &self,
+    command: GameCommand,
+    taken: impl FnOnce(Option<u64>) -> ConsoleAnswer + 'static,
+  ) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
     if game.get_snapshots().is_paused() {
       return ConsoleReply::Now(match game.send(command) {
-        Ok(()) => ConsoleAnswer::succeed(vec![String::from(done), String::from(GameConsolePace::TAKEN_LATER)]),
+        Ok(()) => {
+          let mut answer: ConsoleAnswer = taken(None);
+
+          answer.lines.push(String::from(GameConsolePace::TAKEN_LATER));
+
+          answer
+        }
         Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
       });
     }
 
     match game.send_answered(command) {
       Ok(answer) => {
-        let done: String = String::from(done);
-
         ConsoleReply::Later(Pending::new(
           answer,
           move |answer: LoopAnswer<GameError>| match answer.outcome {
-            LoopOutcome::Taken => ConsoleAnswer::succeed(vec![done]),
+            LoopOutcome::Taken => taken(Some(answer.tick)),
             LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
           },
           // The loop stopped before the tick that would have taken it.

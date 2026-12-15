@@ -8,8 +8,10 @@ use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameCommand, GameControl, GameLoadRequest, GameLoadSource, GameWorldCommand};
+use xrf_game_wire::{CommandSignature, CommandValues};
 use xrf_renderer_contract::RenderCapture;
 
+use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::flight::game_console_flights::GameConsoleFlights;
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
@@ -106,8 +108,35 @@ impl<'a> GameLayerContext<'a> {
   /// showing lines in entry order; play effects are applied. Agents take the answer by request id
   /// (`take_console_answer`).
   pub(crate) fn run_console(&mut self, text: &str, source: GameConsoleSource) -> GameConsoleRequestId {
+    self.run_console_by(text, source, |console, play, game| console.execute(play, game, text))
+  }
+
+  /// Runs the command `signature` declares with `values` from `source`, as the bridge calls an exposed command, kept
+  /// and shown as the line its values write (`camera pose 1 2 3 free`) and answered as a line is (`run_console`).
+  pub(crate) fn run_values(
+    &mut self,
+    signature: &CommandSignature,
+    values: &CommandValues,
+    source: GameConsoleSource,
+  ) -> GameConsoleRequestId {
+    let name: String = signature.format_name();
+
+    self.run_console_by(&values.create_line(signature), source, |console, play, game| {
+      console.execute_values(play, game, &name, values)
+    })
+  }
+
+  /// Runs `execute` on the console against settings and the running game, applying the effects it asks of play and
+  /// keeping its reply, line `text` from `source`, until answered.
+  fn run_console_by(
+    &mut self,
+    text: &str,
+    source: GameConsoleSource,
+    execute: impl FnOnce(&mut GameConsole, GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
+  ) -> GameConsoleRequestId {
     let view: &GameView = self.view;
-    let reply: ConsoleReply = self.console.execute(
+    let reply: ConsoleReply = execute(
+      &mut self.console,
       GameConsolePlay {
         settings: &mut self.settings,
         window_input: &mut self.window_input,
@@ -116,7 +145,6 @@ impl<'a> GameLayerContext<'a> {
         levels: self.flow.list_levels(),
       },
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
-      text,
     );
 
     for effect in self.console.take_effects() {

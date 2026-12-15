@@ -29,9 +29,12 @@ finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe`
 ## Bridge tools
 
 Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
-hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_pose`, `game_input`,
-`game_console`, `game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game
-apply one check. The tool list is built once.
+hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_input`, `game_console`,
+`game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one check.
+After its own tools the bridge lists one per exposed command of the wire's catalog (`GameExposedCommands`), its
+description and schema written from the command's signature and its call a `command` request whose values the wire
+checks on both sides, answered with the console's lines as text and, for a command declaring a typed answer, that
+answer as structured content by the `outputSchema` its tool lists (MCP 2025-06-18). The tool list is built once.
 
 Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
 no log, a stale attach file), `The game refused: ` (the game's own answer), a sentence naming a check the game ran that
@@ -44,7 +47,6 @@ did not pass (`The replay parted from its recording ...`), or a sentence naming 
 | `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
 | `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |
 | `game_read`          | Sends a `read` request.                                                                   |
-| `game_pose`          | Sends a `pose` request.                                                                   |
 | `game_input`         | Sends an `input` request.                                                                 |
 | `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
 | `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |
@@ -52,6 +54,7 @@ did not pass (`The replay parted from its recording ...`), or a sentence naming 
 | `game_log`           | Reads the newest log records.                                                             |
 | `game_errors`        | Summarizes warnings and errors since the game started.                                    |
 | `game_quit`          | Quits the game.                                                                           |
+| `game_pose`          | Runs the exposed `camera pose` with its values; `target` optional, `free` and `fade` off. |
 
 `game_start` takes the wire's `GameLaunch` fields, one per game command-line option, checked before a process starts
 ([Launch](../../crates/xrf-game-wire/README.md#launch)). `load` opens a game from a save file at once, and with

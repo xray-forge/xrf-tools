@@ -1079,7 +1079,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
       GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
       "time factor = -1"
     ),
-    ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false })
+    ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false, .. })
       if lines[..] == ["time factor = -1", "Taken once the game steps again"]
   ));
 

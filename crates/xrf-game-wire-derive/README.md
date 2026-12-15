@@ -1,8 +1,9 @@
 # xrf-game-wire-derive
 
-The `CommandArguments` derive that [xrf-game-wire](../xrf-game-wire/README.md) re-exports. Depend on `xrf-game-wire`
-and name it `xrf_game_wire::CommandArguments`; the expansion refers to `::xrf_game_wire` and does not compile without
-it. The type also derives serde's `Serialize` and `Deserialize`, which read and write its values.
+The `CommandArguments` and `CommandAnswer` derives that [xrf-game-wire](../xrf-game-wire/README.md) re-exports.
+Depend on `xrf-game-wire` and name them `xrf_game_wire::CommandArguments` and `xrf_game_wire::CommandAnswer`; the
+expansions refer to `::xrf_game_wire` and do not compile without it. An arguments type also derives serde's
+`Serialize` and `Deserialize`, which read and write its values; an answer type `Serialize`, which writes it.
 
 ## `CommandArguments`
 
@@ -28,6 +29,13 @@ repeated, anything else required. The type gives the kind:
 Beside any of those, `usage = ".."` writes the argument's usage in place of the derived one (`<x> <y> <z>`), and
 `unlisted` leaves a switch or a choice out of `help <command>`'s lists and completion; it still holds its position.
 A key on a kind it does not fit is refused.
+
+## `CommandAnswer`
+
+A struct with named fields describes each field, in order, as one field of a command's typed answer and its output
+schema: named as the field is written (a serde `rename` or `rename_all` is refused), its doc comment its description.
+A `bool`, a whole or real number type, a `String` or a three-element array of reals, each optionally in an `Option`,
+written as null when empty; any other type is refused. Every field is required, an unsigned whole one at least 0.
 
 ## Checks
 

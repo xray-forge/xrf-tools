@@ -260,54 +260,6 @@
       "name": "game_read"
     },
     {
-      "description": "Stand a camera at a position looking at a target, both in engine space. `actor` (the default) stands the actor there, a walking one moved with it, as a recorded command the loop takes (refused in a replay; while paused, taken once the game steps). `free` stands a free camera there, starting its flight where none flies (as `camera free on`), the actor left standing: presentation's alone, so it is taken at once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects beyond its offline distance from the actor are not drawn. `camera free off` (or Escape) puts the view back on the actor. The console's `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` stands the same, held to the same bounds; its `camera goto <id>` stands the free camera a few metres off an object of the actor's level, looking at it, and `find <text>` finds the object's id.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "camera": {
-            "description": "Which camera stands there: the actor's unless given, or a free camera",
-            "enum": [
-              "actor",
-              "free"
-            ],
-            "type": "string"
-          },
-          "fade": {
-            "description": "Cover the view across the jump: black until the renderer reports the place drawn whole, at most 1 s, then fading back; drawn as a cut however short. Off unless given",
-            "type": "boolean"
-          },
-          "position": {
-            "description": "Where the camera stands",
-            "items": {
-              "maximum": 100000.0,
-              "minimum": -100000.0,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "type": "array"
-          },
-          "target": {
-            "description": "The point it looks at",
-            "items": {
-              "maximum": 100000.0,
-              "minimum": -100000.0,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "type": "array"
-          }
-        },
-        "required": [
-          "position",
-          "target"
-        ],
-        "type": "object"
-      },
-      "name": "game_pose"
-    },
-    {
       "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once the last step has run out, its last wait included. Steps run in order, after any played before: press, down and up a key by SDL's name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, `Up`); text typed while the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a motion each tick); move (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), which drags a panel by its title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait the time, up `W` (the actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 cm. To steer, turn, before walking or while the key is held: a count is 0.0025 rad at the default sensitivity, so `dx` 628 turns 90 degrees right, `dy` positive looks down. A move turns the whole count in one frame, a jump of the view that bends a walk: use it for one jump of the look or to place the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it on from standing. The free camera turns the same way while it flies. Steps with no wait between them arrive in one frame: hold a button with mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about 100 ms after opening the console before typing. Refused: waits, presses, turns and drags past 20 s in all, a count past 100000, a place past 100000 pixels, a wheel past 1000 lines. Keys this bridge holds down are let go as it detaches.",
       "inputSchema": {
         "additionalProperties": false,
@@ -558,6 +510,99 @@
         "type": "object"
       },
       "name": "game_quit"
+    },
+    {
+      "description": "camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fade": {
+            "description": "The view black across the jump until the renderer reports the place drawn whole, at most 1 s, then fading back; drawn as a cut however short. False unless given",
+            "type": "boolean"
+          },
+          "free": {
+            "description": "The free camera stands there instead of the actor, which stands where it was: started where none flies, as `camera free on` starts it, and taken at once, while paused and in a replay too, sending the loop nothing. Streaming, the sound's listener and a pick follow it; A-Life's switch stays with the actor, so objects beyond its offline distance from the actor are not drawn; `camera free off` puts the view back on the actor. False unless given",
+            "type": "boolean"
+          },
+          "position": {
+            "description": "Where the camera stands, x y z in metres in engine space",
+            "items": {
+              "maximum": 100000.0,
+              "minimum": -100000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "target": {
+            "description": "The point it looks at, x y z in metres in engine space; as the view faces unless given",
+            "items": {
+              "maximum": 100000.0,
+              "minimum": -100000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "type": "object"
+      },
+      "name": "game_pose",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "free": {
+            "description": "Whether the free camera stands there rather than the actor",
+            "type": "boolean"
+          },
+          "position": {
+            "description": "Where the camera stands, x y z in metres in engine space",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "taken": {
+            "description": "The tick that took the actor's pose, before that tick's step, to wait on with game_wait's `tick`; null for the free camera, taken at once, and while paused, where the next step takes it",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "target": {
+            "description": "The point it looks at, x y z in metres in engine space; null where it faces as the view faced",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "view": {
+            "description": "What the view follows once stood: `actor` or `free`",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "target",
+          "free",
+          "taken",
+          "view"
+        ],
+        "type": "object"
+      }
     }
   ]
 }

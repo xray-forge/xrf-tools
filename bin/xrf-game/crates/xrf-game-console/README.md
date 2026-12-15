@@ -13,8 +13,8 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
   arguments before its `run`, and a refused line answers the model's words. Every command is declared:
-  `list_commands` lists each with its availability, and `find_availability(line)` says which builds hold the command
-  a line runs.
+  `list_commands` lists each with its availability and whether the bridge offers it as a tool (`is_exposed`), and
+  `find_availability(line)` says which builds hold the command a line runs.
 - **Groups.** A declaration's `GROUP` names it `<group> <verb>` (`time factor`): the commands sharing a first word are
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
   verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four
@@ -48,7 +48,9 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 
 - `ConsoleContext` lists and sets variables (`ConsoleVariable`: a name and a text value). The game's variables are its
   settings by dotted path.
-- `ConsoleAnswer` holds the lines shown and whether the line failed, which the bridge reports as an error.
+- `ConsoleAnswer` holds the lines shown, whether the line failed, which the bridge reports as an error, and a
+  command's typed answer (`answer::<C>`, a `CommandAnswering` command's), which the console never shows and the bridge
+  gives an agent as structured content.
 - A command answers with a `ConsoleReply`: `Now`, or `Later` with a `Pending<ConsoleAnswer>` that the caller polls with
   `try_answer(now)` and never blocks on. A reply that can never arrive answers `ConsoleReply::LOST`; one past its
   deadline answers with the deadline's reason. A command that returns a `ConsoleAnswer` counts as `Now`.

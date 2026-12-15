@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
+use crate::exposed::game_exposed_commands::GameExposedCommands;
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
-use crate::line::arguments::game_pose_camera::GamePoseCamera;
 use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 
@@ -20,18 +21,14 @@ pub enum GameRequestKind {
     #[serde(flatten)]
     subject: GameReadSubject,
   },
-  /// Places `camera` (the actor's by default) at `position` looking at `target`, in engine space.
-  Pose {
-    /// Camera position in metres.
-    position: [f32; 3],
-    /// Look target in metres.
-    target: [f32; 3],
-    /// Camera to place.
-    #[serde(default)]
-    camera: GamePoseCamera,
-    /// Whether the view is covered across the jump, black until it settles.
-    #[serde(default)]
-    fade: bool,
+  /// Runs `name`, a command the bridge offers as a tool of its own (`GameExposedCommands`), with `values`, answered
+  /// with the console's lines once the command answers, as a console line is, and its typed answer where it declares
+  /// one (`GameConsoleResult`).
+  Command {
+    /// The command's whole name, as a line starts with it (`camera pose`).
+    name: String,
+    /// Its arguments by name, a JSON object its signature checks.
+    values: Value,
   },
   /// Plays `inputs` in order after earlier ones; answered after the last step, including its wait.
   Input {
@@ -58,19 +55,16 @@ pub enum GameRequestKind {
 }
 
 impl GameRequestKind {
-  /// Maximum pose coordinate per axis in metres.
-  pub const MOST_COORDINATE: f32 = 100_000.0;
-
   /// Maximum console line length in characters, refused before it crosses the bridge.
   pub const MOST_LINE_CHARS: usize = 32_768;
 
-  /// Returns why the request cannot be taken: an invalid read (`GameReadSubject::check`), pose coordinate, input step
-  /// (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or wait (`GameWaitRequest::check`).
-  /// `None` when valid.
+  /// Returns why the request cannot be taken: an invalid read (`GameReadSubject::check`), command or its values
+  /// (`check_command`), input step (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or
+  /// wait (`GameWaitRequest::check`). `None` when valid.
   pub fn check(&self) -> Option<String> {
     match self {
       Self::Read { subject } => subject.check(),
-      Self::Pose { position, target, .. } => Self::check_pose(position.iter().chain(target)),
+      Self::Command { name, values } => Self::check_command(name, values),
       Self::Input { inputs } => Self::check_inputs(inputs),
       Self::Console { line } => Self::check_line(line),
       Self::Wait(request) => request.check(),
@@ -90,19 +84,12 @@ impl GameRequestKind {
     })
   }
 
-  /// Returns why pose `coordinates` are invalid, if any is not finite or exceeds [`Self::MOST_COORDINATE`]. The console
-  /// `camera pose` line uses the same check.
-  pub fn check_pose<'a>(coordinates: impl IntoIterator<Item = &'a f32>) -> Option<String> {
-    let is_bounded: bool = coordinates
-      .into_iter()
-      .all(|coordinate| coordinate.is_finite() && coordinate.abs() <= Self::MOST_COORDINATE);
-
-    (!is_bounded).then(|| {
-      format!(
-        "a pose's position and target must be finite numbers of at most {} m either way",
-        Self::MOST_COORDINATE
-      )
-    })
+  /// Returns why command `name` cannot run with `values`: it is no exposed command, or its signature refuses them, in
+  /// the words a console line's refusal takes.
+  fn check_command(name: &str, values: &Value) -> Option<String> {
+    GameExposedCommands::require(name)
+      .and_then(|command| command.read_values(values).map_err(|refusal| refusal.to_string()))
+      .err()
   }
 
   /// Returns why `inputs` cannot be played, if a step is invalid or all exceed [`GameInput::LONGEST`].

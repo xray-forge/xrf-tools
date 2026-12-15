@@ -64,11 +64,11 @@ impl GameConsolePace<'_> {
 
   /// Leads the pace `answer` with what the menu did, as `Menu open`, then `Paused at tick 4210`.
   fn describe_menu(done: &str, answer: ConsoleAnswer) -> ConsoleAnswer {
-    let ConsoleAnswer { mut lines, is_failed } = answer;
+    let mut answer: ConsoleAnswer = answer;
 
-    lines.insert(0, String::from(done));
+    answer.lines.insert(0, String::from(done));
 
-    ConsoleAnswer { lines, is_failed }
+    answer
   }
 
   /// Runs `step [ticks]`: runs `ticks` ticks at the normal rate, then pauses; `step`'s declaration holds them from 1

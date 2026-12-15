@@ -1,6 +1,7 @@
 //! The line protocol: requests and their arguments one way, answers and events the other, a JSON line each.
 
 pub(crate) mod arguments;
+pub(crate) mod game_console_result;
 pub(crate) mod game_event;
 pub(crate) mod game_line;
 pub(crate) mod game_request;

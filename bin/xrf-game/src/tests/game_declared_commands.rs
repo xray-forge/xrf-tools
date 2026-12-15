@@ -4,8 +4,8 @@ use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
 use xrf_game_wire::{
-  CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues, GameReadSubject,
-  GameRequestKind,
+  CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues, GameCameraPoseArguments,
+  GameCameraPoseCommand, GameExposedCommands, GameReadSubject,
 };
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
@@ -95,7 +95,6 @@ use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_saves_window::GameSavesWindow;
 use crate::tests::fixtures::console;
-use crate::tools::control::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::tools::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
 use crate::tools::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};
 use crate::tools::devtools::commands::game_tools_command::{GameToolsArguments, GameToolsCommand};
@@ -254,7 +253,7 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     read_back::<GameInspectCommand>(&GameInspectArguments { id });
   }
 
-  let far: f32 = GameRequestKind::MOST_COORDINATE;
+  let far: f32 = GameCameraPoseCommand::MOST_COORDINATE;
 
   for (position, target) in [([1.0, 2.5, -3.0], None), ([-far, 0.0, far], Some([4.0, 5.0, 6.0]))] {
     for (free, fade) in [(false, false), (true, false), (false, true), (true, true)] {
@@ -478,6 +477,28 @@ fn declares_every_registered_command_with_the_availability_it_states() {
     Some(CommandAvailability::Shipping),
     "the console's own help is declared too"
   );
+}
+
+/// The commands the game registers as exposed are those the wire's catalog offers the bridge, so every tool the
+/// bridge lists before a game runs reaches a command the game runs, and no command declared exposed goes unoffered.
+#[test]
+fn registers_as_exposed_exactly_the_commands_the_bridge_offers_as_tools() {
+  let console: GameConsole = console();
+  let mut registered: Vec<String> = console
+    .list_commands()
+    .filter(|command| command.is_exposed)
+    .map(|command| command.name.clone())
+    .collect();
+  let mut offered: Vec<String> = GameExposedCommands::ALL
+    .iter()
+    .map(|command| command.signature().format_name())
+    .collect();
+
+  registered.sort();
+  offered.sort();
+
+  assert_eq!(registered, offered);
+  assert_eq!(offered, ["camera pose"]);
 }
 
 /// A line the game's own menu, its saves window and the player's keys send names a command every build holds, as

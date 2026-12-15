@@ -27,7 +27,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
     ));
   };
 
-  refuse_serde_rename(&input.attrs)?;
+  refuse_serde_rename(&input.attrs, "an argument")?;
 
   let count: usize = fields.named.len();
   let arguments: Vec<TokenStream> = fields
@@ -47,7 +47,7 @@ pub(crate) fn expand(input: &DeriveInput) -> syn::Result<TokenStream> {
 }
 
 /// What a field's type reads as, once an `Option` or a `Vec` around it is taken off.
-enum Shape<'a> {
+pub(crate) enum Shape<'a> {
   /// `bool`.
   Switch,
   /// A whole number type, its own range its default bounds.
@@ -83,10 +83,10 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   let wire: TokenStream = quote!(::xrf_game_wire);
   let ident: &Ident = field.ident.as_ref().expect("named fields");
   let name: String = ident.unraw().to_string();
-  let help: LitStr = read_help(field)?;
+  let help: LitStr = read_help(field, "an argument")?;
   let attribute: ArgumentAttribute = read_attribute(field)?;
 
-  refuse_serde_rename(&field.attrs)?;
+  refuse_serde_rename(&field.attrs, "an argument")?;
 
   let (presence, inner): (&str, &Type) = match (find_wrapped(&field.ty, "Option"), find_wrapped(&field.ty, "Vec")) {
     (Some(inner), _) => ("Optional", inner),
@@ -234,8 +234,9 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   })
 }
 
-/// A field's doc comment as one line of help, its lines trimmed and joined by spaces.
-fn read_help(field: &Field) -> syn::Result<LitStr> {
+/// A field's doc comment as one line of help, its lines trimmed and joined by spaces; refused, as `noun`'s (`an
+/// argument`), where it has none.
+pub(crate) fn read_help(field: &Field, noun: &str) -> syn::Result<LitStr> {
   let lines: Vec<String> = field
     .attrs
     .iter()
@@ -255,7 +256,7 @@ fn read_help(field: &Field) -> syn::Result<LitStr> {
   if lines.is_empty() {
     return Err(Error::new_spanned(
       field,
-      "an argument's doc comment is its help: `/// ..`",
+      format!("{noun}'s doc comment is its help: `/// ..`"),
     ));
   }
 
@@ -316,11 +317,13 @@ fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
 
 /// Refuses a serde `rename` or `rename_all` among `attrs`: an argument is named as its field is written, the name its
 /// values and its help share.
-fn refuse_serde_rename(attrs: &[Attribute]) -> syn::Result<()> {
+pub(crate) fn refuse_serde_rename(attrs: &[Attribute], noun: &str) -> syn::Result<()> {
   for attr in attrs.iter().filter(|attr| attr.path().is_ident("serde")) {
     attr.parse_nested_meta(|meta| {
       if meta.path.is_ident("rename") || meta.path.is_ident("rename_all") {
-        return Err(meta.error("an argument is named as its field is written: no serde `rename` or `rename_all`"));
+        return Err(meta.error(format!(
+          "{noun} is named as its field is written: no serde `rename` or `rename_all`"
+        )));
       }
 
       if meta.input.peek(syn::Token![=]) {
@@ -340,7 +343,7 @@ fn refuse_serde_rename(attrs: &[Attribute]) -> syn::Result<()> {
 }
 
 /// The type `ty` wraps when it is `wrapper<T>` (`Option`, `Vec`); none for any other type.
-fn find_wrapped<'a>(ty: &'a Type, wrapper: &str) -> Option<&'a Type> {
+pub(crate) fn find_wrapped<'a>(ty: &'a Type, wrapper: &str) -> Option<&'a Type> {
   let Type::Path(TypePath { qself: None, path, .. }) = ty else {
     return None;
   };
@@ -356,7 +359,7 @@ fn find_wrapped<'a>(ty: &'a Type, wrapper: &str) -> Option<&'a Type> {
 }
 
 /// What `ty` reads as, by its name: Rust's own number types, `bool`, `String`, a three-element array of reals.
-fn read_shape(ty: &Type) -> Shape<'_> {
+pub(crate) fn read_shape(ty: &Type) -> Shape<'_> {
   match ty {
     Type::Array(array) => {
       let is_three: bool =

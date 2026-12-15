@@ -4,7 +4,7 @@ use crate::CommandArguments;
 use crate::command::command_availability::CommandAvailability;
 use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_no_arguments::CommandNoArguments;
-use crate::line::game_request_kind::GameRequestKind;
+use crate::exposed::game_camera_pose_command::GameCameraPoseCommand;
 
 /// A pose as the console's `camera pose` takes it: two points, the second optional, and two keywords.
 pub(super) struct Pose;
@@ -24,15 +24,15 @@ impl CommandDeclaration for Pose {
 pub(super) struct PoseArguments {
   /// Where the camera stands
   #[argument(
-    min = -GameRequestKind::MOST_COORDINATE,
-    max = GameRequestKind::MOST_COORDINATE,
+    min = -GameCameraPoseCommand::MOST_COORDINATE,
+    max = GameCameraPoseCommand::MOST_COORDINATE,
     usage = "<x> <y> <z>"
   )]
   pub(super) position: [f32; 3],
   /// The point it looks at
   #[argument(
-    min = -GameRequestKind::MOST_COORDINATE,
-    max = GameRequestKind::MOST_COORDINATE,
+    min = -GameCameraPoseCommand::MOST_COORDINATE,
+    max = GameCameraPoseCommand::MOST_COORDINATE,
     usage = "[<tx> <ty> <tz>]"
   )]
   pub(super) target: Option<[f32; 3]>,

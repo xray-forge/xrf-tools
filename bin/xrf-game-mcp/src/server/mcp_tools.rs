@@ -2,14 +2,21 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
-use xrf_game_wire::{GameInput, GameLaunch, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil};
+use xrf_game_wire::{
+  CommandSignature, GameConsoleResult, GameExposedCommand, GameExposedCommands, GameInput, GameLaunch, GameReadSubject,
+  GameRequestKind, GameWaitRequest, GameWaitUntil,
+};
 
 use crate::bridge::game_bridge::GameBridge;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
+use crate::server::mcp_tool_result::McpToolResult;
 
-/// Bridge tools: names, agent descriptions, argument schemas and bridge calls.
+/// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
+/// each exposed command (`GameExposedCommands`) is one more, written from its declaration's signature and answer type
+/// and called as a `command` request with its arguments as the command's values, answered with its lines as text and
+/// its typed answer as structured content.
 pub(crate) struct McpTools;
 
 impl McpTools {
@@ -59,21 +66,37 @@ impl McpTools {
       .map(|tool| &tool["inputSchema"])
   }
 
-  /// Creates the tool list: names, descriptions and argument schemas.
+  /// Creates the tool list: the bridge's own tools, then one per exposed command in the catalog's order.
   fn create_list() -> Value {
-    let point = |what: &str| {
-      json!({
-        "type": "array",
-        "items": {
-          "type": "number",
-          "minimum": -GameRequestKind::MOST_COORDINATE,
-          "maximum": GameRequestKind::MOST_COORDINATE
-        },
-        "minItems": 3,
-        "maxItems": 3,
-        "description": what
-      })
-    };
+    let mut listed: Value = Self::create_own();
+
+    if let Some(tools) = listed.as_array_mut() {
+      tools.extend(GameExposedCommands::ALL.iter().map(Self::create_exposed));
+    }
+
+    listed
+  }
+
+  /// Creates exposed `command`'s tool from its declaration: its description the command's help (`describe`: its usage
+  /// and what it does, then each listed argument's values), its input schema the signature's (`create_schema`) and,
+  /// for a command answering a typed value, its output schema that answer's (`create_answer_schema`).
+  fn create_exposed(command: &GameExposedCommand) -> Value {
+    let signature: CommandSignature = command.signature();
+    let mut tool: Value = json!({
+      "name": command.tool,
+      "description": signature.describe().join("\n"),
+      "inputSchema": signature.create_schema(),
+    });
+
+    if let Some(answer) = command.create_answer_schema() {
+      tool["outputSchema"] = answer;
+    }
+
+    tool
+  }
+
+  /// Creates the bridge's own tools: names, descriptions and argument schemas.
+  fn create_own() -> Value {
     let place = |what: &str| {
       json!({
         "type": "number",
@@ -375,38 +398,6 @@ impl McpTools {
         }
       },
       {
-        "name": "game_pose",
-        "description": "Stand a camera at a position looking at a target, both in engine space. `actor` (the default) \
-          stands the actor there, a walking one moved with it, as a recorded command the loop takes (refused in a \
-          replay; while paused, taken once the game steps). `free` stands a free camera there, starting its flight \
-          where none flies (as `camera free on`), the actor left standing: presentation's alone, so it is taken at \
-          once while paused and during a replay, sends the loop nothing and holds for a capture. Streaming, the \
-          sound's listener and a pick follow the free camera; A-Life's switch stays with the actor, so objects \
-          beyond its offline distance from the actor are not drawn. `camera free off` (or Escape) puts the view back \
-          on the actor. The console's `camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade]` stands the same, held \
-          to the same bounds; its `camera goto <id>` stands the free camera a few metres off an object of the \
-          actor's level, looking at it, and `find <text>` finds the object's id.",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "position": point("Where the camera stands"),
-            "target": point("The point it looks at"),
-            "camera": {
-              "type": "string",
-              "enum": ["actor", "free"],
-              "description": "Which camera stands there: the actor's unless given, or a free camera"
-            },
-            "fade": {
-              "type": "boolean",
-              "description": "Cover the view across the jump: black until the renderer reports the place drawn \
-                whole, at most 1 s, then fading back; drawn as a cut however short. Off unless given"
-            }
-          },
-          "required": ["position", "target"],
-          "additionalProperties": false
-        }
-      },
-      {
         "name": "game_input",
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
           the last step has run out, its last wait included. Steps run in order, after any played before: press, down \
@@ -644,15 +635,24 @@ impl McpTools {
 
   /// Calls tool `name` with `arguments`; `None` for unknown tools. Arguments not in the schema are refused first
   /// (`check_names`), and game requests are parsed as wire requests, so bridge and game apply one check
-  /// (`GameRequestKind::check`).
-  pub(crate) fn call(bridge: &mut GameBridge, name: &str, arguments: &Value) -> Option<Result<String, GameFailure>> {
+  /// (`GameRequestKind::check`): an exposed command's arguments are its values, checked against its signature, and it
+  /// answers its lines as text and its typed answer, where it declares one, as structured content.
+  pub(crate) fn call(
+    bridge: &mut GameBridge,
+    name: &str,
+    arguments: &Value,
+  ) -> Option<Result<McpToolResult, GameFailure>> {
     let schema: &Value = Self::find_schema(name)?;
 
     if let Err(failure) = Self::check_names(name, schema, arguments) {
       return Some(Err(failure));
     }
 
-    Some(match name {
+    if let Some(command) = GameExposedCommands::find_tool(name) {
+      return Some(Self::call_exposed(bridge, &command, arguments));
+    }
+
+    let called: Result<String, GameFailure> = match name {
       "game_start" => GameLaunch::of(arguments)
         .map_err(GameFailure::refused)
         .and_then(|launch| bridge.start(&launch)),
@@ -662,7 +662,6 @@ impl McpTools {
       "game_attach" => bridge.attach(),
       "game_detach" => bridge.detach(),
       "game_read" => Self::read_request("read", arguments).and_then(|kind| bridge.ask(kind)),
-      "game_pose" => Self::read_request("pose", arguments).and_then(|kind| bridge.ask(kind)),
       "game_input" => Self::read_request("input", arguments).and_then(|kind| bridge.ask(kind)),
       "game_console" => Self::read_request("console", arguments).and_then(|kind| bridge.ask(kind)),
       "game_wait" => Self::read_wait(arguments).and_then(|kind| bridge.ask(kind)),
@@ -675,6 +674,31 @@ impl McpTools {
         .and_then(|after| bridge.read_errors(after.as_ref())),
       "game_quit" => bridge.quit(),
       _ => return None,
+    };
+
+    Some(called.map(McpToolResult::from))
+  }
+
+  /// Calls exposed `command` with `arguments`, its values, answering its lines as text and its typed answer as
+  /// structured content.
+  fn call_exposed(
+    bridge: &mut GameBridge,
+    command: &GameExposedCommand,
+    arguments: &Value,
+  ) -> Result<McpToolResult, GameFailure> {
+    let result: Option<Value> = bridge.ask_result(GameRequestKind::Command {
+      name: command.signature().format_name(),
+      values: arguments.clone(),
+    })?;
+    let answered: GameConsoleResult = result
+      .map(serde_json::from_value)
+      .transpose()
+      .map_err(|error| GameFailure::Game(format!("the game answered no console result: {error}")))?
+      .unwrap_or_default();
+
+    Ok(McpToolResult {
+      text: answered.lines.join("\n"),
+      structured: answered.value,
     })
   }
 

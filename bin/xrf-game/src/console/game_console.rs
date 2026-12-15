@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
+use xrf_game_wire::CommandValues;
 use xrf_logging::LogLevels;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
@@ -95,6 +96,22 @@ impl GameConsole {
     self
       .registry
       .execute(&mut Self::lend(&mut self.effects, &self.log_levels, play, game), text)
+  }
+
+  /// Runs command `name`, a group's verb by its whole name (`camera pose`), with `values` against `play` and the
+  /// running `game`, `None` while it opens, as the bridge calls an exposed command: no line between.
+  pub(crate) fn execute_values(
+    &mut self,
+    play: GameConsolePlay<'_>,
+    game: Option<GameConsoleGame<'_>>,
+    name: &str,
+    values: &CommandValues,
+  ) -> ConsoleReply {
+    self.registry.execute_values(
+      &mut Self::lend(&mut self.effects, &self.log_levels, play, game),
+      name,
+      values,
+    )
   }
 
   /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.

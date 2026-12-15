@@ -1,6 +1,8 @@
 //! The command model the console, the bridge and scripts all call: a command's declaration and signature, derived
-//! from its arguments' type, its values read from words or JSON, and its help, usage and schema written from it.
+//! from its arguments' type, its values read from words or JSON, its help, usage and schema written from it, and the
+//! typed answer a command may give beside its lines.
 
+pub(crate) mod answer;
 pub(crate) mod command_argument;
 pub(crate) mod command_arguments;
 pub(crate) mod command_availability;

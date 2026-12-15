@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use crate::line::game_request_kind::GameRequestKind;
 
 /// Request line from bridge to game: an id the answer echoes and the request, as
-/// `{"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Ids are unique per connection, so bridges never take
-/// each other's answers.
+/// `{"id":"3","kind":"command","name":"camera pose","values":{"position":[1,2,3],"free":true}}`. Ids are unique per
+/// connection, so bridges never take each other's answers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GameRequest {
   /// Id the answer echoes.

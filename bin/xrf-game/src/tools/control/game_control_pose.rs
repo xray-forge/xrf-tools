@@ -1,112 +1,107 @@
 use std::time::Instant;
 
-use serde_json::{Value, json};
+use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
 use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
-use xrf_game_wire::{GamePoseCamera, GameRequestKind};
+use xrf_game_wire::{GameCameraPoseAnswer, GameCameraPoseArguments, GameCameraPoseCommand};
 use xrf_math::glam::Vec3;
 
-use crate::console::context::game_console_pace::GameConsolePace;
-use crate::tools::control::game_control_read::GameControlRead;
-use crate::tools::control::game_control_stood::GameControlStood;
+use crate::console::game_console_state::GameConsoleState;
 use crate::view::game_camera_manager::GameCameraManager;
-use crate::view::game_view_target::GameViewTarget;
 
-/// Pose from the bridge or the console `camera pose` line (`GameCameraPoseCommand::create_pose`): camera, position and
-/// target in engine space. Both place it through [`Self::stand_camera`] within the bridge's bounds
-/// (`GameRequestKind::check_pose`).
+/// The pose `camera pose` stands, read from its arguments whether a console line or the bridge's `game_pose` gave them:
+/// camera position and target in engine space, which camera, and whether the jump is covered. Its bounds were held as
+/// the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameControlPose {
   /// Camera position in metres.
   pub position: [f32; 3],
   /// Look target in metres; `None` keeps the view's heading.
   pub target: Option<[f32; 3]>,
-  /// Camera to place.
-  pub camera: GamePoseCamera,
+  /// Whether the free camera stands there rather than the actor.
+  pub is_free: bool,
   /// Whether the view is covered across the jump, black until it settles (`GameCameraManager::cover`).
   pub is_covered: bool,
 }
 
-impl GameControlPose {
-  /// Returns why a coordinate exceeds the bridge's bound, in the bridge's words.
-  pub(crate) fn check(&self) -> Option<String> {
-    GameRequestKind::check_pose(self.position.iter().chain(self.target.iter().flatten()))
-  }
-
-  /// Places the camera at `now` in the game of `game_loop` (`None` while opening) through `camera_manager`, answering
-  /// the bridge's JSON. The actor's pose is a loop command that moves a walking actor, noting a wait while paused or
-  /// failing during a replay; a free camera's is taken at once. A failure is the reason alone.
-  pub(crate) fn stand(
-    &self,
-    game_loop: Option<&GameLoop<GameState>>,
-    camera_manager: &GameCameraManager,
-    now: Instant,
-  ) -> Result<Value, String> {
-    let game_loop: &GameLoop<GameState> = game_loop.ok_or(GameControlRead::NO_LOOP)?;
-    let stood: GameControlStood<()> = self.stand_camera(game_loop, camera_manager, now, |command| {
-      game_loop
-        .send(command)
-        .map_err(|refusal| format!("Not taken: {refusal}"))
-    })?;
-    let view_target: GameViewTarget = camera_manager.get_view_target();
-    let taken: Option<&str> =
-      (stood.sent.is_some() && game_loop.get_snapshots().is_paused()).then_some(GameConsolePace::TAKEN_LATER);
-
-    Ok(json!({
-      "positionM": self.position,
-      "targetM": self.target,
-      "taken": taken,
-      "camera": self.camera,
-      "view": view_target.get_name(),
-    }))
-  }
-
-  /// Places the checked camera at `now` through `camera_manager`: a free camera at once, or the actor's pose handed to
-  /// `send`, the control rotation turning once `send` accepts it, the view covered from before the jump where asked.
-  /// Returns the camera placed and `send`'s answer, or why not.
-  pub(crate) fn stand_camera<T>(
-    &self,
-    game_loop: &GameLoop<GameState>,
-    camera_manager: &GameCameraManager,
-    now: Instant,
-    send: impl FnOnce(GameCommand) -> Result<T, String>,
-  ) -> Result<GameControlStood<T>, String> {
-    if let Some(reason) = self.check() {
-      return Err(reason);
+impl From<GameCameraPoseArguments> for GameControlPose {
+  fn from(arguments: GameCameraPoseArguments) -> Self {
+    Self {
+      position: arguments.position,
+      target: arguments.target,
+      is_free: arguments.free,
+      is_covered: arguments.fade,
     }
+  }
+}
 
+impl GameControlPose {
+  /// Stands the camera at `now` in the game `state` lends: the free camera at once, answered at once, paused or
+  /// replaying; or the actor's pose sent as a recorded loop command (`GameConsoleState::send_taken`), answered at the
+  /// tick taking it, at once while paused and refused during a replay, the control rotation turning once the loop's
+  /// channel takes it. Where asked, the view is covered from before the jump, the cover withdrawn for a pose refused.
+  /// Each answer carries `camera pose`'s typed answer (`GameCameraPoseAnswer`), the actor's with the tick taking it.
+  pub(crate) fn stand(&self, state: &GameConsoleState<'_>, now: Instant) -> ConsoleReply {
+    let Some(game) = state.game.as_ref() else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+    };
     let position: Vec3 = Vec3::from(self.position);
     let camera: MovementCamera = match self.target {
       Some(target) => MovementCamera::looking_at(position, Vec3::from(target)),
-      None => MovementCamera::facing(position, Self::get_view_heading(game_loop, camera_manager, now)),
+      None => MovementCamera::facing(
+        position,
+        Self::get_view_heading(game.game_loop, game.camera_manager, now),
+      ),
     };
+
     // Before the jump, so the view's next jump the cover takes for its own is this one.
     if self.is_covered {
-      camera_manager.cover(now);
+      game.camera_manager.cover(now);
     }
 
-    let sent: Option<T> = match self.camera {
-      GamePoseCamera::Free => {
-        camera_manager.stand_free(camera, now);
+    let [x, y, z] = self.position;
 
-        None
+    if self.is_free {
+      game.camera_manager.stand_free(camera, now);
+
+      return ConsoleReply::Now(ConsoleAnswer::answer::<GameCameraPoseCommand>(
+        vec![format!(
+          "Free camera at x {x:.1} y {y:.1} z {z:.1}; the actor stands where it was"
+        )],
+        &self.create_answer(None, game.camera_manager),
+      ));
+    }
+
+    let line: String = format!("Actor stood at x {x:.1} y {y:.1} z {z:.1}");
+    let answer: GameCameraPoseAnswer = self.create_answer(None, game.camera_manager);
+    let reply: ConsoleReply = state.send_taken(GameCommand::World(GameWorldCommand::Pose(camera)), move |tick| {
+      ConsoleAnswer::answer::<GameCameraPoseCommand>(vec![line], &GameCameraPoseAnswer { taken: tick, ..answer })
+    });
+
+    match &reply {
+      ConsoleReply::Now(answer) if answer.is_failed => {
+        if self.is_covered {
+          game.camera_manager.withdraw_cover();
+        }
       }
-      GamePoseCamera::Actor => {
-        let sent: T = send(GameCommand::World(GameWorldCommand::Pose(camera))).inspect_err(|_| {
-          if self.is_covered {
-            camera_manager.withdraw_cover();
-          }
-        })?;
+      _ => game.camera_manager.get_control_rotation().face(camera.get_heading()),
+    }
 
-        camera_manager.get_control_rotation().face(camera.get_heading());
+    reply
+  }
 
-        Some(sent)
-      }
-    };
-
-    Ok(GameControlStood { camera, sent })
+  /// `camera pose`'s typed answer to this pose, taken at tick `taken` where the loop took it, the view following what
+  /// `camera_manager` names as it stands.
+  fn create_answer(&self, taken: Option<u64>, camera_manager: &GameCameraManager) -> GameCameraPoseAnswer {
+    GameCameraPoseAnswer {
+      position: self.position,
+      target: self.target,
+      free: self.is_free,
+      taken,
+      view: String::from(camera_manager.get_view_target().get_name()),
+    }
   }
 
   /// Returns the view's heading at `now`: its drawn camera, else the actor's control rotation before the first frame.

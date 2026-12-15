@@ -23,6 +23,7 @@ use xrf_game_overlay::{
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
+use xrf_game_wire::CommandValues;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
@@ -236,13 +237,39 @@ pub(crate) fn run_line(
   camera_manager: &Arc<GameCameraManager>,
   line: &str,
 ) -> ConsoleReply {
+  run_lent(game_loop, camera_manager, |play, game| {
+    console.execute(play, game, line)
+  })
+}
+
+/// Runs command `name` with `values` in `console`, as the bridge calls an exposed command, against what `run_line`
+/// lends a line.
+pub(crate) fn run_values(
+  console: &mut GameConsole,
+  game_loop: Option<&GameLoop<GameState>>,
+  camera_manager: &Arc<GameCameraManager>,
+  name: &str,
+  values: &CommandValues,
+) -> ConsoleReply {
+  run_lent(game_loop, camera_manager, |play, game| {
+    console.execute_values(play, game, name, values)
+  })
+}
+
+/// Runs `execute` against default settings, panels and window input, plus `game_loop` with still weather and music and
+/// `camera_manager` when it runs.
+fn run_lent(
+  game_loop: Option<&GameLoop<GameState>>,
+  camera_manager: &Arc<GameCameraManager>,
+  execute: impl FnOnce(GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
+) -> ConsoleReply {
   let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let mut extensions: GameExtensions = extensions();
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut weather: GameWeather = GameWeather::default();
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  console.execute(
+  execute(
     lend_play(&mut settings, &mut extensions, &mut window_input),
     game_loop.map(|game_loop| GameConsoleGame {
       game_loop,
@@ -255,7 +282,6 @@ pub(crate) fn run_line(
       frame_times: &frame_times,
       camera_manager,
     }),
-    line,
   )
 }
 

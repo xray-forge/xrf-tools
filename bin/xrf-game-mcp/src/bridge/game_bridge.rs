@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use log::LevelFilter;
+use serde_json::Value;
 use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 use xrf_game_wire::{
@@ -319,6 +320,19 @@ impl GameBridge {
   /// exited or closed its stream is reported gone, with a child's exit code and its log's panics and last errors, and
   /// released so the next `start` needs no quit.
   pub fn ask(&mut self, kind: GameRequestKind) -> Result<String, GameFailure> {
+    Ok(match self.ask_result(kind)? {
+      Some(result) => serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string()),
+      None => String::from("done"),
+    })
+  }
+
+  /// Sends a request to the driven game as [`Self::ask`] does, returning its result as the game wrote it; none for an
+  /// answer with none.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`Self::ask`] returns.
+  pub fn ask_result(&mut self, kind: GameRequestKind) -> Result<Option<Value>, GameFailure> {
     if let Some(reason) = kind.check() {
       return Err(GameFailure::refused(reason));
     }
@@ -343,8 +357,7 @@ impl GameBridge {
     };
 
     match (response.ok, response.result) {
-      (true, Some(result)) => Ok(serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string())),
-      (true, None) => Ok(String::from("done")),
+      (true, result) => Ok(result),
       (false, _) => Err(GameFailure::Game(response.error.unwrap_or_default())),
     }
   }

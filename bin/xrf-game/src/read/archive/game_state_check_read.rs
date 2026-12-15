@@ -132,6 +132,10 @@ impl GameRead for GameStateCheckRead {
       ));
     }
 
-    ConsoleAnswer { lines, is_failed }
+    ConsoleAnswer {
+      lines,
+      is_failed,
+      value: None,
+    }
   }
 }

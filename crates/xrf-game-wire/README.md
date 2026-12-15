@@ -3,7 +3,7 @@
 Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
 [xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
 [xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
-words. The crate holds four contracts:
+words. The crate holds five contracts:
 
 - **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
   (`GameRequestKind::check`).
@@ -11,6 +11,8 @@ words. The crate holds four contracts:
 - **Attach file**: `GameAttach`, what a `--listen` game writes to `attach.json` so a bridge can find it.
 - **Command model**: `CommandDeclaration` and its `CommandSignature`, what the console, the bridge and scripts call a
   command by.
+- **Exposed commands**: `GameExposedCommands`, the static catalog of the commands the bridge offers as tools of their
+  own, each declared here with its arguments.
 
 ## Use
 
@@ -36,9 +38,9 @@ Each line is one JSON object. Each side skips lines it cannot read (`GameRequest
 game's standard error is not piped; its log file holds every record.
 
 - **Request** (`GameRequest`): an id and a `kind` with its arguments,
-  `{"id":"3f0c9a1b-3","kind":"pose","position":[1,2,3],"target":[1,2,4]}`. Kinds (`GameRequestKind`) are `read`,
-  `pose`, `input`, `console`, `wait`, `capture` and `quit`. Ids carry a per-channel prefix, so a late answer to a
-  departed bridge is never taken by the next.
+  `{"id":"3f0c9a1b-3","kind":"command","name":"camera pose","values":{"position":[1,2,3]}}`. Kinds
+  (`GameRequestKind`) are `read`, `command`, `input`, `console`, `wait`, `capture` and `quit`. Ids carry a
+  per-channel prefix, so a late answer to a departed bridge is never taken by the next.
 - **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words.
 - **Event** (`GameEvent`): `{"event":"ready","level":"<level>"}`, sent once the renderer reports every sector, particle
   and texture of the started game's level settled, so a capture after it shows the whole level. A game started with no
@@ -58,7 +60,7 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 | Read rows (`GameReadSubject::MOST_ROWS`)   | 200                                             |
 | Frame span                                 | above 0, at most 10 s                           |
 | Object id, event tick                      | 53 bits                                         |
-| Pose coordinate                            | 100 km                                          |
+| `camera pose` coordinate, by its signature | 100 km                                          |
 | Mouse counts, place                        | 100,000                                         |
 | Wheel step                                 | 1,000 lines                                     |
 | One request's input (`GameInput::LONGEST`) | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
@@ -75,10 +77,11 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
   `GameFrameSection`, all but `groups` and `graph` by default, and `seconds`), `weather` and `sound` (`voices`).
   Omitted counts take the panel default of 50. What a reading holds is the game's rule
   ([xrf-game](../../bin/xrf-game/README.md)).
-- **`pose`** places `camera` (`GamePoseCamera`). `actor`, the default, is a recorded loop command: it moves a walking
-  actor, is refused in a replay, and while paused is taken on the next step. `free` places the free camera at once,
-  also while paused or replaying. The answer holds `positionM`, `targetM`, `camera`, `view` and `taken` (null when
-  taken at once). The console `camera pose` line uses the same bounds (`GameRequestKind::check_pose`).
+- **`command`** runs an exposed command by its whole `name` with `values`, its arguments by name, checked against
+  its signature on both sides ([Exposed commands](#exposed-commands)), and answers with the console's lines and its
+  typed answer (`GameConsoleResult`: `lines`, and `value` where the command declares an answer) as
+  `console` does, once the command answers: `camera pose` (`game_pose`) at the tick taking the actor's pose, at once
+  while paused or for the free camera.
 - **`input`** plays steps (`GameInput`, named by `type`) as window events after earlier ones, answering with the
   `delivered` count once the last step ends:
   - `press`, `down`, `up` take SDL scancode names (`W`, `Grave`, `Return`, `Left Shift`). `press` holds the key 40 ms
@@ -91,7 +94,8 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
     Hand-made `mouse_down`/`mouse_up` sequences need a wait of about 50 ms before the first move and after the last,
     since steps without waits arrive in one frame.
   - `text`, `click`, `wheel` and `wait` complete the set. `GameInput::get_length` gives each step's duration.
-- **`console`** runs a line as the drawer does and answers with the console's lines.
+- **`console`** runs a line as the drawer does and answers with the console's lines, and a command's typed answer
+  where it declares one (`GameConsoleResult`).
 - **`wait`** (`GameWaitRequest`) waits for one `goal` (`GameWaitUntil`): `tick`, `ticks` past the latest frame,
   `game_seconds` past the latest frame, `log` (`text` in a later record's message or target), or `flow` (`menu`,
   `loading` or `playing`, `GameWaitFlow`, met once its `console` line answered):
@@ -190,6 +194,29 @@ assert_eq!(Step::signature().format_help(), "step [ticks] - runs the game a numb
 assert_eq!(Step::read_arguments(&values).expect("read").ticks, Some(10));
 assert_eq!(values.create_line(&Step::signature()), "step 10");
 ```
+
+## Exposed commands
+
+An exposed command's declaration (`IS_EXPOSED`) and its `Arguments` live here rather than in the game, so the bridge
+reads its signature before any game runs and both sides check a call against it. The `Arguments` type stays first in
+its command's file, as every declaration's does; the game implements the console's `run` for the wire's type in an
+aspect file of its own (`bin/xrf-game/src/tools/control/game_camera_pose_command_run.rs`) and registers it.
+
+`GameExposedCommands::ALL` lists each as a `GameExposedCommand`: its tool's name (`game_pose`), its declaration's
+`signature` and, made by `answering::<C>`, its answer's schema, a `const` that refuses, as it compiles, a command not
+declared exposed. The bridge lists one tool per entry after its own, its description the signature's `describe` lines,
+its input schema `create_schema` and its output schema `create_answer_schema`, and calls it as
+a `command` request with the tool's arguments as values; `read_values` checks them, and `GameRequestKind::check`
+refuses a name not in the catalog. The game runs the values through `ConsoleRegistry::execute_values`, the same `run`
+a console line reaches.
+
+A command answering a typed value beside its lines implements `CommandAnswering`, its `Answer` a struct deriving
+`CommandAnswer` (serde's `Serialize` beside it), declared after its `Arguments` in its command's file
+(`GameCameraPoseAnswer`). Each field is named as written and described by its doc: a `bool`, a whole or real number, a
+`String` or a point, an `Option` one written as null when empty; every field is required, so the schema says what an
+agent reads. The game's `run` answers `ConsoleAnswer::answer::<C>(lines, &answer)`, the console shows the lines, and
+the bridge gives the lines as text and the value as the call's structured content. A command declaring none answers
+lines alone. Today the catalog lists `camera pose`; an exposed command adds its file and one entry.
 
 ## Checks
 

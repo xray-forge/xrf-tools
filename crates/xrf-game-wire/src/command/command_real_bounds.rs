@@ -93,9 +93,21 @@ impl CommandRealBounds {
     }
   }
 
-  /// `value` as a refusal names it: as a line writes it, in exponent form where it is far from 1
-  /// (`3.4028235e38`).
-  pub(crate) fn format_number(&self, value: f64) -> String {
+  /// `value`, a JSON number given, as a refusal names it: as given, an `f64` whatever its type holds, in exponent form
+  /// where it is far from 1 (`1e39`, which an `f32` narrows past).
+  pub(crate) fn format_given(value: f64) -> String {
+    let is_far: bool = value.is_finite() && value != 0.0 && !(1e-4..1e16).contains(&value.abs());
+
+    if is_far {
+      format!("{value:e}")
+    } else {
+      value.to_string()
+    }
+  }
+
+  /// `value`, one of its declared ends, as a refusal names it: as a line writes it, in exponent form where it is far
+  /// from 1 (`3.4028235e38`), as its type holds it.
+  fn format_number(&self, value: f64) -> String {
     let is_far: bool = value.is_finite() && value != 0.0 && !(1e-4..1e16).contains(&value.abs());
 
     match (self.is_single, is_far) {

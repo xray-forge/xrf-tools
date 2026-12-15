@@ -47,9 +47,12 @@ impl McpServer {
     which spreads its counts over its time as a hand does, before walking or while the key is held; a `move` turns \
     its whole count in one frame, a jump of the view that bends the path, so keep it for one jump of the look or for \
     placing the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it \
-    on from standing. To frame a view without \
-    moving the actor, pose with `camera` `free` (taken while paused and in a replay) and capture; `camera free off` \
-    puts the view back on the actor, and while the view is elsewhere a cyan post marks where the actor stands. \
+    on from standing; game_pose is the console's `camera pose`, answered with its lines and, as structured \
+    content, where it stood and the tick that took the actor's pose (`taken`), at that tick. To frame a view \
+    without moving the actor, call game_pose with `free` true (taken while paused and in a replay) and capture; \
+    game_console `camera goto <id>` stands the free camera a few metres off an object, \
+    `find <text>` giving its id, and `camera free off` puts the view back on the actor; while the view is elsewhere \
+    a cyan post marks where the actor stands. \
     game_console `draw` lists what can be drawn into the view of A-Life and the level (squads, smart terrains, the \
     switch distances, the game graph, volumes) with its colours, `draw <kind> on|off` switches one for a capture, and \
     game_read `status` names those drawn (`drawn`). `view debug` lists the renderer's debug views (the AI map's \
@@ -146,18 +149,13 @@ impl McpServer {
 
     match McpTools::call(&mut self.bridge, name, &arguments) {
       None => Self::fail(id, Self::INVALID_PARAMS, &format!("Unknown tool '{name}'.")),
-      Some(result) => {
-        let content =
-          |text: String, is_error: bool| json!({ "content": [{ "type": "text", "text": text }], "isError": is_error });
-
-        Self::succeed(
-          id,
-          match result {
-            Ok(text) => content(text, false),
-            Err(failure) => content(failure.to_string(), true),
-          },
-        )
-      }
+      Some(result) => Self::succeed(
+        id,
+        match result {
+          Ok(result) => result.create_result(),
+          Err(failure) => json!({ "content": [{ "type": "text", "text": failure.to_string() }], "isError": true }),
+        },
+      ),
     }
   }
 

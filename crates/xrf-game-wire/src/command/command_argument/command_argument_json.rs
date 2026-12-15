@@ -120,7 +120,7 @@ impl CommandArgument {
       CommandKind::Real(bounds) => {
         let number: f64 = value.as_f64().ok_or_else(|| refuse("a number"))?;
 
-        self.check_real(number, bounds, bounds.format_number(number))
+        self.check_real(number, bounds, CommandRealBounds::format_given(number))
       }
       CommandKind::Text { most } | CommandKind::Supplied { most, .. } => {
         self.check_text(value.as_str().ok_or_else(|| refuse("one word"))?, *most, true)
@@ -137,7 +137,7 @@ impl CommandArgument {
           .map(|axis| {
             let number: f64 = axis.as_f64().ok_or_else(|| refuse("three numbers, x y z"))?;
 
-            self.check_real(number, bounds, bounds.format_number(number))
+            self.check_real(number, bounds, CommandRealBounds::format_given(number))
           })
           .collect::<Result<Vec<Value>, CommandRefusal>>()
           .map(Value::Array)

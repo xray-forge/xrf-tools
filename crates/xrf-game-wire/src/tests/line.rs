@@ -4,7 +4,6 @@ use serde_json::json;
 
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
-use crate::line::arguments::game_pose_camera::GamePoseCamera;
 use crate::line::arguments::read::game_frame_section::GameFrameSection;
 use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
@@ -19,30 +18,19 @@ use crate::line::game_response::GameResponse;
 #[test]
 fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
   assert_eq!(
-    GameRequest::parse(r#" {"id":"3","kind":"pose","position":[1,2,3],"target":[1,2,4]} "#),
+    GameRequest::parse(r#" {"id":"3","kind":"command","name":"camera pose","values":{"position":[1,2,3]}} "#),
     Some(GameRequest {
       id: String::from("3"),
-      kind: GameRequestKind::Pose {
-        position: [1.0, 2.0, 3.0],
-        target: [1.0, 2.0, 4.0],
-        camera: GamePoseCamera::Actor,
-        fade: false,
+      kind: GameRequestKind::Command {
+        name: String::from("camera pose"),
+        values: json!({ "position": [1, 2, 3] }),
       },
     })
   );
   assert_eq!(
-    GameRequest::parse(r#"{"id":"4","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"free","fade":true}"#)
-      .map(|request| request.kind),
-    Some(GameRequestKind::Pose {
-      position: [1.0, 2.0, 3.0],
-      target: [1.0, 2.0, 4.0],
-      camera: GamePoseCamera::Free,
-      fade: true,
-    })
-  );
-  assert_eq!(
-    GameRequest::parse(r#"{"id":"6","kind":"pose","position":[1,2,3],"target":[1,2,4],"camera":"eyes"}"#),
-    None
+    GameRequest::parse(r#"{"id":"6","kind":"command","values":{"position":[1,2,3]}}"#),
+    None,
+    "a command is named"
   );
   assert_eq!(
     GameRequest::parse(r#"{"id":"8","kind":"console","line":"settings list shadows"}"#).map(|request| request.kind),

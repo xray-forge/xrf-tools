@@ -6,9 +6,11 @@ use std::task::Waker;
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
-use serde_json::json;
+use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
-use xrf_game_wire::{GameAttach, GameReadSubject, GameRequest, GameRequestKind, GameResponse};
+use xrf_game_wire::{
+  GameAttach, GameCameraPoseAnswer, GameConsoleResult, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+};
 
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_bridge::GameBridge;
@@ -20,8 +22,26 @@ use crate::tests::fixtures::{ExitedProcess, create_directory};
 /// Upper bound for every exchange, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(20);
 
+/// What the played game answers `camera pose` with, as the game answers an actor's pose at the tick taking it.
+fn create_stood() -> GameConsoleResult {
+  GameConsoleResult {
+    lines: vec![String::from("Actor stood at x 1.0 y 2.0 z 3.0")],
+    value: Some(
+      serde_json::to_value(GameCameraPoseAnswer {
+        position: [1.0, 2.0, 3.0],
+        target: None,
+        free: false,
+        taken: Some(4210),
+        view: String::from("actor"),
+      })
+      .expect("written"),
+    ),
+  }
+}
+
 /// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
-/// with its level, and forwards every message to `taken` in order. The endpoint drops afterwards, as on game exit.
+/// with its level and an actor's pose, and forwards every message to `taken` in order. The endpoint drops afterwards,
+/// as on game exit.
 fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
     match endpoint.take_message() {
@@ -31,6 +51,9 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
             GameRequestKind::Read {
               subject: GameReadSubject::Status,
             } => GameResponse::succeed(id, json!({ "level": "zaton" })),
+            GameRequestKind::Command { name, .. } if name == "camera pose" => {
+              GameResponse::succeed(id, json!(create_stood()))
+            }
             _ => GameResponse::fail(id, String::from("not in this test")),
           });
         }
@@ -284,4 +307,48 @@ fn says_an_attach_file_a_game_that_no_longer_runs_left_behind_is_left_over_and_k
   assert!(file.is_file(), "the file is left in place");
 
   let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn answers_an_exposed_commands_call_with_its_lines_as_text_and_its_typed_answer_as_structured_content() {
+  let game: PlayedGame = PlayedGame::start("structured");
+  let mut bridge: GameBridge = game.create_bridge();
+
+  bridge.attach().expect("attached");
+
+  let mut server: McpServer = McpServer::new(bridge);
+  let call: Value = json!({
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": { "name": "game_pose", "arguments": { "position": [1, 2, 3] } }
+  });
+  let answered: Value = server.handle_line(&call.to_string()).expect("answered");
+  let stood: GameConsoleResult = create_stood();
+
+  // The attach's status read, then the call as a command request carrying the tool's arguments as its values.
+  game.take();
+  assert!(
+    matches!(
+      game.take(),
+      GameEndpointMessage::Request(GameRequest {
+        kind: GameRequestKind::Command { ref name, ref values },
+        ..
+      }) if name == "camera pose" && *values == json!({ "position": [1, 2, 3] })
+    ),
+    "the call is camera pose's"
+  );
+  assert_eq!(answered["result"]["isError"], json!(false), "{answered}");
+  assert_eq!(
+    answered["result"]["content"][0]["text"],
+    json!("Actor stood at x 1.0 y 2.0 z 3.0")
+  );
+  assert_eq!(
+    answered["result"]["structuredContent"],
+    stood.value.expect("a typed answer")
+  );
+  assert_eq!(answered["result"]["structuredContent"]["taken"], json!(4210));
+
+  drop(server);
+  game.stop();
 }

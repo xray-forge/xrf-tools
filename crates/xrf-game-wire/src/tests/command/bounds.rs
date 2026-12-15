@@ -122,6 +122,41 @@ fn names_only_the_declared_end_of_a_real_its_type_bounds_at_the_other() {
 }
 
 #[test]
+fn names_a_json_number_past_its_type_as_given_and_its_declared_ends_as_its_type_holds_them() {
+  let read = |signature: &CommandSignature, given: Value| {
+    CommandValues::read_json(signature, &given)
+      .map(|_| ())
+      .map_err(|refusal| refusal.to_string())
+  };
+
+  for (given, refusal) in [
+    (
+      json!({ "position": [1e39, 0, 0] }),
+      "position is 1e39, past its bounds -100000 to 100000",
+    ),
+    (
+      json!({ "position": [0, -2.5e5, 0] }),
+      "position is -250000, past its bounds -100000 to 100000",
+    ),
+  ] {
+    assert_eq!(
+      read(&Pose::signature(), given.clone()),
+      Err(String::from(refusal)),
+      "{given}"
+    );
+  }
+
+  assert_eq!(
+    read(&Rate::signature(), json!({ "factor": 1e39, "depth": 0, "ceiling": 0 })),
+    Err(String::from("factor is a number an f32 holds, not '1e39'"))
+  );
+  assert_eq!(
+    read(&Rate::signature(), json!({ "factor": -1e39, "depth": 0, "ceiling": 0 })),
+    Err(String::from("factor is -1e39, past its bound above 0"))
+  );
+}
+
+#[test]
 fn refuses_json_at_an_open_end_as_its_words_are_refused() {
   for (given, refusal) in [
     (

@@ -1,11 +1,11 @@
 use serde_json::{Value, json};
 
 use crate::command::command_declaration::CommandDeclaration;
-use crate::line::game_request_kind::GameRequestKind;
+use crate::exposed::game_camera_pose_command::GameCameraPoseCommand;
 use crate::tests::command::fixtures::{Draw, Echo, Give, Pose};
 
-/// A signature's schema is written as the bridge writes its tools' by hand (`game_pose`'s points, `game_wait`'s
-/// bounds), so generated tools can stand in for them unchanged.
+/// A signature's schema is written as the bridge writes its own tools' by hand (points, `game_wait`'s bounds), so an
+/// exposed command's tool reads as they do.
 #[test]
 fn writes_a_schema_in_the_bridge_s_style() {
   let point = |what: &str| {
@@ -13,8 +13,8 @@ fn writes_a_schema_in_the_bridge_s_style() {
       "type": "array",
       "items": {
         "type": "number",
-        "minimum": -GameRequestKind::MOST_COORDINATE,
-        "maximum": GameRequestKind::MOST_COORDINATE
+        "minimum": -GameCameraPoseCommand::MOST_COORDINATE,
+        "maximum": GameCameraPoseCommand::MOST_COORDINATE
       },
       "minItems": 3,
       "maxItems": 3,

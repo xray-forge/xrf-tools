@@ -8,7 +8,10 @@ use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_state::GameState;
-use xrf_game_wire::{GameCaptureMode, GameEvent, GameRequest, GameRequestKind, GameResponse, GameWaitRequest};
+use xrf_game_wire::{
+  CommandValues, GameCaptureMode, GameConsoleResult, GameEvent, GameExposedCommand, GameExposedCommands, GameRequest,
+  GameRequestKind, GameResponse, GameWaitRequest,
+};
 
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -17,7 +20,6 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_running::GameRunning;
 use crate::tools::control::game_control_input::GameControlInput;
-use crate::tools::control::game_control_pose::GameControlPose;
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_control_wait::GameControlWait;
 use crate::tools::control::game_read_reply::GameReadReply;
@@ -31,11 +33,11 @@ use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 
-/// Control endpoint handler, the topmost presentation layer: panel reads, poses, played input, console lines, waits,
-/// captures and quit. Each frame it announces readiness once, answers finished input, answers arrived or expired waits,
-/// takes messages in order (checked by `GameRequestKind::check`; a leave drops the bridge's requests and held input;
-/// input end or quit ends play), then answers waits again, an order the bridge relies on. Requests unanswered when play
-/// ends are answered as failed.
+/// Control endpoint handler, the topmost presentation layer: panel reads, exposed commands, played input, console
+/// lines, waits, captures and quit. Each frame it announces readiness once, answers finished input, answers arrived or
+/// expired waits, takes messages in order (checked by `GameRequestKind::check`; a leave drops the bridge's requests and
+/// held input; input end or quit ends play), then answers waits again, an order the bridge relies on. Requests
+/// unanswered when play ends are answered as failed.
 pub(crate) struct GameControl {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
@@ -146,6 +148,14 @@ impl GameControl {
           deadline: now + Self::ANSWER_DEADLINE,
         });
       }
+      GameRequestKind::Command { name, values } => match Self::call(context, &name, &values) {
+        Ok(request_id) => self.waits.push(GameControlWait::Console {
+          id,
+          request_id,
+          deadline: now + Self::ANSWER_DEADLINE,
+        }),
+        Err(reason) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
+      },
       GameRequestKind::Wait(request) => self.wait(id, request, context),
       GameRequestKind::Read { subject } => {
         let panel_context: GamePanelContext<'_> = GamePanelContext::of(context, now);
@@ -161,24 +171,6 @@ impl GameControl {
             pending: pending.until(now + Self::ANSWER_DEADLINE, Self::describe_unanswered("the game loop")),
           }),
         }
-      }
-      GameRequestKind::Pose {
-        position,
-        target,
-        camera,
-        fade,
-      } => {
-        let pose: GameControlPose = GameControlPose {
-          position,
-          target: Some(target),
-          camera,
-          is_covered: fade,
-        };
-
-        self.endpoint.answer(&match Self::pose(context, &pose) {
-          Ok(result) => GameResponse::succeed(&id, result),
-          Err(reason) => GameResponse::fail(&id, reason),
-        });
       }
       GameRequestKind::Capture { mode } => {
         let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
@@ -208,6 +200,16 @@ impl GameControl {
       GameCaptureMode::Tools => GameScreenshotKind::Tools,
       GameCaptureMode::Clean => GameScreenshotKind::Clean,
     }
+  }
+
+  /// Runs exposed command `name` with `given`, its values, through the console as an agent's
+  /// (`GameLayerContext::run_values`), returning the request id its answer comes by, answered as a console line is.
+  /// Refuses, as the request's check did on receipt, a name no exposed command has and values its signature refuses.
+  fn call(context: &mut GameLayerContext<'_>, name: &str, given: &Value) -> Result<GameConsoleRequestId, String> {
+    let command: GameExposedCommand = GameExposedCommands::require(name)?;
+    let values: CommandValues = command.read_values(given).map_err(|refusal| refusal.to_string())?;
+
+    Ok(context.run_values(&command.signature(), &values, GameConsoleSource::Agent))
   }
 
   /// Arms the wait `request` before running its console line, so the line can meet it; answers at once when it cannot,
@@ -296,14 +298,19 @@ impl GameControl {
     }
   }
 
-  /// Creates the response to console line `id` from `answer`: its lines, or as a failure when refused.
+  /// Creates the response to console line or command `id` from `answer`: its lines and its typed answer where it has
+  /// one (`GameConsoleResult`), or as a failure when refused.
   pub(crate) fn describe_console_answer(id: &str, answer: ConsoleAnswer) -> GameResponse {
-    let ConsoleAnswer { lines, is_failed } = answer;
+    let ConsoleAnswer {
+      lines,
+      is_failed,
+      value,
+    } = answer;
 
     if is_failed {
       GameResponse::fail(id, lines.join("\n"))
     } else {
-      GameResponse::succeed(id, json!({ "lines": lines }))
+      GameResponse::succeed(id, json!(GameConsoleResult { lines, value }))
     }
   }
 
@@ -312,15 +319,6 @@ impl GameControl {
     format!(
       "{who} gave no answer in {} s, past the bridge's wait for it",
       Self::ANSWER_DEADLINE.as_secs()
-    )
-  }
-
-  /// Places `pose`'s camera in the running game (`GameControlPose::stand`).
-  fn pose(context: &GameLayerContext<'_>, pose: &GameControlPose) -> Result<Value, String> {
-    pose.stand(
-      context.flow.get_running().map(GameRunning::get_loop),
-      context.flow.get_camera_manager(),
-      Instant::now(),
     )
   }
 
