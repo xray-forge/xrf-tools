@@ -1,4 +1,4 @@
-use xrf_game_wire::{CommandArgument, CommandKind};
+use xrf_game_command::{CommandArgument, CommandKind};
 
 use crate::console_context::ConsoleContext;
 use crate::console_value::ConsoleValue;

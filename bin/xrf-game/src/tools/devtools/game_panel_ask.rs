@@ -1,4 +1,4 @@
-use xrf_game_wire::CommandRefusal;
+use xrf_game_command::CommandRefusal;
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::layer::game_layer_context::GameLayerContext;

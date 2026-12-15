@@ -57,6 +57,7 @@ xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-body = { workspace = true }
+xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }

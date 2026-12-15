@@ -1,8 +1,8 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;

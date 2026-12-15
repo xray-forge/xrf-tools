@@ -2,7 +2,7 @@
 name = "xrf-game-wire"
 version = "0.1.0"
 publish = false
-description = "XRF game: the control endpoint's wire and command model the game and its MCP bridge share"
+description = "XRF game: the control endpoint's wire the game and its MCP bridge share"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-xrf-game-wire-derive = { workspace = true }
+xrf-game-command = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }

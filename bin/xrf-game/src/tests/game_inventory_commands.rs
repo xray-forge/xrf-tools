@@ -1,9 +1,9 @@
 use std::fmt::Debug;
 
+use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameInventoryModel, GameItemModel, GameQuickModel};
-use xrf_game_wire::{CommandDeclaration, CommandValues};
 
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_command::{

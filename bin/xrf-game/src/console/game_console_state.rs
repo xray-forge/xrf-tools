@@ -3,11 +3,11 @@ use std::fmt::Display;
 use std::path::Path;
 use std::sync::Mutex;
 
+use xrf_game_command::CommandDeclaration;
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 use xrf_game_state::{GameCommand, GameError, GameState};
-use xrf_game_wire::CommandDeclaration;
 use xrf_logging::LogLevels;
 
 use crate::console::commands::play::game_travel_command::GameTravelCommand;

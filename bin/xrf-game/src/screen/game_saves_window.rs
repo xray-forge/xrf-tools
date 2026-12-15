@@ -1,8 +1,8 @@
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
+use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
-use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};

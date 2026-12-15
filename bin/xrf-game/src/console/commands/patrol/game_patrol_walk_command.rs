@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_game_state::{GameCommand, GameWorldCommand};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console_family::GameConsoleFamily;

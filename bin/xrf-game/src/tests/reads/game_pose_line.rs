@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
+use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_wire::{CommandDeclaration, CommandRefusal, CommandValues, GameCameraPoseCommand, GameRequestKind};
+use xrf_game_wire::{GameCameraPoseCommand, GameRequestKind};
 
 use crate::console::game_console::GameConsole;
 use crate::tests::fixtures::{console, run_line, wait_line};

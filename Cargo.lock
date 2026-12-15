@@ -9348,6 +9348,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-body",
+ "xrf-game-command",
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-contract",
@@ -9511,6 +9512,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-command"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "xrf-game-command-derive",
+]
+
+[[package]]
+name = "xrf-game-command-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "xrf-game-config"
 version = "0.1.0"
 dependencies = [
@@ -9527,7 +9546,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
- "xrf-game-wire",
+ "xrf-game-command",
 ]
 
 [[package]]
@@ -9536,8 +9555,8 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "xrf-game-archive",
+ "xrf-game-command",
  "xrf-game-objects",
- "xrf-game-wire",
  "xrf-math",
 ]
 
@@ -9677,6 +9696,7 @@ dependencies = [
  "xrf-collections",
  "xrf-directories",
  "xrf-error",
+ "xrf-game-command",
  "xrf-game-endpoint",
  "xrf-game-wire",
  "xrf-logging",
@@ -9938,16 +9958,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
- "xrf-game-wire-derive",
-]
-
-[[package]]
-name = "xrf-game-wire-derive"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.10",
+ "xrf-game-command",
 ]
 
 [[package]]

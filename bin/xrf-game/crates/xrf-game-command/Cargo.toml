@@ -1,0 +1,22 @@
+[package]
+name = "xrf-game-command"
+version = "0.1.0"
+publish = false
+description = "XRF game: the command model every caller declares and calls a command by, its signature, values, help and schema"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "foundation"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+xrf-game-command-derive = { workspace = true }
+
+[lints]
+workspace = true

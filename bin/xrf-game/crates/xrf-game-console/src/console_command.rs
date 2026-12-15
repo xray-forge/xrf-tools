@@ -1,6 +1,6 @@
 use std::fmt;
 
-use xrf_game_wire::{CommandAvailability, CommandRefusal, CommandSignature, CommandValues};
+use xrf_game_command::{CommandAvailability, CommandRefusal, CommandSignature, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;

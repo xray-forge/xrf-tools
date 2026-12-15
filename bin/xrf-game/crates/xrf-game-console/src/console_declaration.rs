@@ -1,4 +1,4 @@
-use xrf_game_wire::CommandDeclaration;
+use xrf_game_command::CommandDeclaration;
 
 use crate::console_family::ConsoleFamily;
 use crate::console_reply::ConsoleReply;

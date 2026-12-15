@@ -120,6 +120,8 @@ xrf-game-attributes = { path = "bin/xrf-game/crates/xrf-game-attributes" }
 xrf-game-ballistics = { path = "bin/xrf-game/crates/xrf-game-ballistics" }
 xrf-game-body = { path = "bin/xrf-game/crates/xrf-game-body" }
 xrf-game-collision = { path = "bin/xrf-game/crates/xrf-game-collision" }
+xrf-game-command = { path = "bin/xrf-game/crates/xrf-game-command" }
+xrf-game-command-derive = { path = "bin/xrf-game/crates/xrf-game-command-derive" }
 xrf-game-death = { path = "bin/xrf-game/crates/xrf-game-death" }
 xrf-game-config = { path = "bin/xrf-game/crates/xrf-game-config" }
 xrf-game-console = { path = "bin/xrf-game/crates/xrf-game-console" }
@@ -148,7 +150,6 @@ xrf-game-ui = { path = "bin/xrf-game/crates/xrf-game-ui" }
 xrf-game-vitals = { path = "bin/xrf-game/crates/xrf-game-vitals" }
 xrf-game-weapons = { path = "bin/xrf-game/crates/xrf-game-weapons" }
 xrf-game-wire = { path = "crates/xrf-game-wire" }
-xrf-game-wire-derive = { path = "crates/xrf-game-wire-derive" }
 xrf-game-world = { path = "bin/xrf-game/crates/xrf-game-world" }
 xrf-gamedata = { path = "crates/xrf-gamedata" }
 xrf-gamemtl = { path = "crates/xrf-gamemtl" }

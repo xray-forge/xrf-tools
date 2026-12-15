@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;

@@ -1,4 +1,4 @@
-use xrf_game_wire::{CommandDeclaration, CommandValues};
+use xrf_game_command::{CommandDeclaration, CommandValues};
 
 use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
 

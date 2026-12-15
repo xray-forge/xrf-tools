@@ -10,7 +10,7 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 - **Context.** `ConsoleFamily::Context<'a>` is program state borrowed for one line, so the registry keeps none. A
   context that owns its variables can be its own family: `type Context<'a> = Self`.
 - **Declared commands.** `ConsoleCommand::of::<C>()` makes a command of a unit struct implementing
-  [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
+  [xrf-game-command](../xrf-game-command/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
   name, usage, help, listed values and availability come from its signature, a line's words are read into its typed
   arguments before its `run`, and a refused line answers the model's words. Every command is declared:
   `list_commands` lists each with its availability and whether the bridge offers it as a tool (`is_exposed`), and
@@ -19,7 +19,7 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
   a group, and a lone command named by that word is the group's own (`time [hh:mm]`), run where the second word is no
   verb; where it refuses such words at once and the first is within an edit or two of a verb (one for verbs of four
   letters or fewer; two neighbouring letters swapped are one), the refusal suggests it (`'3' is past what time takes;
-  did you mean 'time factor'?`), as cargo and git do; a word far from every verb is refused alone. A group with none
+did you mean 'time factor'?`), as cargo and git do; a word far from every verb is refused alone. A group with none
   answers its name alone with its verbs.
 - **Registering.** `register` adds a command. Registering an existing name, including `help`, overrides it and logs
   once.
@@ -60,8 +60,8 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 
 ## In the game
 
-The crate depends only on the `log` facade and `xrf-game-wire`'s command model. The game builds the registry and lends
-it, per line, a context with the settings store, the running loop and the reply targets. Each area registers its
+The crate depends only on the `log` facade and the command model, `xrf-game-command`. The game builds the registry and
+lends it, per line, a context with the settings store, the running loop and the reply targets. Each area registers its
 commands through one registrar in `src/console/commands/` of the game binary.
 
 Commands change the game only by sending a `GameCommand` through the loop, so every change is recorded, and read it only

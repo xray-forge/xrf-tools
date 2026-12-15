@@ -1,6 +1,6 @@
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
-use xrf_game_wire::{CommandAvailability, CommandDeclaration, CommandNoArguments};
 
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_console_family::GameConsoleFamily;

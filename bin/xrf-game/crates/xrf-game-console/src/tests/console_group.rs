@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments, CommandValues};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_command::ConsoleCommand;

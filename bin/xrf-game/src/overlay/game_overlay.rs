@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::{LoopFrame, LoopModel, LoopPace};
 use xrf_game_overlay::{
@@ -13,7 +14,6 @@ use xrf_game_state::{
   GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
 };
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
-use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;

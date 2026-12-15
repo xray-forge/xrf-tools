@@ -1,4 +1,4 @@
-use xrf_game_wire::{CommandAvailability, CommandDeclaration};
+use xrf_game_command::{CommandAvailability, CommandDeclaration};
 
 use crate::console_help_arguments::ConsoleHelpArguments;
 

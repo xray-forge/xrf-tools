@@ -20,7 +20,7 @@ xrf-game-objects = { workspace = true }
 xrf-math = { workspace = true }
 
 [dev-dependencies]
-xrf-game-wire = { workspace = true }
+xrf-game-command = { workspace = true }
 
 [lints]
 workspace = true

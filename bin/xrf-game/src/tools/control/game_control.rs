@@ -3,14 +3,15 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use xrf_error::XrfResult;
+use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_state::GameState;
 use xrf_game_wire::{
-  CommandValues, GameCaptureMode, GameConsoleResult, GameEvent, GameExposedCommand, GameExposedCommands, GameRequest,
-  GameRequestKind, GameResponse, GameWaitRequest,
+  GameCaptureMode, GameConsoleResult, GameEvent, GameExposedCommand, GameExposedCommands, GameRequest, GameRequestKind,
+  GameResponse, GameWaitRequest,
 };
 
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;

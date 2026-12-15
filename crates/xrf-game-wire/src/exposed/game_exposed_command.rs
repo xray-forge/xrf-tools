@@ -1,11 +1,7 @@
 use serde_json::Value;
-
-use crate::command::answer::command_answer::CommandAnswer;
-use crate::command::answer::command_answering::CommandAnswering;
-use crate::command::command_declaration::CommandDeclaration;
-use crate::command::command_signature::CommandSignature;
-use crate::command::values::command_refusal::CommandRefusal;
-use crate::command::values::command_values::CommandValues;
+use xrf_game_command::{
+  CommandAnswer, CommandAnswering, CommandDeclaration, CommandRefusal, CommandSignature, CommandValues,
+};
 
 /// A command the bridge offers agents as a tool of its own, as the catalog lists it (`GameExposedCommands`): the
 /// tool's name, the command's declared signature, which the tool's schema and description are written from and a

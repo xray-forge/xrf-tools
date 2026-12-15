@@ -2,14 +2,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
-use xrf_game_wire::{
-  CommandValues, GameCameraPoseAnswer, GameCameraPoseCommand, GameExposedCommand, GameExposedCommands,
-};
+use xrf_game_wire::{GameCameraPoseAnswer, GameCameraPoseCommand, GameExposedCommand, GameExposedCommands};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_console_state::GameConsoleState;

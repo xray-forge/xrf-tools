@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
+use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleCompletion, ConsoleReply};
 use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_loop::{
@@ -24,7 +25,6 @@ use xrf_game_state::{
   GameWorldCommand,
 };
 use xrf_game_ui::UiMainMenuAsk;
-use xrf_game_wire::{CommandDeclaration, CommandNoArguments};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;

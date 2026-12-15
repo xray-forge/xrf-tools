@@ -1,9 +1,9 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;

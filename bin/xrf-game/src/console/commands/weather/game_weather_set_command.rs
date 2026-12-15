@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_world::WorldWeatherTransition;
 
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;

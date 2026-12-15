@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
-use xrf_game_wire::CommandDeclaration;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;

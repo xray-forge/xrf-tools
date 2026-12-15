@@ -1,6 +1,6 @@
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_overlay::OverlayImages;
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
-use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;

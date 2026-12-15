@@ -17,7 +17,7 @@ tier = "presentation"
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-xrf-game-wire = { workspace = true }
+xrf-game-command = { workspace = true }
 
 [lints]
 workspace = true

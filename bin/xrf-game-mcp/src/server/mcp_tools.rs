@@ -2,9 +2,10 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
+use xrf_game_command::CommandSignature;
 use xrf_game_wire::{
-  CommandSignature, GameConsoleResult, GameExposedCommand, GameExposedCommands, GameInput, GameLaunch, GameReadSubject,
-  GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameConsoleResult, GameExposedCommand, GameExposedCommands, GameInput, GameLaunch, GameReadSubject, GameRequestKind,
+  GameWaitRequest, GameWaitUntil,
 };
 
 use crate::bridge::game_bridge::GameBridge;

@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
+use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::{GameLoop, LoopPace};
@@ -23,7 +24,6 @@ use xrf_game_overlay::{
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
-use xrf_game_wire::CommandValues;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};

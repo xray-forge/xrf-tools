@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_state::GamePauseReason;
-use xrf_game_wire::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};

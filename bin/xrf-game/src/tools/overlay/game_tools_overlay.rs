@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
+use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
-use xrf_game_wire::CommandDeclaration;
 use xrf_logging::LogTail;
 
 use crate::catalog::game_item_icons::GameItemIcons;

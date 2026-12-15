@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use xrf_game_wire::{
+use xrf_game_command::{
   CommandArguments, CommandAvailability, CommandDeclaration, CommandKind, CommandSignature, CommandValues,
 };
 

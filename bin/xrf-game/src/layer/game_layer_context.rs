@@ -3,12 +3,12 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::Instant;
 
 use xrf_error::XrfResult;
+use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameCommand, GameControl, GameLoadRequest, GameLoadSource, GameWorldCommand};
-use xrf_game_wire::{CommandSignature, CommandValues};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_game::GameConsoleGame;

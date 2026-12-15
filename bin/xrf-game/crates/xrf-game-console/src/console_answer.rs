@@ -1,5 +1,5 @@
 use serde_json::Value;
-use xrf_game_wire::CommandAnswering;
+use xrf_game_command::CommandAnswering;
 
 /// Console answer to a line: lines to show, whether it failed, which the bridge reports as an error, and for a command
 /// that answers a typed value (`CommandAnswering`) that value, which the console shows nothing of and the bridge

@@ -1,9 +1,9 @@
+use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{
   DevtoolsPanel, DevtoolsTable, DevtoolsTableColumn, DevtoolsWeather, DevtoolsWeatherPanel, DevtoolsWeatherRequest,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
-use xrf_game_wire::CommandDeclaration;
 use xrf_world::WorldWeatherReport;
 
 use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};

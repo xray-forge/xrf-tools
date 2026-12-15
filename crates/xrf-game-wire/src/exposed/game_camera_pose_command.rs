@@ -1,9 +1,5 @@
 use serde::{Deserialize, Serialize};
-
-use crate::command::answer::command_answering::CommandAnswering;
-use crate::command::command_availability::CommandAvailability;
-use crate::command::command_declaration::CommandDeclaration;
-use crate::{CommandAnswer, CommandArguments};
+use xrf_game_command::{CommandAnswer, CommandAnswering, CommandArguments, CommandAvailability, CommandDeclaration};
 
 /// What `camera pose` takes: where the camera stands, the point it looks at, which camera, and whether the jump is
 /// covered.

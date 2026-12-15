@@ -1,9 +1,9 @@
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
-use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};

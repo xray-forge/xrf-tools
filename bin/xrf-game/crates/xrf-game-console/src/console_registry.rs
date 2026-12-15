@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use xrf_game_wire::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandRefusal, CommandValues};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;

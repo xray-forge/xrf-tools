@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use log::{LevelFilter, Log, Metadata, Record};
 use serde::{Deserialize, Serialize};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandNoArguments};
 
 use crate::console_answer::ConsoleAnswer;
 use crate::console_choice::ConsoleChoice;

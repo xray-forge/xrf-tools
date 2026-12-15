@@ -1,7 +1,7 @@
 use log::LevelFilter;
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_logging::{LogLevelChange, LogLevels};
 
 use crate::console::commands::log::game_log_commands::GameLogCommands;

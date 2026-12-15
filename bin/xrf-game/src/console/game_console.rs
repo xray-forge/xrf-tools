@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleCompletion, ConsoleRegistry, ConsoleReply};
-use xrf_game_wire::CommandValues;
 use xrf_logging::LogLevels;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
@@ -81,7 +81,7 @@ impl GameConsole {
 
   /// Which builds hold the command line `text` runs, for tests to hold the lines the game sends to their builds.
   #[cfg(test)]
-  pub(crate) fn find_availability(&self, text: &str) -> Option<xrf_game_wire::CommandAvailability> {
+  pub(crate) fn find_availability(&self, text: &str) -> Option<xrf_game_command::CommandAvailability> {
     self.registry.find_availability(text)
   }
 

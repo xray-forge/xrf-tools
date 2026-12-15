@@ -1,9 +1,9 @@
 use std::time::Duration;
 
+use xrf_game_command::CommandDeclaration;
 use xrf_game_contract::MovementInputKind;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
-use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::input::game_binding_press::GameBindingPress;

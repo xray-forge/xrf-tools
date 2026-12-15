@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration};
 
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::game_console_family::GameConsoleFamily;

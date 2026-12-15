@@ -2,10 +2,10 @@ use std::path::PathBuf;
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
+use xrf_game_command::{CommandAnswer, CommandDeclaration, CommandSignature};
 use xrf_game_wire::{
-  CommandAnswer, CommandDeclaration, CommandSignature, GameCameraPoseAnswer, GameCameraPoseCommand, GameCaptureMode,
-  GameExposedCommands, GameFrameSection, GameInput, GameLaunch, GameLaunchMode, GameLaunchWindowInput, GameReadSubject,
-  GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameCameraPoseAnswer, GameCameraPoseCommand, GameCaptureMode, GameExposedCommands, GameFrameSection, GameInput,
+  GameLaunch, GameLaunchMode, GameLaunchWindowInput, GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
 

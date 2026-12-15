@@ -1,5 +1,5 @@
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandNoArguments};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandAvailability, CommandDeclaration, CommandNoArguments};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;

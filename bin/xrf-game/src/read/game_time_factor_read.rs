@@ -1,7 +1,7 @@
+use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_state::{GameState, GameStatus};
-use xrf_game_wire::CommandDeclaration;
 
 use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
 use crate::read::game_read::GameRead;

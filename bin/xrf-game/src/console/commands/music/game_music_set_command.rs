@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_wire::{CommandArguments, CommandAvailability, CommandDeclaration, CommandRefusal};
 
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
 use crate::console::context::game_console_music::GameConsoleMusic;

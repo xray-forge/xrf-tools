@@ -127,7 +127,7 @@ with a value it sets it. The bridge's `game_console` tool runs the same lines. S
   its state (`time` the day, `saves` the saves, `alife`, `weather`, `music`, `inventory`, `weapon`) or lists its
   verbs (`settings`, `patrol`, `timings`, `camera`, `log`, `view`). A word that is no verb is the noun's value; where
   the noun's command refuses a word near a verb, the refusal asks after it (`time faktor 3`: `did you mean 'time
-  factor'?`). Near is up to two edits, one for a verb of four letters or fewer, two neighbouring letters swapped
+factor'?`). Near is up to two edits, one for a verb of four letters or fewer, two neighbouring letters swapped
   counting as one.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
@@ -375,13 +375,13 @@ The renderer's shaders are built into the game, and the release archive also shi
 The game keeps its files in `appdata/` beside the executable when that directory is writable, as X-Ray does, else in
 the user's local data directory (`com.xrf.game`). The editor shares `appdata/`.
 
-| Path                            | Contents                                                               |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `settings.ltx`                  | Settings unlike the preset's. Saved on quit and by `settings save`.    |
-| `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.          |
-| `screenshots/`, `captures/`     | Screenshots and bridge captures.                                       |
-| `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                                 |
-| `cache/game/`                   | The renderer's pipeline cache.                                         |
+| Path                            | Contents                                                            |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `settings.ltx`                  | Settings unlike the preset's. Saved on quit and by `settings save`. |
+| `logs/`                         | `xrf-game.<UTC start>.<process>.log`, shared with the editor.       |
+| `screenshots/`, `captures/`     | Screenshots and bridge captures.                                    |
+| `crashes/<UTC time>.<process>/` | Crash reports. The newest 10 are kept.                              |
+| `cache/game/`                   | The renderer's pipeline cache.                                      |
 
 A run that ends in an error or a panic saves a crash report: `report.txt` (version, system, command line, the error and
 the backtrace) plus copies of the log and `settings.ltx`. When someone is watching, the game also shows an error dialog
@@ -450,6 +450,10 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 - [xrf-game-hooks](crates/xrf-game-hooks/README.md): typed hooks that scripts can replace.
 - [xrf-game-graph](crates/xrf-game-graph/README.md): the game graph and patrol paths.
 - [xrf-game-save](crates/xrf-game-save/README.md): save files and the save directory.
+- [xrf-game-command](crates/xrf-game-command/README.md): the command model every caller declares and calls a command
+  by: its signature, values, help, schema and typed answer.
+- [xrf-game-command-derive](crates/xrf-game-command-derive/README.md): `#[derive(CommandArguments)]` and
+  `#[derive(CommandAnswer)]` for a command's arguments and answer.
 
 **Vocabulary**, naming foundation crates, never each other:
 

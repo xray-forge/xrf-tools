@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
+use xrf_game_command::{CommandAnswer, CommandDeclaration};
 
-use crate::command::answer::command_answer::CommandAnswer;
-use crate::command::command_declaration::CommandDeclaration;
 use crate::exposed::game_camera_pose_command::{GameCameraPoseAnswer, GameCameraPoseCommand};
 use crate::exposed::game_exposed_command::GameExposedCommand;
 use crate::exposed::game_exposed_commands::GameExposedCommands;

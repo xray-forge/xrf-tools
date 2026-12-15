@@ -1,12 +1,10 @@
 use std::fmt::Debug;
 
+use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues};
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
-use xrf_game_wire::{
-  CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues, GameCameraPoseArguments,
-  GameCameraPoseCommand, GameExposedCommands, GameReadSubject,
-};
+use xrf_game_wire::{GameCameraPoseArguments, GameCameraPoseCommand, GameExposedCommands, GameReadSubject};
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
