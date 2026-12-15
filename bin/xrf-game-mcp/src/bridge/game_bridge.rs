@@ -424,9 +424,10 @@ impl GameBridge {
       Err(error) => return Err(GameFailure::of_error(error)),
     };
 
-    match (response.ok, response.result) {
-      (true, result) => Ok(result),
-      (false, _) => Err(GameFailure::Game(response.error.unwrap_or_default())),
+    if response.ok {
+      Ok(response.result)
+    } else {
+      Err(GameFailure::of_refusal(response))
     }
   }
 

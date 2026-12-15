@@ -2,6 +2,7 @@
 
 pub(crate) mod arguments;
 pub(crate) mod game_console_result;
+pub(crate) mod game_error_code;
 pub(crate) mod game_event;
 pub(crate) mod game_line;
 pub(crate) mod game_request;

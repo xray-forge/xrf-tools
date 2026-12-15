@@ -2,6 +2,7 @@ use std::fmt;
 use std::io::ErrorKind;
 
 use xrf_error::XrfError;
+use xrf_game_wire::{GameErrorCode, GameResponse};
 
 /// Tool failure, attributed once: the bridge refused before asking the game, the game failed the request or refused
 /// its start, a check the game ran did not pass, or the game was lost. Agents read the first words to tell which.
@@ -29,9 +30,25 @@ impl GameFailure {
   /// Prefix of a game's refusal of its start.
   pub const START: &'static str = "The game refused its start: ";
 
+  /// What a game's refusal of a request it could not read means and how it may end.
+  pub const PROTOCOL_SKEW: &'static str =
+    "This bridge and this game disagree on the protocol; reconnecting the bridge or rebuilding may help";
+
   /// Creates a bridge refusal for `reason`.
   pub fn refused(reason: impl Into<String>) -> Self {
     Self::Bridge(reason.into())
+  }
+
+  /// Creates the game's refusal its failed `response` answers, telling a request it could not read
+  /// (`GameErrorCode::UnreadableRequest`) as this bridge and that game disagreeing on the protocol
+  /// ([`Self::PROTOCOL_SKEW`]).
+  pub fn of_refusal(response: GameResponse) -> Self {
+    let error: String = response.error.unwrap_or_default();
+
+    Self::Game(match response.code {
+      Some(GameErrorCode::UnreadableRequest) => format!("{error}. {}", Self::PROTOCOL_SKEW),
+      None => error,
+    })
   }
 
   /// Creates the refusal of a start whose game said `errors` on standard error, if it said anything it ended.

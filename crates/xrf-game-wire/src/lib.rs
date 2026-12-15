@@ -26,6 +26,7 @@ pub use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 pub use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 pub use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
 pub use crate::line::game_console_result::GameConsoleResult;
+pub use crate::line::game_error_code::GameErrorCode;
 pub use crate::line::game_event::GameEvent;
 pub use crate::line::game_line::GameLine;
 pub use crate::line::game_request::GameRequest;

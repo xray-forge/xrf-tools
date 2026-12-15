@@ -15,6 +15,7 @@ use xrf_game_wire::{
 
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_bridge::GameBridge;
+use crate::bridge::game_failure::GameFailure;
 use crate::bridge::game_process::GameProcess;
 use crate::bridge::log::game_logs::GameLogs;
 use crate::server::mcp_server::McpServer;
@@ -22,6 +23,9 @@ use crate::tests::fixtures::{ExitedProcess, create_directory, describe, describe
 
 /// Upper bound for every exchange, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(20);
+
+/// Console line the played game answers as a request it cannot read.
+const SKEWED: &str = "skewed";
 
 /// What the played game answers `camera pose` with, as the game answers an actor's pose at the tick taking it.
 fn create_stood() -> GameConsoleResult {
@@ -38,8 +42,8 @@ fn create_stood() -> GameConsoleResult {
 }
 
 /// Plays the game behind `endpoint` until `until` or `stop`: answers requests as the game would, including a status
-/// with its level, its description and an actor's pose, and forwards every message to `taken` in order. The endpoint drops afterwards,
-/// as on game exit.
+/// with its level, its description, an actor's pose and [`SKEWED`] refused as unreadable, and forwards every message
+/// to `taken` in order. The endpoint drops afterwards, as on game exit.
 fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &Receiver<()>, until: Instant) {
   while Instant::now() < until && stop.try_recv().is_err() {
     match endpoint.take_message() {
@@ -52,6 +56,12 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
             GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_description())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
               GameResponse::succeed(id, json!(create_stood()))
+            }
+            // Answered as a game built apart from the bridge reads a kind it does not know.
+            GameRequestKind::Console { line } if line == SKEWED => {
+              GameRequest::read(&json!({ "id": id, "kind": "pose" }).to_string())
+                .expect_err("no request")
+                .expect("an id to answer")
             }
             _ => GameResponse::fail(id, String::from("not in this test")),
           });
@@ -357,6 +367,42 @@ fn answers_an_exposed_commands_call_with_its_lines_as_text_and_its_typed_answer_
     stood.value.expect("a typed answer")
   );
   assert_eq!(answered["result"]["structuredContent"]["taken"], json!(4210));
+
+  drop(server);
+  game.stop();
+}
+
+#[test]
+fn tells_the_agent_a_request_the_game_cannot_read_as_the_bridge_and_game_disagreeing_on_the_protocol() {
+  let game: PlayedGame = PlayedGame::start("skew");
+  let mut bridge: GameBridge = game.create_bridge();
+
+  bridge.attach().expect("attached");
+
+  let mut server: McpServer = McpServer::new(bridge);
+  let call: Value = json!({
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": { "name": "game_console", "arguments": { "line": SKEWED } }
+  });
+  let answered: Value = server.handle_line(&call.to_string()).expect("answered");
+
+  assert_eq!(answered["result"]["isError"], json!(true), "{answered}");
+  assert_eq!(
+    answered["result"]["content"][0]["text"],
+    json!(format!(
+      "{}a 'pose' request is not one this game takes: unknown variant `pose`, expected one of `read`, `command`, \
+       `describe`, `input`, `console`, `wait`, `capture`, `quit`. {}",
+      GameFailure::GAME,
+      GameFailure::PROTOCOL_SKEW
+    ))
+  );
+  assert_eq!(
+    GameFailure::of_refusal(GameResponse::fail("1", "no frame")).to_string(),
+    "The game refused: no frame",
+    "any other refusal reads as the game said it"
+  );
 
   drop(server);
   game.stop();

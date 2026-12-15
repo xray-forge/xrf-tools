@@ -34,10 +34,11 @@ use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 /// Control endpoint handler, the topmost presentation layer: panel reads, the game's description, exposed commands,
-/// played input, console lines, waits, captures and quit. Each frame it announces readiness once, answers finished input, answers arrived or
-/// expired waits, takes messages in order (checked by `GameRequestKind::check`; a leave drops the bridge's requests and
-/// held input; input end or quit ends play), then answers waits again, an order the bridge relies on. Requests
-/// unanswered when play ends are answered as failed.
+/// played input, console lines, waits, captures and quit. Each frame it announces readiness once, answers finished
+/// input, answers arrived or expired waits, takes messages in order (checked by `GameRequestKind::check`; a line with
+/// an id that is no request answered with its refusal; a leave drops the bridge's requests and held input; input end
+/// or quit ends play), then answers waits again, an order the bridge relies on. Requests unanswered when play ends are
+/// answered as failed.
 pub(crate) struct GameControl {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
@@ -109,6 +110,7 @@ impl GameControl {
             return;
           }
         }
+        GameEndpointMessage::Unreadable(refusal) => self.endpoint.answer(&refusal),
         GameEndpointMessage::Left => self.leave(context),
         GameEndpointMessage::Ended => {
           context.quit(GameQuitReason::BridgeEnded);

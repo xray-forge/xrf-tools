@@ -38,8 +38,9 @@ while let Some(message) = endpoint.take_message() {
 # Ok::<(), xrf_error::XrfError>(())
 ```
 
-A `GameEndpointMessage` is a request, `Left` (an attached bridge disconnected) or `Ended` (the starting bridge's input
-ended). Messages arrive in order.
+A `GameEndpointMessage` is a request, `Unreadable` (the refusal of a line with an id that is no request this game
+reads, for the game to answer as it stands), `Left` (an attached bridge disconnected) or `Ended` (the starting bridge's
+input ended). Messages arrive in order; a line with no id to answer is skipped, and logged.
 
 ## Modes
 

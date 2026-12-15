@@ -14,6 +14,7 @@ use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
+use crate::line::game_error_code::GameErrorCode;
 use crate::line::game_event::GameEvent;
 use crate::line::game_line::GameLine;
 use crate::line::game_request::GameRequest;
@@ -45,6 +46,50 @@ fn reads_a_request_line_with_its_kinds_arguments_beside_its_id() {
   );
   assert_eq!(GameRequest::parse(r#"{"id":"5","kind":"dance"}"#), None);
   assert_eq!(GameRequest::parse("not json"), None);
+}
+
+#[test]
+fn refuses_a_line_with_an_id_but_no_request_it_reads_by_its_kind_and_skips_one_without() {
+  let refuse = |line: &str| {
+    GameRequest::read(line)
+      .expect_err("no request")
+      .expect("an id to answer")
+  };
+  let unknown: GameResponse = refuse(r#"{"id":"7d6818fc-1","kind":"pose","position":[1,2,3]}"#);
+
+  assert_eq!(unknown.id, "7d6818fc-1");
+  assert!(!unknown.ok);
+  assert_eq!(unknown.code, Some(GameErrorCode::UnreadableRequest));
+  assert_eq!(
+    unknown.error.as_deref(),
+    Some(
+      "a 'pose' request is not one this game takes: unknown variant `pose`, expected one of `read`, `command`, \
+          `describe`, `input`, `console`, `wait`, `capture`, `quit`"
+    )
+  );
+  assert_eq!(
+    refuse(r#"{"id":"6","kind":"command","values":{}}"#).error.as_deref(),
+    Some("a 'command' request is not one this game takes: missing field `name`"),
+    "a known kind with fields it cannot read"
+  );
+  assert_eq!(
+    refuse(r#"{"id":"8"}"#).error.as_deref(),
+    Some("the request is not one this game takes: missing field `kind`")
+  );
+  assert_eq!(
+    serde_json::to_value(&unknown).expect("written")["code"],
+    json!("unreadable_request")
+  );
+
+  for line in [r#"{"kind":"pose"}"#, r#"{"id":5,"kind":"pose"}"#, "not json", "[1]"] {
+    assert_eq!(GameRequest::read(line), Err(None), "{line} carries no id to answer");
+  }
+
+  assert_eq!(
+    GameLine::parse(r#"{"id":"2","ok":false,"error":"no frame"}"#),
+    Some(GameLine::Response(GameResponse::fail("2", "no frame"))),
+    "a game older than the code answers without one"
+  );
 }
 
 /// Parses the subject of a read line; `None` for other lines.

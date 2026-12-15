@@ -29,13 +29,9 @@ impl GameEndpointReport {
 
   /// Logs request `id` of `kind` taken at `now`, and the bridge starting to drive where it is the first.
   pub(crate) fn take(&mut self, id: &str, kind: &GameRequestKind, now: Instant) {
-    if !self.is_driven {
-      self.is_driven = true;
-      log::info!(target: GameLaunch::LOG_TARGET, "The bridge drives the game");
-    }
-
     let level: Level = Self::get_level(kind);
 
+    self.drive();
     log::log!(
       target: GameLaunch::LOG_TARGET,
       level,
@@ -43,6 +39,27 @@ impl GameEndpointReport {
       Self::describe(kind)
     );
     self.taken.insert(id.to_owned(), GameEndpointTaken { level, at: now });
+  }
+
+  /// Notes line `id` taken at `now` that is no request this game reads, whose refusal logs as any refusal does; the
+  /// line itself was logged as it was read.
+  pub(crate) fn take_unreadable(&mut self, id: &str, now: Instant) {
+    self.drive();
+    self.taken.insert(
+      id.to_owned(),
+      GameEndpointTaken {
+        level: Level::Warn,
+        at: now,
+      },
+    );
+  }
+
+  /// Logs the bridge starting to drive where it sent nothing yet.
+  fn drive(&mut self) {
+    if !self.is_driven {
+      self.is_driven = true;
+      log::info!(target: GameLaunch::LOG_TARGET, "The bridge drives the game");
+    }
   }
 
   /// Logs `response` sent at `now`: at its request's level with the time taken, or at warn with the error.

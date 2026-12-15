@@ -126,12 +126,13 @@ impl GameEndpoint {
     &self.description
   }
 
-  /// Takes the next waiting message, if any, logging a request or a leave.
+  /// Takes the next waiting message, if any, logging a request, a refused line or a leave.
   pub fn take_message(&mut self) -> Option<GameEndpointMessage> {
     let message: GameEndpointMessage = self.messages.try_recv().ok()?;
 
     match &message {
       GameEndpointMessage::Request(GameRequest { id, kind }) => self.report.take(id, kind, Instant::now()),
+      GameEndpointMessage::Unreadable(refusal) => self.report.take_unreadable(&refusal.id, Instant::now()),
       GameEndpointMessage::Left => self.report.leave(),
       // Play ends, logging why as it quits.
       GameEndpointMessage::Ended => {}
@@ -162,8 +163,8 @@ impl GameEndpoint {
     }
   }
 
-  /// Forwards each request line of `input` until it ends, skipping non-request lines; returns whether the game still
-  /// takes messages.
+  /// Forwards each request line of `input` until it ends, and the refusal of a line with an id that is no request;
+  /// skips other lines. Returns whether the game still takes messages.
   pub(crate) fn forward_requests(input: impl BufRead, inbox: &GameEndpointInbox) -> bool {
     for line in input.lines() {
       let line: String = match line {
@@ -175,14 +176,23 @@ impl GameEndpoint {
         }
       };
 
-      match GameRequest::parse(&line) {
-        Some(request) => {
-          if !inbox.deliver(GameEndpointMessage::Request(request)) {
-            return false;
-          }
+      let message: GameEndpointMessage = match GameRequest::read(&line) {
+        Ok(request) => GameEndpointMessage::Request(request),
+        Err(_) if line.trim().is_empty() => continue,
+        Err(Some(refusal)) => {
+          log::warn!(target: GameLaunch::LOG_TARGET, "Control endpoint refuses a line that is no request: {line}");
+
+          GameEndpointMessage::Unreadable(refusal)
         }
-        None if line.trim().is_empty() => {}
-        None => log::warn!(target: GameLaunch::LOG_TARGET, "Control endpoint skips a line that is no request: {line}"),
+        Err(None) => {
+          log::warn!(target: GameLaunch::LOG_TARGET, "Control endpoint skips a line that is no request: {line}");
+
+          continue;
+        }
+      };
+
+      if !inbox.deliver(message) {
+        return false;
       }
     }
 

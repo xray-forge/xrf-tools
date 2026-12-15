@@ -1,12 +1,16 @@
-use std::io::{Cursor, Write};
+use std::io::{BufRead, BufReader, Cursor, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, mpsc};
 use std::task::{Wake, Waker};
-use std::thread;
 use std::time::{Duration, Instant};
+use std::{fs, thread};
 
-use xrf_game_wire::{GameCaptureMode, GameReadSubject, GameRequest, GameRequestKind};
+use xrf_game_wire::{
+  GameAttach, GameCaptureMode, GameConsoleDescription, GameDescription, GameErrorCode, GameLaunchDescription, GameLine,
+  GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+};
 
 use crate::game_endpoint::GameEndpoint;
 use crate::game_endpoint_inbox::GameEndpointInbox;
@@ -62,6 +66,90 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
   );
   // One wake a message handed over, none for a line that held none.
   assert_eq!(wakes.0.load(Ordering::Acquire), 3);
+}
+
+#[test]
+fn answers_a_line_with_an_id_but_no_request_it_reads_and_skips_one_without_an_id() {
+  let (sender, receiver) = mpsc::channel::<GameEndpointMessage>();
+  let inbox: GameEndpointInbox = GameEndpointInbox {
+    sender,
+    waker: Waker::noop().clone(),
+  };
+  let input: Cursor<&str> = Cursor::new(
+    "{\"id\":\"7d6818fc-1\",\"kind\":\"pose\",\"position\":[1,2,3]}\n{\"kind\":\"pose\"}\n{\"id\":\"2\",\"kind\":\"quit\"}\n",
+  );
+
+  assert!(GameEndpoint::forward_requests(input, &inbox));
+
+  let messages: Vec<GameEndpointMessage> = receiver.try_iter().collect();
+  let [
+    GameEndpointMessage::Unreadable(refusal),
+    GameEndpointMessage::Request(quit),
+  ] = messages.as_slice()
+  else {
+    panic!("the refusal and the request after it, the line without an id skipped: {messages:?}");
+  };
+
+  assert_eq!(quit.kind, GameRequestKind::Quit);
+  assert_eq!(refusal.id, "7d6818fc-1");
+  assert_eq!(refusal.code, Some(GameErrorCode::UnreadableRequest));
+  assert!(
+    refusal
+      .error
+      .as_deref()
+      .is_some_and(|error| error.starts_with("a 'pose' request is not one this game takes: unknown variant `pose`")),
+    "{refusal:?}"
+  );
+}
+
+#[test]
+fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
+  let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-endpoint-unreadable-{}", std::process::id()));
+  let mut endpoint: GameEndpoint = GameEndpoint::listen(
+    &directory,
+    GameDescription::new(
+      GameLaunchDescription { options: Vec::new() },
+      GameConsoleDescription { commands: Vec::new() },
+    ),
+    Waker::noop().clone(),
+  )
+  .expect("listening");
+  let attach: GameAttach =
+    serde_json::from_slice(&fs::read(directory.join(GameAttach::FILE_NAME)).expect("the attach file")).expect("read");
+  let mut bridge: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
+
+  writeln!(bridge, "{}\n{{\"id\":\"9\",\"kind\":\"pose\"}}", attach.token).expect("written");
+
+  let deadline: Instant = Instant::now() + Duration::from_secs(20);
+  let refusal: GameResponse = loop {
+    match endpoint.take_message() {
+      Some(GameEndpointMessage::Unreadable(refusal)) => break refusal,
+      Some(other) => panic!("no other message: {other:?}"),
+      None if Instant::now() < deadline => thread::sleep(Duration::from_millis(5)),
+      None => panic!("the line was not taken"),
+    }
+  };
+
+  endpoint.answer(&refusal);
+  bridge
+    .set_read_timeout(Some(Duration::from_secs(20)))
+    .expect("a timeout");
+
+  let mut answer: String = String::new();
+
+  BufReader::new(&bridge).read_line(&mut answer).expect("an answer");
+  assert_eq!(
+    GameLine::parse(&answer),
+    Some(GameLine::Response(GameResponse::fail_unreadable(
+      "9",
+      "a 'pose' request is not one this game takes: unknown variant `pose`, expected one of `read`, `command`, \
+       `describe`, `input`, `console`, `wait`, `capture`, `quit`"
+    )))
+  );
+
+  drop(endpoint);
+
+  let _ = fs::remove_dir_all(&directory);
 }
 
 #[test]

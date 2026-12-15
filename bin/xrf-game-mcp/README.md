@@ -44,7 +44,9 @@ does not name, and the game judges the values, its refusal reaching the agent as
 from a fixture holding `camera pose` as the game's pinned description holds it.
 
 Failures (`GameFailure`) say who failed in their first words: `The bridge refused: ` (an argument, a bound, no game,
-no log, a stale attach file), `The game refused: ` (the game's own answer), `The game refused its start: ` (its
+no log, a stale attach file), `The game refused: ` (the game's own answer; one coded `unreadable_request`, a request
+the game could not read, adds that this bridge and this game disagree on the protocol, `GameFailure::of_refusal`),
+`The game refused its start: ` (its
 command line refused, with the tail of its standard error), a sentence naming a check the game ran that
 did not pass (`The replay parted from its recording ...`), or a sentence naming the game when it is lost (`The game did not answer in time: ...`, `The game exited with exit code 1 ...`, `The attached game is gone ...`).
 

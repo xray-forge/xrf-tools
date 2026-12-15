@@ -32,14 +32,18 @@ assert!(matches!(GameLine::parse(&answer), Some(GameLine::Response(_))));
 
 ## Line protocol
 
-Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`). The
+Each line is one JSON object. Each side skips lines it cannot read (`GameRequest::parse`, `GameLine::parse`), except
+that the game answers a line with a string `id` but no request it reads (`GameRequest::read`), so a bridge and a game
+built apart hear so at once. The
 game's log file holds every record; its standard error says only why a command line was refused or a run failed.
 
 - **Request** (`GameRequest`): an id and a `kind` with its arguments,
   `{"id":"3f0c9a1b-3","kind":"command","name":"camera pose","values":{"position":[1,2,3]}}`. Kinds
   (`GameRequestKind`) are `read`, `command`, `describe`, `input`, `console`, `wait`, `capture` and `quit`. Ids carry a
   per-channel prefix, so a late answer to a departed bridge is never taken by the next.
-- **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words.
+- **Answer** (`GameResponse`): the id, `ok`, and a `result` or an `error` in the game's words. A `code`
+  (`GameErrorCode`) marks a refusal the bridge tells apart: `unreadable_request` for a line with an id that is no
+  request, as `a 'pose' request is not one this game takes: unknown variant ...`.
 - **Event** (`GameEvent`): `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>"}`, sent once
   the renderer reports every sector, particle and texture of the started game's level settled, so a capture after it
   shows the whole level. A game started with no spawn opens on its menu and sends `{"event":"ready","level":null,...}`
