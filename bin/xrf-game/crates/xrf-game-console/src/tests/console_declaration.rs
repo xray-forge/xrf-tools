@@ -1,0 +1,213 @@
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use xrf_game_wire::{CommandArguments, CommandDeclaration, CommandValues};
+
+use crate::console_answer::ConsoleAnswer;
+use crate::console_choice::ConsoleChoice;
+use crate::console_command::ConsoleCommand;
+use crate::console_context::ConsoleContext;
+use crate::console_declaration::ConsoleDeclaration;
+use crate::console_family::ConsoleFamily;
+use crate::console_registry::ConsoleRegistry;
+use crate::console_reply::ConsoleReply;
+use crate::console_variable::ConsoleVariable;
+
+/// Context counting nudges, with no variables.
+#[derive(Default)]
+struct Nudged {
+  count: u32,
+}
+
+impl ConsoleContext for Nudged {
+  fn list_variables(&self) -> Vec<ConsoleVariable> {
+    Vec::new()
+  }
+
+  fn set_variable(&mut self, name: &str, _value: &str) -> ConsoleAnswer {
+    ConsoleAnswer::fail(format!("no variable {name}"))
+  }
+}
+
+impl ConsoleFamily for Nudged {
+  type Context<'a> = Self;
+}
+
+/// `nudge [on|off] [times]`: a listed switch, then a bounded count.
+struct Nudge;
+
+impl CommandDeclaration for Nudge {
+  const NAME: &'static str = "nudge";
+  const ABOUT: &'static str = "nudges the counter";
+
+  type Arguments = NudgeArguments;
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct NudgeArguments {
+  /// Whether it shows
+  switch: Option<bool>,
+  /// How many times, one unless given
+  #[argument(min = 1, max = 9)]
+  times: Option<u32>,
+}
+
+impl ConsoleDeclaration<Nudged> for Nudge {
+  fn run(nudged: &mut Nudged, arguments: NudgeArguments) -> ConsoleReply {
+    nudged.count += arguments.times.unwrap_or(1);
+
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![format!(
+      "nudged to {} {:?}",
+      nudged.count, arguments.switch
+    )]))
+  }
+}
+
+/// `shove <distance>`, a required count.
+struct Shove;
+
+impl CommandDeclaration for Shove {
+  const NAME: &'static str = "shove";
+  const ABOUT: &'static str = "shoves the counter";
+
+  type Arguments = ShoveArguments;
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, CommandArguments)]
+struct ShoveArguments {
+  /// How far
+  #[argument(min = 1, max = 3)]
+  distance: u32,
+}
+
+impl ConsoleDeclaration<Nudged> for Shove {
+  fn run(nudged: &mut Nudged, arguments: ShoveArguments) -> ConsoleReply {
+    nudged.count += arguments.distance;
+
+    ConsoleReply::Now(ConsoleAnswer::succeed(vec![format!("shoved to {}", nudged.count)]))
+  }
+}
+
+fn create_registry() -> ConsoleRegistry<Nudged> {
+  ConsoleRegistry::default()
+    .with(ConsoleCommand::of::<Nudge>())
+    .with(ConsoleCommand::of::<Shove>())
+    .with(ConsoleCommand::new(
+      "bump",
+      "",
+      "counts up",
+      |nudged: &mut Nudged, _| {
+        nudged.count += 1;
+
+        ConsoleAnswer::succeed(Vec::new())
+      },
+    ))
+}
+
+/// The answer to `reply`, which every command here gives at once.
+fn read_now(reply: ConsoleReply) -> ConsoleAnswer {
+  match reply {
+    ConsoleReply::Now(answer) => answer,
+    ConsoleReply::Later(_) => panic!("answered later"),
+  }
+}
+
+#[test]
+fn writes_a_declared_commands_help_and_listed_values_from_its_signature() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut nudged: Nudged = Nudged::default();
+
+  assert_eq!(
+    read_now(registry.execute(&mut nudged, "help nudge")).lines,
+    ["nudge [on|off] [times] - nudges the counter", "switch: on, off"]
+  );
+  assert_eq!(
+    read_now(registry.execute(&mut nudged, "help shove")).lines,
+    ["shove <distance> - shoves the counter"]
+  );
+  assert_eq!(
+    registry.complete(&nudged, "nudge o").choices,
+    [
+      ConsoleChoice {
+        name: String::from("on"),
+        hint: String::from("switches it on"),
+        line: String::from("nudge on "),
+      },
+      ConsoleChoice {
+        name: String::from("off"),
+        hint: String::from("switches it off"),
+        line: String::from("nudge off "),
+      },
+    ]
+  );
+}
+
+#[test]
+fn runs_a_declared_commands_line_read_into_its_arguments() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut nudged: Nudged = Nudged::default();
+
+  for (line, answer) in [
+    ("nudge", "nudged to 1 None"),
+    ("nudge ON 3", "nudged to 4 Some(true)"),
+    // The switch passed over, as the count takes the word.
+    ("nudge 2", "nudged to 6 None"),
+    ("shove 3", "shoved to 9"),
+  ] {
+    assert_eq!(
+      read_now(registry.execute(&mut nudged, line)),
+      ConsoleAnswer::succeed(vec![String::from(answer)]),
+      "{line}"
+    );
+  }
+}
+
+#[test]
+fn answers_a_refused_line_in_the_models_words() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut nudged: Nudged = Nudged::default();
+
+  for (line, refusal) in [
+    // A word no argument takes is refused by the first that could have taken it.
+    ("nudge 10", "'10' is neither on nor off"),
+    ("nudge on 10", "times is 10, past its bounds 1 to 9"),
+    ("nudge on 2 3", "'3' is past what nudge takes"),
+    ("shove", "shove needs its distance: shove <distance>"),
+    ("shove 4", "distance is 4, past its bounds 1 to 3"),
+    ("shove 2 far", "'far' is past what shove takes"),
+  ] {
+    assert_eq!(
+      read_now(registry.execute(&mut nudged, line)),
+      ConsoleAnswer::fail(refusal),
+      "{line}"
+    );
+  }
+
+  assert_eq!(nudged.count, 0, "a refused line runs nothing");
+}
+
+#[test]
+fn runs_a_declared_command_from_values_with_no_line() {
+  let registry: ConsoleRegistry<Nudged> = create_registry();
+  let mut nudged: Nudged = Nudged::default();
+  let values: CommandValues =
+    CommandValues::read_json(&Nudge::signature(), &json!({ "times": 3, "switch": false })).expect("values");
+
+  assert_eq!(
+    read_now(registry.execute_values(&mut nudged, "nudge", &values)),
+    ConsoleAnswer::succeed(vec![String::from("nudged to 3 Some(false)")])
+  );
+  // Values read against another signature are refused as its arguments' type reads them.
+  assert_eq!(
+    read_now(registry.execute_values(&mut nudged, "shove", &values)),
+    ConsoleAnswer::fail("shove's arguments do not read: missing field `distance`")
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut nudged, "bump", &values)),
+    ConsoleAnswer::fail("'bump' runs only from a line: it declares no values")
+  );
+  assert_eq!(
+    read_now(registry.execute_values(&mut nudged, "nosuch", &values)),
+    ConsoleAnswer::fail("Unknown command 'nosuch'; `help` lists them")
+  );
+  assert_eq!(nudged.count, 3);
+}

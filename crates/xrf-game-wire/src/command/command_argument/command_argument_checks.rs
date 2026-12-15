@@ -3,6 +3,7 @@ use serde_json::Value;
 use crate::command::command_argument::command_argument::CommandArgument;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_presence::CommandPresence;
+use crate::command::command_real_bounds::CommandRealBounds;
 use crate::command::command_signature::CommandSignature;
 use crate::command::values::command_refusal::CommandRefusal;
 
@@ -32,29 +33,42 @@ impl CommandArgument {
       return Ok(Value::from(value));
     }
 
-    Err(CommandRefusal::Bounds {
-      argument: self.name,
-      given: value.to_string(),
-      min: min.to_string(),
-      max: max.to_string(),
-    })
+    Err(self.refuse_whole_bounds(value.to_string(), min, max))
   }
 
-  /// `value` as a finite number from `min` to `max`.
-  pub(super) fn check_real(&self, value: f64, min: f64, max: f64) -> Result<Value, CommandRefusal> {
-    if !value.is_finite() {
-      return Err(self.refuse_kind("a finite number", value.to_string()));
+  /// Refuses `given`, a whole number, as past `min` to `max`; one too large for any whole type included.
+  pub(super) fn refuse_whole_bounds(&self, given: String, min: i64, max: i64) -> CommandRefusal {
+    CommandRefusal::Bounds {
+      argument: self.name,
+      given,
+      min: min.to_string(),
+      max: max.to_string(),
+    }
+  }
+
+  /// `read`, a number as given, then `held` as its type holds it, as a value within `bounds`; a refusal names it as
+  /// `given`.
+  pub(super) fn check_real(
+    &self,
+    read: f64,
+    bounds: &CommandRealBounds,
+    given: String,
+  ) -> Result<Value, CommandRefusal> {
+    if !read.is_finite() {
+      return Err(self.refuse_kind("a finite number", given));
     }
 
-    if (min..=max).contains(&value) {
-      return Ok(Value::from(value));
+    let held: f64 = bounds.hold(read);
+
+    if held.is_finite() && bounds.contains(held) {
+      return Ok(Value::from(held));
     }
 
     Err(CommandRefusal::Bounds {
       argument: self.name,
-      given: value.to_string(),
-      min: min.to_string(),
-      max: max.to_string(),
+      given,
+      min: bounds.format_min(),
+      max: bounds.format_max(),
     })
   }
 

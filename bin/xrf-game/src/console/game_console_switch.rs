@@ -25,8 +25,8 @@ impl GameConsoleSwitch {
   /// Returns the completion hint.
   fn describe(self) -> &'static str {
     match self {
-      Self::On => "switches it on",
-      Self::Off => "switches it off",
+      Self::On => ConsoleArgument::SWITCH_ON_HINT,
+      Self::Off => ConsoleArgument::SWITCH_OFF_HINT,
     }
   }
 

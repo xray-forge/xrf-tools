@@ -3,6 +3,7 @@ use serde_json::{Map, Value, json};
 use crate::command::command_argument::command_argument::CommandArgument;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_presence::CommandPresence;
+use crate::command::command_real_bounds::CommandRealBounds;
 use crate::command::values::command_refusal::CommandRefusal;
 
 /// An argument's value read from JSON, as MCP and a script send it, and its JSON schema.
@@ -53,18 +54,38 @@ impl CommandArgument {
       CommandKind::Switch | CommandKind::Flag => json!({ "type": "boolean" }),
       CommandKind::Choice { values } => json!({ "type": "string", "enum": values }),
       CommandKind::Whole { min, max } => json!({ "type": "integer", "minimum": min, "maximum": max }),
-      CommandKind::Real { min, max } => json!({ "type": "number", "minimum": min, "maximum": max }),
+      CommandKind::Real(bounds) => Self::create_real_schema(bounds),
       CommandKind::Text { most } | CommandKind::Supplied { most, .. } => {
         json!({ "type": "string", "minLength": 1, "maxLength": most })
       }
       CommandKind::Rest { most } => json!({ "type": "string", "maxLength": most }),
-      CommandKind::Point { min, max } => json!({
+      CommandKind::Point(bounds) => json!({
         "type": "array",
-        "items": { "type": "number", "minimum": min, "maximum": max },
+        "items": Self::create_real_schema(bounds),
         "minItems": 3,
         "maxItems": 3
       }),
     }
+  }
+
+  /// A real number within `bounds` in a schema, an open end as JSON Schema's exclusive one.
+  fn create_real_schema(bounds: &CommandRealBounds) -> Value {
+    let min: &str = if bounds.is_min_open {
+      "exclusiveMinimum"
+    } else {
+      "minimum"
+    };
+    let max: &str = if bounds.is_max_open {
+      "exclusiveMaximum"
+    } else {
+      "maximum"
+    };
+
+    Value::Object(Map::from_iter([
+      (String::from("type"), Value::from("number")),
+      (String::from(min), Value::from(bounds.min)),
+      (String::from(max), Value::from(bounds.max)),
+    ]))
   }
 
   /// One value checked against its kind.
@@ -81,17 +102,24 @@ impl CommandArgument {
           (Some(whole), _) => whole,
           // A fraction with nothing past its point, as a script's numbers are, within what a whole number holds.
           (None, Some(number)) if number.fract() == 0.0 && number.abs() < 2f64.powi(63) => number as i64,
+          (None, Some(number)) if number.fract() == 0.0 => {
+            return Err(self.refuse_whole_bounds(Self::format_given(value), *min, *max));
+          }
           _ => return Err(refuse("a whole number")),
         };
 
         self.check_whole(whole, *min, *max)
       }
-      CommandKind::Real { min, max } => self.check_real(value.as_f64().ok_or_else(|| refuse("a number"))?, *min, *max),
+      CommandKind::Real(bounds) => {
+        let number: f64 = value.as_f64().ok_or_else(|| refuse("a number"))?;
+
+        self.check_real(number, bounds, bounds.format_number(number))
+      }
       CommandKind::Text { most } | CommandKind::Supplied { most, .. } => {
         self.check_text(value.as_str().ok_or_else(|| refuse("one word"))?, *most, true)
       }
       CommandKind::Rest { most } => self.check_text(value.as_str().ok_or_else(|| refuse("text"))?, *most, false),
-      CommandKind::Point { min, max } => {
+      CommandKind::Point(bounds) => {
         let point: &Vec<Value> = value
           .as_array()
           .filter(|point| point.len() == 3)
@@ -99,7 +127,11 @@ impl CommandArgument {
 
         point
           .iter()
-          .map(|axis| self.check_real(axis.as_f64().ok_or_else(|| refuse("three numbers, x y z"))?, *min, *max))
+          .map(|axis| {
+            let number: f64 = axis.as_f64().ok_or_else(|| refuse("three numbers, x y z"))?;
+
+            self.check_real(number, bounds, bounds.format_number(number))
+          })
           .collect::<Result<Vec<Value>, CommandRefusal>>()
           .map(Value::Array)
       }

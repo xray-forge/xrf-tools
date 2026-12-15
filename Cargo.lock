@@ -9525,6 +9525,9 @@ name = "xrf-game-console"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
+ "serde_json",
+ "xrf-game-wire",
 ]
 
 [[package]]

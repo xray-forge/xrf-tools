@@ -72,6 +72,8 @@ struct ArgumentAttribute {
   supplied: Option<Expr>,
   min: Option<Expr>,
   max: Option<Expr>,
+  above: Option<Expr>,
+  below: Option<Expr>,
   most: Option<Expr>,
   usage: Option<LitStr>,
 }
@@ -92,7 +94,8 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
     (None, None) => ("Required", &field.ty),
   };
   let shape: Shape<'_> = read_shape(inner);
-  let is_bounded: bool = attribute.min.is_some() || attribute.max.is_some();
+  let is_bounded: bool =
+    attribute.min.is_some() || attribute.max.is_some() || attribute.above.is_some() || attribute.below.is_some();
   let is_text_keyed: bool = attribute.most.is_some() || attribute.supplied.is_some() || attribute.is_rest;
   let refuse = |message: &str| Err(Error::new_spanned(field, message));
 
@@ -101,7 +104,11 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
   }
 
   if is_bounded && !matches!(shape, Shape::Whole(_) | Shape::Real(_) | Shape::Point(_)) {
-    return refuse("`min` and `max` bound a number or a point");
+    return refuse("`min`, `max`, `above` and `below` bound a number or a point");
+  }
+
+  if (attribute.min.is_some() && attribute.above.is_some()) || (attribute.max.is_some() && attribute.below.is_some()) {
+    return refuse("`min` and `above`, or `max` and `below`, bound one end: one of them");
   }
 
   if is_text_keyed && !matches!(shape, Shape::Text) {
@@ -138,28 +145,47 @@ fn describe_field(field: &Field, is_last: bool) -> syn::Result<TokenStream> {
     }
     Shape::Switch if attribute.is_keyword => quote!(#wire::CommandKind::Flag),
     Shape::Switch => quote!(#wire::CommandKind::Switch),
+    // A whole number's open end is the next whole number in.
     Shape::Whole(ty) => {
-      let min: TokenStream = attribute
-        .min
-        .map_or_else(|| quote!(<#ty>::MIN as i128), |min| quote!((#min) as i128));
-      let max: TokenStream = attribute
-        .max
-        .map_or_else(|| quote!(<#ty>::MAX as i128), |max| quote!((#max) as i128));
+      let min: TokenStream = match (&attribute.min, &attribute.above) {
+        (Some(min), _) => quote!((#min) as i128),
+        (None, Some(above)) => quote!((#above) as i128 + 1),
+        (None, None) => quote!(<#ty>::MIN as i128),
+      };
+      let max: TokenStream = match (&attribute.max, &attribute.below) {
+        (Some(max), _) => quote!((#max) as i128),
+        (None, Some(below)) => quote!((#below) as i128 - 1),
+        (None, None) => quote!(<#ty>::MAX as i128),
+      };
 
       quote!(#wire::CommandKind::of_whole(#min, #max))
     }
     Shape::Real(ty) | Shape::Point(ty) => {
-      let min: TokenStream = attribute
-        .min
-        .map_or_else(|| quote!(f64::from(<#ty>::MIN)), |min| quote!(f64::from(#min)));
-      let max: TokenStream = attribute
-        .max
-        .map_or_else(|| quote!(f64::from(<#ty>::MAX)), |max| quote!(f64::from(#max)));
+      let min: TokenStream = match (&attribute.min, &attribute.above) {
+        (Some(end), _) | (None, Some(end)) => quote!(f64::from(#end)),
+        (None, None) => quote!(f64::from(<#ty>::MIN)),
+      };
+      let max: TokenStream = match (&attribute.max, &attribute.below) {
+        (Some(end), _) | (None, Some(end)) => quote!(f64::from(#end)),
+        (None, None) => quote!(f64::from(<#ty>::MAX)),
+      };
+      let is_min_open: bool = attribute.above.is_some();
+      let is_max_open: bool = attribute.below.is_some();
+      let is_single: bool = matches!(ty, Type::Path(path) if path.path.is_ident("f32"));
+      let bounds: TokenStream = quote! {
+        #wire::CommandRealBounds {
+          min: #min,
+          max: #max,
+          is_min_open: #is_min_open,
+          is_max_open: #is_max_open,
+          is_single: #is_single,
+        }
+      };
 
       if matches!(shape, Shape::Point(_)) {
-        quote!(#wire::CommandKind::Point { min: #min, max: #max })
+        quote!(#wire::CommandKind::Point(#bounds))
       } else {
-        quote!(#wire::CommandKind::Real { min: #min, max: #max })
+        quote!(#wire::CommandKind::Real(#bounds))
       }
     }
     Shape::Text => {
@@ -242,7 +268,7 @@ fn read_help(field: &Field) -> syn::Result<LitStr> {
 }
 
 /// A field's `#[argument(..)]`: `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`,
-/// `most = ..` and `usage = ".."`; none gives none of them.
+/// `above = ..`, `below = ..`, `most = ..` and `usage = ".."`; none gives none of them.
 fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
   let attrs: Vec<&Attribute> = field
     .attrs
@@ -272,14 +298,18 @@ fn read_attribute(field: &Field) -> syn::Result<ArgumentAttribute> {
       attribute.min = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("max") {
       attribute.max = Some(meta.value()?.parse()?);
+    } else if meta.path.is_ident("above") {
+      attribute.above = Some(meta.value()?.parse()?);
+    } else if meta.path.is_ident("below") {
+      attribute.below = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("most") {
       attribute.most = Some(meta.value()?.parse()?);
     } else if meta.path.is_ident("usage") {
       attribute.usage = Some(meta.value()?.parse()?);
     } else {
       return Err(meta.error(
-        "expected `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `most = ..` or \
-         `usage = \"..\"`",
+        "expected `choice`, `keyword`, `rest`, `unlisted`, `supplied = ..`, `min = ..`, `max = ..`, `above = ..`, \
+         `below = ..`, `most = ..` or `usage = \"..\"`",
       ));
     }
 
@@ -402,7 +432,17 @@ mod tests {
           name: String,
         }
       }),
-      "`min` and `max` bound a number or a point"
+      "`min`, `max`, `above` and `below` bound a number or a point"
+    );
+    assert_eq!(
+      refuse(&parse_quote! {
+        struct Arguments {
+          /// The factor.
+          #[argument(min = 0.0, above = 0.0)]
+          factor: f32,
+        }
+      }),
+      "`min` and `above`, or `max` and `below`, bound one end: one of them"
     );
     assert_eq!(
       refuse(&parse_quote! {

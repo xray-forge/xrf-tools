@@ -134,3 +134,25 @@ pub(super) struct GiveArguments {
   #[argument(most = 64)]
   pub(super) sections: Vec<String>,
 }
+
+/// `scale`: a real bounded open at both ends, an `f32` at its type's own bounds, and a whole number bounded open.
+pub(super) struct Scale;
+
+impl CommandDeclaration for Scale {
+  const NAME: &'static str = "scale";
+  const ABOUT: &'static str = "scales the view";
+
+  type Arguments = ScaleArguments;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub(super) struct ScaleArguments {
+  /// The factor, above 0 and below 10
+  #[argument(above = 0.0, below = 10.0)]
+  pub(super) factor: f32,
+  /// The most it scales to
+  pub(super) limit: Option<f32>,
+  /// How many steps, above 0 and below 5
+  #[argument(above = 0, below = 5)]
+  pub(super) steps: Option<u8>,
+}

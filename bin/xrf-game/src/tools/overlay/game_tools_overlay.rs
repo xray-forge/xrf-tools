@@ -5,10 +5,12 @@ use std::time::Instant;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
+use xrf_game_wire::CommandDeclaration;
 use xrf_logging::LogTail;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::game_pace_commands::GamePaceCommands;
+use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
+use crate::console::commands::pace::game_pause_command::GamePauseCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -171,7 +173,12 @@ impl GameOverlayTools for GameToolsOverlay {
         );
       }
       GameToolsTaken::PauseAsked if context.flow.get_running().is_some() => {
-        context.run_console(&GamePaceCommands::create_pause_line(None), GameConsoleSource::Key);
+        match GamePauseCommand::create_line(&GamePauseArguments { switch: None }) {
+          Ok(line) => {
+            context.run_console(&line, GameConsoleSource::Key);
+          }
+          Err(refusal) => log::error!("The Pause key's line is refused: {refusal}"),
+        }
       }
       GameToolsTaken::PauseAsked => {}
     }

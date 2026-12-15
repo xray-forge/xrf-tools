@@ -2,8 +2,8 @@ use crate::panel::table::devtools_table::DevtoolsTable;
 use crate::panel::weather::devtools_weather_request::DevtoolsWeatherRequest;
 
 /// Weather and time panel data filled by the game, plus its requests: day, tick and weather state, the current mix,
-/// selectable cycles and effects, pause state, and reasons weather, time or pace cannot be set now. Plain data without
-/// egui types.
+/// selectable cycles and effects, pause state, reasons weather, time or pace cannot be set now, and why the last time
+/// or pace asked was refused. Plain data without egui types.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DevtoolsWeather {
   /// Day and weather state, one line each.
@@ -28,10 +28,14 @@ pub struct DevtoolsWeather {
   pub weather_unavailable: Option<String>,
   /// Reason time cannot be set now, if any.
   pub time_unavailable: Option<String>,
+  /// Why the last time of day or factor asked was refused as given, shown under its field until one is taken.
+  pub time_refusal: Option<String>,
   /// Whether the developer pause holds the ticks, so its button resumes.
   pub is_paused: bool,
   /// Reason the game cannot be paused or stepped now, if any.
   pub pace_unavailable: Option<String>,
+  /// Why the last pause or step asked was refused as given, shown under its buttons until one is taken.
+  pub pace_refusal: Option<String>,
   asked: Vec<DevtoolsWeatherRequest>,
 }
 

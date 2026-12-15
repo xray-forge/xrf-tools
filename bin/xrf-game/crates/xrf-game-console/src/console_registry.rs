@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::str::SplitWhitespace;
 
+use xrf_game_wire::CommandValues;
+
 use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;
 use crate::console_choice::ConsoleChoice;
@@ -83,6 +85,23 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
         None => ConsoleReply::Now(self.execute_builtin(context, line)),
       },
       None => ConsoleReply::Now(ConsoleAnswer::default()),
+    }
+  }
+
+  /// Runs registered command `name` with `values` against `context`, as an agent or a script calls it, no line
+  /// between. Refuses a name no command is registered by, and a command made from a closure over its text, which runs
+  /// only from a line.
+  pub fn execute_values(&self, context: &mut F::Context<'_>, name: &str, values: &CommandValues) -> ConsoleReply {
+    match self.commands.get(name) {
+      Some(ConsoleCommand {
+        run_values: Some(run), ..
+      }) => run(context, values),
+      Some(_) => ConsoleReply::Now(ConsoleAnswer::fail(format!(
+        "'{name}' runs only from a line: it declares no values"
+      ))),
+      None => ConsoleReply::Now(ConsoleAnswer::fail(format!(
+        "Unknown command '{name}'; `help` lists them"
+      ))),
     }
   }
 

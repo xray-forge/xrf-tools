@@ -9,12 +9,18 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 
 - **Context.** `ConsoleFamily::Context<'a>` is program state borrowed for one line, so the registry keeps none. A
   context that owns its variables can be its own family: `type Context<'a> = Self`.
+- **Declared commands.** `ConsoleCommand::of::<C>()` makes a command of a unit struct implementing
+  [xrf-game-wire](../../../../crates/xrf-game-wire/README.md)'s `CommandDeclaration` and `ConsoleDeclaration<F>`: its
+  name, usage, help and listed values come from its signature, a line's words are read into its typed arguments
+  before its `run`, and a refused line answers the model's words.
 - **Commands.** `ConsoleCommand::new` takes a name, usage, help text and a `ConsoleRun` closure. The closure must name
   the context type in full, such as `|state: &mut GameConsoleState<'_>, _|`, because it has to work for every borrow.
 - **Registering.** `register` adds a command. Registering an existing name, including `help` and `list`, overrides it
   and logs once.
 - **Running.** `execute(context, line)` runs a command by name, shows a variable by name, or sets a variable from a
-  name and value. `list [part]` lists variables. An unknown name fails with suggestions.
+  name and value. `list [part]` lists variables. An unknown name fails with suggestions. `execute_values(context,
+  name, values)` runs a declared command with `CommandValues`, no line between; a closure's command runs only from a
+  line.
 - **Help.** `help` lists commands. `help <name>` shows a command's usage and argument values, a variable's value and
   description, or a group's size. An unknown name lists the three nearest by edit distance.
 - **Completion.** `complete(context, line)` works like Tab: it extends the line to the choices' common prefix and lists
@@ -37,9 +43,9 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 
 ## In the game
 
-The crate depends only on the `log` facade. The game builds the registry and lends it, per line, a context with the
-settings store, the running loop and the reply targets. Each area registers its commands through one registrar in
-`src/console/commands/` of the game binary.
+The crate depends only on the `log` facade and `xrf-game-wire`'s command model. The game builds the registry and lends
+it, per line, a context with the settings store, the running loop and the reply targets. Each area registers its
+commands through one registrar in `src/console/commands/` of the game binary.
 
 Commands change the game only by sending a `GameCommand` through the loop, so every change is recorded, and read it only
 through loop reads between ticks. A control names the creature the command reads, the player's from the latest frame

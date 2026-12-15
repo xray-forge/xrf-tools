@@ -2,13 +2,16 @@ use std::collections::BTreeSet;
 
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_state::GamePauseReason;
+use xrf_game_wire::{CommandDeclaration, CommandRefusal};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
-use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
-use crate::console::game_console_switch::GameConsoleSwitch;
+use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
+use crate::console::commands::pace::game_pause_command::GamePauseCommand;
+use crate::console::commands::pace::game_step_arguments::GameStepArguments;
+use crate::console::commands::pace::game_step_command::GameStepCommand;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_commands::GamePanelCommands;
@@ -113,21 +116,28 @@ impl GameMenuBar {
     }
   }
 
-  /// Creates the Time menu: pause, checked when `is_paused`, then steps that pause where they end.
+  /// Creates the Time menu: pause, checked when `is_paused`, then steps that pause where they end. An item whose line
+  /// its command refuses, a declaration disagreeing with the menu, is left out and logged as an error.
   fn create_time_menu(is_paused: bool) -> DevtoolsMenu {
-    let mut items: Vec<DevtoolsMenuItem> = vec![DevtoolsMenuItem {
+    let pause: Result<String, CommandRefusal> = GamePauseCommand::create_line(&GamePauseArguments {
+      switch: Some(!is_paused),
+    });
+    let steps: [Result<DevtoolsMenuItem, CommandRefusal>; 3] = DevtoolsWeatherPanel::STEPS.map(|ticks| {
+      GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) })
+        .map(|line| DevtoolsMenuItem::new(format!("Step {ticks}"), line))
+    });
+    let items: Vec<DevtoolsMenuItem> = [pause.map(|line| DevtoolsMenuItem {
       is_checked: is_paused,
-      ..DevtoolsMenuItem::new(
-        "Pause",
-        GamePaceCommands::create_pause_line(Some(GameConsoleSwitch::of(!is_paused))),
-      )
-    }];
-
-    items.extend(
-      DevtoolsWeatherPanel::STEPS
-        .into_iter()
-        .map(|ticks| DevtoolsMenuItem::new(format!("Step {ticks}"), GamePaceCommands::create_step_line(ticks))),
-    );
+      ..DevtoolsMenuItem::new("Pause", line)
+    })]
+    .into_iter()
+    .chain(steps)
+    .filter_map(|item| {
+      item
+        .inspect_err(|refusal: &CommandRefusal| log::error!("A Time menu item's line is refused: {refusal}"))
+        .ok()
+    })
+    .collect();
 
     DevtoolsMenu {
       title: String::from("Time"),

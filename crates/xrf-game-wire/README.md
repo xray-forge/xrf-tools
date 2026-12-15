@@ -144,7 +144,8 @@ A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GRO
 derived with `CommandArguments` ([xrf-game-wire-derive](../xrf-game-wire-derive/README.md)) beside serde's derives, so
 its arguments are declared once, as fields. `signature()` gives its `CommandSignature`: each `CommandArgument`'s name,
 help (its field's doc), `CommandKind` with bounds (switch, keyword, choice, whole, real, text, point, supplied list,
-rest of the line) and `CommandPresence` (required, optional, repeated).
+rest of the line) and `CommandPresence` (required, optional, repeated). A real's and a point's bounds are
+`CommandRealBounds`: each end taken itself or open, and the `f32` it narrows to where its type is one.
 
 `CommandValues` is a JSON object checked against a signature, read from a console line's words (`read_words`) or from
 JSON (`read_json`), written back to words (`create_line`) and read into the arguments' type (`read_arguments`).

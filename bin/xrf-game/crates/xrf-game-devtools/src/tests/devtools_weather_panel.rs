@@ -355,3 +355,24 @@ fn draws_the_weather_disabled_under_its_reason_while_no_game_runs() {
   assert!(!drawn.has_text("w_clear1"), "a disabled list does not open");
   assert!(drawn.take_asked().is_empty());
 }
+
+#[test]
+fn draws_why_a_time_or_a_pace_given_was_refused_under_where_it_was_given() {
+  let mut weather: DevtoolsWeather = create_weather();
+
+  weather.time_refusal = Some(String::from("'00' is past what game_time takes"));
+  weather.pace_refusal = Some(String::from("ticks is 0, past its bounds 1 to 360000"));
+
+  let mut drawn: Drawn = Drawn::new(weather);
+
+  assert!(drawn.has_text("'00' is past what game_time takes"));
+  assert!(drawn.has_text("ticks is 0, past its bounds 1 to 360000"));
+
+  drawn.click("Dusk 21:00");
+
+  assert_eq!(
+    drawn.take_asked(),
+    [DevtoolsWeatherRequest::TimeOfDay(String::from("21:00"))],
+    "a refusal shown leaves the field live"
+  );
+}

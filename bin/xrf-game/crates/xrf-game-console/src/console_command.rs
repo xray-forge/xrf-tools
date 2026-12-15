@@ -1,8 +1,13 @@
 use std::fmt;
 
+use xrf_game_wire::{CommandSignature, CommandValues};
+
+use crate::console_answer::ConsoleAnswer;
 use crate::console_argument::ConsoleArgument;
+use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
 use crate::console_reply::ConsoleReply;
+use crate::console_values_run::ConsoleValuesRun;
 
 /// Command handler run against the family context `F::Context` with the text after the name. Closures let runtime and
 /// script commands carry their state; they must name the context type in full, such as `|state: &mut
@@ -22,6 +27,9 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub arguments: Vec<ConsoleArgument>,
   /// Handler.
   pub run: ConsoleRun<F>,
+  /// Handler run from values, for a command made from its declaration (`of`); none for one made from a closure over
+  /// its text, which runs only from a line.
+  pub run_values: Option<ConsoleValuesRun<F>>,
 }
 
 impl<F: ConsoleFamily> ConsoleCommand<F> {
@@ -39,6 +47,37 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       help: help.into(),
       arguments: Vec::new(),
       run: Box::new(move |context: &mut F::Context<'_>, argument: Option<&str>| run(context, argument).into()),
+      run_values: None,
+    }
+  }
+
+  /// Creates the command `C` declares: its name, usage and help from its signature, and its listed arguments' values,
+  /// in order, for `help <command>` and completion. A line's words are read against its signature into its arguments
+  /// before it runs, a refusal answered in the model's words; values run it the same way with no line
+  /// (`ConsoleRegistry::execute_values`).
+  pub fn of<C: ConsoleDeclaration<F> + 'static>() -> Self {
+    let signature: CommandSignature = C::signature();
+    let arguments: Vec<ConsoleArgument> = signature
+      .arguments
+      .iter()
+      .filter(|argument| argument.describe().is_some())
+      .map(ConsoleArgument::from)
+      .collect();
+
+    Self {
+      name: signature.format_name(),
+      usage: signature.format_usage(),
+      help: String::from(signature.about),
+      arguments,
+      run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
+        match CommandValues::read_words(&signature, words.unwrap_or_default()) {
+          Ok(values) => Self::run_declared::<C>(context, &values),
+          Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
+        }
+      }),
+      run_values: Some(Box::new(|context: &mut F::Context<'_>, values: &CommandValues| {
+        Self::run_declared::<C>(context, values)
+      })),
     }
   }
 
@@ -48,6 +87,15 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     self.arguments.push(argument);
 
     self
+  }
+
+  /// Runs `C` with `values` read into its arguments; values its arguments' type does not read are refused in the
+  /// model's words.
+  fn run_declared<C: ConsoleDeclaration<F>>(context: &mut F::Context<'_>, values: &CommandValues) -> ConsoleReply {
+    match C::read_arguments(values) {
+      Ok(arguments) => C::run(context, arguments),
+      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(refusal.to_string())),
+    }
   }
 }
 
@@ -59,6 +107,7 @@ impl<F: ConsoleFamily> fmt::Debug for ConsoleCommand<F> {
       .field("usage", &self.usage)
       .field("help", &self.help)
       .field("arguments", &self.arguments)
+      .field("is_declared", &self.run_values.is_some())
       .finish_non_exhaustive()
   }
 }

@@ -91,6 +91,15 @@ impl DevtoolsWeatherPanel {
     }
   }
 
+  /// Draws `refusal`, why a value given was refused, in the error colour; nothing for none.
+  fn show_refusal(ui: &mut egui::Ui, refusal: Option<&String>) {
+    if let Some(refusal) = refusal {
+      let error: egui::Color32 = ui.visuals().error_fg_color;
+
+      ui.label(egui::RichText::new(refusal).color(error));
+    }
+  }
+
   /// Draws a list of `names` under `key` showing `picked` or "none", returning the clicked name.
   fn show_list(ui: &mut egui::Ui, key: &str, names: &[String], picked: Option<&String>) -> Option<String> {
     let list: DevtoolsCombo<'_> = DevtoolsCombo {
@@ -165,6 +174,7 @@ impl DevtoolsWeatherPanel {
 
         ui.label(egui::RichText::new("forward only").color(weak));
       });
+      Self::show_refusal(ui, weather.time_refusal.as_ref());
       ui.horizontal_wrapped(|ui| {
         for TimePreset { label, time } in Self::TIMES {
           if ui.button(format!("{label} {time}")).clicked() {
@@ -238,6 +248,7 @@ impl DevtoolsWeatherPanel {
           }
         }
       });
+      Self::show_refusal(ui, weather.pace_refusal.as_ref());
     });
   }
 }

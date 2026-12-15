@@ -18,16 +18,16 @@ impl GameConsolePace<'_> {
   /// Note added to commands sent while paused.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";
 
-  /// Runs `pause [on|off]`: holds, releases or switches the developer pause. A running step ends either way.
-  pub(crate) fn pause(&self, argument: Option<&str>) -> ConsoleReply {
-    let is_held: bool = match GameConsoleSwitch::read(argument.unwrap_or_default()) {
-      Ok(Some(switch)) => switch.is_on(),
-      Ok(None) => !self
+  /// Runs `pause [on|off]`: holds (`On`), releases (`Off`) or switches (`None`) the developer pause. A running step
+  /// ends either way.
+  pub(crate) fn pause(&self, switch: Option<GameConsoleSwitch>) -> ConsoleReply {
+    let is_held: bool = match switch {
+      Some(switch) => switch.is_on(),
+      None => !self
         .game_loop
         .get_snapshots()
         .get_pace()
         .is_still_by(GamePauseReason::DEVELOPER),
-      Err(refusal) => return ConsoleReply::Now(refusal),
     };
 
     if is_held {
@@ -73,22 +73,9 @@ impl GameConsolePace<'_> {
     ConsoleAnswer { lines, is_failed }
   }
 
-  /// Runs `step [ticks]`: runs `ticks` ticks (1 by default) at the normal rate, then pauses. Refuses counts outside 1
+  /// Runs `step [ticks]`: runs `ticks` ticks at the normal rate, then pauses; `step`'s declaration holds them from 1
   /// to [`Self::MOST_TICKS`].
-  pub(crate) fn step(&self, argument: Option<&str>) -> ConsoleReply {
-    let text: &str = argument.unwrap_or_default().trim();
-    let ticks: Option<u64> = if text.is_empty() {
-      Some(1)
-    } else {
-      text.parse::<u64>().ok()
-    };
-    let Some(ticks) = ticks.filter(|ticks| (1..=Self::MOST_TICKS).contains(ticks)) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(format!(
-        "'{text}' is no count of ticks: give a whole number from 1 to {}",
-        Self::MOST_TICKS
-      )));
-    };
-
+  pub(crate) fn step(&self, ticks: u64) -> ConsoleReply {
     ConsoleReply::later(
       self.game_loop.step(GamePauseReason::DEVELOPER, ticks),
       Self::describe_step,

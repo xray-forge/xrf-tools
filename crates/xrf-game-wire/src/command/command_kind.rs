@@ -1,5 +1,6 @@
 use serde::de::DeserializeOwned;
 
+use crate::command::command_real_bounds::CommandRealBounds;
 use crate::command::serde_variants::SerdeVariants;
 use crate::line::game_request_kind::GameRequestKind;
 
@@ -15,12 +16,12 @@ pub enum CommandKind {
   Choice { values: &'static [&'static str] },
   /// A whole number from `min` to `max`, both taken.
   Whole { min: i64, max: i64 },
-  /// A finite number from `min` to `max`, both taken.
-  Real { min: f64, max: f64 },
+  /// A finite number within its bounds.
+  Real(CommandRealBounds),
   /// One word of at most `most` characters.
   Text { most: usize },
-  /// Three finite numbers, x y z, each from `min` to `max`; an array of three in JSON.
-  Point { min: f64, max: f64 },
+  /// Three finite numbers, x y z, each within its bounds; an array of three in JSON.
+  Point(CommandRealBounds),
   /// One word of the list its host names `list` and knows only at run time (levels, spawns, actions), at most `most`
   /// characters: the description says where to look, and the host checks the word as it uses it.
   Supplied { list: &'static str, most: usize },

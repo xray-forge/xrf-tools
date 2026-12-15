@@ -1,6 +1,7 @@
 use crate::command::command_declaration::CommandDeclaration;
 use crate::command::command_kind::CommandKind;
 use crate::command::command_presence::CommandPresence;
+use crate::command::command_real_bounds::CommandRealBounds;
 use crate::command::command_signature::CommandSignature;
 use crate::tests::command::fixtures::{Draw, Echo, Give, Pose, WeatherSet};
 
@@ -60,10 +61,10 @@ fn derives_each_argument_s_kind_presence_and_help_from_its_field() {
 
   assert_eq!(
     pose.arguments[0].kind,
-    CommandKind::Point {
-      min: -100_000.0,
-      max: 100_000.0,
-    }
+    CommandKind::Point(CommandRealBounds {
+      is_single: true,
+      ..CommandRealBounds::new(-100_000.0, 100_000.0)
+    })
   );
   assert_eq!(pose.arguments[1].presence, CommandPresence::Optional);
   assert_eq!(pose.arguments[2].kind, CommandKind::Flag);
@@ -72,7 +73,10 @@ fn derives_each_argument_s_kind_presence_and_help_from_its_field() {
     "a doc's lines join into one"
   );
   assert_eq!(echo.arguments[0].kind, CommandKind::Whole { min: 1, max: 10 });
-  assert_eq!(echo.arguments[1].kind, CommandKind::Real { min: 0.0, max: 1.0 });
+  assert_eq!(
+    echo.arguments[1].kind,
+    CommandKind::Real(CommandRealBounds::new(0.0, 1.0))
+  );
   assert_eq!(echo.arguments[2].kind, CommandKind::Rest { most: 64 });
   assert_eq!(echo.arguments[2].presence, CommandPresence::Required);
   assert_eq!(Give::signature().arguments[0].presence, CommandPresence::Repeated);

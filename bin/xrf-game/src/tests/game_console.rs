@@ -24,18 +24,25 @@ use xrf_game_state::{
   GameWorldCommand,
 };
 use xrf_game_ui::UiMainMenuAsk;
+use xrf_game_wire::CommandDeclaration;
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
 use crate::console::commands::game_input_commands::GameInputCommands;
 use crate::console::commands::game_music_commands::GameMusicCommands;
-use crate::console::commands::game_pace_commands::GamePaceCommands;
 use crate::console::commands::game_play_commands::GamePlayCommands;
 use crate::console::commands::game_save_commands::GameSaveCommands;
 use crate::console::commands::game_settings_commands::GameSettingsCommands;
-use crate::console::commands::game_time_commands::GameTimeCommands;
 use crate::console::commands::game_weather_commands::GameWeatherCommands;
+use crate::console::commands::pace::game_pause_arguments::GamePauseArguments;
+use crate::console::commands::pace::game_pause_command::GamePauseCommand;
+use crate::console::commands::pace::game_step_arguments::GameStepArguments;
+use crate::console::commands::pace::game_step_command::GameStepCommand;
+use crate::console::commands::time::game_time_factor_arguments::GameTimeFactorArguments;
+use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
+use crate::console::commands::time::game_time_of_day_arguments::GameTimeOfDayArguments;
+use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -1819,27 +1826,60 @@ fn step_answers_the_tick_it_pauses_at() {
   assert_eq!(wait_still(&played), from + 11);
 
   // Counts it does not take are refused before the loop is asked anything, however large.
-  for line in [
-    "step 0",
-    "step 360001",
-    "step 999999999999",
-    "step 99999999999999999999999999",
-    "step -3",
-    "step fast",
+  for (line, refusal) in [
+    ("step 0", "ticks is 0, past its bounds 1 to 360000"),
+    ("step 360001", "ticks is 360001, past its bounds 1 to 360000"),
+    (
+      "step 999999999999",
+      "ticks is 999999999999, past its bounds 1 to 360000",
+    ),
+    (
+      "step 99999999999999999999999999",
+      "ticks is 99999999999999999999999999, past its bounds 1 to 360000",
+    ),
+    ("step -3", "ticks is -3, past its bounds 1 to 360000"),
+    ("step fast", "ticks is a whole number, not 'fast'"),
   ] {
-    let refused: ConsoleAnswer = played.run(line);
-
-    assert_eq!(
-      refused.lines,
-      [format!(
-        "'{}' is no count of ticks: give a whole number from 1 to 360000",
-        &line[5..]
-      )]
-    );
-    assert!(refused.is_failed);
+    assert_eq!(played.run(line), ConsoleAnswer::fail(refusal), "{line}");
   }
 
   assert_eq!(wait_still(&played), from + 11);
+}
+
+#[test]
+fn refuses_the_pace_and_time_lines_it_does_not_take_in_the_models_words_before_anything_runs() {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  for (line, refusal) in [
+    ("pause maybe", "'maybe' is neither on nor off"),
+    ("pause On Now", "'Now' is past what pause takes"),
+    ("step 1 2", "'2' is past what step takes"),
+    (
+      "al_time_factor 0",
+      "factor is 0, past its bounds above 0 to 3.4028235e38",
+    ),
+    (
+      "al_time_factor -1",
+      "factor is -1, past its bounds above 0 to 3.4028235e38",
+    ),
+    ("al_time_factor inf", "factor is a finite number, not 'inf'"),
+    (
+      "al_time_factor 1e39",
+      "factor is 1e39, past its bounds above 0 to 3.4028235e38",
+    ),
+    ("al_time_factor 6 fast", "'fast' is past what al_time_factor takes"),
+    ("game_time 25:00", "'25:00' is no time of day: give hh:mm, as 22:00"),
+    ("game_time noon", "'noon' is no time of day: give hh:mm, as 22:00"),
+    ("game_time 22 00", "'00' is past what game_time takes"),
+  ] {
+    assert_eq!(played.run(line), ConsoleAnswer::fail(refusal), "{line}");
+  }
+
+  assert!(read_pace(&played).is_running(), "a refusal changes nothing");
+  assert_eq!(
+    wait_line(&mut played.ask("al_time_factor")).lines,
+    vec!["al_time_factor = 10"]
+  );
 }
 
 #[test]
@@ -1891,8 +1931,15 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   let switches: [Option<GameConsoleSwitch>; 3] = [Some(GameConsoleSwitch::On), Some(GameConsoleSwitch::Off), None];
   let mut lines: Vec<String> = switches
     .into_iter()
-    .map(GamePaceCommands::create_pause_line)
-    .chain(DevtoolsWeatherPanel::STEPS.map(GamePaceCommands::create_step_line))
+    .map(|switch| {
+      GamePauseCommand::create_line(&GamePauseArguments {
+        switch: switch.map(GameConsoleSwitch::is_on),
+      })
+    })
+    .chain(
+      DevtoolsWeatherPanel::STEPS.map(|ticks| GameStepCommand::create_line(&GameStepArguments { ticks: Some(ticks) })),
+    )
+    .map(|line| line.expect("a pace line in its bounds"))
     .chain(switches.map(GamePlayCommands::create_menu_line))
     .chain(
       [true, false]
@@ -1935,8 +1982,12 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     GamePanelCommands::create_inspect_line(player_id()),
     GameWeatherCommands::create_effect_line(Some("fx_surge_day_3")),
     GameWeatherCommands::create_effect_line(None),
-    GameTimeCommands::create_time_line("09:00"),
-    GameTimeCommands::create_factor_line(10.0),
+    GameTimeOfDayCommand::create_line(&GameTimeOfDayArguments {
+      time: Some(String::from("09:00")),
+    })
+    .expect("a time line in its bounds"),
+    GameTimeFactorCommand::create_line(&GameTimeFactorArguments { factor: Some(10.0) })
+      .expect("a factor line in its bounds"),
     GameMusicCommands::create_set_music_line(Some("zaton_2")),
     GameMusicCommands::create_set_music_line(None),
   ]);
