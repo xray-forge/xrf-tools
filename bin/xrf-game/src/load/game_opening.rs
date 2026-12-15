@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::task::Waker;
 use std::thread;
-use std::time::Instant;
 
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
@@ -142,24 +141,12 @@ impl GameOpening {
       return start(host, spawn);
     }
 
-    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
-      xrf_profiler::scope!("load tree");
-      GameFileSystem::mount(&request.tree)
-    })?;
-
-    log::info!(
-      "Game tree {} mounted, engine {:?}",
-      request.tree.display(),
-      tree.get_engine().engine
-    );
+    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || GameFileSystem::mount(&request.tree))?;
 
     let (host_parts, spawn) = pool.join(
       || {
         xrf_profiler::scope!("load host");
-        let opened: Instant = Instant::now();
         let configs: GameConfigs = tree.open_configs()?;
-
-        log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
 
         // Overrides that do not read leave the game drawing with the embedded shaders.
         let shaders: BTreeMap<String, String> =

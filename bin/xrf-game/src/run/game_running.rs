@@ -1,11 +1,10 @@
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use std::time::Instant;
 
 use xrf_audio::AudioServer;
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::XrfResult;
 use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{GameLoop, LoopClock, LoopError, LoopFrame, LoopPace, LoopStatus, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopError, LoopFrame, LoopPace};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
@@ -131,16 +130,11 @@ impl GameRunning {
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
     let entered: u32 = state.level.entered;
-    let mut clock: LoopClock = LoopClock::new(Instant::now(), LoopClock::DEFAULT_TICK_RATE);
-
-    // A saved game steps on from its own tick, due now.
-    clock.slip(tick, Instant::now());
 
     camera_manager.get_control_rotation().face(state.get_player_heading());
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
-    let game_loop: GameLoop<GameState> =
-      GameLoop::start(LoopStepper::at(clock.get_step(), tick, state), clock, loop_session)?;
+    let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
     let mut running: Self = Self {
       game_loop,
       weather: GameWeather::new(GameWeatherNames::default()),
@@ -472,15 +466,9 @@ impl GameRunning {
   ///
   /// # Errors
   ///
-  /// Returns the fault a step met, or the thread end.
+  /// Returns the fault a step met, or the thread end (`LoopStatus::check`).
   pub(crate) fn check(&self) -> XrfResult<()> {
-    match self.game_loop.get_snapshots().get_status() {
-      LoopStatus::Running => Ok(()),
-      LoopStatus::Faulted { tick, message } => Err(XrfError::internal(format!(
-        "the game loop faulted at tick {tick}: {message}"
-      ))),
-      LoopStatus::Stopped => Err(XrfError::internal("the game loop stopped")),
-    }
+    self.game_loop.get_snapshots().get_status().check()
   }
 
   /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from

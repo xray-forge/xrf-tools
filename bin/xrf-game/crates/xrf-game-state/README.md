@@ -22,7 +22,8 @@ game, record it and replay it without presentation.
 - **Saves** (`save/`): `GameSaveContext` is the origin a session's saves name, `GameSaveSnapshot` the copy taken
   between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), and the round trip that saves and
   loads a replay's state in place.
-- **A game from a tree**: `GameHost` holds the tree, its configs and materials; `GameSpawnStart` reads a spawn as a
+- **A game from a tree**: `GameHost` holds the tree, its configs and materials, and `GameHost::open` mounts a tree
+  and reads them; `GameSpawnStart` reads a spawn as a
   new game places it; `GameSessionRead` reads what a session opens from (the recording, the new game's start, the
   level's physics and AI map), telling a `GameSessionReadObserver` of its stages; `GameSession` opens the state, its
   loop session and recording over that read; `GameSessionOpening` is the one opening every run makes, reading the
@@ -32,17 +33,24 @@ game, record it and replay it without presentation.
   player start and weather; `GameLevel::list_levels` names the tree's levels. `GameSessionParts::of_level` builds a
   session's parts from it: the start camera, and one visual source for bodies' skeletons and props' shells that reads
   through the level's `LevelSpawnVisualsPart`, the cache the level's drawn source reads through too.
+- **Runs** (`run/`): `GameState::start_loop` starts the loop over a state from its tick at the game's rate, as every
+  run starts it; `GameStateRun` starts a session's loop with nothing presenting it and waits for a replay's verdict,
+  taking the loop's events as they come.
 
 ## Opening a game
 
-A run opens a game in two calls: `GameSpawnStart::read` for the spawn, then `GameSessionOpening::open` with the request,
-the host, the spawn and the caller's build, on a `GameSessionReadContext` (the pool it reads on and its observer). It
-reads the actor's `GameLevel` beside `GameSessionRead::read` and opens `GameSession::open` over both with
-`GameSessionParts::of_level`, answering the session and the level the caller presents it by (`GameLevelSession`). The
-recording opens first, so a recording that does not read or write stops the read before any of the simulation's level
-files is read; the start then reads beside the level's physics and AI map. The read's error is told before the
-level's. The opening is the crate's only way in: the read, the parts and `GameSession::open` are its own, and its
+A run opens a game in two calls, on a host the binary builds or `GameHost::open` opens: `GameSpawnStart::read` for the
+spawn, then `GameSessionOpening::open` with the request, the host, the spawn and the caller's build, on a
+`GameSessionReadContext` (the pool it reads on and its observer). It reads the actor's `GameLevel` beside
+`GameSessionRead::read` and opens `GameSession::open` over both with `GameSessionParts::of_level`, answering the
+session and the level the caller presents it by (`GameLevelSession`). The recording opens first, so a recording that
+does not read or write stops the read before any of the simulation's level files is read; the start then reads beside
+the level's physics and AI map. The read's error is told before the level's. The opening is the crate's only way in: the read, the parts and `GameSession::open` are its own, and its
 tests open through them with fixture parts.
+
+A run with no window then hands the session to `GameStateRun::start` and waits with `wait_verdict`, which answers the
+replay's verdict at the recording's end, the loop's fault or stop in the words a windowed run uses
+(`LoopStatus::check`), or a refusal for a session that replays nothing.
 
 ## Inputs
 

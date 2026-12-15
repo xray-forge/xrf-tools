@@ -4,11 +4,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_chunk::ChunkWriter;
 use xrf_game_movement::MovementCamera;
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
-use xrf_level::{LevelGeomFile, LevelHeaderChunk, LevelShadersChunk, LevelVisualsChunk};
 use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
@@ -17,37 +15,13 @@ use crate::fixtures::fixture_states::test_build;
 use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_level::GameLevel;
 use crate::session::game_session_parts::GameSessionParts;
+use crate::tests::fixtures::{geometry_bytes, level_bytes};
 
 /// Name of the tree's one level.
 const LEVEL_NAME: &str = "field";
 
 /// A visual the tree does not hold.
 const MISSING_VISUAL: &str = "dynamics\\missing";
-
-/// The smallest `level` a read takes: a header, a shader table of one entry and an empty run of visuals.
-fn level_bytes() -> Vec<u8> {
-  let mut bytes: Vec<u8> = Vec::new();
-  let mut shaders: Vec<u8> = 1u32.to_le_bytes().to_vec();
-
-  shaders.extend_from_slice(b"def_shaders\\def_vertex/prop\\prop_fence\0");
-  ChunkWriter::write_framed(&mut bytes, LevelHeaderChunk::CHUNK_ID, &[14, 0, 1, 0]).expect("the header is written");
-  ChunkWriter::write_framed(&mut bytes, LevelShadersChunk::CHUNK_ID, &shaders).expect("the shaders are written");
-  ChunkWriter::write_framed(&mut bytes, LevelVisualsChunk::CHUNK_ID, &[]).expect("the visuals are written");
-
-  bytes
-}
-
-/// The smallest `level.geom`: no vertex buffers and no index buffers.
-fn geometry_bytes() -> Vec<u8> {
-  let mut bytes: Vec<u8> = Vec::new();
-
-  ChunkWriter::write_framed(&mut bytes, LevelGeomFile::VERTEX_BUFFERS_CHUNK_ID, &0u32.to_le_bytes())
-    .expect("the vertex buffers are written");
-  ChunkWriter::write_framed(&mut bytes, LevelGeomFile::INDEX_BUFFERS_CHUNK_ID, &0u32.to_le_bytes())
-    .expect("the index buffers are written");
-
-  bytes
-}
 
 /// A tree holding the one level, under `name`, mounted as a run mounts one.
 fn mount_tree(name: &str) -> GameFileSystem {

@@ -1,5 +1,6 @@
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Instant;
 
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_dltx::DltxDialect;
@@ -46,12 +47,13 @@ impl GameFileSystem {
   /// Directory the levels are kept under, each in its own by name.
   pub const LEVELS_DIRECTORY: &'static str = "levels";
 
-  /// Mounts the tree at `root`, detecting its kind and engine.
+  /// Mounts the tree at `root`, detecting its kind and engine, and logs the engine found.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree cannot be mounted or searched.
   pub fn mount(root: &Path) -> XrfResult<Self> {
+    xrf_profiler::scope!("load tree");
     let roots: XrayRoots = XrayRoots::one(root.to_path_buf(), XrayMountMode::Auto);
     let policy: XrayCachePolicy = XrayCachePolicy::configs()
       .with(XrayAssetType::Ogf)
@@ -64,6 +66,8 @@ impl GameFileSystem {
     let search: XraySearch = host.search(&roots)?;
     let engine: XrayEngineResolution = XrayEngineChoice::Auto
       .resolve(|| XrayEngineDetector::detect(&roots, |logical_path| search.read(logical_path).ok()));
+
+    log::info!("Game tree {} mounted, engine {:?}", root.display(), engine.engine);
 
     Ok(Self { roots, host, engine })
   }
@@ -144,18 +148,23 @@ impl GameFileSystem {
     })
   }
 
-  /// Opens the `configs` in the tree's dialect, resolving `system.ltx`.
+  /// Opens the `configs` in the tree's dialect, resolving `system.ltx`, and logs how long that took.
   ///
   /// # Errors
   ///
   /// Returns an error when the configs cannot be searched or `system.ltx` does not resolve.
   pub fn open_configs(&self) -> XrfResult<GameConfigs> {
-    GameConfigs::open(LtxProject::open_lean_at_search_opt(
+    let opened: Instant = Instant::now();
+    let configs: GameConfigs = GameConfigs::open(LtxProject::open_lean_at_search_opt(
       self.roots.describe(),
       &self.search()?,
       Some(Self::CONFIGS_DIRECTORY),
       LtxProjectOptions::default().with_dialect(self.get_dialect()),
-    )?)
+    )?)?;
+
+    log::info!("Configs opened, system.ltx resolved, in {:.1?}", opened.elapsed());
+
+    Ok(configs)
   }
 
   /// Reads the collision form of level `name` (`levels\<name>\level.cform`) for the physics world.

@@ -2,302 +2,37 @@
 //! spawn's start, the level's physics and AI map read, then the session over them; and the simulation's one opening,
 //! which reads the level beside them. The spawn's start is built in memory, so no spawn file is read.
 
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::path::PathBuf;
+use std::sync::Arc;
 
-use uuid::{Uuid, uuid};
-use xrf_chunk::ChunkWriter;
-use xrf_error::XrfResult;
-use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
-use xrf_game_graph::{GameGraph, GameGraphLevel, GamePatrols};
-use xrf_game_movement::{MovementCamera, MovementMode};
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
+use xrf_game_movement::MovementCamera;
+use xrf_game_objects::ObjectPlace;
 use xrf_gamemtl::GameMtlFile;
-use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
-use xrf_level::{LevelCformFile, LevelCformGeometry, LevelCformHeader};
+use xrf_level::LevelCformFile;
 use xrf_math::glam::Vec3;
-use xrf_spawn::{ClsId, SpawnPlacedObjects};
-use xrf_testing::{GeneratedResources, GeneratedTree};
+use xrf_testing::GeneratedTree;
 
-use crate::fixtures::fixture_states::{LEVEL, floor_geometry, graph_named, record, test_build};
-use crate::host::game_configs::GameConfigs;
-use crate::host::game_file_system::GameFileSystem;
+use crate::fixtures::fixture_states::LEVEL;
 use crate::host::game_host::GameHost;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
-use crate::record::game_state_digest::GameStateDigest;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
-use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
-use crate::session::game_session_opening::GameSessionOpening;
-use crate::session::game_session_parts::GameSessionParts;
-use crate::session::read::game_session_read::GameSessionRead;
-use crate::session::read::game_session_read_context::GameSessionReadContext;
-use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
-use crate::spawn::game_spawn::GameSpawn;
-use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::state::game_state::GameState;
+use crate::tests::fixtures::{
+  LEVEL_NAME, OTHER_SPAWN_GUID, OpeningTree, SEED, SPAWN, SPAWN_GUID, START, StageEvent, digest, replay, request,
+  spawn_start,
+};
 
 /// Digest of the game the opening below opens, at its tick 0. A change to what a new game reads from its tree and spawn,
 /// to how the opening builds the state from it, or to digested data moves it, and recordings made before part from
 /// this build at their first digest: record again the replays kept to check the game against, then set the new digest
 /// here.
 const OPENED: &str = "96c0e41042b01d68";
-
-/// `system.ltx` of the tree: empty. The configs open only where it resolves, and a new game reads each section and file
-/// it lacks as Call of Pripyat's or xrf-engine's defaults, each an issue logged.
-const SYSTEM: &str = "";
-
-/// Name the tree's one level has in the game graph, and of its directory under `levels`.
-const LEVEL_NAME: &str = "floor";
-
-/// Name the graph gives the level its one edge leads to, which the tree holds no files for.
-const NEXT_LEVEL_NAME: &str = "beyond";
-
-/// Spawn name the requests ask for and the recordings name.
-const SPAWN: &str = "test";
-
-/// GUID of the spawn the games open from.
-const SPAWN_GUID: Uuid = uuid!("5b0c1c2e-4f63-4c1a-9d2b-7e3f7a1d0c41");
-
-/// GUID of another spawn, a recording of which no game of [`SPAWN_GUID`] replays.
-const OTHER_SPAWN_GUID: Uuid = uuid!("c7d2a9e0-31b4-4e8f-a6c5-0b9d8e7f6a52");
-
-/// Seed of every game the tests open.
-const SEED: u64 = 7;
-
-/// Where the spawn places the actor on the floor, off the graph's vertex at the origin, and where the level starts the
-/// camera.
-const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
-
-/// A tree the test wrote, mounted as a run's host, with the pool a game opens on, where its recordings go and what its
-/// reads told of their stages.
-struct OpeningTree {
-  root: PathBuf,
-  host: Arc<GameHost>,
-  recordings: PathBuf,
-  pool: Arc<ThreadPool>,
-  stages: StageLog,
-}
-
-impl OpeningTree {
-  /// Writes the tree named `name` and mounts it as the binary builds a run's host: its configs opened and its material
-  /// library read. It holds `configs\system.ltx`, `gamemtl.xr` of no material and the collision form of the fixtures'
-  /// floor under `levels\floor`, and no AI map.
-  fn write(name: &str) -> Self {
-    Self::write_with(name, true)
-  }
-
-  /// Writes the tree named `name` as [`Self::write`] does, but for the level's collision form, which it lacks.
-  fn write_without_collision(name: &str) -> Self {
-    Self::write_with(name, false)
-  }
-
-  /// Writes and mounts the tree named `name`, holding the level's collision form when `has_collision`.
-  fn write_with(name: &str, has_collision: bool) -> Self {
-    let floor: LevelCformGeometry = floor_geometry();
-    let mut materials: ChunkWriter = ChunkWriter::new();
-    let mut collision: ChunkWriter = ChunkWriter::new();
-
-    GameMtlFile::new(Vec::new(), Vec::new())
-      .write(&mut materials)
-      .expect("the material library writes");
-    LevelCformFile {
-      header: LevelCformHeader::of(&floor).expect("the floor's header"),
-    }
-    .write_with_geometry(&floor, &mut collision)
-    .expect("the floor's collision form writes");
-
-    let collision_path: String = format!("levels/{LEVEL_NAME}/{}", LevelCformFile::FILE_NAME);
-    let mut files: Vec<(&str, Vec<u8>)> = vec![
-      ("configs/system.ltx", SYSTEM.as_bytes().to_vec()),
-      (GameMtlFile::FILE_NAME, materials.into_bytes()),
-    ];
-
-    if has_collision {
-      files.push((&collision_path, collision.into_bytes()));
-    }
-
-    let root: PathBuf = GeneratedTree::fill(&format!("game/opening-{name}/tree"), &files).expect("the tree is written");
-    let tree: GameFileSystem = GameFileSystem::mount(&root).expect("the tree mounts");
-    let configs: GameConfigs = tree.open_configs().expect("the configs open");
-    let materials: GameMtlFile = tree.read_materials().expect("the material library reads");
-
-    Self {
-      root,
-      host: Arc::new(GameHost::new(tree, configs, materials)),
-      recordings: GeneratedResources::path(&format!("game/opening-{name}/recordings")),
-      pool: Arc::new(create_test_pool(1)),
-      stages: StageLog::default(),
-    }
-  }
-
-  /// Returns where the recording `name` of this tree's games goes.
-  fn get_recording(&self, name: &str) -> PathBuf {
-    self.recordings.join(format!("{name}.jsonl"))
-  }
-
-  /// Opens the game `request` asks for from `spawn`, as the binary opens one: the simulation's read, its stages told to
-  /// the tree's [`StageLog`], then the session over it with the level starting the camera at [`START`], the fixtures'
-  /// skeletons and shells, and the tests' build.
-  ///
-  /// # Errors
-  ///
-  /// Returns the read's error, or the session's.
-  fn open(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameSession> {
-    let read: GameSessionRead = GameSessionRead::read(
-      request,
-      Arc::clone(&self.host),
-      spawn,
-      GameSessionReadContext {
-        pool: &self.pool,
-        observer: &self.stages,
-      },
-    )?;
-
-    GameSession::open(
-      read,
-      GameSessionParts {
-        camera: MovementCamera::looking_at(START, START + Vec3::Z),
-        skeletons: Arc::new(FixtureSkeletons::of_fixture()),
-        shells: Arc::new(FixtureShells::of_fixture()),
-        build: test_build(),
-      },
-      &self.pool,
-    )
-  }
-
-  /// Opens the game `request` asks for from `spawn` through the simulation's one opening, as the binary opens one: the
-  /// level read beside the simulation's read, every stage told to the tree's [`StageLog`], by the tests' build.
-  ///
-  /// # Errors
-  ///
-  /// Returns the opening's error.
-  fn open_with_level(&self, request: &GameLoadRequest, spawn: GameSpawnStart) -> XrfResult<GameLevelSession> {
-    GameSessionOpening {
-      request,
-      host: Arc::clone(&self.host),
-      spawn,
-      build: test_build(),
-    }
-    .open(GameSessionReadContext {
-      pool: &self.pool,
-      observer: &self.stages,
-    })
-  }
-}
-
-/// A stage of the read begun or finished, as an observer is told it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum StageEvent {
-  Began(GameSessionReadStage),
-  Finished(GameSessionReadStage),
-}
-
-/// Observer of a read keeping what it was told, in the order told.
-#[derive(Default)]
-struct StageLog {
-  events: Mutex<Vec<StageEvent>>,
-}
-
-impl StageLog {
-  /// Lists what the observer was told of `stage`, in order, apart from the other stages, which read beside it.
-  fn list(&self, stage: GameSessionReadStage) -> Vec<StageEvent> {
-    self
-      .events
-      .lock()
-      .expect("the log")
-      .iter()
-      .copied()
-      .filter(|event| matches!(event, StageEvent::Began(told) | StageEvent::Finished(told) if *told == stage))
-      .collect()
-  }
-}
-
-impl GameSessionReadObserver for StageLog {
-  fn begin(&self, stage: GameSessionReadStage) {
-    self.events.lock().expect("the log").push(StageEvent::Began(stage));
-  }
-
-  fn finish(&self, stage: GameSessionReadStage) {
-    self.events.lock().expect("the log").push(StageEvent::Finished(stage));
-  }
-}
-
-/// Builds the start of spawn [`SPAWN`] of `guid` in memory, in the shape `GameSpawnStart::read` gives a spawn file:
-/// the fixtures' graph with the tree's level, and the actor alone at [`START`] on it, on the graph's vertex there. It
-/// places no spawn object, so the start finds no ladder, custom data or smart terrain in it.
-fn spawn_start(guid: Uuid) -> GameSpawnStart {
-  let graph: GameGraph = graph_named(LEVEL_NAME, NEXT_LEVEL_NAME);
-  let level: GameGraphLevel = graph
-    .get_levels()
-    .iter()
-    .find(|level| level.id == LEVEL)
-    .cloned()
-    .expect("the graph's level");
-  let mut objects: ObjectRegistry = ObjectRegistry::default();
-  let player: ObjectId = objects
-    .create(
-      ObjectRecord {
-        section: String::from("actor"),
-        ..record(String::from("actor"), ClsId::SActor, START, 0)
-      },
-      Some(LEVEL),
-    )
-    .expect("the actor's record");
-
-  GameSpawnStart {
-    name: String::from(SPAWN),
-    spawn: GameSpawn {
-      guid,
-      placed: SpawnPlacedObjects {
-        levels: Vec::new(),
-        objects: Vec::new(),
-        total: 0,
-        skipped: Vec::new(),
-      },
-      graph,
-      patrols: GamePatrols::default(),
-    },
-    objects,
-    player,
-    level,
-  }
-}
-
-/// Creates the request for a new game of [`SPAWN`] from `tree`, on foot, recording or replaying as `recording` says,
-/// or live and unrecorded without one.
-fn request(tree: &OpeningTree, recording: Option<GameRecordingRequest>) -> GameLoadRequest {
-  GameLoadRequest {
-    tree: tree.root.clone(),
-    spawn: String::from(SPAWN),
-    game: GameLoadSource::New { seed: SEED },
-    mode: MovementMode::Walk,
-    recording,
-    is_paused: false,
-  }
-}
-
-/// Creates the request to replay `file`, neither recorded again, fast-forwarded nor saved along the way.
-fn replay(file: &Path) -> GameRecordingRequest {
-  GameRecordingRequest::Replay {
-    file: file.to_path_buf(),
-    record: None,
-    is_fast_forward: false,
-    is_exit_at_end: false,
-    save_every: None,
-  }
-}
-
-/// Returns the digest of `session`'s state at the tick it opened on.
-fn digest(session: &GameSession) -> String {
-  GameStateDigest::of(session.tick, &session.state).to_string()
-}
 
 #[test]
 fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
@@ -517,4 +252,62 @@ fn answers_the_simulations_read_error_before_the_levels() {
       StageEvent::Finished(GameSessionReadStage::Level)
     ]
   );
+}
+
+/// A tree holding the level's drawn files opens through the simulation's one opening: the session on the level, the
+/// level starting the camera above the origin, as it names no start, and every stage told once.
+#[test]
+fn opens_a_game_and_its_level_through_the_one_opening() {
+  let tree: OpeningTree = OpeningTree::write_with_level("with-level");
+  let GameLevelSession { session, level } = tree
+    .open_with_level(&request(&tree, None), spawn_start(SPAWN_GUID))
+    .expect("the game opens");
+
+  assert_eq!(session.level, LEVEL_NAME);
+  assert_eq!(session.tick, 0);
+  assert_eq!(
+    level.get_start_camera(),
+    MovementCamera::looking_at(Vec3::Y * 2.0, Vec3::new(0.0, 2.0, 1.0))
+  );
+
+  for stage in [
+    GameSessionReadStage::Start,
+    GameSessionReadStage::Level,
+    GameSessionReadStage::Physics,
+  ] {
+    assert_eq!(
+      tree.stages.list(stage),
+      [StageEvent::Began(stage), StageEvent::Finished(stage)],
+      "{stage:?}"
+    );
+  }
+}
+
+/// A host opened from the tree as a run with no window opens one, mounted and then its configs read beside its
+/// materials, opens the game the tree's own host does.
+#[test]
+fn opens_a_host_from_a_tree_to_the_game_at_the_pinned_digest() {
+  let tree: OpeningTree = OpeningTree::write("host");
+  let host: GameHost = GameHost::open(&tree.root, &tree.pool).expect("the host opens");
+  let opened: OpeningTree = OpeningTree {
+    host: Arc::new(host),
+    ..tree
+  };
+  let session: GameSession = opened
+    .open(&request(&opened, None), spawn_start(SPAWN_GUID))
+    .expect("the game opens");
+
+  assert_eq!(digest(&session), OPENED);
+}
+
+#[test]
+fn refuses_a_host_of_a_tree_without_its_material_library_naming_it() {
+  let root: PathBuf = GeneratedTree::fill("game/opening-host-no-materials/tree", &[("configs/system.ltx", "")])
+    .expect("the tree is written");
+  let refusal: String = GameHost::open(&root, &create_test_pool(1))
+    .err()
+    .map(|error| error.to_string())
+    .unwrap_or_default();
+
+  assert!(refusal.contains(GameMtlFile::FILE_NAME), "{refusal}");
 }

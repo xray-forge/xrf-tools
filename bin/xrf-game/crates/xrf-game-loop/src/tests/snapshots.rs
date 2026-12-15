@@ -159,3 +159,18 @@ fn keeps_the_first_way_the_loop_ended() {
 
   assert_eq!(snapshots.get_status(), fault);
 }
+
+#[test]
+fn checks_a_running_loop_and_refuses_a_faulted_or_stopped_one_saying_how() {
+  let refusal = |status: LoopStatus| status.check().err().map(|error| error.to_string()).unwrap_or_default();
+
+  assert!(LoopStatus::Running.check().is_ok());
+  assert!(
+    refusal(LoopStatus::Faulted {
+      tick: 9,
+      message: String::from("broken"),
+    })
+    .contains("the game loop faulted at tick 9: broken")
+  );
+  assert!(refusal(LoopStatus::Stopped).contains("the game loop stopped"));
+}

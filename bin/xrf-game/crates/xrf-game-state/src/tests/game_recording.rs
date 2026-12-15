@@ -5,12 +5,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use uuid::{Uuid, uuid};
-use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
+use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpans,
   LoopState, LoopStepper,
 };
-use xrf_game_movement::{MovementCommand, MovementEvent, MovementInput, MovementMode, MoverEvent};
+use xrf_game_movement::{MovementCommand, MovementEvent, MovementMode, MoverEvent};
 use xrf_game_wire::GameLaunch;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
@@ -39,6 +39,7 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
+use crate::tests::fixtures::{commands_at, press, walk_at};
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Length of the recorded walk in ticks.
@@ -49,44 +50,6 @@ const WAIT: Duration = Duration::from_secs(10);
 
 /// GUID of the spawn the recorded walk names.
 const SPAWN_GUID: Uuid = uuid!("78e55023-10b1-426f-9247-bb680e5fe0b7");
-
-fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
-  MovementCommand::Input(MovementInput {
-    at: Duration::ZERO,
-    kind: MovementInputKind::Action { action, is_pressed },
-  })
-}
-
-/// Returns the walk commands at `tick`: forward from the start, a turn every second by an angle without a short
-/// decimal, then a held walk, a sprint, a jump, a flight and a landing.
-fn walk_at(tick: u64) -> Vec<MovementCommand> {
-  let mut commands: Vec<MovementCommand> = match tick {
-    0 => vec![press(MovementAction::Forward, true)],
-    250 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],
-    400 => vec![press(MovementAction::Accel, false), press(MovementAction::Right, false)],
-    500 => vec![press(MovementAction::Sprint, true)],
-    510 => vec![press(MovementAction::Sprint, false)],
-    700 => vec![press(MovementAction::Up, true)],
-    705 => vec![press(MovementAction::Up, false)],
-    900 => vec![MovementCommand::ToggleMode, press(MovementAction::Up, true)],
-    1_000 => vec![press(MovementAction::Up, false), MovementCommand::ToggleMode],
-    1_300 => vec![press(MovementAction::Down, true)],
-    _ => Vec::new(),
-  };
-
-  if tick % 100 == 50 {
-    commands.push(MovementCommand::Face(MovementHeading {
-      yaw: (tick as f32).sqrt() / 7.0,
-      pitch: -1.0 / 3.0,
-    }));
-  }
-
-  commands
-}
-
-fn commands_at(tick: u64) -> Vec<GameCommand> {
-  walk_at(tick).into_iter().map(GameCommand::Movement).collect()
-}
 
 fn stepper() -> LoopStepper<GameState> {
   LoopStepper::new(Duration::from_millis(10), walking_state())
