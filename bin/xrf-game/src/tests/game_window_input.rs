@@ -78,7 +78,7 @@ fn plays_by_default_and_on_the_command_lines_default_and_stops_where_it_says_off
   let started = |line: &[&str]| -> bool {
     let arguments: GameArguments = GameArguments::try_parse_from(line).expect("the line reads");
 
-    GameWindowInput::of_argument(arguments.window_input).is_playing()
+    GameWindowInput::of_argument(arguments.read_window_input()).is_playing()
   };
 
   assert!(GameWindowInput::default().is_playing());

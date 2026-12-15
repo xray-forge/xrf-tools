@@ -6,6 +6,7 @@ use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_wire::GameLaunch;
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
 /// Parses the command line `words`.
 fn parse(words: &[&str]) -> GameArguments {
@@ -218,4 +219,114 @@ fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to(
   }
 
   assert!(!parse(&["xrf-game"]).draw_hidden, "a player's run draws nothing hidden");
+}
+
+/// The words of a headless run replaying `a.jsonl` to its end, before the options a test adds.
+const HEADLESS: [&str; 7] = [
+  "xrf-game",
+  "--root",
+  "r",
+  "--headless",
+  "--replay",
+  "a.jsonl",
+  "--exit-at-end",
+];
+
+#[test]
+fn takes_a_headless_replay_to_its_end_fast_forwarded_recorded_again_or_saved_along_the_way() {
+  for words in [
+    vec![],
+    vec!["--fast-forward"],
+    vec!["--record", "b.jsonl"],
+    vec!["--save-every", "100"],
+  ] {
+    assert_eq!(
+      parse(&[HEADLESS.as_slice(), &words].concat()).check(),
+      None,
+      "{words:?}"
+    );
+  }
+}
+
+#[test]
+fn refuses_beside_a_headless_run_each_option_of_a_window_a_bridge_the_settings_or_a_pause_in_the_wires_words() {
+  for (words, refusal) in [
+    (vec!["--mcp"], "'mcp' cannot go with 'headless': it serves no bridge"),
+    (
+      vec!["--listen"],
+      "'listen' cannot go with 'headless': it serves no bridge",
+    ),
+    (
+      vec!["--paused"],
+      "'paused' cannot go with 'headless': it replays to its end unheld",
+    ),
+    (
+      vec!["--window-input", "on"],
+      "'window_input' cannot go with 'headless': it opens no window",
+    ),
+    (
+      vec!["--draw-hidden"],
+      "'draw_hidden' cannot go with 'headless': it opens no window",
+    ),
+    (
+      vec!["--preset", "ultra"],
+      "'preset' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      vec!["--set", "view.shadows.resolution=2048"],
+      "'set' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      vec!["--export-shaders"],
+      "'export_shaders' cannot go with 'headless': it draws nothing",
+    ),
+  ] {
+    assert_eq!(
+      parse(&[HEADLESS.as_slice(), &words].concat()).check().as_deref(),
+      Some(refusal),
+      "{words:?}"
+    );
+  }
+}
+
+#[test]
+fn needs_beside_a_headless_run_a_replay_and_its_end_in_the_wires_words() {
+  assert_eq!(
+    parse(&["xrf-game", "--root", "r", "--headless", "--exit-at-end"])
+      .check()
+      .as_deref(),
+    Some("'headless' is of a replay: name its 'replay' too")
+  );
+  assert_eq!(
+    parse(&["xrf-game", "--root", "r", "--headless", "--replay", "a.jsonl"])
+      .check()
+      .as_deref(),
+    Some("'headless' runs a replay to its end: name its 'exit_at_end' too")
+  );
+  assert!(
+    parse(&["xrf-game", "--root", "r", "--headless"])
+      .read_start()
+      .is_err_and(|error| error.to_string().contains("'headless' is of a replay")),
+    "refused before any file is read"
+  );
+}
+
+#[test]
+fn takes_a_headless_run_as_unattended() {
+  assert!(!parse(&["xrf-game", "--headless"]).is_attended());
+  assert!(!parse(&HEADLESS).is_attended());
+}
+
+#[test]
+fn sees_window_input_named_on_as_named_and_plays_it_on_unless_named() {
+  assert_eq!(parse(&["xrf-game"]).window_input, None);
+  assert_eq!(
+    parse(&["xrf-game", "--window-input", "on"]).window_input,
+    Some(GameWindowInputArgument::On)
+  );
+  assert_eq!(parse(&["xrf-game"]).read_window_input(), GameWindowInputArgument::On);
+  assert_eq!(
+    parse(&["xrf-game", "--window-input", "off"]).read_window_input(),
+    GameWindowInputArgument::Off
+  );
 }

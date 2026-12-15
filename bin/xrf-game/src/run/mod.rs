@@ -6,5 +6,6 @@ pub(crate) mod game_play;
 pub(crate) mod game_quit_reason;
 pub(crate) mod game_run;
 pub(crate) mod game_run_end;
+pub(crate) mod game_run_headless;
 pub(crate) mod game_running;
 pub(crate) mod game_startup;

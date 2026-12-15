@@ -33,6 +33,12 @@ pub struct GameArguments {
   /// the save's, so naming them is refused. With `--record`, the recording starts from it.
   #[arg(long, value_name = "FILE")]
   pub load: Option<PathBuf>,
+  /// Replays the `--replay` to its end with no window, renderer, audio, settings or control endpoint, the simulation
+  /// alone, and ends the run with the replay's verdict as `--exit-at-end` does, which it needs: a check of a recording
+  /// that draws nothing. `--fast-forward`, `--record` and `--save-every` go with it; what a window, a bridge or the
+  /// settings serve does not.
+  #[arg(long)]
+  pub headless: bool,
   /// Serves control endpoint requests over standard input and output, as the MCP bridge (`xrf-game-mcp`) starts the
   /// game; input ending quits.
   #[arg(long)]
@@ -78,10 +84,10 @@ pub struct GameArguments {
   /// or `step`; a replay is then stepped from its start.
   #[arg(long)]
   pub paused: bool,
-  /// Whether window keyboard, mouse and gamepads play from the start. `off` leaves only control endpoint input, so an
-  /// agent-driven run holds its pose until `window_input on`; close and resize work either way.
-  #[arg(long, value_enum, value_name = "ON|OFF", default_value_t)]
-  pub window_input: GameWindowInputArgument,
+  /// Whether window keyboard, mouse and gamepads play from the start, `on` unless named. `off` leaves only control
+  /// endpoint input, so an agent-driven run holds its pose until `window_input on`; close and resize work either way.
+  #[arg(long, value_enum, value_name = "ON|OFF")]
+  pub window_input: Option<GameWindowInputArgument>,
   /// Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads
   /// settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background
   /// frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing.
@@ -127,9 +133,15 @@ impl GameArguments {
   }
 
   /// Returns whether a person is taken to watch the run, so a dialog may wait for them: not for a bridge's child
-  /// (`--mcp`), a replay ending the run at its end, or a shader export, which a tool or a terminal starts.
+  /// (`--mcp`), a replay ending the run at its end, a headless run or a shader export, which a tool or a terminal
+  /// starts.
   pub fn is_attended(&self) -> bool {
-    !self.mcp && !self.exit_at_end && self.export_shaders.is_none()
+    !self.mcp && !self.exit_at_end && !self.headless && self.export_shaders.is_none()
+  }
+
+  /// Returns whether window input plays from the start: `--window-input`, on unless named.
+  pub fn read_window_input(&self) -> GameWindowInputArgument {
+    self.window_input.unwrap_or_default()
   }
 
   /// Returns the movement mode every game of the run plays in.
@@ -255,6 +267,14 @@ impl GameArguments {
       is_fast_forward: self.fast_forward,
       is_exit_at_end: self.exit_at_end,
       save_every: self.save_every,
+      is_headless: self.headless,
+      is_mcp: self.mcp,
+      is_listen: self.listen,
+      is_window_input_named: self.window_input.is_some(),
+      is_draw_hidden: self.draw_hidden,
+      is_preset_named: self.preset.is_some(),
+      is_set_named: !self.sets.is_empty(),
+      is_export_shaders: self.export_shaders.is_some(),
     }
     .check()
   }

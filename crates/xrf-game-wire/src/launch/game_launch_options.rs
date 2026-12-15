@@ -22,18 +22,68 @@ pub struct GameLaunchOptions<'a> {
   pub is_exit_at_end: bool,
   /// Ticks between two saves loaded back in memory while replaying.
   pub save_every: Option<u64>,
+  /// Whether the run replays with no window, settings or endpoint.
+  pub is_headless: bool,
+  /// Whether a bridge serves the run over standard input and output.
+  pub is_mcp: bool,
+  /// Whether the run listens for a bridge to attach.
+  pub is_listen: bool,
+  /// Whether window input is named, on or off.
+  pub is_window_input_named: bool,
+  /// Whether the window is drawn while hidden.
+  pub is_draw_hidden: bool,
+  /// Whether a preset is named.
+  pub is_preset_named: bool,
+  /// Whether a run setting is named.
+  pub is_set_named: bool,
+  /// Whether the compiled shaders are exported.
+  pub is_export_shaders: bool,
 }
 
 impl GameLaunchOptions<'_> {
-  /// Returns why these options cannot go together, if so: a replay recorded again into its own file, a save, spawn,
-  /// mode or seed beside a replay, which takes them from its recording; a spawn or seed beside a save, which names its
-  /// own; saves loaded back every no tick, or beside a replay recorded again, whose partings are expected; a replay's
-  /// option with no replay; or a seed, record or pause with no game started.
+  /// Returns why these options cannot go together, if so: a headless run beside what only a window, a bridge or the
+  /// settings serve, or with no replay run to its end; a replay recorded again into its own file, a save, spawn, mode
+  /// or seed beside a replay, which takes them from its recording; a spawn or seed beside a save, which names its own;
+  /// saves loaded back every no tick, or beside a replay recorded again, whose partings are expected; a replay's option
+  /// with no replay; or a seed, record or pause with no game started.
   pub fn check(&self) -> Option<String> {
-    match self.replay {
+    self.check_headless().or_else(|| match self.replay {
       Some(replay) => self.check_replay(replay),
       None => self.check_without_replay(),
+    })
+  }
+
+  /// Returns why a headless run cannot go with the other options, if it is one and they conflict: an option of a
+  /// window, a bridge, the settings or a pause, which a run that replays to its end with nothing presenting it has
+  /// none of, or a missing replay or end.
+  fn check_headless(&self) -> Option<String> {
+    if !self.is_headless {
+      return None;
     }
+
+    let refused: Option<String> = [
+      ("mcp", "it serves no bridge", self.is_mcp),
+      ("listen", "it serves no bridge", self.is_listen),
+      ("paused", "it replays to its end unheld", self.is_paused),
+      ("window_input", "it opens no window", self.is_window_input_named),
+      ("draw_hidden", "it opens no window", self.is_draw_hidden),
+      ("preset", "it reads no settings", self.is_preset_named),
+      ("set", "it reads no settings", self.is_set_named),
+      ("export_shaders", "it draws nothing", self.is_export_shaders),
+    ]
+    .into_iter()
+    .find(|(_, _, is_named)| *is_named)
+    .map(|(name, reason, _)| format!("'{name}' cannot go with 'headless': {reason}"));
+
+    if refused.is_some() {
+      return refused;
+    }
+
+    if self.replay.is_none() {
+      return Some(String::from("'headless' is of a replay: name its 'replay' too"));
+    }
+
+    (!self.is_exit_at_end).then(|| String::from("'headless' runs a replay to its end: name its 'exit_at_end' too"))
   }
 
   /// Returns why a replay of `replay` conflicts with the other options, if it does.

@@ -165,7 +165,8 @@ impl GameLaunch {
     self.draw_hidden != Some(false)
   }
 
-  /// Returns which start options these name, for the rules the game applies to its own command line too.
+  /// Returns which start options these name, for the rules the game applies to its own command line too: those of its
+  /// command line (`create_command_line`), not the `--mcp` the bridge adds.
   pub fn get_options(&self) -> GameLaunchOptions<'_> {
     GameLaunchOptions {
       is_spawn_named: self.spawn.is_some(),
@@ -178,6 +179,11 @@ impl GameLaunch {
       is_fast_forward: self.is_fast_forward,
       is_exit_at_end: self.is_exit_at_end,
       save_every: self.save_every,
+      is_window_input_named: self.window_input.is_some(),
+      is_draw_hidden: self.is_drawn_hidden(),
+      is_preset_named: self.preset.is_some(),
+      is_set_named: !self.sets.is_empty(),
+      ..GameLaunchOptions::default()
     }
   }
 

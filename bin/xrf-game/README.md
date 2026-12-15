@@ -34,6 +34,7 @@ cargo make run-game --root C:\Games\anomaly --start all
 | `--exit-at-end`                | Exits when the replay ends: code 0 if it matched or was recorded again, 2 if it diverged.                                                       |
 | `--save-every <ticks>`         | Saves the replay's state in memory every so many ticks and loads it back in place. See [Recording and replay](#recording-and-replay).           |
 | `--paused`                     | Starts the game or replay paused at its first tick. `pause off`, the Pause key or `step` runs it.                                               |
+| `--headless`                   | Replays with no window, renderer, audio, settings or endpoint, and exits at its end. Needs `--replay` and `--exit-at-end`.                      |
 | `--mcp`                        | Runs the control endpoint on standard input and output. The [xrf-game-mcp](../xrf-game-mcp/README.md) bridge starts the game this way.          |
 | `--listen`                     | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
 | `--window-input on\|off`       | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
@@ -48,10 +49,12 @@ The game refuses contradictory options, by the same rules as the bridge's `game_
 - `--load` together with `--start` or `--seed`, which the save names;
 - `--seed`, `--record` or `--paused` when no game starts;
 - `--fast-forward`, `--exit-at-end` or `--save-every` without `--replay`;
-- `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing.
+- `--save-every` of 0, or beside `--record`, whose digests may move so the loads would prove nothing;
+- `--headless` without `--replay` or `--exit-at-end`, or beside `--mcp`, `--listen`, `--paused`, `--window-input`,
+  `--draw-hidden`, `--preset`, `--set` or `--export-shaders`, which serve a window, a bridge or the settings.
 
-A run no one watches (`--mcp` or `--exit-at-end`) whose game fails to start exits with code 1 rather than wait at the
-menu.
+A run no one watches (`--mcp`, `--exit-at-end` or `--headless`) whose game fails to start exits with code 1 rather than
+wait at the menu.
 
 ## Controls
 
@@ -324,6 +327,10 @@ cargo make run-game --root <tree> --replay session.jsonl
 - `--replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.
+- `--headless --replay <file> --exit-at-end` checks a recording with the simulation alone: no window, renderer, audio,
+  settings or control endpoint, so none of presentation's own log lines (a creature's death, a shot) appear. It opens
+  the recording's game, steps it (back to back with `--fast-forward`) to the recording's end and exits with the
+  verdict's code, as a windowed `--exit-at-end` does. `--record` and `--save-every` go with it.
 - `--save-every <ticks>` checks saving, as Factorio's save-load tests do. Every so many ticks to the replay's end, the
   state is written as a whole save file in memory, read back and loaded in its own place between two ticks; the
   replay's digests after each load then tell whether the loaded game steps on as the saved one would. A load must

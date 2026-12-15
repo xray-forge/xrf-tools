@@ -173,7 +173,7 @@ impl GameRun {
 
   /// Returns the window input mode from `arguments`, logging once when it plays nothing.
   fn get_window_input(arguments: &GameArguments) -> GameWindowInput {
-    let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.window_input);
+    let window_input: GameWindowInput = GameWindowInput::of_argument(arguments.read_window_input());
 
     if !window_input.is_playing() {
       log::info!(

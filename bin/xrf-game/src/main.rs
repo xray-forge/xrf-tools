@@ -31,23 +31,29 @@ fn main() -> ExitCode {
   }
   .install();
 
-  let settings: GameSettings = GameSettings::load(&directories.get_settings_files(), arguments.preset, &arguments.sets);
-
-  log::info!(
-    "Settings resolved: window {:?} {}x{}, antialiasing {:?}, shadows {} at {}",
-    settings.window.mode,
-    settings.window.width,
-    settings.window.height,
-    settings.view.antialiasing,
-    if settings.view.shadows.is_enabled { "on" } else { "off" },
-    settings.view.shadows.resolution
-  );
-
   // The run stops its window before a panic leaves it; the panic is told and goes on, so the process ends with 101. A
-  // build that aborts on panic never gets here: its hook told the panic.
-  let ran: thread::Result<XrfResult<GameRunEnd>> = panic::catch_unwind(AssertUnwindSafe(|| {
-    GameRun::run(&arguments, &settings, &directories, log)
-  }));
+  // build that aborts on panic never gets here: its hook told the panic. A headless run reads no settings and opens no
+  // window.
+  let ran: thread::Result<XrfResult<GameRunEnd>> = if arguments.headless {
+    panic::catch_unwind(AssertUnwindSafe(|| GameRun::run_headless(&arguments)))
+  } else {
+    let settings: GameSettings =
+      GameSettings::load(&directories.get_settings_files(), arguments.preset, &arguments.sets);
+
+    log::info!(
+      "Settings resolved: window {:?} {}x{}, antialiasing {:?}, shadows {} at {}",
+      settings.window.mode,
+      settings.window.width,
+      settings.window.height,
+      settings.view.antialiasing,
+      if settings.view.shadows.is_enabled { "on" } else { "off" },
+      settings.view.shadows.resolution
+    );
+
+    panic::catch_unwind(AssertUnwindSafe(|| {
+      GameRun::run(&arguments, &settings, &directories, log)
+    }))
+  };
 
   match ran {
     Ok(Ok(end)) => {
