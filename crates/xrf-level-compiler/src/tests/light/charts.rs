@@ -1,3 +1,5 @@
+use std::ops::ControlFlow;
+
 use xrf_geometry::BvhTracer;
 use xrf_level::{BuildPrjFile, BuildPrjName, BuildPrjShader};
 use xrf_math::glam::Vec3;
@@ -302,7 +304,7 @@ fn fills_a_ring_of_unlit_texels_with_their_lit_neighbours_mean() {
   layer.surface[2] = lit(0.5);
   layer.marker[2] = LightmapLayer::LIT;
 
-  assert!(layer.apply_borders(254));
+  layer.fill_borders(254);
   // Between the two: their mean; beside one alone: its light; the far corner, beside neither, waits for a ring more.
   assert_eq!(layer.surface[1].sun, LightColor::get_fixed(0.75));
   assert_eq!(
@@ -311,8 +313,72 @@ fn fills_a_ring_of_unlit_texels_with_their_lit_neighbours_mean() {
   );
   assert_eq!(layer.marker[8], 0);
 
-  layer.fill_borders(253);
+  layer.fill_borders(1);
   assert!(layer.marker.iter().all(|marker| *marker != 0));
+}
+
+// `ApplyBorders` as the source works out to: the whole layer scanned for each reference.
+fn fill_borders_by_scans(layer: &mut LightmapLayer, last: u8) {
+  for reference in (last..=254).rev() {
+    let before: LightmapLayer = layer.clone();
+
+    for y in 0..before.height {
+      for x in 0..before.width {
+        let texel: usize = before.get_index(x, y);
+        let mut sum: LightColor = LightColor::default();
+        let mut count: u32 = 0;
+
+        for row in y.saturating_sub(1)..(y + 2).min(before.height) {
+          for column in x.saturating_sub(1)..(x + 2).min(before.width) {
+            let neighbour: usize = before.get_index(column, row);
+
+            if before.marker[neighbour] > reference {
+              sum.rgb += before.surface[neighbour].rgb;
+              sum.hemi += before.surface[neighbour].hemi;
+              sum.sun += before.surface[neighbour].sun;
+              count += 1;
+            }
+          }
+        }
+
+        if before.marker[texel] == 0 && count > 0 {
+          layer.surface[texel] = sum.get_scaled(1.0 / count as f32).get_stored();
+          layer.marker[texel] = reference;
+        }
+      }
+    }
+  }
+}
+
+#[test]
+fn fills_borders_as_a_scan_of_the_whole_layer_for_each_ring_does() {
+  for (width, height, last) in [(1, 1, 1), (1, 9, 1), (23, 1, 1), (40, 31, 1), (64, 64, 239)] {
+    let mut layer: LightmapLayer = LightmapLayer::new(width, height);
+
+    // A few texels a face lit, some already marked by the first rings as a framed chart's are, the rest unreached.
+    for texel in 0..layer.marker.len() {
+      let value: u32 = (texel as u32).wrapping_mul(2_654_435_761) >> 16;
+
+      layer.marker[texel] = match value % 97 {
+        0..3 => LightmapLayer::LIT,
+        3 => 254,
+        4 => 250,
+        _ => continue,
+      };
+      layer.surface[texel] = LightColor {
+        rgb: Vec3::new(value as f32, 1_000.0, 65_535.0 - value as f32) / 65_535.0,
+        hemi: (value % 101) as f32 / 101.0,
+        sun: (value % 13) as f32 / 13.0,
+      }
+      .get_stored();
+    }
+
+    let mut scanned: LightmapLayer = layer.clone();
+
+    fill_borders_by_scans(&mut scanned, last);
+    layer.fill_borders(last);
+    assert_eq!(layer, scanned, "{width} by {height} to {last}");
+  }
 }
 
 #[test]
@@ -335,6 +401,21 @@ fn rescales_rows_then_columns_and_keeps_an_image_at_its_own_size() {
   let shrunk: Vec<[u8; 4]> = LightmapResampler::Lanczos3.resample(&flat, 8, 8, 4, 4);
 
   assert_eq!(shrunk.len(), 16);
+
+  // Row by row from the first, until the visitor has seen enough.
+  let mut seen: Vec<[u8; 4]> = Vec::new();
+  let stopped: ControlFlow<usize> = LightmapResampler::Lanczos3.try_for_each_row(&flat, 8, 8, 4, 4, |row| {
+    seen.extend_from_slice(row);
+
+    if seen.len() == 8 {
+      ControlFlow::Break(seen.len())
+    } else {
+      ControlFlow::Continue(())
+    }
+  });
+
+  assert_eq!(stopped, ControlFlow::Break(8));
+  assert_eq!(seen, shrunk[..8]);
   assert!(
     shrunk.iter().flatten().all(|byte| byte.abs_diff(100) <= 3),
     "{shrunk:?}"
@@ -373,6 +454,65 @@ fn places_each_mask_at_the_first_free_place_by_row_then_column() {
 
   page.take(&wedge, 0, 0);
   assert_eq!(page.find(&[Some((0, 3))], 4, 0), Some((1, 0)));
+}
+
+#[test]
+fn places_masks_on_a_filling_page_where_a_search_texel_by_texel_does() {
+  let side: usize = LightChart::PAGE_SIDE as usize;
+  let mut page: LightmapPage = LightmapPage::default();
+  let mut is_taken: Vec<bool> = vec![false; side * side];
+  let mut unplaced: usize = 0;
+
+  for index in 0..40_u32 {
+    let seed: u32 = (index + 1).wrapping_mul(2_654_435_761);
+    let (width, height) = (60 + (seed >> 8) % 240, 60 + (seed >> 18) % 240);
+    // Squares, wedges leaning either way, and squares with rows left empty.
+    let rows: Vec<Option<(u32, u32)>> = (0..height)
+      .map(|row| match index % 4 {
+        0 => Some((0, width - 1)),
+        1 => Some((0, row * (width - 1) / (height - 1))),
+        2 => Some((row * (width - 1) / (height - 1), width - 1)),
+        _ => (row % 7 != 0).then_some((0, width - 1)),
+      })
+      .collect();
+    let fits = |x: usize, y: usize| {
+      rows.iter().enumerate().all(|(row, span)| {
+        span.is_none_or(|(first, last)| {
+          let start: usize = (y + row) * side + x;
+
+          // A span's ends first, which most places fail by.
+          !is_taken[start + first as usize]
+            && !is_taken[start + last as usize]
+            && is_taken[start + first as usize..=start + last as usize]
+              .iter()
+              .all(|is_taken| !is_taken)
+        })
+      })
+    };
+    let searched: Option<(u32, u32)> = (0..=side - height as usize)
+      .flat_map(|y| (0..=side - width as usize).map(move |x| (x, y)))
+      .find(|(x, y)| fits(*x, *y))
+      .map(|(x, y)| (x as u32, y as u32));
+
+    assert_eq!(page.find(&rows, width, 0), searched, "mask {index}");
+
+    let Some((x, y)) = searched else {
+      unplaced += 1;
+      continue;
+    };
+
+    page.take(&rows, x, y);
+
+    for (row, span) in rows.iter().enumerate() {
+      if let Some((first, last)) = span {
+        let start: usize = (y as usize + row) * side + x as usize;
+
+        is_taken[start + *first as usize..=start + *last as usize].fill(true);
+      }
+    }
+  }
+
+  assert!(unplaced > 0, "the page fills");
 }
 
 #[test]

@@ -9,7 +9,7 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-bytemuck = { workspace = true, optional = true }
+bytemuck = { workspace = true, optional = true, features = ["extern_crate_alloc"] }
 log = { workspace = true }
 pollster = { workspace = true, optional = true }
 serde = { workspace = true }
@@ -39,6 +39,11 @@ xrf-testing = { workspace = true }
 # A terrain's normals and a 360,000-node AI map compiled, covers left out.
 [[bench]]
 name = "compile"
+harness = false
+
+# A lit chart's borders filled, its size tried smaller, and a page packed with charts.
+[[bench]]
+name = "light"
 harness = false
 
 [features]

@@ -183,9 +183,7 @@ impl LightmapAtlas {
       };
     }
 
-    for reference in (Self::LAST_BORDER..=254).rev() {
-      target.apply_borders(reference);
-    }
+    target.fill_borders(Self::LAST_BORDER);
 
     LightmapImagePair {
       first: target.get_packed(),

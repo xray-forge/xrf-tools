@@ -168,7 +168,7 @@ impl ImplicitLighter<'_> {
 
     xrf_profiler::scope!("implicit map borders");
 
-    layer.fill_borders(254);
+    layer.fill_borders(1);
 
     for (texel, color) in base.iter_mut().zip(&layer.surface) {
       texel[3] = LightColor::get_byte(color.hemi);

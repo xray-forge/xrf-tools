@@ -2,7 +2,7 @@ use crate::light::lightmap::chart::light_chart::LightChart;
 
 /// The texels of one lightmap page charts take, a bit each, row by row, and each row's longest run left free, which
 /// rules out rows quickly.
-pub(crate) struct LightmapPage {
+pub struct LightmapPage {
   rows: Vec<[u64; Self::WORDS]>,
   longest_free: Vec<u32>,
 }
@@ -22,9 +22,9 @@ impl LightmapPage {
   const WORDS: usize = (LightChart::PAGE_SIDE / 64) as usize;
 
   /// The first place, by row and then by column, from row `from` on, a mask of `rows` spans `width` texels wide fits
-  /// where no texel it takes is taken; none where it fits nowhere. Each place is tried widest span first, which rules
-  /// most out soonest.
-  pub(crate) fn find(&self, rows: &[Option<(u32, u32)>], width: u32, from: u32) -> Option<(u32, u32)> {
+  /// where no texel it takes is taken; none where it fits nowhere. A row of places is tried by the widest span first,
+  /// then by spans far apart on the mask: a page's neighbouring rows are much alike, so the next span rules out little.
+  pub fn find(&self, rows: &[Option<(u32, u32)>], width: u32, from: u32) -> Option<(u32, u32)> {
     let side: u32 = LightChart::PAGE_SIDE;
     let height: u32 = rows.len() as u32;
 
@@ -39,13 +39,26 @@ impl LightmapPage {
       .collect();
 
     spans.sort_by_key(|(_, _, length)| std::cmp::Reverse(*length));
+    spans = Self::get_spread(&spans);
 
     let reach: [u64; Self::WORDS] = Self::get_prefix(side - width + 1);
+    let lengths: Vec<u32> = rows
+      .iter()
+      .map(|span| span.map_or(0, |(first, last)| last - first + 1))
+      .collect();
+    let mut y: u32 = from;
 
-    for y in from..=side - height {
-      if let Some((offset, _, length)) = spans.first()
-        && self.longest_free[y as usize + offset] < *length
-      {
+    while y <= side - height {
+      let free: &[u32] = &self.longest_free[y as usize..(y + height) as usize];
+
+      // A page's row too full for the mask's row lying on it is too full for the rows above as the mask moves down, up
+      // to the first that is short enough: the mask moves past them all at once. The lowest such row moves it furthest.
+      if let Some(offset) = (0..lengths.len()).rev().find(|offset| free[*offset] < lengths[*offset]) {
+        y += lengths[..=offset]
+          .iter()
+          .rev()
+          .take_while(|length| **length > free[offset])
+          .count() as u32;
         continue;
       }
 
@@ -64,13 +77,15 @@ impl LightmapPage {
       if let Some(x) = Self::get_first(&fits) {
         return Some((x, y));
       }
+
+      y += 1;
     }
 
     None
   }
 
   /// Takes the texels of a mask of `rows` spans at `x`, `y`.
-  pub(crate) fn take(&mut self, rows: &[Option<(u32, u32)>], x: u32, y: u32) {
+  pub fn take(&mut self, rows: &[Option<(u32, u32)>], x: u32, y: u32) {
     for (offset, span) in rows.iter().enumerate() {
       let Some((first, last)) = span else {
         continue;
@@ -83,6 +98,23 @@ impl LightmapPage {
 
       self.longest_free[row] = Self::get_longest_free(&self.rows[row]);
     }
+  }
+
+  /// `values` from the first, each next one far from those before it: the middle, the quarters, the eighths and so on.
+  fn get_spread<T: Copy>(values: &[T]) -> Vec<T> {
+    let count: usize = values.len().next_power_of_two();
+
+    (0..count)
+      .filter_map(|index| {
+        // The index's bits in reverse.
+        let spread: usize = index
+          .reverse_bits()
+          .checked_shr(usize::BITS - count.trailing_zeros())
+          .unwrap_or(0);
+
+        values.get(spread).copied()
+      })
+      .collect()
   }
 
   /// The bits of the first `count` texels.
@@ -117,17 +149,15 @@ impl LightmapPage {
   /// Each texel takes the bit `by` texels on, a texel past the row's end counting as taken.
   fn shift_down(bits: &[u64; Self::WORDS], by: u32) -> [u64; Self::WORDS] {
     let (words, rest) = ((by / 64) as usize, by % 64);
+    // The row with a row of taken texels past its end, so every word read exists and the shifts run without a branch.
+    let mut padded: [u64; 2 * Self::WORDS + 1] = [0; 2 * Self::WORDS + 1];
 
-    std::array::from_fn(|index| {
-      let low: u64 = bits.get(index + words).copied().unwrap_or(0);
-      let high: u64 = bits.get(index + words + 1).copied().unwrap_or(0);
+    padded[..Self::WORDS].copy_from_slice(bits);
 
-      if rest == 0 {
-        low
-      } else {
-        (low >> rest) | (high << (64 - rest))
-      }
-    })
+    let shifted: &[u64] = &padded[words.min(Self::WORDS)..][..=Self::WORDS];
+
+    // Two shifts, as one by 64 for a `rest` of 0 is no shift at all.
+    std::array::from_fn(|index| (shifted[index] >> rest) | ((shifted[index + 1] << 1) << (63 - rest)))
   }
 
   fn and_assign(bits: &mut [u64; Self::WORDS], other: &[u64; Self::WORDS]) {

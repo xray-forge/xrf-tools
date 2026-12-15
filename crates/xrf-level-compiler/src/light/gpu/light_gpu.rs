@@ -102,20 +102,31 @@ impl LightGpu {
         })
         .unzip();
       let relit_charts: Vec<LightChart> = relit.iter().map(|index| chunk[*index].clone()).collect();
-      let mut seconds = self.light_layers(lighter, &relit_charts, &sizes)?.into_iter();
+      let seconds: Vec<LightmapLayer> = self.light_layers(lighter, &relit_charts, &sizes)?;
 
       xrf_profiler::scope!("charts border");
 
-      for next in nexts {
-        lit.push(match next {
-          LitChartNext::Lit(done) => done,
-          LitChartNext::Bordered(layer) => LightChartLighter::expand(layer),
-          LitChartNext::Relit(..) => LightChartLighter::expand(
-            seconds
-              .next()
-              .ok_or_else(|| XrfError::internal("A chart lit again has no second layer"))?,
-          ),
-        });
+      // A chart to be lit again is none here, its second layer bordered beside the first ones.
+      let firsts: Vec<Option<LitChart>> = nexts
+        .into_par_iter()
+        .map(|next| match next {
+          LitChartNext::Lit(done) => Some(done),
+          LitChartNext::Bordered(layer) => Some(LightChartLighter::expand(layer)),
+          LitChartNext::Relit(..) => None,
+        })
+        .collect();
+      let mut seconds = seconds
+        .into_par_iter()
+        .map(LightChartLighter::expand)
+        .collect::<Vec<LitChart>>()
+        .into_iter();
+
+      for first in firsts {
+        lit.push(
+          first
+            .or_else(|| seconds.next())
+            .ok_or_else(|| XrfError::internal("A chart lit again has no second layer"))?,
+        );
       }
 
       scope.advance_by(chunk.len() as u64);
@@ -141,31 +152,51 @@ impl LightGpu {
         .map(|(chart, (width, height))| lighter.get_points(chart, *width, *height))
         .collect()
     };
-    let all: Vec<LightTexelPoint> = {
+    let all: Vec<LightGpuPoint> = {
       xrf_profiler::scope!("charts points joined");
 
-      points.iter().flatten().copied().collect()
+      // Millions of points: the memory comes zeroed and each chart's thread writes its own run of it.
+      let mut all: Vec<LightGpuPoint> = bytemuck::zeroed_vec(points.iter().map(Vec::len).sum());
+      let mut rest: &mut [LightGpuPoint] = &mut all;
+      let mut runs: Vec<&mut [LightGpuPoint]> = Vec::with_capacity(points.len());
+
+      for chart in &points {
+        let (run, after) = rest.split_at_mut(chart.len());
+
+        runs.push(run);
+        rest = after;
+      }
+
+      points.par_iter().zip(runs).for_each(|(chart, run)| {
+        for (point, joined) in chart.iter().zip(run) {
+          *joined = self.get_point(lighter.ray_faces, point);
+        }
+      });
+
+      all
     };
-    let colors: Vec<LightColor> = self.light_points(lighter.ray_faces, &all)?;
+    let colors: Vec<LightColor> = self.light_each(&all)?;
 
     xrf_profiler::scope!("charts assemble");
 
-    let mut offsets: Vec<usize> = Vec::with_capacity(points.len());
-    let mut offset: usize = 0;
+    let mut rest: &[LightColor] = &colors;
+    let runs: Vec<&[LightColor]> = points
+      .iter()
+      .map(|chart| {
+        let (run, after) = rest.split_at(chart.len());
 
-    for chart in &points {
-      offsets.push(offset);
-      offset += chart.len();
-    }
+        rest = after;
+
+        run
+      })
+      .collect();
 
     Ok(
       points
-        .par_iter()
+        .into_par_iter()
         .zip(sizes)
-        .zip(offsets)
-        .map(|((chart, (width, height)), offset)| {
-          LightChartLighter::assemble(*width, *height, chart, &colors[offset..offset + chart.len()])
-        })
+        .zip(runs)
+        .map(|((chart, (width, height)), colors)| LightChartLighter::assemble(*width, *height, &chart, colors))
         .collect(),
     )
   }
@@ -180,16 +211,19 @@ impl LightGpu {
     ray_faces: &[Option<u32>],
     points: &[LightTexelPoint],
   ) -> XrfResult<Vec<LightColor>> {
-    self.light_each(
-      points
-        .par_iter()
-        .map(|point| {
-          let face: Option<u32> = ray_faces.get(point.face as usize).copied().flatten();
+    let points: Vec<LightGpuPoint> = points
+      .par_iter()
+      .map(|point| self.get_point(ray_faces, point))
+      .collect();
 
-          LightGpuPoint::new(point.point, point.normal, self.evaluator.scene.get_skip(face))
-        })
-        .collect(),
-    )
+    self.light_each(&points)
+  }
+
+  /// `point` as the shader reads it, the face it lies on passed.
+  fn get_point(&self, ray_faces: &[Option<u32>], point: &LightTexelPoint) -> LightGpuPoint {
+    let face: Option<u32> = ray_faces.get(point.face as usize).copied().flatten();
+
+    LightGpuPoint::new(point.point, point.normal, self.evaluator.scene.get_skip(face))
   }
 
   /// Each of `samples`' light, in their order, as [`Self::light_points`] lights a point lying on no face of the ray
@@ -199,17 +233,17 @@ impl LightGpu {
   ///
   /// Returns an error when the GPU refuses a batch.
   pub(crate) fn light_samples(&self, samples: &[LightSamplePoint]) -> XrfResult<Vec<LightColor>> {
-    self.light_each(
-      samples
-        .par_iter()
-        .map(|sample| LightGpuPoint::new(sample.point, sample.normal, RayGpuScene::NO_SKIP))
-        .collect(),
-    )
+    let points: Vec<LightGpuPoint> = samples
+      .par_iter()
+      .map(|sample| LightGpuPoint::new(sample.point, sample.normal, RayGpuScene::NO_SKIP))
+      .collect();
+
+    self.light_each(&points)
   }
 
   /// Each of `points`' light, in their order: clustered as they come, each cluster with the lights reaching it, and lit
   /// in dispatch-sized batches.
-  fn light_each(&self, points: Vec<LightGpuPoint>) -> XrfResult<Vec<LightColor>> {
+  fn light_each(&self, points: &[LightGpuPoint]) -> XrfResult<Vec<LightColor>> {
     let reaching: Vec<LightRoles<Vec<u32>>> = {
       xrf_profiler::scope!("light clusters");
 

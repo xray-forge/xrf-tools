@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::ops::{ControlFlow, Range};
 
 use xrf_geometry::TraceHit;
 use xrf_level::LevelLightRole;
@@ -54,7 +54,7 @@ impl LightChartLighter<'_> {
   /// ([`Self::get_one_colour`]); else lit again at a smaller size where it may shrink ([`Self::get_shrunk`]); else
   /// bordered as it is.
   pub(crate) fn settle(&self, mut layer: LightmapLayer) -> LitChartNext {
-    layer.fill_borders(254);
+    layer.fill_borders(1);
 
     if let Some(color) = self.get_one_colour(&layer) {
       return LitChartNext::Lit(LitChart {
@@ -359,19 +359,33 @@ impl LightChartLighter<'_> {
     }
 
     let shrunk: Vec<[u8; 4]> = LightmapResampler::Lanczos3.resample(packed, layer.width, layer.height, width, height);
-    let restored: Vec<[u8; 4]> = LightmapResampler::Cubic.resample(&shrunk, width, height, layer.width, layer.height);
-
-    layer
+    let mut originals = layer
       .marker
-      .iter()
-      .zip(packed.iter().zip(&restored))
-      .filter(|(marker, _)| **marker >= LightmapLayer::TAKEN)
-      .all(|(_, (original, restored))| {
-        original
-          .iter()
-          .zip(restored)
-          .all(|(original, restored)| u32::from(original.abs_diff(*restored)) <= self.rms_shrink)
+      .chunks_exact(layer.width as usize)
+      .zip(packed.chunks_exact(layer.width as usize));
+
+    LightmapResampler::Cubic
+      .try_for_each_row(&shrunk, width, height, layer.width, layer.height, |restored| {
+        let is_held: bool = originals.next().is_none_or(|(markers, originals)| {
+          markers
+            .iter()
+            .zip(originals.iter().zip(restored))
+            .filter(|(marker, _)| **marker >= LightmapLayer::TAKEN)
+            .all(|(_, (original, restored))| {
+              original
+                .iter()
+                .zip(restored)
+                .all(|(original, restored)| u32::from(original.abs_diff(*restored)) <= self.rms_shrink)
+            })
+        });
+
+        if is_held {
+          ControlFlow::Continue(())
+        } else {
+          ControlFlow::Break(())
+        }
       })
+      .is_continue()
   }
 
   /// The border round a lit `layer`: a side one texel across, a strip two texels wide of its texels, every one lit;
@@ -437,11 +451,7 @@ impl LightChartLighter<'_> {
       }
     }
 
-    for reference in [254, 253, 252, 251] {
-      framed.apply_borders(reference);
-    }
-
-    framed.fill_borders(250);
+    framed.fill_borders(1);
 
     LitChart {
       width,
