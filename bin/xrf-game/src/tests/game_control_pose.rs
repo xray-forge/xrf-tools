@@ -7,8 +7,8 @@ use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
-use crate::control::game_control_pose::GameControlPose;
-use crate::control::game_control_read::GameControlRead;
+use crate::tools::control::game_control_pose::GameControlPose;
+use crate::tools::control::game_control_read::GameControlRead;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

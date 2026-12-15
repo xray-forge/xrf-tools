@@ -4,7 +4,7 @@ use xrf_game_loop::{LoopState, LoopTiming, LoopTimings};
 use xrf_game_state::GameState;
 
 use crate::tests::fixtures::micros;
-use crate::timing::game_tick_times::GameTickTimes;
+use crate::tools::timing::game_tick_times::GameTickTimes;
 
 /// Creates timing `name` with `last`, `mean` and `worst` in microseconds.
 fn timing(name: &'static str, last: u64, mean: u64, worst: u64) -> LoopTiming {

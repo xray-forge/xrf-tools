@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use xrf_renderer_contract::RenderDebugView;
 
-use crate::draw::game_debug_view::GameDebugView;
-use crate::draw::game_draw_kind::GameDrawKind;
+use crate::tools::draw::game_debug_view::GameDebugView;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
 
 /// Every renderer debug view as its type lists them. `game_view` matches each without a wildcard, so a new renderer
 /// view fails this build until it is listed and mapped.

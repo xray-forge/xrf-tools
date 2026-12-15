@@ -10,8 +10,8 @@ use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
 use crate::console::game_console::GameConsole;
-use crate::control::game_control_pose::GameControlPose;
 use crate::tests::fixtures::{console, run_line, wait_line};
+use crate::tools::control::game_control_pose::GameControlPose;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

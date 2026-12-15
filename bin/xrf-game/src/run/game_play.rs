@@ -16,9 +16,9 @@ use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_running::GameRunning;
 use crate::run::game_startup::GameStartup;
-use crate::timing::game_main_lap::GameMainLap;
-use crate::timing::game_main_part::GameMainPart;
-use crate::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_main_lap::GameMainLap;
+use crate::tools::timing::game_main_part::GameMainPart;
+use crate::tools::timing::game_main_times::GameMainTimes;
 
 /// Main thread from window open to game end, as a chain of presentation layers over shared context. Each frame it waits
 /// for platform events until layer work is due or another thread wakes it, offers events down the chain, advances the

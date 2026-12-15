@@ -1,8 +1,8 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
-use crate::memory::game_memory_watch::GameMemoryWatch;
-use crate::memory::game_process_memory::GameProcessMemory;
+use crate::tools::memory::game_memory_watch::GameMemoryWatch;
+use crate::tools::memory::game_process_memory::GameProcessMemory;
 
 /// Creates process memory with `bytes` committed and no working set.
 fn committed(bytes: u64) -> GameProcessMemory {

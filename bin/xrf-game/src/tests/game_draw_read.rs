@@ -13,13 +13,13 @@ use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_spawn::ClsId;
 
-use crate::draw::game_draw_kind::GameDrawKind;
-use crate::draw::game_draw_overlays::GameDrawOverlays;
-use crate::read::draw::game_draw_read::GameDrawRead;
-use crate::read::draw::game_draw_report::GameDrawReport;
-use crate::read::draw::game_draw_squad::GameDrawSquad;
-use crate::read::draw::game_draw_switch::GameDrawSwitch;
 use crate::read::game_read::GameRead;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
+use crate::tools::draw::game_draw_overlays::GameDrawOverlays;
+use crate::tools::read::draw::game_draw_read::GameDrawRead;
+use crate::tools::read::draw::game_draw_report::GameDrawReport;
+use crate::tools::read::draw::game_draw_squad::GameDrawSquad;
+use crate::tools::read::draw::game_draw_switch::GameDrawSwitch;
 
 /// Level other than the shown one.
 const ELSEWHERE: u8 = 3;

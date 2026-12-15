@@ -6,12 +6,12 @@ use std::sync::Mutex;
 use xrf_game_devtools::{DevtoolsAlifePanel, DevtoolsGraphicsPanel, DevtoolsPanel, DevtoolsPanelKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_source::GamePanelSource;
-use crate::devtools::game_panel_sources::GamePanelSources;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
+use crate::tools::devtools::game_panel_sources::GamePanelSources;
 
 /// Source double that writes each call into a shared journal and asks one console line once.
 struct JournalSource {

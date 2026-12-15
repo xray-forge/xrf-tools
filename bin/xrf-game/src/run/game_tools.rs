@@ -3,19 +3,19 @@ use std::task::Waker;
 use xrf_game_console::ConsoleRegistry;
 
 use crate::console::game_console_family::GameConsoleFamily;
-use crate::control::game_pose_commands::GamePoseCommands;
-use crate::devtools::game_panel_commands::GamePanelCommands;
-use crate::devtools::game_panels::GamePanels;
-use crate::draw::game_draw_commands::GameDrawCommands;
 use crate::layer::game_extensions::GameExtensions;
-use crate::memory::game_memory_watch::GameMemoryWatch;
-use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
-use crate::screenshot::game_screenshot_commands::GameScreenshotCommands;
-use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
-use crate::timing::game_loop_commands::GameLoopCommands;
-use crate::timing::game_main_commands::GameMainCommands;
-use crate::timing::game_main_times::GameMainTimes;
-use crate::timing::game_render_commands::GameRenderCommands;
+use crate::tools::control::game_pose_commands::GamePoseCommands;
+use crate::tools::devtools::game_panel_commands::GamePanelCommands;
+use crate::tools::devtools::game_panels::GamePanels;
+use crate::tools::draw::game_draw_commands::GameDrawCommands;
+use crate::tools::memory::game_memory_watch::GameMemoryWatch;
+use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
+use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
+use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
+use crate::tools::timing::game_loop_commands::GameLoopCommands;
+use crate::tools::timing::game_main_commands::GameMainCommands;
+use crate::tools::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_render_commands::GameRenderCommands;
 
 /// The developer tools the game is assembled with, in one place: the state each keeps, inserted into the extensions
 /// the layer context holds and lends to console lines, and the console commands each registers.

@@ -3,10 +3,10 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderOverlay, RenderOverlaySegment};
 
-use crate::draw::game_draw_colors::GameDrawColors;
-use crate::draw::game_draw_overlays::GameDrawOverlays;
-use crate::read::draw::game_draw_squad::GameDrawSquad;
-use crate::read::draw::game_draw_switch::GameDrawSwitch;
+use crate::tools::draw::game_draw_colors::GameDrawColors;
+use crate::tools::draw::game_draw_overlays::GameDrawOverlays;
+use crate::tools::read::draw::game_draw_squad::GameDrawSquad;
+use crate::tools::read::draw::game_draw_switch::GameDrawSwitch;
 
 #[test]
 fn draws_a_squad_line_to_its_smart_terrain_in_renderer_space() {

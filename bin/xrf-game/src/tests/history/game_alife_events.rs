@@ -14,19 +14,19 @@ use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console::GameConsole;
-use crate::control::game_control_read::GameControlRead;
-use crate::control::game_read_reply::GameReadReply;
-use crate::devtools::game_alife_panel::GameAlifePanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::events::game_alife_event_kind_reading::GameAlifeEventKindReading;
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::read::game_status_shown::GameStatusShown;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{console, create_lent, run_line, wait_line};
+use crate::tools::control::game_control_read::GameControlRead;
+use crate::tools::control::game_read_reply::GameReadReply;
+use crate::tools::devtools::game_alife_panel::GameAlifePanel;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
+use crate::tools::read::status::game_status_shown::GameStatusShown;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Creates the event of object `index` switched `direction`.

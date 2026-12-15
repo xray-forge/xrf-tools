@@ -46,11 +46,6 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_switch::GameConsoleSwitch;
-use crate::devtools::game_panel_commands::GamePanelCommands;
-use crate::devtools::game_panels::GamePanels;
-use crate::draw::game_debug_view::GameDebugView;
-use crate::draw::game_draw_commands::GameDrawCommands;
-use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_action::GameAction;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
@@ -64,16 +59,21 @@ use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_written::GameSaveWritten;
 use crate::screen::game_main_menu::GameMainMenu;
-use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::screenshot::game_screenshot_commands::GameScreenshotCommands;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tests::fixtures::{
   GameScreenshotAskedFixture, StubView, console, extensions, panels, screenshot_saved, wait_line,
 };
-use crate::timing::game_main_lap::GameMainLap;
-use crate::timing::game_main_times::GameMainTimes;
+use crate::tools::devtools::game_panel_commands::GamePanelCommands;
+use crate::tools::devtools::game_panels::GamePanels;
+use crate::tools::draw::game_debug_view::GameDebugView;
+use crate::tools::draw::game_draw_commands::GameDrawCommands;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
+use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::tools::screenshot::game_screenshot_ask::GameScreenshotAsk;
+use crate::tools::screenshot::game_screenshot_commands::GameScreenshotCommands;
+use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::tools::timing::game_main_lap::GameMainLap;
+use crate::tools::timing::game_main_times::GameMainTimes;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
@@ -965,10 +965,9 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
     })),
     "al_time_factor = inf",
   ));
-  let response: serde_json::Value = serde_json::to_value(
-    crate::control::game_control::GameControl::describe_console_answer("7", refused),
-  )
-  .expect("JSON");
+  let response: serde_json::Value =
+    serde_json::to_value(crate::tools::control::game_control::GameControl::describe_console_answer("7", refused))
+      .expect("JSON");
   assert_eq!(response["ok"], false);
   assert_eq!(
     response["error"],

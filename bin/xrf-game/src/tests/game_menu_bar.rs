@@ -9,15 +9,15 @@ use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GamePauseReason;
 
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_menu_bar::GameMenuBar;
-use crate::devtools::game_menu_bar_context::GameMenuBarContext;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::draw::game_debug_view::GameDebugView;
-use crate::draw::game_draw_commands::GameDrawCommands;
-use crate::draw::game_draw_kind::GameDrawKind;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{NOTHING_DRAWN, console, extensions, lend_play, panels};
+use crate::tools::devtools::game_menu_bar::GameMenuBar;
+use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::draw::game_debug_view::GameDebugView;
+use crate::tools::draw::game_draw_commands::GameDrawCommands;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::view::game_free_flight::GameFreeFlight;
 use crate::view::game_view_target::GameViewTarget;
 

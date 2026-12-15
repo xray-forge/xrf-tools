@@ -17,8 +17,6 @@ use xrf_renderer_host::ProcessActivity;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::console::game_console::GameConsole;
-use crate::control::game_control::GameControl;
-use crate::control::game_wait_log::GameWaitLog;
 use crate::directories::game_directories::GameDirectories;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
@@ -35,7 +33,9 @@ use crate::run::game_run_end::GameRunEnd;
 use crate::run::game_startup::GameStartup;
 use crate::run::game_tools::GameTools;
 use crate::save::game_saves::GameSaves;
-use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
+use crate::tools::control::game_control::GameControl;
+use crate::tools::control::game_wait_log::GameWaitLog;
+use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 
 /// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
 /// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,

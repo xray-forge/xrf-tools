@@ -4,10 +4,10 @@ use xrf_game_loop::LoopTiming;
 use xrf_game_overlay::OverlayBuildTimes;
 
 use crate::tests::fixtures::micros;
-use crate::timing::game_main_lap::GameMainLap;
-use crate::timing::game_main_part::GameMainPart;
-use crate::timing::game_main_times::GameMainTimes;
-use crate::timing::game_main_window::GameMainWindow;
+use crate::tools::timing::game_main_lap::GameMainLap;
+use crate::tools::timing::game_main_part::GameMainPart;
+use crate::tools::timing::game_main_times::GameMainTimes;
+use crate::tools::timing::game_main_window::GameMainWindow;
 
 fn millis(millis: u64) -> Duration {
   Duration::from_millis(millis)

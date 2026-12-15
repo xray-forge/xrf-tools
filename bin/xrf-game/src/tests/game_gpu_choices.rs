@@ -4,7 +4,7 @@ use xrf_game_devtools::DevtoolsSettingChoice;
 use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderGpuDescription};
 use xrf_renderer_core::RenderGpu;
 
-use crate::devtools::game_gpu_choices::GameGpuChoices;
+use crate::tools::devtools::game_gpu_choices::GameGpuChoices;
 
 /// Returns the GPU `vendor`:`device` named `name`.
 fn describe(vendor: u32, device: u32, name: &str) -> RenderGpuDescription {

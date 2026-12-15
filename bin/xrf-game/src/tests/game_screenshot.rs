@@ -9,20 +9,20 @@ use xrf_error::XrfResult;
 use xrf_renderer_contract::RenderCapture;
 
 use crate::input::game_binding_press::GameBindingPress;
-use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
-use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
-use crate::screenshot::file::game_screenshot_place::GameScreenshotPlace;
-use crate::screenshot::file::game_screenshot_png::GameScreenshotPng;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_job::GameScreenshotJob;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
-use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tests::fixtures::{
   GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata,
   temporary_directory, wait_screenshot,
 };
+use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
+use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;
+use crate::tools::screenshot::file::game_screenshot_place::GameScreenshotPlace;
+use crate::tools::screenshot::file::game_screenshot_png::GameScreenshotPng;
+use crate::tools::screenshot::game_screenshot_answer::GameScreenshotAnswer;
+use crate::tools::screenshot::game_screenshot_job::GameScreenshotJob;
+use crate::tools::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
+use crate::tools::screenshot::game_screenshot_saved::GameScreenshotSaved;
+use crate::tools::screenshot::game_screenshot_writer::GameScreenshotWriter;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);

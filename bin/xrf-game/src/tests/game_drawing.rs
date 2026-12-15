@@ -18,14 +18,14 @@ use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderDebugView, RenderOverlay, RenderSelection, RenderSelectionTarget};
 use xrf_spawn::ClsId;
 
-use crate::devtools::game_panel_outline::GamePanelOutline;
-use crate::draw::game_debug_view::GameDebugView;
-use crate::draw::game_draw_colors::GameDrawColors;
-use crate::draw::game_draw_context::GameDrawContext;
-use crate::draw::game_draw_kind::GameDrawKind;
-use crate::draw::game_drawing::GameDrawing;
 use crate::render::game_draw_view::GameDrawView;
 use crate::tests::fixtures::NOTHING_DRAWN;
+use crate::tools::devtools::game_panel_outline::GamePanelOutline;
+use crate::tools::draw::game_debug_view::GameDebugView;
+use crate::tools::draw::game_draw_colors::GameDrawColors;
+use crate::tools::draw::game_draw_context::GameDrawContext;
+use crate::tools::draw::game_draw_kind::GameDrawKind;
+use crate::tools::draw::game_drawing::GameDrawing;
 use crate::visual::game_object_visuals::GameObjectVisuals;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

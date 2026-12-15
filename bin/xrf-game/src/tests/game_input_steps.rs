@@ -10,14 +10,14 @@ use xrf_game_state::{GameControl, GameFrame, GameState};
 use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
 
-use crate::control::game_input_steps::GameInputSteps;
-use crate::control::scheduled_input::ScheduledInput;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::overlay::game_overlay_build::GameOverlayBuild;
 use crate::overlay::game_overlay_host::GameOverlayHost;
 use crate::overlay::game_overlay_taken::GameOverlayTaken;
+use crate::tools::control::game_input_steps::GameInputSteps;
+use crate::tools::control::scheduled_input::ScheduledInput;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Input sensitivity in radians per mouse count.

@@ -12,18 +12,18 @@ use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
 
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_graphics_panel::GameGraphicsPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_settings::GamePanelSettings;
-use crate::devtools::game_panel_source::GamePanelSource;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
-use crate::memory::game_process_memory::GameProcessMemory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::tests::fixtures::{console, create_lent, extensions, lend_play};
-use crate::timing::game_main_times::GameMainTimes;
+use crate::tools::devtools::game_graphics_panel::GameGraphicsPanel;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_settings::GamePanelSettings;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
+use crate::tools::memory::game_process_memory::GameProcessMemory;
+use crate::tools::timing::game_main_times::GameMainTimes;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
 fn find_value<'a>(graphics: &'a DevtoolsGraphics, path: &str) -> Option<&'a SettingValue> {

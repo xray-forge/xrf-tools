@@ -12,14 +12,14 @@ use xrf_game_state::{GamePauseReason, GameState};
 use xrf_world::{WorldWeatherEffectReport, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
 
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_source::GamePanelSource;
-use crate::devtools::game_weather_panel::GameWeatherPanel;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, names};
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
+use crate::tools::devtools::game_weather_panel::GameWeatherPanel;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 use crate::weather::game_weather_view::GameWeatherView;

@@ -48,7 +48,7 @@ With `--listen`, `attach.json` (`GameAttach`) holds the port, a token and the pr
 connection's first line must be the token, within 5 s and at most 64 bytes. One connection drives at a time. When it
 leaves, the game drops its pending requests and releases its held input, so the next bridge finds an idle game.
 
-What each request does is up to the game's `control/` module; see [xrf-game](../../README.md#control-endpoint).
+What each request does is up to the game's `tools/control/` module; see [xrf-game](../../README.md#control-endpoint).
 
 ## Checks
 

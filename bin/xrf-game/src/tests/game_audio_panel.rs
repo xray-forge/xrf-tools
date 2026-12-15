@@ -15,16 +15,16 @@ use xrf_world::{
 };
 
 use crate::console::game_console::GameConsole;
-use crate::devtools::game_audio_panel::GameAudioPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_source::GamePanelSource;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_server::GameSoundServer;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, silent_audio};
+use crate::tools::devtools::game_audio_panel::GameAudioPanel;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
 
 /// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
 /// joined audio side.

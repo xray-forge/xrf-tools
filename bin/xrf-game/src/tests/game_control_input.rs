@@ -4,7 +4,7 @@ use serde_json::json;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
 use xrf_game_wire::{GameInput, GameResponse};
 
-use crate::control::game_control_input::GameControlInput;
+use crate::tools::control::game_control_input::GameControlInput;
 
 /// Returns the events `input` delivers at `now`.
 fn feed(input: &mut GameControlInput, now: Instant) -> Vec<PlatformEventKind> {

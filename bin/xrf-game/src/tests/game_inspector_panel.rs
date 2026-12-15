@@ -13,14 +13,14 @@ use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
-use crate::devtools::game_inspector_panel::GameInspectorPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_context::GamePanelContext;
-use crate::devtools::game_panel_outline::GamePanelOutline;
-use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::render::game_pick_view::GamePickView;
 use crate::tests::fixtures::{StubView, create_lent};
+use crate::tools::devtools::game_inspector_panel::GameInspectorPanel;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_context::GamePanelContext;
+use crate::tools::devtools::game_panel_outline::GamePanelOutline;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);

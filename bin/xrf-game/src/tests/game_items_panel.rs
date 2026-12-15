@@ -10,11 +10,11 @@ use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_category::GameItemCategory;
 use crate::catalog::game_item_picture::GameItemPicture;
 use crate::console::game_console_state::GameConsoleState;
-use crate::devtools::game_items_panel::GameItemsPanel;
-use crate::devtools::game_panel_ask::GamePanelAsk;
-use crate::devtools::game_panel_source::GamePanelSource;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::tests::fixtures::create_lent;
+use crate::tools::devtools::game_items_panel::GameItemsPanel;
+use crate::tools::devtools::game_panel_ask::GamePanelAsk;
+use crate::tools::devtools::game_panel_source::GamePanelSource;
 
 fn catalog() -> Arc<GameItemCatalog> {
   Arc::new(GameItemCatalog::of(vec![GameCatalogItem {
@@ -46,7 +46,7 @@ fn lists_the_hosts_catalog_on_its_shelf_or_says_no_tree_is_mounted() {
 
   let items: Arc<GameItemCatalog> = catalog();
 
-  panel.fill(&crate::devtools::game_panel_context::GamePanelContext {
+  panel.fill(&crate::tools::devtools::game_panel_context::GamePanelContext {
     items: Some(&items),
     ..create_lent(&settings, &frame_times)
   });
@@ -73,7 +73,7 @@ fn gives_as_many_give_lines_as_counted() {
   let items: Arc<GameItemCatalog> = catalog();
   let mut panel: GameItemsPanel = GameItemsPanel::default();
 
-  panel.fill(&crate::devtools::game_panel_context::GamePanelContext {
+  panel.fill(&crate::tools::devtools::game_panel_context::GamePanelContext {
     items: Some(&items),
     ..create_lent(&settings, &frame_times)
   });
