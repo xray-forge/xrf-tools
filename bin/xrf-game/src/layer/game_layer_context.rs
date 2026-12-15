@@ -7,7 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_settings::GameSettingsStore;
-use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource};
+use xrf_game_state::{GameCommand, GameControl, GameLoadRequest, GameLoadSource, GameWorldCommand};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -352,14 +352,27 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_shown()
   }
 
-  /// Sends a player command to the loop, returning the latest frame's tick once the loop channel takes it, which bounds
-  /// the taking tick; `None` when not taken. Refusals are silent, since players send many per second, replays refuse
-  /// them all, and a stopped loop ends play at the next `GameRunning::check`. Nothing is sent while the game opens.
-  pub(crate) fn send_player(&self, command: GameCommand) -> Option<u64> {
+  /// Sends `control` to the loop as the player's (`GameRunning::send_player`), returning the latest frame's tick once
+  /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, as
+  /// [`Self::send_world`]'s.
+  pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
+    let running: &GameRunning = self.flow.get_running()?;
+
+    // Refused only as `send_world` says, each case shown elsewhere; nothing more to tell.
+    running.send_player(control).ok()?;
+
+    Some(running.get_latest().map_or(0, |frame| frame.tick))
+  }
+
+  /// Sends a world `command` a key asks, such as the noclip toggle, to the loop, returning the latest frame's tick once
+  /// the loop channel takes it; `None` when not taken. Refusals are silent, since players send many per second, replays
+  /// refuse them all, and a stopped loop ends play at the next `GameRunning::check`. Nothing is sent while the game
+  /// opens.
+  pub(crate) fn send_world(&self, command: GameWorldCommand) -> Option<u64> {
     let running: &GameRunning = self.flow.get_running()?;
 
     // Refused only as above, each case shown elsewhere; nothing more to tell.
-    running.send(command).ok()?;
+    running.send(GameCommand::World(command)).ok()?;
 
     Some(running.get_latest().map_or(0, |frame| frame.tick))
   }

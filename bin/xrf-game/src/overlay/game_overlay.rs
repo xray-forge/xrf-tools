@@ -12,7 +12,7 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayFrame, OverlayHold, OverlayHolds, OverlayToast, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_game_state::{GameCommand, GameFrame};
+use xrf_game_state::{GameControl, GameFrame};
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 use xrf_world::WorldHostCamera;
@@ -268,7 +268,6 @@ impl GameOverlay {
   /// the player's inventory commands, a search window's against the holder its screen searches, refused only as every
   /// player command is, or by the inventory, which the loop logs.
   fn run_window_asks(&mut self, asked: Vec<GamePlayerAsk>, frame: &GameFrame, context: &mut GameLayerContext<'_>) {
-    let owner: u64 = frame.player.get_raw();
     let searched: Option<ObjectId> = match context.flow.get_running().and_then(GameRunning::get_screen) {
       Some(GameScreen::Search { holder }) => Some(holder),
       _ => None,
@@ -281,17 +280,17 @@ impl GameOverlay {
 
           Vec::new()
         }
-        GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, &frame.inventory, owner)
+        GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, &frame.inventory)
           .into_iter()
           .collect(),
         GamePlayerAsk::Search(action) => searched
           .and_then(|holder| frame.find_searchable(holder))
-          .map(|searchable| GameSearchWindow::read(action, searchable, owner))
+          .map(|searchable| GameSearchWindow::read(action, searchable))
           .unwrap_or_default(),
       };
 
       for command in commands {
-        context.send_player(GameCommand::Inventory(command));
+        context.send_player(GameControl::Inventory(command));
       }
     }
   }

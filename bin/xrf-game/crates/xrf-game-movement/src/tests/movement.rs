@@ -18,11 +18,10 @@ use crate::mode::movement_modes::MovementModes;
 use crate::mode::walk_mode::WalkMode;
 use crate::mode::walk_stance::WalkStance;
 use crate::movement::Movement;
-use crate::movement_command::MovementCommand;
 use crate::movement_config::MovementConfig;
 use crate::movement_error::MovementError;
 use crate::mover::Mover;
-use crate::tests::fixtures::{TestMover, TestWorld, objects, player_id, player_position};
+use crate::tests::fixtures::{TestCommand, TestMover, TestWorld, objects, player_id, player_position};
 
 /// The player's mover flying a free camera from the origin, with the default speeds.
 fn flying() -> TestMover {
@@ -38,14 +37,14 @@ fn walking() -> TestMover {
   )
 }
 
-fn input(milliseconds: u64, kind: MovementInputKind) -> MovementCommand {
-  MovementCommand::Input(MovementInput {
+fn input(milliseconds: u64, kind: MovementInputKind) -> TestCommand {
+  TestCommand::Input(MovementInput {
     at: Duration::from_millis(milliseconds),
     kind,
   })
 }
 
-fn press(milliseconds: u64, action: MovementAction, is_pressed: bool) -> MovementCommand {
+fn press(milliseconds: u64, action: MovementAction, is_pressed: bool) -> TestCommand {
   input(milliseconds, MovementInputKind::Action { action, is_pressed })
 }
 
@@ -109,7 +108,7 @@ fn faces_where_presentation_turned_it_and_flies_along_it() {
     pitch: 0.0,
   };
 
-  movement.apply(MovementCommand::Face(heading));
+  movement.apply(TestCommand::Face(heading));
   movement.apply(press(0, MovementAction::Forward, true));
   step_once(&mut movement, &mut physics, &mut objects);
 
@@ -169,7 +168,7 @@ fn stands_the_camera_where_a_command_puts_it_and_keeps_it_through_a_step() {
   let camera: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
   let mut objects: ObjectRegistry = objects();
 
-  movement.apply(MovementCommand::SetCamera(camera));
+  movement.apply(TestCommand::Pose(camera));
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert!(movement.get_camera().position.abs_diff_eq(camera.position, 1e-5));
@@ -194,8 +193,8 @@ fn teleports_the_player_once_a_step_however_many_times_the_camera_was_stood() {
   let far: MovementCamera = MovementCamera::looking_at(Vec3::new(50.0, 1.0, 2.0), Vec3::ZERO);
   let near: MovementCamera = MovementCamera::looking_at(Vec3::new(5.0, 1.0, 2.0), Vec3::ZERO);
 
-  movement.apply(MovementCommand::SetCamera(far));
-  movement.apply(MovementCommand::SetCamera(near));
+  movement.apply(TestCommand::Pose(far));
+  movement.apply(TestCommand::Pose(near));
   step_once(&mut movement, &mut PhysicsWorld::new().expect("a world"), &mut objects);
 
   assert_eq!(objects.get_teleports(player_id()).count, 1);
@@ -210,7 +209,7 @@ fn moves_a_walking_actor_where_a_command_stands_the_camera() {
   let pose: MovementCamera = MovementCamera::looking_at(Vec3::new(300.0, 40.0, -120.0), Vec3::new(301.0, 40.0, -120.0));
 
   step_once(&mut movement, &mut physics, &mut objects);
-  movement.apply(MovementCommand::SetCamera(pose));
+  movement.apply(TestCommand::Pose(pose));
 
   let events: Vec<MovementEvent> = step_once(&mut movement, &mut physics, &mut objects);
 

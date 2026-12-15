@@ -3,7 +3,7 @@ use xrf_game_archive::Archived;
 
 /// Side the player leans to from cover, X-Ray's lookout (`mcLLookout`, `mcRLookout`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementLean {
   #[archived(tag = 0)]
   Left,

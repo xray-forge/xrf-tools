@@ -11,8 +11,10 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_vitals::StaminaConfig;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{STEP, edit_inventory, player_id, state};
+use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state};
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
+use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -88,10 +90,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
 }
 
 fn use_command(item: ObjectId) -> GameCommand {
-  GameCommand::Inventory(InventoryCommand::Use {
-    owner: player_id().get_raw(),
-    item: item.get_raw(),
-  })
+  player_control(GameControl::Inventory(InventoryCommand::Use { item: item.get_raw() }))
 }
 
 #[test]
@@ -195,9 +194,9 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
   let events: Vec<GameEvent> = stepper
-    .step([GameCommand::Inventory(InventoryCommand::Use {
-      owner: stalker.get_raw(),
-      item: medkit.get_raw(),
+    .step([GameCommand::Control(GameControlCommand {
+      creature: stalker.get_raw(),
+      control: GameControl::Inventory(InventoryCommand::Use { item: medkit.get_raw() }),
     })])
     .expect("a step");
   let health: f32 = stepper
@@ -225,15 +224,13 @@ fn a_quick_slot_uses_the_medkit_it_names_at_the_next_tick_then_nothing_once_none
   let (mut inventory, objects) = edit_inventory(&mut game);
 
   assert_eq!(inventory.place_held(objects, player_id()), 1);
-  let owner: u64 = player_id().get_raw();
-  let use_quick = || GameCommand::Inventory(InventoryCommand::UseQuick { owner, slot: 1 });
+  let use_quick = || player_control(GameControl::Inventory(InventoryCommand::UseQuick { slot: 1 }));
 
   assert_eq!(
-    game.apply(GameCommand::Inventory(InventoryCommand::SetQuick {
-      owner,
+    game.apply(player_control(GameControl::Inventory(InventoryCommand::SetQuick {
       slot: 1,
       section: Some(String::from(MEDKIT)),
-    })),
+    }))),
     LoopOutcome::Taken
   );
 

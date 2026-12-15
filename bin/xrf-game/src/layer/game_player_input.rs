@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use xrf_game_contract::MovementInputKind;
-use xrf_game_movement::{MovementCommand, MovementInput};
+use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 
 use crate::console::commands::game_camera_commands::GameCameraCommands;
+use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_held::GamePlayerHeld;
@@ -29,18 +30,18 @@ pub(crate) struct GamePlayerInput {
 }
 
 impl GamePlayerInput {
-  /// Takes `event`, read by the bindings as `command`, in `situation`, adding its effects to `acts`.
+  /// Takes `event`, read by the bindings as `press`, in `situation`, adding its effects to `acts`.
   pub(crate) fn take(
     &mut self,
     event: &PlatformEvent,
-    command: Option<MovementCommand>,
+    press: Option<GameBindingPress>,
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
   ) -> GameInputReply {
     self.last_at = event.at;
 
     if situation.camera_manager.is_free() {
-      return Self::fly(event, command, situation, acts);
+      return Self::fly(event, press, situation, acts);
     }
 
     // The mouse turns the control rotation at once, which the next drawn frame faces; held, the camera stands still.
@@ -55,16 +56,18 @@ impl GamePlayerInput {
       return GameInputReply::Handled;
     }
 
-    match command {
-      None => return GameInputReply::Unhandled,
+    match press {
       // Held, nothing reaches the loop.
-      Some(_) if situation.is_held => {}
+      Some(GameBindingPress::Movement(_) | GameBindingPress::Noclip) if situation.is_held => {}
       // A lost focus lets every key go, as any other release.
-      Some(MovementCommand::Input(MovementInput {
+      Some(GameBindingPress::Movement(MovementInput {
         at,
         kind: MovementInputKind::ReleaseAll,
       })) => self.release_actor(at, situation, acts),
-      Some(command) => acts.push(GamePlayerAct::Send(command)),
+      Some(GameBindingPress::Movement(input)) => acts.push(GamePlayerAct::Input(input)),
+      Some(GameBindingPress::Noclip) => acts.push(GamePlayerAct::Noclip),
+      // A key of no movement is another part's, or bound to nothing.
+      _ => return GameInputReply::Unhandled,
     }
 
     GameInputReply::Handled
@@ -106,22 +109,20 @@ impl GamePlayerInput {
       && !is_free
       && let Some(heading) = situation.camera_manager.get_control_rotation().take_changed()
     {
-      acts.push(GamePlayerAct::Send(MovementCommand::Face(heading)));
+      acts.push(GamePlayerAct::Face(heading));
     }
   }
 
-  /// Records `command`, taken when the latest frame stood at `tick`, until a frame shows it taken.
-  pub(crate) fn note_sent(&mut self, command: &MovementCommand, tick: u64) {
-    if let MovementCommand::Input(input) = command {
-      self.held.note(input.kind, tick);
-    }
+  /// Records `input`, taken when the latest frame stood at `tick`, until a frame shows it taken.
+  pub(crate) fn note_sent(&mut self, input: MovementInput, tick: u64) {
+    self.held.note(input.kind, tick);
   }
 
   /// Takes `event` during free flight: Escape ends it through the console line, the mouse turns, the wheel scales speed
   /// and movement keys fly; other bound keys are kept and ignored.
   fn fly(
     event: &PlatformEvent,
-    command: Option<MovementCommand>,
+    press: Option<GameBindingPress>,
     situation: &GamePlayerSituation<'_>,
     acts: &mut Vec<GamePlayerAct>,
   ) -> GameInputReply {
@@ -137,10 +138,10 @@ impl GamePlayerInput {
           .turn_free(dx, dy, situation.sensitivity, situation.now);
       }
       PlatformEventKind::MouseWheel { dy, .. } => situation.camera_manager.scale_free_speed(dy, situation.now),
-      _ => match command {
-        Some(MovementCommand::Input(input)) => situation.camera_manager.press_free(input.kind, situation.now),
-        Some(_) => {}
-        None => return GameInputReply::Unhandled,
+      _ => match press {
+        Some(GameBindingPress::Movement(input)) => situation.camera_manager.press_free(input.kind, situation.now),
+        Some(GameBindingPress::Noclip) => {}
+        _ => return GameInputReply::Unhandled,
       },
     }
 
@@ -150,10 +151,10 @@ impl GamePlayerInput {
   /// Sends a release of every actor key at `at`, when it holds any.
   fn release_actor(&mut self, at: Duration, situation: &GamePlayerSituation<'_>, acts: &mut Vec<GamePlayerAct>) {
     if self.held.is_any_held(situation.taken) {
-      acts.push(GamePlayerAct::Send(MovementCommand::Input(MovementInput {
+      acts.push(GamePlayerAct::Input(MovementInput {
         at,
         kind: MovementInputKind::ReleaseAll,
-      })));
+      }));
     }
   }
 }

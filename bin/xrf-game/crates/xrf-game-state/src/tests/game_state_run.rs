@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopObserver, LoopStepper};
+use xrf_game_objects::ObjectId;
 use xrf_game_wire::GameLaunch;
 
 use crate::fixtures::fixture_states::STEP;
@@ -16,7 +17,7 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
-use crate::tests::fixtures::{OpeningTree, SPAWN_GUID, commands_at, request, spawn_start};
+use crate::tests::fixtures::{OpeningTree, SPAWN_GUID, request, spawn_start, walk_at};
 
 /// Length of the recorded walk in ticks.
 const TICKS: u64 = 400;
@@ -39,10 +40,11 @@ fn record_walk(tree: &OpeningTree, file: &Path) {
     )
     .expect("the game opens");
   let mut recorder: Box<dyn LoopObserver<GameState>> = loop_session.observer.expect("the recorder watches the game");
+  let player: ObjectId = state.world.player;
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
 
   for tick in 0..TICKS {
-    let commands: Vec<GameCommand> = commands_at(tick);
+    let commands: Vec<GameCommand> = walk_at(player, tick);
 
     recorder.on_commands(tick, &commands);
     stepper.step(commands).expect("a step");

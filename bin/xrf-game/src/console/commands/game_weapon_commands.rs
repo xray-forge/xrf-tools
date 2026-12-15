@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
-use xrf_game_state::{GameCommand, GameFrame, GameWeaponFrame};
+use xrf_game_state::{GameCommand, GameControl, GameControlCommand, GameFrame, GameWeaponFrame};
 use xrf_game_weapons::{WeaponHand, WeaponMotionPlay};
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -75,7 +75,16 @@ impl GameWeaponCommands {
   /// Sends the action `name` to the loop, or says it is none.
   fn run(state: &GameConsoleState<'_>, name: &str) -> ConsoleReply {
     match Self::ACTIONS.iter().find(|action| action.name == name) {
-      Some(action) => state.send(GameCommand::Weapon(action.command), action.done),
+      Some(action) => match state.find_player() {
+        Some(player) => state.send(
+          GameCommand::Control(GameControlCommand {
+            creature: player,
+            control: GameControl::Weapon(action.command),
+          }),
+          action.done,
+        ),
+        None => ConsoleReply::Now(ConsoleAnswer::fail("No game runs, so there is no player to act for")),
+      },
       None => ConsoleReply::Now(ConsoleAnswer::fail(format!(
         "'{name}' is no weapon action: {}",
         Self::ACTIONS.map(|action| action.name).join(", ")

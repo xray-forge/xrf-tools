@@ -10,7 +10,7 @@ use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_settings::GameSettings;
-use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason};
+use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
 use crate::input::game_control_rotation::GameControlRotation;
 use crate::load::game_arrival::GameArrival;
@@ -302,7 +302,7 @@ impl GameFlow {
     let arrival: GameArrival = match (level.entry.take(), entered) {
       (Some(entry), _) => match running
         .get_loop()
-        .send_answered(GameCommand::ReplaceLevel(Box::new(entry)))
+        .send_answered(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry))))
       {
         Ok(answer) => {
           drop(running.get_loop().step(GamePauseReason::LOAD, 1));

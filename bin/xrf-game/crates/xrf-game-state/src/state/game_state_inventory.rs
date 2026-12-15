@@ -21,11 +21,11 @@ impl GameState {
     }
   }
 
-  /// Applies an inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the level's
+  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the level's
   /// AI map and the guards the game's inventory hooks. A use the inventory finds usable now, a quick slot's resolved
   /// to its item, so a refusal is told at once, is queued on its owner's intent for the next tick to make
   /// (`queue_use`).
-  pub(crate) fn apply_inventory(&mut self, command: InventoryCommand) -> Result<(), InventoryRefusal> {
+  pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores { movers, inventory, .. } = stores;
     let world: GameInventoryWorld<'_> = GameInventoryWorld {
@@ -39,6 +39,7 @@ impl GameState {
       tick: self.progress.time.get_tick(),
     }
     .apply(
+      owner,
       command,
       InventorySceneMut {
         registry: objects,
@@ -52,6 +53,25 @@ impl GameState {
     }
 
     Ok(())
+  }
+
+  /// Makes a new item of `section` in `owner`'s hands, by raw id, as [`InventoryMut::give`] does.
+  ///
+  /// # Errors
+  ///
+  /// Refuses an id naming no object and what `give` refuses.
+  pub(crate) fn give(&mut self, owner: u64, section: &str) -> Result<(), InventoryRefusal> {
+    let owner: ObjectId = ObjectId::of_raw(owner).ok_or(InventoryRefusal::NoItem)?;
+    let GameWorld { objects, stores, .. } = &mut self.world;
+
+    InventoryMut {
+      config: &self.static_data.inventory,
+      items: &self.static_data.items,
+      stores: &mut stores.inventory,
+      tick: self.progress.time.get_tick(),
+    }
+    .give(objects, (owner, section))
+    .map(|_| ())
   }
 
   /// Queues `owner`'s use of `item` on its intent, which the tick checks again and makes; a creature no controller drives

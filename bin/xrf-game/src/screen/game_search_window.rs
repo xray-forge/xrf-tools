@@ -18,16 +18,21 @@ impl GameSearchWindow {
     }
   }
 
-  /// The commands `action` asks of `owner` searching `searchable` as the window showed it: take all takes each searched item
-  /// in the order shown, each refused on its own; none for closing, which is the window's.
-  pub(crate) fn read(action: UiSearchAction, searchable: &GameSearchFrame, owner: u64) -> Vec<InventoryCommand> {
+  /// The commands `action` asks of the player searching `searchable` as the window showed it: take all takes each
+  /// searched item in the order shown, each refused on its own; none for closing, which is the window's.
+  pub(crate) fn read(action: UiSearchAction, searchable: &GameSearchFrame) -> Vec<InventoryCommand> {
     let holder: u64 = searchable.holder.get_raw();
-    let take = |item: u64| InventoryCommand::Take { owner, item };
 
     match action {
-      UiSearchAction::Take { item } => vec![take(item)],
-      UiSearchAction::Put { item } => vec![InventoryCommand::Put { owner, holder, item }],
-      UiSearchAction::TakeAll => searchable.items.iter().map(|item| take(item.id.get_raw())).collect(),
+      UiSearchAction::Take { item } => vec![InventoryCommand::Take { item }],
+      UiSearchAction::Put { item } => vec![InventoryCommand::Put { holder, item }],
+      UiSearchAction::TakeAll => searchable
+        .items
+        .iter()
+        .map(|item| InventoryCommand::Take {
+          item: item.id.get_raw(),
+        })
+        .collect(),
       UiSearchAction::Close => Vec::new(),
     }
   }

@@ -6,7 +6,6 @@ use std::{fs, thread};
 
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
-use xrf_game_movement::MovementCommand;
 use xrf_renderer_contract::RenderCapture;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -313,7 +312,7 @@ fn the_screenshot_key_takes_a_clean_shot_with_tools_mode_off_and_a_tools_shot_wi
     "the open drawer's line has the keyboard"
   );
   assert_eq!(
-    GameScreenshotKind::of_key(GameBindingPress::Movement(MovementCommand::ToggleMode), false, false),
+    GameScreenshotKind::of_key(GameBindingPress::Noclip, false, false),
     None,
     "another binding's press is no shot"
   );

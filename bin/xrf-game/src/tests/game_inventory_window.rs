@@ -12,8 +12,6 @@ use crate::catalog::game_item_icons::GameItemIcons;
 use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 
-const PLAYER: u64 = 7;
-
 /// A rifle in slot 3, bread of one use and a spent flask in the ruck, the bread named in quick slot 2.
 fn inventory() -> GameInventoryFrame {
   let item = |id: u64, section: &str, place: ItemPlace, uses_left: Option<u8>| GameItemFrame {
@@ -110,37 +108,26 @@ fn shows_the_weight_every_quick_slot_and_each_item_with_what_it_allows() {
 
 #[test]
 fn asks_the_players_inventory_command_each_click_names_and_nothing_for_closing_or_an_item_gone() {
-  let read = |action: UiInventoryAction| GameInventoryWindow::read(action, &inventory(), PLAYER);
+  let read = |action: UiInventoryAction| GameInventoryWindow::read(action, &inventory());
 
   assert_eq!(
     read(UiInventoryAction::Use { item: 13 }),
-    Some(InventoryCommand::Use {
-      owner: PLAYER,
-      item: 13
-    })
+    Some(InventoryCommand::Use { item: 13 })
   );
   assert_eq!(
     read(UiInventoryAction::Drop { item: 12 }),
-    Some(InventoryCommand::Drop {
-      owner: PLAYER,
-      item: 12
-    })
+    Some(InventoryCommand::Drop { item: 12 })
   );
   assert_eq!(
     read(UiInventoryAction::SetQuick { slot: 4, item: 13 }),
     Some(InventoryCommand::SetQuick {
-      owner: PLAYER,
       slot: 4,
       section: Some(String::from("bread")),
     })
   );
   assert_eq!(
     read(UiInventoryAction::ClearQuick { slot: 2 }),
-    Some(InventoryCommand::SetQuick {
-      owner: PLAYER,
-      slot: 2,
-      section: None,
-    })
+    Some(InventoryCommand::SetQuick { slot: 2, section: None })
   );
   assert_eq!(
     read(UiInventoryAction::SetQuick { slot: 1, item: 99 }),

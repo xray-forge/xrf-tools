@@ -11,7 +11,7 @@ use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopObserver, LoopPace, LoopPauseReason, LoopSession, LoopStepper,
 };
-use xrf_game_movement::{MovementCommand, MovementMode};
+use xrf_game_movement::MovementMode;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayToast;
 use xrf_game_save::SaveName;
@@ -19,6 +19,7 @@ use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSetting
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id, state};
 use xrf_game_state::{
   GameCommand, GameLoadSource, GamePauseReason, GameSaveProof, GameState, GameStateDigest, GameTimeCommand,
+  GameWorldCommand,
 };
 use xrf_game_ui::UiMainMenuAsk;
 use xrf_math::glam::Vec3;
@@ -834,7 +835,9 @@ fn answers_a_read_asked_as_the_level_is_replaced() {
       .game
       .as_ref()
       .expect("a game runs")
-      .send(GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None))))
+      .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
+        next_level(Some(NEXT_LEVEL), None)
+      ))))
       .is_ok()
   );
 
@@ -915,7 +918,7 @@ fn sets_the_time_factor_and_moves_the_day_forward_through_the_loop() {
 fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   let mut played: Played = Played::running(LoopSession::default());
   let refused: ConsoleAnswer = wait_line(&mut played.send(
-    GameCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 }),
+    GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 })),
     "al_time_factor = 0",
   ));
 
@@ -931,7 +934,7 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
   );
   assert_eq!(
     wait_line(&mut played.send(
-      GameCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 }),
+      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: 6.0 })),
       "al_time_factor = 6"
     )),
     ConsoleAnswer::succeed(vec![String::from("al_time_factor = 6")])
@@ -942,7 +945,9 @@ fn answers_not_taken_with_the_states_reason_once_the_tick_refused_a_command() {
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
   let mut played: Played = Played::running(LoopSession::default());
   let refused: ConsoleAnswer = wait_line(&mut played.send(
-    GameCommand::Time(GameTimeCommand::SetFactor { factor: f32::INFINITY }),
+    GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+      factor: f32::INFINITY,
+    })),
     "al_time_factor = inf",
   ));
   let response: serde_json::Value = serde_json::to_value(
@@ -966,7 +971,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   // No tick comes to answer it while paused, so it is answered as sent, a refusal then left to the log.
   assert!(matches!(
     played.send(
-      GameCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 }),
+      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),
       "al_time_factor = -1"
     ),
     ConsoleReply::Now(ConsoleAnswer { ref lines, is_failed: false })
@@ -976,7 +981,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   wait_line(&mut played.ask("pause off"));
 
   // Sent while running, then the loop stopped before a tick took it: the answer says so rather than waiting.
-  let mut reply: ConsoleReply = played.send(GameCommand::Movement(MovementCommand::ToggleMode), "Movement switched");
+  let mut reply: ConsoleReply = played.send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched");
 
   drop(played.game.take());
 

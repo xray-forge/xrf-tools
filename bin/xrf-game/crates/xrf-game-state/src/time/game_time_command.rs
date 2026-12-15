@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// Game time change, part of the game state, so taken by the loop at a tick, recorded and replayed.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameTimeCommand {
   /// Runs the day at `factor` game seconds per simulated second from now, as X-Ray `al_time_factor` sets it.
   SetFactor { factor: f32 },

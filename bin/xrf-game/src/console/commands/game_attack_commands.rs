@@ -1,7 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_state::{GameAttackCommand, GameCommand};
+use xrf_game_state::{GameAttackCommand, GameCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -36,7 +36,7 @@ impl GameAttackCommands {
           None => format!("Object {} stops attacking", command.attacker),
         };
 
-        state.send(GameCommand::Attack(command), &done)
+        state.send(GameCommand::World(GameWorldCommand::Attack(command)), &done)
       }
       Err(reason) => ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     }

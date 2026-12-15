@@ -10,14 +10,15 @@ use xrf_game_loop::{
   GameLoop, LoopClock, LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopPace, LoopReplay, LoopSession, LoopSpans,
   LoopState, LoopStepper,
 };
-use xrf_game_movement::{MovementCommand, MovementEvent, MovementMode, MoverEvent};
+use xrf_game_movement::{MovementEvent, MovementMode, MoverEvent};
 use xrf_game_wire::GameLaunch;
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::fixture_recording::{recorder, save_codec};
 use crate::fixtures::fixture_states::{
-  NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_id, save_context, walking_state,
+  NEXT_LEVEL, give_travel_graph, load_next_level, next_level, player_control, player_id, press, save_context,
+  walking_state,
 };
 use crate::phase::act_system::ActSystem;
 use crate::phase::simulate_system::SimulateSystem;
@@ -33,13 +34,15 @@ use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
-use crate::tests::fixtures::{commands_at, press, walk_at};
+use crate::state::game_world_command::GameWorldCommand;
+use crate::tests::fixtures::commands_at;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Length of the recorded walk in ticks.
@@ -298,9 +301,7 @@ fn tells_two_states_apart_by_one_value() {
   assert_ne!(before, GameStateDigest::of(1, stepper.get_state()));
   assert_eq!(before.to_string().len(), 16);
 
-  stepper
-    .step([GameCommand::Movement(press(MovementAction::Forward, true))])
-    .expect("a step");
+  stepper.step([press(MovementAction::Forward, true)]).expect("a step");
 
   // The tick aside, the held key alone parts them.
   assert_ne!(
@@ -317,7 +318,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   let recorded: Lines = read_lines(&file);
   let replayed: GameReplay = GameReplay::read(&file).expect("the recording reads back");
-  let commands: usize = (0..TICKS).map(|tick| walk_at(tick).len()).sum();
+  let commands: usize = (0..TICKS).map(|tick| commands_at(tick).len()).sum();
 
   // The file holds every command at its tick, a digest each interval, and where the session stopped.
   assert_eq!(*replayed.get_header(), header());
@@ -591,7 +592,9 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   };
   let commands_at = |tick: u64| -> Vec<GameCommand> {
     if tick == ENTERED_AT {
-      vec![GameCommand::ReplaceLevel(Box::new(next_level(Some(NEXT_LEVEL), None)))]
+      vec![GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
+        next_level(Some(NEXT_LEVEL), None),
+      )))]
     } else {
       commands_at(tick)
     }
@@ -686,7 +689,7 @@ fn records_a_replay_again_line_for_line_to_its_end() {
     let commands: Vec<GameCommand> = if tick < log.get_end() {
       log.take_at(tick).collect()
     } else {
-      vec![GameCommand::Movement(press(MovementAction::Left, tick % 2 == 0))]
+      vec![press(MovementAction::Left, tick % 2 == 0)]
     };
 
     observer.on_commands(tick, &commands);
@@ -716,15 +719,15 @@ fn says_where_a_replay_parted_from_its_recording() {
 
   // The same walk, but for a turn at tick 320 the recording never took.
   for tick in 0..TICKS {
-    for command in walk_at(tick) {
-      log.push(tick, GameCommand::Movement(command)).expect("in order");
+    for command in commands_at(tick) {
+      log.push(tick, command).expect("in order");
     }
 
     if tick == 320 {
       log
         .push(
           tick,
-          GameCommand::Movement(MovementCommand::Face(MovementHeading { yaw: 2.0, pitch: 0.0 })),
+          player_control(GameControl::Face(MovementHeading { yaw: 2.0, pitch: 0.0 })),
         )
         .expect("in order");
     }
@@ -761,10 +764,12 @@ fn timed_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
   match tick {
-    300 => commands.push(GameCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })),
-    800 => commands.push(GameCommand::Time(GameTimeCommand::AdvanceTo {
+    300 => commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+      factor: 60.0,
+    }))),
+    800 => commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::AdvanceTo {
       time_of_day: 22 * 60 * 60 * 1000,
-    })),
+    }))),
     _ => {}
   }
 
@@ -787,7 +792,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
     .filter_map(
       |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
         GameRecordingLine::Command {
-          command: GameRecordedCommand::Time(command),
+          command: GameRecordedCommand::World(GameWorldCommand::Time(command)),
           ..
         } => Some(command),
         _ => None,
@@ -824,7 +829,9 @@ fn refused_walk_at(tick: u64) -> Vec<GameCommand> {
   let mut commands: Vec<GameCommand> = commands_at(tick);
 
   if tick == 300 {
-    commands.push(GameCommand::Time(GameTimeCommand::SetFactor { factor: 0.0 }));
+    commands.push(GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+      factor: 0.0,
+    })));
   }
 
   commands
@@ -851,7 +858,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
         |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
           GameRecordingLine::Command {
             tick,
-            command: GameRecordedCommand::Time(command),
+            command: GameRecordedCommand::World(GameWorldCommand::Time(command)),
           } => tick == 300 && command == GameTimeCommand::SetFactor { factor: 0.0 },
           _ => false,
         }
@@ -913,7 +920,7 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
     .expect("the loop starts");
     let mut at: u64 = 0;
 
-    for tick in (0..TICKS).filter(|tick| !walk_at(*tick).is_empty()) {
+    for tick in (0..TICKS).filter(|tick| !commands_at(*tick).is_empty()) {
       if tick > at {
         step_paused(&game_loop, tick - at);
         at = tick;
@@ -965,7 +972,7 @@ fn refuses_a_recording_of_another_format_saying_why_or_without_a_header() {
     &headless,
     line(&GameRecordingLine::Command {
       tick: 0,
-      command: GameRecordedCommand::Movement(MovementCommand::ToggleMode),
+      command: GameRecordedCommand::World(GameWorldCommand::Noclip),
     }),
   )
   .expect("a file");

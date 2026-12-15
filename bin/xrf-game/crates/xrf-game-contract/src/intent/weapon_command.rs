@@ -4,7 +4,7 @@ use xrf_game_archive::Archived;
 /// What a controller asks of the firearm in hand, as `CWeapon::Action` takes its key commands; recorded, so a replay
 /// asks alike. A firearm busy with a motion ignores what it cannot take then, as X-Ray does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Archived)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum WeaponCommand {
   /// The trigger pressed or let go (`kWPN_FIRE`).
   #[archived(tag = 0)]

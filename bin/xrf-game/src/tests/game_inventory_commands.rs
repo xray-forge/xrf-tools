@@ -1,80 +1,95 @@
+use std::convert::Infallible;
+
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
-use xrf_game_state::{GameInventoryFrame, GameItemFrame, GameQuickFrame};
+use xrf_game_state::{
+  GameCommand, GameControl, GameControlCommand, GameInventoryFrame, GameItemFrame, GameQuickFrame, GameWorldCommand,
+};
 
 use crate::console::commands::game_inventory_commands::GameInventoryCommands;
 use crate::read::inventory::game_inventory_report::GameInventoryReport;
 
 const PLAYER: Option<u64> = Some(7);
 
-fn read(name: &str, line: &str) -> Result<InventoryCommand, String> {
-  GameInventoryCommands::read_command(name, line, PLAYER)
+/// Reads command `name`'s `line` for [`PLAYER`], its level, which no inventory command carries, left out to compare.
+fn read(name: &str, line: &str) -> Result<GameCommand<()>, String> {
+  GameInventoryCommands::read_command(name, line, PLAYER).map(|command| {
+    let Ok(read) = command.try_map_level(|_| Ok::<(), Infallible>(()));
+
+    read
+  })
+}
+
+/// Returns the command telling `owner` its inventory `command`.
+fn control(owner: u64, command: InventoryCommand) -> GameCommand<()> {
+  GameCommand::Control(GameControlCommand {
+    creature: owner,
+    control: GameControl::Inventory(command),
+  })
 }
 
 #[test]
 fn reads_each_command_for_the_player_unless_an_owner_is_named() {
   assert_eq!(
     read(GameInventoryCommands::GIVE, "wpn_ak74"),
-    Ok(InventoryCommand::Give {
+    Ok(GameCommand::World(GameWorldCommand::Give {
       owner: 7,
       section: String::from("wpn_ak74"),
-    })
+    }))
   );
   assert_eq!(
     read(GameInventoryCommands::DROP, "12 40"),
-    Ok(InventoryCommand::Drop { owner: 40, item: 12 })
+    Ok(control(40, InventoryCommand::Drop { item: 12 }))
   );
   assert_eq!(
     read(GameInventoryCommands::TAKE, "12"),
-    Ok(InventoryCommand::Take { owner: 7, item: 12 })
+    Ok(control(7, InventoryCommand::Take { item: 12 }))
   );
   assert_eq!(
     read(GameInventoryCommands::ACTIVATE, "0"),
-    Ok(InventoryCommand::Activate { owner: 7, slot: 0 })
+    Ok(control(7, InventoryCommand::Activate { slot: 0 }))
   );
   assert_eq!(
     read(GameInventoryCommands::MOVE, "12 7"),
-    Ok(InventoryCommand::Move {
-      owner: 7,
-      item: 12,
-      place: ItemPlace::Slot(7),
-    })
+    Ok(control(
+      7,
+      InventoryCommand::Move {
+        item: 12,
+        place: ItemPlace::Slot(7),
+      }
+    ))
   );
   assert_eq!(
     read(GameInventoryCommands::MOVE, "12 belt 40"),
-    Ok(InventoryCommand::Move {
-      owner: 40,
-      item: 12,
-      place: ItemPlace::Belt,
-    })
+    Ok(control(
+      40,
+      InventoryCommand::Move {
+        item: 12,
+        place: ItemPlace::Belt,
+      }
+    ))
   );
   assert_eq!(
     read(GameInventoryCommands::QUICK, "2 bread"),
-    Ok(InventoryCommand::SetQuick {
-      owner: 7,
-      slot: 2,
-      section: Some(String::from("bread")),
-    })
+    Ok(control(
+      7,
+      InventoryCommand::SetQuick {
+        slot: 2,
+        section: Some(String::from("bread")),
+      }
+    ))
   );
   assert_eq!(
     read(GameInventoryCommands::QUICK, "2 none 40"),
-    Ok(InventoryCommand::SetQuick {
-      owner: 40,
-      slot: 2,
-      section: None,
-    })
+    Ok(control(40, InventoryCommand::SetQuick { slot: 2, section: None }))
   );
   assert_eq!(
     read(GameInventoryCommands::QUICK_USE, "4"),
-    Ok(InventoryCommand::UseQuick { owner: 7, slot: 4 })
+    Ok(control(7, InventoryCommand::UseQuick { slot: 4 }))
   );
   assert_eq!(
     read(GameInventoryCommands::PUT, "30 12 40"),
-    Ok(InventoryCommand::Put {
-      owner: 40,
-      holder: 30,
-      item: 12,
-    })
+    Ok(control(40, InventoryCommand::Put { holder: 30, item: 12 }))
   );
 }
 

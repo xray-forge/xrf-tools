@@ -1,6 +1,6 @@
 use xrf_collections::HashMap;
 use xrf_game_contract::MovementInputKind;
-use xrf_game_movement::{MovementCommand, MovementInput};
+use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameBindingSettings, GameInputSettings};
 
@@ -91,7 +91,7 @@ impl GameBindings {
   }
 
   fn create_movement(event: &PlatformEvent, kind: MovementInputKind) -> GameBindingPress {
-    GameBindingPress::Movement(MovementCommand::Input(MovementInput { at: event.at, kind }))
+    GameBindingPress::Movement(MovementInput { at: event.at, kind })
   }
 
   /// Returns the player's key for `action` in `bindings`; `None` when unbound or unknown, which is logged.

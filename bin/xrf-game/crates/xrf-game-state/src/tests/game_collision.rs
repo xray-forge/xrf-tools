@@ -7,13 +7,13 @@ use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_config::ConfigFile;
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::LoopStepper;
-use xrf_game_movement::{MovementCommand, MovementInput};
+use xrf_game_movement::MovementInput;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, player_id, record, walking_state};
-use crate::state::game_command::GameCommand;
+use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, walking_state};
+use crate::state::game_control::GameControl;
 use crate::state::game_state::GameState;
 
 /// Ticks of 10 ms the player walks forward for: two seconds, metres past where anything stands.
@@ -44,7 +44,7 @@ fn walk(game: GameState) -> Vec3 {
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
 
   stepper
-    .step([GameCommand::Movement(MovementCommand::Input(MovementInput {
+    .step([player_control(GameControl::Input(MovementInput {
       at: Duration::ZERO,
       kind: MovementInputKind::Action {
         action: MovementAction::Forward,

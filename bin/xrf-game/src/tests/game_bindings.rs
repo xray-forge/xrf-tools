@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_game_config::ConfigIssues;
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementLean, WeaponCommand};
-use xrf_game_movement::{MovementCommand, MovementInput};
+use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_settings::{GameInputSettings, GameSettings};
 use xrf_game_state::{GameConfigs, GameFileSystem};
@@ -39,14 +39,11 @@ fn button(button: PlatformMouseButton, is_down: bool) -> PlatformEvent {
 }
 
 fn movement(kind: MovementInputKind) -> Option<GameBindingPress> {
-  Some(GameBindingPress::Movement(MovementCommand::Input(MovementInput {
-    at: AT,
-    kind,
-  })))
+  Some(GameBindingPress::Movement(MovementInput { at: AT, kind }))
 }
 
 /// Movement mode toggle, as the noclip key asks it.
-const TOGGLE: Option<GameBindingPress> = Some(GameBindingPress::Movement(MovementCommand::ToggleMode));
+const TOGGLE: Option<GameBindingPress> = Some(GameBindingPress::Noclip);
 
 #[test]
 fn reads_a_bound_key_by_its_place_and_skips_its_repeats() {

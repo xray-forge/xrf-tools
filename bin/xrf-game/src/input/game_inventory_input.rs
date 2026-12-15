@@ -15,23 +15,19 @@ pub(crate) struct GameInventoryInput;
 impl GameInventoryInput {
   /// Returns what `press` asks in `frame`; `None` for other keys, with nothing looked at, or dropping with empty hands.
   pub(crate) fn read(press: GameBindingPress, frame: &GameFrame) -> Option<GameInventoryAsk> {
-    let owner: u64 = frame.player.get_raw();
     let command: InventoryCommand = match press {
       GameBindingPress::Use => match frame.looked_at? {
-        GameLookTarget::Item(item) => InventoryCommand::Take {
-          owner,
-          item: item.get_raw(),
-        },
+        GameLookTarget::Item(item) => InventoryCommand::Take { item: item.get_raw() },
         GameLookTarget::Holder(holder) => return Some(GameInventoryAsk::Open(GameScreen::Search { holder })),
       },
       GameBindingPress::Drop => InventoryCommand::Drop {
-        owner,
         item: frame.active_item?.get_raw(),
       },
-      GameBindingPress::Slot(slot) => InventoryCommand::Activate { owner, slot },
-      GameBindingPress::QuickUse(slot) => InventoryCommand::UseQuick { owner, slot },
+      GameBindingPress::Slot(slot) => InventoryCommand::Activate { slot },
+      GameBindingPress::QuickUse(slot) => InventoryCommand::UseQuick { slot },
       GameBindingPress::Inventory => return Some(GameInventoryAsk::Open(GameScreen::Inventory)),
       GameBindingPress::Movement(_)
+      | GameBindingPress::Noclip
       | GameBindingPress::Weapon(_)
       | GameBindingPress::Screenshot
       | GameBindingPress::QuickSave

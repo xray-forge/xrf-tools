@@ -3,10 +3,12 @@ use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind, MovementInputState, ViewState};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopRead, LoopSession, LoopSnapshots, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput, MovementMode, WalkStance};
+use xrf_game_movement::{MovementCamera, MovementInput, MovementMode, WalkStance};
 use xrf_game_objects::{ObjectId, ObjectTeleports, TeleportKind};
-use xrf_game_state::fixtures::fixture_states::{assert_near, press_kind, state};
-use xrf_game_state::{GameCommand, GameFrame, GameInventoryFrame, GamePauseReason, GameState};
+use xrf_game_state::fixtures::fixture_states::{assert_near, player_control, press_kind, state};
+use xrf_game_state::{
+  GameCommand, GameControl, GameFrame, GameInventoryFrame, GamePauseReason, GameState, GameWorldCommand,
+};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::RenderSettleReport;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldViewProvider};
@@ -31,7 +33,7 @@ fn publish_standing(camera: MovementCamera, at: Instant) -> Arc<LoopSnapshots<Ga
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
 
   stepper
-    .step([GameCommand::Movement(MovementCommand::SetCamera(camera))])
+    .step([GameCommand::World(GameWorldCommand::Pose(camera))])
     .expect("a step");
   snapshots.publish(at, stepper.get_frame());
 
@@ -363,7 +365,7 @@ fn holds_the_view_the_day_and_the_world_still_while_paused() {
     .position;
 
   game_loop
-    .send(GameCommand::Movement(MovementCommand::Input(MovementInput {
+    .send(player_control(GameControl::Input(MovementInput {
       at: Duration::ZERO,
       kind: MovementInputKind::Action {
         action: MovementAction::Forward,

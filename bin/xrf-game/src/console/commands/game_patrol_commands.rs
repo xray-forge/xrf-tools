@@ -2,7 +2,7 @@ use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
-use xrf_game_state::GameCommand;
+use xrf_game_state::{GameCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -69,7 +69,7 @@ impl GamePatrolCommands {
       Ok(command) => {
         let done: String = Self::describe(&command);
 
-        state.send(GameCommand::Patrol(command), &done)
+        state.send(GameCommand::World(GameWorldCommand::Patrol(command)), &done)
       }
       Err(reason) => ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     }

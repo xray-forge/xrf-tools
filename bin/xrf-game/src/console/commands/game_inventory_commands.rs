@@ -2,7 +2,7 @@ use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
-use xrf_game_state::GameCommand;
+use xrf_game_state::{GameCommand, GameControl, GameControlCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -137,7 +137,7 @@ impl GameInventoryCommands {
       Ok(command) => {
         let done: String = Self::describe(&command);
 
-        state.send(GameCommand::Inventory(command), &done)
+        state.send(command, &done)
       }
       Err(reason) => ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     }
@@ -145,8 +145,8 @@ impl GameInventoryCommands {
 
   /// Parses `line` as command `name`'s `<value> [owner]`, `move`'s `<item> <place> [owner]`, `quick`'s
   /// `<slot> <section> [owner]` or a search's `<holder> <item> [owner]`, the owner `player` when unnamed, or says why
-  /// it does not read.
-  pub(crate) fn read_command(name: &str, line: &str, player: Option<u64>) -> Result<InventoryCommand, String> {
+  /// it does not read: a give is a world command making the item, every other one the owner's inventory control.
+  pub(crate) fn read_command(name: &str, line: &str, player: Option<u64>) -> Result<GameCommand, String> {
     let mut words: SplitWhitespace<'_> = line.split_whitespace();
     let Some(value) = words.next() else {
       return Err(format!(
@@ -172,30 +172,27 @@ impl GameInventoryCommands {
       ));
     }
 
-    Ok(match name {
-      Self::GIVE => InventoryCommand::Give {
-        owner,
-        section: String::from(value),
-      },
+    let command: InventoryCommand = match name {
+      Self::GIVE => {
+        return Ok(GameCommand::World(GameWorldCommand::Give {
+          owner,
+          section: String::from(value),
+        }));
+      }
       Self::TAKE => InventoryCommand::Take {
-        owner,
         item: Self::read_id(value, "item")?,
       },
       Self::DROP => InventoryCommand::Drop {
-        owner,
         item: Self::read_id(value, "item")?,
       },
       Self::USE => InventoryCommand::Use {
-        owner,
         item: Self::read_id(value, "item")?,
       },
       Self::MOVE => InventoryCommand::Move {
-        owner,
         item: Self::read_id(value, "item")?,
         place: Self::read_place(second)?,
       },
       Self::QUICK => InventoryCommand::SetQuick {
-        owner,
         slot: Self::read_quick(value)?,
         section: match second {
           "" => {
@@ -208,21 +205,23 @@ impl GameInventoryCommands {
         },
       },
       Self::PUT => InventoryCommand::Put {
-        owner,
         holder: Self::read_id(value, "holder")?,
         item: Self::read_id(second, "item")?,
       },
       Self::QUICK_USE => InventoryCommand::UseQuick {
-        owner,
         slot: Self::read_quick(value)?,
       },
       _ => InventoryCommand::Activate {
-        owner,
         slot: value
           .parse::<u8>()
           .map_err(|_| format!("'{value}' is no slot: give its number, 0 for none"))?,
       },
-    })
+    };
+
+    Ok(GameCommand::Control(GameControlCommand {
+      creature: owner,
+      control: GameControl::Inventory(command),
+    }))
   }
 
   /// Returns what command `name` takes first.
@@ -266,32 +265,35 @@ impl GameInventoryCommands {
       .map_err(|_| format!("'{word}' is no {role} id: give the number find or inventory shows"))
   }
 
-  /// Describes `command` taken.
-  fn describe(command: &InventoryCommand) -> String {
+  /// Describes `command` taken, as [`Self::read_command`] reads it.
+  fn describe(command: &GameCommand) -> String {
     match command {
-      InventoryCommand::Give { owner, section } => format!("Object {owner} is given a {section}"),
-      InventoryCommand::Take { owner, item } => format!("Object {owner} takes item {item}"),
-      InventoryCommand::Put { owner, holder, item } => {
-        format!("Object {owner} puts item {item} into object {holder}")
-      }
-      InventoryCommand::Move { owner, item, place } => format!("Object {owner} moves item {item} to its {place}"),
-      InventoryCommand::Drop { owner, item } => format!("Object {owner} drops item {item}"),
-      InventoryCommand::Use { owner, item } => format!("Object {owner} uses item {item}"),
+      GameCommand::World(GameWorldCommand::Give { owner, section }) => format!("Object {owner} is given a {section}"),
+      GameCommand::Control(GameControlCommand {
+        creature,
+        control: GameControl::Inventory(command),
+      }) => Self::describe_inventory(*creature, command),
+      // `read_command` reads no other command.
+      GameCommand::Control(_) | GameCommand::World(_) => String::from("The command is sent"),
+    }
+  }
+
+  /// Describes `owner`'s inventory `command` taken.
+  fn describe_inventory(owner: u64, command: &InventoryCommand) -> String {
+    match command {
+      InventoryCommand::Take { item } => format!("Object {owner} takes item {item}"),
+      InventoryCommand::Put { holder, item } => format!("Object {owner} puts item {item} into object {holder}"),
+      InventoryCommand::Move { item, place } => format!("Object {owner} moves item {item} to its {place}"),
+      InventoryCommand::Drop { item } => format!("Object {owner} drops item {item}"),
+      InventoryCommand::Use { item } => format!("Object {owner} uses item {item}"),
       InventoryCommand::SetQuick {
-        owner,
         slot,
         section: Some(section),
       } => format!("Object {owner}'s quick slot {slot} names {section}"),
-      InventoryCommand::SetQuick {
-        owner,
-        slot,
-        section: None,
-      } => format!("Object {owner}'s quick slot {slot} is emptied"),
-      InventoryCommand::UseQuick { owner, slot } => format!("Object {owner} uses what quick slot {slot} names"),
-      InventoryCommand::Activate { owner, slot: 0 } => format!("Object {owner} puts everything away"),
-      InventoryCommand::Activate { owner, slot } => {
-        format!("Object {owner} takes slot {slot} in hand, or puts it away")
-      }
+      InventoryCommand::SetQuick { slot, section: None } => format!("Object {owner}'s quick slot {slot} is emptied"),
+      InventoryCommand::UseQuick { slot } => format!("Object {owner} uses what quick slot {slot} names"),
+      InventoryCommand::Activate { slot: 0 } => format!("Object {owner} puts everything away"),
+      InventoryCommand::Activate { slot } => format!("Object {owner} takes slot {slot} in hand, or puts it away"),
     }
   }
 }

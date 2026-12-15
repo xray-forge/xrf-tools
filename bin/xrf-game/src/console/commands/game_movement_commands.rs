@@ -1,6 +1,5 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
-use xrf_game_movement::MovementCommand;
-use xrf_game_state::GameCommand;
+use xrf_game_state::{GameCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -16,7 +15,7 @@ impl GameMovementCommands {
       "",
       "switches between walking and flying through everything",
       |state: &mut GameConsoleState<'_>, _| {
-        state.send(GameCommand::Movement(MovementCommand::ToggleMode), "Movement switched")
+        state.send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched")
       },
     ));
   }

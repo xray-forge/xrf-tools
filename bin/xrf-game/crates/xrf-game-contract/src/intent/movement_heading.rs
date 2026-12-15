@@ -7,6 +7,7 @@ use xrf_math::glam::{EulerRot, Quat, Vec3};
 /// Camera heading in engine space as yaw and pitch, no roll, in radians: yaw turns from `+z` towards `+x`, pitch lowers
 /// the view.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Archived)]
+#[serde(deny_unknown_fields)]
 pub struct MovementHeading {
   pub yaw: f32,
   pub pitch: f32,

@@ -8,8 +8,9 @@ use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{SPAWN_LEVEL, player_id, record, state};
+use crate::fixtures::fixture_states::{SPAWN_LEVEL, player_control, player_id, record, state};
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
 
@@ -50,17 +51,14 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
 }
 
 fn command(command: InventoryCommand) -> GameCommand {
-  GameCommand::Inventory(command)
+  player_control(GameControl::Inventory(command))
 }
 
 #[test]
 fn the_player_takes_only_within_reach_of_its_eye() {
   // The fixture's flying camera sits at the origin looking along +Z.
   let (mut far, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 2.5));
-  let take: InventoryCommand = InventoryCommand::Take {
-    owner: player_id().get_raw(),
-    item: item.get_raw(),
-  };
+  let take: InventoryCommand = InventoryCommand::Take { item: item.get_raw() };
 
   assert!(matches!(
     far.apply(command(take)),
@@ -68,10 +66,7 @@ fn the_player_takes_only_within_reach_of_its_eye() {
   ));
 
   let (mut near, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.5));
-  let take: InventoryCommand = InventoryCommand::Take {
-    owner: player_id().get_raw(),
-    item: item.get_raw(),
-  };
+  let take: InventoryCommand = InventoryCommand::Take { item: item.get_raw() };
 
   assert_eq!(near.apply(command(take)), LoopOutcome::Taken);
   assert_eq!(
@@ -88,7 +83,6 @@ fn the_player_takes_only_within_reach_of_its_eye() {
 #[test]
 fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
   let (mut game, item) = game_with_rifle_at(Vec3::new(0.0, 0.0, 1.0));
-  let owner: u64 = player_id().get_raw();
   let standing: Vec3 = game
     .world
     .objects
@@ -98,17 +92,11 @@ fn a_dropped_item_lands_half_a_metre_ahead_of_the_player() {
     .position;
 
   assert_eq!(
-    game.apply(command(InventoryCommand::Take {
-      owner,
-      item: item.get_raw()
-    })),
+    game.apply(command(InventoryCommand::Take { item: item.get_raw() })),
     LoopOutcome::Taken
   );
   assert_eq!(
-    game.apply(command(InventoryCommand::Drop {
-      owner,
-      item: item.get_raw()
-    })),
+    game.apply(command(InventoryCommand::Drop { item: item.get_raw() })),
     LoopOutcome::Taken
   );
 

@@ -4,7 +4,7 @@ use crate::patrol::patrol_route_type::PatrolRouteType;
 
 /// External patrol change, taken by the loop at a tick, recorded and replayed. xray16: `set_patrol_path`.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum PatrolCommand {
   /// Starts object `object`, by its raw id, following `patrol` from its nearest point, replacing any follow it had; a
   /// squad's first member follows it, the others in formation behind.

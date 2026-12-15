@@ -6,6 +6,7 @@ use xrf_math::glam::{Quat, Vec3};
 
 /// Game camera position and rotation in engine space; unrotated it looks along `+z` with `+y` up, as in X-Ray.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Archived)]
+#[serde(deny_unknown_fields)]
 pub struct MovementCamera {
   pub position: Vec3,
   pub rotation: Quat,

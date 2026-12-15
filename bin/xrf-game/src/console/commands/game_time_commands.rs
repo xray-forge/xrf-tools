@@ -1,5 +1,5 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_state::{GameCommand, GameTimeCommand};
+use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
@@ -63,7 +63,7 @@ impl GameTimeCommands {
     };
 
     state.send(
-      GameCommand::Time(GameTimeCommand::SetFactor { factor }),
+      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor })),
       &format!("al_time_factor = {factor}"),
     )
   }
@@ -77,7 +77,7 @@ impl GameTimeCommands {
     };
 
     state.send(
-      GameCommand::Time(GameTimeCommand::AdvanceTo { time_of_day }),
+      GameCommand::World(GameWorldCommand::Time(GameTimeCommand::AdvanceTo { time_of_day })),
       &format!("Game time moves forward to {}", text.trim()),
     )
   }

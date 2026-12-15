@@ -3,9 +3,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use xrf_game_contract::MovementAction;
 use xrf_game_loop::{LoopFrame, LoopStepper};
-use xrf_game_movement::{FlyMode, MovementCamera, MovementCommand, WalkMode};
+use xrf_game_movement::{FlyMode, MovementCamera, WalkMode};
 use xrf_game_state::fixtures::fixture_states::{press, state, walking_state};
-use xrf_game_state::{GameCommand, GameFrame, GameState};
+use xrf_game_state::{GameCommand, GameFrame, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
 use crate::read::movement::game_movement_reading::GameMovementReading;
@@ -107,7 +107,7 @@ fn reads_flight_as_noclip_with_no_stance_gait_or_ground() {
 
   // The noclip toggle from walking flies.
   let mut walking: LoopStepper<GameState> = stepped(walking_state(), Vec::new(), 10);
-  let toggled: GameMovementReading = read_next(&mut walking, vec![GameCommand::Movement(MovementCommand::ToggleMode)]);
+  let toggled: GameMovementReading = read_next(&mut walking, vec![GameCommand::World(GameWorldCommand::Noclip)]);
 
   assert_eq!(toggled.mode, "fly");
   assert!(toggled.is_noclip && toggled.stance.is_none());
@@ -124,9 +124,10 @@ fn says_why_no_speed_is_read_from_one_frame_or_across_a_pose() {
 
   let posed: GameMovementReading = read_next(
     &mut stepper,
-    vec![GameCommand::Movement(MovementCommand::SetCamera(
-      MovementCamera::looking_at(Vec3::new(500.0, 0.0, 0.0), Vec3::new(500.0, 0.0, 1.0)),
-    ))],
+    vec![GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+      Vec3::new(500.0, 0.0, 0.0),
+      Vec3::new(500.0, 0.0, 1.0),
+    )))],
   );
 
   assert_eq!(posed.speed_m_per_s, None);

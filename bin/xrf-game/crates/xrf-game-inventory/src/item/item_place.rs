@@ -5,7 +5,7 @@ use xrf_game_archive::Archived;
 
 /// Where a held item is, X-Ray's `SInvItemPlace`: in one of its owner's slots, on the belt, or in the ruck.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Archived)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum ItemPlace {
   /// In the slot of that number, from 1.
   #[archived(tag = 0)]

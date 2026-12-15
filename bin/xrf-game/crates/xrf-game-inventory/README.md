@@ -24,8 +24,9 @@ places and is saved with the world, and `InventoryConfig` and `ItemConfigs` are 
 
 ## Commands
 
-`InventoryMut::apply` handles the game's inventory commands by raw id: take, take from, put into, move, drop, activate,
-give, use, set a quick slot, and quick use.
+`InventoryMut::apply` handles an owner's `InventoryCommand`, the owner named beside it and the objects it moves by raw
+id: take, take from, put into, move, drop, activate, use, set a quick slot, and quick use. A give is the game's world
+command, made through `InventoryMut::give`.
 
 - A use is only checked here and answered as an `ItemUseAsk`; the game carries it out on its next tick.
 - An owner with eyes takes only within `PICKUP_REACH` (2 m).

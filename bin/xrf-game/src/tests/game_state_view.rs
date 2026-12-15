@@ -7,13 +7,13 @@ use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementCommand};
+use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
 use xrf_game_state::fixtures::fixture_states::{
   LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, stepper, travel_state,
 };
-use xrf_game_state::{GameCommand, GameFrame, GameState};
+use xrf_game_state::{GameCommand, GameFrame, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
@@ -55,9 +55,10 @@ fn feeds_the_world_the_latest_tick_facing_the_look_through_its_lens_and_the_game
   let mut stepper: LoopStepper<GameState> = stepper();
 
   stepper
-    .step([GameCommand::Movement(MovementCommand::SetCamera(
-      MovementCamera::looking_at(Vec3::new(4.0, 5.0, 6.0), Vec3::new(5.0, 5.0, 6.0)),
-    ))])
+    .step([GameCommand::World(GameWorldCommand::Pose(MovementCamera::looking_at(
+      Vec3::new(4.0, 5.0, 6.0),
+      Vec3::new(5.0, 5.0, 6.0),
+    )))])
     .expect("a step");
   snapshots.publish(now, stepper.get_frame());
   // Presentation turned the control rotation a quarter since: the view faces it at once, before any tick took it.

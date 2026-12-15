@@ -42,7 +42,8 @@ settings store, the running loop and the reply targets. Each area registers its 
 `src/console/commands/` of the game binary.
 
 Commands change the game only by sending a `GameCommand` through the loop, so every change is recorded, and read it only
-through loop reads between ticks.
+through loop reads between ticks. A control names the creature the command reads, the player's from the latest frame
+when it names none.
 
 ## Checks
 

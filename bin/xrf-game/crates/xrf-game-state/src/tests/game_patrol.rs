@@ -23,6 +23,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// Length of the recorded session in ticks.
 const TICKS: u64 = 1_000;
@@ -36,10 +37,10 @@ const STOPPED: u64 = 700;
 /// Returns the session's commands at `tick`: the walker follows the patrol, then stops.
 fn commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
-    FOLLOWED => vec![GameCommand::Patrol(follow_patrol())],
-    STOPPED => vec![GameCommand::Patrol(PatrolCommand::Stop {
+    FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))],
+    STOPPED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Stop {
       object: walker_id().get_raw(),
-    })],
+    }))],
     _ => Vec::new(),
   }
 }
@@ -70,14 +71,14 @@ fn walker_at(stepper: &LoopStepper<GameState>) -> Vec3 {
 /// Returns the squad session's commands at `tick`: the squad follows the patrol, then stops.
 fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   match tick {
-    FOLLOWED => vec![GameCommand::Patrol(PatrolCommand::Follow {
+    FOLLOWED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
       object: squad_id().get_raw(),
       patrol: String::from(PATROL),
       route_type: PatrolRouteType::Continue,
-    })],
-    STOPPED => vec![GameCommand::Patrol(PatrolCommand::Stop {
+    }))],
+    STOPPED => vec![GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Stop {
       object: squad_id().get_raw(),
-    })],
+    }))],
     _ => Vec::new(),
   }
 }
@@ -126,7 +127,7 @@ fn record_and_replay(
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
       GameRecordingLine::Header(read) => assert_eq!(read, header()),
       GameRecordingLine::Command { tick, command } => {
-        if let GameRecordedCommand::Patrol(command) = &command {
+        if let GameRecordedCommand::World(GameWorldCommand::Patrol(command)) = &command {
           patrols.push(command.clone());
         }
 
@@ -282,7 +283,9 @@ fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
 
   let standing: CreatureMotion = motion_at(&stepper);
 
-  stepper.step([GameCommand::Patrol(follow_patrol())]).expect("a step");
+  stepper
+    .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
+    .expect("a step");
 
   for _ in 0..30 {
     stepper.step([]).expect("a step");
@@ -309,7 +312,9 @@ fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_withou
 
     let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
 
-    stepper.step([GameCommand::Patrol(follow_patrol())]).expect("a step");
+    stepper
+      .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])
+      .expect("a step");
 
     for _ in 0..300 {
       stepper.step([]).expect("a step");

@@ -15,12 +15,14 @@ use xrf_game_weapons::WeaponEventKind;
 
 use crate::creature::attack_controller::AttackController;
 use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};
-use crate::fixtures::fixture_states::{edit_inventory, player_id};
+use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id};
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_weapon_frame::GameWeaponFrame;
+use crate::state::game_world_command::GameWorldCommand;
 
 #[test]
 fn a_stalker_told_to_attack_shoots_the_player_and_takes_its_health() {
@@ -133,7 +135,11 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
   let switch = |stepper: &mut LoopStepper<GameState>| -> GameWeaponFrame {
-    run(stepper, vec![GameCommand::Weapon(WeaponCommand::NextAmmoType)], 150);
+    run(
+      stepper,
+      vec![player_control(GameControl::Weapon(WeaponCommand::NextAmmoType))],
+      150,
+    );
 
     stepper.get_frame().state.weapon.expect("the rifle drawn")
   };
@@ -176,10 +182,10 @@ fn fire_together(attackers: &[usize]) -> [FirstPull; 2] {
   let commands: Vec<GameCommand> = attackers
     .iter()
     .map(|index| {
-      GameCommand::Attack(GameAttackCommand {
+      GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
         attacker: stalkers[*index].get_raw(),
         target: Some(player_id().get_raw()),
-      })
+      }))
     })
     .collect();
   let events: Vec<GameEvent> = run(&mut stepper, commands, 60 + 2 * AttackController::PERIOD);
@@ -255,12 +261,16 @@ fn fire_twice() -> (Vec<Shot>, ViewState) {
     [
       run(
         stepper,
-        vec![GameCommand::Weapon(WeaponCommand::Fire { is_down: true })],
+        vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+          is_down: true,
+        }))],
         1,
       ),
       run(
         stepper,
-        vec![GameCommand::Weapon(WeaponCommand::Fire { is_down: false })],
+        vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+          is_down: false,
+        }))],
         19,
       ),
     ]
@@ -312,10 +322,10 @@ fn takes_stamina_from_the_player_in_the_tick_a_hit_lands() {
   arm(&mut game, (stalker, 30));
 
   let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
-  let order: GameCommand = GameCommand::Attack(GameAttackCommand {
+  let order: GameCommand = GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: stalker.get_raw(),
     target: Some(player_id().get_raw()),
-  });
+  }));
   let mut events: Vec<GameEvent> = run(&mut stepper, vec![order], 1);
   let lost = |events: &[GameEvent]| -> Option<f32> {
     events.iter().find_map(|event| match event {

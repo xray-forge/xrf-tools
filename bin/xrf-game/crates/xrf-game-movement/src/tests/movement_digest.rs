@@ -24,13 +24,14 @@ use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_state::WalkState;
 use crate::mode::walk_strides::WalkStrides;
 use crate::movement::Movement;
-use crate::movement_command::MovementCommand;
 use crate::movement_config::MovementConfig;
 use crate::mover::Mover;
-use crate::tests::fixtures::{DigestChange, TestMover, TestWorld, assert_each_change_digests_apart, objects};
+use crate::tests::fixtures::{
+  DigestChange, TestCommand, TestMover, TestWorld, assert_each_change_digests_apart, objects,
+};
 
-fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
-  MovementCommand::Input(MovementInput {
+fn press(action: MovementAction, is_pressed: bool) -> TestCommand {
+  TestCommand::Input(MovementInput {
     at: Duration::ZERO,
     kind: MovementInputKind::Action { action, is_pressed },
   })
@@ -253,24 +254,21 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
     &base,
     &[
       DigestChange::new("camera, with its heading", |movement| {
-        movement.apply(MovementCommand::SetCamera(MovementCamera::looking_at(
-          Vec3::X,
-          Vec3::ZERO,
-        )));
+        movement.apply(TestCommand::Pose(MovementCamera::looking_at(Vec3::X, Vec3::ZERO)));
       }),
       DigestChange::new("heading", |movement| {
-        movement.apply(MovementCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
+        movement.apply(TestCommand::Face(MovementHeading { yaw: 1.0, pitch: 0.0 }));
       }),
       DigestChange::new("input", |movement| {
         movement.apply(press(MovementAction::Back, true));
       }),
       DigestChange::new("mode", |movement| {
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(TestCommand::Noclip);
       }),
       DigestChange::new("walk and strides, with the camera", |movement| {
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(TestCommand::Noclip);
         walk(movement, &mut PhysicsWorld::new().expect("a world"), 1);
-        movement.apply(MovementCommand::ToggleMode);
+        movement.apply(TestCommand::Noclip);
       }),
     ],
   );
@@ -289,7 +287,7 @@ fn moves_with_each_field_of_the_mover_and_its_controller() {
 
   let mut stood: TestMover = base.clone();
 
-  stood.apply(MovementCommand::SetCamera(start()));
+  stood.apply(TestCommand::Pose(start()));
 
   assert_eq!(
     StateHasher::hash_of(&stood),

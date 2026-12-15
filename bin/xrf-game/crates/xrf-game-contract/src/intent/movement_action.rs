@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /// Movement action from a held key or button, whatever its binding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum MovementAction {
   Forward,
   Back,

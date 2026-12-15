@@ -12,7 +12,7 @@ use uuid::Uuid;
 use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopObserver, LoopStepper};
-use xrf_game_movement::{MovementCommand, MovementEvent, MovementInput, MovementMode};
+use xrf_game_movement::{MovementEvent, MovementInput, MovementMode};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
 use xrf_game_world::{Persistent, Store};
@@ -20,7 +20,7 @@ use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
 use crate::fixtures::fixture_recording::recorder;
-use crate::fixtures::fixture_states::{player_id, walking_state};
+use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
@@ -36,8 +36,10 @@ use crate::script::script_function::ScriptFunction;
 use crate::script::script_module::ScriptModule;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// Returns a module defining the actor's before-hit guard as `guard`.
 fn actor_guard(guard: Arc<BeforeHitGuard>) -> ScriptModule {
@@ -382,10 +384,10 @@ fn recording_file(name: &str) -> PathBuf {
 
 /// The attack order the scripted sessions take at their first tick.
 fn attack_order(stalker: ObjectId) -> Vec<GameCommand> {
-  vec![GameCommand::Attack(GameAttackCommand {
+  vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
     attacker: stalker.get_raw(),
     target: Some(player_id().get_raw()),
-  })]
+  }))]
 }
 
 /// Records the stalker's attack under the binding module to `file`, as the loop thread would, answering its digests.
@@ -480,7 +482,7 @@ fn tells_the_actors_jump_and_landing_to_their_listeners_with_the_world_open() {
 
   let mut stepper: LoopStepper<GameState> = new_stepper(game);
   let jump = |is_pressed: bool| {
-    GameCommand::Movement(MovementCommand::Input(MovementInput {
+    player_control(GameControl::Input(MovementInput {
       at: Duration::ZERO,
       kind: MovementInputKind::Action {
         action: MovementAction::Up,

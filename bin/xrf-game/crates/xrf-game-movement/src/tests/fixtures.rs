@@ -11,16 +11,28 @@ use crate::camera::movement_camera::MovementCamera;
 use crate::collision::collision_materials::CollisionMaterials;
 use crate::event::movement_event::MovementEvent;
 use crate::event::mover_event::MoverEvent;
+use crate::input::movement_input::MovementInput;
 use crate::ladder::movement_ladder::MovementLadder;
 use crate::mode::movement_footing::MovementFooting;
 use crate::mode::movement_mode::MovementMode;
 use crate::mode::movement_modes::MovementModes;
 use crate::mode::walk_state::WalkState;
 use crate::movement::Movement;
-use crate::movement_command::MovementCommand;
 use crate::movement_config::MovementConfig;
 use crate::movement_context::MovementContext;
 use crate::mover::Mover;
+
+/// What a test tells the player's mover, as the game's commands do: held input and the heading to its controller, a pose
+/// and the noclip toggle to the mover.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum TestCommand {
+  Input(MovementInput),
+  Face(MovementHeading),
+  /// Places the camera; a walking actor stands under it.
+  Pose(MovementCamera),
+  /// Toggles between walking and flying.
+  Noclip,
+}
 
 /// The player's mover with what its controller asks and the settings it moves by, as the game keeps them in rows and
 /// static data: commands go where the game routes them, input and heading to the controller, poses and the noclip
@@ -72,18 +84,18 @@ impl TestMover {
   }
 
   /// Applies `command` where the game routes it.
-  pub(crate) fn apply(&mut self, command: MovementCommand) {
+  pub(crate) fn apply(&mut self, command: TestCommand) {
     match command {
-      MovementCommand::Input(input) => self.input.apply(input.kind),
-      MovementCommand::Face(heading) => self.heading = heading,
-      MovementCommand::SetCamera(camera) => {
+      TestCommand::Input(input) => self.input.apply(input.kind),
+      TestCommand::Face(heading) => self.heading = heading,
+      TestCommand::Pose(camera) => {
         self.heading = camera.get_heading();
         self
           .mover
           .stand(camera, &self.config)
           .expect("a pose inside the physics world");
       }
-      MovementCommand::ToggleMode => self
+      TestCommand::Noclip => self
         .mover
         .toggle_mode(&self.config)
         .expect("a walk inside the physics world"),

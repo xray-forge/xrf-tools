@@ -5,21 +5,22 @@ use std::time::Duration;
 use xrf_game_archive::{StateEncoder, StateKeys, StateReadNote};
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::LoopStepper;
-use xrf_game_movement::{MovementCommand, MovementInput, WalkStance};
+use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SavePlayer};
 
-use crate::fixtures::fixture_states::{patrol_state, save_context, squad_state, walking_state};
+use crate::fixtures::fixture_states::{patrol_state, player_control, save_context, squad_state, walking_state};
 use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_proof::GameSaveProof;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 
 /// Holds or lets go `action` from the next tick.
 fn hold(action: MovementAction, is_pressed: bool) -> GameCommand {
-  GameCommand::Movement(MovementCommand::Input(MovementInput {
+  player_control(GameControl::Input(MovementInput {
     at: Duration::ZERO,
     kind: MovementInputKind::Action { action, is_pressed },
   }))

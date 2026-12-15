@@ -7,7 +7,7 @@ use xrf_game_graph::{GameGraph, GameVertex, GameVertexId};
 use xrf_game_inventory::InventoryMut;
 use xrf_game_loop::{LoopOutcome, LoopSpan, LoopState, LoopSystem, LoopTime};
 use xrf_game_movement::{
-  Movement, MovementCommand, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
+  Movement, MovementCamera, MovementCrash, MovementError, MovementEvent, MovementMode, Mover, WalkState,
 };
 use xrf_game_navigation::{PatrolCommandContext, PatrolRoutes};
 use xrf_game_objects::{
@@ -38,6 +38,7 @@ use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
 use crate::state::game_weapon_frame::GameWeaponFrame;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
@@ -172,50 +173,89 @@ impl GameState {
     Ok(())
   }
 
-  /// Routes a movement `command` to the player's rows: held input and heading to its intent, a pose and the noclip
-  /// toggle to its mover, a pose also facing the intent where the camera faces and turning the view back.
+  /// Poses the player at `camera`: its mover stands there, the view turns back to the presented heading and its intent
+  /// faces where the camera faces.
   ///
   /// # Errors
   ///
-  /// Refuses, changing nothing, a pose or a walk the mover refuses: one standing a walker outside the physics world.
-  fn apply_movement(&mut self, command: MovementCommand) -> Result<(), MovementError> {
+  /// Refuses, changing nothing, a pose the mover refuses: one standing a walker outside the physics world.
+  fn apply_pose(&mut self, camera: MovementCamera) -> Result<(), MovementError> {
     let tick: u64 = self.progress.time.get_tick();
     let player: ObjectId = self.world.player;
 
-    if let MovementCommand::SetCamera(camera) = command {
-      if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
-        mover.stand(camera, &self.static_data.movement)?;
-      }
-
-      self.reset_view();
+    if let Some(mut mover) = self.world.stores.movers.get_mut(player, tick) {
+      mover.stand(camera, &self.static_data.movement)?;
     }
 
-    let GameStores { intents, movers, .. } = &mut self.world.stores;
+    self.reset_view();
 
-    match command {
-      MovementCommand::Input(input) => {
-        if let Some(mut intent) = intents.get_mut(player, tick) {
-          intent.input.apply(input.kind);
-        }
-      }
-      MovementCommand::Face(heading) => {
-        if let Some(mut intent) = intents.get_mut(player, tick) {
-          intent.heading = heading;
-        }
-      }
-      MovementCommand::SetCamera(camera) => {
-        if let Some(mut intent) = intents.get_mut(player, tick) {
-          intent.heading = camera.get_heading();
-        }
-      }
-      MovementCommand::ToggleMode => {
-        if let Some(mut mover) = movers.get_mut(player, tick) {
-          mover.toggle_mode(&self.static_data.movement)?;
-        }
-      }
+    if let Some(mut intent) = self.world.stores.intents.get_mut(player, tick) {
+      intent.heading = camera.get_heading();
     }
 
     Ok(())
+  }
+
+  /// Toggles the player's mover between walking and flying.
+  ///
+  /// # Errors
+  ///
+  /// Refuses, changing nothing, a walk the mover refuses: one outside the physics world.
+  fn apply_noclip(&mut self) -> Result<(), MovementError> {
+    let tick: u64 = self.progress.time.get_tick();
+
+    if let Some(mut mover) = self.world.stores.movers.get_mut(self.world.player, tick) {
+      mover.toggle_mode(&self.static_data.movement)?;
+    }
+
+    Ok(())
+  }
+
+  /// Routes a world `command` to its system.
+  fn apply_world(&mut self, command: GameWorldCommand) -> LoopOutcome<GameError> {
+    match command {
+      GameWorldCommand::Pose(camera) => match self.apply_pose(camera) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
+      },
+      GameWorldCommand::Noclip => match self.apply_noclip() {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
+      },
+      GameWorldCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
+      GameWorldCommand::Patrol(command) => {
+        let context: PatrolCommandContext<'_> = PatrolCommandContext {
+          config: &self.static_data.navigation,
+          patrols: &self.static_data.patrols,
+          graph: &self.static_data.graph,
+          stores: &mut self.world.stores.navigation,
+          objects: &self.world.objects,
+          player: self.world.player,
+          tick: self.progress.time.get_tick(),
+        };
+
+        match PatrolRoutes::apply(command, context) {
+          Ok(()) => LoopOutcome::Taken,
+          Err(error) => LoopOutcome::Refused(GameError::Patrol(error)),
+        }
+      }
+      GameWorldCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Level(error)),
+      },
+      GameWorldCommand::Spawn(command) => match self.spawn(&command) {
+        Ok(_) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Spawn(error)),
+      },
+      GameWorldCommand::Attack(command) => match self.attack(command) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
+      },
+      GameWorldCommand::Give { owner, section } => match self.give(owner, &section) {
+        Ok(()) => LoopOutcome::Taken,
+        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
+      },
+    }
   }
 
   /// Turns the player's view back to the presented heading, as a pose or a level entered faces it anew.
@@ -390,56 +430,14 @@ impl LoopState for GameState {
     system.get_span()
   }
 
-  /// Routes `command` to its system.
+  /// Routes `command` to its creature's controller or its world system.
   fn apply(&mut self, command: GameCommand) -> LoopOutcome<GameError> {
     match command {
-      GameCommand::Movement(command) => match self.apply_movement(command) {
+      GameCommand::Control(command) => match self.apply_control(command) {
         Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Movement(error)),
+        Err(error) => LoopOutcome::Refused(error),
       },
-      GameCommand::Time(command) => self.progress.time.apply(command, ()).map_error(GameError::Time),
-      GameCommand::Patrol(command) => {
-        let context: PatrolCommandContext<'_> = PatrolCommandContext {
-          config: &self.static_data.navigation,
-          patrols: &self.static_data.patrols,
-          graph: &self.static_data.graph,
-          stores: &mut self.world.stores.navigation,
-          objects: &self.world.objects,
-          player: self.world.player,
-          tick: self.progress.time.get_tick(),
-        };
-
-        match PatrolRoutes::apply(command, context) {
-          Ok(()) => LoopOutcome::Taken,
-          Err(error) => LoopOutcome::Refused(GameError::Patrol(error)),
-        }
-      }
-      GameCommand::Inventory(command) => match self.apply_inventory(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(refusal) => LoopOutcome::Refused(GameError::Inventory(refusal)),
-      },
-      GameCommand::Weapon(command) => {
-        let tick: u64 = self.progress.time.get_tick();
-
-        // A player without an intent has no controller to command its hands.
-        if let Some(mut intent) = self.world.stores.intents.get_mut(self.world.player, tick) {
-          intent.weapon.push(command);
-        }
-
-        LoopOutcome::Taken
-      }
-      GameCommand::ReplaceLevel(entry) => match self.enter_level(*entry) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Level(error)),
-      },
-      GameCommand::Spawn(command) => match self.spawn(&command) {
-        Ok(_) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Spawn(error)),
-      },
-      GameCommand::Attack(command) => match self.attack(command) {
-        Ok(()) => LoopOutcome::Taken,
-        Err(error) => LoopOutcome::Refused(GameError::Attack(error)),
-      },
+      GameCommand::World(command) => self.apply_world(command),
     }
   }
 

@@ -24,14 +24,14 @@ released or offline movers from the physics world.
 - **`MovementCamera`** is in engine space and looks along `+z` when unrotated, as in X-Ray. Its heading has yaw (from
   `+z` towards `+x`) and pitch (down, clamped short of vertical), and no roll. It interpolates between ticks for
   presentation.
-- **`MovementCommand`** is what presentation and the control endpoint tell the player:
-  - `MovementInput`: the contract's `MovementInputKind` (an action pressed or released, a lean toggled, or all actions
-    released, already mapped through bindings) with its time;
-  - `Face`: the absolute view heading. Movement never integrates the mouse itself;
-  - `SetCamera`: a pose. A walking actor is removed and recreated under the camera, with no stride counted for the jump.
-    `Mover::stand` refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the
-    physics world's frame, where the walking step could not make it; a flyer is posed anywhere;
-  - `ToggleMode`: switch between flying and walking (noclip). `Mover::toggle_mode` refuses a walk there likewise.
+- **What the game tells a mover** comes through the game state's commands, not a type of this crate:
+  - **`MovementInput`**: the contract's `MovementInputKind` (an action pressed or released, a lean toggled, or all
+    actions released, already mapped through bindings) with its time, and a heading, the absolute view heading, both to
+    the creature's controller. Movement never integrates the mouse itself;
+  - a pose, `Mover::stand`: a walking actor is removed and recreated under the camera, with no stride counted for the
+    jump. It refuses with a `MovementError`, changing nothing, a walker's pose whose feet would lie outside the physics
+    world's frame, where the walking step could not make it; a flyer is posed anywhere;
+  - noclip, `Mover::toggle_mode`: switch between flying and walking. It refuses a walk there likewise.
 - The game applies each input to the creature's `MovementInputState`, which holds the held actions, the sprint toggle
   and the toggled lean. A step reads it and may let go of the sprint, as stopping does.
 

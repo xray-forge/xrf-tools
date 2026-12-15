@@ -51,17 +51,14 @@ fn body(registry: &mut ObjectRegistry, health: f32) -> ObjectId {
   holder
 }
 
-/// `search`'s owner takes `item`, from whichever holder keeps it.
-fn take_from(search: HolderSearch, item: ObjectId) -> InventoryCommand {
-  InventoryCommand::Take {
-    owner: search.owner.get_raw(),
-    item: item.get_raw(),
-  }
+/// The owner takes `item`, from whichever holder keeps it.
+fn take_from(item: ObjectId) -> InventoryCommand {
+  InventoryCommand::Take { item: item.get_raw() }
 }
 
+/// `search`'s owner puts `item` into its holder.
 fn put_into(search: HolderSearch, item: ObjectId) -> InventoryCommand {
   InventoryCommand::Put {
-    owner: search.owner.get_raw(),
     holder: search.holder.get_raw(),
     item: item.get_raw(),
   }
@@ -98,7 +95,7 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
   assert_eq!(
     inventory
       .edit()
-      .apply(take_from(search, rifle), fixtures::scene(&mut registry, &BLIND)),
+      .apply(search.owner, take_from(rifle), fixtures::scene(&mut registry, &BLIND)),
     Ok(None)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.owner));
@@ -113,18 +110,22 @@ fn takes_from_a_box_into_the_owners_places_and_puts_back_into_no_place() {
   );
 
   assert_eq!(
-    inventory
-      .edit()
-      .apply(put_into(search, rifle), fixtures::scene(&mut registry, &BLIND)),
+    inventory.edit().apply(
+      search.owner,
+      put_into(search, rifle),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
     Ok(None)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.holder));
   assert_eq!(inventory.get().get_place(rifle), None, "a box keeps no places");
   assert_eq!(inventory.get().get_active_slot(search.owner), 0, "the hand let go");
   assert_eq!(
-    inventory
-      .edit()
-      .apply(put_into(search, rifle), fixtures::scene(&mut registry, &BLIND)),
+    inventory.edit().apply(
+      search.owner,
+      put_into(search, rifle),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
     Err(InventoryRefusal::NotHeld),
     "the owner no longer holds it"
   );
@@ -145,7 +146,7 @@ fn takes_nothing_out_of_a_living_stalker() {
   assert_eq!(
     inventory
       .edit()
-      .apply(take_from(search, rifle), fixtures::scene(&mut registry, &BLIND)),
+      .apply(search.owner, take_from(rifle), fixtures::scene(&mut registry, &BLIND)),
     Err(InventoryRefusal::NotSearchable)
   );
   assert_eq!(registry.get_parent(rifle), Some(search.holder));
@@ -174,7 +175,7 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
   assert_eq!(
     inventory
       .edit()
-      .apply(take_from(search, rifle), fixtures::scene(&mut registry, &BLIND)),
+      .apply(search.owner, take_from(rifle), fixtures::scene(&mut registry, &BLIND)),
     Ok(None)
   );
   assert_eq!(
@@ -185,9 +186,11 @@ fn takes_from_a_dead_body_out_of_its_hand_and_puts_into_its_ruck() {
   assert_eq!(registry.get_parent(rifle), Some(search.owner));
 
   assert_eq!(
-    inventory
-      .edit()
-      .apply(put_into(search, bread), fixtures::scene(&mut registry, &BLIND)),
+    inventory.edit().apply(
+      search.owner,
+      put_into(search, bread),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
     Ok(None)
   );
   assert_eq!(registry.get_parent(bread), Some(search.holder));
@@ -210,9 +213,11 @@ fn a_moved_item_follows_its_new_holder_offline_and_stands_nowhere_there() {
 
   // Into an offline body: offline with it, in no place.
   assert_eq!(
-    inventory
-      .edit()
-      .apply(put_into(search, bread), fixtures::scene(&mut registry, &BLIND)),
+    inventory.edit().apply(
+      search.owner,
+      put_into(search, bread),
+      fixtures::scene(&mut registry, &BLIND)
+    ),
     Ok(None)
   );
   assert!(!registry.is_online(bread));
@@ -335,9 +340,11 @@ fn puts_nothing_into_a_box_that_takes_nothing_in_nor_a_quest_item_anywhere() {
   let mut put = |holder: ObjectId, item: ObjectId| {
     let search: HolderSearch = HolderSearch { owner: living, holder };
 
-    inventory
-      .edit()
-      .apply(put_into(search, item), fixtures::scene(&mut registry, &BLIND))
+    inventory.edit().apply(
+      search.owner,
+      put_into(search, item),
+      fixtures::scene(&mut registry, &BLIND),
+    )
   };
 
   assert_eq!(put(shut, bread), Err(InventoryRefusal::CannotPut));
@@ -364,7 +371,8 @@ fn the_search_guard_refuses_a_search_leaving_every_item_where_it_was() {
   assert_eq!(check(&registry, &hooks, search), Err(InventoryRefusal::SearchRefused));
   assert_eq!(
     inventory.edit().apply(
-      take_from(search, rifle),
+      search.owner,
+      take_from(rifle),
       InventorySceneMut {
         registry: &mut registry,
         world: &BLIND,

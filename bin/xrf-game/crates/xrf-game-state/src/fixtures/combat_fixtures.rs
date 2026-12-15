@@ -23,6 +23,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// A rifle drawn in half a second and fired at 600 rounds a minute, its two ammo types, and the stalker section every
 /// fixture creature names, whose immunity takes a bullet whole.
@@ -208,10 +209,10 @@ pub fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
 pub fn attack(stepper: &mut LoopStepper<GameState>, stalker: ObjectId) -> Vec<GameEvent> {
   run(
     stepper,
-    vec![GameCommand::Attack(GameAttackCommand {
+    vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
       attacker: stalker.get_raw(),
       target: Some(player_id().get_raw()),
-    })],
+    }))],
     ATTACK_TICKS,
   )
 }

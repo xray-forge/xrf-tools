@@ -11,8 +11,8 @@ use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{
-  GameCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest, GameReplayVerdict, GameReplayVerdictSlot,
-  GameSaveContext, GameSaveLoad, GameSaveSnapshot, GameSession, GameState,
+  GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
+  GameReplayVerdict, GameReplayVerdictSlot, GameSaveContext, GameSaveLoad, GameSaveSnapshot, GameSession, GameState,
 };
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
@@ -400,6 +400,19 @@ impl GameRunning {
   /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
   pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopError> {
     self.game_loop.send(command)
+  }
+
+  /// Sends `control` to the loop for the player, the one place presentation names the creature its keys and windows
+  /// control.
+  ///
+  /// # Errors
+  ///
+  /// Returns why the loop refused it, as [`Self::send`].
+  pub(crate) fn send_player(&self, control: GameControl) -> Result<(), LoopError> {
+    self.send(GameCommand::Control(GameControlCommand {
+      creature: self.player.get_raw(),
+      control,
+    }))
   }
 
   /// Returns the game loop, read between ticks by the control endpoint and developer panels.

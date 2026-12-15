@@ -9,6 +9,7 @@ use crate::session::game_load_request::GameLoadRequest;
 /// First recording line: what the session started from, which a replay starts from again, and the spawn it was read
 /// from, so a replay on another tree is refused before it starts rather than parting at its first digest.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GameRecordingHeader {
   /// Recording format version; other versions are refused.
   pub version: u32,

@@ -35,36 +35,31 @@ fn holding_two_flasks() -> (ObjectRegistry, TestInventory, ObjectId, [ObjectId; 
   (registry, inventory, owner, flasks)
 }
 
-fn set(owner: ObjectId, slot: u8, section: Option<&str>) -> InventoryCommand {
+fn set(slot: u8, section: Option<&str>) -> InventoryCommand {
   InventoryCommand::SetQuick {
-    owner: owner.get_raw(),
     slot,
     section: section.map(String::from),
   }
 }
 
-fn use_quick(owner: ObjectId, slot: u8) -> InventoryCommand {
-  InventoryCommand::UseQuick {
-    owner: owner.get_raw(),
-    slot,
-  }
+fn use_quick(slot: u8) -> InventoryCommand {
+  InventoryCommand::UseQuick { slot }
 }
 
 #[test]
 fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
   let (mut registry, mut inventory, owner, [first, second]) = holding_two_flasks();
   let apply = |inventory: &mut TestInventory, registry: &mut ObjectRegistry, command: InventoryCommand| {
-    inventory.edit().apply(command, fixtures::scene(registry, &WORLD))
+    inventory
+      .edit()
+      .apply(owner, command, fixtures::scene(registry, &WORLD))
   };
 
-  assert_eq!(
-    apply(&mut inventory, &mut registry, set(owner, 2, Some(FLASK))),
-    Ok(None)
-  );
+  assert_eq!(apply(&mut inventory, &mut registry, set(2, Some(FLASK))), Ok(None));
 
   for flask in [first, second] {
     assert_eq!(
-      apply(&mut inventory, &mut registry, use_quick(owner, 2)),
+      apply(&mut inventory, &mut registry, use_quick(2)),
       Ok(Some(ItemUseAsk { owner, item: flask }))
     );
     inventory
@@ -74,7 +69,7 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
   }
 
   assert_eq!(
-    apply(&mut inventory, &mut registry, use_quick(owner, 2)),
+    apply(&mut inventory, &mut registry, use_quick(2)),
     Err(InventoryRefusal::NoneCarried)
   );
   assert_eq!(
@@ -87,30 +82,34 @@ fn a_quick_slot_uses_the_first_of_its_section_with_a_use_left_until_none_is() {
 #[test]
 fn refuses_a_slot_past_the_last_an_unknown_or_uneatable_section_an_empty_slot_and_a_non_owner() {
   let (mut registry, mut inventory, owner, [flask, _]) = holding_two_flasks();
-  let mut apply = |command: InventoryCommand| inventory.edit().apply(command, fixtures::scene(&mut registry, &WORLD));
+  let mut apply = |owner: ObjectId, command: InventoryCommand| {
+    inventory
+      .edit()
+      .apply(owner, command, fixtures::scene(&mut registry, &WORLD))
+  };
 
-  assert_eq!(apply(set(owner, 5, Some(FLASK))), Err(InventoryRefusal::NoQuickSlot));
-  assert_eq!(apply(set(owner, 1, Some(RIFLE))), Err(InventoryRefusal::CannotUse));
+  assert_eq!(apply(owner, set(5, Some(FLASK))), Err(InventoryRefusal::NoQuickSlot));
+  assert_eq!(apply(owner, set(1, Some(RIFLE))), Err(InventoryRefusal::CannotUse));
   assert_eq!(
-    apply(set(owner, 1, Some("medkt"))),
+    apply(owner, set(1, Some("medkt"))),
     Err(InventoryRefusal::NoItem),
     "a misspelt section"
   );
   assert_eq!(
-    apply(use_quick(flask, 1)),
+    apply(flask, use_quick(1)),
     Err(InventoryRefusal::NoOwner),
     "a flask keeps no inventory"
   );
-  assert_eq!(apply(use_quick(owner, 1)), Err(InventoryRefusal::QuickSlotEmpty));
+  assert_eq!(apply(owner, use_quick(1)), Err(InventoryRefusal::QuickSlotEmpty));
   assert_eq!(
-    apply(use_quick(owner, 0)),
+    apply(owner, use_quick(0)),
     Err(InventoryRefusal::NoQuickSlot),
     "numbered from 1"
   );
-  assert_eq!(apply(set(owner, 4, Some(FLASK))), Ok(None), "the last");
-  assert_eq!(apply(set(owner, 4, None)), Ok(None));
+  assert_eq!(apply(owner, set(4, Some(FLASK))), Ok(None), "the last");
+  assert_eq!(apply(owner, set(4, None)), Ok(None));
   assert_eq!(
-    apply(use_quick(owner, 4)),
+    apply(owner, use_quick(4)),
     Err(InventoryRefusal::QuickSlotEmpty),
     "emptied"
   );

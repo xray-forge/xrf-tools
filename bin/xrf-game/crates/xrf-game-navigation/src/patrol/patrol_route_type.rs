@@ -4,7 +4,7 @@ use xrf_game_archive::Archived;
 /// What a patrol follower does at a point whose only link leads back where it came from, or which has none.
 /// xray16: `EPatrolRouteType`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Archived)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum PatrolRouteType {
   /// Ends the follow there.
   #[archived(tag = 0)]

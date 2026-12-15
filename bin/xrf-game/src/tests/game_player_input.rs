@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState};
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput};
+use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_math::glam::Vec3;
 
@@ -63,10 +63,10 @@ impl Player {
     let answer: T = body(&mut self.input, &situation, &mut acts);
 
     for act in &acts {
-      if let GamePlayerAct::Send(command) = act
+      if let GamePlayerAct::Input(input) = act
         && !self.is_refused
       {
-        self.input.note_sent(command, self.taken.tick);
+        self.input.note_sent(*input, self.taken.tick);
       }
     }
 
@@ -87,9 +87,9 @@ impl Player {
       at: Duration::from_secs(1),
       kind,
     };
-    let command: Option<MovementCommand> = self.bindings.read(&event).and_then(GameBindingPress::into_movement);
+    let press: Option<GameBindingPress> = self.bindings.read(&event);
 
-    self.act(|input, situation, acts| input.take(&event, command, situation, acts))
+    self.act(|input, situation, acts| input.take(&event, press, situation, acts))
   }
 
   /// Advances the input by a frame and returns its play acts.
@@ -122,10 +122,10 @@ fn release() -> GamePlayerAct {
 
 /// Returns the release of every key the input sends at `at`.
 fn release_at(at: Duration) -> GamePlayerAct {
-  GamePlayerAct::Send(MovementCommand::Input(MovementInput {
+  GamePlayerAct::Input(MovementInput {
     at,
     kind: MovementInputKind::ReleaseAll,
-  }))
+  })
 }
 
 #[test]
@@ -306,13 +306,13 @@ fn releases_the_keys_held_as_the_flight_begins_and_nothing_after() {
 
   assert_eq!(
     pressed,
-    [GamePlayerAct::Send(MovementCommand::Input(MovementInput {
+    [GamePlayerAct::Input(MovementInput {
       at: Duration::from_secs(1),
       kind: MovementInputKind::Action {
         action: MovementAction::Forward,
         is_pressed: true,
       },
-    }))]
+    })]
   );
   assert!(player.update().is_empty());
 
@@ -334,7 +334,7 @@ fn turns_the_free_camera_not_the_look_while_flying() {
   let turned: Vec<GamePlayerAct> = player.update();
 
   assert!(
-    matches!(turned.as_slice(), [GamePlayerAct::Send(MovementCommand::Face(_))]),
+    matches!(turned.as_slice(), [GamePlayerAct::Face(_)]),
     "the actor faces the control rotation once it turned: {turned:?}"
   );
 

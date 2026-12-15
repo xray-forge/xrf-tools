@@ -27,9 +27,7 @@ use xrf_game_graph::{GameGraph, GamePatrols};
 use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
 use xrf_game_inventory::{InventoryConfig, InventoryMut};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, LoopStepper};
-use xrf_game_movement::{
-  MovementCamera, MovementCommand, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance,
-};
+use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
 use xrf_game_sound::MaterialSoundsConfig;
@@ -53,6 +51,8 @@ use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
+use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
 use crate::state::game_level_entry::GameLevelEntry;
@@ -99,9 +99,17 @@ pub fn press_kind(action: MovementAction, is_pressed: bool) -> MovementInputKind
   MovementInputKind::Action { action, is_pressed }
 }
 
+/// Creates the command telling the player `control`, as its keys and windows send it.
+pub fn player_control(control: GameControl) -> GameCommand {
+  GameCommand::Control(GameControlCommand {
+    creature: player_id().get_raw(),
+    control,
+  })
+}
+
 /// Creates the command for `action` pressed or released, as the player's keys send it.
 pub fn press(action: MovementAction, is_pressed: bool) -> GameCommand {
-  GameCommand::Movement(MovementCommand::Input(MovementInput {
+  player_control(GameControl::Input(MovementInput {
     at: Duration::ZERO,
     kind: press_kind(action, is_pressed),
   }))

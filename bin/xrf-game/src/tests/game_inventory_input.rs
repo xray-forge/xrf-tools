@@ -1,6 +1,5 @@
 use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopFrame;
-use xrf_game_movement::MovementCommand;
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_states::latest_frame;
 use xrf_game_state::{GameFrame, GameLookTarget};
@@ -19,7 +18,6 @@ fn frame(looked_at: Option<GameLookTarget>) -> GameFrame {
 
 #[test]
 fn turns_use_drop_and_quick_use_into_the_player_commands() {
-  let player: u64 = ObjectId::of_index(0).get_raw();
   let looked: GameFrame = GameFrame {
     active_item: Some(ObjectId::of_index(5)),
     ..frame(Some(GameLookTarget::Item(ObjectId::of_index(1))))
@@ -28,14 +26,12 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, &looked),
     Some(GameInventoryAsk::Command(InventoryCommand::Take {
-      owner: player,
       item: ObjectId::of_index(1).get_raw(),
     }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, &looked),
     Some(GameInventoryAsk::Command(InventoryCommand::Drop {
-      owner: player,
       item: ObjectId::of_index(5).get_raw(),
     }))
   );
@@ -46,17 +42,11 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::QuickUse(2), &looked),
-    Some(GameInventoryAsk::Command(InventoryCommand::UseQuick {
-      owner: player,
-      slot: 2
-    }))
+    Some(GameInventoryAsk::Command(InventoryCommand::UseQuick { slot: 2 }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Inventory, &looked),
     Some(GameInventoryAsk::Open(GameScreen::Inventory))
   );
-  assert_eq!(
-    GameInventoryInput::read(GameBindingPress::Movement(MovementCommand::ToggleMode), &looked),
-    None
-  );
+  assert_eq!(GameInventoryInput::read(GameBindingPress::Noclip, &looked), None);
 }

@@ -1,12 +1,14 @@
 use xrf_game_contract::WeaponCommand;
-use xrf_game_movement::MovementCommand;
+use xrf_game_movement::MovementInput;
 
-/// Ask of a bound key: a movement command, an inventory ask resolved against the latest frame, a weapon command, or a
+/// Ask of a bound key: actor movement input, the noclip toggle, an inventory ask resolved against the latest frame, a weapon command, or a
 /// screenshot, quick save or quick load the overlay takes first so it works in tools mode and paused.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum GameBindingPress {
-  /// Actor movement held, released or switched.
-  Movement(MovementCommand),
+  /// Actor movement held or released.
+  Movement(MovementInput),
+  /// Switch between walking and flying, on key down.
+  Noclip,
   /// Take the item looked at, on key down.
   Use,
   /// Drop the item in hand, on key down.
@@ -27,11 +29,12 @@ pub(crate) enum GameBindingPress {
 }
 
 impl GameBindingPress {
-  /// Returns the movement command, if any.
-  pub(crate) fn into_movement(self) -> Option<MovementCommand> {
+  /// Returns the movement input, if any.
+  pub(crate) fn into_movement(self) -> Option<MovementInput> {
     match self {
-      Self::Movement(command) => Some(command),
-      Self::Use
+      Self::Movement(input) => Some(input),
+      Self::Noclip
+      | Self::Use
       | Self::Drop
       | Self::Slot(_)
       | Self::QuickUse(_)
@@ -48,6 +51,7 @@ impl GameBindingPress {
     match self {
       Self::Weapon(command) => Some(command),
       Self::Movement(_)
+      | Self::Noclip
       | Self::Use
       | Self::Drop
       | Self::Slot(_)

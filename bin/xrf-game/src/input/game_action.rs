@@ -1,5 +1,4 @@
 use xrf_game_contract::{MovementAction, MovementLean, WeaponCommand};
-use xrf_game_movement::MovementCommand;
 use xrf_game_settings::GameBindingSettings;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -215,7 +214,7 @@ impl GameAction {
       _ if !is_down => None,
       Self::Use => Some(GameBindingPress::Use),
       Self::Drop => Some(GameBindingPress::Drop),
-      Self::Noclip => Some(GameBindingPress::Movement(MovementCommand::ToggleMode)),
+      Self::Noclip => Some(GameBindingPress::Noclip),
       Self::Screenshot => Some(GameBindingPress::Screenshot),
       Self::QuickSave => Some(GameBindingPress::QuickSave),
       Self::QuickLoad => Some(GameBindingPress::QuickLoad),

@@ -7,7 +7,7 @@ use crate::record::game_recording_header::GameRecordingHeader;
 /// state digest every [`crate::GameStateDigest::INTERVAL`] ticks in tick order, then the end tick. A load breaks the
 /// order: the ticks after it run on from the tick it was saved at. A recording cut short by a crash has no end line.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub(crate) enum GameRecordingLine {
   Header(GameRecordingHeader),
   Command {

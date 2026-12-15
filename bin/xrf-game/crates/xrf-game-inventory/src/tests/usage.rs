@@ -180,13 +180,12 @@ fn a_use_command_is_only_checked() {
     eye: None,
     ground: None,
   };
-  let command: InventoryCommand = InventoryCommand::Use {
-    owner: owner.get_raw(),
-    item: bread.get_raw(),
-  };
+  let command: InventoryCommand = InventoryCommand::Use { item: bread.get_raw() };
 
   assert_eq!(
-    inventory.edit().apply(command, fixtures::scene(&mut registry, &world)),
+    inventory
+      .edit()
+      .apply(owner, command, fixtures::scene(&mut registry, &world)),
     Ok(Some(ItemUseAsk { owner, item: bread }))
   );
   assert_eq!(

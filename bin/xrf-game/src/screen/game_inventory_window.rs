@@ -38,32 +38,23 @@ impl GameInventoryWindow {
     }
   }
 
-  /// The command `action` asks of `owner`'s inventory as the window showed `inventory`; `None` for closing, which is
+  /// The command `action` asks of the player's inventory as the window showed `inventory`; `None` for closing, which is
   /// the window's, and for a quick slot set from an item no longer held.
-  pub(crate) fn read(
-    action: UiInventoryAction,
-    inventory: &GameInventoryFrame,
-    owner: u64,
-  ) -> Option<InventoryCommand> {
+  pub(crate) fn read(action: UiInventoryAction, inventory: &GameInventoryFrame) -> Option<InventoryCommand> {
     match action {
-      UiInventoryAction::Use { item } => Some(InventoryCommand::Use { owner, item }),
-      UiInventoryAction::Drop { item } => Some(InventoryCommand::Drop { owner, item }),
+      UiInventoryAction::Use { item } => Some(InventoryCommand::Use { item }),
+      UiInventoryAction::Drop { item } => Some(InventoryCommand::Drop { item }),
       UiInventoryAction::SetQuick { slot, item } => {
         inventory
           .items
           .iter()
           .find(|held| held.id.get_raw() == item)
           .map(|held| InventoryCommand::SetQuick {
-            owner,
             slot,
             section: Some(held.section.clone()),
           })
       }
-      UiInventoryAction::ClearQuick { slot } => Some(InventoryCommand::SetQuick {
-        owner,
-        slot,
-        section: None,
-      }),
+      UiInventoryAction::ClearQuick { slot } => Some(InventoryCommand::SetQuick { slot, section: None }),
       UiInventoryAction::Close => None,
     }
   }

@@ -1,7 +1,7 @@
 use std::str::SplitWhitespace;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
-use xrf_game_state::{GameCommand, GameSpawnCommand};
+use xrf_game_state::{GameCommand, GameSpawnCommand, GameWorldCommand};
 use xrf_game_wire::GameReadSubject;
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -55,9 +55,9 @@ impl GameAlifeCommands {
     };
 
     state.send(
-      GameCommand::Spawn(GameSpawnCommand {
+      GameCommand::World(GameWorldCommand::Spawn(GameSpawnCommand {
         section: String::from(section),
-      }),
+      })),
       &format!("Spawned [{section}]"),
     )
   }

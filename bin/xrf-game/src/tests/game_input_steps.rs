@@ -2,11 +2,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput};
+use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_overlay::OverlayView;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
-use xrf_game_state::fixtures::fixture_states::walking_state;
-use xrf_game_state::{GameCommand, GameFrame, GameState};
+use xrf_game_state::fixtures::fixture_states::{player_control, walking_state};
+use xrf_game_state::{GameControl, GameFrame, GameState};
 use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
 
@@ -525,7 +525,7 @@ fn moves_the_walking_actor_by_a_pressed_movement_key() {
     };
 
     game_loop
-      .send(GameCommand::Movement(MovementCommand::Input(MovementInput {
+      .send(player_control(GameControl::Input(MovementInput {
         at: Duration::ZERO,
         kind: MovementInputKind::Action {
           action: MovementAction::Forward,
@@ -607,7 +607,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
   assert!(
     sent
       .iter()
-      .all(|acts| matches!(acts.as_slice(), [GamePlayerAct::Send(MovementCommand::Face(_))])),
+      .all(|acts| matches!(acts.as_slice(), [GamePlayerAct::Face(_)])),
     "{sent:?}"
   );
 

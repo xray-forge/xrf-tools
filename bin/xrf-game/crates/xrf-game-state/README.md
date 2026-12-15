@@ -10,6 +10,13 @@ game, record it and replay it without presentation.
 - **`GameState`** is the loop state: the world (objects, stores, random streams), the game's progress, the static data
   read once, the level played, the tick's channels, and the script hooks. `GameCommand` is everything that changes it,
   and `GameFrame` what a tick publishes for presentation to draw.
+- **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the
+  creature it names a `GameControl`: input, a heading and the firearm's asks to its `CreatureIntent`, an
+  `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the creature lacks, is
+  refused with `GameError::Control`, changing nothing. `GameWorldCommand` changes the world past any controller: the
+  player's pose and noclip, game time, a patrol, a level, a spawn, an attack order, an item given. A recording line
+  holds either family; every type a line reaches refuses a field it does not know, so a line of another form is refused
+  at its number.
 - **The phases** (`phase/`, named by `GameSystem`) run each tick in order: intake, think, act, resolve, simulate, the
   scripts' update, publish. Systems hand each other what a tick did only through the tick's channels.
 - **Creatures** (`creature/`) are the attack orders and the attack controller, which writes them into the creatures'

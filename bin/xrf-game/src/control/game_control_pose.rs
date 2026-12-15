@@ -3,8 +3,8 @@ use std::time::Instant;
 use serde_json::{Value, json};
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
-use xrf_game_movement::{MovementCamera, MovementCommand};
-use xrf_game_state::{GameCommand, GameState};
+use xrf_game_movement::MovementCamera;
+use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
 use xrf_game_wire::{GamePoseCamera, GameRequestKind};
 use xrf_math::glam::Vec3;
 
@@ -149,7 +149,7 @@ impl GameControlPose {
         None
       }
       GamePoseCamera::Actor => {
-        let sent: T = send(GameCommand::Movement(MovementCommand::SetCamera(camera))).inspect_err(|_| {
+        let sent: T = send(GameCommand::World(GameWorldCommand::Pose(camera))).inspect_err(|_| {
           if self.is_covered {
             camera_manager.withdraw_cover();
           }

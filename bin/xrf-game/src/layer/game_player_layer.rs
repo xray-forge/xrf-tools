@@ -3,9 +3,9 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_contract::{MovementInputKind, WeaponCommand};
-use xrf_game_movement::{MovementCommand, MovementInput};
+use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_state::GameCommand;
+use xrf_game_state::{GameControl, GameWorldCommand};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -43,7 +43,7 @@ impl GamePlayerLayer {
       _ => {}
     }
 
-    context.send_player(GameCommand::Weapon(command));
+    context.send_player(GameControl::Weapon(command));
   }
 
   /// Lets go of the trigger and the sights where held, as X-Ray releases every key when the window loses its input,
@@ -83,10 +83,16 @@ impl GamePlayerLayer {
 
     for act in acts {
       match act {
-        GamePlayerAct::Send(command) => {
-          if let Some(tick) = context.send_player(GameCommand::Movement(command)) {
-            self.input.note_sent(&command, tick);
+        GamePlayerAct::Input(input) => {
+          if let Some(tick) = context.send_player(GameControl::Input(input)) {
+            self.input.note_sent(input, tick);
           }
+        }
+        GamePlayerAct::Face(heading) => {
+          context.send_player(GameControl::Face(heading));
+        }
+        GamePlayerAct::Noclip => {
+          context.send_world(GameWorldCommand::Noclip);
         }
         GamePlayerAct::RunConsole(line) => {
           context.run_console(line, GameConsoleSource::Key);
@@ -115,7 +121,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
     match inventory {
       // Refused only as every player command is, or by the inventory, which the loop logs.
       Some(GameInventoryAsk::Command(command)) => {
-        context.send_player(GameCommand::Inventory(command));
+        context.send_player(GameControl::Inventory(command));
       }
       // Only over a game played; while it is open the overlay holds input and closes it.
       Some(GameInventoryAsk::Open(screen)) => {
@@ -134,19 +140,17 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
       self.send_weapon(command, context);
     }
 
-    let command: Option<MovementCommand> = press.and_then(GameBindingPress::into_movement);
-
     // A lost focus lets the weapon's keys go with the actor's.
-    if let Some(MovementCommand::Input(MovementInput {
+    if let Some(MovementInput {
       kind: MovementInputKind::ReleaseAll,
       ..
-    })) = command
+    }) = press.and_then(GameBindingPress::into_movement)
     {
       self.release_weapon(context);
     }
 
     self.with_situation(context, |input, situation, acts| {
-      input.take(event, command, situation, acts)
+      input.take(event, press, situation, acts)
     })
   }
 

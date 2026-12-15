@@ -13,7 +13,6 @@ use xrf_game_effects::{
 };
 use xrf_game_inventory::{ItemConfig, ItemConfigs};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
-use xrf_game_movement::MovementCommand;
 use xrf_game_navigation::{
   MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
 };
@@ -31,14 +30,17 @@ use xrf_spawn::ClsId;
 
 use crate::creature::attack_order::AttackOrder;
 use crate::fixtures::fixture_states::{
-  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, press, squad_id, squad_state, state, walker_id,
+  LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,
+  walker_id,
 };
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
+use crate::state::game_world_command::GameWorldCommand;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -86,7 +88,9 @@ fn flight_at(tick: u64) -> Vec<GameCommand> {
     0 => vec![press(MovementAction::Forward, true)],
     200 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],
     350 => vec![press(MovementAction::Accel, false), press(MovementAction::Right, false)],
-    400 => vec![GameCommand::Time(GameTimeCommand::SetFactor { factor: 60.0 })],
+    400 => vec![GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
+      factor: 60.0,
+    }))],
     500 => vec![press(MovementAction::Up, true)],
     550 => vec![press(MovementAction::Up, false)],
     700 => vec![press(MovementAction::Left, true)],
@@ -271,13 +275,13 @@ fn moves_with_each_part_of_the_state() {
   moves("graph level", |game| game.level.graph_level = None);
   moves("levels entered", |game| game.level.entered += 1);
   moves("intents", |game| {
-    game.apply(GameCommand::Movement(MovementCommand::Face(MovementHeading {
+    game.apply(player_control(GameControl::Face(MovementHeading {
       yaw: 1.0,
       pitch: 0.0,
     })));
   });
   moves("movers", |game| {
-    game.apply(GameCommand::Movement(MovementCommand::ToggleMode));
+    game.apply(GameCommand::World(GameWorldCommand::Noclip));
   });
   moves("stamina", |game| {
     let (tick, config): (u64, StaminaConfig) = (game.progress.time.get_tick(), game.static_data.stamina);
@@ -462,18 +466,21 @@ fn moves_with_each_part_of_the_state() {
   moves("patrol routes", |game| {
     let mut followed: GameState = patrol_state();
 
-    assert_eq!(followed.apply(GameCommand::Patrol(follow_patrol())), LoopOutcome::Taken);
+    assert_eq!(
+      followed.apply(GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))),
+      LoopOutcome::Taken
+    );
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
   });
   moves("formation slots", |game| {
     let mut followed: GameState = squad_state();
 
     assert_eq!(
-      followed.apply(GameCommand::Patrol(PatrolCommand::Follow {
+      followed.apply(GameCommand::World(GameWorldCommand::Patrol(PatrolCommand::Follow {
         object: squad_id().get_raw(),
         patrol: String::from(PATROL),
         route_type: PatrolRouteType::Continue,
-      })),
+      }))),
       LoopOutcome::Taken
     );
     assert!(!followed.world.stores.navigation.slots.is_empty());

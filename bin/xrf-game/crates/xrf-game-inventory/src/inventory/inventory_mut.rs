@@ -59,26 +59,27 @@ impl<'a> InventoryMut<'a> {
     }
   }
 
-  /// Applies an inventory `command` to the rows and `scene`'s registry: an owner with an eye in its world takes only
-  /// within its reach, and searches a box or a body only within `Inventory::SEARCH_REACH` its hooks let; a dropped item
-  /// lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use
-  /// a `Use` or `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own;
-  /// `None` for other commands.
+  /// Applies `owner`'s inventory `command` to the rows and `scene`'s registry: an owner with an eye in its world takes
+  /// only within its reach, and searches a box or a body only within `Inventory::SEARCH_REACH` its hooks let; a dropped
+  /// item lands on the ground ahead of the eye, or at an owner's feet without one. Returns the use a `Use` or
+  /// `UseQuick` found usable now, which the game makes at its next tick, as the item's effects are its own; `None` for
+  /// other commands.
   ///
   /// # Errors
   ///
   /// Refuses an id naming no object, an item out of reach, and what the command's own rule refuses.
   pub fn apply(
     &mut self,
+    owner: ObjectId,
     command: InventoryCommand,
     scene: InventorySceneMut<'_>,
   ) -> Result<Option<ItemUseAsk>, InventoryRefusal> {
     let find_id = |raw: u64| ObjectId::of_raw(raw).ok_or(InventoryRefusal::NoItem);
-    let ask = |owner: ObjectId, item: ObjectId| Some(ItemUseAsk { owner, item });
+    let ask = |item: ObjectId| Some(ItemUseAsk { owner, item });
 
     match command {
-      InventoryCommand::Take { owner, item } => {
-        let (owner, item) = (find_id(owner)?, find_id(item)?);
+      InventoryCommand::Take { item } => {
+        let item: ObjectId = find_id(item)?;
 
         // Out of another holder, which the owner must be able to search.
         if let Some(holder) = scene.registry.get_parent(item).filter(|holder| *holder != owner) {
@@ -104,45 +105,37 @@ impl<'a> InventoryMut<'a> {
 
         self.take(scene.registry, owner, item).map(|_| None)
       }
-      InventoryCommand::Put { owner, holder, item } => {
+      InventoryCommand::Put { holder, item } => {
         let search: HolderSearch = HolderSearch {
-          owner: find_id(owner)?,
+          owner,
           holder: find_id(holder)?,
         };
 
         self.put_into(scene, search, find_id(item)?).map(|()| None)
       }
-      InventoryCommand::Move { owner, item, place } => self
-        .move_to(scene.registry, (find_id(owner)?, find_id(item)?), place)
+      InventoryCommand::Move { item, place } => self
+        .move_to(scene.registry, (owner, find_id(item)?), place)
         .map(|()| None),
-      InventoryCommand::Drop { owner, item } => {
-        let (owner, item) = (find_id(owner)?, find_id(item)?);
+      InventoryCommand::Drop { item } => {
+        let item: ObjectId = find_id(item)?;
         let place: ObjectPlace = Self::find_drop_place(scene.get(), owner)?;
 
         self.drop_item(scene.registry, (owner, item), place).map(|()| None)
       }
-      InventoryCommand::Activate { owner, slot } => self.activate(scene.registry, find_id(owner)?, slot).map(|_| None),
-      InventoryCommand::Give { owner, section } => self.give(scene.registry, (find_id(owner)?, &section)).map(|_| None),
+      InventoryCommand::Activate { slot } => self.activate(scene.registry, owner, slot).map(|_| None),
       // The item's effects are the game's, so a use is only checked here and made by `use_item` at the next tick.
-      InventoryCommand::Use { owner, item } => {
-        let (owner, item) = (find_id(owner)?, find_id(item)?);
+      InventoryCommand::Use { item } => {
+        let item: ObjectId = find_id(item)?;
 
-        self
-          .get()
-          .check_use(scene.registry, (owner, item))
-          .map(|_| ask(owner, item))
+        self.get().check_use(scene.registry, (owner, item)).map(|_| ask(item))
       }
-      InventoryCommand::SetQuick { owner, slot, section } => self
-        .set_quick(scene.registry, find_id(owner)?, QuickSlotChange { slot, section })
+      InventoryCommand::SetQuick { slot, section } => self
+        .set_quick(scene.registry, owner, QuickSlotChange { slot, section })
         .map(|()| None),
-      InventoryCommand::UseQuick { owner, slot } => {
-        let owner: ObjectId = find_id(owner)?;
+      InventoryCommand::UseQuick { slot } => {
         let item: ObjectId = self.get().find_quick_item(scene.registry, owner, slot)?;
 
-        self
-          .get()
-          .check_use(scene.registry, (owner, item))
-          .map(|_| ask(owner, item))
+        self.get().check_use(scene.registry, (owner, item)).map(|_| ask(item))
       }
     }
   }

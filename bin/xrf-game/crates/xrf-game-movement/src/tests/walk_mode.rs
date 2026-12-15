@@ -30,8 +30,7 @@ use crate::mode::walk_mode::WalkMode;
 use crate::mode::walk_pace::WalkPace;
 use crate::mode::walk_stance::WalkStance;
 use crate::mode::walk_strides::WalkStrides;
-use crate::movement_command::MovementCommand;
-use crate::tests::fixtures::{TestMover, TestWorld, objects, player_id};
+use crate::tests::fixtures::{TestCommand, TestMover, TestWorld, objects, player_id};
 
 /// Creates a world with a 40 m floor at `y = 0`, faces wound clockwise from above as in X-Ray.
 fn floor() -> PhysicsWorld {
@@ -59,8 +58,8 @@ fn floor() -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the floor")).expect("a world")
 }
 
-fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
-  MovementCommand::Input(MovementInput {
+fn press(action: MovementAction, is_pressed: bool) -> TestCommand {
+  TestCommand::Input(MovementInput {
     at: Duration::ZERO,
     kind: MovementInputKind::Action { action, is_pressed },
   })
@@ -235,7 +234,7 @@ fn reports_the_ground_and_pace_it_walks_at() {
   assert_eq!(footing.pace, WalkPace::Run);
   assert!((footing.speed - 2.77).abs() < 0.02);
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(TestCommand::Noclip);
   step(&mut movement, &mut physics, 1);
 
   assert_eq!(movement.get_footing(), None);
@@ -282,7 +281,7 @@ fn walks_along_the_ground_however_it_looks_with_the_eye_over_the_feet() {
   let mut movement: TestMover = walking();
 
   // Looking down at the floor walks no slower along it.
-  movement.apply(MovementCommand::Face(MovementHeading { yaw: 0.0, pitch: 0.75 }));
+  movement.apply(TestCommand::Face(MovementHeading { yaw: 0.0, pitch: 0.75 }));
   movement.apply(press(MovementAction::Forward, true));
   step(&mut movement, &mut physics, 200);
 
@@ -317,7 +316,7 @@ fn falls_to_the_floor_from_where_flight_left_it() {
     MovementModes::default(),
   );
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(TestCommand::Noclip);
 
   let player: ObjectRecord = step(&mut movement, &mut physics, 300);
 
@@ -676,7 +675,7 @@ fn lets_go_of_the_actor_when_it_flies_again() {
   step(&mut movement, &mut physics, 1);
   assert!(movement.get_walk().character.is_held());
 
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(TestCommand::Noclip);
   step(&mut movement, &mut physics, 1);
   assert!(!movement.get_walk().character.is_held());
 }
@@ -997,8 +996,8 @@ fn reads_the_trees_actor_and_keeps_it_through_noclip() {
   // Flying and walking again keeps the tree's walk, not the default.
   let mut movement: TestMover = walking_as(walk);
 
-  movement.apply(MovementCommand::ToggleMode);
-  movement.apply(MovementCommand::ToggleMode);
+  movement.apply(TestCommand::Noclip);
+  movement.apply(TestCommand::Noclip);
 
   let run: f32 = measure_speed_of(movement, &[MovementAction::Forward]);
 

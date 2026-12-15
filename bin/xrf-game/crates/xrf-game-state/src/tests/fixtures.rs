@@ -12,7 +12,7 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_graph::{GameGraph, GameGraphLevel, GamePatrols};
-use xrf_game_movement::{MovementCamera, MovementCommand, MovementInput, MovementMode};
+use xrf_game_movement::{MovementCamera, MovementInput, MovementMode};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
@@ -25,7 +25,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
-use crate::fixtures::fixture_states::{LEVEL, floor_geometry, graph_named, record, test_build};
+use crate::fixtures::fixture_states::{LEVEL, floor_geometry, graph_named, player_id, record, test_build};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
@@ -44,6 +44,9 @@ use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
+use crate::state::game_control_command::GameControlCommand;
+use crate::state::game_world_command::GameWorldCommand;
 
 /// `system.ltx` of the tree: empty. The configs open only where it resolves, and a new game reads each section and file
 /// it lacks as Call of Pripyat's or xrf-engine's defaults, each an issue logged.
@@ -367,17 +370,23 @@ pub(crate) fn geometry_bytes() -> Vec<u8> {
   bytes
 }
 
-pub(crate) fn press(action: MovementAction, is_pressed: bool) -> MovementCommand {
-  MovementCommand::Input(MovementInput {
-    at: Duration::ZERO,
-    kind: MovementInputKind::Action { action, is_pressed },
-  })
-}
-
-/// Returns the walk commands at `tick`: forward from the start, a turn every second by an angle without a short
-/// decimal, then a held walk, a sprint, a jump, a flight and a landing.
-pub(crate) fn walk_at(tick: u64) -> Vec<MovementCommand> {
-  let mut commands: Vec<MovementCommand> = match tick {
+/// Returns the walk commands at `tick` for `player`: forward from the start, a turn every second by an angle without a
+/// short decimal, then a held walk, a sprint, a jump, a flight and a landing.
+pub(crate) fn walk_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
+  let control = |control: GameControl| {
+    GameCommand::Control(GameControlCommand {
+      creature: player.get_raw(),
+      control,
+    })
+  };
+  let press = |action: MovementAction, is_pressed: bool| {
+    control(GameControl::Input(MovementInput {
+      at: Duration::ZERO,
+      kind: MovementInputKind::Action { action, is_pressed },
+    }))
+  };
+  let noclip = || GameCommand::World(GameWorldCommand::Noclip);
+  let mut commands: Vec<GameCommand> = match tick {
     0 => vec![press(MovementAction::Forward, true)],
     250 => vec![press(MovementAction::Accel, true), press(MovementAction::Right, true)],
     400 => vec![press(MovementAction::Accel, false), press(MovementAction::Right, false)],
@@ -385,22 +394,23 @@ pub(crate) fn walk_at(tick: u64) -> Vec<MovementCommand> {
     510 => vec![press(MovementAction::Sprint, false)],
     700 => vec![press(MovementAction::Up, true)],
     705 => vec![press(MovementAction::Up, false)],
-    900 => vec![MovementCommand::ToggleMode, press(MovementAction::Up, true)],
-    1_000 => vec![press(MovementAction::Up, false), MovementCommand::ToggleMode],
+    900 => vec![noclip(), press(MovementAction::Up, true)],
+    1_000 => vec![press(MovementAction::Up, false), noclip()],
     1_300 => vec![press(MovementAction::Down, true)],
     _ => Vec::new(),
   };
 
   if tick % 100 == 50 {
-    commands.push(MovementCommand::Face(MovementHeading {
+    commands.push(control(GameControl::Face(MovementHeading {
       yaw: (tick as f32).sqrt() / 7.0,
       pitch: -1.0 / 3.0,
-    }));
+    })));
   }
 
   commands
 }
 
+/// Returns the walk commands at `tick` for the fixtures' player.
 pub(crate) fn commands_at(tick: u64) -> Vec<GameCommand> {
-  walk_at(tick).into_iter().map(GameCommand::Movement).collect()
+  walk_at(player_id(), tick)
 }

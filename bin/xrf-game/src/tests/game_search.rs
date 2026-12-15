@@ -209,8 +209,8 @@ fn turns_the_windows_clicks_into_searches_of_its_holder() {
     ..GameInventoryFrame::default()
   };
   let window: UiSearch = GameSearchWindow::create(&searched, &carried);
-  let read = |action: UiSearchAction| GameSearchWindow::read(action, &searched, 7);
-  let take = |item: u64| InventoryCommand::Take { owner: 7, item };
+  let read = |action: UiSearchAction| GameSearchWindow::read(action, &searched);
+  let take = |item: u64| InventoryCommand::Take { item };
 
   assert_eq!(window.title, "box");
   assert_eq!(window.weight, "0.5 of 50.0 kg");
@@ -220,11 +220,7 @@ fn turns_the_windows_clicks_into_searches_of_its_holder() {
   assert_eq!(read(UiSearchAction::TakeAll), [take(12), take(14)]);
   assert_eq!(
     read(UiSearchAction::Put { item: 13 }),
-    [InventoryCommand::Put {
-      owner: 7,
-      holder: 3,
-      item: 13
-    }]
+    [InventoryCommand::Put { holder: 3, item: 13 }]
   );
   assert!(read(UiSearchAction::Close).is_empty());
 }
