@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
+use xrf_game_presentation::GameConsoleFamily;
 
-use crate::console::game_console_family::GameConsoleFamily;
 use crate::tools::timing::commands::game_timings_frame_command::GameTimingsFrameCommand;
 use crate::tools::timing::commands::game_timings_main_command::GameTimingsMainCommand;
 use crate::tools::timing::commands::game_timings_tick_command::GameTimingsTickCommand;

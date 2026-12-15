@@ -5,10 +5,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use xrf_error::XrfResult;
+use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotSaved};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::tools::screenshot::file::game_screenshot_png::GameScreenshotPng;

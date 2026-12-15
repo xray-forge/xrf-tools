@@ -5,19 +5,16 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
-use xrf_game_presentation::{GameFrameTimes, GameSoundView, GameWeather};
+use xrf_game_presentation::{
+  GameConsole, GameConsoleGame, GameConsoleMusic, GameConsoleWeather, GameExtensions, GameFrameTimes, GameSoundView,
+  GameWeather, GameWindowInput,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, state};
 use xrf_game_state::{GameCommand, GameState};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundMusicReport, WorldSoundReport};
 
-use crate::console::context::game_console_game::GameConsoleGame;
-use crate::console::context::game_console_music::GameConsoleMusic;
-use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::console::game_console::GameConsole;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{ACTOR_VIEW, NOTHING_TOLD, StubView, console, extensions, lend_play};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

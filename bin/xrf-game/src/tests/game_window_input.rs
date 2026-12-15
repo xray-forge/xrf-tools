@@ -2,10 +2,10 @@ use clap::Parser;
 use xrf_game_platform::{
   PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode, PlatformSize,
 };
+use xrf_game_presentation::GameWindowInput;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
-use crate::input::game_window_input::GameWindowInput;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::tests::fixtures::window_event;
 

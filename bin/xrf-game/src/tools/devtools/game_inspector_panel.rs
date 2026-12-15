@@ -6,14 +6,10 @@ use xrf_game_console::Pending;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
+use xrf_game_presentation::{GameConsoleState, GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
-use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_panel_read::GamePanelRead;
-use crate::read::inspect::game_inspect_object::GameInspectObject;
-use crate::read::inspect::game_inspect_read::GameInspectRead;
-use crate::read::inspect::game_inspect_target::GameInspectTarget;
 use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;

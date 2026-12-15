@@ -1,40 +1,54 @@
 # xrf-game-presentation
 
-The game's presentation: what the player sees and hears of a running game, drawn from the simulation's frames and
-models and never sent back to the loop. It names the simulation's crates and the other presentation crates, never the
-developer tools, the control endpoint's wire or the game's root, as its tier says
-([crate tiers](../../README.md#how-it-fits-together)).
-
-For now it holds presentation's leaves, the modules that named nothing else of the root when they moved. The rest of
-presentation (the console, reads, layers, overlay, screens, input, loading and the run's play files) still lives in the
-root, where those modules name each other in one cycle. That cycle moves here in the next step, after which the root
-keeps only its assembly.
+The game's presentation: everything the player sees, hears and does in a running game on the main thread, drawn from
+the simulation's frames and models and sent to the loop only as commands. It names the simulation's crates and the
+other presentation crates, never the developer tools, the control endpoint's wire or the game's root, as its tier says
+([crate tiers](../../README.md#how-it-fits-together)). The root assembles a run from it: the launch plan, the tools and
+the window it opens.
 
 ## Parts
 
-Each part keeps its module path from the root, so `crate::sound::…` reads as it did there.
+Each part keeps the module path it had in the root (`crate::sound::…`, `crate::console::…`), but for the run's play
+files, which are `play/` here while the root's `run/` keeps the assembly.
 
-| Module     | Holds                                                                                                            |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- |
-| `catalog/` | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
-| `hud/`     | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
-| `level/`   | The played level's loading picture.                                                                              |
-| `save/`    | Saves and loads as play asks for them: the job writing a save off the loop's thread, the listing, asks, answers. |
-| `sound/`   | Sound cues played into the world's scene, music, and the sound reading the tools show.                           |
-| `weather/` | The level's weather cycle and effects, played into the world, with their readings.                               |
-| `visual/`  | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.            |
-| `render/`  | The renderer's view: frame times, sinks, draw, pick and memory asks, and the frame's cost readings.              |
-| `view/`    | The view target, the camera manager, the free flight, the jump cover and camera effects, and the view provider.  |
+| Module        | Holds                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
+| `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.      |
+| `console/`    | The game console, every system's commands, the lends a line runs against, and agents' lines in flight.            |
+| `read/`       | Reads of the running game the console, the panels and the bridge answer from: A-Life, objects, finds, events.     |
+| `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                   |
+| `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                   |
+| `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.              |
+| `load/`       | Opening a game and travelling between levels off the main thread, with the loading view.                          |
+| `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                     |
+| `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                 |
+| `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.                |
+| `level/`      | The played level's loading picture.                                                                               |
+| `save/`       | Saves and loads as play asks for them: the job writing a save off the loop's thread, the listing, asks, answers.  |
+| `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                            |
+| `weather/`    | The level's weather cycle and effects, played into the world, with their readings.                               |
+| `visual/`     | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.             |
+| `render/`     | The renderer's view: frame times, sinks, draw, pick and memory asks, and the frame's cost readings.               |
+| `view/`       | The view target, the camera manager, the free flight, the jump cover and camera effects, and the view provider.   |
 
-The root reaches every part through the types this crate re-exports at its root (`GameSound`, `GameView`,
-`GameCameraManager`, `GameSaves` and the rest); nothing else is public.
+Every item is `pub(crate)` unless the root or the tools still in it need it; those are `pub` and re-exported at the
+crate root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
+
+## Log targets
+
+Code logs under its module path, `xrf_game_presentation::…`, and screenshots under `xrf_game_presentation::screenshot`.
+Two targets are fixed names the bridge knows: a console line's echo, `xrf_game::console::line`, which the bridge's log
+wait leaves out, and window input switched, `xrf_game::control`, the bridge's session's.
 
 ## Fixtures
 
-The `fixtures` feature serves a dependent crate's tests a silent audio server and an emptied temporary directory
-(`fixtures::fixture_presentation`). Nothing in a normal build turns it on.
+The `fixtures` feature serves a dependent crate's tests: view doubles, window events, a silent audio server and an
+emptied temporary directory (`fixtures::fixture_presentation`), the console's lends and answers
+(`fixtures::fixture_console`), and the console's reads of its registry (`GameConsole::list_commands`). Nothing in a
+normal build turns it on.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-presentation` from the repository root. The tests that compose these parts with
-the root's console, layers or tools stay in the root's `src/tests/`.
+Run `cargo test --locked -p xrf-game-presentation` from the repository root. Tests that compose presentation with the
+tools, the description or the run's assembly stay in the root's `src/tests/`.

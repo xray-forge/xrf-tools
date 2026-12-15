@@ -3,17 +3,14 @@ use xrf_game_devtools::{
   DevtoolsPanel, DevtoolsTable, DevtoolsTableColumn, DevtoolsWeather, DevtoolsWeatherPanel, DevtoolsWeatherRequest,
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
-use xrf_game_presentation::{GameWeather, GameWeatherNames, GameWeatherReportText};
+use xrf_game_presentation::{
+  GameConsoleState, GamePauseArguments, GamePauseCommand, GameStepArguments, GameStepCommand, GameTimeFactorArguments,
+  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand, GameWeather, GameWeatherFxArguments,
+  GameWeatherFxCommand, GameWeatherNames, GameWeatherReportText, GameWeatherSetArguments, GameWeatherSetCommand,
+};
 use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
 use xrf_world::WorldWeatherReport;
 
-use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
-use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
-use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
-use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
-use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
-use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
-use crate::console::game_console_state::GameConsoleState;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;

@@ -6,12 +6,9 @@ use std::thread::{self, JoinHandle};
 use std::time::Instant;
 
 use xrf_error::XrfResult;
+use xrf_game_presentation::{GameLayerContext, GameScreenshotAnswer, GameScreenshotAsk, GameScreenshotTaker};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::layer::game_layer_context::GameLayerContext;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::tools::screenshot::file::game_screenshot_name::GameScreenshotName;

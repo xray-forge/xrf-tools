@@ -5,13 +5,10 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuItem, DevtoolsPanelKind};
 use xrf_game_loop::{LoopPace, LoopPauseReason};
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::{GameFreeFlight, GameViewTarget};
+use xrf_game_presentation::{GameConsole, GameExtensions, GameFreeFlight, GameViewTarget, GameWindowInput};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GamePauseReason;
 
-use crate::console::game_console::GameConsole;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{NOTHING_DRAWN, console, extensions, lend_play, panels};
 use crate::tools::devtools::game_menu_bar::GameMenuBar;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;

@@ -6,14 +6,12 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
-use xrf_game_presentation::GameCameraManager;
+use xrf_game_presentation::{GameCameraManager, GameConsole, GameConsoleCamera};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, record, start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::console::context::game_console_camera::GameConsoleCamera;
-use crate::console::game_console::GameConsole;
 use crate::tests::fixtures::{console, run_line, wait_line};
 
 /// Level the actor is not on.

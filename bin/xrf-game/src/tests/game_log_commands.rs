@@ -2,12 +2,10 @@ use std::sync::Arc;
 
 use log::LevelFilter;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_presentation::{GameConsole, GameExtensions, GameWindowInput};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_logging::{LogFilter, LogLevels};
 
-use crate::console::game_console::GameConsole;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{extensions, lend_play};
 
 /// Console over `levels`, as play holds it with no game running.
@@ -49,7 +47,7 @@ fn sets_the_level_for_one_target_prefix_and_takes_it_back_with_no_game_running()
     ConsoleAnswer::succeed(vec![String::from("xrf_world logs at trace and above from now")])
   );
   assert_eq!(levels.find_level("xrf_world::weather"), LevelFilter::Trace);
-  assert_eq!(levels.find_level("xrf_game::console"), LevelFilter::Info);
+  assert_eq!(levels.find_level("xrf_game_presentation::console"), LevelFilter::Info);
   assert_eq!(
     console.run("log level xrf_world"),
     ConsoleAnswer::succeed(vec![String::from("xrf_world logs at trace and above")])

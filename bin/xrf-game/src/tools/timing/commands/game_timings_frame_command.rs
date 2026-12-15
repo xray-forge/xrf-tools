@@ -4,10 +4,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameFrameTimes, GameFrameTimesSummary};
+use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameFrameTimes, GameFrameTimesSummary};
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
 

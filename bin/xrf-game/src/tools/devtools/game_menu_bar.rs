@@ -2,16 +2,13 @@ use std::collections::BTreeSet;
 
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
+use xrf_game_presentation::{
+  GameCameraFreeArguments, GameCameraFreeCommand, GamePauseArguments, GamePauseCommand, GameQuitCommand,
+  GameScreenshotCommand, GameScreenshotKind, GameSettingsSaveCommand, GameStepArguments, GameStepCommand,
+  GameWindowInputArguments, GameWindowInputCommand,
+};
 use xrf_game_state::GamePauseReason;
 
-use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
-use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
-use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
-use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
-use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
-use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::devtools::commands::game_panel_command::GamePanelCommand;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;

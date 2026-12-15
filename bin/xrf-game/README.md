@@ -3,11 +3,12 @@
 The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start`
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
-The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. The binary's library
-holds the rest except `main`, so the game's arguments, files, bindings, presentation and run are all tested.
-Presentation's leaves (sound, weather, visuals, the view and the renderer's side) live in
-[xrf-game-presentation](crates/xrf-game-presentation/README.md), settings in
-[xrf-game-settings](crates/xrf-game-settings/README.md).
+The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. Presentation, the
+play cycle with its console, reads, input, screens, loading, sound, weather, visuals and view, is
+[xrf-game-presentation](crates/xrf-game-presentation/README.md); settings are
+[xrf-game-settings](crates/xrf-game-settings/README.md). The binary's library holds the rest except `main`: the
+arguments and launch plan, the description, directories, crash reports, logging, the developer tools and the run's
+assembly, so all of them are tested.
 
 ## Quick start
 
@@ -517,20 +518,23 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 - [xrf-game-platform](crates/xrf-game-platform/README.md): the window and input over SDL 3.
 - [xrf-game-overlay](crates/xrf-game-overlay/README.md): the single egui host for every screen.
 - [xrf-game-ui](crates/xrf-game-ui/README.md): the player's screens: HUD, inventory, search, menu.
-- [xrf-game-presentation](crates/xrf-game-presentation/README.md): presentation's leaves for now: the item catalog,
-  HUD models, saves, sound, weather, visuals, the renderer's view and the camera. The rest of presentation follows.
+- [xrf-game-presentation](crates/xrf-game-presentation/README.md): the game's presentation: the play cycle and its
+  layers, the console with every system's commands, the reads, input, screens and the overlay's player half, loading,
+  saves, sound, weather, visuals, the renderer's view and the camera.
 
 **Tools**, naming every tier but the root:
 
 - [xrf-game-devtools](crates/xrf-game-devtools/README.md): readouts, the console drawer, the menu bar and panels.
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
 
-**Root**, this crate, naming every tier. Its developer tools live in `src/tools/`: the control endpoint, the panels and
-menu bar, drawing, timing, memory, screenshots, the overlay's developer half (`src/tools/overlay/`: the drawer, the
-tools' keys, readouts, panels and menu bar) and the reads only they answer. `src/run/` assembles them, and
-`src/tests/game_module_direction.rs` refuses any other file naming them or the tools' crates, with no exceptions. The
-game's overlay (`src/overlay/`) holds the player's half, the HUD, inventory, search, menu and screens, and reaches the
-tools only through the hooks of `GameOverlayTools`; `()` answers them for a game with no tools.
+**Root**, this crate, naming every tier: the arguments and launch plan, the description, directories, crash reports,
+logging, the run's assembly in `src/run/` and the developer tools in `src/tools/`: the control endpoint, the panels and
+menu bar, drawing, timing, memory, the screenshot writer, the overlay's developer half (`src/tools/overlay/`: the
+drawer, the tools' keys, readouts, panels and menu bar) and the reads only they answer. `src/run/` assembles them, and
+`src/tests/game_module_direction.rs` refuses any other file of the root naming them or the tools' crates, with no
+exceptions. The game's overlay (in presentation) holds the player's half, the HUD, inventory, search, menu and
+screens, and reaches the tools only through the hooks of `GameOverlayTools`; `()` answers them for a game with no
+tools.
 
 ## Control endpoint
 

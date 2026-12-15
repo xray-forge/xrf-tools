@@ -8,21 +8,15 @@ use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::{
+  GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameRunning,
+  GameScreenshotAnswer, GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace,
+};
 use xrf_game_state::GameState;
 use xrf_game_wire::{
   GameCaptureMode, GameConsoleResult, GameDescription, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
 };
 
-use crate::console::flight::game_console_request_id::GameConsoleRequestId;
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::layer::game_layer::GameLayer;
-use crate::layer::game_layer_context::GameLayerContext;
-use crate::run::game_quit_reason::GameQuitReason;
-use crate::run::game_running::GameRunning;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tools::control::game_control_input::GameControlInput;
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_control_wait::GameControlWait;

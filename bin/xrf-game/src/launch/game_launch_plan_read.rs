@@ -1,6 +1,7 @@
 use std::num::NonZeroU64;
 
 use xrf_game_movement::MovementMode;
+use xrf_game_presentation::{GameStartArguments as GameStartWords, GameStartCommand};
 use xrf_game_state::{GameFileSystem, GameRules};
 
 use crate::arguments::game_arguments::GameArguments;
@@ -11,7 +12,6 @@ use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
 use crate::arguments::verb::game_start_arguments::GameStartArguments;
 use crate::arguments::verb::game_verify_arguments::GameVerifyArguments;
-use crate::console::commands::play::game_start_command::{GameStartArguments as GameStartWords, GameStartCommand};
 use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_launch_run::GameLaunchRun;

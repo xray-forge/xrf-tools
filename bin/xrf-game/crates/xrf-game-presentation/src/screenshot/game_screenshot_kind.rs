@@ -1,0 +1,46 @@
+use serde::{Deserialize, Serialize};
+
+/// Screenshot content: the world alone, redrawn by the renderer screenshot without overlays, outline or the egui
+/// overlay, or the frame the window presents, with the overlay and tool drawing. `screenshot` takes it by the name
+/// serde reads it by, [`Self::get_name`]'s.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GameScreenshotKind {
+  /// World alone, as a player keeps it.
+  #[default]
+  Clean,
+  /// Presented window frame, developer tools included.
+  Tools,
+}
+
+impl GameScreenshotKind {
+  /// Every kind, as the console lists them.
+  pub const ALL: [Self; 2] = [Self::Clean, Self::Tools];
+
+  /// Returns the name console `screenshot` takes and the metadata writes.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Clean => "clean",
+      Self::Tools => "tools",
+    }
+  }
+
+  /// Returns the content description for completion hints.
+  pub(crate) fn describe(self) -> &'static str {
+    match self {
+      Self::Clean => "the world alone",
+      Self::Tools => "the frame as the window shows it, the tools in it",
+    }
+  }
+
+  /// Returns the kind the screenshot key takes: `Tools` while tools mode shows them (`is_tools`), else `Clean`, the
+  /// only kind a release run's key takes, as it shows no tools.
+  pub(crate) fn of_key(is_tools: bool) -> Self {
+    if is_tools { Self::Tools } else { Self::Clean }
+  }
+
+  /// Returns whether the picture includes the overlay and tool drawing.
+  pub fn is_tools(self) -> bool {
+    self == Self::Tools
+  }
+}

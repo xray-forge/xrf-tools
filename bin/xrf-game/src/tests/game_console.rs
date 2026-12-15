@@ -19,8 +19,18 @@ use xrf_game_movement::MovementMode;
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayToast;
 use xrf_game_presentation::{
-  GameCameraManager, GameFrameTimes, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveLoaded,
-  GameSaveWritten, GameWeather, GameWeatherNames,
+  GameAction, GameAlifeHistory, GameCameraFreeArguments, GameCameraFreeCommand, GameCameraManager,
+  GameCameraPoseCommand, GameConsole, GameConsoleEffect, GameConsoleFlights, GameConsoleGame, GameConsoleMusic,
+  GameConsolePlay, GameConsoleRequestId, GameConsoleShown, GameConsoleSource, GameConsoleState, GameConsoleWeather,
+  GameExtensions, GameFlowStage, GameFrameTimes, GameLoadArguments, GameLoadAsk, GameLoadCommand, GameLoadOutcome,
+  GameMainLap, GameMainTimes, GameMenuArguments, GameMenuCommand, GameMusicSetCommand, GamePauseArguments,
+  GamePauseCommand, GameQuitCommand, GameSaveArguments, GameSaveAsk, GameSaveCommand, GameSaveDeleteAsk,
+  GameSaveLoaded, GameSaveWritten, GameSavesCommand, GameSavesDeleteArguments, GameSavesDeleteCommand,
+  GameScreenshotAnswer, GameScreenshotAsk, GameScreenshotCommand, GameScreenshotKind, GameScreenshotPlace,
+  GameSettingsSaveCommand, GameStepArguments, GameStepCommand, GameStopCommand, GameTimeFactorArguments,
+  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand, GameWeather, GameWeatherFxArguments,
+  GameWeatherFxCommand, GameWeatherNames, GameWeatherSetArguments, GameWeatherSetCommand, GameWindowInput,
+  GameWindowInputArguments, GameWindowInputCommand,
 };
 use xrf_game_save::SaveName;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup, GameSettingsStore};
@@ -33,47 +43,6 @@ use xrf_logging::{LogFilter, LogLevels};
 use xrf_math::glam::Vec3;
 use xrf_testing::SnapshotFile;
 
-use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
-use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
-use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
-use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
-use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
-use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
-use crate::console::commands::save::game_saves_command::GameSavesCommand;
-use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
-use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
-use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
-use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
-use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
-use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
-use crate::console::context::game_console_game::GameConsoleGame;
-use crate::console::context::game_console_music::GameConsoleMusic;
-use crate::console::context::game_console_play::GameConsolePlay;
-use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::console::flight::game_console_flights::GameConsoleFlights;
-use crate::console::flight::game_console_request_id::GameConsoleRequestId;
-use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::console::game_console::GameConsole;
-use crate::console::game_console_effect::GameConsoleEffect;
-use crate::console::game_console_state::GameConsoleState;
-use crate::input::game_action::GameAction;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
-use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::run::game_flow_stage::GameFlowStage;
-use crate::run::timing::game_main_lap::GameMainLap;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tests::fixtures::{
   GameScreenshotAskedFixture, StubView, console, extensions, list_menu_lines, panels, screenshot_saved, wait_line,
 };

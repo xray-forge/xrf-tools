@@ -6,16 +6,11 @@ use xrf_game_devtools::{
   DevtoolsTableColumn,
 };
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::{
+  GameAlifeEventReading, GameAlifeEventsReading, GameAlifeHistory, GameAlifeLists, GameAlifeNearObject,
+  GameAlifeNearSquad, GameAlifeRead, GameAlifeReport, GamePanelRead,
+};
 
-use crate::read::alife::game_alife_lists::GameAlifeLists;
-use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
-use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;
-use crate::read::alife::game_alife_read::GameAlifeRead;
-use crate::read::alife::game_alife_report::GameAlifeReport;
-use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
-use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
-use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::read::game_panel_read::GamePanelRead;
 use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;

@@ -1,9 +1,8 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::tools::draw::game_debug_view::GameDebugView;

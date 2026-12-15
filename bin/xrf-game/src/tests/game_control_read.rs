@@ -20,8 +20,9 @@ use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_overlay::OverlayBuildTimes;
 use xrf_game_presentation::{
-  GameCameraManager, GameFrameTimes, GameFreeFlight, GameMemoryView, GameSoundHeard, GameSoundReading, GameSoundServer,
-  GameSoundView, GameViewTarget, GameWeatherReportReading,
+  GameAlifeHistory, GameCameraManager, GameConsoleState, GameFrameTimes, GameFreeFlight, GameMainLap, GameMainPart,
+  GameMainTimes, GameMainWindow, GameMemoryView, GameMovementReading, GameScreenshotKind, GameSoundHeard,
+  GameSoundReading, GameSoundServer, GameSoundView, GameViewTarget, GameWeatherReportReading,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
@@ -40,14 +41,6 @@ use xrf_world::{
   WorldWeatherEffectReport, WorldWeatherReport,
 };
 
-use crate::console::game_console_state::GameConsoleState;
-use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::read::movement::game_movement_reading::GameMovementReading;
-use crate::run::timing::game_main_lap::GameMainLap;
-use crate::run::timing::game_main_part::GameMainPart;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::run::timing::game_main_window::GameMainWindow;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tests::fixtures::{StubView, create_lent, presentation_status, presentation_status_game};
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_read_reply::GameReadReply;

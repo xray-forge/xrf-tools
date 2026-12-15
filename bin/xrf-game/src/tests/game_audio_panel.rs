@@ -6,7 +6,9 @@ use xrf_audio_scene::AudioVolumes;
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
-use xrf_game_presentation::{GameFrameTimes, GameSoundServer, GameSoundView};
+use xrf_game_presentation::{
+  GameConsole, GameExtensions, GameFrameTimes, GameSoundServer, GameSoundView, GameWindowInput,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_setting_schema::{SettingKind, SettingValue};
@@ -15,9 +17,6 @@ use xrf_world::{
   WorldSoundKind, WorldSoundMusicReport, WorldSoundReport, WorldSoundVoiceReport,
 };
 
-use crate::console::game_console::GameConsole;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, silent_audio};
 use crate::tools::devtools::game_audio_panel::GameAudioPanel;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;

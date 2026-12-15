@@ -6,12 +6,9 @@ use std::{fs, thread};
 
 use serde_json::{Map, Value};
 use xrf_error::XrfResult;
+use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace, GameScreenshotSaved};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
-use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tests::fixtures::{
   GameScreenshotJobFixture, SCREENSHOT_TIME, screenshot_frame, screenshot_job, screenshot_metadata,
   temporary_directory, wait_screenshot,

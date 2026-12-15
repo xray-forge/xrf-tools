@@ -4,6 +4,7 @@ use std::sync::Arc;
 use clap::{Arg, Command, CommandFactory};
 use xrf_game_command::CommandAvailability;
 use xrf_game_console::ConsoleCommandInfo;
+use xrf_game_presentation::GameConsole;
 use xrf_game_wire::{
   GameAvailability, GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
   GameLaunchOptionDescription, GameLaunchVerbDescription,
@@ -11,7 +12,6 @@ use xrf_game_wire::{
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::arguments::game_arguments::GameArguments;
-use crate::console::game_console::GameConsole;
 use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::run::game_run::GameRun;
 

@@ -3,8 +3,8 @@ use std::io::{Error as IoError, ErrorKind, Result as IoResult};
 use std::path::{Path, PathBuf};
 
 use xrf_fs::StagedFile;
+use xrf_game_presentation::GameScreenshotPlace;
 
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tools::screenshot::file::game_screenshot_time::GameScreenshotTime;
 
 /// Screenshot file name after X-Ray `ss_<user>_<date>_(<level>)`, without the user and with a sortable local date, such

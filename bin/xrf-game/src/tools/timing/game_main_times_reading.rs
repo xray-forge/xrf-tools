@@ -1,6 +1,6 @@
 use serde::Serialize;
+use xrf_game_presentation::GameMainTimes;
 
-use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::game_tick_span_reading::GameTickSpanReading;
 
 /// Main thread costs as agents read them in status `main`, from `GameMainTimes`: iteration (without the event wait) and

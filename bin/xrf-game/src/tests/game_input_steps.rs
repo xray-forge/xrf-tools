@@ -5,15 +5,12 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInput};
 use xrf_game_overlay::{OverlayBuild, OverlayTaken, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
-use xrf_game_presentation::GameCameraManager;
+use xrf_game_presentation::{GameCameraManager, GamePlayerAct, GamePlayerInput, GamePlayerSituation};
 use xrf_game_state::fixtures::fixture_states::{player_control, walking_state};
 use xrf_game_state::{GameControl, GameFrame, GameState};
 use xrf_game_wire::GameInput;
 use xrf_math::glam::Vec3;
 
-use crate::layer::game_player_act::GamePlayerAct;
-use crate::layer::game_player_input::GamePlayerInput;
-use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::tests::fixtures::{ToolsHost, build_tools};
 use crate::tools::control::game_input_steps::GameInputSteps;
 use crate::tools::control::scheduled_input::ScheduledInput;

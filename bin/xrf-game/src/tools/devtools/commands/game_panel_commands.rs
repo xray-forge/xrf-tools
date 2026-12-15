@@ -1,7 +1,7 @@
 use xrf_game_console::{ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleValue};
 use xrf_game_devtools::DevtoolsPanelKind;
+use xrf_game_presentation::GameConsoleFamily;
 
-use crate::console::game_console_family::GameConsoleFamily;
 use crate::tools::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::tools::devtools::commands::game_panel_command::GamePanelCommand;
 use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;

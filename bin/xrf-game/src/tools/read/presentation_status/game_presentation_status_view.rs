@@ -2,10 +2,8 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::{GameCameraManager, GameViewTarget};
+use xrf_game_presentation::{GameCameraManager, GameLayerContext, GameRunning, GameViewTarget};
 
-use crate::layer::game_layer_context::GameLayerContext;
-use crate::run::game_running::GameRunning;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;

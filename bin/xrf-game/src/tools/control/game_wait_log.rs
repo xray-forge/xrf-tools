@@ -1,9 +1,8 @@
 use std::sync::Arc;
 use std::task::Waker;
 
+use xrf_game_presentation::GameConsoleFlights;
 use xrf_logging::{LogWatch, LogWatches};
-
-use crate::console::flight::game_console_flights::GameConsoleFlights;
 
 /// Log watched by control waits: watches on the process logger and the main thread waker each fires on a match, so
 /// waits answer without a frame.

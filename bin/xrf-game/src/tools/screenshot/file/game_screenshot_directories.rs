@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
+use xrf_game_presentation::GameScreenshotPlace;
+
 use crate::directories::game_directories::GameDirectories;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 
 /// Screenshot directories, one per place; each `None` when the game has no directory of its own to write in.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

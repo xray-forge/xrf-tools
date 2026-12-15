@@ -2,13 +2,9 @@ use std::sync::Arc;
 use std::task::Waker;
 
 use xrf_game_console::ConsoleRegistry;
+use xrf_game_presentation::{GameConsoleFamily, GameExtensions, GameMainTimes, GameOverlayTools, GameScreenshotTaker};
 use xrf_logging::LogTail;
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::layer::game_extensions::GameExtensions;
-use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 use crate::tools::devtools::commands::game_panel_commands::GamePanelCommands;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::commands::game_draw_commands::GameDrawCommands;

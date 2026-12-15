@@ -1,9 +1,7 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameMainTimes};
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
-use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::tools::timing::game_main_times_text::GameMainTimesText;
 

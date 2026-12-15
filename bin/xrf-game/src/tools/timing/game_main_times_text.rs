@@ -1,7 +1,7 @@
 use xrf_game_devtools::{DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::LoopTiming;
+use xrf_game_presentation::GameMainTimes;
 
-use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::timing::game_tick_times::GameTickTimes;
 
 /// Every view the developer tools give of `GameMainTimes`: the readout line, the graphics panel table and the

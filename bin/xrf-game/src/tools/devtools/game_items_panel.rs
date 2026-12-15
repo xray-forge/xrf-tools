@@ -2,12 +2,11 @@ use std::sync::Arc;
 
 use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
-use xrf_game_presentation::{GameCatalogItem, GameItemCatalog, GameItemCategory};
-
-use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
+use xrf_game_presentation::{
+  GameCatalogItem, GameConsoleState, GameInventoryGiveArguments, GameInventoryGiveCommand, GameItemCatalog,
+  GameItemCategory,
 };
-use crate::console::game_console_state::GameConsoleState;
+
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panel_source::GamePanelSource;

@@ -3,10 +3,11 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
-use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog, GameItemCategory, GameItemPicture};
+use xrf_game_presentation::{
+  GameCatalogItem, GameConsoleState, GameFrameTimes, GameItemCatalog, GameItemCategory, GameItemPicture,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
-use crate::console::game_console_state::GameConsoleState;
 use crate::tests::fixtures::create_lent;
 use crate::tools::devtools::game_items_panel::GameItemsPanel;
 use crate::tools::devtools::game_panel_ask::GamePanelAsk;

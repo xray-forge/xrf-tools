@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
+use xrf_game_presentation::GameExtensions;
 
-use crate::layer::game_extensions::GameExtensions;
 use crate::tools::devtools::game_panels::GamePanels;
 
 /// Developer tools as the screen shows them: tools mode, open panels, inspected object and console drawer.

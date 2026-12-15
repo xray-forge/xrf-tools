@@ -5,18 +5,12 @@ use std::time::Instant;
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory, DevtoolsReadout};
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
-use xrf_game_presentation::{GameFrameTimesSummary, GameItemIcons, GameViewTarget};
+use xrf_game_presentation::{
+  GameConsoleShown, GameConsoleSource, GameExtensions, GameFrameTimesSummary, GameItemIcons, GameLayerContext,
+  GameMainTimes, GameOverlayBuilt, GameOverlayLent, GameOverlayTools, GameRunning, GameViewTarget,
+};
 use xrf_logging::LogTail;
 
-use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::layer::game_extensions::GameExtensions;
-use crate::layer::game_layer_context::GameLayerContext;
-use crate::overlay::game_overlay_built::GameOverlayBuilt;
-use crate::overlay::game_overlay_lent::GameOverlayLent;
-use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::run::game_running::GameRunning;
-use crate::run::timing::game_main_times::GameMainTimes;
 use crate::tools::devtools::commands::game_tools_command::GameToolsCommand;
 use crate::tools::devtools::game_menu_bar::GameMenuBar;
 use crate::tools::devtools::game_menu_bar_context::GameMenuBarContext;

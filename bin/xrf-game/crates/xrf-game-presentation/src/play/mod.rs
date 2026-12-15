@@ -1,0 +1,12 @@
+//! The play cycle on the main thread: the flow between no game, the menu, a load and a game played, the running game,
+//! the window's first show, the cursor, the frame loop over the layers and its timing, and how play ended.
+
+pub(crate) mod game_cursor;
+pub(crate) mod game_flow;
+pub(crate) mod game_flow_stage;
+pub(crate) mod game_play;
+pub(crate) mod game_quit_reason;
+pub(crate) mod game_run_end;
+pub(crate) mod game_running;
+pub(crate) mod game_startup;
+pub(crate) mod timing;

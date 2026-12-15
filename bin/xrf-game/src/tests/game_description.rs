@@ -1,5 +1,6 @@
 use clap::Parser;
 use xrf_game_command::CommandAnswer;
+use xrf_game_presentation::GameCameraPoseAnswer;
 use xrf_game_wire::{
   GameAvailability, GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameLaunchOptionDescription,
   GameLaunchVerbDescription,
@@ -8,7 +9,6 @@ use xrf_testing::SnapshotFile;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
-use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
 use crate::description::game_describer::GameDescriber;
 use crate::launch::game_development_option::GameDevelopmentOption;
 use crate::tests::fixtures::console;

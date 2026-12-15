@@ -3,10 +3,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{GameCameraManager, GameDrawView};
+use xrf_game_presentation::{GameCameraManager, GameDrawView, GamePanelRead};
 use xrf_renderer_contract::{RenderOverlay, RenderSelection, RenderSelectionTarget};
 
-use crate::read::game_panel_read::GamePanelRead;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_colors::GameDrawColors;
 use crate::tools::draw::game_draw_context::GameDrawContext;

@@ -1,6 +1,6 @@
 use xrf_game_console::{ConsoleArgument, ConsoleCommand, ConsoleRegistry, ConsoleValue};
+use xrf_game_presentation::GameConsoleFamily;
 
-use crate::console::game_console_family::GameConsoleFamily;
 use crate::tools::draw::commands::game_draw_command::GameDrawCommand;
 use crate::tools::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::tools::draw::game_debug_view::GameDebugView;

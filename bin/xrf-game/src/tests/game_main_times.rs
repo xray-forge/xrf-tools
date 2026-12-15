@@ -2,11 +2,8 @@ use std::time::{Duration, Instant};
 
 use xrf_game_loop::LoopTiming;
 use xrf_game_overlay::OverlayBuildTimes;
+use xrf_game_presentation::{GameMainLap, GameMainPart, GameMainTimes, GameMainWindow};
 
-use crate::run::timing::game_main_lap::GameMainLap;
-use crate::run::timing::game_main_part::GameMainPart;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::run::timing::game_main_window::GameMainWindow;
 use crate::tests::fixtures::micros;
 use crate::tools::timing::game_main_times_text::GameMainTimesText;
 

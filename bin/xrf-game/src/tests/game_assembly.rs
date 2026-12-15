@@ -8,20 +8,13 @@ use log::Level;
 use xrf_game_config::ConfigIssues;
 use xrf_game_overlay::{OverlayHolds, OverlaySetup};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_presentation::{
+  GameAction, GameBindingPress, GameBindings, GameControls, GameExtensions, GameInputKey, GameMainTimes, GameOverlay,
+  GameOverlayTools, GameScreenshotTaker, GameWindowTakeover,
+};
 use xrf_logging::LogTail;
 
-use crate::input::game_action::GameAction;
-use crate::input::game_binding_press::GameBindingPress;
-use crate::input::game_bindings::GameBindings;
-use crate::input::game_controls::GameControls;
-use crate::input::game_input_key::GameInputKey;
-use crate::input::game_window_takeover::GameWindowTakeover;
-use crate::layer::game_extensions::GameExtensions;
-use crate::overlay::game_overlay::GameOverlay;
-use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::run::game_tools::GameTools;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 use crate::tests::fixtures::extensions;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::memory::game_memory_watch::GameMemoryWatch;

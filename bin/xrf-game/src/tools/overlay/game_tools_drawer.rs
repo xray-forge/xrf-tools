@@ -6,11 +6,9 @@ use xrf_game_devtools::{
 };
 use xrf_game_overlay::{OverlayHolds, OverlayHost, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::{GameConsoleShown, GameConsoleSource, GameLayerContext};
 use xrf_logging::{LogEntry, LogTail, LogTaken};
 
-use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::layer::game_layer_context::GameLayerContext;
 use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 
 /// The tools' console drawer and panel windows (`DevtoolsLayer`) on the game's host: the tools' keys, read before

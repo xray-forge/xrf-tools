@@ -3,13 +3,10 @@
 
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer};
 use xrf_game_overlay::{OverlayBuild, OverlayHolds, OverlayHost, OverlayLoading};
+use xrf_game_presentation::{GameExtensions, GameOverlayContent, GameOverlayTools, GamePlayerOverlay};
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiMainMenuItem, UiSearch};
 use xrf_renderer_contract::RenderUiOverlayVertex;
 
-use crate::layer::game_extensions::GameExtensions;
-use crate::overlay::game_overlay_content::GameOverlayContent;
-use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::screen::game_player_overlay::GamePlayerOverlay;
 use crate::tests::fixtures::OVERLAY_VIEW as VIEW;
 use crate::tools::overlay::game_tools_content::GameToolsContent;
 use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;

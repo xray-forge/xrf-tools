@@ -8,12 +8,12 @@ use std::time::Duration;
 use xrf_game_loop::LoopStepper;
 use xrf_game_movement::MovementLadder;
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
+use xrf_game_presentation::GameRead;
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
 use xrf_math::glam::{Mat3, Vec3};
 use xrf_spawn::ClsId;
 
-use crate::read::game_read::GameRead;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::tools::draw::game_draw_overlays::GameDrawOverlays;
 use crate::tools::read::draw::game_draw_read::GameDrawRead;

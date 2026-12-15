@@ -5,11 +5,10 @@ use xrf_audio::AudioServer;
 use xrf_renderer_contract::RenderSceneId;
 use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldSoundReport};
 
-use crate::fixtures::fixture_presentation::silent_audio;
+use crate::fixtures::fixture_presentation::{StubView, silent_audio};
 use crate::sound::game_sound_heard::GameSoundHeard;
 use crate::sound::game_sound_read::GameSoundRead;
 use crate::sound::game_sound_view::GameSoundView;
-use crate::tests::fixtures::StubView;
 
 /// View double showing heard scene 3 and counting queries.
 #[derive(Default)]

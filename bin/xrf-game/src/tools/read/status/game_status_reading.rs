@@ -1,10 +1,7 @@
 use serde::Serialize;
+use xrf_game_presentation::{GameAlifeStatusReading, GameCameraReading, GameFreeCameraReading, GameMovementReading};
 use xrf_game_state::GameStatus;
 
-use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
-use crate::read::game_camera_reading::GameCameraReading;
-use crate::read::game_free_camera_reading::GameFreeCameraReading;
-use crate::read::movement::game_movement_reading::GameMovementReading;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::tools::read::presentation_status::game_recording_reading::GameRecordingReading;

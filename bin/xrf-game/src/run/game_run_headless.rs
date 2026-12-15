@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_error::XrfResult;
+use xrf_game_presentation::{GameLoadProgress, GameLoadStage, GameRunEnd};
 use xrf_game_state::{
   GameHost, GameLevelSession, GameLoadRequest, GameReplayVerdict, GameSessionOpening, GameSessionReadContext,
   GameSpawnStart, GameStateRun,
@@ -11,10 +12,7 @@ use xrf_job::ExecutionRequest;
 
 use crate::launch::game_launch_plan::GameLaunchPlan;
 use crate::launch::game_replay_plan::GameReplayPlan;
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::run::game_run::GameRun;
-use crate::run::game_run_end::GameRunEnd;
 
 impl GameRun {
   /// Replays `replay` to its end on `plan`'s tree with nothing presenting it (`verify`): the host opened from the

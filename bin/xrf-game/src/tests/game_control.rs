@@ -10,18 +10,15 @@ use serde_json::Value;
 use xrf_game_command::CommandKind;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
+use xrf_game_presentation::{
+  GameConsoleFlights, GameConsoleRequestId, GameConsoleSource, GameFlowStage, GameScreenshotAnswer, GameScreenshotKind,
+  GameScreenshotPlace,
+};
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_game_wire::{GameCaptureMode, GameRequestKind, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
-use crate::console::flight::game_console_flights::GameConsoleFlights;
-use crate::console::flight::game_console_request_id::GameConsoleRequestId;
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::run::game_flow_stage::GameFlowStage;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
 use crate::tools::control::game_control::GameControl;
 use crate::tools::control::game_control_read::GameControlRead;

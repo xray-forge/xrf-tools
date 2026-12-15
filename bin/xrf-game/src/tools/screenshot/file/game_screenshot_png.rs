@@ -5,8 +5,7 @@ use png::{BitDepth, ColorType, Compression, Encoder, SrgbRenderingIntent, Writer
 #[cfg(test)]
 use png::{Decoder, Reader};
 use serde_json::Value;
-
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
+use xrf_game_presentation::GameScreenshotPlace;
 
 /// Screenshot PNG: 8-bit RGBA as read back from the renderer, display-encoded and tagged sRGB, with the metadata JSON
 /// in one UTF-8 `iTXt` chunk under the keyword `xrf-game`, so the file carries it wherever it is copied.

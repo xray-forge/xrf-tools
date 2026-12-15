@@ -2,7 +2,7 @@
 name = "xrf-game-presentation"
 version = "0.1.0"
 publish = false
-description = "XRF game: presentation's leaves: item catalog, HUD, loading picture, saves, sound, weather, visuals, render and view"
+description = "XRF game: the game's presentation: the play cycle and its layers, the console and every system's commands, reads, input, screens, loading, saves, sound, weather, the HUD, visuals, render and view"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -14,29 +14,44 @@ path = "src/lib.rs"
 tier = "presentation"
 
 [features]
-# Shared test helpers for a dependent crate's tests: a silent audio server and an emptied temporary directory. Nothing
-# in a normal build turns this on.
+# Shared test helpers for a dependent crate's tests: view doubles, window events, a silent audio server, an emptied
+# temporary directory and the console's lends, plus the console's test reads of its registry. Nothing in a normal build
+# turns this on.
 fixtures = []
 
 [dependencies]
+egui = { workspace = true }
 log = { workspace = true }
 png = { workspace = true }
+# Owned by `xrf-job`, which does not re-export its pool yet; the root declares it alike.
+rayon = "1.12.0"
 serde = { workspace = true }
+serde_json = { workspace = true }
 xrf-animation-envelope = { workspace = true }
 xrf-anm = { workspace = true }
 xrf-audio = { workspace = true }
+xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
+xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
+xrf-game-archive = { workspace = true }
+xrf-game-body = { workspace = true }
+xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
+xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
+xrf-game-graph = { workspace = true }
+xrf-game-health = { workspace = true }
+xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }
+xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
@@ -45,11 +60,15 @@ xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-ui = { workspace = true }
 xrf-game-weapons = { workspace = true }
+xrf-game-world = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }
+xrf-logging = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
+xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
@@ -62,8 +81,11 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
+xrf-game-attributes = { workspace = true }
+xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
+xrf-logging = { workspace = true, features = ["fixtures"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

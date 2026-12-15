@@ -6,15 +6,13 @@ use xrf_game_command::{CommandAnswer, CommandDeclaration, CommandSignature, Comm
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::GameCameraManager;
+use xrf_game_presentation::{
+  GameCameraManager, GameCameraPoseAnswer, GameCameraPoseCommand, GameConsole, GameConsoleState,
+};
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 
-use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
-use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
-use crate::console::game_console::GameConsole;
-use crate::console::game_console_state::GameConsoleState;
 use crate::tests::fixtures::{console, run_line, run_values, wait_line};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

@@ -1,13 +1,11 @@
 //! How a run's end reads on the exit line: a quit exits 0 saying why, from where a `quit` line came; a replay says it
 //! ended, exiting 0 when it passed and with the wire's parted code when it parted.
 
+use xrf_game_presentation::{GameConsoleSource, GameQuitReason, GameRunEnd};
 use xrf_game_state::GameReplayVerdict;
 use xrf_game_wire::GameLaunch;
 
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::run::game_quit_reason::GameQuitReason;
 use crate::run::game_run::GameRun;
-use crate::run::game_run_end::GameRunEnd;
 
 #[test]
 fn says_why_a_quit_ended_the_run_exiting_zero() {

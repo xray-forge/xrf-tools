@@ -1,7 +1,5 @@
 use xrf_game_command::CommandRefusal;
-
-use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::layer::game_layer_context::GameLayerContext;
+use xrf_game_presentation::{GameConsoleSource, GameLayerContext};
 
 /// Ask from a panel or the menu bar, run after the build.
 #[derive(Clone, Debug, Eq, PartialEq)]

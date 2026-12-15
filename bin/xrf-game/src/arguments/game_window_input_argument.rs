@@ -1,6 +1,5 @@
 use clap::ValueEnum;
-
-use crate::input::game_window_input::GameWindowInput;
+use xrf_game_presentation::GameWindowInput;
 
 /// Whether window input plays from the start, as `--window-input` names it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]

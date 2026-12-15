@@ -2,13 +2,11 @@ use std::time::SystemTime;
 
 use serde::Serialize;
 use xrf_game_loop::LoopPace;
+use xrf_game_presentation::{GameCameraReading, GameConsoleState, GameScreenshotKind};
 use xrf_game_state::{GameClock, GameFrame};
 use xrf_logging::LogTimestamp;
 use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
 
-use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_camera_reading::GameCameraReading;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 

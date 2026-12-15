@@ -4,11 +4,10 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
+use xrf_game_presentation::{GameConsoleRequestId, GameFlowStage};
 use xrf_game_state::{GameClock, GameFrame, GameState};
 use xrf_logging::LogEntry;
 
-use crate::console::flight::game_console_request_id::GameConsoleRequestId;
-use crate::run::game_flow_stage::GameFlowStage;
 use crate::tools::control::game_control_read::GameControlRead;
 use crate::tools::control::game_wait_goal::GameWaitGoal;
 

@@ -2,8 +2,8 @@ use std::time::Instant;
 
 use serde_json::Value;
 use xrf_game_console::Pending;
+use xrf_game_presentation::GameConsoleRequestId;
 
-use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::tools::control::game_wait::GameWait;
 
 /// Request awaiting its answer, polled each frame: a console line by request id, a loop read, a capture, or a goal

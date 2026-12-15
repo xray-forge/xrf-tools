@@ -1,57 +1,43 @@
-//! Presentation's test fixtures: stub views, lends of panels and the console, the presentation status, screenshots,
-//! window events, audio and the tools' half of the overlay on its host, over the simulation's own fixtures in
-//! `fixture_states`.
+//! The root's test fixtures: lends of panels and the console assembled with the tools, the presentation status,
+//! screenshots and the tools' half of the overlay on its host, over presentation's own fixtures, which it passes on,
+//! and the simulation's in `fixture_states`.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_command::CommandValues;
-use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_contract::Difficulty;
+use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_movement::MovementCamera;
 use xrf_game_overlay::{
   OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayView,
-  OverlayViewClick,
 };
-use xrf_game_platform::{PlatformEvent, PlatformEventKind};
-pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{silent_audio, temporary_directory};
+use xrf_game_platform::PlatformEvent;
+use xrf_game_presentation::fixtures::fixture_console::UNTIMED;
+pub(crate) use xrf_game_presentation::fixtures::fixture_console::{
+  ACTOR_VIEW, NOTHING_TOLD, lend_play, list_menu_lines, wait_line,
+};
+pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
+  StubView, micros, names, screenshot_frame, silent_audio, temporary_directory, window_event,
+};
 use xrf_game_presentation::{
-  GameCameraManager, GameFrameTimes, GameMemoryView, GamePickView, GameSoundView, GameViewTarget, GameWeather,
-  GameWeatherView,
+  GameCameraManager, GameCameraReading, GameConsole, GameConsoleGame, GameConsoleMusic, GameConsolePlay,
+  GameConsoleWeather, GameExtensions, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer,
+  GameScreenshotKind, GameScreenshotPlace, GameScreenshotSaved, GameViewTarget, GameWeather, GameWindowInput,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
-use xrf_game_ui::UiMainMenuAsk;
 use xrf_logging::{LogFilter, LogLevels};
-use xrf_renderer_contract::{RenderCapture, RenderMemoryReport, RenderPick};
-use xrf_world::{WorldMusicCommand, WorldSceneSound, WorldWeatherPlay, WorldWeatherReport, WorldWeatherTransition};
+use xrf_renderer_contract::RenderCapture;
 
-use crate::console::context::game_console_game::GameConsoleGame;
-use crate::console::context::game_console_music::GameConsoleMusic;
-use crate::console::context::game_console_play::GameConsolePlay;
-use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::console::game_console::GameConsole;
-use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
-use crate::overlay::game_overlay_content::GameOverlayContent;
-use crate::read::events::game_alife_history::GameAlifeHistory;
-use crate::read::game_camera_reading::GameCameraReading;
-use crate::run::game_flow_stage::GameFlowStage;
 use crate::run::game_run::GameRun;
 use crate::run::game_tools::GameTools;
-use crate::run::timing::game_main_times::GameMainTimes;
-use crate::screen::game_main_menu::GameMainMenu;
-use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
-use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
-use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
-use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
 use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::game_debug_view::GameDebugView;
@@ -69,63 +55,8 @@ use crate::tools::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::tools::screenshot::game_screenshot_job::GameScreenshotJob;
 use crate::tools::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 
-/// Unchanged camera manager for lends that read nothing of it.
-pub(crate) static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> =
-  LazyLock::new(|| Arc::new(GameCameraManager::default()));
-
 /// Empty overlay set for lends that read nothing of it.
 pub(crate) static NOTHING_DRAWN: BTreeSet<GameDrawKind> = BTreeSet::new();
-
-/// Main thread times with nothing timed, for lends.
-pub(crate) static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
-
-/// Empty A-Life history for lends that read nothing of it.
-pub(crate) static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
-
-/// View double that plays and reports no weather, picks nothing and shows no level to hear.
-pub(crate) struct StubView;
-
-impl GameWeatherView for StubView {
-  fn play_weather(&self, _: WorldWeatherPlay, _: WorldWeatherTransition) {}
-
-  fn play_weather_effect(&self, _: Option<&str>) {}
-
-  fn get_weather_report(&self) -> Option<WorldWeatherReport> {
-    None
-  }
-}
-
-impl GamePickView for StubView {
-  fn pick(&self, _: OverlayViewClick) -> Receiver<XrfResult<RenderPick>> {
-    let (reply, answer) = mpsc::channel();
-
-    // The receiver holds the answer whatever becomes of the sender.
-    let _ = reply.send(Ok(RenderPick { frame: 0, hit: None }));
-
-    answer
-  }
-}
-
-impl GameMemoryView for StubView {
-  fn describe_memory(&self) -> Receiver<Option<RenderMemoryReport>> {
-    let (reply, answer) = mpsc::channel();
-
-    // The receiver holds the answer whatever becomes of the sender.
-    let _ = reply.send(None);
-
-    answer
-  }
-}
-
-impl GameSoundView for StubView {
-  fn report_sound(&self) -> Option<WorldSceneSound> {
-    None
-  }
-
-  fn play_music(&self, _: &WorldMusicCommand) -> bool {
-    false
-  }
-}
 
 /// Creates a panel lend with no game, stub views, no click, nothing inspected and no memory read, over `settings` and
 /// `frame_times`, for a test to override fields.
@@ -194,23 +125,6 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
     is_window_input: true,
     is_background: false,
     is_drawn_hidden: false,
-    is_development: true,
-  }
-}
-
-/// Creates the play lend for a console line over `settings`, `extensions` and `window_input`, with a game played in a
-/// development run.
-pub(crate) fn lend_play<'a>(
-  settings: &'a mut GameSettingsStore,
-  extensions: &'a mut GameExtensions,
-  window_input: &'a mut GameWindowInput,
-) -> GameConsolePlay<'a> {
-  GameConsolePlay {
-    settings,
-    window_input,
-    extensions,
-    flow: GameFlowStage::Playing,
-    levels: Vec::new(),
     is_development: true,
   }
 }
@@ -285,55 +199,6 @@ fn run_lent(
       camera_manager,
     }),
   )
-}
-
-/// Polls `reply` until answered, as play does each frame, failing after five seconds.
-pub(crate) fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
-  let deadline: Instant = Instant::now() + Duration::from_secs(5);
-
-  loop {
-    if let Some(answer) = reply.try_answer(Instant::now()) {
-      return answer.clone();
-    }
-
-    assert!(Instant::now() < deadline, "the reply never came");
-    std::thread::sleep(Duration::from_millis(1));
-  }
-}
-
-/// Lists every line the main menu's buttons send, over a game and over none, its Start and New game at each
-/// difficulty.
-pub(crate) fn list_menu_lines() -> Vec<String> {
-  [true, false]
-    .into_iter()
-    .flat_map(|is_over_game| {
-      Difficulty::ALL
-        .into_iter()
-        .flat_map(move |difficulty| GameMainMenu::create_items(is_over_game, difficulty))
-    })
-    .filter_map(|item| match item.ask {
-      UiMainMenuAsk::Line(line) => Some(line),
-      UiMainMenuAsk::Saves | UiMainMenuAsk::Difficulty => None,
-    })
-    .collect()
-}
-
-/// Creates a window event of `kind` 7 ms into the run.
-pub(crate) fn window_event(kind: PlatformEventKind) -> PlatformEvent {
-  PlatformEvent {
-    at: Duration::from_millis(7),
-    kind,
-  }
-}
-
-/// Returns `micros` microseconds.
-pub(crate) fn micros(micros: u64) -> Duration {
-  Duration::from_micros(micros)
-}
-
-/// Returns `list` as owned names.
-pub(crate) fn names(list: &[&str]) -> Vec<String> {
-  list.iter().map(|name| String::from(*name)).collect()
 }
 
 /// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when
@@ -430,18 +295,6 @@ pub(crate) fn screenshot_saved(kind: GameScreenshotKind) -> GameScreenshotSaved 
     height_px: 2160,
     size_bytes: 14_123_456,
     metadata: serde_json::to_value(screenshot_metadata(kind)).expect("the metadata as JSON"),
-  }
-}
-
-/// Creates a `width` by `height` frame readback with red as column and green as row, as the renderer answers it.
-pub(crate) fn screenshot_frame(width: u32, height: u32) -> RenderCapture {
-  RenderCapture {
-    width,
-    height,
-    pixels: (0..height)
-      .flat_map(|row| (0..width).flat_map(move |column| [column as u8, row as u8, 128, 255]))
-      .collect(),
-    frame: 42,
   }
 }
 

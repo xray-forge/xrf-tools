@@ -5,11 +5,11 @@ use xrf_game_alife::AlifeStatus;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::{IdMap, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_presentation::GameRead;
 use xrf_game_state::GameState;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::read::game_read::GameRead;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
 use crate::tools::read::draw::game_draw_report::GameDrawReport;
 use crate::tools::read::draw::game_draw_squad::GameDrawSquad;

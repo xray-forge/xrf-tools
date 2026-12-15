@@ -8,8 +8,9 @@ use std::{io, thread};
 use xrf_error::XrfResult;
 use xrf_game::{
   GameCrashHandler, GameCrashReports, GameDescriber, GameDirectories, GameLaunchPlan, GameLaunchRun, GameLog,
-  GameLogSetup, GameRun, GameRunEnd,
+  GameLogSetup, GameRun,
 };
+use xrf_game_presentation::GameRunEnd;
 use xrf_game_wire::GameLaunch;
 use xrf_logging::ProcessStart;
 

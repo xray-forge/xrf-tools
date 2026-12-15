@@ -70,7 +70,7 @@ did you mean 'time factor'?`), as cargo and git do; a word far from every verb i
 
 The crate depends only on the `log` facade and the command model, `xrf-game-command`. The game builds the registry and
 lends it, per line, a context with the settings store, the running loop and the reply targets. Each area registers its
-commands through one registrar in `src/console/commands/` of the game binary.
+commands through one registrar in `src/console/commands/` of `xrf-game-presentation`.
 
 Commands change the game only by sending a `GameCommand` through the loop, so every change is recorded, and read it only
 through loop reads between ticks. A control names the creature the command reads, the player's from the latest frame
