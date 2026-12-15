@@ -45,7 +45,7 @@ impl GameInspectRead {
     let inventory: Inventory<'_> = state.get_inventory();
     let health: Health<'_> = Health::new(
       &state.static_data.health,
-      &state.static_data.health_visuals,
+      &state.caches.health_visuals,
       &state.world.stores.health,
     );
     let motions: &Store<CreatureMotion, Online> = &state.world.stores.animation.motions;

@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::StateReadNote;
+use xrf_game_archive::{StateKeys, StateReadNote};
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
 
 use crate::record::game_state_digest::GameStateDigest;
@@ -38,9 +38,9 @@ impl GameSaveLoad {
     let differences: Vec<SaveDifference> = header.origin.compare(&current);
     let is_provable: bool = header.origin.is_provable_by(&current);
     let (saved, notes): (GameSaved, Vec<StateReadNote>) = {
-      let (keys, hit_boxes) = state.static_data.get_state_reading();
+      let keys: StateKeys<'_> = state.static_data.get_state_keys();
 
-      GameSaved::decode(body, &keys, hit_boxes)?
+      GameSaved::decode(body, &keys, &mut state.caches.hit_boxes)?
     };
 
     let digest: GameStateDigest = GameStateDigest::of_saved(header.moment.tick, &saved);

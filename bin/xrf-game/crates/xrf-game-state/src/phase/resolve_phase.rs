@@ -42,7 +42,7 @@ impl GameState {
           physics: &self.level.physics,
           targets: &GameBulletTargets {
             bodies: &self.world.stores.bodies,
-            hit_boxes: &self.static_data.hit_boxes,
+            hit_boxes: &self.caches.hit_boxes,
             motions: &self.world.stores.animation.motions,
             objects: &self.world.objects,
             time: *time,
@@ -88,7 +88,7 @@ impl GameState {
           time,
           HealthContext {
             configs: &self.static_data.health,
-            visuals: &self.static_data.health_visuals,
+            visuals: &self.caches.health_visuals,
             stores: &mut self.world.stores.health,
             registry: &self.static_data.attributes,
             attributes: &mut self.world.stores.attributes,

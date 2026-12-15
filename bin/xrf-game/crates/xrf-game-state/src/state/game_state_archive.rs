@@ -21,6 +21,8 @@ impl GameState {
       progress,
       // Read from the tree at the game's start and never written in play: a load reads it again.
       static_data: _,
+      // Read from the tree as play first asks, each entry the same whenever it is read, so a load keeps what was read.
+      caches: _,
       level:
         GameLevelState {
           // Named by the tree, fixed for the level: compared through its place on the game graph.

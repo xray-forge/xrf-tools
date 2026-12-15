@@ -1,5 +1,6 @@
 pub(crate) mod game_attack_command;
 pub(crate) mod game_attack_error;
+pub(crate) mod game_caches;
 pub(crate) mod game_command;
 pub(crate) mod game_control;
 pub(crate) mod game_control_command;

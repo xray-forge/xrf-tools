@@ -6,7 +6,7 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_vitals::StaminaConfig;
 
-use crate::fixtures::fixture_states::{STEP, player_id, press, walking_state};
+use crate::fixtures::fixture_states::{STEP, player_id, press, static_data_mut, walking_state};
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
@@ -25,7 +25,7 @@ struct Walked {
 fn walk(config: StaminaConfig, stamina: f32, actions: &[MovementAction], ticks: usize) -> Walked {
   let mut game: GameState = walking_state();
 
-  game.static_data.stamina = config;
+  static_data_mut(&mut game).stamina = config;
   game.progress.time = GameTime::new(GameClock {
     factor: 1.0,
     ..GameClock::default()

@@ -21,6 +21,7 @@ use crate::phase::game_channels::GameChannels;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_start::GameStart;
+use crate::state::game_caches::GameCaches;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
@@ -73,7 +74,7 @@ impl GameState {
       progress: GameProgress {
         time: GameTime::new(start.clock),
       },
-      static_data: GameStaticData {
+      static_data: Arc::new(GameStaticData {
         movement: MovementConfig {
           modes: MovementModes {
             fly: FlyMode::default(),
@@ -85,15 +86,12 @@ impl GameState {
         metabolism: start.player_config.metabolism,
         inventory: start.inventory,
         items: start.items,
-        hit_boxes,
-        shells,
         creature_shapes: start.creature_shapes,
         configs: Some(Arc::clone(host.get_configs())),
         weapons,
         ballistics: start.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),
         health: start.health,
-        health_visuals: CreatureVisualConfigs::default(),
         attributes: start.attributes,
         effects: start.effects,
         animation: AnimationConfig {
@@ -108,9 +106,14 @@ impl GameState {
         material_sounds: start.material_sounds,
         death_loot: start.death_loot,
         body_release: start.body_release,
-        custom_data: start.custom_data,
         characters: start.characters,
         engine: start.engine,
+      }),
+      caches: GameCaches {
+        hit_boxes,
+        shells,
+        health_visuals: CreatureVisualConfigs::default(),
+        custom_data: start.custom_data,
       },
       level: GameLevelState {
         name: start.level,

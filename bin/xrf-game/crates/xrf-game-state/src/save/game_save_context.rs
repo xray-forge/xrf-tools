@@ -1,25 +1,24 @@
+use std::sync::Arc;
+
 use xrf_build_info::BuildInfo;
 use xrf_game_archive::StateKeys;
-use xrf_game_attributes::AttributeRegistry;
-use xrf_game_effects::EffectDefinitions;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
 
 use crate::state::game_static_data::GameStaticData;
 
 /// What a session's saves name the game by, kept from its start: the build, the spawn it started from and the key
-/// spaces its game data is named by, whose tables a save off the loop's thread encodes with. The data never changes
-/// within a session, so the copy is taken once.
+/// spaces its game data is named by, whose tables a save off the loop's thread encodes with. The key spaces are the
+/// state's own static data, shared, which no step writes.
 #[derive(Debug)]
 pub struct GameSaveContext {
   build: SaveBuild,
   spawn: String,
-  effects: EffectDefinitions,
-  attributes: AttributeRegistry,
+  static_data: Arc<GameStaticData>,
 }
 
 impl GameSaveContext {
   /// Creates the context of a session started from `spawn` with `static_data`, run by the binary `build` names.
-  pub(crate) fn new(spawn: String, static_data: &GameStaticData, build: &BuildInfo) -> Self {
+  pub(crate) fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),
@@ -27,8 +26,7 @@ impl GameSaveContext {
         is_dirty: build.is_dirty,
       },
       spawn,
-      effects: static_data.effects.clone(),
-      attributes: static_data.attributes.clone(),
+      static_data: Arc::clone(static_data),
     }
   }
 
@@ -39,7 +37,7 @@ impl GameSaveContext {
 
   /// Returns the key tables a save names game data by, in the order the state's own name them.
   pub fn get_keys(&self) -> StateKeys<'_> {
-    StateKeys::default().with(&self.effects).with(&self.attributes)
+    self.static_data.get_state_keys()
   }
 
   /// Creates the origin of a save of this session standing on `level`.
@@ -48,7 +46,10 @@ impl GameSaveContext {
       build: self.build.clone(),
       spawn: self.spawn.clone(),
       level,
-      key_spaces: vec![SaveKeySpace::of(&self.effects), SaveKeySpace::of(&self.attributes)],
+      key_spaces: vec![
+        SaveKeySpace::of(&self.static_data.effects),
+        SaveKeySpace::of(&self.static_data.attributes),
+      ],
     }
   }
 }

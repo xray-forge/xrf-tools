@@ -14,6 +14,7 @@ impl GameState {
     let Self {
       world,
       static_data,
+      caches,
       hooks,
       progress,
       ..
@@ -32,7 +33,7 @@ impl GameState {
       .collect();
     let supplies: GameSupplies<'_> = GameSupplies {
       characters: &static_data.characters,
-      custom_data: &static_data.custom_data,
+      custom_data: &caches.custom_data,
       graph: &static_data.graph,
       seed,
     };

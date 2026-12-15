@@ -5,8 +5,10 @@ use xrf_game_effects::{
 };
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectCreature;
-use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state};
-use xrf_game_state::{GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState};
+use xrf_game_state::fixtures::fixture_states::{STEP, player_id, state, static_data_mut};
+use xrf_game_state::{
+  GameConditionModel, GameConditionModelRead, GameEffectModel, GameEvent, GameState, GameStaticData,
+};
 
 use crate::read::game_read::GameRead;
 use crate::read::inventory::game_inventory_read::GameInventoryRead;
@@ -36,11 +38,8 @@ fn a_booster_raises_the_players_carry_limit_until_it_runs_out_in_real_time() {
       policy: StackPolicy::Replace,
     },
   };
-  let effect: EffectId = game
-    .static_data
-    .effects
-    .add(booster, &game.static_data.attributes)
-    .expect("a new effect");
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+  let effect: EffectId = configs.effects.add(booster, &configs.attributes).expect("a new effect");
 
   Effects::apply(
     EffectApplication {

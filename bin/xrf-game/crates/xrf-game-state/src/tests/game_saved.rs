@@ -85,8 +85,9 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
 
   stepper
     .restore(tick, |state: &mut GameState| {
-      let (keys, hit_boxes) = state.static_data.get_state_reading();
-      let (saved, notes): (GameSaved, Vec<StateReadNote>) = GameSaved::decode(&body, &keys, hit_boxes)?;
+      let keys: StateKeys<'_> = state.static_data.get_state_keys();
+      let (saved, notes): (GameSaved, Vec<StateReadNote>) =
+        GameSaved::decode(&body, &keys, &mut state.caches.hit_boxes)?;
 
       assert!(notes.is_empty(), "{notes:?}");
 

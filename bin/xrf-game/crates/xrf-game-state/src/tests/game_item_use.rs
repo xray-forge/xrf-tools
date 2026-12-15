@@ -11,13 +11,14 @@ use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_vitals::StaminaConfig;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state};
+use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state, static_data_mut};
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 
 /// The medkit's section.
 const MEDKIT: &str = "medkit";
@@ -50,9 +51,11 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
   };
   let change = |attribute: AttributeId, amount: f32| AttributeChange { attribute, amount };
 
-  game.static_data.health = HealthConfigs::read(&system);
-  game.static_data.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
-  let refused: Vec<EffectRefusal> = game.static_data.effects.add_item(
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+  configs.health = HealthConfigs::read(&system);
+  configs.items = Arc::new(ItemConfigs::new([(String::from(MEDKIT), ClsId::SFood, medkit)]));
+  let refused: Vec<EffectRefusal> = configs.effects.add_item(
     MEDKIT,
     vec![EffectDefinition {
       key: String::from(MEDKIT),
@@ -64,7 +67,7 @@ fn holding_a_medkit() -> (GameState, ObjectId) {
         policy: StackPolicy::Replace,
       },
     }],
-    &game.static_data.attributes,
+    &configs.attributes,
   );
 
   assert!(refused.is_empty(), "{refused:?}");

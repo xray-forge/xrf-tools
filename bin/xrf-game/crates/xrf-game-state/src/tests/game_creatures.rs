@@ -10,8 +10,9 @@ use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{self, LEVEL, record, state};
+use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 
 /// One novice, who carries two medkits.
 const CHARACTERS: &str = r#"<xml>
@@ -28,8 +29,10 @@ const PROFILES: &str = r#"<xml><character id="stalker_novice"><class>novice</cla
 fn game() -> GameState {
   let mut game: GameState = state();
 
-  game.static_data.characters = fixture_states::characters(CHARACTERS, PROFILES);
-  game.static_data.items = Arc::new(ItemConfigs::new([
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+  configs.characters = fixture_states::characters(CHARACTERS, PROFILES);
+  configs.items = Arc::new(ItemConfigs::new([
     (String::from("device_pda"), ClsId::DPda, ItemConfig::default()),
     (String::from("medkit"), ClsId::SFood, ItemConfig::default()),
   ]));

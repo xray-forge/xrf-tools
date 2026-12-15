@@ -14,6 +14,7 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{LEVEL, record, walking_state};
+use crate::state::game_caches::GameCaches;
 use crate::state::game_state::GameState;
 
 /// The walking test game with both caches reading ahead on a one-worker pool, through sources counting their reads.
@@ -31,9 +32,8 @@ impl Scene {
     let shells: Arc<FixtureShells> = Arc::new(FixtureShells::of_fixture());
     let mut game: GameState = walking_state();
 
-    game.static_data.hit_boxes =
-      HitBoxCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()).with_pool(Arc::clone(&pool));
-    game.static_data.shells = ShellCache::new(Arc::clone(&shells) as _).with_pool(Arc::clone(&pool));
+    game.caches.hit_boxes = HitBoxCache::new(Arc::clone(&skeletons) as _, BTreeMap::new()).with_pool(Arc::clone(&pool));
+    game.caches.shells = ShellCache::new(Arc::clone(&shells) as _).with_pool(Arc::clone(&pool));
 
     Self {
       game,
@@ -94,7 +94,7 @@ fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_fa
   scene.wait_for_reads();
 
   let reads: (usize, usize) = (scene.skeletons.count_reads(), scene.shells.count_reads());
-  let statics = &mut scene.game.static_data;
+  let caches: &mut GameCaches = &mut scene.game.caches;
 
   assert_eq!(
     reads,
@@ -102,12 +102,12 @@ fn reads_ahead_the_visuals_offline_objects_near_the_player_will_need_and_none_fa
     "read once each, the rigid crate's skeleton then its bounds, and nothing for the stalker far off"
   );
   assert_eq!(
-    (statics.hit_boxes.count().0, statics.shells.count_read()),
+    (caches.hit_boxes.count().0, caches.shells.count_read()),
     (0, 0),
     "nothing needed yet"
   );
-  assert!(statics.hit_boxes.find_or_read(FixtureSkeletons::VISUAL).is_ok());
-  assert!(statics.shells.find_or_read(FixtureShells::CRATE).is_ok());
+  assert!(caches.hit_boxes.find_or_read(FixtureSkeletons::VISUAL).is_ok());
+  assert!(caches.shells.find_or_read(FixtureShells::CRATE).is_ok());
   assert_eq!(
     (scene.skeletons.count_reads(), scene.shells.count_reads()),
     (1, 2),

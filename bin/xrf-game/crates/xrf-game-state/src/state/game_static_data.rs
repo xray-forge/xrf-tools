@@ -8,12 +8,11 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
-use xrf_game_body::HitBoxCache;
-use xrf_game_collision::{CreatureShapes, ShellCache};
+use xrf_game_collision::CreatureShapes;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
-use xrf_game_health::{CreatureVisualConfigs, HealthConfigs};
+use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryConfig, ItemConfigs};
 use xrf_game_movement::MovementConfig;
 use xrf_game_navigation::NavigationConfig;
@@ -22,10 +21,11 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
 
 use crate::host::game_configs::GameConfigs;
-use crate::spawn::game_custom_data::GameCustomData;
 
-/// What the game reads from the tree and no step decides, left out of saves and digests: a load reads it again, and
-/// any run reads the same. The rule crates keep no state of their own and read their configs here.
+/// The configs the game reads from the tree at its start, left out of saves and digests: a load reads them again, and
+/// any run reads the same. The state holds them behind an `Arc`, shared with its save context, so no step writes them;
+/// what play reads as it first asks sits in `GameCaches`. The rule crates keep no state of their own and read their
+/// configs here.
 pub struct GameStaticData {
   /// How movers fly and walk, and the materials they crash on.
   pub movement: MovementConfig,
@@ -37,10 +37,6 @@ pub struct GameStaticData {
   pub inventory: InventoryConfig,
   /// Every item section as the inventory reads it, shared with scripts' objects.
   pub items: Arc<ItemConfigs>,
-  /// The hitbox set of every visual a creature has worn, read the first time one is.
-  pub hit_boxes: HitBoxCache,
-  /// The shell of every visual a prop has stood in, read the first time one is.
-  pub shells: ShellCache,
   /// The form each creature section stands in for the player to collide with.
   pub creature_shapes: CreatureShapes,
   /// The tree's configs, which a visual's user data resolves against; `None` for a game opened over no tree, whose
@@ -54,8 +50,6 @@ pub struct GameStaticData {
   pub bullet_materials: BulletMaterials,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
-  /// What each visual a creature has worn gives its hits, read the first time one is.
-  pub health_visuals: CreatureVisualConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   pub attributes: AttributeRegistry,
   /// Every effect the game knows and what each eatable item puts on.
@@ -78,8 +72,6 @@ pub struct GameStaticData {
   pub death_loot: DeathLootConfig,
   /// How many corpses lie at once, how long and how near the player they stay.
   pub body_release: BodyReleaseConfig,
-  /// Every object's custom data, which death loot and supplies read.
-  pub custom_data: GameCustomData,
   /// Every specific character and profile: what a creature made in play is picked as and supplied with, and the
   /// community that names a dead stalker's drops.
   pub characters: Arc<Characters>,
@@ -92,15 +84,6 @@ impl GameStaticData {
   pub fn get_state_keys(&self) -> StateKeys<'_> {
     StateKeys::default().with(&self.effects).with(&self.attributes)
   }
-
-  /// What a load reads a save's body with: the key spaces, and the hitbox sets its creatures' bodies wear, read as
-  /// they are found.
-  pub fn get_state_reading(&mut self) -> (StateKeys<'_>, &mut HitBoxCache) {
-    (
-      StateKeys::default().with(&self.effects).with(&self.attributes),
-      &mut self.hit_boxes,
-    )
-  }
 }
 
 impl Debug for GameStaticData {
@@ -110,10 +93,7 @@ impl Debug for GameStaticData {
       .field("movement", &self.movement)
       .field("stamina", &self.stamina)
       .field("inventory", &self.inventory)
-      .field("hit_boxes", &self.hit_boxes)
-      .field("shells", &self.shells)
       .field("configs", &self.configs.is_some())
-      .field("health_visuals", &self.health_visuals.count())
       .field("effects", &self.effects.len())
       .finish_non_exhaustive()
   }

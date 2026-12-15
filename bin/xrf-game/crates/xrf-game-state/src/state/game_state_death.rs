@@ -81,7 +81,7 @@ impl GameState {
       .holders
       .get(self.world.player)
       .map_or_else(WeaponDifficulty::default, |holder: &WeaponHolder| holder.difficulty);
-    let custom_data: Option<ConfigFile> = self.static_data.custom_data.read(record);
+    let custom_data: Option<ConfigFile> = self.caches.custom_data.read(record);
     let mut random: RandomStream = self.world.random.next(Self::DEATH_LOOT_DOMAIN, body, tick);
 
     DeathLoot::plan(

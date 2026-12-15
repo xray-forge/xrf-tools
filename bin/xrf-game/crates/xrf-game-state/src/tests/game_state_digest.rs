@@ -35,7 +35,7 @@ use xrf_spawn::ClsId;
 use crate::creature::attack_order::AttackOrder;
 use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,
-  walker_id,
+  static_data_mut, walker_id,
 };
 use crate::record::game_state_digest::GameStateDigest;
 use crate::record::game_state_digests::GameStateDigests;
@@ -44,6 +44,7 @@ use crate::state::game_control::GameControl;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
 use crate::tests::fixtures::assert_pinned;
@@ -296,6 +297,7 @@ fn moves_with_each_part_of_the_state() {
       },
     progress: GameProgress { time: _ },
     static_data: _,
+    caches: _,
     level:
       GameLevelState {
         name: _,
@@ -437,11 +439,8 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         policy: StackPolicy::Replace,
       },
     };
-    let effect: EffectId = game
-      .static_data
-      .effects
-      .add(lasting, &game.static_data.attributes)
-      .expect("a new effect");
+    let configs: &mut GameStaticData = static_data_mut(game);
+    let effect: EffectId = configs.effects.add(lasting, &configs.attributes).expect("a new effect");
     let effects: ActiveEffects = ActiveEffects {
       effects: vec![ActiveEffect {
         effect,
@@ -472,7 +471,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
 
       let player: ObjectId = game.world.player;
 
-      game.static_data.items = Arc::new(items);
+      static_data_mut(game).items = Arc::new(items);
       game.world.objects.bring_online(player, 0);
 
       let (mut inventory, objects) = edit_inventory(game);
@@ -659,7 +658,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
   moves(
     &["world.objects.creatures", "world.objects.online", "world.stores.bodies"],
     |game| {
-      let GameState { world, static_data, .. } = game;
+      let GameState { world, caches, .. } = game;
       let GameWorld { objects, stores, .. } = world;
 
       objects.set_creature(walker_id(), ObjectCreature { health: 1.0 });
@@ -670,7 +669,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
           &LoopTime::new(Duration::from_millis(10)),
           CreatureBodiesContext {
             objects,
-            hit_boxes: &mut static_data.hit_boxes,
+            hit_boxes: &mut caches.hit_boxes,
           },
         )
         .expect("bodies step");
@@ -846,9 +845,11 @@ fn leaves_the_patrols_graph_and_settings_the_movement_layers_share_out_of_the_di
     changed(|game| {
       let shared: GameState = patrol_state();
 
-      game.static_data.graph = shared.static_data.graph;
-      game.static_data.patrols = shared.static_data.patrols;
-      game.static_data.navigation = shared.static_data.navigation;
+      let configs: &mut GameStaticData = static_data_mut(game);
+
+      configs.graph = Arc::clone(&shared.static_data.graph);
+      configs.patrols = shared.static_data.patrols.clone();
+      configs.navigation = shared.static_data.navigation.clone();
     }),
     base
   );

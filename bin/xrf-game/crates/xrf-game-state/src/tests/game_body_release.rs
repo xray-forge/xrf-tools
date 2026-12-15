@@ -7,14 +7,14 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, player_id, record, state};
+use crate::fixtures::fixture_states::{LEVEL, player_id, record, state, static_data_mut};
 use crate::state::game_state::GameState;
 
 /// The test game keeping one corpse at once, released from 10 m of the player as soon as it lies.
 fn game() -> GameState {
   let mut game: GameState = state();
 
-  game.static_data.body_release = BodyReleaseConfig {
+  static_data_mut(&mut game).body_release = BodyReleaseConfig {
     min_distance: 10.0,
     idle_after_death: Duration::ZERO,
     max_bodies: 1,

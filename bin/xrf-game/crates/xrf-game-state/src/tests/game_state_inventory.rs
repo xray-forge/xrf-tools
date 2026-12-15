@@ -8,7 +8,7 @@ use xrf_game_objects::{ObjectId, ObjectRecord};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{SPAWN_LEVEL, player_control, player_id, record, state};
+use crate::fixtures::fixture_states::{SPAWN_LEVEL, player_control, player_id, record, state, static_data_mut};
 use crate::model::inventory::game_inventory_model_read::GameInventoryModelRead;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -31,7 +31,7 @@ fn game_with_rifle_at(position: Vec3) -> (GameState, ObjectId) {
   };
   let items: ItemConfigs = ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]);
 
-  game.static_data.items = Arc::new(items);
+  static_data_mut(&mut game).items = Arc::new(items);
 
   let lying: ObjectRecord = ObjectRecord {
     section: String::from(RIFLE),

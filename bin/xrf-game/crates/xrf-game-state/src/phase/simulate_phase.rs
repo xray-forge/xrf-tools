@@ -137,12 +137,12 @@ impl GameState {
           time,
           CreatureBodiesContext {
             objects,
-            hit_boxes: &mut self.static_data.hit_boxes,
+            hit_boxes: &mut self.caches.hit_boxes,
           },
         )?;
 
         if let Some(configs) = &self.static_data.configs {
-          GameHealthVisuals { configs }.read_new((bodies, time.tick), &mut self.static_data.health_visuals);
+          GameHealthVisuals { configs }.read_new((bodies, time.tick), &mut self.caches.health_visuals);
         }
       }
     }

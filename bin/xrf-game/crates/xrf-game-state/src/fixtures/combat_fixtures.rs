@@ -18,11 +18,14 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::creature::attack_controller::AttackController;
-use crate::fixtures::fixture_states::{LEVEL, STALKERS, edit_inventory, player_id, record, state, walking_state};
+use crate::fixtures::fixture_states::{
+  LEVEL, STALKERS, edit_inventory, player_id, record, state, static_data_mut, walking_state,
+};
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
 /// A rifle drawn in half a second and fired at 600 rounds a minute, its two ammo types, and the stalker section every
@@ -119,14 +122,16 @@ fn arm_game(mut game: GameState) -> GameState {
   };
   let player: ObjectId = player_id();
 
-  game.static_data.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
-  game.static_data.health = HealthConfigs::read(&system);
-  game.static_data.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
-  game.static_data.items = Arc::new(ItemConfigs::new([
+  let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+  configs.weapons = Arc::new(WeaponConfigs::read(&system, &hands));
+  configs.health = HealthConfigs::read(&system);
+  configs.items = Arc::new(ItemConfigs::new([
     (String::from("wpn_ak74"), ClsId::WpAk74, rifle),
     (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo.clone()),
     (String::from("ammo_5.45x39_ap"), ClsId::AmmoS, ammo),
   ]));
+  game.caches.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
   game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
   game.world.objects.set_visual(
     player,

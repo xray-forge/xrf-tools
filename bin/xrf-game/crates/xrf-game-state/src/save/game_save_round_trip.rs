@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, FieldDigests, StateReadNote};
+use xrf_game_archive::{Archived, FieldDigests, StateKeys, StateReadNote};
 use xrf_game_loop::LoopRoundTrip;
 use xrf_game_save::{SaveFile, SaveStore};
 
@@ -122,8 +122,9 @@ impl GameSaveRoundTrip {
     let Ok(file) = SaveFile::decode(bytes) else {
       return String::new();
     };
-    let (keys, hit_boxes) = state.static_data.get_state_reading();
-    let Ok((saved, _)): XrfResult<(GameSaved, Vec<StateReadNote>)> = GameSaved::decode(&file.body, &keys, hit_boxes)
+    let keys: StateKeys<'_> = state.static_data.get_state_keys();
+    let Ok((saved, _)): XrfResult<(GameSaved, Vec<StateReadNote>)> =
+      GameSaved::decode(&file.body, &keys, &mut state.caches.hit_boxes)
     else {
       return String::new();
     };

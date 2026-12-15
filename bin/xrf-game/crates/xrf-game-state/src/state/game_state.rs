@@ -22,6 +22,7 @@ use crate::phase::resolve_system::ResolveSystem;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
+use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
@@ -39,7 +40,7 @@ use crate::state::game_world_command::GameWorldCommand;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
-/// `progress`, `static_data`, the movement layers, `hooks`, `script_callbacks`), for the played level
+/// `progress`, `static_data`, `caches`, the movement layers, `hooks`, `script_callbacks`), for the played level
 /// (`level`, replaced whole on a level change) or for one tick (`use_asks`, `channels`). A new system adds its stores to
 /// `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in `ResolvedHooks`, a
 /// variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its name in
@@ -50,7 +51,10 @@ pub struct GameState {
   /// The registry, the player, the random streams and the per-object stores, lent to systems by part.
   pub world: GameWorld<GameStores>,
   pub progress: GameProgress,
-  pub static_data: GameStaticData,
+  /// The configs read at the start, shared with the session's save context, which no step writes.
+  pub static_data: Arc<GameStaticData>,
+  /// What play reads from the tree as it first asks: a cold and a warm cache step alike.
+  pub caches: GameCaches,
   pub level: GameLevelState,
   /// The creatures whose use key was pressed since the last step, in the order told, for its interact to resolve
   /// against what each looks at then: filled by commands between ticks and emptied by the next step.
@@ -445,6 +449,8 @@ impl LoopState for GameState {
       progress: GameProgress { time },
       // Read from the tree, keyed by no object; the inventory places by its configs below.
       static_data,
+      // Read from the tree by visual, section or spawn id, keyed by no object.
+      caches: _,
       // The physics world holds movers' actors, which movement takes out below; obstacles follow the registry at the next
       // step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
       level:

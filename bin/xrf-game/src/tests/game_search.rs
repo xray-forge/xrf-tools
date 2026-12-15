@@ -9,7 +9,7 @@ use xrf_game_inventory::{
 };
 use xrf_game_loop::{LoopModel, LoopModelRead};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
-use xrf_game_state::fixtures::fixture_states::{player_id, record, state};
+use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
 use xrf_game_state::{
   GameControl, GameEvent, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState,
 };
@@ -34,7 +34,7 @@ fn game() -> GameState {
     ..ItemConfig::default()
   };
 
-  game.static_data.items = Arc::new(ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]));
+  static_data_mut(&mut game).items = Arc::new(ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]));
 
   let objects: &mut ObjectRegistry = &mut game.world.objects;
 

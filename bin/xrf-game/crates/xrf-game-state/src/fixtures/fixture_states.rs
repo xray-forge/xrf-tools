@@ -51,6 +51,7 @@ use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_start::GameStart;
+use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
@@ -273,21 +274,18 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
     progress: GameProgress {
       time: GameTime::new(GameClock::default()),
     },
-    static_data: GameStaticData {
+    static_data: Arc::new(GameStaticData {
       movement: MovementConfig::default(),
       stamina: StaminaConfig::default(),
       metabolism: MetabolismConfig::default(),
       inventory: InventoryConfig::default(),
       items: Arc::default(),
-      hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
-      shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
       creature_shapes: CreatureShapes::default(),
       configs: None,
       weapons: Arc::default(),
       ballistics: BallisticsConfig::default(),
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
-      health_visuals: CreatureVisualConfigs::default(),
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
       animation: AnimationConfig::default(),
@@ -299,9 +297,14 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       material_sounds: MaterialSoundsConfig::default(),
       death_loot: DeathLootConfig::default(),
       body_release: BodyReleaseConfig::default(),
-      custom_data: GameCustomData::default(),
       characters: Arc::default(),
       engine: XrayEngine::default(),
+    }),
+    caches: GameCaches {
+      hit_boxes: HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
+      shells: ShellCache::new(Arc::new(FixtureShells::of_fixture())),
+      health_visuals: CreatureVisualConfigs::default(),
+      custom_data: GameCustomData::default(),
     },
     level: GameLevelState {
       name: String::from("floor"),
@@ -405,10 +408,12 @@ pub fn patrol_state() -> GameState {
   }
 
   objects.bring_online(walker_id(), 0);
-  state.static_data.graph = Arc::new(graph());
-  state.static_data.patrols = patrols;
-  state.static_data.navigation = NavigationConfig { locomotion: config };
-  state.static_data.animation = AnimationConfig {
+  let configs: &mut GameStaticData = static_data_mut(&mut state);
+
+  configs.graph = Arc::new(graph());
+  configs.patrols = patrols;
+  configs.navigation = NavigationConfig { locomotion: config };
+  configs.animation = AnimationConfig {
     gaits: Arc::new(CreatureGaits::new(BTreeMap::from([(
       String::from("stalker"),
       CreatureGait {
@@ -528,7 +533,7 @@ pub fn travel_state() -> GameState {
 
 /// Gives `state` the test graph, the player's record stood on it anew.
 pub fn give_travel_graph(state: &mut GameState) {
-  state.static_data.graph = Arc::new(graph());
+  static_data_mut(state).graph = Arc::new(graph());
   assert!(state.teleport_player(), "the player's record");
 }
 
@@ -691,7 +696,16 @@ pub fn test_build() -> BuildInfo {
   }
 }
 
+/// Lends `state`'s configs to change, as a test sets its game up before anything shares them.
+///
+/// # Panics
+///
+/// Panics when the configs are shared already, as with a save context made from them.
+pub fn static_data_mut(state: &mut GameState) -> &mut GameStaticData {
+  Arc::get_mut(&mut state.static_data).expect("the test game's configs, shared with nothing yet")
+}
+
 /// Creates the context a session started from spawn `all` saves `static_data` with, run by the test build.
-pub fn save_context(static_data: &GameStaticData) -> GameSaveContext {
+pub fn save_context(static_data: &Arc<GameStaticData>) -> GameSaveContext {
   GameSaveContext::new(String::from("all"), static_data, &test_build())
 }

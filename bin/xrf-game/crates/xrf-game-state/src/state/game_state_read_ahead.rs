@@ -2,8 +2,8 @@ use xrf_game_collision::Obstacles;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
+use crate::state::game_caches::GameCaches;
 use crate::state::game_state::GameState;
-use crate::state::game_static_data::GameStaticData;
 
 impl GameState {
   /// Ticks between scans for visuals to read ahead: half a second at the loop's 10 ms step.
@@ -24,12 +24,8 @@ impl GameState {
 
     let Self {
       world,
-      static_data: GameStaticData {
-        alife,
-        hit_boxes,
-        shells,
-        ..
-      },
+      static_data,
+      caches: GameCaches { hit_boxes, shells, .. },
       level,
       ..
     } = self;
@@ -38,7 +34,7 @@ impl GameState {
       return;
     };
     let center: Vec3 = player.position;
-    let reach: f32 = alife.get_online_distance() + Self::READ_AHEAD_MARGIN;
+    let reach: f32 = static_data.alife.get_online_distance() + Self::READ_AHEAD_MARGIN;
     let mut creatures: Vec<&str> = Vec::new();
     let mut props: Vec<&str> = Vec::new();
 

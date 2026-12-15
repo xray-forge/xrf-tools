@@ -12,7 +12,7 @@ use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, walking_state};
+use crate::fixtures::fixture_states::{LEVEL, player_control, player_id, record, static_data_mut, walking_state};
 use crate::state::game_control::GameControl;
 use crate::state::game_state::GameState;
 
@@ -116,7 +116,7 @@ fn stops_the_player_at_a_living_stalker_and_lets_it_pass_a_dead_one() {
     let stalker: ObjectId = add(&mut game, ("guard", ClsId::AiStlS), AHEAD, None);
 
     game.world.objects.set_creature(stalker, ObjectCreature { health });
-    game.static_data.creature_shapes = shapes();
+    static_data_mut(&mut game).creature_shapes = shapes();
 
     game
   };

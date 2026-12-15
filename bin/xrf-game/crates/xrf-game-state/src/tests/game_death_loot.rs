@@ -7,10 +7,11 @@ use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry, ObjectTrader};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 
-use crate::fixtures::fixture_states::{self, LEVEL, record, state};
+use crate::fixtures::fixture_states::{self, LEVEL, record, state, static_data_mut};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::game_state::GameState;
+use crate::state::game_static_data::GameStaticData;
 
 /// A rifle the body holds, worn on death.
 const RIFLE: &str = "wpn_test";
@@ -64,14 +65,16 @@ impl Body {
     let file: ConfigFile = ConfigFile::parse("drop_manager.ltx", DROP_MANAGER).expect("the drop config parses");
     let mut issues: ConfigIssues = ConfigIssues::default();
 
-    game.static_data.items = Arc::new(ItemConfigs::new([
+    let configs: &mut GameStaticData = static_data_mut(&mut game);
+
+    configs.items = Arc::new(ItemConfigs::new([
       (String::from(RIFLE), ClsId::WpAk74, ItemConfig::default()),
       (String::from(PDA), ClsId::DPda, ItemConfig::default()),
       (String::from(MEDKIT), ClsId::SFood, ItemConfig::default()),
       (String::from(AMMO), ClsId::AmmoS, ammo),
     ]));
-    game.static_data.death_loot = DeathLootConfig::read(&file, &mut issues);
-    game.static_data.characters = fixture_states::characters(
+    configs.death_loot = DeathLootConfig::read(&file, &mut issues);
+    configs.characters = fixture_states::characters(
       &format!(
         "<xml><specific_character id=\"{CHARACTER}\"><class>sim</class><community>stalker</community>\
          </specific_character></xml>"
@@ -216,7 +219,7 @@ fn custom_data_its_section_names_keeps_a_body_as_it_was_and_drops_nothing() {
     skipped: Vec::new(),
   };
 
-  scene.game.static_data.custom_data = GameCustomData::of_spawn(&placed, &configs);
+  scene.game.caches.custom_data = GameCustomData::of_spawn(&placed, &configs);
   scene.game.leave_body_loot(scene.body, 7);
 
   assert_eq!(scene.held(), before);

@@ -16,7 +16,7 @@ use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record, state_in};
+use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record, state_in, static_data_mut};
 use crate::phase::simulate_system::SimulateSystem;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
@@ -33,7 +33,7 @@ const ITEM: &str = "wpn_test";
 fn game_in(physics: PhysicsWorld) -> GameState {
   let mut game: GameState = state_in(physics);
 
-  game.static_data.items = Arc::new(ItemConfigs::new([(
+  static_data_mut(&mut game).items = Arc::new(ItemConfigs::new([(
     String::from(ITEM),
     ClsId::WpAk74,
     ItemConfig::default(),

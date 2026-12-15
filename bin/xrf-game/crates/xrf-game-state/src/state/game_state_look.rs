@@ -63,7 +63,7 @@ impl GameState {
       .unwrap_or(Self::USE_REACH);
     let targets: GameBulletTargets<'_> = GameBulletTargets {
       bodies: &self.world.stores.bodies,
-      hit_boxes: &self.static_data.hit_boxes,
+      hit_boxes: &self.caches.hit_boxes,
       motions: &self.world.stores.animation.motions,
       objects: &self.world.objects,
       time: self.progress.time.get_loop_time(),
