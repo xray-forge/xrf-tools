@@ -90,7 +90,7 @@ pub(crate) fn project(vertices: &[[f32; 3]], faces: &[([u32; 3], u32)]) -> XrfRe
   })
 }
 
-pub(super) fn library() -> ShaderCompilerFile {
+pub(crate) fn library() -> ShaderCompilerFile {
   let shader = |name: &str, flags: u32| ShaderCompilerShader {
     name: String::from(name),
     name_trailing: vec![0; ShaderCompilerShader::NAME_SIZE - name.len()],

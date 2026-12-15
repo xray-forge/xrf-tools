@@ -6,8 +6,8 @@ use xrf_vfs::XrayLogicalPath;
 use crate::record::RecordPath;
 
 /// The least of a level a compile rebuilds at once, split as the SDK's compilers split it: the build of the scene, then
-/// the compile steps, each reading what the parts before it handed on. A part whose inputs are as the last compile had
-/// them is left as it was, so an edit that leaves `build.prj` alone bakes no light.
+/// the compile steps, each reading what the parts before it handed on, in the order a compile settles them. A part whose
+/// inputs are as the last compile had them is left as it was, so an edit that leaves `build.prj` alone bakes no light.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LevelPart {
   /// The scene built into `build.prj` and the other files the steps read, and the level's files no step writes.
@@ -21,9 +21,6 @@ pub(crate) enum LevelPart {
 }
 
 impl LevelPart {
-  /// Every part, in the order a compile settles them.
-  pub(crate) const ALL: [Self; 4] = [Self::Build, Self::Geometry, Self::Details, Self::Ai];
-
   /// What the AI map's covers are traced through, which decides what its part reads.
   pub(crate) const AI_COVERS: AiMapCovers = AiMapCovers::Full;
 

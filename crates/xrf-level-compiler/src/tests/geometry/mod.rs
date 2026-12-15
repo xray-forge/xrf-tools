@@ -1,5 +1,5 @@
 pub(super) mod geometry_mesh;
-mod level;
+pub(super) mod level;
 mod placement;
 mod progressive;
 mod sectors;

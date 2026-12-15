@@ -114,7 +114,7 @@ impl LevelPacker<'_> {
   }
 
   /// The steps of `part` of `level` run on `inputs`, the files the parts before it made by their names in the level's
-  /// directory.
+  /// directory. `on_ray_model` takes `build.cform`'s bytes where the part makes it, long before the part ends.
   ///
   /// # Errors
   ///
@@ -125,6 +125,7 @@ impl LevelPacker<'_> {
     level: &XrayLogicalPath,
     part: LevelPart,
     inputs: BTreeMap<String, Vec<u8>>,
+    on_ray_model: impl FnMut(&[u8]),
   ) -> XrfResult<PackedLevel> {
     let reads: AssetReads<'_> = AssetReads::new(self.source);
     let textures: LevelTextureSource<'_, '_> = LevelTextureSource::new(&reads, level);
@@ -147,6 +148,7 @@ impl LevelPacker<'_> {
         light_quality: self.profile.get_light_quality(),
       },
       self.job,
+      on_ray_model,
     )?;
     let mut packed: PackedLevel = Self::pack(level, part, compiled.files)?;
 

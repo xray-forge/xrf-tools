@@ -38,6 +38,10 @@ impl AiCoverPass {
   /// `cover_distance`, how far a node's covers look across the ground.
   const REACH: f32 = 30.0;
 
+  /// The other nodes mixed as one parallel loop, a fraction of a second on every thread: a thread waiting on other work
+  /// beside the map, such as the light, may take up half of such a loop, and is back once that half is done.
+  const BLOCK_NODES: usize = 1 << 13;
+
   /// A cover summed over its four directions from which a node counts as open, `4 * .999f`.
   const OPEN: f32 = 4.0 * 0.999;
 
@@ -225,23 +229,31 @@ impl AiCoverPass {
 
     let scope: JobScope = job.enter(Self::PROGRESS_OTHERS, Some((vertices.len() - corners.len()) as u64));
 
-    (0..vertices.len())
-      .into_par_iter()
-      .map_init(Vec::new, |nearest, node| {
-        if is_corner[node] {
-          return Ok(None);
-        }
+    let mut mixed: Vec<Option<AiNodeCovers>> = Vec::with_capacity(vertices.len());
 
-        job.check_cancelled()?;
-        tree.find_nearest(&positions[node], Self::REACH, &positions, nearest);
+    for first in (0..vertices.len()).step_by(Self::BLOCK_NODES) {
+      let block: Vec<Option<AiNodeCovers>> = (first..(first + Self::BLOCK_NODES).min(vertices.len()))
+        .into_par_iter()
+        .map_init(Vec::new, |nearest, node| {
+          if is_corner[node] {
+            return Ok(None);
+          }
 
-        let covers: AiNodeCovers = Self::mix(vertices, node as u32, nearest, cell_size);
+          job.check_cancelled()?;
+          tree.find_nearest(&positions[node], Self::REACH, &positions, nearest);
 
-        scope.advance();
+          let covers: AiNodeCovers = Self::mix(vertices, node as u32, nearest, cell_size);
 
-        Ok(Some(covers))
-      })
-      .collect()
+          scope.advance();
+
+          Ok(Some(covers))
+        })
+        .collect::<XrfResult<_>>()?;
+
+      mixed.extend(block);
+    }
+
+    Ok(mixed)
   }
 
   /// One other node's covers from the corner nodes `nearest` lists, in that order.

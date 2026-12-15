@@ -19,7 +19,7 @@ use crate::tests::geometry::geometry_mesh::{library, project};
 use crate::tests::light::light_quality::lit;
 
 // A floor square, and a model of a floor face and a wall face placed once beside it with its LOD.
-fn level_project() -> XrfResult<BuildPrjFile> {
+pub(crate) fn level_project() -> XrfResult<BuildPrjFile> {
   let face = |vertices: [u32; 3], material: u16| BuildPrjFace {
     vertices,
     texture_coordinates: [
@@ -82,15 +82,18 @@ fn assembles_a_level_of_visuals_trees_under_their_lod_and_one_rooted_sector() ->
     has_image: false,
     is_implicitly_lit: false,
   }];
-  let level: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
-    project: &file,
-    library: &library(),
-    textures: &textures,
-    texture_files: &DirectorySource::default(),
-    quality: LightQuality::Draft,
-    light: None,
-    job: &JobHandle::inert(),
-  })?;
+  let level: GeometryLevel = GeometryLevel::compile(
+    &GeometryLevelRequest {
+      project: &file,
+      library: &library(),
+      textures: &textures,
+      texture_files: &DirectorySource::default(),
+      quality: LightQuality::Draft,
+      light: None,
+      job: &JobHandle::inert(),
+    },
+    |_| Ok(()),
+  )?;
   let records: &[LevelVisualRecord] = level.record.visuals.as_deref().unwrap_or_default();
   let of_type = |model_type: OgfModelType| -> Vec<usize> {
     (0..records.len())

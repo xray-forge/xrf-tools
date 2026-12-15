@@ -60,8 +60,6 @@ pub(crate) struct GeometryLevel {
   pub(crate) fast: LevelGeomBuffers,
   /// `level.cform`.
   pub(crate) collision: LevelCformGeometry,
-  /// `build.cform`.
-  pub(crate) ray_model: BuildCformFile,
   /// `build.lights`.
   pub(crate) lights: LevelLightsFile,
   /// Each lightmap page's two textures: the baked pages
@@ -91,13 +89,17 @@ impl GeometryLevel {
 
   /// Compiles the request's project through xrLC's geometry phases, then bakes its light ([`LightBaker::bake`]) where
   /// asked, whose pages decide which splits join into a visual; else every lightmapped visual takes the neutral pair
-  /// ([`LightDraft`]).
+  /// ([`LightDraft`]). `on_ray_model` takes the ray model once it is built, seconds in, so what only traces through it
+  /// need not wait for the light.
   ///
   /// # Errors
   ///
-  /// Returns an error where a phase refuses the project, for a static light layer `build.prj` lacks, where the bake
-  /// fails, and when the job is cancelled.
-  pub(crate) fn compile(request: &GeometryLevelRequest<'_>) -> XrfResult<Self> {
+  /// Returns an error where a phase refuses the project, for a static light layer `build.prj` lacks, where
+  /// `on_ray_model` or the bake fails, and when the job is cancelled.
+  pub(crate) fn compile(
+    request: &GeometryLevelRequest<'_>,
+    on_ray_model: impl FnOnce(&BuildCformFile) -> XrfResult,
+  ) -> XrfResult<Self> {
     let GeometryLevelRequest {
       project,
       library,
@@ -124,7 +126,11 @@ impl GeometryLevel {
       phases.time("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
     let tangents: GeometryTangents = phases.time("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates));
     let ray_model: BuildCformFile = phases.time("ray model", || {
-      GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)
+      let ray_model: BuildCformFile = GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)?;
+
+      on_ray_model(&ray_model)?;
+
+      XrfResult::Ok(ray_model)
     })?;
     let lights: LevelLightsFile = LightLayers::build(project, quality)?;
 
@@ -419,7 +425,6 @@ impl GeometryLevel {
       geometry: geometry.into_buffers(header.clone(), slide_windows),
       fast: fast.into_buffers(header, Vec::new()),
       collision,
-      ray_model,
       lights,
       lightmaps,
       implicit_maps,

@@ -42,7 +42,8 @@ impl LevelCompiler {
 
   /// Runs `settings`' steps on the level `sources` holds, and answers the files they write, each touching no
   /// directory: what a step reads beyond the level's files it reads from `sources`' textures, so the files it was
-  /// compiled from are known by construction.
+  /// compiled from are known by construction. `on_ray_model` takes `build.cform`'s bytes as soon as the geometry step
+  /// makes them, long before it ends, so a compile of the AI map alone may start on them beside this one.
   ///
   /// # Errors
   ///
@@ -53,10 +54,11 @@ impl LevelCompiler {
     sources: LevelCompileSources<'_>,
     settings: &LevelCompileSettings<'_>,
     job: &JobHandle,
+    on_ray_model: impl FnMut(&[u8]),
   ) -> XrfResult<LevelCompilation> {
     let plan: LevelCompilePlan = Self::plan(&sources, settings)?;
 
-    Self::run(plan, sources, settings, job, |_, _| Ok(()))
+    Self::run(plan, sources, settings, job, on_ray_model, |_, _| Ok(()))
   }
 
   /// `steps`, each once in the order a compile runs them; every step when none is given.
@@ -137,8 +139,8 @@ impl LevelCompiler {
     Ok(LevelCompilePlan { steps, project })
   }
 
-  /// Runs `plan` on the level `sources` holds, handing each step's files to `on_step` once it has run, and answers every
-  /// file the steps wrote.
+  /// Runs `plan` on the level `sources` holds, handing `build.cform` to `on_ray_model` as [`Self::compile_sources`] does
+  /// and each step's files to `on_step` once it has run, and answers every file the steps wrote.
   ///
   /// # Errors
   ///
@@ -148,6 +150,7 @@ impl LevelCompiler {
     sources: LevelCompileSources<'_>,
     settings: &LevelCompileSettings<'_>,
     job: &JobHandle,
+    mut on_ray_model: impl FnMut(&[u8]),
     mut on_step: impl FnMut(LevelCompileStep, &BTreeMap<String, Vec<u8>>) -> XrfResult,
   ) -> XrfResult<LevelCompilation> {
     let LevelCompilePlan { steps, project } = plan;
@@ -186,7 +189,7 @@ impl LevelCompiler {
       let started: Instant = Instant::now();
       let (duration, output): (Duration, LevelCompileStepOutput) = match step {
         LevelCompileStep::Geometry => {
-          let GeometryStepRun { output, bake } = GeometryStep::run(&context, job, light)?;
+          let GeometryStepRun { output, bake } = GeometryStep::run(&context, job, light, &mut on_ray_model)?;
           // The bake ran within the geometry's compile; its time is the light step's.
           let light: Duration = bake.as_ref().map_or(Duration::ZERO, |bake| bake.duration);
 

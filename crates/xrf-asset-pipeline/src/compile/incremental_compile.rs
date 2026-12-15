@@ -50,6 +50,22 @@ impl IncrementalCompile<'_> {
     }
   }
 
+  /// Whether [`Self::settle`] is to build `recorded`, `given` naming the files it would be built from.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when a file cannot be read.
+  pub(crate) fn is_built(
+    &self,
+    recorded: &RecordedUnit<'_>,
+    given: &HashMap<RecordPath, FileDigest>,
+  ) -> XrfResult<bool> {
+    Ok(
+      self.selection.contains(recorded.unit)
+        && (!self.reuse || matches!(self.check(recorded, given)?, CompiledUnit::Stale { .. })),
+    )
+  }
+
   /// `recorded` as the earlier compile left it: up to date, or stale naming the first thing that changed.
   fn check(&self, recorded: &RecordedUnit<'_>, given: &HashMap<RecordPath, FileDigest>) -> XrfResult<CompiledUnit> {
     let Some(unit) = self.record.and_then(|record| record.units.get(&recorded.key)) else {

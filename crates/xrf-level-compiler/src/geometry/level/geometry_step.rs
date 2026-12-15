@@ -45,7 +45,7 @@ impl GeometryStep {
   }
 
   /// Compiles the level and answers what xrLC writes, its light baked with rays traced by `light` where given, else
-  /// neutral.
+  /// neutral. `on_ray_model` takes `build.cform`'s bytes as soon as they are made.
   ///
   /// # Errors
   ///
@@ -55,6 +55,7 @@ impl GeometryStep {
     context: &LevelCompileContext<'_>,
     job: &JobHandle,
     light: Option<RayTracing<'_>>,
+    on_ray_model: impl FnOnce(&[u8]),
   ) -> XrfResult<GeometryStepRun> {
     let project: &BuildPrjFile = context.get_project()?;
     let library: &ShaderCompilerFile = context.get_library()?;
@@ -62,20 +63,29 @@ impl GeometryStep {
 
     job.check_cancelled()?;
 
-    let mut compiled: GeometryLevel = GeometryLevel::compile(&GeometryLevelRequest {
-      project,
-      library,
-      textures: &textures,
-      texture_files: context.textures,
-      quality: context.settings.light_quality,
-      light,
-      job,
-    })?;
+    let mut ray_model: Vec<u8> = Vec::new();
+    let mut compiled: GeometryLevel = GeometryLevel::compile(
+      &GeometryLevelRequest {
+        project,
+        library,
+        textures: &textures,
+        texture_files: context.textures,
+        quality: context.settings.light_quality,
+        light,
+        job,
+      },
+      |model| {
+        ray_model = CompilerOutput::encode(|writer| model.write(writer))?;
+        on_ray_model(&ray_model);
+
+        Ok(())
+      },
+    )?;
 
     job.check_cancelled()?;
 
     let mut phases: LevelCompilePhases = LevelCompilePhases::of(std::mem::take(&mut compiled.phases));
-    let files: BTreeMap<String, Vec<u8>> = phases.time("files", || Self::encode_files(&compiled))?;
+    let files: BTreeMap<String, Vec<u8>> = phases.time("files", || Self::encode_files(&compiled, ray_model))?;
 
     Ok(GeometryStepRun {
       output: LevelCompileStepOutput {
@@ -87,12 +97,13 @@ impl GeometryStep {
     })
   }
 
-  /// The files of the compiled level, by their paths in the level's directory, each lightmap and implicit map encoded.
+  /// The files of the compiled level, by their paths in the level's directory, each lightmap and implicit map encoded;
+  /// `ray_model` is `build.cform`'s, encoded already.
   ///
   /// # Errors
   ///
   /// Returns an error when a file does not encode.
-  fn encode_files(compiled: &GeometryLevel) -> XrfResult<BTreeMap<String, Vec<u8>>> {
+  fn encode_files(compiled: &GeometryLevel, ray_model: Vec<u8>) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     let collision = compiled.get_collision_file()?;
     let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
@@ -112,10 +123,7 @@ impl GeometryStep {
       String::from(LevelCformFile::FILE_NAME),
       CompilerOutput::encode(|writer| collision.write_with_geometry(&compiled.collision, writer))?,
     );
-    files.insert(
-      String::from(BuildCformFile::FILE_NAME),
-      CompilerOutput::encode(|writer| compiled.ray_model.write(writer))?,
-    );
+    files.insert(String::from(BuildCformFile::FILE_NAME), ray_model);
     files.insert(
       String::from(LevelLightsFile::FILE_NAME),
       CompilerOutput::encode(|writer| compiled.lights.write(writer))?,

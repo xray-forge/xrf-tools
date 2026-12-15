@@ -80,6 +80,7 @@ fn compiles_files_in_memory_as_a_directory_and_reads_textures_only_through_their
     },
     &request.get_settings(),
     &JobHandle::inert(),
+    |_| (),
   )?;
   let runs = |report: &LevelCompileReport| report.steps.iter().map(|step| step.step).collect::<Vec<_>>();
 
@@ -162,6 +163,7 @@ fn refuses_files_in_memory_lacking_a_steps_input_or_library_before_running_anyth
         },
         &request.get_settings(),
         &JobHandle::inert(),
+        |_| (),
       )
       .unwrap_err()
       .to_string(),

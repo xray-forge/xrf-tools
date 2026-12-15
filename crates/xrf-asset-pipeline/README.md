@@ -87,8 +87,9 @@ own texture before the shared one.
 - The levels compile beside the other units, as none reads what another unit writes, and the game spawns after them.
   Where the CPU traces the rays, two levels compile at once: one level leaves some threads idle, and a second fills
   them. Each holds its scene in memory, so no more than two. Where a GPU
-  traces them, one at a time, as two lights would share that GPU and its memory. A level's parts run in order, and
-  where one fails no other level is started.
+  traces them, one at a time, as two lights would share that GPU and its memory. A level's parts settle in order, and
+  where one fails no other level is started. The AI map compiles beside the geometry and its light from the moment the
+  geometry has made `build.cform`, seconds in, and waits in memory for its turn.
 - A level whose scene would lose a shipped breakable part is kept as its files: the parts are numbered in the scene's
   order, and each number after the lost one would name another. A part no breakable places is no loss: its glass is
   held as an object the scene does not place, and the compile writes no file for it.

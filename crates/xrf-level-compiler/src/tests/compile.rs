@@ -4,17 +4,21 @@ use std::path::{Path, PathBuf};
 use xrf_chunk::ChunkWriter;
 use xrf_dds::{DdsEncoding, DdsMipChain, DdsMipmaps, ImageFormat, Quality, Rgba, RgbaImage};
 use xrf_error::XrfResult;
+use xrf_fs::DirectorySource;
 use xrf_job::JobHandle;
-use xrf_level::BuildPrjFile;
+use xrf_level::{BuildCformFile, BuildPrjFile};
 use xrf_shaders::ShaderCompilerFile;
 use xrf_testing::GeneratedResources;
 use xrf_thm::{ThmFile, ThmTextureFlag, ThmTextureFlags, ThmTextureParamChunk};
 
 use crate::ai::ai_map_covers::AiMapCovers;
+use crate::compile::level_compilation::LevelCompilation;
 use crate::compile::level_compile_request::LevelCompileRequest;
+use crate::compile::level_compile_sources::LevelCompileSources;
 use crate::compile::level_compile_step::LevelCompileStep;
 use crate::compile::level_compiler::LevelCompiler;
-use crate::tests::geometry::geometry_mesh::project;
+use crate::tests::geometry::geometry_mesh::{library, project};
+use crate::tests::geometry::level::level_project;
 
 fn level(name: &str, files: &[&str]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
@@ -168,6 +172,33 @@ fn refuses_the_geometry_step_without_the_compiler_shader_library() -> XrfResult 
     error.contains("geometry step needs") && error.contains("shaders_xrlc.xr"),
     "{error}"
   );
+
+  Ok(())
+}
+
+#[test]
+fn hands_over_the_ray_model_the_geometry_writes_once() -> XrfResult {
+  let level: PathBuf = level("early_ray_model", &[])?;
+  let mut shaders: ChunkWriter = ChunkWriter::new();
+  let mut handed: Vec<Vec<u8>> = Vec::new();
+
+  write_ground_thm(&level, ThmTextureFlags::DEFAULT)?;
+  library().write(&mut shaders)?;
+
+  let request: LevelCompileRequest = request(&level, &[LevelCompileStep::Geometry]);
+  let compiled: LevelCompilation = LevelCompiler::compile_sources(
+    LevelCompileSources {
+      level: String::from("test_level"),
+      files: built(&level_project()?)?,
+      compiler_shaders: Some(shaders.buffer),
+      textures: &DirectorySource::new(request.get_textures_roots()),
+    },
+    &request.get_settings(),
+    &JobHandle::inert(),
+    |ray_model| handed.push(ray_model.to_vec()),
+  )?;
+
+  assert_eq!(handed, [compiled.files[BuildCformFile::FILE_NAME].clone()]);
 
   Ok(())
 }

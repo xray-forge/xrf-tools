@@ -59,6 +59,7 @@ impl PreparedLevelCompile<'_> {
       },
       &request.get_settings(),
       job,
+      |_| (),
       on_step,
     )
   }

@@ -21,7 +21,8 @@ A level compiles from its files in memory or from its directory:
 - `LevelCompiler::compile_sources` takes `LevelCompileSources` (the level's files by name, `shaders_xrlc.xr`'s bytes
   and the textures as an `xrf-fs` `FileSource`) and `LevelCompileSettings`, and answers the files its steps write
   (`LevelCompilation`) without touching a directory. Every texture a step reads goes through the source, so a caller
-  implementing it over its own tree knows what the level was compiled from.
+  implementing it over its own tree knows what the level was compiled from. It hands over `build.cform` as soon as the
+  geometry step has made it, so a compile of the AI map alone can run beside the rest.
 - `LevelCompiler::compile` reads a level's directory, runs the same steps, and writes each step's files beside its
   inputs as the step ends, so a later step's failure keeps what an earlier one wrote.
 
