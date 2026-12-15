@@ -9956,7 +9956,6 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
- "xrf-game-command",
 ]
 
 [[package]]

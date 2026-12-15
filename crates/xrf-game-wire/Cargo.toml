@@ -13,7 +13,6 @@ path = "src/lib.rs"
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-xrf-game-command = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }

@@ -16,9 +16,9 @@ use crate::server::mcp_exposed_tool::McpExposedTool;
 use crate::server::mcp_tool_result::McpToolResult;
 
 /// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
-/// each command a game's description offers as a tool of its own (its `exposure`) is one more, written from what the
-/// description says of it and called as a `command` request with its arguments as the command's values, answered
-/// with its lines as text and its typed answer as structured content. A list is made from one description, and made
+/// each command a game's description exposes (its `exposure`, a call the bridge names `game_<call>`) is one more,
+/// written from what the description says of it and called as a `command` request with its arguments as the command's
+/// values, answered with its lines as text and its typed answer as structured content. A list is made from one description, and made
 /// anew from the next once a game describes itself otherwise.
 pub(crate) struct McpTools {
   /// Every tool `tools/list` answers: the bridge's own, then the exposed commands' in the description's order.
@@ -60,8 +60,9 @@ impl McpTools {
     },
   ];
 
-  /// Creates the list of the bridge's own tools and one per command `described` offers as a tool, in its order; its
-  /// own tools alone where no game described itself. An exposure naming a tool listed already is left out, logged.
+  /// Creates the list of the bridge's own tools and one per command `described` exposes, in its order, named for its
+  /// call (`name_exposed`); its own tools alone where no game described itself. An exposure whose tool is listed
+  /// already is left out, logged.
   pub(crate) fn new(described: Option<&GameDescribed>) -> Self {
     static OWN: LazyLock<Value> = LazyLock::new(McpTools::create_own);
 
@@ -72,11 +73,12 @@ impl McpTools {
       .iter()
       .flat_map(|described| &described.description.console.commands)
     {
-      let Some(tool) = &command.exposure else {
+      let Some(call) = &command.exposure else {
         continue;
       };
+      let tool: String = Self::name_exposed(call);
 
-      if tools.iter().any(|listed| listed["name"] == *tool) {
+      if tools.iter().any(|listed| listed["name"] == tool) {
         log::warn!(
           "'{}' is offered as tool '{tool}', which the bridge lists already",
           command.name
@@ -85,9 +87,9 @@ impl McpTools {
         continue;
       }
 
-      tools.push(Self::create_exposed(tool, command));
+      tools.push(Self::create_exposed(&tool, command));
       exposed.push(McpExposedTool {
-        tool: tool.clone(),
+        tool,
         command: command.name.clone(),
       });
     }
@@ -117,6 +119,12 @@ impl McpTools {
       .iter()
       .find(|tool| tool["name"] == name)
       .map(|tool| &tool["inputSchema"])
+  }
+
+  /// The tool's name for exposed call `call`, the bridge's prefix before it, as every tool of the bridge's is named
+  /// (`game_pose` for `pose`).
+  fn name_exposed(call: &str) -> String {
+    format!("game_{call}")
   }
 
   /// Creates `command`'s tool, named `tool`, from what the game describes of it: its description the command's help

@@ -195,7 +195,8 @@ fn leaves_an_exposed_commands_values_to_the_game_refusing_only_an_argument_its_s
 }
 
 /// An exposed command's tool is written from what the game describes of it, so the tool and the console's help say the
-/// same: its name the command's exposure, its schemas the command's input and answer, its description its help line.
+/// same: its name `game_` and the command's exposed call, its schemas the command's input and answer, its description
+/// its help line. A call whose tool the bridge has already is left out.
 #[test]
 fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   let spin: GameConsoleCommandDescription = GameConsoleCommandDescription {
@@ -204,7 +205,7 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
     availability: String::from("cheat"),
     usage: String::new(),
     input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
-    exposure: Some(String::from("game_spin")),
+    exposure: Some(String::from("spin")),
     answer: None,
   };
   let free: GameConsoleCommandDescription = GameConsoleCommandDescription {
@@ -212,7 +213,17 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
     exposure: None,
     ..spin.clone()
   };
-  let tools: McpTools = McpTools::new(Some(&GameDescribed::new(describe(vec![free, describe_pose(), spin]))));
+  let quit: GameConsoleCommandDescription = GameConsoleCommandDescription {
+    name: String::from("quit"),
+    exposure: Some(String::from("quit")),
+    ..spin.clone()
+  };
+  let tools: McpTools = McpTools::new(Some(&GameDescribed::new(describe(vec![
+    free,
+    describe_pose(),
+    quit,
+    spin,
+  ]))));
   let listed: &[Value] = tools.list().as_array().expect("a list");
   let names: Vec<&str> = listed.iter().filter_map(|tool| tool["name"].as_str()).collect();
   let find = |name: &str| listed.iter().find(|tool| tool["name"] == name).expect("listed");
@@ -220,7 +231,12 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   assert_eq!(
     names[names.len() - 2..],
     ["game_pose", "game_spin"],
-    "after its own, in the description's order, a command offered as no tool left out"
+    "after its own, in the description's order, a command exposed as no call left out"
+  );
+  assert_eq!(
+    names.iter().filter(|name| **name == "game_quit").count(),
+    1,
+    "a call named as a tool of the bridge's own is left out"
   );
   assert_eq!(find("game_pose")["inputSchema"], describe_pose().input);
   assert_eq!(find("game_pose").get("outputSchema"), describe_pose().answer.as_ref());

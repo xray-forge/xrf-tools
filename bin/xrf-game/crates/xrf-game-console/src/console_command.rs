@@ -2,7 +2,8 @@ use std::fmt;
 
 use serde_json::Value;
 use xrf_game_command::{
-  CommandAnswer, CommandAnswering, CommandAvailability, CommandRefusal, CommandSignature, CommandValues,
+  CommandAnswer, CommandAnswering, CommandAvailability, CommandExposure, CommandRefusal, CommandSignature,
+  CommandValues,
 };
 
 use crate::console_answer::ConsoleAnswer;
@@ -20,8 +21,8 @@ pub type ConsoleRun<F> =
   Box<dyn for<'a> Fn(&mut <F as ConsoleFamily>::Context<'a>, Option<&str>) -> ConsoleReply + Send>;
 
 /// Console command, made from its declaration: name, usage and help for `help` and suggestions, listed arguments,
-/// availability, whether agents call it as a tool of its own, the handlers running it from a line's words and from
-/// values, and its account as declared (`create_info`).
+/// availability, the remote call agents reach it by where it is exposed, the handlers running it from a line's words
+/// and from values, and its account as declared (`create_info`).
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
   pub name: String,
@@ -33,8 +34,8 @@ pub struct ConsoleCommand<F: ConsoleFamily> {
   pub arguments: Vec<ConsoleArgument>,
   /// Which builds hold it, as its declaration states.
   pub availability: CommandAvailability,
-  /// Whether the bridge offers it to agents as a tool of its own, as its declaration states.
-  pub is_exposed: bool,
+  /// The remote call agents reach it by with values, as its declaration names it; none for a command not exposed.
+  pub exposure: Option<CommandExposure>,
   /// Handler run from a line's words.
   pub run: ConsoleRun<F>,
   /// Handler run from values, no line between (`ConsoleRegistry::execute_values`).
@@ -63,7 +64,7 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
       help: String::from(signature.about),
       arguments,
       availability: signature.availability,
-      is_exposed: signature.is_exposed,
+      exposure: signature.exposure,
       signature: declared,
       answer: None,
       run: Box::new(move |context: &mut F::Context<'_>, words: Option<&str>| {
@@ -160,7 +161,7 @@ impl<F: ConsoleFamily> fmt::Debug for ConsoleCommand<F> {
       .field("help", &self.help)
       .field("arguments", &self.arguments)
       .field("availability", &self.availability)
-      .field("is_exposed", &self.is_exposed)
+      .field("exposure", &self.exposure)
       .finish_non_exhaustive()
   }
 }

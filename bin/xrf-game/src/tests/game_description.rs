@@ -1,9 +1,11 @@
 use clap::Parser;
-use xrf_game_wire::{GameConsoleCommandDescription, GameDescription, GameDescriptionDigest, GameExposedCommands};
+use xrf_game_command::CommandAnswer;
+use xrf_game_wire::{GameConsoleCommandDescription, GameDescription, GameDescriptionDigest};
 use xrf_testing::SnapshotFile;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
+use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
 use crate::description::game_describer::GameDescriber;
 use crate::tests::fixtures::console;
 
@@ -52,18 +54,33 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
   );
 }
 
+/// Each command's exposure, input and answer are read from what the console registered, its declaration's, so the
+/// bridge lists from the description a tool for each command a declaration exposes and for no other.
 #[test]
-fn describes_each_exposed_command_with_its_tool_input_and_answer_as_the_bridge_lists_them() {
+fn describes_each_command_with_the_call_input_and_answer_it_was_registered_with() {
   let description: GameDescription = GameDescriber::describe();
 
-  for exposed in GameExposedCommands::ALL {
-    let described: &GameConsoleCommandDescription = find_command(&description, &exposed.signature().format_name());
+  for info in console().list_infos() {
+    let name: String = info.signature.format_name();
+    let described: &GameConsoleCommandDescription = find_command(&description, &name);
 
-    assert_eq!(described.exposure.as_deref(), Some(exposed.tool));
-    assert_eq!(described.input, exposed.signature().create_schema());
-    assert_eq!(described.answer, exposed.create_answer_schema());
+    assert_eq!(
+      described.exposure.as_deref(),
+      info.signature.exposure.map(|exposure| exposure.call),
+      "{name}"
+    );
+    assert_eq!(described.input, info.signature.create_schema(), "{name}");
+    assert_eq!(described.answer, info.answer, "{name}");
   }
 
+  let pose: &GameConsoleCommandDescription = find_command(&description, "camera pose");
+
+  assert_eq!(
+    pose.exposure.as_deref(),
+    Some("pose"),
+    "the call, the bridge's tool game_pose"
+  );
+  assert_eq!(pose.answer, Some(GameCameraPoseAnswer::create_schema()));
   assert_eq!(find_command(&description, "camera free").exposure, None);
   assert_eq!(find_command(&description, "camera free").answer, None);
 }

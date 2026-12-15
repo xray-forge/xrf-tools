@@ -21,7 +21,7 @@ pub enum GameRequestKind {
     #[serde(flatten)]
     subject: GameReadSubject,
   },
-  /// Runs `name`, a command the game describes as offered to agents as a tool of its own (an `exposure` in its
+  /// Runs `name`, a command the game describes as exposed to agents as a call of its own (an `exposure` in its
   /// `GameDescription`), with `values`, answered with the console's lines once the command answers, as a console line
   /// is, and its typed answer where it declares one (`GameConsoleResult`). The game refuses a name it offers no tool by
   /// and values its signature refuses, in the console's words.

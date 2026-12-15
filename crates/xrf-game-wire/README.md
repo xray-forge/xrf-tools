@@ -3,15 +3,12 @@
 Messages and checks the native game and its MCP bridge share to drive the game from an agent. The game reads them in
 [xrf-game-endpoint](../../bin/xrf-game/crates/xrf-game-endpoint/README.md) and the bridge sends them from
 [xrf-game-mcp](../../bin/xrf-game-mcp/README.md); both run the same checks, so they refuse the same input in the same
-words. The crate holds five contracts:
+words. The crate holds four contracts and names no command and no type of the game's:
 
 - **Line protocol**: requests, answers and events, one JSON object a line, with every state-free bound
   (`GameRequestKind::check`).
 - **Launch**: `GameLaunch`, the options a bridge starts the game with and the command line they become.
 - **Attach file**: `GameAttach`, what a `--listen` game writes to `attach.json` so a bridge can find it.
-- **Exposed commands**: `GameExposedCommands`, the static catalog the game names its exposed commands' tools by,
-  each declared here with its arguments in the game's command model,
-  [xrf-game-command](../../bin/xrf-game/crates/xrf-game-command/README.md). The bridge reads none of it.
 - **Description**: `GameDescription`, the format of the game's account of its own interfaces, which the bridge lists
   an exposed command's tool from ([Description](#description)).
 
@@ -64,7 +61,6 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 | Read rows (`GameReadSubject::MOST_ROWS`)   | 200                                             |
 | Frame span                                 | above 0, at most 10 s                           |
 | Object id, event tick                      | 53 bits                                         |
-| `camera pose` coordinate, by its signature | 100 km                                          |
 | Mouse counts, place                        | 100,000                                         |
 | Wheel step                                 | 1,000 lines                                     |
 | One request's input (`GameInput::LONGEST`) | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
@@ -74,7 +70,8 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 | Key name                                   | 64 characters                                   |
 
 A console line's bound is never below the command model's longest rest of a line (`CommandKind::LONGEST_REST`), so a
-line the console takes whole crosses the wire; a test holds the two.
+line the console takes whole crosses the wire; the game's tests, which link both, hold the two
+(`bin/xrf-game/src/tests/game_control.rs`).
 
 ### Request kinds
 
@@ -84,9 +81,9 @@ line the console takes whole crosses the wire; a test holds the two.
   `GameFrameSection`, all but `groups` and `graph` by default, and `seconds`), `weather` and `sound` (`voices`).
   Omitted counts take the panel default of 50. What a reading holds is the game's rule
   ([xrf-game](../../bin/xrf-game/README.md)).
-- **`command`** runs a command the game's description offers as a tool (its `exposure`) by its whole `name` with
-  `values`, its arguments by name, which the game reads against the command's signature, refusing in the console's
-  words ([Exposed commands](#exposed-commands)), and answers with the console's lines and its typed answer
+- **`command`** runs a command the game's description exposes (its `exposure`) by its whole `name` with `values`, its
+  arguments by name, which the game reads against the command's signature, refusing in the console's words
+  ([Exposed commands](#exposed-commands)), and answers with the console's lines and its typed answer
   (`GameConsoleResult`: `lines`, and `value` where the command declares an answer) as `console` does, once the command
   answers: `camera pose` (`game_pose`) at the tick taking the actor's pose, at once while paused or for the free camera.
 - **`describe`** answers the game's `GameDescription`, the one `xrf-game help --json` prints, made once at the run's
@@ -153,25 +150,15 @@ exit. A bridge reads it to attach; a file without the digest, from an older game
 
 ## Exposed commands
 
-An exposed command's declaration (`IS_EXPOSED`) and its `Arguments` live here for now. The `Arguments` type stays first
-in its command's file, as every declaration's does; the game implements the console's `run` for the wire's type in an
-aspect file of its own (`bin/xrf-game/src/tools/control/game_camera_pose_command_run.rs`) and registers it.
-
-`GameExposedCommands::ALL` lists each as a `GameExposedCommand`: its tool's name (`game_pose`), its declaration's
-`signature` and, made by `answering::<C>`, its answer's schema, a `const` that refuses, as it compiles, a command not
-declared exposed. The game names each command's `exposure` in its description by it; the bridge lists the tools from
-the description alone. A call is a `command` request with the tool's arguments as values: the bridge checks only that
-they are an object whose names the tool's schema lists, and the game refuses a name its description offers no tool
-by and values the signature refuses (`CommandValues::read_json`), then runs them through
-`ConsoleRegistry::execute_values`, the same `run` a console line reaches.
-
-A command answering a typed value beside its lines implements `CommandAnswering`, its `Answer` a struct deriving
-`CommandAnswer` (serde's `Serialize` beside it), declared after its `Arguments` in its command's file
-(`GameCameraPoseAnswer`). Each field is named as written and described by its doc: a `bool`, a whole or real number, a
-`String` or a point, an `Option` one written as null when empty; every field is required, so the schema says what an
-agent reads. The game's `run` answers `ConsoleAnswer::answer::<C>(lines, &answer)`, the console shows the lines, and
-the bridge gives the lines as text and the value as the call's structured content. A command declaring none answers
-lines alone. Today the catalog lists `camera pose`.
+The wire declares no command. A command's declaration in the game names its exposure (`CommandDeclaration::EXPOSURE`,
+the call `pose` for `camera pose`), and the game's description carries it as the command's `exposure`; the bridge
+lists one tool per described command with one, named `game_<call>` (`game_pose`), from the description alone. A call
+is a `command` request with the tool's arguments as values: the bridge checks only that they are an object whose names
+the tool's schema lists, and the game refuses a name its description exposes no call by and values the signature
+refuses (`CommandValues::read_json`), then runs them through `ConsoleRegistry::execute_values`, the same `run` a console
+line reaches. It answers with the console's lines and, for a command declaring a typed answer
+(`CommandAnswering`), that answer as `GameConsoleResult::value`, which the bridge gives as the call's structured
+content.
 
 ## Description
 
@@ -184,7 +171,7 @@ type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section 
   is a `flag`.
 - `console` (`GameConsoleDescription`): every command a console line runs, `help` among them, by whole name, each with
   its `about`, `availability` (`shipping`, `cheat` or `development`), `usage`, its arguments as JSON Schema (`input`),
-  its `exposure` (the bridge tool calling it, or null) and the JSON Schema of its typed `answer` (or null).
+  its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed `answer` (or null).
 
 The game builds it from what it holds, so a description has a stable order and no path, time or machine fact.
 `GameDescriptionDigest::of` hashes its canonical JSON (compact, keys in order) with 64-bit FNV-1a, written as sixteen

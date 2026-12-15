@@ -1,7 +1,6 @@
 use std::time::Duration;
 
 use serde_json::json;
-use xrf_game_command::CommandKind;
 
 use crate::description::game_console_description::GameConsoleDescription;
 use crate::description::game_description::GameDescription;
@@ -506,14 +505,6 @@ fn refuses_a_console_line_typed_text_or_key_name_past_its_length_counted_in_char
   assert_eq!(wait("ы".repeat(GameRequestKind::MOST_LINE_CHARS)), None);
   assert_eq!(text("ы".repeat(GameInput::MOST_TEXT_CHARS)), None);
   assert_eq!(keys("ы".repeat(GameInput::MOST_KEY_CHARS)), [None, None, None]);
-}
-
-/// A console line the command model takes whole, its rest of a line at its longest, crosses the wire too.
-#[test]
-fn carries_a_console_line_as_long_as_the_command_model_takes() {
-  let line: String = "x".repeat(CommandKind::LONGEST_REST);
-
-  assert_eq!(GameRequestKind::Console { line }.check(), None);
 }
 
 #[test]

@@ -7,11 +7,12 @@ use std::time::{Duration, Instant};
 
 use log::{Level, Record};
 use serde_json::Value;
+use xrf_game_command::CommandKind;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
-use xrf_game_wire::{GameCaptureMode, GameResponse, GameWaitFlow, GameWaitUntil};
+use xrf_game_wire::{GameCaptureMode, GameRequestKind, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
 use crate::console::flight::game_console_flights::GameConsoleFlights;
@@ -563,4 +564,13 @@ fn refuses_a_tick_goal_while_no_loop_runs_and_fails_a_wait_whose_console_line_wa
     None
   );
   assert_eq!(wait.console_lines, Some(vec![String::from("Steps 1 tick")]));
+}
+
+/// A console line the command model takes whole, its rest of a line at its longest, crosses the wire too; the game
+/// holds the two, since the wire names no model.
+#[test]
+fn carries_a_console_line_as_long_as_the_command_model_takes() {
+  let line: String = "x".repeat(CommandKind::LONGEST_REST);
+
+  assert_eq!(GameRequestKind::Console { line }.check(), None);
 }

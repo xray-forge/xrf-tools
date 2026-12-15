@@ -373,7 +373,7 @@
           ],
           "type": "object"
         },
-        "exposure": "game_pose",
+        "exposure": "pose",
         "answer": {
           "additionalProperties": false,
           "properties": {

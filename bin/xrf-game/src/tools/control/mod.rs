@@ -1,7 +1,5 @@
-pub(crate) mod game_camera_pose_command_run;
 pub(crate) mod game_control;
 pub(crate) mod game_control_input;
-pub(crate) mod game_control_pose;
 pub(crate) mod game_control_read;
 pub(crate) mod game_control_wait;
 pub(crate) mod game_held_button;

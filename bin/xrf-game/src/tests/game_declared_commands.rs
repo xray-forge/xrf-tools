@@ -1,10 +1,14 @@
 use std::fmt::Debug;
+use std::sync::Arc;
 
-use xrf_game_command::{CommandAvailability, CommandDeclaration, CommandKind, CommandNoArguments, CommandValues};
+use xrf_game_command::{
+  CommandAvailability, CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments, CommandValues,
+};
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_ui::{UiMainMenuAsk, UiSavesAction};
-use xrf_game_wire::{GameCameraPoseArguments, GameCameraPoseCommand, GameExposedCommands, GameReadSubject};
+use xrf_game_wire::GameReadSubject;
+use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
 use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
@@ -13,6 +17,7 @@ use crate::console::commands::alife::game_find_command::{GameFindArguments, Game
 use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
+use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
 use crate::console::commands::inventory::game_inventory_drop_command::{
@@ -477,26 +482,31 @@ fn declares_every_registered_command_with_the_availability_it_states() {
   );
 }
 
-/// The commands the game registers as exposed are those the wire's catalog offers the bridge, so every tool the
-/// bridge lists before a game runs reaches a command the game runs, and no command declared exposed goes unoffered.
+/// A command is exposed by its declaration alone, registered by its own system with the call it names: no list kept
+/// elsewhere, so the bridge lists a tool for each from the description. `camera pose` is the camera group's, so a
+/// console assembled without the tools holds it too.
 #[test]
-fn registers_as_exposed_exactly_the_commands_the_bridge_offers_as_tools() {
-  let console: GameConsole = console();
-  let mut registered: Vec<String> = console
-    .list_commands()
-    .filter(|command| command.is_exposed)
-    .map(|command| command.name.clone())
-    .collect();
-  let mut offered: Vec<String> = GameExposedCommands::ALL
-    .iter()
-    .map(|command| command.signature().format_name())
-    .collect();
+fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own_system() {
+  let exposed = |console: &GameConsole| {
+    console
+      .list_commands()
+      .filter_map(|command| {
+        command
+          .exposure
+          .map(|exposure| format!("{} as {}", command.name, exposure.call))
+      })
+      .collect::<Vec<String>>()
+  };
 
-  registered.sort();
-  offered.sort();
-
-  assert_eq!(registered, offered);
-  assert_eq!(offered, ["camera pose"]);
+  assert_eq!(exposed(&console()), ["camera pose as pose"]);
+  assert_eq!(
+    exposed(&GameConsole::new(Arc::new(LogLevels::new(
+      LogFilter::without_directives()
+    )))),
+    ["camera pose as pose"],
+    "the camera group registers it, not the tools"
+  );
+  assert_eq!(GameCameraPoseCommand::EXPOSURE, Some(CommandExposure { call: "pose" }));
 }
 
 /// A line the game's own menu, its saves window and the player's keys send names a command every build holds, as

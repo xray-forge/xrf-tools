@@ -42,7 +42,8 @@ assert_eq!(values.create_line(&Step::signature()), "step 10");
 ## Declaration and signature
 
 A command is a unit struct implementing `CommandDeclaration`: its `NAME`, a `GROUP` where it is a noun's verb
-(`weather set`), its `ABOUT` text, `IS_EXPOSED` where agents call it as a tool of its own, its `AVAILABILITY` (a
+(`weather set`), its `ABOUT` text, an `EXPOSURE` where agents reach it as a call of its own (a `CommandExposure`
+naming the call, `pose`, which the bridge offers as its tool `game_pose`), its `AVAILABILITY` (a
 `CommandAvailability`: `Shipping`, `Cheat` or `Development`, with no default, so every declaration states which builds
 hold it), and its `Arguments` type, derived with `CommandArguments` beside serde's derives, so its arguments are
 declared once, as fields; one taking nothing takes `CommandNoArguments`. `signature()` gives its `CommandSignature`:

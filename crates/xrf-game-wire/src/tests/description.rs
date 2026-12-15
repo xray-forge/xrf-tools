@@ -63,7 +63,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   let digest: GameDescriptionDigest = GameDescriptionDigest::of(&describe());
   let mut changed: GameDescription = describe();
 
-  changed.console.commands[0].exposure = Some(String::from("game_step"));
+  changed.console.commands[0].exposure = Some(String::from("step"));
 
   assert_eq!(digest, GameDescriptionDigest::of(&describe()));
   assert_ne!(digest, GameDescriptionDigest::of(&changed));

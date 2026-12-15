@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::CommandArguments;
 use crate::command_availability::CommandAvailability;
 use crate::command_declaration::CommandDeclaration;
+use crate::command_exposure::CommandExposure;
 use crate::command_no_arguments::CommandNoArguments;
 
 /// A pose as the console's `camera pose` takes it: two points, the second optional, and two keywords.
@@ -18,7 +19,7 @@ impl CommandDeclaration for Pose {
   const ABOUT: &'static str = "stands the actor at x y z in metres, looking at the target or as the view faces, as a \
     recorded command; with free, the free camera instead, the actor standing where it was; with fade, the view black \
     across the jump until it is drawn whole, at most 1 s; as the bridge's pose, to its bounds";
-  const IS_EXPOSED: bool = true;
+  const EXPOSURE: Option<CommandExposure> = Some(CommandExposure { call: "pose" });
   const AVAILABILITY: CommandAvailability = CommandAvailability::Cheat;
 
   type Arguments = PoseArguments;

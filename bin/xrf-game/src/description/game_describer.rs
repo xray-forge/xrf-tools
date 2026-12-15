@@ -4,7 +4,7 @@ use std::sync::Arc;
 use clap::{Arg, Command, CommandFactory};
 use xrf_game_console::ConsoleCommandInfo;
 use xrf_game_wire::{
-  GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameExposedCommands, GameLaunchDescription,
+  GameConsoleCommandDescription, GameConsoleDescription, GameDescription, GameLaunchDescription,
   GameLaunchOptionDescription,
 };
 use xrf_logging::{LogFilter, LogLevels};
@@ -109,13 +109,10 @@ impl GameDescriber {
     }
   }
 
-  /// Describes the command `info` declares: its exposure the tool the bridge's catalog offers it as, where it does.
+  /// Describes the command `info` declares: its exposure the call its declaration exposes it as, where it does.
   fn describe_command(info: ConsoleCommandInfo) -> GameConsoleCommandDescription {
-    let name: String = info.signature.format_name();
-    let exposure: Option<String> = GameExposedCommands::find(&name).map(|command| String::from(command.tool));
-
     GameConsoleCommandDescription {
-      name,
+      name: info.signature.format_name(),
       about: String::from(info.signature.about),
       availability: serde_json::to_value(info.signature.availability)
         .ok()
@@ -123,7 +120,7 @@ impl GameDescriber {
         .expect("an availability writes as its name"),
       usage: info.signature.format_usage(),
       input: info.signature.create_schema(),
-      exposure,
+      exposure: info.signature.exposure.map(|exposure| String::from(exposure.call)),
       answer: info.answer,
     }
   }

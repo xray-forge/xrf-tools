@@ -5,17 +5,18 @@ use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
 use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
-use xrf_game_wire::{GameCameraPoseAnswer, GameCameraPoseArguments, GameCameraPoseCommand};
 use xrf_math::glam::Vec3;
 
+use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
+use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::console::game_console_state::GameConsoleState;
 use crate::view::game_camera_manager::GameCameraManager;
 
-/// The pose `camera pose` stands, read from its arguments whether a console line or the bridge's `game_pose` gave them:
-/// camera position and target in engine space, which camera, and whether the jump is covered. Its bounds were held as
-/// the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
+/// The pose `camera pose` stands, read from its arguments whether a console line or a call of its exposure (the
+/// bridge's `game_pose`) gave them: camera position and target in engine space, which camera, and whether the jump is
+/// covered. Its bounds were held as the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct GameControlPose {
+pub(crate) struct GameCameraPose {
   /// Camera position in metres.
   pub position: [f32; 3],
   /// Look target in metres; `None` keeps the view's heading.
@@ -26,7 +27,7 @@ pub(crate) struct GameControlPose {
   pub is_covered: bool,
 }
 
-impl From<GameCameraPoseArguments> for GameControlPose {
+impl From<GameCameraPoseArguments> for GameCameraPose {
   fn from(arguments: GameCameraPoseArguments) -> Self {
     Self {
       position: arguments.position,
@@ -37,7 +38,7 @@ impl From<GameCameraPoseArguments> for GameControlPose {
   }
 }
 
-impl GameControlPose {
+impl GameCameraPose {
   /// Stands the camera at `now` in the game `state` lends: the free camera at once, answered at once, paused or
   /// replaying; or the actor's pose sent as a recorded loop command (`GameConsoleState::send_taken`), answered at the
   /// tick taking it, at once while paused and refused during a replay, the control rotation turning once the loop's

@@ -1,5 +1,6 @@
 use crate::command_availability::CommandAvailability;
 use crate::command_declaration::CommandDeclaration;
+use crate::command_exposure::CommandExposure;
 use crate::command_kind::CommandKind;
 use crate::command_no_arguments::CommandNoArguments;
 use crate::command_presence::CommandPresence;
@@ -98,9 +99,10 @@ fn holds_a_whole_number_type_s_range_to_what_json_carries() {
 
 #[test]
 fn reads_exposure_from_the_declaration() {
-  assert!(Pose::signature().is_exposed);
-  assert!(
-    !Draw::signature().is_exposed,
+  assert_eq!(Pose::signature().exposure, Some(CommandExposure { call: "pose" }));
+  assert_eq!(
+    Draw::signature().exposure,
+    None,
     "a command is not exposed unless declared so"
   );
 }

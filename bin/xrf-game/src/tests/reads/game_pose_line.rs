@@ -3,23 +3,23 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_wire::GameCameraPoseCommand;
 
+use crate::console::commands::camera::game_camera_pose::GameCameraPose;
+use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
 use crate::console::game_console::GameConsole;
 use crate::tests::fixtures::{console, run_line, wait_line};
-use crate::tools::control::game_control_pose::GameControlPose;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Reads `words` after `camera pose` against its declaration into the pose it stands.
-fn read_pose(words: &str) -> Result<GameControlPose, CommandRefusal> {
+fn read_pose(words: &str) -> Result<GameCameraPose, CommandRefusal> {
   let values: CommandValues = CommandValues::read_words(&GameCameraPoseCommand::signature(), words)?;
 
-  GameCameraPoseCommand::read_arguments(&values).map(GameControlPose::from)
+  GameCameraPoseCommand::read_arguments(&values).map(GameCameraPose::from)
 }
 
 #[test]
 fn reads_every_form_of_the_line() {
-  let pose = |position: [f32; 3], target: Option<[f32; 3]>, is_free: bool| GameControlPose {
+  let pose = |position: [f32; 3], target: Option<[f32; 3]>, is_free: bool| GameCameraPose {
     position,
     target,
     is_free,
@@ -38,14 +38,14 @@ fn reads_every_form_of_the_line() {
   );
   assert_eq!(
     read_pose("1 2 3 4 5 6 free fade"),
-    Ok(GameControlPose {
+    Ok(GameCameraPose {
       is_covered: true,
       ..pose([1.0, 2.0, 3.0], Some([4.0, 5.0, 6.0]), true)
     })
   );
   assert_eq!(
     read_pose("1 2 3 fade"),
-    Ok(GameControlPose {
+    Ok(GameCameraPose {
       is_covered: true,
       ..pose([1.0, 2.0, 3.0], None, false)
     })

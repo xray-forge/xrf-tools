@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use std::task::Waker;
 
-use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
-use xrf_game_wire::GameCameraPoseCommand;
+use xrf_game_console::ConsoleRegistry;
 use xrf_logging::LogTail;
 
 use crate::console::game_console_family::GameConsoleFamily;
@@ -42,15 +41,14 @@ impl GameTools {
     Ok(extensions)
   }
 
-  /// Registers the tools' console commands: panels and tools mode, drawing, screenshots, the timings of the loop, the
-  /// main thread and the frames, and the camera group's pose, the bridge's `game_pose`, whose declaration is the wire's
-  /// (`GameExposedCommands`).
+  /// Registers the tools' console commands: panels and tools mode, drawing, screenshots, and the timings of the loop,
+  /// the main thread and the frames. Each command a declaration exposes to agents is its own system's (`camera pose`
+  /// the camera group's), registered there and described from its declaration (`GameDescriber`).
   pub(crate) fn register(registry: &mut ConsoleRegistry<GameConsoleFamily>) {
     GamePanelCommands::register(registry);
     GameDrawCommands::register(registry);
     GameScreenshotCommands::register(registry);
     GameTimingsCommands::register(registry);
-    registry.register(ConsoleCommand::answering::<GameCameraPoseCommand>());
   }
 
   /// Creates the overlay's developer half, its drawer showing `log`, lent to the game's overlay through its hooks.

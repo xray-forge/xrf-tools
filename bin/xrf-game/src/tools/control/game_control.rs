@@ -212,7 +212,7 @@ impl GameControl {
   /// Runs exposed command `name` with `given`, its values, through the console as an agent's
   /// (`GameLayerContext::run_values`), returning the request id its answer comes by, answered as a console line is.
   /// The game is the judge of a call: it refuses a name the description it offers (`GameEndpoint::get_description`)
-  /// gives no tool (`exposure`), and values the command's signature refuses, in the console's words.
+  /// exposes no call by (`exposure`), and values the command's signature refuses, in the console's words.
   fn call(
     &self,
     context: &mut GameLayerContext<'_>,

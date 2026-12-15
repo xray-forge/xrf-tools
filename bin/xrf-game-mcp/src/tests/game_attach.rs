@@ -381,7 +381,7 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
     availability: String::from("cheat"),
     usage: String::new(),
     input: json!({ "type": "object", "properties": {}, "additionalProperties": false }),
-    exposure: Some(String::from("game_spin")),
+    exposure: Some(String::from("spin")),
     answer: None,
   };
   let game: PlayedGame = PlayedGame::start_describing("relist", describe(vec![describe_pose(), spin]));

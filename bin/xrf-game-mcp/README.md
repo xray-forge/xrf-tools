@@ -31,8 +31,9 @@ finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe`
 Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
 hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_input`, `game_console`,
 `game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one check.
-After its own tools the bridge lists one per command the game's description (`GameDescription`) offers as a tool,
-named by its `exposure`: its description the command's help line, its `inputSchema` the command's `input` and its
+After its own tools the bridge lists one per command the game's description (`GameDescription`) exposes, named
+`game_` and its `exposure`, the call (`game_pose` for `pose`), one whose name the bridge's own tools hold left out: its
+description the command's help line, its `inputSchema` the command's `input` and its
 `outputSchema` the command's `answer` (MCP 2025-06-18). At its start it runs the game built beside it with
 `help --json` (`GameHelpChild`, 30 s at most); with no game built, or one that does not describe itself, it lists its
 own tools alone and logs why. A game it starts or attaches to tells its description's digest in its `ready` event or

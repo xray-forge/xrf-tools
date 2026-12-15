@@ -1,11 +1,12 @@
 use crate::command_arguments::CommandArguments;
 use crate::command_availability::CommandAvailability;
+use crate::command_exposure::CommandExposure;
 use crate::command_signature::CommandSignature;
 use crate::values::command_refusal::CommandRefusal;
 use crate::values::command_values::CommandValues;
 
 /// A command as every caller sees it, the console, the bridge and scripts alike: its name, group, about text, whether
-/// agents call it as a tool of its own, which builds hold it, and the type its values read into. Declared on a unit
+/// agents call it as a call of its own, which builds hold it, and the type its values read into. Declared on a unit
 /// struct; the console's command adds what it runs.
 pub trait CommandDeclaration {
   /// The name a line names it by, within its group where it has one.
@@ -17,8 +18,9 @@ pub trait CommandDeclaration {
   /// What it does, as `help` lists it.
   const ABOUT: &'static str;
 
-  /// Whether the bridge offers it to agents as a tool of its own, its schema and description from its signature.
-  const IS_EXPOSED: bool = false;
+  /// The remote call agents reach it by with values, no console line between, its schema and description from its
+  /// signature (the bridge's tool `game_<call>`); none for a command reached by console lines alone.
+  const EXPOSURE: Option<CommandExposure> = None;
 
   /// Which builds hold it. It has no default: a declaration states it, so none ships to players by being forgotten,
   /// and none is kept from them.
@@ -34,7 +36,7 @@ pub trait CommandDeclaration {
       group: Self::GROUP,
       about: Self::ABOUT,
       arguments: Self::Arguments::describe(),
-      is_exposed: Self::IS_EXPOSED,
+      exposure: Self::EXPOSURE,
       availability: Self::AVAILABILITY,
     }
   }
