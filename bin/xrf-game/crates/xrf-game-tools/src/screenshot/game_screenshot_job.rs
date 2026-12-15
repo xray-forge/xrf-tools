@@ -18,15 +18,15 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 #[derive(Debug)]
 pub(crate) struct GameScreenshotJob {
   /// Frame readback from the renderer; none arrives while the window draws nothing.
-  pub frame: Receiver<XrfResult<RenderCapture>>,
+  pub(crate) frame: Receiver<XrfResult<RenderCapture>>,
   /// File name.
-  pub name: GameScreenshotName,
+  pub(crate) name: GameScreenshotName,
   /// Picture content and game state.
-  pub metadata: GameScreenshotMetadata,
+  pub(crate) metadata: GameScreenshotMetadata,
   /// Request instant, from which the frame wait counts.
-  pub asked: Instant,
+  pub(crate) asked: Instant,
   /// Reply channel for the written file or the reason none was.
-  pub reply: Sender<GameScreenshotAnswer>,
+  pub(crate) reply: Sender<GameScreenshotAnswer>,
 }
 
 impl GameScreenshotJob {

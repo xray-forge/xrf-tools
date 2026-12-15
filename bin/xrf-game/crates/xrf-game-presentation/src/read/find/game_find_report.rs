@@ -10,16 +10,16 @@ pub struct GameFindReport {
   /// Search text as asked.
   pub text: String,
   /// Actor graph level; null without one or without an actor record.
-  pub actor_level: Option<u8>,
+  pub(crate) actor_level: Option<u8>,
   /// Found objects, at most as many as asked.
-  pub rows: Vec<GameFindRow>,
+  pub(crate) rows: Vec<GameFindRow>,
   /// Further matches beyond the rows.
-  pub more_matched: usize,
+  pub(crate) more_matched: usize,
 }
 
 impl GameFindReport {
   /// Describes one row per line, then further matches, or that none matched.
-  pub fn describe(&self) -> Vec<String> {
+  pub(crate) fn describe(&self) -> Vec<String> {
     if self.rows.is_empty() && self.more_matched == 0 {
       return vec![format!(
         "No object's name, section, class or story id holds '{}', nor is it an object's id",

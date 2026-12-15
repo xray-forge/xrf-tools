@@ -14,8 +14,8 @@ path = "src/lib.rs"
 tier = "tools"
 
 [features]
-# Shared test helpers for a dependent crate's tests: the extensions the tools start, their open panels, a console line
-# run against default lends and a saved screenshot with its metadata. Nothing in a normal build turns this on.
+# Shared test helpers for a dependent crate's tests: the extensions the tools start and a saved screenshot with its
+# metadata. Nothing in a normal build turns this on.
 fixtures = ["xrf-game-presentation/fixtures"]
 
 [dependencies]

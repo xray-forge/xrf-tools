@@ -4,7 +4,7 @@ use xrf_game_overlay::{OverlayContent, OverlayCorners};
 /// What the tools lend one build of the game's overlay, in the host's stages: the menu bar and the drawer across the
 /// top, the readouts in the corners and the panels in the room between.
 pub(crate) struct GameToolsContent<'a> {
-  pub devtools: DevtoolsBuild<'a>,
+  pub(crate) devtools: DevtoolsBuild<'a>,
 }
 
 impl OverlayContent for GameToolsContent<'_> {

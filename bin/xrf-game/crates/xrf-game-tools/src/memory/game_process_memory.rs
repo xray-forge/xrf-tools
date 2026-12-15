@@ -6,9 +6,9 @@ use xrf_game_devtools::DevtoolsProcessMemory;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameProcessMemory {
   /// Private committed bytes.
-  pub committed: u64,
+  pub(crate) committed: u64,
   /// Private resident bytes; `None` when the system does not report it.
-  pub working_set: Option<u64>,
+  pub(crate) working_set: Option<u64>,
 }
 
 impl GameProcessMemory {

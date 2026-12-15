@@ -62,8 +62,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsFrameCommand {
       )));
     };
     let drawing: Vec<String> = state
-      .extensions
-      .get::<GamePanels>()
+      .find_extension::<GamePanels>()
       .map_or_else(Vec::new, GamePanels::describe_drawn);
 
     ConsoleReply::Now(state.with_frame_times(|frame_times| Self::describe(frame_times, span, drawing)))

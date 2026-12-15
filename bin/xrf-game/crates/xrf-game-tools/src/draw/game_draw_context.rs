@@ -14,23 +14,23 @@ use crate::draw::game_draw_kind::GameDrawKind;
 /// object visuals (absent without a game), whether the actor is the view target, view settings and the clock.
 pub(crate) struct GameDrawContext<'a> {
   /// Drawn kinds.
-  pub kinds: &'a BTreeSet<GameDrawKind>,
+  pub(crate) kinds: &'a BTreeSet<GameDrawKind>,
   /// Debug view.
-  pub debug_view: GameDebugView,
+  pub(crate) debug_view: GameDebugView,
   /// Object an open panel outlines, if any.
-  pub outline: Option<GamePanelOutline>,
+  pub(crate) outline: Option<GamePanelOutline>,
   /// Running game loop; `None` without a game.
-  pub game_loop: Option<&'a GameLoop<GameState>>,
+  pub(crate) game_loop: Option<&'a GameLoop<GameState>>,
   /// Latest loop frame; `None` before the first or without a game.
-  pub latest: Option<&'a LoopFrame<GameFrame>>,
+  pub(crate) latest: Option<&'a LoopFrame<GameFrame>>,
   /// Object visuals; `None` without a game.
-  pub object_visuals: Option<&'a GameObjectVisuals>,
+  pub(crate) object_visuals: Option<&'a GameObjectVisuals>,
   /// Whether the view follows the actor, hiding its marker.
-  pub is_actor_view_target: bool,
+  pub(crate) is_actor_view_target: bool,
   /// View settings.
-  pub settings: &'a GameSettings,
+  pub(crate) settings: &'a GameSettings,
   /// Build clock.
-  pub now: Instant,
+  pub(crate) now: Instant,
 }
 
 impl GameDrawContext<'_> {

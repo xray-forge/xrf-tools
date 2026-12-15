@@ -35,17 +35,17 @@ use crate::render::game_frame_times::GameFrameTimes;
 /// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the run's level, the
 /// effects queue, the process logger's levels and the lent running game (loop, weather, view), absent while it opens.
 pub struct GameConsoleState<'a> {
-  pub settings: &'a mut GameSettingsStore,
-  pub window_input: &'a mut GameWindowInput,
-  pub extensions: &'a mut GameExtensions,
-  pub flow: GameFlowStage,
+  pub(crate) settings: &'a mut GameSettingsStore,
+  pub(crate) window_input: &'a mut GameWindowInput,
+  pub(crate) extensions: &'a mut GameExtensions,
+  pub(crate) flow: GameFlowStage,
   /// Game graph level names of the game running; empty with none.
-  pub levels: Vec<String>,
+  pub(crate) levels: Vec<String>,
   /// Whether the run is a development one, in the menu as in a game: development commands run only then.
-  pub is_development: bool,
-  pub effects: &'a mut Vec<GameConsoleEffect>,
-  pub log_levels: &'a LogLevels,
-  pub game: Option<GameConsoleGame<'a>>,
+  pub(crate) is_development: bool,
+  pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
+  pub(crate) log_levels: &'a LogLevels,
+  pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
 impl GameConsoleState<'_> {
@@ -59,16 +59,26 @@ impl GameConsoleState<'_> {
   pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
   /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
-  pub(crate) const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
+  pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
   /// Answers that `command` is not built in: the game was assembled without the extension it runs on.
   pub fn describe_not_built_in(command: &str) -> ConsoleAnswer {
     ConsoleAnswer::fail(format!("'{command}' is not built in this game"))
   }
 
+  /// Returns the extension of type `T` the game is assembled with; `None` where it was assembled without it.
+  pub fn find_extension<T: Any>(&self) -> Option<&T> {
+    self.extensions.get::<T>()
+  }
+
+  /// Returns the extension of type `T` the game is assembled with, to change; `None` where it was assembled without it.
+  pub fn find_extension_mut<T: Any>(&mut self) -> Option<&mut T> {
+    self.extensions.get_mut::<T>()
+  }
+
   /// Runs `act` on the extension of type `T` that `command` runs on, or answers that `command` is not built in.
   pub fn with_extension<T: Any, R: From<ConsoleAnswer>>(&mut self, command: &str, act: impl FnOnce(&mut T) -> R) -> R {
-    match self.extensions.get_mut::<T>() {
+    match self.find_extension_mut::<T>() {
       Some(extension) => act(extension),
       None => Self::describe_not_built_in(command).into(),
     }
@@ -87,7 +97,7 @@ impl GameConsoleState<'_> {
   /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
   /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
   /// answers `done` at once with a note, leaving a later refusal to the log.
-  pub fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
+  pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
     let done: String = String::from(done);
 
     self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done]))

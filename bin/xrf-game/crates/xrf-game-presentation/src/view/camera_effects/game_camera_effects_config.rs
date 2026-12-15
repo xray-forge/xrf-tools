@@ -12,7 +12,7 @@ use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 /// What the actor view's camera effects play, read as a game starts: the head bob's settings and the move animations
 /// the tree holds.
 #[derive(Clone, Debug, Default)]
-pub struct GameCameraEffectsConfig {
+pub(crate) struct GameCameraEffectsConfig {
   pub(crate) head_bob: GameHeadBobConfig,
   /// Move animations by the move starting them; a move the tree has none for plays none, as X-Ray checks
   /// `FS.exist` first.
@@ -26,7 +26,7 @@ impl GameCameraEffectsConfig {
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched.
-  pub fn read(tree: &GameFileSystem, head_bob: GameHeadBobConfig) -> XrfResult<Self> {
+  pub(crate) fn read(tree: &GameFileSystem, head_bob: GameHeadBobConfig) -> XrfResult<Self> {
     let search: XraySearch = tree.search()?;
     let mut moves: BTreeMap<GameMoveEffect, Arc<AnmFile>> = BTreeMap::new();
 

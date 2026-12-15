@@ -16,11 +16,11 @@ use crate::view::game_camera_manager::GameCameraManager;
 
 /// View target lent to camera commands, with the loop the actor's view is read from. Nothing reaches the loop: the free
 /// camera belongs to presentation, so it is never recorded and works while paused or replaying.
-pub struct GameConsoleCamera<'a> {
+pub(crate) struct GameConsoleCamera<'a> {
   /// View target the commands switch; shared, since `goto` places the free camera once the loop answers.
-  pub camera_manager: &'a Arc<GameCameraManager>,
+  pub(crate) camera_manager: &'a Arc<GameCameraManager>,
   /// Running game loop, source of the actor's view.
-  pub game_loop: &'a GameLoop<GameState>,
+  pub(crate) game_loop: &'a GameLoop<GameState>,
 }
 
 impl GameConsoleCamera<'_> {
@@ -61,7 +61,7 @@ impl GameConsoleCamera<'_> {
 
   /// Returns the `goto` camera for an object at `target`: `GOTO_DISTANCE` off on the side of `from` (or along `-z` when
   /// `from` is above or absent), `GOTO_HEIGHT` up, looking `GOTO_LOOK_HEIGHT` above its feet.
-  pub fn place_near(target: Vec3, from: Option<Vec3>) -> MovementCamera {
+  pub(crate) fn place_near(target: Vec3, from: Option<Vec3>) -> MovementCamera {
     let away: Vec3 = from
       .and_then(|from| Vec3::new(from.x - target.x, 0.0, from.z - target.z).try_normalize())
       .unwrap_or(Vec3::NEG_Z);

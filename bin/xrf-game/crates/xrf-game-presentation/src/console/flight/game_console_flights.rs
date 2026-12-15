@@ -33,10 +33,10 @@ impl GameConsoleFlights {
 
   /// Answer wait before a line is answered as missing, so a hung game never blocks later lines. Shorter than the
   /// bridge's wait, so agents get this answer.
-  pub const ANSWER_DEADLINE: Duration = Duration::from_secs(20);
+  pub(crate) const ANSWER_DEADLINE: Duration = Duration::from_secs(20);
 
   /// Keeps line `text` entered by `source` at `now` with `reply`, returning its request id, and logs it once. Late
-  /// replies are given up at [`Self::ANSWER_DEADLINE`]; ready ones settle at once.
+  /// replies are given up at the answer deadline, 20 seconds on; ready ones settle at once.
   pub fn begin(
     &mut self,
     text: &str,
@@ -107,7 +107,7 @@ impl GameConsoleFlights {
   }
 
   /// Takes lines readied since the last take, in entry order.
-  pub fn take_shown(&mut self) -> Vec<GameConsoleShown> {
+  pub(crate) fn take_shown(&mut self) -> Vec<GameConsoleShown> {
     std::mem::take(&mut self.shown)
   }
 

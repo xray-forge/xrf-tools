@@ -2,11 +2,13 @@ use std::sync::Arc;
 
 use log::LevelFilter;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_presentation::{GameConsole, GameExtensions, GameWindowInput};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_logging::{LogFilter, LogLevels};
 
-use crate::tests::fixtures::{extensions, lend_play};
+use crate::console::game_console::GameConsole;
+use crate::fixtures::fixture_console::lend_play;
+use crate::input::game_window_input::GameWindowInput;
+use crate::layer::game_extensions::GameExtensions;
 
 /// Console over `levels`, as play holds it with no game running.
 struct Console {
@@ -20,7 +22,7 @@ impl Console {
     Self {
       console: GameConsole::new(Arc::clone(levels)),
       store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
-      extensions: extensions(),
+      extensions: GameExtensions::default(),
     }
   }
 

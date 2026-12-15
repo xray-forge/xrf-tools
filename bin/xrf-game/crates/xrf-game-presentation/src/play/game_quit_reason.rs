@@ -18,7 +18,7 @@ pub enum GameQuitReason {
 
 impl GameQuitReason {
   /// Says why play ended, for the exit line.
-  pub fn describe(self) -> String {
+  pub(crate) fn describe(self) -> String {
     match self {
       Self::Window => String::from("the window was closed or the system asked the game to quit"),
       Self::Console(source) => format!("`quit` from {}", source.get_name()),

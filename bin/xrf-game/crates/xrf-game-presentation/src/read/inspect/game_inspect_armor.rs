@@ -4,11 +4,11 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 /// An outfit or helmet an inspected creature wears, copied from health by the inspect read: the item, its section, its
 /// condition and what its section gives the hits on its wearer.
 #[derive(Clone, Debug, PartialEq)]
-pub struct GameInspectArmor {
-  pub item: ObjectId,
-  pub section: String,
-  pub condition: f32,
-  pub config: ArmorConfig,
+pub(crate) struct GameInspectArmor {
+  pub(crate) item: ObjectId,
+  pub(crate) section: String,
+  pub(crate) condition: f32,
+  pub(crate) config: ArmorConfig,
 }
 
 impl GameInspectArmor {

@@ -8,31 +8,31 @@ use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 /// An outfit or helmet an inspected creature wears, as agents read it. A view because the health crate has no serde.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameInspectArmorReading<'a> {
+pub(crate) struct GameInspectArmorReading<'a> {
   /// Item id as `inspect` takes it.
-  pub item: u64,
+  pub(crate) item: u64,
   /// `outfit` or `helmet`.
-  pub kind: &'static str,
+  pub(crate) kind: &'static str,
   /// Item section.
-  pub section: &'a str,
+  pub(crate) section: &'a str,
   /// Item condition, which weighs its protections and armour.
-  pub condition: f32,
+  pub(crate) condition: f32,
   /// Whether its condition wears (`use_condition`).
-  pub uses_condition: bool,
+  pub(crate) uses_condition: bool,
   /// Taken off each hit kind's power at whole condition, keyed by its protection key.
-  pub protections: BTreeMap<&'static str, f32>,
+  pub(crate) protections: BTreeMap<&'static str, f32>,
   /// Share of its power a bullet the armour stops keeps (`hit_fraction_actor`).
-  pub hit_fraction: f32,
+  pub(crate) hit_fraction: f32,
   /// Piercing past the armour a bullet needs to keep its power (`ap_scale`).
-  pub ap_scale: f32,
+  pub(crate) ap_scale: f32,
   /// The other bullet formula's numbers (`fire_wound_param_1`, `fire_wound_param_2`); null without both.
-  pub fire_wound_params: Option<[f32; 2]>,
+  pub(crate) fire_wound_params: Option<[f32; 2]>,
   /// Bone armour every unnamed bone takes.
-  pub bone_armor_default: f32,
+  pub(crate) bone_armor_default: f32,
   /// Armour of each bone the section names, in lower case.
-  pub bone_armor: BTreeMap<&'a str, f32>,
+  pub(crate) bone_armor: BTreeMap<&'a str, f32>,
   /// What each hit kind wears its condition by, keyed by its config key.
-  pub wear_immunities: BTreeMap<&'static str, f32>,
+  pub(crate) wear_immunities: BTreeMap<&'static str, f32>,
 }
 
 impl<'a> GameInspectArmorReading<'a> {

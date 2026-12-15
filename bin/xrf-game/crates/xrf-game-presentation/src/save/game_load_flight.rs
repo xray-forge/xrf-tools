@@ -9,7 +9,7 @@ use crate::save::game_save_restored::GameSaveRestored;
 /// A load on its way: its save read off the main thread, then put in place by the loop between ticks; each answers its
 /// asker once done.
 #[derive(Debug)]
-pub enum GameLoadFlight {
+pub(crate) enum GameLoadFlight {
   Reading {
     reply: Sender<GameLoadAnswer>,
     read: Receiver<GameSaveReadAnswer>,

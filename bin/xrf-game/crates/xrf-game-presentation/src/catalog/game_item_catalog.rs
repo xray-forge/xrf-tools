@@ -42,7 +42,7 @@ impl GameItemCatalog {
   /// an inventory item and that spans inventory cells, a weapon's or ammo's variant naming another `parent_section` left out and a quest item listed
   /// apart, as OpenXRay's spawner sorts them (`CObjectFactory::init_spawn_data`). A string table that does not read is
   /// logged and leaves names untranslated.
-  pub fn read(configs: &GameConfigs, search: &XraySearch) -> Self {
+  pub(crate) fn read(configs: &GameConfigs, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
     let language: String = Self::read_language(system);
@@ -102,7 +102,7 @@ impl GameItemCatalog {
   }
 
   /// The item of `section`; `None` for a section the catalog does not list.
-  pub fn get(&self, section: &str) -> Option<&GameCatalogItem> {
+  pub(crate) fn get(&self, section: &str) -> Option<&GameCatalogItem> {
     self.sections.get(section).and_then(|index| self.items.get(*index))
   }
 

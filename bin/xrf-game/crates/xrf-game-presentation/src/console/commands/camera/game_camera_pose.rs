@@ -16,15 +16,15 @@ use crate::view::game_camera_manager::GameCameraManager;
 /// bridge's `game_pose`) gave them: camera position and target in engine space, which camera, and whether the jump is
 /// covered. Its bounds were held as the arguments were read (`GameCameraPoseCommand::MOST_COORDINATE`).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GameCameraPose {
+pub(crate) struct GameCameraPose {
   /// Camera position in metres.
-  pub position: [f32; 3],
+  pub(crate) position: [f32; 3],
   /// Look target in metres; `None` keeps the view's heading.
-  pub target: Option<[f32; 3]>,
+  pub(crate) target: Option<[f32; 3]>,
   /// Whether the free camera stands there rather than the actor.
-  pub is_free: bool,
+  pub(crate) is_free: bool,
   /// Whether the view is covered across the jump, black until it settles (`GameCameraManager::cover`).
-  pub is_covered: bool,
+  pub(crate) is_covered: bool,
 }
 
 impl From<GameCameraPoseArguments> for GameCameraPose {

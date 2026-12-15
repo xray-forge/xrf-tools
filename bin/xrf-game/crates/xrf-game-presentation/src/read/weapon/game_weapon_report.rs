@@ -7,10 +7,10 @@ use crate::hud::game_hud::GameHud;
 /// the HUD's model counts them, and the recoil playing, which only this read shows.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameWeaponReport {
-  pub hand: GameHandFrame,
-  pub weapon: GameWeaponModel,
+  pub(crate) hand: GameHandFrame,
+  pub(crate) weapon: GameWeaponModel,
   /// Radians the weapon's recoil climbed and swung the view, zero with none playing.
-  pub recoil: (f32, f32),
+  pub(crate) recoil: (f32, f32),
 }
 
 impl GameWeaponReport {

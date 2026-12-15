@@ -8,15 +8,15 @@ use crate::play::game_flow_stage::GameFlowStage;
 
 /// What `menu` takes: whether to open the menu or close it, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameMenuArguments {
+pub(crate) struct GameMenuArguments {
   /// Open the menu on or close it off; switched with none
-  pub switch: Option<bool>,
+  pub(crate) switch: Option<bool>,
 }
 
 /// `menu [on|off]`: over a game played holds or releases it under the menu's own reason, as Escape does; with no game
 /// the menu shows already and cannot close; while a game loads it refuses, as the load's view covers the window.
 /// Release, as Escape and the menu's Resume run it.
-pub struct GameMenuCommand;
+pub(crate) struct GameMenuCommand;
 
 impl CommandDeclaration for GameMenuCommand {
   const NAME: &'static str = "menu";

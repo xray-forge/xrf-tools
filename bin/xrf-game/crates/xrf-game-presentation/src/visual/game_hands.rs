@@ -6,7 +6,7 @@ use xrf_game_weapons::HandsMotions;
 /// The first-person hands a weapon is drawn in, as `player_hud::load` reads their section: their model, and the bones a
 /// weapon hangs from by its `attach_place_idx`, in their `ancor_*` keys' order.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct GameHands {
+pub(crate) struct GameHands {
   pub(crate) visual: Option<Arc<str>>,
   pub(crate) anchors: Vec<Arc<str>>,
 }
@@ -17,7 +17,7 @@ impl GameHands {
 
   /// Reads the hands from `system`'s `[actor_hud_05]`, none where it is missing. Its issues are the weapons' to say,
   /// which read the same section's model to time their motions (`GameWeaponConfigs`), so they are said once there.
-  pub fn of_system(system: &ConfigFile) -> Self {
+  pub(crate) fn of_system(system: &ConfigFile) -> Self {
     let mut said_by_weapons: ConfigIssues = ConfigIssues::default();
 
     system

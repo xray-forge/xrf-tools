@@ -111,7 +111,7 @@ impl GameConsole {
 
   /// Runs command `name`, a group's verb by its whole name (`camera pose`), with `values` against `play` and the
   /// running `game`, `None` while it opens, as the bridge calls an exposed command: no line between.
-  pub fn execute_values(
+  pub(crate) fn execute_values(
     &mut self,
     play: GameConsolePlay<'_>,
     game: Option<GameConsoleGame<'_>>,
@@ -126,7 +126,7 @@ impl GameConsole {
   }
 
   /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.
-  pub fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
+  pub(crate) fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
     self
       .registry
       .complete(&Self::lend(&mut self.effects, &self.log_levels, play, None), line)
@@ -162,7 +162,7 @@ impl GameConsole {
   }
 
   /// Takes the effects of lines run since the last take, in order.
-  pub fn take_effects(&mut self) -> Vec<GameConsoleEffect> {
+  pub(crate) fn take_effects(&mut self) -> Vec<GameConsoleEffect> {
     std::mem::take(&mut self.effects)
   }
 }

@@ -32,7 +32,7 @@ pub struct GameSaves {
 
 impl GameSaves {
   /// Why a save or load is refused when the game has no directory to keep saves in.
-  pub const NO_STORE: &'static str = "the game has no directory of its own to keep saves in";
+  pub(crate) const NO_STORE: &'static str = "the game has no directory of its own to keep saves in";
 
   /// Creates the saves kept in `directory`, none without one.
   pub fn new(directory: Option<PathBuf>) -> Self {
@@ -44,17 +44,17 @@ impl GameSaves {
     }
   }
 
-  pub fn get_store(&self) -> Option<&SaveStore> {
+  pub(crate) fn get_store(&self) -> Option<&SaveStore> {
     self.store.as_ref()
   }
 
   /// Returns how many writes and deletions finished, written or not: a listing taken at another revision may be stale.
-  pub fn get_revision(&self) -> u64 {
+  pub(crate) fn get_revision(&self) -> u64 {
     self.revision.load(Ordering::Acquire)
   }
 
   /// Writes `job` on a thread of its own, answering through `reply`; refused while another save is being written.
-  pub fn write(&self, job: GameSaveJob, reply: Sender<GameSaveAnswer>) {
+  pub(crate) fn write(&self, job: GameSaveJob, reply: Sender<GameSaveAnswer>) {
     let Some(writing) = GameSaveWriting::begin(&self.is_writing) else {
       let _ = reply.send(Err(String::from("another save is still being written")));
 
@@ -78,7 +78,7 @@ impl GameSaves {
 
   /// Reads the save named `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its
   /// own, keeping the load until play puts it in place.
-  pub fn read(&mut self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
+  pub(crate) fn read(&mut self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
 
@@ -97,7 +97,7 @@ impl GameSaves {
 
   /// Lists every save, newest first, on a thread of its own, answering through `reply`, with each thumbnail decoded
   /// when `is_pictured`.
-  pub fn list(&self, is_pictured: bool, reply: Sender<GameSavesListed>) {
+  pub(crate) fn list(&self, is_pictured: bool, reply: Sender<GameSavesListed>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
 
@@ -121,7 +121,7 @@ impl GameSaves {
 
   /// Deletes the save named `name` and its backup on a thread of its own, answering through `reply` with the name it
   /// was shown by.
-  pub fn delete(&self, name: SaveName, reply: Sender<GameSaveDeleteAnswer>) {
+  pub(crate) fn delete(&self, name: SaveName, reply: Sender<GameSaveDeleteAnswer>) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
 
@@ -139,12 +139,12 @@ impl GameSaves {
   }
 
   /// Keeps `flight` until it lands.
-  pub fn keep(&mut self, flight: GameLoadFlight) {
+  pub(crate) fn keep(&mut self, flight: GameLoadFlight) {
     self.flights.push(flight);
   }
 
   /// Takes the loads on their way, for play to settle and keep again those still flying.
-  pub fn take_flights(&mut self) -> Vec<GameLoadFlight> {
+  pub(crate) fn take_flights(&mut self) -> Vec<GameLoadFlight> {
     std::mem::take(&mut self.flights)
   }
 

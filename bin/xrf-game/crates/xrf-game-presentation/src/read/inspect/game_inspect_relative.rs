@@ -6,11 +6,11 @@ use crate::read::game_id_number::GameIdNumber;
 /// Object related to the inspected one (parent, child, squad, member or smart terrain): id, name and online state.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameInspectRelative {
+pub(crate) struct GameInspectRelative {
   #[serde(serialize_with = "GameIdNumber::serialize")]
-  pub id: ObjectId,
-  pub name: String,
-  pub is_online: bool,
+  pub(crate) id: ObjectId,
+  pub(crate) name: String,
+  pub(crate) is_online: bool,
 }
 
 impl GameInspectRelative {

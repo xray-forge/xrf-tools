@@ -15,25 +15,25 @@ use crate::read::presentation_status::game_presentation_status_view::GamePresent
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatus {
   /// Instant of the read, at which a free camera position is taken.
-  pub at: Instant,
+  pub(crate) at: Instant,
   /// Flow stage: the menu with no game, a load, or a game played.
-  pub flow: GameFlowStage,
+  pub(crate) flow: GameFlowStage,
   /// Whether the menu shows, with no game or over one it holds.
-  pub is_menu_open: bool,
+  pub(crate) is_menu_open: bool,
   /// Running game state; `None` while no game runs.
-  pub game: Option<GamePresentationStatusGame>,
+  pub(crate) game: Option<GamePresentationStatusGame>,
   /// View state.
-  pub view: GamePresentationStatusView,
+  pub(crate) view: GamePresentationStatusView,
   /// Developer tools state.
-  pub tools: GamePresentationStatusTools,
+  pub(crate) tools: GamePresentationStatusTools,
   /// Whether window keyboard and mouse input plays.
-  pub is_window_input: bool,
+  pub(crate) is_window_input: bool,
   /// Whether the game is in the background: its window unfocused, minimised or hidden while window input plays.
-  pub is_background: bool,
+  pub(crate) is_background: bool,
   /// Whether the window is drawn while hidden (`--draw-hidden`).
-  pub is_drawn_hidden: bool,
+  pub(crate) is_drawn_hidden: bool,
   /// Whether the run is a development one (`--development`).
-  pub is_development: bool,
+  pub(crate) is_development: bool,
 }
 
 impl GamePresentationStatus {

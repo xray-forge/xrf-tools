@@ -15,14 +15,14 @@ use crate::save::game_save_written::GameSaveWritten;
 
 /// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame shown for its thumbnail,
 /// the session's context, and the store and name it is written under, the next quick save with none.
-pub struct GameSaveJob {
-  pub snapshot: Receiver<GameSaveSnapshot>,
-  pub frame: Receiver<XrfResult<RenderCapture>>,
-  pub context: Arc<GameSaveContext>,
-  pub store: SaveStore,
-  pub name: Option<SaveName>,
+pub(crate) struct GameSaveJob {
+  pub(crate) snapshot: Receiver<GameSaveSnapshot>,
+  pub(crate) frame: Receiver<XrfResult<RenderCapture>>,
+  pub(crate) context: Arc<GameSaveContext>,
+  pub(crate) store: SaveStore,
+  pub(crate) name: Option<SaveName>,
   /// When the save was asked, from which its time counts.
-  pub asked: Instant,
+  pub(crate) asked: Instant,
 }
 
 impl GameSaveJob {

@@ -17,17 +17,17 @@ use crate::control::game_wait_goal::GameWaitGoal;
 #[derive(Debug)]
 pub(crate) struct GameWait {
   /// Request id.
-  pub id: String,
+  pub(crate) id: String,
   /// Goal.
-  pub goal: GameWaitGoal,
+  pub(crate) goal: GameWaitGoal,
   /// Timeout, named in the failure.
-  pub timeout: Duration,
+  pub(crate) timeout: Duration,
   /// Deadline.
-  pub deadline: Instant,
+  pub(crate) deadline: Instant,
   /// Console line run once armed, until its answer is heard.
-  pub console: Option<GameConsoleRequestId>,
+  pub(crate) console: Option<GameConsoleRequestId>,
   /// Console line answer, once heard.
-  pub console_lines: Option<Vec<String>>,
+  pub(crate) console_lines: Option<Vec<String>>,
   /// Whether the goal was met, held while the console line is unheard.
   is_met: bool,
   /// Record a log goal met.

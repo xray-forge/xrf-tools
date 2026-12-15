@@ -6,7 +6,7 @@ use xrf_game_state::{GamePauseReason, GameState};
 /// and all work during replays; each answers once the loop takes it.
 pub(crate) struct GameConsolePace<'a> {
   /// Running game loop.
-  pub game_loop: &'a GameLoop<GameState>,
+  pub(crate) game_loop: &'a GameLoop<GameState>,
 }
 
 impl GameConsolePace<'_> {

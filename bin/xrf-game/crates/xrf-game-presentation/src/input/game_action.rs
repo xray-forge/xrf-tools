@@ -5,7 +5,7 @@ use crate::input::game_binding_press::GameBindingPress;
 
 /// Bindable action by its X-Ray name, as `default_controls.ltx`, the settings file and the console's `bind` name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum GameAction {
+pub(crate) enum GameAction {
   Forward,
   Back,
   StrafeLeft,
@@ -60,7 +60,7 @@ pub enum GameAction {
 
 impl GameAction {
   /// Every bound action.
-  pub const ALL: [Self; 34] = [
+  pub(crate) const ALL: [Self; 34] = [
     Self::Forward,
     Self::Back,
     Self::StrafeLeft,
@@ -98,7 +98,7 @@ impl GameAction {
   ];
 
   /// Returns the X-Ray name.
-  pub fn get_name(self) -> &'static str {
+  pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Forward => "forward",
       Self::Back => "back",
@@ -138,7 +138,7 @@ impl GameAction {
   }
 
   /// Returns the completion hint.
-  pub fn get_title(self) -> &'static str {
+  pub(crate) fn get_title(self) -> &'static str {
     match self {
       Self::Forward => "moves forward",
       Self::Back => "moves back",
@@ -178,12 +178,12 @@ impl GameAction {
   }
 
   /// Parses the X-Ray `name` of a bound action.
-  pub fn of_name(name: &str) -> Option<Self> {
+  pub(crate) fn of_name(name: &str) -> Option<Self> {
     Self::ALL.into_iter().find(|action| action.get_name() == name.trim())
   }
 
   /// Returns the movement driven while held, `None` for other actions.
-  pub fn get_movement(self) -> Option<MovementAction> {
+  pub(crate) fn get_movement(self) -> Option<MovementAction> {
     match self {
       Self::Forward => Some(MovementAction::Forward),
       Self::Back => Some(MovementAction::Back),
@@ -200,7 +200,7 @@ impl GameAction {
   }
 
   /// Returns the side a lean key leans to, `None` for other actions.
-  pub fn get_lean(self) -> Option<MovementLean> {
+  pub(crate) fn get_lean(self) -> Option<MovementLean> {
     match self {
       Self::LeanLeft => Some(MovementLean::Left),
       Self::LeanRight => Some(MovementLean::Right),
@@ -244,7 +244,7 @@ impl GameAction {
   }
 
   /// Returns the player's key name in `bindings`, `None` when the tree's binding stands.
-  pub fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
+  pub(crate) fn get_setting(self, bindings: &GameBindingSettings) -> Option<&str> {
     let setting: &Option<String> = match self {
       Self::Forward => &bindings.forward,
       Self::Back => &bindings.back,

@@ -10,11 +10,11 @@ use crate::read::alife::game_alife_status_reading::GameAlifeStatusReading;
 #[serde(rename_all = "camelCase")]
 pub struct GameAlifeReading {
   /// A-Life status.
-  pub status: GameAlifeStatusReading,
+  pub(crate) status: GameAlifeStatusReading,
   /// Lists, empty without a player record.
-  pub lists: GameAlifeLists,
+  pub(crate) lists: GameAlifeLists,
   /// Reason the lists are empty for want of a player; null when measured.
-  pub lists_absent: Option<&'static str>,
+  pub(crate) lists_absent: Option<&'static str>,
 }
 
 impl GameAlifeReading {

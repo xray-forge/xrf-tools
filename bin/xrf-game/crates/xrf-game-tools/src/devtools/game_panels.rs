@@ -10,7 +10,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 /// `inspect`, `tools`, `draw` and `debug_view` and by close buttons. The drawer's open state is mirrored here for every
 /// layer context reader. Nothing is saved, so a forgotten drawing or debug view never reaches the next run.
 #[derive(Debug, Default)]
-pub struct GamePanels {
+pub(crate) struct GamePanels {
   open: BTreeSet<DevtoolsPanelKind>,
   /// Object last asked to inspect; `None` before the first.
   inspected: Option<ObjectId>,
@@ -25,7 +25,7 @@ pub struct GamePanels {
 
 impl GamePanels {
   /// Returns the drawn kinds.
-  pub fn get_drawn(&self) -> &BTreeSet<GameDrawKind> {
+  pub(crate) fn get_drawn(&self) -> &BTreeSet<GameDrawKind> {
     &self.drawn
   }
 
@@ -39,7 +39,7 @@ impl GamePanels {
   }
 
   /// Returns the debug view.
-  pub fn get_debug_view(&self) -> GameDebugView {
+  pub(crate) fn get_debug_view(&self) -> GameDebugView {
     self.debug_view
   }
 
@@ -70,7 +70,7 @@ impl GamePanels {
     &self.open
   }
 
-  pub fn is_open(&self, kind: DevtoolsPanelKind) -> bool {
+  pub(crate) fn is_open(&self, kind: DevtoolsPanelKind) -> bool {
     self.open.contains(&kind)
   }
 
@@ -85,19 +85,19 @@ impl GamePanels {
   }
 
   /// Shuts panels in `closed`, as their close buttons did.
-  pub fn close(&mut self, closed: impl IntoIterator<Item = DevtoolsPanelKind>) {
+  pub(crate) fn close(&mut self, closed: impl IntoIterator<Item = DevtoolsPanelKind>) {
     for kind in closed {
       self.shut(kind);
     }
   }
 
   /// Returns the inspected object, kept while the inspector is shut.
-  pub fn get_inspected(&self) -> Option<ObjectId> {
+  pub(crate) fn get_inspected(&self) -> Option<ObjectId> {
     self.inspected
   }
 
   /// Returns whether tools mode is on: menu bar shown, input held by the layer.
-  pub fn is_tools(&self) -> bool {
+  pub(crate) fn is_tools(&self) -> bool {
     self.is_tools
   }
 

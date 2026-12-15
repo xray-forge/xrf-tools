@@ -6,7 +6,7 @@ use xrf_game_platform::PlatformEventKind;
 #[derive(Clone, Debug)]
 pub(crate) struct ScheduledInput {
   /// Due time.
-  pub due: Instant,
+  pub(crate) due: Instant,
   /// Window event.
-  pub kind: PlatformEventKind,
+  pub(crate) kind: PlatformEventKind,
 }

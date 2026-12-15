@@ -12,14 +12,14 @@ use crate::draw::game_draw_kind::GameDrawKind;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusView {
   /// View target: the actor, or a free camera with its flight.
-  pub view_target: GameViewTarget,
+  pub(crate) view_target: GameViewTarget,
   /// Camera the view is drawn through at the status instant, actor eyes or free camera, as the view provider reads it;
   /// `None` while no game runs or before the first loop frame.
-  pub camera: Option<MovementCamera>,
+  pub(crate) camera: Option<MovementCamera>,
   /// Overlay kinds drawn into the view.
-  pub drawn: BTreeSet<GameDrawKind>,
+  pub(crate) drawn: BTreeSet<GameDrawKind>,
   /// Debug view shown instead of the normal picture, or the normal picture.
-  pub debug_view: GameDebugView,
+  pub(crate) debug_view: GameDebugView,
 }
 
 impl GamePresentationStatusView {

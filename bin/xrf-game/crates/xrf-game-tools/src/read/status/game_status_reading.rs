@@ -21,56 +21,56 @@ use crate::timing::game_tick_times_reading::GameTickTimesReading;
 pub(crate) struct GameStatusReading<'a> {
   /// Flow stage, the menu and window input, all a status with no game holds.
   #[serde(flatten)]
-  pub flow: GameStatusFlowReading,
+  pub(crate) flow: GameStatusFlowReading,
   /// Level shown.
-  pub level: &'a str,
+  pub(crate) level: &'a str,
   /// Loop tick at the read.
-  pub tick: u64,
+  pub(crate) tick: u64,
   /// Time of day as a clock shows it.
-  pub time_of_day: String,
+  pub(crate) time_of_day: String,
   /// Time of day in game seconds since midnight.
-  pub time_of_day_s: f32,
+  pub(crate) time_of_day_s: f32,
   /// Game seconds per real second.
-  pub time_factor: f32,
+  pub(crate) time_factor: f32,
   /// Actor camera as the loop state holds it, whatever the view follows.
-  pub camera: GameCameraReading,
+  pub(crate) camera: GameCameraReading,
   /// View target: `actor` or `free`.
-  pub view: &'static str,
+  pub(crate) view: &'static str,
   /// Free camera at the read; null while none flies.
-  pub free_camera: Option<GameFreeCameraReading>,
+  pub(crate) free_camera: Option<GameFreeCameraReading>,
   /// A-Life state.
-  pub alife: GameAlifeStatusReading,
+  pub(crate) alife: GameAlifeStatusReading,
   /// Whether a recorded session replays, dropping live commands.
-  pub is_replaying: bool,
+  pub(crate) is_replaying: bool,
   /// Overlays drawn into the view, by `draw` names, so a capture's overlays are known; empty when none.
-  pub drawn: Vec<&'static str>,
+  pub(crate) drawn: Vec<&'static str>,
   /// Debug view shown, by `debug_view` name, or `off` for the normal picture.
-  pub debug_view: &'static str,
+  pub(crate) debug_view: &'static str,
   /// Loop motion as presentation last read it: `running`, `paused` with reasons, or `stepping` to a tick.
-  pub sim_state: GameSimStateReading,
+  pub(crate) sim_state: GameSimStateReading,
   /// Seed the game was created with.
-  pub seed: u64,
+  pub(crate) seed: u64,
   /// Weather cycle last asked to play; null where the game has no cycle.
-  pub weather_cycle: Option<&'a str>,
+  pub(crate) weather_cycle: Option<&'a str>,
   /// Game milliseconds since the game began, as of the latest loop frame, which may lag `tick` by one; null before the
   /// first frame.
-  pub game_elapsed_ms: Option<u64>,
+  pub(crate) game_elapsed_ms: Option<u64>,
   /// Developer tools: tools mode, open panels, inspected object and console drawer.
-  pub tools: GameToolsReading,
+  pub(crate) tools: GameToolsReading,
   /// File the session is recorded to or replayed from.
-  pub recording: GameRecordingReading,
+  pub(crate) recording: GameRecordingReading,
   /// Player movement as of the latest loop frame; null before the first.
-  pub movement: Option<GameMovementReading>,
+  pub(crate) movement: Option<GameMovementReading>,
   /// Reason `movement` is null; null when it was read.
-  pub movement_absent: Option<&'static str>,
+  pub(crate) movement_absent: Option<&'static str>,
   /// Process and GPU memory in bytes at the read.
-  pub memory: GameMemoryReading,
+  pub(crate) memory: GameMemoryReading,
   /// Loop tick cost by span and start lateness, in microseconds, at the read.
   #[serde(rename = "loop")]
-  pub tick_times: GameTickTimesReading,
+  pub(crate) tick_times: GameTickTimesReading,
   /// Main thread iteration and overlay build costs by span in microseconds, with their rates per second, at the
   /// read.
-  pub main: GameMainTimesReading,
+  pub(crate) main: GameMainTimesReading,
 }
 
 impl<'a> GameStatusReading<'a> {

@@ -10,9 +10,9 @@ use crate::read::status::game_status_measured::GameStatusMeasured;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameStatusShown {
   /// Game state as presentation holds it.
-  pub presentation_status: GamePresentationStatus,
+  pub(crate) presentation_status: GamePresentationStatus,
   /// Memory, loop tick times and main thread times as the readout shows them.
-  pub measured: GameStatusMeasured,
+  pub(crate) measured: GameStatusMeasured,
 }
 
 impl GameStatusShown {

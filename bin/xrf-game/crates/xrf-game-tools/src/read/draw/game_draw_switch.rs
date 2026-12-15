@@ -4,9 +4,9 @@ use xrf_math::glam::Vec3;
 /// offline distances, and positions of switching objects on the shown level.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameDrawSwitch {
-  pub actor: Vec3,
-  pub online_distance: f32,
-  pub offline_distance: f32,
-  pub online: Vec<Vec3>,
-  pub offline: Vec<Vec3>,
+  pub(crate) actor: Vec3,
+  pub(crate) online_distance: f32,
+  pub(crate) offline_distance: f32,
+  pub(crate) online: Vec<Vec3>,
+  pub(crate) offline: Vec<Vec3>,
 }

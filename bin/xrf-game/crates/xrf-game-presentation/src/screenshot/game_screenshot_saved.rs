@@ -21,7 +21,7 @@ pub struct GameScreenshotSaved {
 
 impl GameScreenshotSaved {
   /// Returns the console lines: the file name first, as a toast shows it, then directory and sizes.
-  pub fn describe(&self) -> Vec<String> {
+  pub(crate) fn describe(&self) -> Vec<String> {
     let name: String = self
       .path
       .file_name()

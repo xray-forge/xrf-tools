@@ -11,24 +11,24 @@ use xrf_game_state::{GameFrame, GameRecordingRequest};
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatusGame {
   /// Level shown, as the load named it.
-  pub level: String,
+  pub(crate) level: String,
   /// Seed the game was created with.
-  pub seed: u64,
+  pub(crate) seed: u64,
   /// Simulation state last published by the loop snapshots: running, paused with its reasons, or stepping to a tick.
-  pub sim_state: LoopPace,
+  pub(crate) sim_state: LoopPace,
   /// Weather cycle last asked to play; `None` where the game has no cycle.
-  pub weather_cycle: Option<String>,
+  pub(crate) weather_cycle: Option<String>,
   /// Latest loop frame; `None` before the first. Its tick, day and elapsed time may lag a direct loop read by one tick.
-  pub latest: Option<Arc<LoopFrame<GameFrame>>>,
+  pub(crate) latest: Option<Arc<LoopFrame<GameFrame>>>,
   /// Frame published before `latest`, read with it so the two are a tick apart; `latest` itself while only one was
   /// published, `None` before the first.
-  pub previous: Option<Arc<LoopFrame<GameFrame>>>,
+  pub(crate) previous: Option<Arc<LoopFrame<GameFrame>>>,
   /// File the session records to, a replay's up to its end; `None` when not recording.
-  pub record_path: Option<PathBuf>,
+  pub(crate) record_path: Option<PathBuf>,
   /// File the session replays; `None` when not replaying.
-  pub replay_path: Option<PathBuf>,
+  pub(crate) replay_path: Option<PathBuf>,
   /// Whether the replay still plays, dropping live commands; false once it ends or without a replay.
-  pub is_replaying: bool,
+  pub(crate) is_replaying: bool,
 }
 
 impl GamePresentationStatusGame {

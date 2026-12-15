@@ -54,8 +54,9 @@ impl GameFreeFlight {
     self.mode.speed
   }
 
-  /// Returns the held input.
-  pub fn get_held(&self) -> &MovementInputState {
+  /// Returns the held input, which only the tests read: play reads the flight by its camera.
+  #[cfg(test)]
+  pub(crate) fn get_held(&self) -> &MovementInputState {
     &self.held
   }
 

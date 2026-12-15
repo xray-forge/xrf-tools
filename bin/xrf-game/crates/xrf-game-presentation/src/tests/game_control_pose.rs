@@ -6,14 +6,17 @@ use xrf_game_command::{CommandAnswer, CommandDeclaration, CommandSignature, Comm
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::{
-  GameCameraManager, GameCameraPoseAnswer, GameCameraPoseCommand, GameConsole, GameConsoleState,
-};
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
 
-use crate::tests::fixtures::{console, run_line, run_values, wait_line};
+use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
+use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
+use crate::console::game_console::GameConsole;
+use crate::console::game_console_state::GameConsoleState;
+use crate::fixtures::fixture_console::{run_line, run_values, wait_line};
+use crate::tests::fixtures::console;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -307,6 +310,17 @@ fn reads_a_calls_values_against_its_registered_signature_in_the_models_words() {
 #[test]
 fn writes_its_answer_as_its_schema_names_every_field_written_null_where_left_empty() {
   let schema: Value = GameCameraPoseAnswer::create_schema();
+
+  assert_eq!(
+    console()
+      .list_infos()
+      .into_iter()
+      .find(|info| info.signature.format_name() == "camera pose")
+      .and_then(|info| info.answer),
+    Some(schema.clone()),
+    "registered with its answer's schema, which the game's description carries"
+  );
+
   let point = |description: &str, kind: Value| {
     json!({
       "type": kind,

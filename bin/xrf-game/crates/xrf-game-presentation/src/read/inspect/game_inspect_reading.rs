@@ -15,77 +15,77 @@ use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 #[serde(rename_all = "camelCase")]
 pub struct GameInspectReading<'a> {
   /// Id as `inspect` takes it.
-  pub id: u64,
+  pub(crate) id: u64,
   /// Registry slot.
-  pub slot: u32,
+  pub(crate) slot: u32,
   /// Slot generation.
-  pub generation: u32,
+  pub(crate) generation: u32,
   /// Name.
-  pub name: &'a str,
+  pub(crate) name: &'a str,
   /// Config section.
-  pub section: &'a str,
+  pub(crate) section: &'a str,
   /// Class as X-Ray names it.
-  pub class: &'static str,
+  pub(crate) class: &'static str,
   /// Story id; null when none.
-  pub story_id: Option<u32>,
+  pub(crate) story_id: Option<u32>,
   /// Spawn entry; null for an object created during play.
-  pub spawn_id: Option<u16>,
+  pub(crate) spawn_id: Option<u16>,
   /// Online switching: `byDistance`, `alwaysOnline`, `alwaysOffline`, `group` or `never`.
-  pub switching: &'static str,
+  pub(crate) switching: &'static str,
   /// Tick the object came online at; null while offline.
-  pub online_since_tick: Option<u64>,
+  pub(crate) online_since_tick: Option<u64>,
   /// Position in metres.
-  pub position_m: [f32; 3],
+  pub(crate) position_m: [f32; 3],
   /// Spawn angles in degrees.
-  pub angles_deg: [f32; 3],
+  pub(crate) angles_deg: [f32; 3],
   /// Level by game graph id; null when unknown.
-  pub level: Option<u8>,
+  pub(crate) level: Option<u8>,
   /// Game graph vertex; null when none.
-  pub game_vertex: Option<u16>,
+  pub(crate) game_vertex: Option<u16>,
   /// Level graph vertex; null when none.
-  pub level_vertex: Option<u32>,
+  pub(crate) level_vertex: Option<u32>,
   /// Parent; null when none.
-  pub parent: Option<&'a GameInspectRelative>,
+  pub(crate) parent: Option<&'a GameInspectRelative>,
   /// Children.
-  pub children: &'a GameInspectRelatives,
+  pub(crate) children: &'a GameInspectRelatives,
   /// Squad; null when none.
-  pub squad: Option<&'a GameInspectRelative>,
+  pub(crate) squad: Option<&'a GameInspectRelative>,
   /// Squad members; null when the object is no squad.
-  pub members: Option<&'a GameInspectRelatives>,
+  pub(crate) members: Option<&'a GameInspectRelatives>,
   /// Assigned smart terrain; null when none.
-  pub smart: Option<&'a GameInspectRelative>,
+  pub(crate) smart: Option<&'a GameInspectRelative>,
   /// Schedule row kind: `creature`, `smartZone` or `group`; null when A-Life never updates the object offline.
-  pub schedule_kind: Option<&'static str>,
+  pub(crate) schedule_kind: Option<&'static str>,
   /// Whether a script controls the object directly; null without a schedule row.
-  pub is_directly_controlled: Option<bool>,
+  pub(crate) is_directly_controlled: Option<bool>,
   /// Tick of the last offline update; null before the first or without a schedule row.
-  pub schedule_updated_tick: Option<u64>,
+  pub(crate) schedule_updated_tick: Option<u64>,
   /// Creature health from its record; null for a non-creature.
-  pub health: Option<f32>,
+  pub(crate) health: Option<f32>,
   /// What weighs the creature's hits; null for an object hits do not harm.
-  pub damage_model: Option<GameInspectDamageModelReading<'a>>,
+  pub(crate) damage_model: Option<GameInspectDamageModelReading<'a>>,
   /// The cycle a walking creature plays; null for an object that does not walk.
-  pub motion: Option<GameInspectMotionReading<'a>>,
+  pub(crate) motion: Option<GameInspectMotionReading<'a>>,
   /// Trader profile; null for a non-trader.
-  pub profile: Option<&'a str>,
+  pub(crate) profile: Option<&'a str>,
   /// Trader character; null when none.
-  pub character: Option<&'a str>,
+  pub(crate) character: Option<&'a str>,
   /// Trader rank; null when none.
-  pub rank: Option<i32>,
+  pub(crate) rank: Option<i32>,
   /// Trader reputation; null when none.
-  pub reputation: Option<i32>,
+  pub(crate) reputation: Option<i32>,
   /// Whether the trader reloads from nothing while alive; null for a non-trader.
-  pub is_infinite_ammo: Option<bool>,
+  pub(crate) is_infinite_ammo: Option<bool>,
   /// Ammunition rounds; null for non-ammunition.
-  pub rounds: Option<u16>,
+  pub(crate) rounds: Option<u16>,
   /// Rounds in a firearm's magazine; null for an object that keeps none.
-  pub magazine_rounds: Option<u16>,
+  pub(crate) magazine_rounds: Option<u16>,
   /// The loaded ammo type, an index into the firearm's `ammo_class`; null for an object that keeps none.
-  pub ammo_type: Option<u8>,
+  pub(crate) ammo_type: Option<u8>,
   /// Place in the holder's inventory: `slot <n>`, `belt` or `ruck`; null when no owner holds it.
-  pub item_place: Option<String>,
+  pub(crate) item_place: Option<String>,
   /// Own inventory; null for an object that keeps none.
-  pub inventory: Option<&'a GameInspectInventory>,
+  pub(crate) inventory: Option<&'a GameInspectInventory>,
 }
 
 impl<'a> GameInspectReading<'a> {

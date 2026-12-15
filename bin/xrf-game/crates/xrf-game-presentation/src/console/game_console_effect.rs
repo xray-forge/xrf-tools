@@ -10,7 +10,7 @@ use crate::save::game_saves_listed::GameSavesListed;
 
 /// Effect a console line asks of play beyond settings and the running game, applied after the line runs.
 #[derive(Debug)]
-pub enum GameConsoleEffect {
+pub(crate) enum GameConsoleEffect {
   /// Quits after the frame.
   Quit,
   /// Stops any game running or loading, then starts `game` from spawn `spawn`.

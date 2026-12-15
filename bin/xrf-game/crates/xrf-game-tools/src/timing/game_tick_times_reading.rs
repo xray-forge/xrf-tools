@@ -11,15 +11,15 @@ use crate::timing::game_tick_times::GameTickTimes;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTickTimesReading {
   /// Ticks covered by the means, worsts and late count; null before the first second of ticks.
-  pub window_ticks: Option<u32>,
+  pub(crate) window_ticks: Option<u32>,
   /// Tick length, past which a tick began late; null without a loop read.
-  pub tick_length_us: Option<f64>,
+  pub(crate) tick_length_us: Option<f64>,
   /// Tick, step, each system span and frame, in that order.
-  pub spans: Vec<GameTickSpanReading>,
+  pub(crate) spans: Vec<GameTickSpanReading>,
   /// Delay between a tick's due instant and the start of its work.
-  pub lateness: GameTickSpanReading,
+  pub(crate) lateness: GameTickSpanReading,
   /// Ticks in the window that began more than a tick late; null before the first second of ticks.
-  pub late_ticks: Option<u32>,
+  pub(crate) late_ticks: Option<u32>,
 }
 
 impl GameTickTimesReading {

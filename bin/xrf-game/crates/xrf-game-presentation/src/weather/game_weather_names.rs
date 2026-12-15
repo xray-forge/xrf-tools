@@ -15,7 +15,7 @@ pub struct GameWeatherNames {
 
 impl GameWeatherNames {
   /// Reads the names `environment` holds.
-  pub fn read(environment: &LevelEnvironment) -> Self {
+  pub(crate) fn read(environment: &LevelEnvironment) -> Self {
     Self {
       offered: environment
         .list_offered()

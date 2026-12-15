@@ -23,46 +23,46 @@ use crate::memory::game_process_memory::GameProcessMemory;
 /// users.
 pub(crate) struct GamePanelContext<'a> {
   /// Run settings.
-  pub settings: &'a GameSettingsStore,
+  pub(crate) settings: &'a GameSettingsStore,
   /// Frame time ring the render thread extends under its lock per report.
-  pub frame_times: &'a Mutex<GameFrameTimes>,
+  pub(crate) frame_times: &'a Mutex<GameFrameTimes>,
   /// Weather view, read only by panels showing its report.
-  pub weather_view: &'a dyn GameWeatherView,
+  pub(crate) weather_view: &'a dyn GameWeatherView,
   /// Pick view, asked only by panels that pick.
-  pub pick_view: &'a dyn GamePickView,
+  pub(crate) pick_view: &'a dyn GamePickView,
   /// Memory view, asked only by readers showing the GPU memory's sections.
-  pub memory_view: &'a dyn GameMemoryView,
+  pub(crate) memory_view: &'a dyn GameMemoryView,
   /// Sound view, read only by panels showing level sound.
-  pub sound_view: &'a dyn GameSoundView,
+  pub(crate) sound_view: &'a dyn GameSoundView,
   /// Running game loop; `None` without a game.
-  pub game_loop: Option<&'a GameLoop<GameState>>,
+  pub(crate) game_loop: Option<&'a GameLoop<GameState>>,
   /// Loop pace as the build read it into `GamePresentationStatus`, so panels match the readout and menu bar; `None`
   /// without a game or outside a build.
-  pub pace: Option<LoopPace>,
+  pub(crate) pace: Option<LoopPace>,
   /// Weather presentation last asked for; `None` without a game.
-  pub weather: Option<&'a GameWeather>,
+  pub(crate) weather: Option<&'a GameWeather>,
   /// Level audio; `None` without a game.
-  pub audio: Option<&'a dyn GameSoundServer>,
+  pub(crate) audio: Option<&'a dyn GameSoundServer>,
   /// A-Life history kept by play; `None` without a game.
-  pub alife_history: Option<&'a GameAlifeHistory>,
+  pub(crate) alife_history: Option<&'a GameAlifeHistory>,
   /// Latest shared frame report; `None` before the first.
-  pub frame_report: Option<Arc<RenderFrameReport>>,
+  pub(crate) frame_report: Option<Arc<RenderFrameReport>>,
   /// GPU the view is drawn on; `None` while no GPU is started.
-  pub device: Option<RenderDeviceReport>,
+  pub(crate) device: Option<RenderDeviceReport>,
   /// Last left click on the view since the previous build.
-  pub click: Option<OverlayViewClick>,
+  pub(crate) click: Option<OverlayViewClick>,
   /// Object last asked to inspect; `None` before the first.
-  pub inspected: Option<ObjectId>,
+  pub(crate) inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
-  pub process_memory: Option<GameProcessMemory>,
+  pub(crate) process_memory: Option<GameProcessMemory>,
   /// Main thread iteration and layer build costs as last recorded; `None` in a game assembled without them.
-  pub main_times: Option<&'a GameMainTimes>,
+  pub(crate) main_times: Option<&'a GameMainTimes>,
   /// The tree's item catalog; `None` before a load mounted a tree.
-  pub items: Option<&'a Arc<GameItemCatalog>>,
+  pub(crate) items: Option<&'a Arc<GameItemCatalog>>,
   /// Item pictures the overlay keeps; `None` outside an overlay build.
-  pub item_icons: Option<&'a GameItemIcons>,
+  pub(crate) item_icons: Option<&'a GameItemIcons>,
   /// Build clock.
-  pub now: Instant,
+  pub(crate) now: Instant,
 }
 
 impl<'a> GamePanelContext<'a> {

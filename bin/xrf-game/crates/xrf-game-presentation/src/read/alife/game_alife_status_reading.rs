@@ -7,21 +7,21 @@ use xrf_game_alife::AlifeStatus;
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameAlifeStatusReading {
-  pub objects: usize,
-  pub online: usize,
-  pub squads: usize,
-  pub members: usize,
-  pub online_distance_m: f32,
-  pub offline_distance_m: f32,
-  pub until_update_ms: u64,
+  pub(crate) objects: usize,
+  pub(crate) online: usize,
+  pub(crate) squads: usize,
+  pub(crate) members: usize,
+  pub(crate) online_distance_m: f32,
+  pub(crate) offline_distance_m: f32,
+  pub(crate) until_update_ms: u64,
   /// Tick of the last switch sweep; `None` before the first or while resting.
-  pub switch_tick: Option<u64>,
-  pub switch_swept: usize,
-  pub switch_went_online: usize,
-  pub switch_went_offline: usize,
+  pub(crate) switch_tick: Option<u64>,
+  pub(crate) switch_swept: usize,
+  pub(crate) switch_went_online: usize,
+  pub(crate) switch_went_offline: usize,
   /// Tick of the last schedule update; `None` before the first.
-  pub schedule_tick: Option<u64>,
-  pub schedule_updated: usize,
+  pub(crate) schedule_tick: Option<u64>,
+  pub(crate) schedule_updated: usize,
 }
 
 impl GameAlifeStatusReading {

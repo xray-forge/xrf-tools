@@ -13,7 +13,7 @@ use crate::console::game_console_state::GameConsoleState;
 /// What `camera pose` takes: where the camera stands, the point it looks at, which camera, and whether the jump is
 /// covered.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameCameraPoseArguments {
+pub(crate) struct GameCameraPoseArguments {
   /// Where the camera stands, x y z in metres in engine space
   #[argument(
     min = -GameCameraPoseCommand::MOST_COORDINATE,
@@ -45,7 +45,7 @@ pub struct GameCameraPoseArguments {
 /// `pose` (the bridge's `game_pose` tool): stands the actor, a recorded loop command answered at the tick taking it, or
 /// the free camera, presentation's alone and answered at once. A console line and a call's values reach the same `run`
 /// (`GameCameraPose::stand`), each answering its typed answer beside its lines.
-pub struct GameCameraPoseCommand;
+pub(crate) struct GameCameraPoseCommand;
 
 impl GameCameraPoseCommand {
   /// The farthest a pose's position or target stands from the origin on each axis, in metres.

@@ -15,7 +15,7 @@ pub enum GameConsoleSource {
 
 impl GameConsoleSource {
   /// Returns the name the log uses.
-  pub fn get_name(self) -> &'static str {
+  pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Drawer => "the drawer",
       Self::Tools => "the tools",

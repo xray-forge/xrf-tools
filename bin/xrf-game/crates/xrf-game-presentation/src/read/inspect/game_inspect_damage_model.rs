@@ -9,23 +9,23 @@ use crate::read::inspect::game_inspect_armor::GameInspectArmor;
 /// a stalker's rank factor, the immunities in force, a stalker's bone armour or a monster's hide, the outfit and helmet
 /// it wears, its last chance, and the wounds it bleeds by.
 #[derive(Clone, Debug, PartialEq)]
-pub struct GameInspectDamageModel {
-  pub condition: CreatureCondition,
+pub(crate) struct GameInspectDamageModel {
+  pub(crate) condition: CreatureCondition,
   /// `None` for a creature rank does not weigh.
-  pub rank_factor: Option<f32>,
-  pub immunities: HitImmunities,
+  pub(crate) rank_factor: Option<f32>,
+  pub(crate) immunities: HitImmunities,
   /// Whether `immunities` are the visual's rather than the section's.
-  pub is_visual_immunities: bool,
+  pub(crate) is_visual_immunities: bool,
   /// A stalker's bone armour from its visual; `None` without one.
-  pub protections: Option<BoneProtections>,
+  pub(crate) protections: Option<BoneProtections>,
   /// A monster's hide; `None` for a creature without one.
-  pub skin: Option<SkinArmor>,
+  pub(crate) skin: Option<SkinArmor>,
   /// The outfit, then the helmet, it wears.
-  pub armors: Vec<GameInspectArmor>,
+  pub(crate) armors: Vec<GameInspectArmor>,
   /// The last tick a spared creature takes no harm until; `None` when not spared.
-  pub spared_until: Option<u64>,
+  pub(crate) spared_until: Option<u64>,
   /// Open wounds, in the order they opened.
-  pub wounds: CreatureWounds,
+  pub(crate) wounds: CreatureWounds,
 }
 
 impl GameInspectDamageModel {

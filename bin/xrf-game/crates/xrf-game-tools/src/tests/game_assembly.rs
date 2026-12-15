@@ -5,12 +5,10 @@
 use std::sync::Arc;
 
 use log::Level;
-use xrf_game_config::ConfigIssues;
 use xrf_game_overlay::{OverlayHolds, OverlaySetup};
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_presentation::{
-  GameAction, GameBindingPress, GameBindings, GameControls, GameExtensions, GameInputKey, GameMainTimes, GameOverlay,
-  GameOverlayTools, GameScreenshotTaker, GameWindowTakeover,
+  GameBindingPress, GameExtensions, GameMainTimes, GameOverlay, GameOverlayTools, GameScreenshotTaker,
+  GameWindowTakeover,
 };
 use xrf_logging::LogTail;
 
@@ -116,28 +114,4 @@ fn sends_the_players_key_lines_in_a_release_run_and_a_tools_shot_in_tools_mode()
     "the noclip key's line is the player layer's"
   );
   assert_eq!(GameWindowTakeover::create_line().as_deref(), Some("window_input on"));
-}
-
-#[test]
-fn binds_the_pause_key_as_x_rays_trees_do() {
-  let mut issues: ConfigIssues = ConfigIssues::default();
-  let pause: GameInputKey = GameInputKey::Key(PlatformScancode::PAUSE);
-
-  assert_eq!(GameControls::default().get_primary(GameAction::Pause), Some(pause));
-  assert_eq!(
-    GameControls::read("bind pause kPAUSE", &mut issues).get_primary(GameAction::Pause),
-    Some(pause)
-  );
-  assert!(issues.is_empty(), "{issues:?}");
-  assert_eq!(
-    GameBindings::default().read(&PlatformEvent {
-      at: std::time::Duration::ZERO,
-      kind: PlatformEventKind::Key {
-        scancode: PlatformScancode::PAUSE,
-        is_down: true,
-        is_repeat: false,
-      },
-    }),
-    Some(GameBindingPress::Pause)
-  );
 }

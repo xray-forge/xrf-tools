@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 /// saved. `draw` takes it by the name serde reads it by, `get_name`'s.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum GameDrawKind {
+pub(crate) enum GameDrawKind {
   /// Squad points on the shown level, with lines to their assigned smart terrains.
   Squads,
   /// Smart terrain posts on the shown level.
@@ -21,7 +21,7 @@ pub enum GameDrawKind {
 
 impl GameDrawKind {
   /// Every kind in console and View menu order; adding one here lists it everywhere.
-  pub const ALL: [Self; 6] = [
+  pub(crate) const ALL: [Self; 6] = [
     Self::Squads,
     Self::Smarts,
     Self::Switch,

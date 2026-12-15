@@ -7,7 +7,7 @@ use crate::sound::game_sound_view::GameSoundView;
 /// Level music lent to a console line through the view's world. It belongs to presentation: nothing is sent to the
 /// loop, recorded or saved.
 pub struct GameConsoleMusic<'a> {
-  pub view: &'a dyn GameSoundView,
+  pub(crate) view: &'a dyn GameSoundView,
 }
 
 impl GameConsoleMusic<'_> {

@@ -18,7 +18,7 @@ use crate::screen::game_saves_window::GameSavesWindow;
 /// Resume, New game, the difficulty, Load last save, Saves, Stop game and Quit. The difficulty's button names the one
 /// chosen, the stalker's until clicked, and steps on to the next.
 #[derive(Debug, Default)]
-pub struct GameMainMenu {
+pub(crate) struct GameMainMenu {
   main_menu: UiMainMenu,
   saves: Option<GameSavesWindow>,
   difficulty: Difficulty,
@@ -27,7 +27,7 @@ pub struct GameMainMenu {
 impl GameMainMenu {
   /// Fills the menu over a game when `is_over_game`, else over none, and the saves window when open over `saves`, its
   /// thumbnails leased from `images`.
-  pub fn fill(&mut self, is_over_game: bool, saves: &GameSaves, images: &OverlayImages) {
+  pub(crate) fn fill(&mut self, is_over_game: bool, saves: &GameSaves, images: &OverlayImages) {
     let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game, self.difficulty);
 
     if self.main_menu.get_items() != items.as_slice() || self.main_menu.is_over_game() != is_over_game {
@@ -45,13 +45,13 @@ impl GameMainMenu {
   }
 
   /// Lends the menu to the layer build, with the saves window when it shows in place of the buttons.
-  pub fn lend(&mut self) -> (&mut UiMainMenu, Option<&mut UiSaves>) {
+  pub(crate) fn lend(&mut self) -> (&mut UiMainMenu, Option<&mut UiSaves>) {
     (&mut self.main_menu, self.saves.as_mut().map(GameSavesWindow::lend))
   }
 
   /// Takes what the buttons and the saves window asked since the last take as console lines, in order, opening or
   /// closing the saves window and stepping the difficulty on as asked; `is_over_game` as the menu was filled.
-  pub fn take_asked(&mut self, is_over_game: bool) -> Vec<String> {
+  pub(crate) fn take_asked(&mut self, is_over_game: bool) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
 
     for ask in self.main_menu.take_asked() {

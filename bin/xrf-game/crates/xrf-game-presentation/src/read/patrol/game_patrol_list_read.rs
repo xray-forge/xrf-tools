@@ -13,7 +13,7 @@ use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 /// from the actor to their nearest point, then by name. It walks the patrols once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GamePatrolListRead {
-  pub rows: usize,
+  pub(crate) rows: usize,
 }
 
 impl GamePatrolListRead {

@@ -27,7 +27,7 @@ impl GameWeather {
   /// Plays the level's start cycle in `view` at once when the level is shown: its first offered, the first state cycle
   /// when a graph or Atmosfear resolves `weathers`, or the game's own where it offers none. When the game has no cycle,
   /// it plays none and logs it.
-  pub fn start(&mut self, view: &dyn GameWeatherView) {
+  pub(crate) fn start(&mut self, view: &dyn GameWeatherView) {
     let Some(start) = self.names.start.clone() else {
       log::warn!("The game has no weather cycle, so the level plays none");
 
@@ -48,7 +48,7 @@ impl GameWeather {
   }
 
   /// Plays effect `name` in `view`, or stops the current one for `None`. The caller checks the name (`has_effect`).
-  pub fn play_effect(&mut self, view: &dyn GameWeatherView, name: Option<&str>) {
+  pub(crate) fn play_effect(&mut self, view: &dyn GameWeatherView, name: Option<&str>) {
     view.play_weather_effect(name);
     self.effect = name.map(str::to_owned);
   }
@@ -68,12 +68,12 @@ impl GameWeather {
   }
 
   /// Returns whether the game has cycle `name`, offered by the level or not, as X-Ray `level.set_weather` accepts any.
-  pub fn has_cycle(&self, name: &str) -> bool {
+  pub(crate) fn has_cycle(&self, name: &str) -> bool {
     self.names.cycles.iter().any(|cycle| cycle == name)
   }
 
   /// Returns whether the game has weather effect `name`.
-  pub fn has_effect(&self, name: &str) -> bool {
+  pub(crate) fn has_effect(&self, name: &str) -> bool {
     self.names.effects.iter().any(|effect| effect == name)
   }
 }

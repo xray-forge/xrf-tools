@@ -8,7 +8,7 @@ use xrf_renderer_contract::RenderCapture;
 
 /// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about `WIDTH` pixels across,
 /// each pixel the mean of the block it stands for, and written as PNG.
-pub struct GameSaveThumbnail;
+pub(crate) struct GameSaveThumbnail;
 
 impl GameSaveThumbnail {
   /// Width a thumbnail shrinks toward, from at most twice as wide.
@@ -19,7 +19,7 @@ impl GameSaveThumbnail {
   /// # Errors
   ///
   /// Returns why when the frame's pixels do not fill its size or the PNG does not encode.
-  pub fn encode(capture: &RenderCapture) -> Result<Vec<u8>, String> {
+  pub(crate) fn encode(capture: &RenderCapture) -> Result<Vec<u8>, String> {
     let (width, height): (u32, u32) = (capture.width, capture.height);
 
     if capture.pixels.len() as u64 != u64::from(width) * u64::from(height) * 4 || width == 0 || height == 0 {

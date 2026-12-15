@@ -3,10 +3,10 @@ use serde::Serialize;
 /// Inspected owner's inventory: the slot in hand, 0 for none, and the weight carried against the carry limit.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameInspectInventory {
-  pub active_slot: u8,
-  pub weight_kg: f32,
-  pub max_weight_kg: f32,
+pub(crate) struct GameInspectInventory {
+  pub(crate) active_slot: u8,
+  pub(crate) weight_kg: f32,
+  pub(crate) max_weight_kg: f32,
 }
 
 impl GameInspectInventory {

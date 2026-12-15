@@ -8,9 +8,9 @@ use xrf_world::WorldLevelSource;
 /// simulated level for the loop to enter, `None` when the loop entered it already (a replay).
 pub(crate) struct GameTravelLevel {
   /// Game graph level name, as screenshots and the status name the shown level.
-  pub name: String,
-  pub source: Arc<dyn WorldLevelSource>,
+  pub(crate) name: String,
+  pub(crate) source: Arc<dyn WorldLevelSource>,
   /// Level environment for weather presentation; `None` when it does not read.
-  pub environment: Option<Arc<LevelEnvironment>>,
-  pub entry: Option<GameLevelEntry>,
+  pub(crate) environment: Option<Arc<LevelEnvironment>>,
+  pub(crate) entry: Option<GameLevelEntry>,
 }

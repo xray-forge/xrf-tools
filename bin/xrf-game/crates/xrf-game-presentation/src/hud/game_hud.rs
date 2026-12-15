@@ -8,7 +8,7 @@ use crate::hud::game_hud_frame::GameHudFrame;
 /// and not aimed, a text readout of its rounds loaded and carried, fire mode and ammo, and the player's condition as
 /// `CUIHudStatesWnd` shows it, bars of health, stamina, satiety and radiation under its lasting effects, and its quick
 /// slots, each its key's number, section and count.
-pub struct GameHud;
+pub(crate) struct GameHud;
 
 impl GameHud {
   /// Bar colours: health red, stamina yellow, satiety amber, radiation green.
@@ -24,7 +24,10 @@ impl GameHud {
   /// Builds the HUD of `frame`: its drawn firearm with the crosshair from `config` opened by its dispersion through a
   /// lens whose half width has `half_width_tangent`, the player's condition and its quick slots; `None` with none of
   /// them.
-  pub fn create(frame: GameHudFrame<'_>, (config, half_width_tangent): (&GameCrosshairConfig, f32)) -> Option<UiHud> {
+  pub(crate) fn create(
+    frame: GameHudFrame<'_>,
+    (config, half_width_tangent): (&GameCrosshairConfig, f32),
+  ) -> Option<UiHud> {
     let GameHudFrame {
       hand,
       weapon,
@@ -67,7 +70,7 @@ impl GameHud {
   }
 
   /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1), else the shots a pull fires.
-  pub fn format_fire_mode(queue: i8) -> String {
+  pub(crate) fn format_fire_mode(queue: i8) -> String {
     if queue < 0 {
       String::from("A")
     } else {

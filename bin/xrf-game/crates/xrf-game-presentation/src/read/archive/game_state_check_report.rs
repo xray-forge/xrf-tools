@@ -6,8 +6,8 @@ use crate::read::archive::game_state_check_part::GameStateCheckPart;
 /// each archived part written and read back.
 #[derive(Clone, Debug)]
 pub(crate) struct GameStateCheckReport {
-  pub tick: u64,
-  pub objects: usize,
-  pub clone: Duration,
-  pub parts: Vec<GameStateCheckPart>,
+  pub(crate) tick: u64,
+  pub(crate) objects: usize,
+  pub(crate) clone: Duration,
+  pub(crate) parts: Vec<GameStateCheckPart>,
 }

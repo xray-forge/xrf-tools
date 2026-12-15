@@ -30,7 +30,7 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// firearm drawn stand in first person over them, the weapon section counted in the revision, with what its shots leave
 /// at the muzzle. Living creatures that walk and the player's shots bend the grass. None of it reaches game state. One
 /// is made for each level shown, and declares each object's teleport since the frame it drew before.
-pub struct GameObjectProvider {
+pub(crate) struct GameObjectProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   object_visuals: Arc<GameObjectVisuals>,
   cycles: GameCreatureCycles,
@@ -50,7 +50,7 @@ impl GameObjectProvider {
   const HASH_PRIME: u64 = 0x0000_0100_0000_01b3;
 
   /// Creates a provider of online objects from `snapshots`, drawn as `object_visuals` says.
-  pub fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, object_visuals: Arc<GameObjectVisuals>) -> Self {
+  pub(crate) fn new(snapshots: Arc<LoopSnapshots<GameFrame>>, object_visuals: Arc<GameObjectVisuals>) -> Self {
     Self {
       snapshots,
       object_visuals,
@@ -63,7 +63,7 @@ impl GameObjectProvider {
   }
 
   /// The same provider drawing the player's first-person hands and weapon as `player_hud` places them.
-  pub fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
+  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
     Self {
       player_hud: Some(player_hud),
       ..self

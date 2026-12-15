@@ -8,7 +8,7 @@ use crate::devtools::game_panels::GamePanels;
 
 /// What `inspect` takes: the object to show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInspectArguments {
+pub(crate) struct GameInspectArguments {
   /// The object's id, as the A-Life and inspector panels write it
   pub(crate) id: u64,
 }
@@ -16,7 +16,7 @@ pub struct GameInspectArguments {
 /// `inspect <id>`: shows an object of the running game in the inspector panel, opening it, and reads who it is between
 /// two ticks; refused for an id no object can have or with no game, and not built in without the panels. The A-Life
 /// and inspector panels run it as lines.
-pub struct GameInspectCommand;
+pub(crate) struct GameInspectCommand;
 
 impl GameInspectCommand {
   /// The line inspecting object `id`.
@@ -24,7 +24,7 @@ impl GameInspectCommand {
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no object's id is.
-  pub fn create_object_line(id: ObjectId) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_object_line(id: ObjectId) -> Result<String, CommandRefusal> {
     Self::create_line(&GameInspectArguments { id: id.get_raw() })
   }
 }
@@ -40,7 +40,7 @@ impl CommandDeclaration for GameInspectCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameInspectCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameInspectArguments) -> ConsoleReply {
-    if state.extensions.get::<GamePanels>().is_none() {
+    if state.find_extension::<GamePanels>().is_none() {
       return ConsoleReply::Now(GameConsoleState::describe_not_built_in(Self::NAME));
     }
 
@@ -51,11 +51,11 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameInspectCommand {
       )));
     };
 
-    if state.game.is_none() {
+    if state.get_loop().is_none() {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
     }
 
-    if let Some(panels) = state.extensions.get_mut::<GamePanels>() {
+    if let Some(panels) = state.find_extension_mut::<GamePanels>() {
       panels.inspect(id);
     }
 

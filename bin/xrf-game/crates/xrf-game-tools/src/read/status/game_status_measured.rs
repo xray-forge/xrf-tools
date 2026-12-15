@@ -9,11 +9,11 @@ use crate::timing::game_tick_times::GameTickTimes;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameStatusMeasured {
   /// Process and GPU memory.
-  pub memory: GameMemoryReading,
+  pub(crate) memory: GameMemoryReading,
   /// Loop tick times; `None` while no game runs.
-  pub tick_times: Option<GameTickTimes>,
+  pub(crate) tick_times: Option<GameTickTimes>,
   /// Main thread iteration and overlay build times.
-  pub main_times: GameMainTimes,
+  pub(crate) main_times: GameMainTimes,
 }
 
 impl GameStatusMeasured {

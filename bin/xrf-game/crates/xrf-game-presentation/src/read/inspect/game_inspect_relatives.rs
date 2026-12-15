@@ -6,9 +6,9 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 /// Bounded list of objects related to the inspected one (children or squad members): the first few in registry order
 /// and the total count.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
-pub struct GameInspectRelatives {
-  pub listed: Vec<GameInspectRelative>,
-  pub count: usize,
+pub(crate) struct GameInspectRelatives {
+  pub(crate) listed: Vec<GameInspectRelative>,
+  pub(crate) count: usize,
 }
 
 impl GameInspectRelatives {

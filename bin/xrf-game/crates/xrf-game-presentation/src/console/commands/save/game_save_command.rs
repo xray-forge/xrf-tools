@@ -14,15 +14,15 @@ use crate::save::game_save_ask::GameSaveAsk;
 
 /// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameSaveArguments {
+pub(crate) struct GameSaveArguments {
   /// The name to save as, spaces and all; the next of three quick saves with none
   #[argument(rest)]
-  pub name: Option<String>,
+  pub(crate) name: Option<String>,
 }
 
 /// `save [name]`: asks play to save the running game under the name given, the next quick save by default, answering
 /// once written. Release, as the quick save key and the saves window run it.
-pub struct GameSaveCommand;
+pub(crate) struct GameSaveCommand;
 
 impl CommandDeclaration for GameSaveCommand {
   const NAME: &'static str = "save";

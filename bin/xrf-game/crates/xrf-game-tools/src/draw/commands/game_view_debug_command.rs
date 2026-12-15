@@ -9,7 +9,7 @@ use crate::draw::game_debug_view::GameDebugView;
 
 /// What `view debug` takes: the picture to show, off for the normal one.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameViewDebugArguments {
+pub(crate) struct GameViewDebugArguments {
   /// The picture to show in place of the normal one, off going back to it; every view listed with none
   #[argument(choice, usage = "[view|off]")]
   pub(crate) view: Option<GameDebugView>,
@@ -19,7 +19,7 @@ pub struct GameViewDebugArguments {
 /// shows one in place of the normal picture, kept with the open panels the game is assembled with (`GamePanels`). It
 /// belongs to presentation, so it works without a game, while paused and during replays; the View menu runs it as
 /// lines.
-pub struct GameViewDebugCommand;
+pub(crate) struct GameViewDebugCommand;
 
 impl GameViewDebugCommand {
   /// The line showing `view`, the normal picture `view debug off`.
@@ -27,7 +27,7 @@ impl GameViewDebugCommand {
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no view is.
-  pub fn create_view_line(view: GameDebugView) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_view_line(view: GameDebugView) -> Result<String, CommandRefusal> {
     Self::create_line(&GameViewDebugArguments { view: Some(view) })
   }
 

@@ -51,7 +51,7 @@ impl GameObjectVisuals {
   /// Creates the marks of spawn-placed registry objects, found by their records' spawn ids, by level viewer rules: an
   /// object its packet draws gets one where its group is not its class's plain one, released by a new game, an
   /// artefact `system.ltx` hides until detected, or a lamp spawned on R2.
-  pub fn of_spawn(placed: &SpawnPlacedObjects, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
+  pub(crate) fn of_spawn(placed: &SpawnPlacedObjects, objects: &ObjectRegistry, configs: &GameConfigs) -> Self {
     let released: HashMap<String, LevelSpawnRelease> = LevelSpawnRelease::read_new_game(configs.get_project());
     let sections: &Ltx = configs.get_system().get_ltx();
     let packets: SpawnIdIndex<&AlifeObject> =
@@ -143,7 +143,7 @@ impl GameObjectVisuals {
   }
 
   /// Returns the number of spawn-placed objects' marks.
-  pub fn count_marks(&self) -> usize {
+  pub(crate) fn count_marks(&self) -> usize {
     self.marks.iter().flatten().count()
   }
 }

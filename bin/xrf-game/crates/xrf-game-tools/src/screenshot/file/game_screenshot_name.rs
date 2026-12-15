@@ -13,11 +13,11 @@ use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotName {
   /// Filing place, which gives the prefix.
-  pub place: GameScreenshotPlace,
+  pub(crate) place: GameScreenshotPlace,
   /// Local machine time of the request.
-  pub time: GameScreenshotTime,
+  pub(crate) time: GameScreenshotTime,
   /// Shown level; `None` while no game runs.
-  pub level: Option<String>,
+  pub(crate) level: Option<String>,
 }
 
 impl GameScreenshotName {

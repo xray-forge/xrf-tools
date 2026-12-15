@@ -3,7 +3,7 @@ use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 /// Head bob settings from `[bobbing_effector]` (`CEffectorBobbing`): the view's swing in radians and metres, and its
 /// pace in radians a second, walking and running. Defaults are Anomaly's.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GameHeadBobConfig {
+pub(crate) struct GameHeadBobConfig {
   /// Swing walking (`walk_amplitude`).
   pub(crate) walk_amplitude: f32,
   /// Swing running or sprinting (`run_amplitude`).
@@ -31,7 +31,7 @@ impl GameHeadBobConfig {
 
   /// Reads the head bob from `system`'s `[bobbing_effector]`; a missing section is an issue in `issues` and keeps
   /// Anomaly's values, as is each missing or invalid key.
-  pub fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system
       .require_section(Self::SECTION, issues)
       .map_or_else(Self::default, |mut section| Self::read(&mut section))

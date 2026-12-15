@@ -116,7 +116,7 @@ impl GameView {
   }
 
   /// Returns whether a UI overlay was sent to draw over the view, covering frames from then on.
-  pub fn has_ui_overlay(&self) -> bool {
+  pub(crate) fn has_ui_overlay(&self) -> bool {
     self.has_ui_overlay.load(Ordering::Acquire)
   }
 
@@ -126,13 +126,13 @@ impl GameView {
   }
 
   /// Returns the shown level load progress; `None` before the first report.
-  pub fn get_load(&self) -> Option<RenderLoadReport> {
+  pub(crate) fn get_load(&self) -> Option<RenderLoadReport> {
     *self.load.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
   /// Returns the latest cut the drawn view numbered (`GameDrawnCamera::cut`) that the shown level drew whole while
   /// ready, as last reported; none settled before its first report.
-  pub fn get_settle(&self) -> RenderSettleReport {
+  pub(crate) fn get_settle(&self) -> RenderSettleReport {
     *self.settle.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
@@ -192,7 +192,7 @@ impl GameView {
 
   /// Applies `settings` from the next frame, including view features, upscaling and how the world plays. Window
   /// settings apply only at open.
-  pub fn apply_settings(&self, settings: &GameSettings) {
+  pub(crate) fn apply_settings(&self, settings: &GameSettings) {
     self.queue.send(RenderCommand::Settings {
       settings: settings.get_render_settings(),
     });
@@ -213,7 +213,7 @@ impl GameView {
   }
 
   /// Paces frames by the background limit from the next frame while `is_background`, by the limit otherwise.
-  pub fn set_background(&self, is_background: bool) {
+  pub(crate) fn set_background(&self, is_background: bool) {
     self.queue.send(RenderCommand::Background { is_background });
   }
 
@@ -243,7 +243,7 @@ impl GameView {
   }
 
   /// Fits the view to `window`: drawable size in device pixels and device pixels per logical pixel.
-  pub fn fit(&self, window: &PlatformWindow) {
+  pub(crate) fn fit(&self, window: &PlatformWindow) {
     let PlatformSize { width, height } = window.get_size();
 
     self.queue.send(RenderCommand::Layout {
@@ -263,7 +263,7 @@ impl GameView {
 
   /// Draws with `modules` in place of the renderer's embedded shaders of the same names, from the next frame that
   /// builds no passes; a module whose override fails draws from its embedded source, warned of.
-  pub fn override_shaders(&self, modules: BTreeMap<String, String>) {
+  pub(crate) fn override_shaders(&self, modules: BTreeMap<String, String>) {
     self.queue.send(RenderCommand::ShaderOverrides { modules });
   }
 
@@ -297,7 +297,7 @@ impl GameView {
   }
 
   /// Draws the overlay `frame` over the view from the next frame, applying its texture changes first.
-  pub fn draw_ui_overlay(&self, frame: OverlayFrame) {
+  pub(crate) fn draw_ui_overlay(&self, frame: OverlayFrame) {
     let OverlayFrame { textures, ui_overlay } = frame;
 
     if !textures.set.is_empty() || !textures.free.is_empty() {
@@ -317,7 +317,7 @@ impl GameView {
   /// Shows `level` with the camera and day from `view` and the objects from `objects` instead of the level spawn.
   /// Returns the one-off sound target for the level, or `None` when the view was detached. Done under one lock, so no
   /// frame shows the level without them.
-  pub fn show(
+  pub(crate) fn show(
     &self,
     level: Arc<dyn WorldLevelSource>,
     view: Arc<dyn WorldViewProvider>,
@@ -339,7 +339,7 @@ impl GameView {
   /// Hides the shown level: the world lets go of its scene, with the objects provider, and of the view provider, and
   /// the view forgets its load, readiness and settle, so the next level shown loads afresh and nothing of a stopped
   /// game stays held by the world.
-  pub fn hide(&self) {
+  pub(crate) fn hide(&self) {
     let mut world: MutexGuard<'_, World> = self.lock_world();
 
     world.show_level(Self::VIEWPORT, None);

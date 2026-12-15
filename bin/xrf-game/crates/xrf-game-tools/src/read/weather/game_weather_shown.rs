@@ -12,9 +12,9 @@ use crate::devtools::game_panel_context::GamePanelContext;
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GameWeatherShown {
   /// Latest loop frame; `None` while no game runs or before the first.
-  pub frame: Option<Arc<LoopFrame<GameFrame>>>,
+  pub(crate) frame: Option<Arc<LoopFrame<GameFrame>>>,
   /// Latest view weather report; `None` while no game runs or before the world read the cycle.
-  pub report: Option<WorldWeatherReport>,
+  pub(crate) report: Option<WorldWeatherReport>,
 }
 
 impl GameWeatherShown {

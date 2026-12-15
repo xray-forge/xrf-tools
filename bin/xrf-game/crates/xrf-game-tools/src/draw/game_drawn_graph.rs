@@ -7,10 +7,10 @@ use xrf_renderer_contract::RenderOverlay;
 /// graph changes.
 pub(crate) struct GameDrawnGraph {
   /// Graph level.
-  pub level: u8,
+  pub(crate) level: u8,
   /// Source graph, identified by allocation.
-  pub graph: Arc<GameGraph>,
-  pub overlays: Vec<RenderOverlay>,
+  pub(crate) graph: Arc<GameGraph>,
+  pub(crate) overlays: Vec<RenderOverlay>,
 }
 
 impl GameDrawnGraph {

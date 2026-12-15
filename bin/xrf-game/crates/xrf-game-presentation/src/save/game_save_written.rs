@@ -6,18 +6,18 @@ use xrf_game_save::SaveName;
 /// A save written: its name and file, its size on disk and its body's before compression, the tick it was taken at
 /// and how long it took from the ask.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GameSaveWritten {
-  pub name: SaveName,
-  pub path: PathBuf,
-  pub bytes: usize,
-  pub raw_bytes: usize,
-  pub tick: u64,
-  pub elapsed: Duration,
+pub(crate) struct GameSaveWritten {
+  pub(crate) name: SaveName,
+  pub(crate) path: PathBuf,
+  pub(crate) bytes: usize,
+  pub(crate) raw_bytes: usize,
+  pub(crate) tick: u64,
+  pub(crate) elapsed: Duration,
 }
 
 impl GameSaveWritten {
   /// Describes the save as a console answer's lines: the name first, as a toast shows it alone.
-  pub fn describe(&self) -> Vec<String> {
+  pub(crate) fn describe(&self) -> Vec<String> {
     vec![
       format!("Saved '{}'", self.name.as_str()),
       format!(

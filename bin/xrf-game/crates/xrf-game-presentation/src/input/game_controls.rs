@@ -12,7 +12,7 @@ use crate::input::game_input_key::GameInputKey;
 /// Tree's own controls from `configs\default_controls.ltx`: main and secondary keys per action (`bind`, `bind_sec`,
 /// X-Ray key names), so mod controls apply. `GameBindings` lays the player's settings (`GameInputSettings`) over them.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GameControls {
+pub(crate) struct GameControls {
   primary: BTreeMap<GameAction, GameInputKey>,
   secondary: BTreeMap<GameAction, GameInputKey>,
 }
@@ -71,7 +71,7 @@ impl Default for GameControls {
 
 impl GameControls {
   /// Controls file path under `configs`.
-  pub const FILE: &'static str = "default_controls.ltx";
+  pub(crate) const FILE: &'static str = "default_controls.ltx";
 
   /// Default `noclip` key, since no X-Ray tree binds one.
   const NOCLIP: PlatformScancode = PlatformScancode::N;
@@ -99,7 +99,7 @@ impl GameControls {
   /// Reads controls from `default_controls.ltx` `text` as X-Ray's console runs it: `bind` and `bind_sec` of bound
   /// actions set keys, and other lines are ignored. Unreadable keys become issues in `issues`, leaving the action
   /// unbound.
-  pub fn read(text: &str, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn read(text: &str, issues: &mut ConfigIssues) -> Self {
     let mut controls: Self = Self {
       primary: BTreeMap::new(),
       secondary: BTreeMap::new(),
@@ -144,12 +144,12 @@ impl GameControls {
   }
 
   /// Returns the tree's main key for `action`.
-  pub fn get_primary(&self, action: GameAction) -> Option<GameInputKey> {
+  pub(crate) fn get_primary(&self, action: GameAction) -> Option<GameInputKey> {
     self.primary.get(&action).copied()
   }
 
   /// Returns the tree's secondary key for `action`.
-  pub fn get_secondary(&self, action: GameAction) -> Option<GameInputKey> {
+  pub(crate) fn get_secondary(&self, action: GameAction) -> Option<GameInputKey> {
     self.secondary.get(&action).copied()
   }
 }

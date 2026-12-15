@@ -5,17 +5,17 @@ use xrf_game_animation::CreatureMotion;
 /// fast it plays.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameInspectMotionReading<'a> {
+pub(crate) struct GameInspectMotionReading<'a> {
   /// `idle`, `walk`, `run` or `death`.
-  pub cycle: &'static str,
+  pub(crate) cycle: &'static str,
   /// Each motion by name, one a partition.
-  pub motions: Vec<&'a str>,
+  pub(crate) motions: Vec<&'a str>,
   /// The motion played in place of a death motion the visual lacks; null for a cycle by speed.
-  pub fallback: Option<&'static str>,
+  pub(crate) fallback: Option<&'static str>,
   /// Tick the cycle began on.
-  pub started_tick: u64,
+  pub(crate) started_tick: u64,
   /// Times the motions' own speed.
-  pub rate: f32,
+  pub(crate) rate: f32,
 }
 
 impl<'a> GameInspectMotionReading<'a> {

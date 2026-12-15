@@ -26,7 +26,7 @@ use crate::visual::game_shot_light::GameShotLight;
 /// (`CWeapon::UpdateHUDAddonsVisibility`), and both play the hud motion the weapon state plays;
 /// each shot flashes, flames and smokes at the weapon's fire point. Presentation only: the easing and the muzzle are
 /// kept here, and nothing reaches game state.
-pub struct GamePlayerHud {
+pub(crate) struct GamePlayerHud {
   weapons: Arc<WeaponConfigs>,
   hands: GameHands,
   /// Where aiming has moved the hands, and when it was last eased; `None` before the first.
@@ -57,7 +57,7 @@ impl GamePlayerHud {
   /// Visual extension hud sections may include, absent from model names.
   const VISUAL_EXTENSION: &'static str = ".ogf";
 
-  pub fn new(weapons: Arc<WeaponConfigs>, hands: GameHands) -> Self {
+  pub(crate) fn new(weapons: Arc<WeaponConfigs>, hands: GameHands) -> Self {
     Self {
       weapons,
       hands,
@@ -70,7 +70,7 @@ impl GamePlayerHud {
   /// do at its first-person fire point: its flame, following the muzzle, its smoke, left where it starts, and its
   /// flash, its colour and range varied by their spreads; and the push it gives the grass ahead. A weapon whose hud
   /// section names no fire point leaves only the push.
-  pub fn shoot(&self, (section, key, at): (&str, u64, Duration)) {
+  pub(crate) fn shoot(&self, (section, key, at): (&str, u64, Duration)) {
     self
       .muzzle
       .lock()
@@ -120,7 +120,7 @@ impl GamePlayerHud {
 
   /// Forgets what the shots left at the muzzle and no level took, as a level shown anew starts with none: a world
   /// taking them later would play them at the wrong place.
-  pub fn forget_shots(&self) {
+  pub(crate) fn forget_shots(&self) {
     let mut muzzle: MutexGuard<'_, GameMuzzle> = self.muzzle.lock().unwrap_or_else(PoisonError::into_inner);
 
     muzzle.started.clear();

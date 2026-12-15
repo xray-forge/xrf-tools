@@ -12,10 +12,10 @@ use crate::view::game_camera_manager::GameCameraManager;
 /// Running game lent to a console line: loop, weather, level music, view, frame times, view target and A-Life history.
 pub struct GameConsoleGame<'a> {
   pub game_loop: &'a GameLoop<GameState>,
-  pub alife_history: &'a GameAlifeHistory,
-  pub weather: GameConsoleWeather<'a>,
-  pub music: GameConsoleMusic<'a>,
-  pub frame_times: &'a Mutex<GameFrameTimes>,
+  pub(crate) alife_history: &'a GameAlifeHistory,
+  pub(crate) weather: GameConsoleWeather<'a>,
+  pub(crate) music: GameConsoleMusic<'a>,
+  pub(crate) frame_times: &'a Mutex<GameFrameTimes>,
   /// Shared, since `goto` places the free camera once the loop answers.
-  pub camera_manager: &'a Arc<GameCameraManager>,
+  pub(crate) camera_manager: &'a Arc<GameCameraManager>,
 }

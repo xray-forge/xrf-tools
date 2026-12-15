@@ -8,17 +8,17 @@ use xrf_logging::LogTimestamp;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameScreenshotTime {
   /// Full year.
-  pub year: u16,
+  pub(crate) year: u16,
   /// Month, 1 to 12.
-  pub month: u8,
+  pub(crate) month: u8,
   /// Day of the month, from 1.
-  pub day: u8,
+  pub(crate) day: u8,
   /// Hour, 0 to 23.
-  pub hour: u8,
+  pub(crate) hour: u8,
   /// Minute, 0 to 59.
-  pub minute: u8,
+  pub(crate) minute: u8,
   /// Second, 0 to 59.
-  pub second: u8,
+  pub(crate) second: u8,
 }
 
 impl GameScreenshotTime {

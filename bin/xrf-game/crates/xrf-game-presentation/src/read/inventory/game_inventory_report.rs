@@ -4,9 +4,9 @@ use xrf_game_state::GameInventoryModel;
 /// weight it stops walking past. `None` names no owner the read found.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameInventoryReport {
-  pub owner: Option<(u64, String)>,
-  pub inventory: GameInventoryModel,
-  pub max_walk_kg: Option<f32>,
+  pub(crate) owner: Option<(u64, String)>,
+  pub(crate) inventory: GameInventoryModel,
+  pub(crate) max_walk_kg: Option<f32>,
 }
 
 impl GameInventoryReport {

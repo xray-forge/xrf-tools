@@ -21,94 +21,94 @@ use crate::memory::game_process_memory::GameProcessMemory;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameFrameReading<'a> {
   /// Sections answered, by read names.
-  pub sections: &'a [GameFrameSection],
+  pub(crate) sections: &'a [GameFrameSection],
   /// Reason every field of the frame report is null because no frame was reported yet; null once one was.
-  pub report_absent: Option<&'static str>,
+  pub(crate) report_absent: Option<&'static str>,
   /// Frames per second over the report span.
-  pub frames_per_second: Option<f32>,
+  pub(crate) frames_per_second: Option<f32>,
   /// Mean frame time over the report span.
-  pub frame_time_ms: Option<f32>,
+  pub(crate) frame_time_ms: Option<f32>,
   /// Slowest frame time over the report span.
-  pub frame_time_max_ms: Option<f32>,
+  pub(crate) frame_time_max_ms: Option<f32>,
   /// `times`: frame time summary over the asked seconds.
-  pub frame_times: Option<GameFrameTimesSummary>,
+  pub(crate) frame_times: Option<GameFrameTimesSummary>,
   /// Reason the asked frame times are null: no frame was reported in the asked seconds.
-  pub frame_times_absent: Option<&'static str>,
+  pub(crate) frame_times_absent: Option<&'static str>,
   /// `intervals`: present intervals over the asked seconds, oldest first; the frames `times` sums.
-  pub frame_intervals_ms: Option<Vec<f32>>,
+  pub(crate) frame_intervals_ms: Option<Vec<f32>>,
   /// Reason the asked frame intervals are null: no frame was reported in the asked seconds.
-  pub frame_intervals_absent: Option<&'static str>,
+  pub(crate) frame_intervals_absent: Option<&'static str>,
   /// `phases`: render thread phases.
-  pub phases: Option<GameFramePhasesReading>,
+  pub(crate) phases: Option<GameFramePhasesReading>,
   /// `phases`: render thread CPU time per frame.
-  pub cpu_time_ms: Option<f32>,
+  pub(crate) cpu_time_ms: Option<f32>,
   /// `phases`: GPU time per frame.
-  pub gpu_time_ms: Option<f32>,
+  pub(crate) gpu_time_ms: Option<f32>,
   /// Reason the asked GPU time is null: the GPU does not time frames here.
-  pub gpu_time_absent: Option<&'static str>,
+  pub(crate) gpu_time_absent: Option<&'static str>,
   /// `phases`: render latency, from a frame's camera read to the GPU finishing it, its present and scanout left out.
-  pub render_latency_ms: Option<f32>,
+  pub(crate) render_latency_ms: Option<f32>,
   /// Reason the asked render latency is null: the GPU's clock cannot be placed on the CPU's here.
-  pub render_latency_absent: Option<&'static str>,
+  pub(crate) render_latency_absent: Option<&'static str>,
   /// `phases`: whether NVIDIA Reflex paces the frames.
-  pub is_reflex: Option<bool>,
+  pub(crate) is_reflex: Option<bool>,
   /// `phases`: NVIDIA's game-to-render latency from the driver's report, from a frame's simulation start to the GPU
   /// finishing it.
-  pub reflex_latency_ms: Option<f32>,
+  pub(crate) reflex_latency_ms: Option<f32>,
   /// Reason the asked Reflex latency is null: Reflex does not pace the frames, or the driver has no whole frame yet.
-  pub reflex_latency_absent: Option<&'static str>,
+  pub(crate) reflex_latency_absent: Option<&'static str>,
   /// `groups`: cost per encode group, in frame recording order.
-  pub groups: Option<Vec<GameGroupCostReading<'a>>>,
+  pub(crate) groups: Option<Vec<GameGroupCostReading<'a>>>,
   /// `passes`: whether passes are GPU-timed.
-  pub is_gpu_timed: Option<bool>,
+  pub(crate) is_gpu_timed: Option<bool>,
   /// `passes`: cost per pass while timed.
-  pub passes: Option<Vec<GamePassCostReading<'a>>>,
+  pub(crate) passes: Option<Vec<GamePassCostReading<'a>>>,
   /// `sizes`: window width.
-  pub width_px: Option<u32>,
+  pub(crate) width_px: Option<u32>,
   /// `sizes`: window height.
-  pub height_px: Option<u32>,
+  pub(crate) height_px: Option<u32>,
   /// `sizes`: render width.
-  pub render_width_px: Option<u32>,
+  pub(crate) render_width_px: Option<u32>,
   /// `sizes`: render height.
-  pub render_height_px: Option<u32>,
+  pub(crate) render_height_px: Option<u32>,
   /// `sizes`: output width after resolve.
-  pub output_width_px: Option<u32>,
+  pub(crate) output_width_px: Option<u32>,
   /// `sizes`: output height after resolve.
-  pub output_height_px: Option<u32>,
+  pub(crate) output_height_px: Option<u32>,
   /// `sizes`: antialiasing method.
-  pub antialiasing: Option<RenderAntialiasing>,
+  pub(crate) antialiasing: Option<RenderAntialiasing>,
   /// `sizes`: whether DLSS ray reconstruction is on.
-  pub is_ray_reconstructed: Option<bool>,
+  pub(crate) is_ray_reconstructed: Option<bool>,
   /// `sizes`: DLSS availability.
-  pub dlss: Option<RenderDlssAvailability>,
+  pub(crate) dlss: Option<RenderDlssAvailability>,
   /// `sizes`: DLSS ray reconstruction availability.
-  pub ray_reconstruction: Option<RenderDlssAvailability>,
+  pub(crate) ray_reconstruction: Option<RenderDlssAvailability>,
   /// `sizes`: whether the GPU supports ray queries.
-  pub has_ray_queries: Option<bool>,
+  pub(crate) has_ray_queries: Option<bool>,
   /// `sizes`: graphics API.
-  pub backend: Option<RenderBackend>,
+  pub(crate) backend: Option<RenderBackend>,
   /// `sizes`: GPU name.
-  pub adapter: Option<&'a str>,
+  pub(crate) adapter: Option<&'a str>,
   /// `counts`: level static draws against capacity.
-  pub static_draws: Option<&'a RenderStaticReport>,
+  pub(crate) static_draws: Option<&'a RenderStaticReport>,
   /// `counts`: level lights against capacity.
-  pub lights: Option<&'a RenderLightsReport>,
+  pub(crate) lights: Option<&'a RenderLightsReport>,
   /// `counts`: level particles against capacity.
-  pub particles: Option<GameParticlesReading>,
+  pub(crate) particles: Option<GameParticlesReading>,
   /// `counts`: other drawables against capacity.
-  pub drawables: Option<&'a [RenderDrawableReport]>,
+  pub(crate) drawables: Option<&'a [RenderDrawableReport]>,
   /// `counts`: sector search time per frame.
-  pub sector_time_ms: Option<f32>,
+  pub(crate) sector_time_ms: Option<f32>,
   /// `memory`: renderer GPU memory by section.
-  pub memory: Option<GameGpuMemoryReading<'a>>,
+  pub(crate) memory: Option<GameGpuMemoryReading<'a>>,
   /// `memory`: process private commit in bytes as the readout shows it; null when it could not be read.
-  pub process_committed_bytes: Option<u64>,
+  pub(crate) process_committed_bytes: Option<u64>,
   /// `memory`: process private working set in bytes as the readout shows it; null when it could not be read.
-  pub process_working_set_bytes: Option<u64>,
+  pub(crate) process_working_set_bytes: Option<u64>,
   /// `graph`: frame graph report of the latest frame.
-  pub graph: Option<&'a RenderGraphReport>,
+  pub(crate) graph: Option<&'a RenderGraphReport>,
   /// Reason the asked graph is null: the frame graph has drawn no frame yet.
-  pub graph_absent: Option<&'static str>,
+  pub(crate) graph_absent: Option<&'static str>,
 }
 
 impl<'a> GameFrameReading<'a> {

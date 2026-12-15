@@ -32,8 +32,9 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `render/`     | The renderer's view: frame times, sinks, draw, pick and memory asks, and the frame's cost readings.              |
 | `view/`       | The view target, the camera manager, the free flight, the jump cover and camera effects, and the view provider.  |
 
-Every item is `pub(crate)` unless the root or `xrf-game-tools` needs it; those are `pub` and re-exported at the crate
-root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
+Every item is `pub(crate)` unless the root, `xrf-game-tools`, their tests or the `fixtures` feature need it; those are
+`pub` and re-exported at the crate root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
+`GameConsoleState` lends its fields through methods (`find_extension`, `get_loop`, the `with_*` runs).
 
 ## Log targets
 
@@ -44,11 +45,14 @@ wait leaves out, and window input switched, `xrf_game::control`, the bridge's se
 ## Fixtures
 
 The `fixtures` feature serves a dependent crate's tests: view doubles, window events, a silent audio server and an
-emptied temporary directory (`fixtures::fixture_presentation`), the console's lends and answers
-(`fixtures::fixture_console`), and the console's reads of its registry (`GameConsole::list_commands`). Nothing in a
-normal build turns it on.
+emptied temporary directory (`fixtures::fixture_presentation`), the console's lends, answers, the lines the player's
+screens send and a line run against default lends (`fixtures::fixture_console`), a console played over the test game
+as play holds it, its commands and extensions named by its user's assembly (`fixtures::fixture_played`), and the
+console's reads of its registry (`GameConsole::list_commands`). It turns on `xrf-game-state`'s fixtures, whose test game
+the played console runs, and `xrf-logging`'s, whose rules its log commands start from. Nothing in a normal build turns it on.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-presentation` from the repository root. Tests that compose presentation with the
-tools are `xrf-game-tools`'; those with the description or the run's assembly stay in the root's `src/tests/`.
+Run `cargo test --locked -p xrf-game-presentation` from the repository root. Presentation's tests play its console
+alone; tests that compose presentation with the tools are `xrf-game-tools`'; those of the assembled console's help, the
+description or the run's assembly stay in the root's `src/tests/`.

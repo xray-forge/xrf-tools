@@ -16,7 +16,7 @@ use crate::view::camera_effects::game_move_effect::GameMoveEffect;
 /// Camera effects over the walking actor's drawn view, run by presentation at the frame rate and never by the loop:
 /// the head bob, and a move animation as a move starts on the ground, one at a time (`eCEActorMoving`).
 #[derive(Debug, Default)]
-pub struct GameCameraEffects {
+pub(crate) struct GameCameraEffects {
   head_bob: GameHeadBob,
   /// Move animations by the move starting them.
   moves: BTreeMap<GameMoveEffect, Arc<AnmFile>>,
@@ -34,7 +34,7 @@ impl GameCameraEffects {
   /// Control acceleration in m/s² at which a move animation plays whole (`max_scale`).
   const FULL_MOVE_CONTROL: f32 = 70.0;
 
-  pub fn new(config: GameCameraEffectsConfig) -> Self {
+  pub(crate) fn new(config: GameCameraEffectsConfig) -> Self {
     Self {
       head_bob: GameHeadBob::new(config.head_bob),
       moves: config.moves,

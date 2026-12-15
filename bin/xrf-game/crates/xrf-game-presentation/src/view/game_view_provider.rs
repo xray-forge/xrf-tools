@@ -18,7 +18,7 @@ use crate::visual::game_player_hud::GamePlayerHud;
 /// the loop stands still the actor view and day hold at the latest tick, the world it shows pauses with it (its
 /// weather, wind, effects and sound), and a free camera flies on. One is made for each level shown, and declares each
 /// frame's jump since the frame it drew before, its first a cut, which the world's view answers.
-pub struct GameViewProvider {
+pub(crate) struct GameViewProvider {
   snapshots: Arc<LoopSnapshots<GameFrame>>,
   camera_manager: Arc<GameCameraManager>,
   /// Camera lens, whose pose is replaced each frame.
@@ -31,7 +31,7 @@ pub struct GameViewProvider {
 }
 
 impl GameViewProvider {
-  pub fn new(
+  pub(crate) fn new(
     snapshots: Arc<LoopSnapshots<GameFrame>>,
     camera_manager: Arc<GameCameraManager>,
     lens: WorldHostCamera,
@@ -46,7 +46,7 @@ impl GameViewProvider {
   }
 
   /// The same provider drawing the player's first-person hands and weapon through `player_hud`'s lens.
-  pub fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
+  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
     Self {
       player_hud: Some(player_hud),
       ..self
@@ -55,7 +55,7 @@ impl GameViewProvider {
 
   /// Returns the view camera as drawn at `now` by the view target, with the actor view's camera effects and the jump
   /// since the frame drawn before.
-  pub fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> GameDrawnCamera {
+  pub(crate) fn get_camera(&self, read: &LoopRead<GameFrame>, now: Instant) -> GameDrawnCamera {
     let mut drawn: MutexGuard<'_, Option<GameViewMarks>> = self.drawn.lock().unwrap_or_else(PoisonError::into_inner);
 
     self.camera_manager.get_drawn_camera(read, now, &mut drawn)

@@ -6,7 +6,7 @@ use xrf_vfs::XraySearch;
 
 /// Loading picture picked as X-Ray's `IGame_Persistent::Level_Set` does: a random `intro\intro_<level>_N`, else
 /// `intro\intro_<level>`, else `intro\intro_no_start_picture`, else none.
-pub struct GameLoadingPicture;
+pub(crate) struct GameLoadingPicture;
 
 impl GameLoadingPicture {
   /// Picture path prefix under the tree's textures.
@@ -19,7 +19,7 @@ impl GameLoadingPicture {
 
   /// Reads `level`'s picture from `search`, choosing among several by `seed`; `None`, logged, when missing or
   /// undecodable.
-  pub fn read(search: &XraySearch, level: &str, seed: u64) -> Option<OverlayImage> {
+  pub(crate) fn read(search: &XraySearch, level: &str, seed: u64) -> Option<OverlayImage> {
     let path: String = Self::pick(search, level, seed)?;
 
     match Self::decode(search, &path) {

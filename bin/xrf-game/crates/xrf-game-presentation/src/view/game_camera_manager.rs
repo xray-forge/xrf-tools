@@ -48,7 +48,7 @@ impl GameCameraManager {
   }
 
   /// Returns whether the view follows the free camera.
-  pub fn is_free(&self) -> bool {
+  pub(crate) fn is_free(&self) -> bool {
     matches!(self.lock().target, GameViewTarget::FreeCamera(_))
   }
 
@@ -110,7 +110,7 @@ impl GameCameraManager {
 
   /// Returns the number of the cut declared for the latest load put in place, 0 before any: a load waiting for its own
   /// reads it before the loop can put the save in place, and waits for a later one to settle.
-  pub fn get_restored_cut(&self) -> u64 {
+  pub(crate) fn get_restored_cut(&self) -> u64 {
     self.lock().restored
   }
 
@@ -137,7 +137,7 @@ impl GameCameraManager {
 
   /// Returns the actor eyes at `now` from `snapshots` as the view provider would draw them; `None` before the first
   /// loop frame.
-  pub fn read_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
+  pub(crate) fn read_actor_camera(&self, snapshots: &LoopSnapshots<GameFrame>, now: Instant) -> Option<MovementCamera> {
     snapshots.read(now).map(|read| self.get_actor_camera(&read))
   }
 
@@ -178,7 +178,7 @@ impl GameCameraManager {
   }
 
   /// Plays `effects` over the drawn actor view from now on, in place of any before.
-  pub fn set_effects(&self, effects: GameCameraEffects) {
+  pub(crate) fn set_effects(&self, effects: GameCameraEffects) {
     *self.effects.lock().unwrap_or_else(PoisonError::into_inner) = effects;
   }
 
@@ -199,17 +199,17 @@ impl GameCameraManager {
 
   /// Covers the drawn view at `now` until the cut its next jump is drawn as settles, or the cover's deadline passes
   /// (`GameCover::ask`); that jump, however short, is drawn as a cut.
-  pub fn cover(&self, now: Instant) {
+  pub(crate) fn cover(&self, now: Instant) {
     self.lock_cover().ask(now);
   }
 
   /// Takes the cover asked for a jump that was refused back down.
-  pub fn withdraw_cover(&self) {
+  pub(crate) fn withdraw_cover(&self) {
     self.lock_cover().withdraw();
   }
 
   /// Advances the cover to `now` against the renderer's `settle` (`GameCover::advance`).
-  pub fn advance_cover(&self, settle: RenderSettleReport, now: Instant) {
+  pub(crate) fn advance_cover(&self, settle: RenderSettleReport, now: Instant) {
     self.lock_cover().advance(settle, now);
   }
 
@@ -227,7 +227,7 @@ impl GameCameraManager {
 
   /// Makes the view follow the actor again, a cut when it followed something else; returns whether it did. The next
   /// frame is computed afresh from the latest tick and the control rotation.
-  pub fn follow_actor(&self) -> bool {
+  pub(crate) fn follow_actor(&self) -> bool {
     let mut view: MutexGuard<'_, GameView> = self.lock();
 
     if view.target == GameViewTarget::Actor {
@@ -241,18 +241,18 @@ impl GameCameraManager {
   }
 
   /// Turns the free camera by mouse counts at `sensitivity` radians per count at `now`; does nothing when none flies.
-  pub fn turn_free(&self, dx: f32, dy: f32, sensitivity: f32, now: Instant) {
+  pub(crate) fn turn_free(&self, dx: f32, dy: f32, sensitivity: f32, now: Instant) {
     self.with_flight(|flight| flight.turn(dx, dy, sensitivity, now));
   }
 
   /// Passes a movement key press or release, or a release of all keys, to the free camera at `now`; does nothing when
   /// none flies.
-  pub fn press_free(&self, kind: MovementInputKind, now: Instant) {
+  pub(crate) fn press_free(&self, kind: MovementInputKind, now: Instant) {
     self.with_flight(|flight| flight.press(kind, now));
   }
 
   /// Scales the free camera speed by wheel `notches` at `now`; does nothing when none flies.
-  pub fn scale_free_speed(&self, notches: f32, now: Instant) {
+  pub(crate) fn scale_free_speed(&self, notches: f32, now: Instant) {
     self.with_flight(|flight| flight.scale_speed(notches, now));
   }
 

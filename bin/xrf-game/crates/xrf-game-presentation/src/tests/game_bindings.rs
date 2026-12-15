@@ -13,6 +13,7 @@ use crate::input::game_action::GameAction;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
+use crate::input::game_input_key::GameInputKey;
 use crate::input::game_key_names::GameKeyNames;
 
 const AT: Duration = Duration::from_millis(42);
@@ -277,4 +278,28 @@ fn takes_call_of_pripyats_controls_from_a_tree_holding_no_default_controls() {
 
   assert_eq!(controls, GameControls::default());
   assert!(issues.iter().next().is_none());
+}
+
+#[test]
+fn binds_the_pause_key_as_x_rays_trees_do() {
+  let mut issues: ConfigIssues = ConfigIssues::default();
+  let pause: GameInputKey = GameInputKey::Key(PlatformScancode::PAUSE);
+
+  assert_eq!(GameControls::default().get_primary(GameAction::Pause), Some(pause));
+  assert_eq!(
+    GameControls::read("bind pause kPAUSE", &mut issues).get_primary(GameAction::Pause),
+    Some(pause)
+  );
+  assert!(issues.is_empty(), "{issues:?}");
+  assert_eq!(
+    GameBindings::default().read(&PlatformEvent {
+      at: Duration::ZERO,
+      kind: PlatformEventKind::Key {
+        scancode: PlatformScancode::PAUSE,
+        is_down: true,
+        is_repeat: false,
+      },
+    }),
+    Some(GameBindingPress::Pause)
+  );
 }

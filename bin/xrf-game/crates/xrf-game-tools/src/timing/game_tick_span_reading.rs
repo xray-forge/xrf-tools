@@ -9,13 +9,13 @@ use xrf_game_loop::LoopTiming;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTickSpanReading {
   /// Span name as the readouts show it.
-  pub name: &'static str,
+  pub(crate) name: &'static str,
   /// Latest time; null before the first tick.
-  pub last_us: Option<f64>,
+  pub(crate) last_us: Option<f64>,
   /// Mean over the last second of ticks; null before one ran.
-  pub mean_us: Option<f64>,
+  pub(crate) mean_us: Option<f64>,
   /// Worst over the last second of ticks; null before one ran.
-  pub worst_us: Option<f64>,
+  pub(crate) worst_us: Option<f64>,
 }
 
 impl GameTickSpanReading {

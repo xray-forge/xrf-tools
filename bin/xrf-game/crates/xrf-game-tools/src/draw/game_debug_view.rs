@@ -6,7 +6,7 @@ use xrf_renderer_contract::RenderDebugView;
 /// [`Self::get_name`]'s. FSR's own targets are left out, since they show nothing readable without FSR.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum GameDebugView {
+pub(crate) enum GameDebugView {
   /// The finished frame.
   #[default]
   #[serde(rename = "off")]
@@ -79,7 +79,7 @@ pub enum GameDebugView {
 impl GameDebugView {
   /// Every view in console order, which the View menu filters by `is_offered`: normal, AI map, surfaces, light, frame.
   /// Adding a view here lists it everywhere.
-  pub const ALL: [Self; 32] = [
+  pub(crate) const ALL: [Self; 32] = [
     Self::Final,
     Self::AiLinks,
     Self::AiHighCover,
@@ -115,7 +115,7 @@ impl GameDebugView {
   ];
 
   /// Returns the name `view debug` takes and the status read writes; `off` for normal.
-  pub fn get_name(self) -> &'static str {
+  pub(crate) fn get_name(self) -> &'static str {
     match self {
       Self::Final => "off",
       Self::AiLinks => "ai_links",

@@ -5,8 +5,8 @@ use xrf_game_objects::ObjectId;
 /// Object or squad weighed for the lists: id and squared distance from the player.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameAlifeNear {
-  pub id: ObjectId,
-  pub squared: f32,
+  pub(crate) id: ObjectId,
+  pub(crate) squared: f32,
 }
 
 impl GameAlifeNear {

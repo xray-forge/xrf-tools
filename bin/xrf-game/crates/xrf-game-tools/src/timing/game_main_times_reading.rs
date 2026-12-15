@@ -10,13 +10,13 @@ use crate::timing::game_tick_span_reading::GameTickSpanReading;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMainTimesReading {
   /// Main thread wakeups per second over the last second; null before one ran.
-  pub wakeups_per_s: Option<f64>,
+  pub(crate) wakeups_per_s: Option<f64>,
   /// Iteration, then events, flow, console, layers update and draw.
-  pub spans: Vec<GameTickSpanReading>,
+  pub(crate) spans: Vec<GameTickSpanReading>,
   /// Overlay builds per second over the last second; null before one ran.
-  pub builds_per_s: Option<f64>,
+  pub(crate) builds_per_s: Option<f64>,
   /// Build, then game side, egui run and tessellation.
-  pub builds: Vec<GameTickSpanReading>,
+  pub(crate) builds: Vec<GameTickSpanReading>,
 }
 
 impl GameMainTimesReading {

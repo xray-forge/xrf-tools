@@ -3,8 +3,8 @@ use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 /// Patrols of the actor's level, nearest first, and how many more lie there.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GamePatrolListReport {
-  pub rows: Vec<GamePatrolListRow>,
-  pub more: usize,
+  pub(crate) rows: Vec<GamePatrolListRow>,
+  pub(crate) more: usize,
 }
 
 impl GamePatrolListReport {

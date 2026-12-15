@@ -12,7 +12,7 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 /// The console places the free camera from it on the main thread, so nothing reaches the loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameGotoRead {
-  pub id: ObjectId,
+  pub(crate) id: ObjectId,
 }
 
 impl GameGotoRead {

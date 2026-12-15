@@ -9,16 +9,16 @@ use xrf_game_archive::{Archived, StateEncoder, StateHasher, StateKeys, StateRead
 /// again, a part without any at once. Equality would also weigh transient fields, so it is not asked.
 #[derive(Clone, Debug)]
 pub(crate) struct GameStateCheckPart {
-  pub name: &'static str,
-  pub bytes: usize,
-  pub encode: Duration,
-  pub decode: Duration,
+  pub(crate) name: &'static str,
+  pub(crate) bytes: usize,
+  pub(crate) encode: Duration,
+  pub(crate) decode: Duration,
   /// Whether the part read back writes the same save.
-  pub is_save_kept: bool,
+  pub(crate) is_save_kept: bool,
   /// Whether the part read back digests as it did.
-  pub is_digest_kept: bool,
+  pub(crate) is_digest_kept: bool,
   /// Why it did not write or read back, if it did not.
-  pub error: Option<String>,
+  pub(crate) error: Option<String>,
 }
 
 impl GameStateCheckPart {

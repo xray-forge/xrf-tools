@@ -16,7 +16,7 @@ pub struct GameConsoleShown {
 impl GameConsoleShown {
   /// Creates the toast at `now` for lines from tools, the screenshot key or the takeover chord, or failed tool key
   /// lines: the answer's first line, else the line. `None` for drawer and agent lines.
-  pub fn create_toast(&self, now: Instant) -> Option<OverlayToast> {
+  pub(crate) fn create_toast(&self, now: Instant) -> Option<OverlayToast> {
     let is_toasted: bool = match self.source {
       GameConsoleSource::Tools
       | GameConsoleSource::Screenshot

@@ -4,7 +4,7 @@ use xrf_math::glam::Vec4;
 /// Crosshair settings from `[hud_cursor]` (`CHUDCrosshair::Load`): arm length and the bounds of the gap a firearm's
 /// dispersion opens, as shares of the screen's width, and the colour. Defaults are Anomaly's.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GameCrosshairConfig {
+pub(crate) struct GameCrosshairConfig {
   /// Arm length (`cross_length`).
   pub(crate) length: f32,
   /// Narrowest gap (`min_radius`).
@@ -32,7 +32,7 @@ impl GameCrosshairConfig {
 
   /// Reads the crosshair from `system`'s `[hud_cursor]`; a missing section is an issue in `issues` and keeps Anomaly's
   /// values, as is each missing or invalid key.
-  pub fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system
       .require_section(Self::SECTION, issues)
       .map_or_else(Self::default, |mut section| Self::read(&mut section))

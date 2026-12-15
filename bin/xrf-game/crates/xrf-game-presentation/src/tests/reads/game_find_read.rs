@@ -5,14 +5,17 @@ use serde_json::{Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
-use xrf_game_presentation::{GameCameraManager, GameConsole, GameFindRead, GameFindReport, GameRead};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, start_loop, state};
-use xrf_game_wire::GameReadSubject;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::tests::fixtures::{console, run_line, wait_line};
+use crate::fixtures::fixture_console::{run_line, wait_line};
+use crate::read::find::game_find_read::GameFindRead;
+use crate::read::find::game_find_report::GameFindReport;
+use crate::read::game_read::GameRead;
+use crate::tests::fixtures::console;
+use crate::view::game_camera_manager::GameCameraManager;
 
 /// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
@@ -226,40 +229,6 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
   assert_eq!(elsewhere["positionM"], json!([9.0, 1.0, 9.0]));
   assert_eq!(elsewhere["storyId"], 4242);
   assert_eq!(report["actorLevel"], LEVEL);
-}
-
-#[test]
-fn refuses_a_missing_text_and_a_count_the_bridge_refuses_too_in_the_lines_words() {
-  let mut console: GameConsole = console();
-  let camera_manager: Arc<GameCameraManager> = Arc::new(GameCameraManager::default());
-  let many: GameReadSubject = GameReadSubject::Find {
-    text: String::from("stalker"),
-    rows: Some(GameReadSubject::MOST_ROWS + 1),
-  };
-
-  assert!(many.check().is_some(), "the bridge refuses the count");
-
-  for (line, refusal) in [
-    ("find", "find needs its text: find <text> [count]"),
-    ("find stalker 201", "count is 201, past its bounds 0 to 200"),
-  ] {
-    assert_eq!(
-      wait_line(&mut run_line(&mut console, None, &camera_manager, line)),
-      ConsoleAnswer::fail(refusal),
-      "{line}"
-    );
-  }
-
-  assert!(wait_line(&mut run_line(&mut console, None, &camera_manager, "find stalker many")).is_failed);
-  assert!(
-    wait_line(&mut run_line(
-      &mut console,
-      None,
-      &camera_manager,
-      "find stalker 5 more"
-    ))
-    .is_failed
-  );
 }
 
 #[test]

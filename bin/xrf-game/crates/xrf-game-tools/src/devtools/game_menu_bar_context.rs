@@ -11,15 +11,15 @@ use crate::draw::game_draw_kind::GameDrawKind;
 #[derive(Clone, Copy)]
 pub(crate) struct GameMenuBarContext<'a> {
   /// Open panels, checked in Panels.
-  pub open: &'a BTreeSet<DevtoolsPanelKind>,
+  pub(crate) open: &'a BTreeSet<DevtoolsPanelKind>,
   /// Drawn kinds, checked in View.
-  pub drawn: &'a BTreeSet<GameDrawKind>,
+  pub(crate) drawn: &'a BTreeSet<GameDrawKind>,
   /// Debug view, checked in View.
-  pub debug_view: GameDebugView,
+  pub(crate) debug_view: GameDebugView,
   /// Loop pace, checking Time's pause; `None` without a game.
-  pub pace: Option<&'a LoopPace>,
+  pub(crate) pace: Option<&'a LoopPace>,
   /// View target, checking View's free camera.
-  pub view_target: &'a GameViewTarget,
+  pub(crate) view_target: &'a GameViewTarget,
   /// Whether window input plays, checking General's item.
-  pub is_window_input: bool,
+  pub(crate) is_window_input: bool,
 }

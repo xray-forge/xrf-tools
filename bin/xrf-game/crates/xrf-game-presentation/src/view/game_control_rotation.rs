@@ -25,7 +25,7 @@ impl GameControlRotation {
 
   /// Turns by mouse counts at `sensitivity` radians per count: right turns right, down looks down, clamped short of
   /// straight up or down.
-  pub fn turn(&self, dx: f32, dy: f32, sensitivity: f32) {
+  pub(crate) fn turn(&self, dx: f32, dy: f32, sensitivity: f32) {
     self.lock(|state| {
       state.heading = state.heading.turned(dx * sensitivity, dy * sensitivity);
       state.is_changed = true;
@@ -33,7 +33,7 @@ impl GameControlRotation {
   }
 
   /// Faces `heading`, already held by the simulation, as a pose or level start sets it.
-  pub fn face(&self, heading: MovementHeading) {
+  pub(crate) fn face(&self, heading: MovementHeading) {
     self.lock(|state| {
       state.heading = heading;
       state.is_changed = false;
@@ -41,7 +41,7 @@ impl GameControlRotation {
   }
 
   /// Takes the heading once after each change.
-  pub fn take_changed(&self) -> Option<MovementHeading> {
+  pub(crate) fn take_changed(&self) -> Option<MovementHeading> {
     self.lock(|state| std::mem::take(&mut state.is_changed).then_some(state.heading))
   }
 

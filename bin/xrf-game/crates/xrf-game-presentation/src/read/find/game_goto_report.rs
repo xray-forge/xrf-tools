@@ -6,10 +6,10 @@ use crate::read::find::game_goto_object::GameGotoObject;
 /// `goto` read result: requested id, actor graph level, and the object, `None` when unknown.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameGotoReport {
-  pub id: ObjectId,
+  pub(crate) id: ObjectId,
   /// Actor graph level; `None` when none.
-  pub actor_level: Option<u8>,
-  pub object: Option<GameGotoObject>,
+  pub(crate) actor_level: Option<u8>,
+  pub(crate) object: Option<GameGotoObject>,
 }
 
 impl GameGotoReport {

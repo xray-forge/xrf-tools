@@ -6,11 +6,11 @@ use xrf_game_loop::{LoopPace, LoopPauseReason};
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameSimStateReading {
   /// `running`, `paused` or `stepping`.
-  pub kind: &'static str,
+  pub(crate) kind: &'static str,
   /// Active pause reasons by name, in the order taken; empty while running.
-  pub pause_reasons: Vec<&'static str>,
+  pub(crate) pause_reasons: Vec<&'static str>,
   /// Tick a step runs to and holds at; null unless stepping.
-  pub until_tick: Option<u64>,
+  pub(crate) until_tick: Option<u64>,
 }
 
 impl GameSimStateReading {

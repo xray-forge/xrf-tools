@@ -11,14 +11,14 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GameDrawReport {
   /// Shown graph level; `None` when the graph has no vertices there.
-  pub level: Option<u8>,
-  pub squads: Vec<GameDrawSquad>,
+  pub(crate) level: Option<u8>,
+  pub(crate) squads: Vec<GameDrawSquad>,
   /// Smart terrain positions on the shown level.
-  pub smarts: Vec<Vec3>,
+  pub(crate) smarts: Vec<Vec3>,
   /// Switch; `None` without an actor record or when not requested.
-  pub switch: Option<GameDrawSwitch>,
+  pub(crate) switch: Option<GameDrawSwitch>,
   /// Whole game graph, shared since it never changes during a game.
-  pub graph: Option<Arc<GameGraph>>,
+  pub(crate) graph: Option<Arc<GameGraph>>,
   /// Ladders of the shown level.
-  pub ladders: Vec<MovementLadder>,
+  pub(crate) ladders: Vec<MovementLadder>,
 }

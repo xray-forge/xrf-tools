@@ -14,23 +14,23 @@ use xrf_physics::GroundState;
 #[serde(rename_all = "camelCase")]
 pub struct GameMovementReading {
   /// Movement mode: `walk`, or `fly` through everything.
-  pub mode: &'static str,
+  pub(crate) mode: &'static str,
   /// Whether the player flies through everything, as `noclip` switches it.
-  pub is_noclip: bool,
+  pub(crate) is_noclip: bool,
   /// Walking stance: `standing`, `crouching` or `crouchingLow`; null in flight.
-  pub stance: Option<&'static str>,
+  pub(crate) stance: Option<&'static str>,
   /// Walking gait: `walk`, `run`, `sprint` or `crouch`; null in flight and before the first walking step.
-  pub gait: Option<&'static str>,
+  pub(crate) gait: Option<&'static str>,
   /// Whether the walking actor stands on walkable ground per physics; false in the air or on too steep ground, null in
   /// flight and before the first walking step.
-  pub is_on_ground: Option<bool>,
+  pub(crate) is_on_ground: Option<bool>,
   /// Feet speed over the last tick in metres per second; null when it cannot be measured.
-  pub speed_m_per_s: Option<f32>,
+  pub(crate) speed_m_per_s: Option<f32>,
   /// Reason the speed is null; null when it was measured.
-  pub speed_absent: Option<&'static str>,
+  pub(crate) speed_absent: Option<&'static str>,
   /// Held movement actions in the order `forward`, `back`, `left`, `right`, `up`, `down`, `accel`, `sprint`; empty when
   /// none.
-  pub held: Vec<MovementAction>,
+  pub(crate) held: Vec<MovementAction>,
 }
 
 impl GameMovementReading {

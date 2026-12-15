@@ -9,20 +9,20 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatusFlowReading {
   /// Flow stage: `menu` with no game, `loading` or `playing`.
-  pub flow: &'static str,
+  pub(crate) flow: &'static str,
   /// Whether the menu shows: with no game, or over a game it holds paused.
-  pub menu_open: bool,
+  pub(crate) menu_open: bool,
   /// Window keyboard and mouse input: `on`, or `off` while only control endpoint input plays.
-  pub window_input: &'static str,
+  pub(crate) window_input: &'static str,
   /// Whether the game is in the background, heard at the background share and drawn at the background frame rate: its
   /// window unfocused, minimised or hidden while window input plays; never while it is off.
-  pub background: bool,
+  pub(crate) background: bool,
   /// Whether the window is drawn while hidden, covered or minimised on macOS (`--draw-hidden`, which the MCP bridge
   /// passes), so loads settle and captures answer wherever it is.
-  pub draw_hidden: bool,
+  pub(crate) draw_hidden: bool,
   /// Whether the run is a development one (`--development`, else the build's: on with debug assertions), running the
   /// development commands; menu and game alike.
-  pub development: bool,
+  pub(crate) development: bool,
 }
 
 impl GameStatusFlowReading {

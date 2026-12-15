@@ -1,22 +1,9 @@
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
 use std::task::Waker;
 
-use xrf_game_command::CommandValues;
-use xrf_game_console::ConsoleReply;
-use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::fixtures::fixture_console::{NOTHING_TOLD, lend_play};
-use xrf_game_presentation::fixtures::fixture_presentation::StubView;
-use xrf_game_presentation::{
-  GameCameraManager, GameCameraReading, GameConsole, GameConsoleGame, GameConsoleMusic, GameConsolePlay,
-  GameConsoleWeather, GameExtensions, GameFrameTimes, GameScreenshotKind, GameScreenshotSaved, GameWeather,
-  GameWindowInput,
-};
-use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::GameState;
+use xrf_game_presentation::{GameCameraReading, GameExtensions, GameScreenshotKind, GameScreenshotSaved};
 
-use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::game_tools::GameTools;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
@@ -26,67 +13,6 @@ use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 /// writer filing nowhere, which no console test reaches, as each takes the asks itself.
 pub fn extensions() -> GameExtensions {
   GameTools::start(GameScreenshotDirectories::default(), Waker::noop().clone()).expect("the tools start")
-}
-
-/// Returns the open panels among `extensions`, which the assembly always inserts.
-pub fn panels(extensions: &GameExtensions) -> &GamePanels {
-  extensions.get::<GamePanels>().expect("the assembly inserts the panels")
-}
-
-/// Runs `line` in `console` with default settings, panels and window input, plus `game_loop` with still weather and
-/// music and `camera_manager` when it runs.
-pub fn run_line(
-  console: &mut GameConsole,
-  game_loop: Option<&GameLoop<GameState>>,
-  camera_manager: &Arc<GameCameraManager>,
-  line: &str,
-) -> ConsoleReply {
-  run_lent(game_loop, camera_manager, |play, game| {
-    console.execute(play, game, line)
-  })
-}
-
-/// Runs command `name` with `values` in `console`, as the bridge calls an exposed command, against what `run_line`
-/// lends a line.
-pub fn run_values(
-  console: &mut GameConsole,
-  game_loop: Option<&GameLoop<GameState>>,
-  camera_manager: &Arc<GameCameraManager>,
-  name: &str,
-  values: &CommandValues,
-) -> ConsoleReply {
-  run_lent(game_loop, camera_manager, |play, game| {
-    console.execute_values(play, game, name, values)
-  })
-}
-
-/// Runs `execute` against default settings, panels and window input, plus `game_loop` with still weather and music and
-/// `camera_manager` when it runs.
-fn run_lent(
-  game_loop: Option<&GameLoop<GameState>>,
-  camera_manager: &Arc<GameCameraManager>,
-  execute: impl FnOnce(GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
-) -> ConsoleReply {
-  let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = extensions();
-  let mut window_input: GameWindowInput = GameWindowInput::default();
-  let mut weather: GameWeather = GameWeather::default();
-  let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-
-  execute(
-    lend_play(&mut settings, &mut extensions, &mut window_input),
-    game_loop.map(|game_loop| GameConsoleGame {
-      game_loop,
-      alife_history: &NOTHING_TOLD,
-      weather: GameConsoleWeather {
-        weather: &mut weather,
-        view: &StubView,
-      },
-      music: GameConsoleMusic { view: &StubView },
-      frame_times: &frame_times,
-      camera_manager,
-    }),
-  )
 }
 
 /// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when

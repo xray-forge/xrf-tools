@@ -8,7 +8,7 @@ use crate::draw::game_draw_kind::GameDrawKind;
 
 /// What `draw` takes: what to draw and whether, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameDrawArguments {
+pub(crate) struct GameDrawArguments {
   /// What to draw; every kind listed with its colours with none
   #[argument(choice)]
   pub(crate) kind: Option<GameDrawKind>,
@@ -19,7 +19,7 @@ pub struct GameDrawArguments {
 /// `draw [kind] [on|off]`: lists what the view can draw of A-Life and the level, or draws one, kept with the open
 /// panels the game is assembled with (`GamePanels`). It belongs to presentation: never saved, recorded or sent to the
 /// loop, and works without a game, while paused and during replays. The View menu runs it as lines.
-pub struct GameDrawCommand;
+pub(crate) struct GameDrawCommand;
 
 impl GameDrawCommand {
   /// The line drawing `kind` where `is_drawn`, else stopping it.
@@ -27,7 +27,7 @@ impl GameDrawCommand {
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no kind and switch are.
-  pub fn create_switch_line(kind: GameDrawKind, is_drawn: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(kind: GameDrawKind, is_drawn: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GameDrawArguments {
       kind: Some(kind),
       switch: Some(is_drawn),

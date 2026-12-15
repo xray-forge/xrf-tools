@@ -9,9 +9,9 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameRecordingReading {
   /// File the session records to; null when none.
-  pub record_path: Option<String>,
+  pub(crate) record_path: Option<String>,
   /// File the session replays; null when none. The status `isReplaying` tells whether it still plays.
-  pub replay_path: Option<String>,
+  pub(crate) replay_path: Option<String>,
 }
 
 impl GameRecordingReading {

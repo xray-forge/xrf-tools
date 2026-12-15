@@ -4,7 +4,7 @@ use xrf_math::glam::Vec3;
 /// on this level, if any.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameDrawSquad {
-  pub position: Vec3,
-  pub is_online: bool,
-  pub smart: Option<Vec3>,
+  pub(crate) position: Vec3,
+  pub(crate) is_online: bool,
+  pub(crate) smart: Option<Vec3>,
 }

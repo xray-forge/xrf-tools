@@ -15,22 +15,25 @@ use xrf_game_overlay::{
 };
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::fixtures::fixture_console::UNTIMED;
-pub(crate) use xrf_game_presentation::fixtures::fixture_console::{lend_play, wait_line};
+pub(crate) use xrf_game_presentation::fixtures::fixture_console::{lend_play, list_screen_lines, run_line, wait_line};
+use xrf_game_presentation::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
+pub(crate) use xrf_game_presentation::fixtures::fixture_played::{GameScreenshotAskedFixture, WAIT};
 pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
 use xrf_game_presentation::{
-  GameConsole, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind,
-  GameScreenshotPlace, GameViewTarget,
+  GameConsole, GameExtensions, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer,
+  GameScreenshotKind, GameScreenshotPlace, GameViewTarget,
 };
 use xrf_game_settings::GameSettingsStore;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
-pub(crate) use crate::fixtures::fixture_tools::{extensions, panels, run_line, screenshot_metadata};
+pub(crate) use crate::fixtures::fixture_tools::{extensions, screenshot_metadata, screenshot_saved};
 use crate::game_tools::GameTools;
 use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
@@ -121,6 +124,35 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
 /// the root's run assembles it (`GameRun::create_console`).
 pub(crate) fn console() -> GameConsole {
   GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives()))).with_commands(GameTools::register)
+}
+
+/// The console played as the root's run assembles it: presentation's commands and the tools', over the extensions the
+/// tools start.
+pub(crate) struct GameToolsAssembly;
+
+impl GamePlayedAssembly for GameToolsAssembly {
+  fn create_console() -> GameConsole {
+    console()
+  }
+
+  fn create_extensions() -> GameExtensions {
+    extensions()
+  }
+}
+
+/// A console played with the tools' commands and state.
+pub(crate) type Played = GamePlayedFixture<GameToolsAssembly>;
+
+/// Returns the open panels among `extensions`, which the assembly always inserts.
+pub(crate) fn panels(extensions: &GameExtensions) -> &GamePanels {
+  extensions.get::<GamePanels>().expect("the assembly inserts the panels")
+}
+
+/// Returns the open panels among `extensions`, to change.
+pub(crate) fn panels_mut(extensions: &mut GameExtensions) -> &mut GamePanels {
+  extensions
+    .get_mut::<GamePanels>()
+    .expect("the assembly inserts the panels")
 }
 
 /// Creates a `kind` screenshot job filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, with its

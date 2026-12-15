@@ -13,7 +13,7 @@ use crate::input::game_input_key::GameInputKey;
 /// the tree's (`GameControls`). Keys bind by scancode, so layouts never move them, and mouse buttons by button; mouse
 /// motion turns presentation's control rotation (`GameControlRotation`), not a command.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct GameBindings {
+pub(crate) struct GameBindings {
   keys: HashMap<GameInputKey, GameAction>,
   /// Whether lean keys toggle (`input.lookout_toggle`).
   is_lookout_toggled: bool,
@@ -29,7 +29,7 @@ impl Default for GameBindings {
 impl GameBindings {
   /// Creates bindings from the tree's `controls` with `input`'s keys over them; unknown key names are logged and the
   /// tree's binding stands.
-  pub fn new(controls: &GameControls, input: &GameInputSettings) -> Self {
+  pub(crate) fn new(controls: &GameControls, input: &GameInputSettings) -> Self {
     let mut keys: HashMap<GameInputKey, GameAction> = HashMap::new();
 
     for action in GameAction::ALL {
@@ -50,14 +50,14 @@ impl GameBindings {
   }
 
   /// Parses a key name: SDL's (`Left Shift`), X-Ray's (`kLSHIFT`) or an X-Ray mouse button (`mouse1`).
-  pub fn find_key(name: &str) -> Option<GameInputKey> {
+  pub(crate) fn find_key(name: &str) -> Option<GameInputKey> {
     GameInputKey::of_name(name)
   }
 
   /// Returns what `event` asks by the bindings: a held or released movement, a lean toggled on key down where lean keys
   /// toggle, the trigger or sights pressed or let go, or a one-shot action on key down (mode switch, reload, a slot,
   /// screenshot). Repeats are not presses; losing focus releases every movement, since its releases never arrive.
-  pub fn read(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
+  pub(crate) fn read(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     let (key, is_down): (GameInputKey, bool) = match &event.kind {
       PlatformEventKind::Key {
         scancode,

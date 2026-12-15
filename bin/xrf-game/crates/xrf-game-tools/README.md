@@ -29,8 +29,7 @@ Each part keeps the module path it had below the root's `tools/` (`crate::devtoo
 | `memory/`       | The process's memory, watched for the status and the graphics panel.                                    |
 
 Every item is `pub(crate)` unless the root needs it; those are `pub` and re-exported at the crate root: the run's
-assembly (`GameTools`, `GameControl`, `GameWaitLog`, `GameScreenshotDirectories`) and what the root's console tests
-name (`GamePanels`, `GameDrawKind`, `GameDebugView` and the tools' commands).
+assembly (`GameTools`, `GameControl`, `GameWaitLog`, `GameScreenshotDirectories`).
 
 ## Log targets
 
@@ -43,10 +42,11 @@ wire's, with the other facts the wire restates.
 ## Fixtures
 
 The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_tools`): the extensions `GameTools::start`
-fills and their open panels, a console line or an exposed call run against default lends, and a saved screenshot with
-its metadata. It turns on presentation's fixtures, which it builds on. Nothing in a normal build turns it on.
+fills and a saved screenshot with its metadata. It turns on presentation's fixtures, which it builds on. Nothing in a
+normal build turns it on.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-tools` from the repository root. Tests that compose the tools with the run's
-console, the description or the launch plan stay in the root's `src/tests/`.
+Run `cargo test --locked -p xrf-game-tools` from the repository root. The tools' tests play presentation's console with
+the tools' commands and extensions (presentation's `GamePlayedFixture`); tests of the run's assembled console, the
+description or the launch plan stay in the root's `src/tests/`.

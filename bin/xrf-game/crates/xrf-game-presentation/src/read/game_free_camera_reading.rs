@@ -11,9 +11,9 @@ use crate::view::game_free_flight::GameFreeFlight;
 pub struct GameFreeCameraReading {
   /// Position and facing.
   #[serde(flatten)]
-  pub camera: GameCameraReading,
+  pub(crate) camera: GameCameraReading,
   /// Flight speed in metres per second, without boost.
-  pub speed_m_per_s: f32,
+  pub(crate) speed_m_per_s: f32,
 }
 
 impl GameFreeCameraReading {

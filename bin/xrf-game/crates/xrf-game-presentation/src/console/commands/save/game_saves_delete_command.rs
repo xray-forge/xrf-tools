@@ -14,15 +14,15 @@ use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 
 /// What `saves delete` takes: the save to delete, the rest of the line.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameSavesDeleteArguments {
+pub(crate) struct GameSavesDeleteArguments {
   /// The save to delete, spaces and all
   #[argument(rest)]
-  pub name: String,
+  pub(crate) name: String,
 }
 
 /// `saves delete <name>`, a verb of the saves group: asks play to delete a save and its backup, answering once gone.
 /// Release, as the saves window runs it.
-pub struct GameSavesDeleteCommand;
+pub(crate) struct GameSavesDeleteCommand;
 
 impl CommandDeclaration for GameSavesDeleteCommand {
   const NAME: &'static str = "delete";

@@ -321,7 +321,7 @@ impl GameControl {
 
   /// Creates the response to console line or command `id` from `answer`: its lines and its typed answer where it has
   /// one (`GameConsoleResult`), or as a failure when refused.
-  pub fn describe_console_answer(id: &str, answer: ConsoleAnswer) -> GameResponse {
+  pub(crate) fn describe_console_answer(id: &str, answer: ConsoleAnswer) -> GameResponse {
     let ConsoleAnswer {
       lines,
       is_failed,

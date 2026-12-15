@@ -8,7 +8,7 @@ use crate::devtools::game_panels::GamePanels;
 
 /// What `panel` takes: the panel to open or shut, and which, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GamePanelArguments {
+pub(crate) struct GamePanelArguments {
   /// The panel; every panel listed with none
   #[argument(choice)]
   pub(crate) name: Option<DevtoolsPanelKind>,
@@ -19,7 +19,7 @@ pub struct GamePanelArguments {
 /// `panel [name] [on|off]`: lists the developer panels, or opens or shuts one, on the open panels the game is assembled
 /// with (`GamePanels`). It belongs to presentation, so it works without a game and during replays; the Panels menu
 /// runs it as lines.
-pub struct GamePanelCommand;
+pub(crate) struct GamePanelCommand;
 
 impl GamePanelCommand {
   /// The line opening panel `kind` where `is_open`, else shutting it.
@@ -27,7 +27,7 @@ impl GamePanelCommand {
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no panel and switch are.
-  pub fn create_switch_line(kind: DevtoolsPanelKind, is_open: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(kind: DevtoolsPanelKind, is_open: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GamePanelArguments {
       name: Some(kind),
       switch: Some(is_open),

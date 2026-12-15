@@ -14,7 +14,7 @@ impl GameMainPart {
   pub const ALL: [Self; 5] = [Self::Events, Self::Flow, Self::Console, Self::LayersUpdate, Self::Draw];
 
   /// Returns the readout name, the profiler scope name without the thread.
-  pub(crate) const fn get_name(self) -> &'static str {
+  pub const fn get_name(self) -> &'static str {
     match self {
       Self::Events => "events",
       Self::Flow => "flow",

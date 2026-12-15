@@ -19,31 +19,31 @@ use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 pub struct GameInspectObject {
   pub id: ObjectId,
   pub record: ObjectRecord,
-  pub level: Option<u8>,
+  pub(crate) level: Option<u8>,
   /// Tick the object came online at; `None` while offline.
-  pub online_since: Option<u64>,
-  pub parent: Option<GameInspectRelative>,
-  pub children: GameInspectRelatives,
+  pub(crate) online_since: Option<u64>,
+  pub(crate) parent: Option<GameInspectRelative>,
+  pub(crate) children: GameInspectRelatives,
   /// Squad the object belongs to; `None` when in none.
-  pub squad: Option<GameInspectRelative>,
+  pub(crate) squad: Option<GameInspectRelative>,
   /// Squad members; `None` when the object is no squad.
-  pub members: Option<GameInspectRelatives>,
+  pub(crate) members: Option<GameInspectRelatives>,
   /// Smart terrain assigned to the object as a squad or to its squad.
-  pub smart: Option<GameInspectRelative>,
-  pub schedule: Option<ObjectSchedule>,
-  pub creature: Option<ObjectCreature>,
+  pub(crate) smart: Option<GameInspectRelative>,
+  pub(crate) schedule: Option<ObjectSchedule>,
+  pub(crate) creature: Option<ObjectCreature>,
   /// What weighs the creature's hits; `None` for an object hits do not harm.
-  pub damage_model: Option<GameInspectDamageModel>,
+  pub(crate) damage_model: Option<GameInspectDamageModel>,
   /// The cycle the creature plays; `None` for an object that does not walk.
-  pub motion: Option<CreatureMotion>,
-  pub trader: Option<ObjectTrader>,
-  pub ammo: Option<ObjectAmmo>,
+  pub(crate) motion: Option<CreatureMotion>,
+  pub(crate) trader: Option<ObjectTrader>,
+  pub(crate) ammo: Option<ObjectAmmo>,
   /// A firearm's magazine; `None` for an object that keeps none.
-  pub weapon: Option<ObjectWeapon>,
+  pub(crate) weapon: Option<ObjectWeapon>,
   /// Where the object lies in its holder's inventory; `None` for one no owner holds.
-  pub place: Option<ItemPlace>,
+  pub(crate) place: Option<ItemPlace>,
   /// The object's own inventory; `None` for one that keeps none.
-  pub inventory: Option<GameInspectInventory>,
+  pub(crate) inventory: Option<GameInspectInventory>,
 }
 
 impl GameInspectObject {

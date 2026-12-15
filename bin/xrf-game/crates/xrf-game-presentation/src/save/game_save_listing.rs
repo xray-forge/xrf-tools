@@ -4,11 +4,11 @@ use xrf_game_save::{SaveHeader, SaveListing};
 
 /// How a listed save is told to a person: the level it stands on, its time of day, its tick and how long ago it was
 /// written, or why its front does not read. The console's `saves` and the saves window share it.
-pub struct GameSaveListing;
+pub(crate) struct GameSaveListing;
 
 impl GameSaveListing {
   /// Describes `listing` as one line, its age counted to `now_unix_ms`.
-  pub fn describe(listing: &SaveListing, now_unix_ms: u64) -> String {
+  pub(crate) fn describe(listing: &SaveListing, now_unix_ms: u64) -> String {
     match &listing.summary {
       Ok(summary) => {
         let header: &SaveHeader = &summary.header;
@@ -28,7 +28,7 @@ impl GameSaveListing {
   }
 
   /// Returns the wall clock now, in milliseconds since the Unix epoch, as saves are stamped and their ages counted.
-  pub fn get_now_unix_ms() -> u64 {
+  pub(crate) fn get_now_unix_ms() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .map_or(0, |since| u64::try_from(since.as_millis()).unwrap_or(u64::MAX))

@@ -4,9 +4,9 @@ use std::time::Instant;
 #[derive(Clone, Debug)]
 pub(crate) struct WaitingAnswer {
   /// Request id.
-  pub id: String,
+  pub(crate) id: String,
   /// End of the last step.
-  pub due: Instant,
+  pub(crate) due: Instant,
   /// Events played.
-  pub events: usize,
+  pub(crate) events: usize,
 }

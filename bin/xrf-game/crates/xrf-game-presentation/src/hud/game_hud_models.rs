@@ -11,7 +11,7 @@ use xrf_game_state::{
 /// drawn firearm, its condition and its inventory, whose quick slots the HUD lists and which the inventory window and
 /// the drop key read too.
 #[derive(Debug)]
-pub struct GameHudModels {
+pub(crate) struct GameHudModels {
   weapon: LoopSubscription<Option<GameWeaponModel>>,
   condition: LoopSubscription<Option<GameConditionModel>>,
   inventory: LoopSubscription<GameInventoryModel>,
@@ -19,7 +19,7 @@ pub struct GameHudModels {
 
 impl GameHudModels {
   /// Subscribes to `game_loop`'s models of `player` the HUD shows.
-  pub fn subscribe(game_loop: &GameLoop<GameState>, player: ObjectId) -> Self {
+  pub(crate) fn subscribe(game_loop: &GameLoop<GameState>, player: ObjectId) -> Self {
     Self {
       weapon: game_loop.subscribe(GameWeaponModelRead),
       condition: game_loop.subscribe(GameConditionModelRead),
@@ -28,17 +28,17 @@ impl GameHudModels {
   }
 
   /// Returns the latest model of the drawn firearm; `None` until the loop took the subscription.
-  pub fn get_weapon(&self) -> Option<Arc<LoopModel<Option<GameWeaponModel>>>> {
+  pub(crate) fn get_weapon(&self) -> Option<Arc<LoopModel<Option<GameWeaponModel>>>> {
     self.weapon.get_latest()
   }
 
   /// Returns the latest model of the player's condition; `None` until the loop took the subscription.
-  pub fn get_condition(&self) -> Option<Arc<LoopModel<Option<GameConditionModel>>>> {
+  pub(crate) fn get_condition(&self) -> Option<Arc<LoopModel<Option<GameConditionModel>>>> {
     self.condition.get_latest()
   }
 
   /// Returns the latest model of the player's inventory; `None` until the loop took the subscription.
-  pub fn get_inventory(&self) -> Option<Arc<LoopModel<GameInventoryModel>>> {
+  pub(crate) fn get_inventory(&self) -> Option<Arc<LoopModel<GameInventoryModel>>> {
     self.inventory.get_latest()
   }
 }

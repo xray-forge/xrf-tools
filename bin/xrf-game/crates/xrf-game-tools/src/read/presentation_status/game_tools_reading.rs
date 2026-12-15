@@ -10,13 +10,13 @@ use crate::read::presentation_status::game_presentation_status_tools::GamePresen
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameToolsReading {
   /// Whether tools mode is on.
-  pub is_on: bool,
+  pub(crate) is_on: bool,
   /// Open panels by `panel` name; empty when none.
-  pub panels: Vec<&'static str>,
+  pub(crate) panels: Vec<&'static str>,
   /// Id of the object the open inspector shows, as `inspect` takes it; null while it is closed or empty.
-  pub inspected_id: Option<u64>,
+  pub(crate) inspected_id: Option<u64>,
   /// Whether the console drawer is open.
-  pub is_drawer_open: bool,
+  pub(crate) is_drawer_open: bool,
 }
 
 impl GameToolsReading {

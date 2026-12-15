@@ -19,61 +19,61 @@ use crate::read::presentation_status::game_presentation_status_game::GamePresent
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameScreenshotMetadata {
   /// `clean` for the world alone, or `tools` for the presented frame.
-  pub kind: &'static str,
+  pub(crate) kind: &'static str,
   /// Shown level; null while no game runs.
-  pub level: Option<String>,
+  pub(crate) level: Option<String>,
   /// Request time in UTC, as RFC 3339 to the millisecond.
-  pub taken_at_utc: String,
+  pub(crate) taken_at_utc: String,
   /// Reason the game fields are null: no game runs yet.
-  pub game_absent: Option<&'static str>,
+  pub(crate) game_absent: Option<&'static str>,
   /// Tick of the latest loop frame.
-  pub tick: Option<u64>,
+  pub(crate) tick: Option<u64>,
   /// Time of day as `hh:mm`.
-  pub time_of_day: Option<String>,
+  pub(crate) time_of_day: Option<String>,
   /// Time of day in game seconds since midnight.
-  pub time_of_day_s: Option<f32>,
+  pub(crate) time_of_day_s: Option<f32>,
   /// Game seconds per real second.
-  pub time_factor: Option<f32>,
+  pub(crate) time_factor: Option<f32>,
   /// Game milliseconds since the game began.
-  pub game_elapsed_ms: Option<u64>,
+  pub(crate) game_elapsed_ms: Option<u64>,
   /// Seed the game was created with.
-  pub seed: Option<u64>,
+  pub(crate) seed: Option<u64>,
   /// Whether the loop stood still, paused or between steps.
-  pub is_paused: Option<bool>,
+  pub(crate) is_paused: Option<bool>,
   /// Whether a recorded session was replaying.
-  pub is_replaying: Option<bool>,
+  pub(crate) is_replaying: Option<bool>,
   /// Weather cycle last asked to play.
-  pub weather_cycle: Option<String>,
+  pub(crate) weather_cycle: Option<String>,
   /// View target: `actor` or `free`.
-  pub view: &'static str,
+  pub(crate) view: &'static str,
   /// Camera the picture was drawn through, actor eyes or free camera.
-  pub camera: Option<GameCameraReading>,
+  pub(crate) camera: Option<GameCameraReading>,
   /// Whether the picture includes the developer overlay: readouts, panels, menu bar, toast and notice. Only a tools
   /// shot of a development run does, a release run assembling no developer overlay.
-  pub is_developer_layer_shown: bool,
+  pub(crate) is_developer_layer_shown: bool,
   /// Overlays the developer tools drew into the view, by `draw` names, whether or not the picture holds them.
-  pub drawn: Vec<&'static str>,
+  pub(crate) drawn: Vec<&'static str>,
   /// Whether the picture includes view drawing over the world: `drawn` kinds, level volumes, inspected object outline
   /// and actor marker. A clean shot holds none, nor does a release run's, which draws nothing into the view.
-  pub is_drawn_shown: bool,
+  pub(crate) is_drawn_shown: bool,
   /// Debug view shown, by `debug_view` name, or `off`; both kinds show it, as it is the picture itself.
-  pub debug_view: &'static str,
+  pub(crate) debug_view: &'static str,
   /// View width in device pixels.
-  pub drawn_width_px: Option<u32>,
+  pub(crate) drawn_width_px: Option<u32>,
   /// View height in device pixels.
-  pub drawn_height_px: Option<u32>,
+  pub(crate) drawn_height_px: Option<u32>,
   /// Scene render width before upscaling.
-  pub render_width_px: Option<u32>,
+  pub(crate) render_width_px: Option<u32>,
   /// Scene render height before upscaling.
-  pub render_height_px: Option<u32>,
+  pub(crate) render_height_px: Option<u32>,
   /// Antialiasing method, which also upscales when temporal.
-  pub antialiasing: Option<RenderAntialiasing>,
+  pub(crate) antialiasing: Option<RenderAntialiasing>,
   /// Reason sizes and antialiasing are null: the renderer reported no frame yet.
-  pub frame_report_absent: Option<&'static str>,
+  pub(crate) frame_report_absent: Option<&'static str>,
   /// Game version.
-  pub version: &'static str,
+  pub(crate) version: &'static str,
   /// Build profile: `debug` (debug assertions on, as in development profiles) or `release`.
-  pub build_profile: &'static str,
+  pub(crate) build_profile: &'static str,
 }
 
 impl GameScreenshotMetadata {

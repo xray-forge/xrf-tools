@@ -5,7 +5,7 @@ use xrf_level_presentation::LevelAudio;
 
 /// Game sound: the audio server the shown level plays through on the default output, with Steam Audio acoustics when
 /// the library is found and dry otherwise.
-pub struct GameSound;
+pub(crate) struct GameSound;
 
 impl GameSound {
   /// Starts the audio server; without an output device it plays to nothing instead of failing.
@@ -13,7 +13,7 @@ impl GameSound {
   /// # Errors
   ///
   /// Returns an error when the server threads cannot be started.
-  pub fn start() -> XrfResult<LevelAudio> {
+  pub(crate) fn start() -> XrfResult<LevelAudio> {
     let server: AudioServer = AudioServer::start(
       AudioEngineSettings::default(),
       AudioOutputChoice::default(),

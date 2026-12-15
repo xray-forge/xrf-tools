@@ -11,7 +11,7 @@ use crate::read::inventory::game_inventory_report::GameInventoryReport;
 /// `inventory` read: what `owner` holds, the player when `None`, with its weights. It walks the owner's children once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GameInventoryRead {
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 impl GameRead for GameInventoryRead {

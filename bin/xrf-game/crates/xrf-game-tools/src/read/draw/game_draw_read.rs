@@ -20,7 +20,7 @@ use crate::read::draw::game_draw_switch::GameDrawSwitch;
 /// shared.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GameDrawRead {
-  pub kinds: BTreeSet<GameDrawKind>,
+  pub(crate) kinds: BTreeSet<GameDrawKind>,
 }
 
 impl GameDrawRead {

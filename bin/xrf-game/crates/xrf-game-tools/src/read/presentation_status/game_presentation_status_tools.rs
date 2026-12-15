@@ -10,13 +10,13 @@ use crate::devtools::game_panels::GamePanels;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct GamePresentationStatusTools {
   /// Whether tools mode is on.
-  pub is_on: bool,
+  pub(crate) is_on: bool,
   /// Open panels.
-  pub panels: BTreeSet<DevtoolsPanelKind>,
+  pub(crate) panels: BTreeSet<DevtoolsPanelKind>,
   /// Object the open inspector shows and the view outlines; `None` while it is closed or empty.
-  pub inspected: Option<ObjectId>,
+  pub(crate) inspected: Option<ObjectId>,
   /// Whether the console drawer is open.
-  pub is_drawer_open: bool,
+  pub(crate) is_drawer_open: bool,
 }
 
 impl GamePresentationStatusTools {

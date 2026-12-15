@@ -7,7 +7,7 @@ use crate::console::game_console_state::GameConsoleState;
 
 /// `stop`, `start`'s pair and X-Ray's `disconnect`: asks play to stop the game running or loading, back to no game.
 /// Release, as the menu's Stop game runs it.
-pub struct GameStopCommand;
+pub(crate) struct GameStopCommand;
 
 impl CommandDeclaration for GameStopCommand {
   const NAME: &'static str = "stop";

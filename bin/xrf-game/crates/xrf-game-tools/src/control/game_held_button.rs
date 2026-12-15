@@ -4,9 +4,9 @@ use xrf_game_platform::PlatformMouseButton;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GameHeldButton {
   /// Button.
-  pub button: PlatformMouseButton,
+  pub(crate) button: PlatformMouseButton,
   /// Press x in the window.
-  pub x: f32,
+  pub(crate) x: f32,
   /// Press y in the window.
-  pub y: f32,
+  pub(crate) y: f32,
 }

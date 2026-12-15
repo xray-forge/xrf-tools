@@ -7,14 +7,14 @@ use crate::devtools::game_panels::GamePanels;
 
 /// What `tools` takes: whether tools mode is on, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameToolsArguments {
+pub(crate) struct GameToolsArguments {
   /// Tools mode on, the menu bar and the panels taking the mouse, or off; switched with none
   pub(crate) switch: Option<bool>,
 }
 
 /// `tools [on|off]`: switches tools mode on the open panels the game is assembled with (`GamePanels`). It belongs to
 /// presentation, so it works without a game and during replays; F10 and Escape over the tools run it as lines.
-pub struct GameToolsCommand;
+pub(crate) struct GameToolsCommand;
 
 impl GameToolsCommand {
   /// The line turning tools mode on where `is_tools`, else off.
@@ -22,7 +22,7 @@ impl GameToolsCommand {
   /// # Errors
   ///
   /// Refuses what its declaration refuses, which no switch is.
-  pub fn create_switch_line(is_tools: bool) -> Result<String, CommandRefusal> {
+  pub(crate) fn create_switch_line(is_tools: bool) -> Result<String, CommandRefusal> {
     Self::create_line(&GameToolsArguments { switch: Some(is_tools) })
   }
 

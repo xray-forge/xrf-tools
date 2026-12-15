@@ -10,51 +10,51 @@ use crate::read::inspect::game_inspect_wound_reading::GameInspectWoundReading;
 /// because the health crate has no serde and keeps durations and bone armour in its own types.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameInspectDamageModelReading<'a> {
+pub(crate) struct GameInspectDamageModelReading<'a> {
   /// Share of a hit's power taken from health (`health_hit_part`).
-  pub health_hit_part: f32,
+  pub(crate) health_hit_part: f32,
   /// Health above which a killing hit spares the creature; 0 for no last chance.
-  pub killing_hit_threshold: f32,
+  pub(crate) killing_hit_threshold: f32,
   /// Health a spared creature is left at.
-  pub last_chance_health: f32,
+  pub(crate) last_chance_health: f32,
   /// How long a spared creature takes no harm, in seconds.
-  pub invulnerable_time_s: f32,
+  pub(crate) invulnerable_time_s: f32,
   /// Last tick a spared creature takes no harm until; null when not spared.
-  pub spared_until_tick: Option<u64>,
+  pub(crate) spared_until_tick: Option<u64>,
   /// Health lost a game second for each unit its wounds bleed by (`bleeding_v`).
-  pub bleeding_rate: f32,
+  pub(crate) bleeding_rate: f32,
   /// What its wounds' sizes together are taken by to bleed (`bleed_speed_k`).
-  pub bleeding_factor: f32,
+  pub(crate) bleeding_factor: f32,
   /// Size each kind of a wound closes by a game second (`wound_incarnation_v`).
-  pub wound_healing_rate: f32,
+  pub(crate) wound_healing_rate: f32,
   /// Size below which a kind of a wound closes whole (`min_wound_size`).
-  pub min_wound_size: f32,
+  pub(crate) min_wound_size: f32,
   /// Health regained a game second (`health_restore_v`).
-  pub health_restore_rate: f32,
+  pub(crate) health_restore_rate: f32,
   /// Health its open wounds take a game second now.
-  pub bleeding_per_game_s: f32,
+  pub(crate) bleeding_per_game_s: f32,
   /// Open wounds, in the order they opened.
-  pub wounds: Vec<GameInspectWoundReading<'a>>,
+  pub(crate) wounds: Vec<GameInspectWoundReading<'a>>,
   /// Factor a stalker's rank takes every hit by; null for a creature rank does not weigh.
-  pub rank_factor: Option<f32>,
+  pub(crate) rank_factor: Option<f32>,
   /// Where the immunities come from: `visual` or `section`.
-  pub immunities_source: &'static str,
+  pub(crate) immunities_source: &'static str,
   /// Factor each hit kind is taken by, keyed by its config key.
-  pub immunities: BTreeMap<&'static str, f32>,
+  pub(crate) immunities: BTreeMap<&'static str, f32>,
   /// Bone armour every unnamed bone takes; null without a visual's bone protection.
-  pub bone_armor_default: Option<f32>,
+  pub(crate) bone_armor_default: Option<f32>,
   /// Armour of each bone the protection names, in lower case; null without one.
-  pub bone_armor: Option<BTreeMap<&'a str, f32>>,
+  pub(crate) bone_armor: Option<BTreeMap<&'a str, f32>>,
   /// Share of its power a bullet the bone armour stops keeps (`hit_fraction_npc`); null without one.
-  pub bone_hit_fraction: Option<f32>,
+  pub(crate) bone_hit_fraction: Option<f32>,
   /// Piercing past the armour a bullet needs to keep its power (`ap_scale`); null without one.
-  pub bone_ap_scale: Option<f32>,
+  pub(crate) bone_ap_scale: Option<f32>,
   /// The outfit, then the helmet, it wears.
-  pub armors: Vec<GameInspectArmorReading<'a>>,
+  pub(crate) armors: Vec<GameInspectArmorReading<'a>>,
   /// Hide armour (`skin_armor`); null for a creature without a hide.
-  pub skin_armor: Option<f32>,
+  pub(crate) skin_armor: Option<f32>,
   /// Share of its power a bullet the hide stops keeps (`hit_fraction_monster`); null without a hide.
-  pub skin_hit_fraction: Option<f32>,
+  pub(crate) skin_hit_fraction: Option<f32>,
 }
 
 impl<'a> GameInspectDamageModelReading<'a> {

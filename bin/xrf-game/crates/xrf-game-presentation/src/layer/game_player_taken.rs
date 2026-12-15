@@ -6,5 +6,5 @@ pub struct GamePlayerTaken {
   /// Latest frame tick.
   pub tick: u64,
   /// Actor input state after that tick.
-  pub held: MovementInputState,
+  pub(crate) held: MovementInputState,
 }

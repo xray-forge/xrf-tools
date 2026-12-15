@@ -46,7 +46,7 @@ impl GameItemIcons {
 
   /// Updates for a build with `catalog` and its tree's `search`, leasing from `images`: starts over for another
   /// catalog, leases pictures decoded since, asks those asked for and never seen, and lets go those unasked for long.
-  pub fn update(
+  pub(crate) fn update(
     &mut self,
     catalog: Option<&Arc<GameItemCatalog>>,
     search: impl FnOnce() -> Option<XraySearch>,

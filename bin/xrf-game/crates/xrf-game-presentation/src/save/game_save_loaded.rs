@@ -4,14 +4,14 @@ use xrf_game_state::GameSaveProof;
 /// its origin differs from the game's, what the tolerant read skipped, defaulted or dropped, what its digest says, and
 /// why its backup was read.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct GameSaveLoaded {
+pub(crate) struct GameSaveLoaded {
   /// The name it is shown by.
-  pub name: String,
-  pub tick: u64,
-  pub differences: Vec<String>,
-  pub notes: Vec<String>,
-  pub proof: GameSaveProof,
-  pub backup_reason: Option<String>,
+  pub(crate) name: String,
+  pub(crate) tick: u64,
+  pub(crate) differences: Vec<String>,
+  pub(crate) notes: Vec<String>,
+  pub(crate) proof: GameSaveProof,
+  pub(crate) backup_reason: Option<String>,
 }
 
 impl GameSaveLoaded {

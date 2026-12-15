@@ -7,28 +7,28 @@ use crate::read::game_id_number::GameIdNumber;
 /// distance on the actor's level.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct GameFindRow {
+pub(crate) struct GameFindRow {
   /// Id, as `inspect` and `goto` take it.
   #[serde(serialize_with = "GameIdNumber::serialize")]
-  pub id: ObjectId,
+  pub(crate) id: ObjectId,
   /// Name.
-  pub name: String,
+  pub(crate) name: String,
   /// Config section.
-  pub section: String,
+  pub(crate) section: String,
   /// X-Ray class name.
-  pub class: &'static str,
+  pub(crate) class: &'static str,
   /// Story id; null when none.
-  pub story_id: Option<u32>,
+  pub(crate) story_id: Option<u32>,
   /// Graph level; null when none.
-  pub level: Option<u8>,
+  pub(crate) level: Option<u8>,
   /// Whether it is on the actor's level.
-  pub is_on_actor_level: bool,
+  pub(crate) is_on_actor_level: bool,
   /// Whether it is online.
-  pub is_online: bool,
+  pub(crate) is_online: bool,
   /// Position in metres.
-  pub position_m: [f32; 3],
+  pub(crate) position_m: [f32; 3],
   /// Distance from the actor in metres; null on another level.
-  pub distance_m: Option<f32>,
+  pub(crate) distance_m: Option<f32>,
 }
 
 impl GameFindRow {

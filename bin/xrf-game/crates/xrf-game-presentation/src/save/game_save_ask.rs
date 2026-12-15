@@ -6,7 +6,7 @@ use crate::save::game_save_answer::GameSaveAnswer;
 
 /// Ask to save the running game as `name`, or as the next quick save with none, answered once written or refused.
 #[derive(Debug)]
-pub struct GameSaveAsk {
-  pub name: Option<SaveName>,
-  pub reply: Sender<GameSaveAnswer>,
+pub(crate) struct GameSaveAsk {
+  pub(crate) name: Option<SaveName>,
+  pub(crate) reply: Sender<GameSaveAnswer>,
 }

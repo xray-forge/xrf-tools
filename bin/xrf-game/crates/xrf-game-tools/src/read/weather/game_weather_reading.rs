@@ -11,25 +11,25 @@ use crate::read::weather::game_weather_shown::GameWeatherShown;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameWeatherReading<'a> {
   /// Latest frame tick; null before the first.
-  pub tick: Option<u64>,
+  pub(crate) tick: Option<u64>,
   /// Time of day as a clock shows it; null before the first frame.
-  pub time_of_day: Option<String>,
+  pub(crate) time_of_day: Option<String>,
   /// Time of day in game seconds since midnight; null before the first frame.
-  pub time_of_day_s: Option<f32>,
+  pub(crate) time_of_day_s: Option<f32>,
   /// Game seconds per real second; null before the first frame.
-  pub time_factor: Option<f32>,
+  pub(crate) time_factor: Option<f32>,
   /// Cycle last asked to play; null where the game has no cycle.
-  pub cycle: Option<&'a str>,
+  pub(crate) cycle: Option<&'a str>,
   /// Effect last asked to play; null when none was, it was stopped or the cycle changed.
-  pub effect: Option<&'a str>,
+  pub(crate) effect: Option<&'a str>,
   /// Cycles the level offers.
-  pub offered: &'a [String],
+  pub(crate) offered: &'a [String],
   /// Game weather effects.
-  pub effects: &'a [String],
+  pub(crate) effects: &'a [String],
   /// View weather report, its times named with their units; null before the first.
-  pub report: Option<GameWeatherReportReading<'a>>,
+  pub(crate) report: Option<GameWeatherReportReading<'a>>,
   /// Reason the report is null; null when there is one.
-  pub report_absent: Option<&'static str>,
+  pub(crate) report_absent: Option<&'static str>,
 }
 
 impl<'a> GameWeatherReading<'a> {

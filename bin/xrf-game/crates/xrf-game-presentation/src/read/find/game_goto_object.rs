@@ -6,11 +6,11 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GameGotoObject {
   /// Name.
-  pub name: String,
+  pub(crate) name: String,
   /// Shown graph level; `None` when none.
-  pub level: Option<u8>,
+  pub(crate) level: Option<u8>,
   /// Shown position in engine space.
-  pub position: Vec3,
+  pub(crate) position: Vec3,
   /// Outermost holder whose place it is shown at, if held.
-  pub holder: Option<GameInspectRelative>,
+  pub(crate) holder: Option<GameInspectRelative>,
 }

@@ -8,9 +8,9 @@ use crate::weather::game_weather_view::GameWeatherView;
 
 /// Running game weather lent to a console line, with its view. It belongs to presentation: nothing reaches the loop, is
 /// recorded or saved.
-pub struct GameConsoleWeather<'a> {
-  pub weather: &'a mut GameWeather,
-  pub view: &'a dyn GameWeatherView,
+pub(crate) struct GameConsoleWeather<'a> {
+  pub(crate) weather: &'a mut GameWeather,
+  pub(crate) view: &'a dyn GameWeatherView,
 }
 
 impl GameConsoleWeather<'_> {

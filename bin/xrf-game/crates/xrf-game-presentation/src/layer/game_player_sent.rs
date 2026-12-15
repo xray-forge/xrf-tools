@@ -4,7 +4,7 @@ use xrf_game_contract::MovementInputKind;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GamePlayerSent {
   /// Latest frame tick at send time.
-  pub tick: u64,
+  pub(crate) tick: u64,
   /// Input kind.
-  pub kind: MovementInputKind,
+  pub(crate) kind: MovementInputKind,
 }

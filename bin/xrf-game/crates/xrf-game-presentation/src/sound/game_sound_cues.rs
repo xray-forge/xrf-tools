@@ -8,7 +8,7 @@ use xrf_world::{WorldOneShotSound, WorldSoundKind};
 /// their volume times the first-person step or hud volume, a use's unscaled, and every other cue plays in the level where the loop placed it at its
 /// own volume.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GameSoundCues {
+pub(crate) struct GameSoundCues {
   /// First-person step volume against its power (`[hud_sound] hud_step_sound_vol_k`).
   step_volume: f32,
   /// First-person weapon volume against its own (`[hud_sound] hud_sound_vol_k`).
@@ -23,7 +23,7 @@ impl GameSoundCues {
 
   /// Reads the first-person volumes from `system`'s `[hud_sound]` `hud_step_sound_vol_k` and `hud_sound_vol_k`, 1 when
   /// unset, as `InitHudSoundSettings` reads them; a mistyped one is an issue in `issues`.
-  pub fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
+  pub(crate) fn of_system(system: &ConfigFile, issues: &mut ConfigIssues) -> Self {
     system.read_section(Self::SECTION, issues).map_or_else(
       || Self::new(1.0, 1.0),
       |mut section| {
@@ -44,7 +44,7 @@ impl GameSoundCues {
   }
 
   /// Returns the one-shot sound of `cue`, heard from the listener when `listener` is the object making it.
-  pub fn hear(&self, cue: &SoundCue, listener: Option<ObjectId>) -> WorldOneShotSound {
+  pub(crate) fn hear(&self, cue: &SoundCue, listener: Option<ObjectId>) -> WorldOneShotSound {
     let (kind, own_volume): (WorldSoundKind, Option<f32>) = match cue.kind {
       SoundCueKind::Footstep => (WorldSoundKind::Footstep, Some(self.step_volume)),
       SoundCueKind::Impact => (WorldSoundKind::Impact, None),
