@@ -23,6 +23,10 @@ pub struct GameRecordingHeader {
   pub mode: MovementMode,
   /// Loop ticks per second.
   pub tick_rate: u32,
+  /// The state's fields by path ([`crate::GameStateDigests`]), whose values each digest line holds in this order; none
+  /// in a recording made before fields were named, whose parting names no field.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub fields: Vec<String>,
 }
 
 impl GameRecordingHeader {
@@ -31,7 +35,7 @@ impl GameRecordingHeader {
   pub const VERSION: u32 = 1;
 
   /// Creates the header of the session `request` opens as a new game of `seed` from the spawn of `spawn_guid`, at the
-  /// default loop rate.
+  /// default loop rate, naming no fields until its recorder names the state's (`with_fields`).
   pub fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
     Self {
       version: Self::VERSION,
@@ -40,7 +44,13 @@ impl GameRecordingHeader {
       seed,
       mode: request.mode,
       tick_rate: LoopClock::DEFAULT_TICK_RATE,
+      fields: Vec::new(),
     }
+  }
+
+  /// Returns the header naming the state's `fields`, as its recording writes it.
+  pub fn with_fields(self, fields: Vec<String>) -> Self {
+    Self { fields, ..self }
   }
 
   /// Checks that this build can replay the recording.

@@ -1,5 +1,6 @@
 //! Helpers the tests share: a tree a test writes, mounted as a run's host, with the spawn's start built in memory and
-//! the requests that open games from it, the smallest level files a level's read takes, and the recorded walk.
+//! the requests that open games from it, the smallest level files a level's read takes, the recorded walk, and the
+//! check of a pinned digest with its fields.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -30,6 +31,7 @@ use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
@@ -413,4 +415,48 @@ pub(crate) fn walk_at(player: ObjectId, tick: u64) -> Vec<GameCommand> {
 /// Returns the walk commands at `tick` for the fixtures' player.
 pub(crate) fn commands_at(tick: u64) -> Vec<GameCommand> {
   walk_at(player_id(), tick)
+}
+
+/// Returns the fields block a pin keeps of `digests`: a line a field, its path and value in eight hexadecimal digits, in
+/// the order the state writes them.
+pub(crate) fn format_fields(digests: &GameStateDigests) -> String {
+  digests
+    .list_fields()
+    .iter()
+    .map(|path| format!("{path} {:08x}\n", digests.get_value(path).unwrap_or(0)))
+    .collect()
+}
+
+/// Checks `digests` against the pin `name`: its root digest `root`, the authority recordings follow, and its fields
+/// block `fields` ([`format_fields`]), which tells a moved root where it moved. Either failing, the failure lists the
+/// fields moved and prints the block to paste.
+pub(crate) fn assert_pinned(digests: &GameStateDigests, name: &str, root: &str, fields: &str) {
+  let block: String = format_fields(digests);
+  let pinned: Vec<(&str, &str)> = fields.lines().filter_map(|line| line.trim().split_once(' ')).collect();
+  let current: Vec<(&str, &str)> = block.lines().filter_map(|line| line.split_once(' ')).collect();
+  let moved: Vec<&str> = current
+    .iter()
+    .filter(|field| !pinned.contains(field))
+    .map(|(path, _)| *path)
+    .chain(
+      pinned
+        .iter()
+        .filter(|(path, _)| !current.iter().any(|(current, _)| current == path))
+        .map(|(path, _)| *path),
+    )
+    .collect();
+  let whole: String = digests.whole.to_string();
+
+  assert!(
+    whole == root,
+    "the state's digest {whole} is not `{name}`'s {root}, so recordings made before no longer match: record again the \
+     replays kept to check the game against, then set the new digest in `{name}` and this block in `{name}_FIELDS`; \
+     the fields moved: {}\n{block}",
+    moved.join(", ")
+  );
+  assert!(
+    moved.is_empty(),
+    "the state's digest holds as `{name}`, but its fields moved: {}; set this block in `{name}_FIELDS`\n{block}",
+    moved.join(", ")
+  );
 }

@@ -80,9 +80,14 @@ fn write_parted_copy(file: &Path, copy: &Path) {
     .lines()
     .map(
       |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-        GameRecordingLine::Digest { tick: CHANGED_AT, .. } => serde_json::to_string(&GameRecordingLine::Digest {
+        GameRecordingLine::Digest {
+          tick: CHANGED_AT,
+          fields,
+          ..
+        } => serde_json::to_string(&GameRecordingLine::Digest {
           tick: CHANGED_AT,
           digest: String::from("0000000000000000"),
+          fields,
         })
         .expect("the line writes"),
         _ => line.to_owned(),
@@ -109,6 +114,7 @@ fn replays_a_recorded_walk_fast_forwarded_through_the_run_to_every_digest() {
       matched: DIGESTS,
       recorded: DIGESTS,
       parted_at: None,
+      parted_fields: Some(Vec::new()),
       is_recorded_again: false,
     }
   );
@@ -129,6 +135,8 @@ fn says_where_a_copy_of_the_walk_with_one_digest_changed_parted() {
 
   // The digest before the changed one matched, and nothing is compared past it.
   assert_eq!(verdict.parted_at, Some(CHANGED_AT));
+  // Its fields' values kept, the copy names no field that moved: the whole digest alone was changed.
+  assert_eq!(verdict.parted_fields, Some(Vec::new()));
   assert_eq!(verdict.matched, 1);
   assert_eq!(verdict.recorded, DIGESTS);
   assert!(!verdict.is_passed());

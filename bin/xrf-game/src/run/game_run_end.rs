@@ -4,7 +4,7 @@ use crate::run::game_quit_reason::GameQuitReason;
 
 /// How a game run ended without failing: a quit by the player or an agent, or the end of a replay asked to end the run
 /// there (`--exit-at-end`), with its verdict.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameRunEnd {
   /// The player or an agent quit, for the reason given.
   Quit(GameQuitReason),

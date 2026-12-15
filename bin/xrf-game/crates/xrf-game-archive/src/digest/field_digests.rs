@@ -1,67 +1,180 @@
-use std::collections::BTreeMap;
+use xrf_collections::HashMap;
 
 use crate::archived::state_writer::StateWriter;
 use crate::digest::digest_writer::DigestWriter;
 use crate::digest::state_hasher::StateHasher;
 
-/// A digest kept for each field apart, by its path of names from the root (`world.stores.movers`), the items of a
-/// list, set or map folded into their field's and a variant's payload under its name: two states that digest apart
-/// tell which fields they part in. Each value is taken as the digest takes it. Slower than the digest, for a check
-/// that already failed to name what to look at.
+/// A digest kept for each field apart, by its path of names from the root (`world.stores.movers`), beside the whole
+/// digest of the same values: two states that digest apart tell which fields they part in. Each value is taken as the
+/// digest takes it, so the whole is the [`StateHasher`] digest of everything written.
+///
+/// With no depth a path runs to the leaf: the items of a list, set or map fold into their field's, and a variant's
+/// payload goes under its name (`driver.Some`). Slower than the digest, for a check that already failed to name what to
+/// look at.
+///
+/// At a depth (`at_depth`) a path holds at most that many field names and is named through structs alone: what a list,
+/// set, map or variant holds folds into the field holding it (`level.graph_level`, never `.Some`), so every state of a
+/// type names the same fields in the same order. A path changes only where a field within the depth begins or ends,
+/// and the field written to is kept between, so a value written costs no lookup.
 #[derive(Debug, Default)]
 pub struct FieldDigests {
-  /// Names from the root to the value written next, an unnamed struct's field as empty until it is named.
-  names: Vec<&'static str>,
-  /// `names` joined, the key of the value written next.
+  /// Most field names a path holds; `None` to run each path to its leaf.
+  depth: Option<usize>,
+  /// Levels from the root to the value written next.
+  levels: Vec<FieldLevel>,
+  /// The names of the levels a path traces, joined: the field of the value written next.
   path: String,
-  digests: BTreeMap<String, StateHasher>,
+  /// Each field's digest, in the order the fields were first written.
+  fields: Vec<FieldDigest>,
+  /// Index into `fields` of each path.
+  indexes: HashMap<String, usize>,
+  /// Index into `fields` of `path`; `None` until a value is written there after the path changed.
+  current: Option<usize>,
+  /// Digest of every value written, whatever its field.
+  whole: StateHasher,
+}
+
+/// One field's digest, by its path.
+#[derive(Debug)]
+struct FieldDigest {
+  path: String,
+  hasher: StateHasher,
+}
+
+/// One level of the walk down to the value written next.
+#[derive(Clone, Copy, Debug)]
+enum FieldLevel {
+  /// A struct's field, empty until the struct names its first.
+  Field(&'static str),
+  /// An enum's variant, by name.
+  Variant(&'static str),
+  /// The items of a list, set or map.
+  Sequence,
 }
 
 impl FieldDigests {
+  /// Creates the digests of fields named to `depth` field names at most.
+  pub fn at_depth(depth: usize) -> Self {
+    Self {
+      depth: Some(depth),
+      ..Self::default()
+    }
+  }
+
+  /// Returns the digest of every value written, as one [`StateHasher`] fed the same values returns it.
+  pub fn get_whole(&self) -> u64 {
+    self.whole.get_hash()
+  }
+
+  /// Returns the digest of the field at `path`; `None` when nothing was written there.
+  pub fn get_hash(&self, path: &str) -> Option<u64> {
+    self
+      .indexes
+      .get(path)
+      .map(|index| self.fields[*index].hasher.get_hash())
+  }
+
+  /// Lists the paths written, in the order each was first written.
+  pub fn list_paths(&self) -> impl Iterator<Item = &str> {
+    self.fields.iter().map(|field| field.path.as_str())
+  }
+
   /// Returns the paths whose values `self` and `other` took apart, or only one of them took, in path order.
   pub fn find_differences<'a>(&'a self, other: &'a Self) -> Vec<&'a str> {
     let mut paths: Vec<&str> = self
-      .digests
+      .fields
       .iter()
-      .filter(|(path, digest)| {
-        other
-          .digests
-          .get(*path)
-          .is_none_or(|theirs| theirs.get_hash() != digest.get_hash())
-      })
-      .map(|(path, _)| path.as_str())
-      .chain(
-        other
-          .digests
-          .keys()
-          .filter(|path| !self.digests.contains_key(*path))
-          .map(String::as_str),
-      )
+      .filter(|field| other.get_hash(&field.path) != Some(field.hasher.get_hash()))
+      .map(|field| field.path.as_str())
+      .chain(other.list_paths().filter(|path| !self.indexes.contains_key(*path)))
       .collect();
 
     paths.sort_unstable();
     paths
   }
 
-  /// Returns the digest writer of the path written to now.
-  fn get_writer(&mut self) -> DigestWriter<'_> {
-    if !self.digests.contains_key(&self.path) {
-      self.digests.insert(self.path.clone(), StateHasher::default());
-    }
+  /// Writes one value, as `write` writes it, into the whole digest and the digest of the field written to now.
+  fn feed(&mut self, write: impl Fn(&mut DigestWriter<'_>)) {
+    write(&mut DigestWriter::new(&mut self.whole));
 
-    DigestWriter::new(self.digests.get_mut(&self.path).expect("inserted above"))
+    let index: usize = self.select();
+
+    write(&mut DigestWriter::new(&mut self.fields[index].hasher));
   }
 
-  /// Joins `names` into `path` after a name changed.
-  fn retrace(&mut self) {
-    self.path.clear();
+  /// Returns the index of the field written to now, its digest started at its first value.
+  fn select(&mut self) -> usize {
+    if let Some(index) = self.current {
+      return index;
+    }
 
-    for name in self.names.iter().filter(|name| !name.is_empty()) {
-      if !self.path.is_empty() {
-        self.path.push('.');
+    let index: usize = match self.indexes.get(&self.path) {
+      Some(index) => *index,
+      None => {
+        self.fields.push(FieldDigest {
+          path: self.path.clone(),
+          hasher: StateHasher::default(),
+        });
+        self.indexes.insert(self.path.clone(), self.fields.len() - 1);
+        self.fields.len() - 1
+      }
+    };
+
+    self.current = Some(index);
+
+    index
+  }
+
+  /// Returns whether the level at `index` is one a path traces, so a change of it changes the path: every level to the
+  /// leaf, or at a depth a field below it, under fields alone.
+  fn is_traced(&self, index: usize) -> bool {
+    match self.depth {
+      None => true,
+      Some(depth) => {
+        index < depth
+          && self.levels[..index]
+            .iter()
+            .all(|level| matches!(level, FieldLevel::Field(_)))
+      }
+    }
+  }
+
+  /// Joins the names of the levels a path traces into `path` after one of them changed.
+  fn retrace(&mut self) {
+    let Self {
+      depth,
+      levels,
+      path,
+      current,
+      ..
+    } = self;
+    let mut traced: usize = 0;
+
+    path.clear();
+    *current = None;
+
+    for level in levels.iter() {
+      let name: &str = match (level, *depth) {
+        (FieldLevel::Field(name), _) | (FieldLevel::Variant(name), None) => name,
+        (FieldLevel::Sequence, None) => continue,
+        (FieldLevel::Variant(_) | FieldLevel::Sequence, Some(_)) => break,
+      };
+
+      if depth.is_some_and(|depth| traced == depth) {
+        break;
       }
 
-      self.path.push_str(name);
+      traced += 1;
+
+      if name.is_empty() {
+        continue;
+      }
+
+      if !path.is_empty() {
+        path.push('.');
+      }
+
+      path.push_str(name);
     }
   }
 }
@@ -72,100 +185,116 @@ impl StateWriter for FieldDigests {
   }
 
   fn write_u8(&mut self, value: u8) {
-    self.get_writer().write_u8(value);
+    self.feed(|writer| writer.write_u8(value));
   }
 
   fn write_u16(&mut self, value: u16) {
-    self.get_writer().write_u16(value);
+    self.feed(|writer| writer.write_u16(value));
   }
 
   fn write_u32(&mut self, value: u32) {
-    self.get_writer().write_u32(value);
+    self.feed(|writer| writer.write_u32(value));
   }
 
   fn write_u64(&mut self, value: u64) {
-    self.get_writer().write_u64(value);
+    self.feed(|writer| writer.write_u64(value));
   }
 
   fn write_i8(&mut self, value: i8) {
-    self.get_writer().write_i8(value);
+    self.feed(|writer| writer.write_i8(value));
   }
 
   fn write_i16(&mut self, value: i16) {
-    self.get_writer().write_i16(value);
+    self.feed(|writer| writer.write_i16(value));
   }
 
   fn write_i32(&mut self, value: i32) {
-    self.get_writer().write_i32(value);
+    self.feed(|writer| writer.write_i32(value));
   }
 
   fn write_i64(&mut self, value: i64) {
-    self.get_writer().write_i64(value);
+    self.feed(|writer| writer.write_i64(value));
   }
 
   fn write_length(&mut self, value: usize) {
-    self.get_writer().write_length(value);
+    self.feed(|writer| writer.write_length(value));
   }
 
   fn write_bool(&mut self, value: bool) {
-    self.get_writer().write_bool(value);
+    self.feed(|writer| writer.write_bool(value));
   }
 
   fn write_f32(&mut self, value: f32) {
-    self.get_writer().write_f32(value);
+    self.feed(|writer| writer.write_f32(value));
   }
 
   fn write_f64(&mut self, value: f64) {
-    self.get_writer().write_f64(value);
+    self.feed(|writer| writer.write_f64(value));
   }
 
   fn write_str(&mut self, value: &str) {
-    self.get_writer().write_str(value);
+    self.feed(|writer| writer.write_str(value));
   }
 
   fn write_bytes(&mut self, value: &[u8]) {
-    self.get_writer().write_bytes(value);
+    self.feed(|writer| writer.write_bytes(value));
   }
 
   fn write_key(&mut self, space: &'static str, index: u32) {
-    self.get_writer().write_key(space, index);
+    self.feed(|writer| writer.write_key(space, index));
   }
 
   fn begin_struct(&mut self) {
-    self.names.push("");
+    self.levels.push(FieldLevel::Field(""));
   }
 
   fn write_field(&mut self, name: &'static str) {
-    if let Some(last) = self.names.last_mut() {
-      *last = name;
-    }
+    let Some(index) = self.levels.len().checked_sub(1) else {
+      return;
+    };
 
-    self.retrace();
+    self.levels[index] = FieldLevel::Field(name);
+
+    if self.is_traced(index) {
+      self.retrace();
+    }
   }
 
   fn end_struct(&mut self) {
-    self.names.pop();
-    self.retrace();
+    self.levels.pop();
+
+    if self.is_traced(self.levels.len()) {
+      self.retrace();
+    }
   }
 
   fn begin_sequence(&mut self, length: usize) {
-    self.get_writer().begin_sequence(length);
+    self.feed(|writer| writer.begin_sequence(length));
+    self.levels.push(FieldLevel::Sequence);
   }
 
-  fn end_sequence(&mut self) {}
+  fn end_sequence(&mut self) {
+    self.levels.pop();
+  }
 
   fn begin_array(&mut self, _length: usize) {}
 
   fn end_array(&mut self) {}
 
   fn begin_variant(&mut self, name: &'static str, tag: u8) {
-    self.get_writer().begin_variant(name, tag);
-    self.names.push(name);
-    self.retrace();
+    self.feed(|writer| writer.begin_variant(name, tag));
+    self.levels.push(FieldLevel::Variant(name));
+
+    if self.depth.is_none() {
+      self.retrace();
+    }
   }
 
   fn end_variant(&mut self) {
-    self.names.pop();
-    self.retrace();
+    self.levels.pop();
+
+    if self.depth.is_none() {
+      self.retrace();
+    }
   }
 }

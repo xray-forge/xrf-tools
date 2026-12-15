@@ -16,6 +16,7 @@ use crate::fixtures::fixture_states::{
   walker_id,
 };
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
@@ -53,6 +54,7 @@ fn header() -> GameRecordingHeader {
     seed: 7,
     mode: MovementMode::Fly,
     tick_rate: 100,
+    fields: Vec::new(),
   }
 }
 
@@ -120,12 +122,16 @@ fn record_and_replay(
   }
 
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
-  let mut digests: BTreeMap<u64, String> = BTreeMap::new();
+  let mut digests: BTreeMap<u64, GameRecordedDigest> = BTreeMap::new();
+  let mut fields: Vec<String> = Vec::new();
   let mut patrols: Vec<PatrolCommand> = Vec::new();
 
   for line in std::fs::read_to_string(&file).expect("the recording reads").lines() {
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-      GameRecordingLine::Header(read) => assert_eq!(read, header()),
+      GameRecordingLine::Header(read) => {
+        fields.clone_from(&read.fields);
+        assert_eq!(read, header().with_fields(fields.clone()));
+      }
       GameRecordingLine::Command { tick, command } => {
         if let GameRecordedCommand::World(GameWorldCommand::Patrol(command)) = &command {
           patrols.push(command.clone());
@@ -135,8 +141,11 @@ fn record_and_replay(
           .push(tick, command.into_command(&mut load_next_level).expect("a command"))
           .expect("in order");
       }
-      GameRecordingLine::Digest { tick, digest } => {
-        digests.insert(tick, digest);
+      GameRecordingLine::Digest { tick, digest, fields } => {
+        digests.insert(
+          tick,
+          GameRecordedDigest::read(digest, &fields).expect("the fields read"),
+        );
       }
       GameRecordingLine::Load { tick, .. } => panic!("the patrol loads at tick {tick}, which it never does"),
       GameRecordingLine::End { tick } => log.end_at(tick),
@@ -147,7 +156,7 @@ fn record_and_replay(
 
   // Stepped again from the same game through the file's own lines, the state follows the recording digest for digest.
   let mut replayed: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), create());
-  let mut check: GameReplayCheck = GameReplayCheck::new(digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(digests.clone(), TICKS, fields);
 
   for tick in 0..log.get_end() {
     replayed.step(log.take_at(tick)).expect("a step");

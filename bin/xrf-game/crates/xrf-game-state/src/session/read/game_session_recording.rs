@@ -11,7 +11,8 @@ use crate::session::game_recording_request::GameRecordingRequest;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 
 /// The replay and the recording a load's `GameRecordingRequest` asks for, opened before the level is read: the replay
-/// read and checked against the spawn, and the recording's file created with its header.
+/// read and checked against the spawn, and the recording's file created, its header written once the state names its
+/// fields.
 pub(crate) struct GameSessionRecording {
   /// The recording replayed; `None` unless the request replays one.
   pub(crate) replay: Option<GameReplay>,

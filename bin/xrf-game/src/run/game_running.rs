@@ -368,7 +368,7 @@ impl GameRunning {
       return None;
     }
 
-    self.replay_verdict.as_ref()?.get().copied()
+    self.replay_verdict.as_ref()?.get().cloned()
   }
 
   /// Sets level sound gains from `audio` from the next audio block, as the background is heard when `is_background`:

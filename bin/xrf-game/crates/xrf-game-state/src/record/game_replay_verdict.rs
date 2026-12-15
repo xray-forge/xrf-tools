@@ -7,8 +7,8 @@ use xrf_game_wire::GameLaunch;
 pub type GameReplayVerdictSlot = Arc<OnceLock<GameReplayVerdict>>;
 
 /// How a replay met its recording by the recording's end: the digests matched before any parting, the tick it parted
-/// by, if it did, and whether it was being recorded again, where a parting is expected.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// by and the fields it parted in, if it did, and whether it was being recorded again, where a parting is expected.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameReplayVerdict {
   /// Recording's end tick.
   pub end: u64,
@@ -18,6 +18,9 @@ pub struct GameReplayVerdict {
   pub recorded: usize,
   /// Tick by which the replay parted from its recording; `None` when every digest matched.
   pub parted_at: Option<u64>,
+  /// The fields the state parted in at `parted_at`, by path, empty when it did not part; `None` for a recording that
+  /// names no fields.
+  pub parted_fields: Option<Vec<String>>,
   /// Whether the replay was recorded again, its partings expected.
   pub is_recorded_again: bool,
 }
@@ -48,12 +51,19 @@ impl fmt::Display for GameReplayVerdict {
         "The replay followed its recording to its end at tick {}: all {} state digests matched",
         self.end, self.recorded
       ),
-      Some(tick) => write!(
-        formatter,
-        "The replay reached its recording's end at tick {} having parted from it by tick {tick}: {} of {} state \
-         digests matched before",
-        self.end, self.matched, self.recorded
-      ),
+      Some(tick) => {
+        write!(
+          formatter,
+          "The replay reached its recording's end at tick {} having parted from it by tick {tick}: {} of {} state \
+           digests matched before",
+          self.end, self.matched, self.recorded
+        )?;
+
+        match &self.parted_fields {
+          Some(fields) => write!(formatter, ", the state parting in fields {}", fields.join(", ")),
+          None => write!(formatter, "; the recording names no fields"),
+        }
+      }
     }
   }
 }

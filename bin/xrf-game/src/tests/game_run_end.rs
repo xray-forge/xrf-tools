@@ -32,9 +32,10 @@ fn says_a_replay_ended_the_run_with_its_verdicts_code() {
     matched: 4,
     recorded: 10,
     parted_at: Some(300),
+    parted_fields: Some(vec![String::from("world.stores.intents")]),
     is_recorded_again: false,
   };
-  let parted: GameRunEnd = GameRunEnd::Replayed(verdict);
+  let parted: GameRunEnd = GameRunEnd::Replayed(verdict.clone());
 
   assert_ne!(parted.get_exit_code(), 0);
   assert_eq!(parted.get_exit_code(), verdict.get_exit_code());

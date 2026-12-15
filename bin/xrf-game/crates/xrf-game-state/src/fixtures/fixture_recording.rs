@@ -16,10 +16,13 @@ pub(crate) fn save_codec() -> GameSaveCodec {
   }
 }
 
-/// Creates a recorder of the walk to `file`, starting as `header` says, keeping its loads as a walking state saves.
+/// Creates a recorder of the walk to `file`, starting as `header` says and naming the fields every state names, keeping
+/// its loads as a walking state saves.
 pub(crate) fn recorder(file: &Path, header: &GameRecordingHeader) -> GameRecorder {
-  GameRecorder::new(
+  GameRecorder::open(
     GameRecordingFile::create(file, header).expect("the recording starts"),
     save_codec(),
+    &walking_state(),
   )
+  .expect("the recording's header is written")
 }

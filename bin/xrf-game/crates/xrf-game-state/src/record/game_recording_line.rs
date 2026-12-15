@@ -14,10 +14,14 @@ pub(crate) enum GameRecordingLine {
     tick: u64,
     command: GameRecordedCommand,
   },
-  /// State digest at `tick`, as sixteen hexadecimal digits.
+  /// State digest at `tick`, as sixteen hexadecimal digits, and the values of the fields the header names in its
+  /// order, as [`GameRecordedDigest`](crate::record::game_recorded_digest::GameRecordedDigest) writes them: none in a
+  /// recording that names no fields.
   Digest {
     tick: u64,
     digest: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    fields: String,
   },
   /// A save loaded between ticks at `tick`, putting in place the state saved at tick `to`: its whole save file, URL-safe
   /// Base64, which a replay loads at the same point.

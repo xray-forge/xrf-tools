@@ -17,6 +17,7 @@ use crate::fixtures::fixture_states::LEVEL;
 use crate::host::game_host::GameHost;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -24,8 +25,8 @@ use crate::session::game_session::GameSession;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{
-  LEVEL_NAME, OTHER_SPAWN_GUID, OpeningTree, SEED, SPAWN, SPAWN_GUID, START, StageEvent, digest, replay, request,
-  spawn_start,
+  LEVEL_NAME, OTHER_SPAWN_GUID, OpeningTree, SEED, SPAWN, SPAWN_GUID, START, StageEvent, assert_pinned, digest, replay,
+  request, spawn_start,
 };
 
 /// Digest of the game the opening below opens, at its tick 0. A change to what a new game reads from its tree and spawn,
@@ -33,6 +34,56 @@ use crate::tests::fixtures::{
 /// this build at their first digest: record again the replays kept to check the game against, then set the new digest
 /// here.
 const OPENED: &str = "96c0e41042b01d68";
+
+/// Each field's value in the game the opening opens, which tells a moved [`OPENED`] where it moved.
+const OPENED_FIELDS: &str = "
+  tick e754364a
+  world.objects.records 20c6f9ad
+  world.objects.creatures e754364a
+  world.objects.ammo e754364a
+  world.objects.items e754364a
+  world.objects.weapons e754364a
+  world.objects.boxes e754364a
+  world.objects.schedules e754364a
+  world.objects.groups e754364a
+  world.objects.members e754364a
+  world.objects.traders e754364a
+  world.objects.visuals e754364a
+  world.objects.used_characters e754364a
+  world.objects.online e754364a
+  world.objects.teleports 41bb2531
+  world.objects.cuts 41bb2531
+  world.objects.levels 27a5cdb0
+  world.objects.parents e754364a
+  world.objects.children e754364a
+  world.objects.on_level 8bb85795
+  world.objects.ids 427fd724
+  world.player e754364a
+  world.random.seed 9c1d4b81
+  world.stores.intents 4f9e4e8d
+  world.stores.movers d599912d
+  world.stores.stamina e6444024
+  world.stores.inventory d22eedd7
+  world.stores.weapons 48418a61
+  world.stores.bullets e754364a
+  world.stores.health 479166a0
+  world.stores.attributes e754364a
+  world.stores.effects e754364a
+  world.stores.views 065ecc4c
+  world.stores.attacks e754364a
+  world.stores.scripts 479166a0
+  world.stores.last_steps e754364a
+  world.stores.navigation 01c0ed0b
+  world.stores.alife bbe13be6
+  world.stores.animation 479166a0
+  world.stores.bodies dbfa2a37
+  world.stores.corpses e754364a
+  progress.time.clock 07de0e47
+  progress.time.elapsed e754364a
+  progress.time.tick e754364a
+  level.graph_level daef44ee
+  level.entered ec8a6283
+";
 
 #[test]
 fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
@@ -45,16 +96,17 @@ fn opens_a_game_from_a_tree_recording_to_a_file_at_the_pinned_digest() {
   assert_eq!(session.recording, request.recording);
   assert!(session.loop_session.observer.is_some(), "the recorder watches the loop");
   assert!(session.loop_session.replay.is_none() && session.replay_verdict.is_none());
-  // The file is written as the game opens, its header naming the spawn and seed it opened from.
+  // The file is written as the game opens, its header naming the spawn and seed it opened from and the state's fields.
   assert_eq!(
     GameReplay::read_header(&file).expect("the recording's header reads"),
     GameRecordingHeader::of(&request, SEED, SPAWN_GUID)
+      .with_fields(GameStateDigests::of(session.tick, &session.state).list_fields())
   );
-  assert_eq!(
-    digest(&session),
+  assert_pinned(
+    &GameStateDigests::of(session.tick, &session.state),
+    "OPENED",
     OPENED,
-    "the opened game's digest changed, so recordings made before no longer match: record again the replays kept to \
-     check the game against, then set the new digest in `OPENED`"
+    OPENED_FIELDS,
   );
 }
 

@@ -44,8 +44,10 @@ held, and a load reads a held one back unbound for the game to make again.
   explicit numbers, never declaration order. Only ordered collections can be hashed. Any change to the encoding breaks
   kept recordings.
 - **`FieldDigests`** keeps a digest per field path (`world.stores.movers.value.camera.position`), list items folded
-  into their field's, so two states that digest apart tell which fields differ. It is slower than the digest and used
-  only once a check has failed.
+  into their field's, so two states that digest apart tell which fields differ, beside the whole digest of the same
+  values. To the leaf it is slower than the digest and used only once a check has failed. `FieldDigests::at_depth`
+  names paths of at most that many struct fields, a list's items and a variant's payload folded into the field holding
+  them, so every state of a type names the same fields: what a recording keeps beside each digest.
 
 ## Saves
 

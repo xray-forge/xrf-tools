@@ -9,6 +9,7 @@ use xrf_game_loop::{LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopReplay,
 use xrf_text::UrlBase64;
 
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorded_load::GameRecordedLoad;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recorder_end::GameRecorderEnd;
@@ -54,7 +55,7 @@ impl GameReplay {
   /// # Errors
   ///
   /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order within a part,
-  /// or a load whose save is not Base64.
+  /// a digest holding another count of field values than the header names fields, or a load whose save is not Base64.
   pub fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
@@ -87,8 +88,27 @@ impl GameReplay {
           part.commands.push((tick, command));
           end = end.max(tick);
         }
-        GameRecordingLine::Digest { tick, digest } => {
-          part.digests.insert(tick, digest);
+        GameRecordingLine::Digest { tick, digest, fields } => {
+          let recorded: GameRecordedDigest = GameRecordedDigest::read(digest, &fields)
+            .and_then(|recorded| {
+              if recorded.fields.len() == header.fields.len() {
+                Ok(recorded)
+              } else {
+                Err(XrfError::invalid(format!(
+                  "it holds {} field values where the header names {} fields",
+                  recorded.fields.len(),
+                  header.fields.len()
+                )))
+              }
+            })
+            .map_err(|error| {
+              XrfError::invalid(format!(
+                "the recording '{}' holds a digest at tick {tick} that does not read: {error}",
+                file.display()
+              ))
+            })?;
+
+          part.digests.insert(tick, recorded);
           // A recording cut short has no end line: it ends at its last digest then.
           end = end.max(tick);
         }
@@ -195,7 +215,7 @@ impl GameReplay {
     }
 
     let loads: usize = self.loads.len();
-    let mut digests: Vec<BTreeMap<u64, String>> = Vec::with_capacity(loads + 1);
+    let mut digests: Vec<BTreeMap<u64, GameRecordedDigest>> = Vec::with_capacity(loads + 1);
     let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands, &mut load)?);
 
     digests.push(self.first.digests);
@@ -209,7 +229,7 @@ impl GameReplay {
 
     replay.end_at(self.end);
 
-    let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.end);
+    let check: GameReplayCheck = GameReplayCheck::of_parts(digests, self.end, self.header.fields);
     let verdict: GameReplayVerdictSlot = check.share_verdict();
     let observer: Box<dyn LoopObserver<GameState>> = match recorder {
       // The replay's end, past its last command, so the recording again holds every command replayed.

@@ -21,11 +21,13 @@ use xrf_math::glam::Vec3;
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
 use crate::fixtures::fixture_recording::recorder;
 use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::script::before_hit_guards::BeforeHitGuard;
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::movement_listeners::MovementListener;
@@ -391,7 +393,7 @@ fn attack_order(stalker: ObjectId) -> Vec<GameCommand> {
 }
 
 /// Records the stalker's attack under the binding module to `file`, as the loop thread would, answering its digests.
-fn record_binding(file: &Path) -> BTreeMap<u64, String> {
+fn record_binding(file: &Path) -> BTreeMap<u64, GameRecordedDigest> {
   let header: GameRecordingHeader = GameRecordingHeader {
     version: GameRecordingHeader::VERSION,
     spawn: String::from("all"),
@@ -399,6 +401,7 @@ fn record_binding(file: &Path) -> BTreeMap<u64, String> {
     seed: 7,
     mode: MovementMode::Walk,
     tick_rate: 100,
+    fields: Vec::new(),
   };
   let mut recorder: GameRecorder = recorder(file, &header);
   let (game, stalker): (GameState, ObjectId) = scripted(&binding());
@@ -414,12 +417,15 @@ fn record_binding(file: &Path) -> BTreeMap<u64, String> {
 
   drop(recorder);
 
-  let digests: BTreeMap<u64, String> = std::fs::read_to_string(file)
+  let digests: BTreeMap<u64, GameRecordedDigest> = std::fs::read_to_string(file)
     .expect("the recording reads")
     .lines()
     .filter_map(
       |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-        GameRecordingLine::Digest { tick, digest } => Some((tick, digest)),
+        GameRecordingLine::Digest { tick, digest, fields } => Some((
+          tick,
+          GameRecordedDigest::read(digest, &fields).expect("the fields read"),
+        )),
         _ => None,
       },
     )
@@ -432,9 +438,10 @@ fn record_binding(file: &Path) -> BTreeMap<u64, String> {
 
 #[test]
 fn records_a_session_with_script_data_twice_to_the_same_digests_and_replays_it() {
-  let first: BTreeMap<u64, String> = record_binding(&recording_file("first"));
-  let second: BTreeMap<u64, String> = record_binding(&recording_file("second"));
-  let mut check: GameReplayCheck = GameReplayCheck::new(first.clone(), ATTACK_TICKS);
+  let first: BTreeMap<u64, GameRecordedDigest> = record_binding(&recording_file("first"));
+  let second: BTreeMap<u64, GameRecordedDigest> = record_binding(&recording_file("second"));
+  let fields: Vec<String> = GameStateDigests::of(0, &walking_state()).list_fields();
+  let mut check: GameReplayCheck = GameReplayCheck::new(first.clone(), ATTACK_TICKS, fields);
   let (game, stalker): (GameState, ObjectId) = scripted(&binding());
   let mut stepper: LoopStepper<GameState> = new_stepper(game);
 

@@ -74,7 +74,7 @@ impl GameStateRun {
       let status: LoopStatus = self.game_loop.get_snapshots().get_status();
 
       if let Some(verdict) = verdict.get() {
-        return Ok(*verdict);
+        return Ok(verdict.clone());
       }
 
       status.check()?;

@@ -23,6 +23,7 @@ use crate::fixtures::fixture_states::{
 use crate::phase::act_system::ActSystem;
 use crate::phase::simulate_system::SimulateSystem;
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
@@ -31,6 +32,7 @@ use crate::record::game_replay_check::GameReplayCheck;
 use crate::record::game_replay_session::GameReplaySession;
 use crate::record::game_replay_verdict::GameReplayVerdict;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
@@ -115,7 +117,13 @@ fn header() -> GameRecordingHeader {
     seed: 7,
     mode: MovementMode::Walk,
     tick_rate: 100,
+    fields: Vec::new(),
   }
+}
+
+/// Returns the header a recording of the walk writes: [`header`], naming the fields every state names.
+fn recorded_header() -> GameRecordingHeader {
+  header().with_fields(GameStateDigests::of(0, &walking_state()).list_fields())
 }
 
 /// Records the walk to `file` as the loop thread would: commands seen, tick stepped, step seen.
@@ -152,24 +160,33 @@ fn step_through(mut replay: LoopReplay<GameState>, check: &mut GameReplayCheck) 
 /// Recording file contents, read a line at a time.
 struct Lines {
   log: LoopCommandLog<GameCommand>,
-  digests: BTreeMap<u64, String>,
+  digests: BTreeMap<u64, GameRecordedDigest>,
+  /// The fields the header names.
+  fields: Vec<String>,
 }
 
 fn read_lines(file: &Path) -> Lines {
   let mut lines: Lines = Lines {
     log: LoopCommandLog::default(),
     digests: BTreeMap::new(),
+    fields: Vec::new(),
   };
 
   for line in std::fs::read_to_string(file).expect("the recording reads").lines() {
     match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-      GameRecordingLine::Header(read) => assert_eq!(read, header()),
+      GameRecordingLine::Header(read) => {
+        assert_eq!(read, recorded_header());
+        lines.fields = read.fields;
+      }
       GameRecordingLine::Command { tick, command } => lines
         .log
         .push(tick, command.into_command(&mut load_next_level).expect("a level built"))
         .expect("in order"),
-      GameRecordingLine::Digest { tick, digest } => {
-        lines.digests.insert(tick, digest);
+      GameRecordingLine::Digest { tick, digest, fields } => {
+        let recorded: GameRecordedDigest = GameRecordedDigest::read(digest, &fields).expect("the fields read");
+
+        assert_eq!(recorded.fields.len(), lines.fields.len());
+        lines.digests.insert(tick, recorded);
       }
       GameRecordingLine::Load { tick, .. } => {
         panic!("the recording loads at tick {tick}, which these sessions never do")
@@ -322,8 +339,12 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   let commands: usize = (0..TICKS).map(|tick| commands_at(tick).len()).sum();
 
   // The file holds every command at its tick, a digest each interval, and where the session stopped.
-  assert_eq!(*replayed.get_header(), header());
-  assert_eq!(GameReplay::read_header(&file).expect("the header reads"), header());
+  assert_eq!(*replayed.get_header(), recorded_header());
+  assert_eq!(
+    GameReplay::read_header(&file).expect("the header reads"),
+    recorded_header()
+  );
+  assert!(recorded_header().fields.len() > 20, "{:?}", recorded_header().fields);
   assert_eq!(replayed.get_end(), TICKS);
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
@@ -341,7 +362,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
 
   // Stepped again from a new game through the file's own lines, headings as their text reads back, the state follows
   // the recording digest for digest.
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS, recorded.fields.clone());
 
   step_through(replay, &mut check);
 
@@ -349,12 +370,13 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(check.count_matched(), recorded.digests.len());
   // At the recording's end the verdict is handed to whoever shares it: passed, and a run ending there exits with 0.
   assert_eq!(
-    check.share_verdict().get().copied(),
+    check.share_verdict().get().cloned(),
     Some(GameReplayVerdict {
       end: TICKS,
       matched: recorded.digests.len(),
       recorded: recorded.digests.len(),
       parted_at: None,
+      parted_fields: Some(Vec::new()),
       is_recorded_again: false,
     })
   );
@@ -458,12 +480,13 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
     (LOADED_AT / GameStateDigest::INTERVAL + (TICKS - SAVED_AT) / GameStateDigest::INTERVAL) as usize;
 
   assert_eq!(
-    verdict.get().copied(),
+    verdict.get().cloned(),
     Some(GameReplayVerdict {
       end: TICKS,
       matched: digests,
       recorded: digests,
       parted_at: None,
+      parted_fields: Some(Vec::new()),
       is_recorded_again: false,
     })
   );
@@ -565,12 +588,13 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
   let digests: usize = (TICKS / GameStateDigest::INTERVAL - SAVED_AT / GameStateDigest::INTERVAL) as usize;
 
   assert_eq!(
-    verdict.get().copied(),
+    verdict.get().cloned(),
     Some(GameReplayVerdict {
       end: TICKS,
       matched: digests,
       recorded: digests,
       parted_at: None,
+      parted_fields: Some(Vec::new()),
       is_recorded_again: false,
     })
   );
@@ -635,7 +659,8 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
     .expect("a session")
     .session;
   let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");
-  let mut check: GameReplayCheck = GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS);
+  let mut check: GameReplayCheck =
+    GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS, recorded_header().fields);
   let mut replayed: LoopStepper<GameState> = create();
 
   assert_eq!(asked, ["jupiter"]);
@@ -736,7 +761,7 @@ fn says_where_a_replay_parted_from_its_recording() {
 
   log.end_at(TICKS);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests, TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests, TICKS, recorded.fields);
 
   step_through(log.into(), &mut check);
 
@@ -745,8 +770,24 @@ fn says_where_a_replay_parted_from_its_recording() {
   assert_eq!(check.count_matched(), 3);
 
   // A run ending at the replay's end says it parted; recorded again, the parting is expected and passes.
-  let verdict: GameReplayVerdict = *check.share_verdict().get().expect("a verdict");
+  let verdict: GameReplayVerdict = check.share_verdict().get().expect("a verdict").clone();
 
+  // The walk faced on at tick 350, so by the digest the turn shows not in the intent but where it took the player: its
+  // record's place, its mover and the firearm holder following its look.
+  assert_eq!(
+    verdict.parted_fields,
+    Some(vec![
+      String::from("world.objects.records"),
+      String::from("world.stores.movers"),
+      String::from("world.stores.weapons"),
+    ])
+  );
+  assert!(
+    verdict
+      .to_string()
+      .ends_with("the state parting in fields world.objects.records, world.stores.movers, world.stores.weapons"),
+    "{verdict}"
+  );
   assert!(!verdict.is_passed());
   assert_eq!(verdict.get_exit_code(), GameLaunch::PARTED_EXIT_CODE);
   assert!(
@@ -758,6 +799,92 @@ fn says_where_a_replay_parted_from_its_recording() {
   );
 
   std::fs::remove_file(&file).expect("the recording is removed");
+}
+
+/// A recording made before fields were named, its header naming none and its digests holding no values, reads and
+/// replays as before, and its parting says it names no fields.
+#[test]
+fn replays_a_recording_naming_no_fields_and_says_its_parting_names_none() {
+  let file: PathBuf = recording_file("fieldless-source");
+  let fieldless: PathBuf = recording_file("fieldless");
+
+  record_walk(&file);
+
+  let lines: Vec<String> = std::fs::read_to_string(&file)
+    .expect("the recording reads")
+    .lines()
+    .map(
+      |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
+        GameRecordingLine::Header(read) => GameRecordingLine::Header(GameRecordingHeader {
+          fields: Vec::new(),
+          ..read
+        }),
+        GameRecordingLine::Digest { tick, digest, .. } => GameRecordingLine::Digest {
+          tick,
+          digest,
+          fields: String::new(),
+        },
+        other => other,
+      },
+    )
+    .map(|line| serde_json::to_string(&line).expect("the line writes"))
+    .collect();
+
+  std::fs::write(&fieldless, lines.join("\n") + "\n").expect("the copy is written");
+
+  let text: String = std::fs::read_to_string(&fieldless).expect("the copy reads");
+  let replay: GameReplay = GameReplay::read(&fieldless).expect("the copy reads back");
+  let digests: BTreeMap<u64, GameRecordedDigest> = read_lines(&file)
+    .digests
+    .into_iter()
+    .map(|(tick, digest)| {
+      (
+        tick,
+        GameRecordedDigest {
+          fields: Vec::new(),
+          ..digest
+        },
+      )
+    })
+    .collect();
+  let mut followed: GameReplayCheck = GameReplayCheck::new(digests.clone(), TICKS, Vec::new());
+  let mut parted: GameReplayCheck = GameReplayCheck::new(digests, TICKS, Vec::new());
+  let mut turned: LoopCommandLog<GameCommand> = LoopCommandLog::default();
+
+  assert!(!text.contains("\"fields\""), "{text}");
+  assert!(replay.get_header().fields.is_empty());
+
+  for tick in 0..TICKS {
+    for command in commands_at(tick) {
+      turned.push(tick, command).expect("in order");
+    }
+
+    if tick == 320 {
+      turned
+        .push(
+          tick,
+          player_control(GameControl::Face(MovementHeading { yaw: 2.0, pitch: 0.0 })),
+        )
+        .expect("in order");
+    }
+  }
+
+  turned.end_at(TICKS);
+  step_through(read_lines(&file).log.into(), &mut followed);
+  step_through(turned.into(), &mut parted);
+
+  let verdict: GameReplayVerdict = parted.share_verdict().get().expect("a verdict").clone();
+
+  assert_eq!(followed.get_parted_at(), None);
+  assert_eq!(verdict.parted_at, Some(400));
+  assert_eq!(verdict.parted_fields, None);
+  assert!(
+    verdict.to_string().ends_with("; the recording names no fields"),
+    "{verdict}"
+  );
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+  std::fs::remove_file(&fieldless).expect("the copy is removed");
 }
 
 /// Returns the walk commands with the day sped up at tick 300 and advanced to 22:00 at tick 800.
@@ -814,7 +941,7 @@ fn records_the_time_set_and_moved_on_and_replays_it_to_every_digest() {
   assert_eq!(recorded.digests.get(&300), untimed.digests.get(&300));
   assert_ne!(recorded.digests.get(&400), untimed.digests.get(&400));
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS, recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -867,7 +994,7 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   );
   assert_eq!(recorded.digests, walked.digests);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS, recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -923,7 +1050,7 @@ fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
   );
   assert_eq!(recorded.digests, walked.digests);
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS, recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 
@@ -997,11 +1124,15 @@ fn a_walk_paused_and_stepped_while_recorded_replays_to_the_digests_of_one_walked
 
   assert_eq!(recorded.log.get_end(), TICKS);
   assert_eq!(
-    recorded.digests.values().cloned().collect::<Vec<String>>(),
+    recorded
+      .digests
+      .values()
+      .map(|digest| digest.whole.clone())
+      .collect::<Vec<String>>(),
     straight_digests
   );
 
-  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS, recorded.fields.clone());
 
   step_through(recorded.log.into(), &mut check);
 

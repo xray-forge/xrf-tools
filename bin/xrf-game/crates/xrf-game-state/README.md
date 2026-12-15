@@ -37,7 +37,9 @@ game, record it and replay it without presentation.
   the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
 - **Recording** (`record/`): `GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back
-  and `GameReplayCheck` compares each `GameStateDigest`, ending in a `GameReplayVerdict`.
+  and `GameReplayCheck` compares each `GameStateDigest`, ending in a `GameReplayVerdict`. `GameStateDigests` takes the
+  whole digest and the state's fields to depth 3 (`tick`, `world.stores.intents`) in one walk: the header names the
+  fields, each digest line keeps their 32-bit values, and a parting names the fields that moved.
 - **Saves** (`save/`): `GameSaveContext` is the origin a session's saves name, `GameSaveSnapshot` the copy taken
   between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), and the round trip that saves and
   loads a replay's state in place.

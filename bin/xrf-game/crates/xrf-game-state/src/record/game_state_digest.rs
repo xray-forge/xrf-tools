@@ -43,6 +43,11 @@ impl GameStateDigest {
     Self(hasher.get_hash())
   }
 
+  /// Creates the digest of hash `value`, as a walk taking the digest's values beside others hashed them.
+  pub(crate) fn new(value: u64) -> Self {
+    Self(value)
+  }
+
   /// The digest as a number, as a save's header keeps it.
   pub fn get_value(self) -> u64 {
     self.0

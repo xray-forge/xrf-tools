@@ -7,10 +7,13 @@ use xrf_error::{XrfError, XrfResult};
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 
-/// A recording's file, opened with its header written before the session it records is read, so a file that cannot be
-/// written stops the session's load. Every line but a command is flushed to disk as it is written.
+/// A recording's file, created before the session it records is read, so a file that cannot be written stops the
+/// session's load, and its header written once the session's state names its fields (`write_header`). Every line but a
+/// command is flushed to disk as it is written.
 pub(crate) struct GameRecordingFile {
   path: PathBuf,
+  /// The header to write first, until it is written.
+  header: Option<GameRecordingHeader>,
   /// Output file writer; `None` once closed.
   writer: Option<BufWriter<File>>,
 }
@@ -20,30 +23,38 @@ impl GameRecordingFile {
   ///
   /// # Errors
   ///
-  /// Returns an error when the file cannot be created or written.
+  /// Returns an error when the file cannot be created.
   pub(crate) fn create(path: &Path, header: &GameRecordingHeader) -> XrfResult<Self> {
-    let describe = |error: std::io::Error| {
-      XrfError::io(
-        format!("the recording '{}' cannot be written: {error}", path.display()),
-        error.kind(),
-      )
-    };
-
     if let Some(directory) = path.parent().filter(|directory| !directory.as_os_str().is_empty()) {
-      std::fs::create_dir_all(directory).map_err(describe)?;
+      std::fs::create_dir_all(directory).map_err(|error| Self::describe(path, &error))?;
     }
 
-    let mut file: Self = Self {
+    let file: Self = Self {
       path: path.to_path_buf(),
-      writer: Some(BufWriter::new(File::create(path).map_err(describe)?)),
+      header: Some(header.clone()),
+      writer: Some(BufWriter::new(
+        File::create(path).map_err(|error| Self::describe(path, &error))?,
+      )),
     };
 
-    file
-      .write(&GameRecordingLine::Header(header.clone()))
-      .map_err(describe)?;
     log::info!("Recording the session to '{}'", path.display());
 
     Ok(file)
+  }
+
+  /// Writes the header naming the state's `fields`, the file's first line; nothing once written.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the header is not written.
+  pub(crate) fn write_header(&mut self, fields: Vec<String>) -> XrfResult<()> {
+    let Some(header) = self.header.take() else {
+      return Ok(());
+    };
+
+    self
+      .write(&GameRecordingLine::Header(header.with_fields(fields)))
+      .map_err(|error| Self::describe(&self.path, &error))
   }
 
   pub(crate) fn get_path(&self) -> &Path {
@@ -73,6 +84,14 @@ impl GameRecordingFile {
     }
 
     writer.flush()
+  }
+
+  /// Returns the error of a recording `path` that is not written for `error`.
+  fn describe(path: &Path, error: &std::io::Error) -> XrfError {
+    XrfError::io(
+      format!("the recording '{}' cannot be written: {error}", path.display()),
+      error.kind(),
+    )
   }
 
   /// Closes the file, returning whether it was open.

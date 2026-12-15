@@ -1,23 +1,29 @@
 use std::time::{Duration, Instant};
 
+use xrf_error::XrfResult;
 use xrf_game_loop::{LoopObserver, LoopStepper};
 use xrf_text::UrlBase64;
 
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorder_end::GameRecorderEnd;
 use crate::record::game_recording_file::GameRecordingFile;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 
-/// Recorder that writes a session to its file as the loop steps it: the save it started from, if any, each command with
-/// its tick, a state digest at an interval, each load with the state it put in place as a whole save file, and the end
-/// tick on drop or at the tick it ends at. Data is flushed at each digest, so a crash loses at most a second. A write
-/// failure ends the recording with one log line while the game plays on.
+/// Recorder that writes a session to its file as the loop steps it: the header naming the state's fields, the save it
+/// started from, if any, each command with its tick, a state digest with its fields' values at an interval, each load
+/// with the state it put in place as a whole save file, and the end tick on drop or at the tick it ends at. Data is
+/// flushed at each digest, so a crash loses at most a second. A write failure ends the recording with one log line
+/// while the game plays on.
 pub(crate) struct GameRecorder {
   file: GameRecordingFile,
+  /// The state's fields the header names, whose values each digest line holds in this order.
+  fields: Vec<String>,
   /// Writes the state a load put in place.
   codec: GameSaveCodec,
   /// Current session tick.
@@ -33,10 +39,20 @@ pub(crate) struct GameRecorder {
 }
 
 impl GameRecorder {
-  /// Creates a recorder writing to `file`, which keeps a load as `codec` writes the state it put in place.
-  pub(crate) fn new(file: GameRecordingFile, codec: GameSaveCodec) -> Self {
-    Self {
+  /// Creates a recorder writing to `file` the session of `state`, with the header naming its fields, which keeps a load
+  /// as `codec` writes the state it put in place.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the header is not written.
+  pub(crate) fn open(mut file: GameRecordingFile, codec: GameSaveCodec, state: &GameState) -> XrfResult<Self> {
+    let fields: Vec<String> = GameStateDigests::of(0, state).list_fields();
+
+    file.write_header(fields.clone())?;
+
+    Ok(Self {
       file,
+      fields,
       codec,
       tick: 0,
       loads: 0,
@@ -44,7 +60,7 @@ impl GameRecorder {
       commands: 0,
       digests: 0,
       slowest_digest: Duration::ZERO,
-    }
+    })
   }
 
   /// Ends the recording once the loop reaches `end`, its last digest written: a replay recorded again stops where its
@@ -176,13 +192,15 @@ impl LoopObserver<GameState> for GameRecorder {
 
     if self.tick.is_multiple_of(GameStateDigest::INTERVAL) {
       let started: Instant = Instant::now();
-      let digest: GameStateDigest = GameStateDigest::of(self.tick, stepper.get_state());
+      let digest: GameRecordedDigest =
+        GameRecordedDigest::of(&GameStateDigests::of(self.tick, stepper.get_state()), &self.fields);
 
       self.slowest_digest = self.slowest_digest.max(started.elapsed());
       self.digests += 1;
       self.record(&GameRecordingLine::Digest {
         tick: self.tick,
-        digest: digest.to_string(),
+        fields: digest.format_fields(),
+        digest: digest.whole,
       });
     }
 

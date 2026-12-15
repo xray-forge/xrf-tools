@@ -1,4 +1,5 @@
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,7 +17,10 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper, LoopSystem, LoopTime};
 use xrf_game_navigation::{
   MoveRequest, MoveStatus, MoveTarget, Navigation, NavigationContext, PatrolCommand, PatrolRouteType,
 };
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, TeleportCause};
+use xrf_game_objects::{
+  ObjectAmmo, ObjectBox, ObjectCharacter, ObjectCreature, ObjectId, ObjectPlace, ObjectRegistry, ObjectSchedule,
+  ObjectScheduleKind, ObjectTrader, ObjectVisual, TeleportCause,
+};
 use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, ScriptValue};
 use xrf_game_sound::{
   MaterialContact, MaterialContactKind, MaterialSoundSet, MaterialSoundTable, MaterialSounds, MaterialSoundsConfig,
@@ -34,6 +38,7 @@ use crate::fixtures::fixture_states::{
   walker_id,
 };
 use crate::record::game_state_digest::GameStateDigest;
+use crate::record::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_level_state::GameLevelState;
@@ -41,6 +46,7 @@ use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::tests::fixtures::assert_pinned;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;
@@ -76,6 +82,56 @@ fn stepped_alife_at(tick: u64) -> GameState {
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
 const PINNED: &str = "43a9df55b96b98a6";
+
+/// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
+const PINNED_FIELDS: &str = "
+  tick 1d5ea25e
+  world.objects.records 23d7f0f0
+  world.objects.creatures e754364a
+  world.objects.ammo e754364a
+  world.objects.items e754364a
+  world.objects.weapons e754364a
+  world.objects.boxes e754364a
+  world.objects.schedules e754364a
+  world.objects.groups e754364a
+  world.objects.members e754364a
+  world.objects.traders e754364a
+  world.objects.visuals e754364a
+  world.objects.used_characters e754364a
+  world.objects.online 8362d2cc
+  world.objects.teleports 05f3d894
+  world.objects.cuts 05f3d894
+  world.objects.levels e3a58e04
+  world.objects.parents e754364a
+  world.objects.children e754364a
+  world.objects.on_level 6d0128f7
+  world.objects.ids 9f7d8a25
+  world.player 1a7b58af
+  world.random.seed 9c1d4b81
+  world.stores.intents 6921e984
+  world.stores.movers 006b5b8e
+  world.stores.stamina de5bd11a
+  world.stores.inventory d22eedd7
+  world.stores.weapons 45cd629c
+  world.stores.bullets e754364a
+  world.stores.health 479166a0
+  world.stores.attributes 87ec3517
+  world.stores.effects e754364a
+  world.stores.views bfac2603
+  world.stores.attacks e754364a
+  world.stores.scripts 479166a0
+  world.stores.last_steps e754364a
+  world.stores.navigation 01c0ed0b
+  world.stores.alife 788143a5
+  world.stores.animation 479166a0
+  world.stores.bodies dbfa2a37
+  world.stores.corpses e754364a
+  progress.time.clock bc417627
+  progress.time.elapsed 6ab6c301
+  progress.time.tick 1d5ea25e
+  level.graph_level daef44ee
+  level.entered ec8a6283
+";
 
 /// Length of the pinned flight in ticks; A-Life updates a few dozen times in it.
 const FLIGHT_TICKS: u64 = 1_000;
@@ -119,13 +175,35 @@ fn pins_the_digest_of_a_fixed_flight() {
   assert!(game.world.objects.get_online().len() > online);
   assert!(game.world.stores.alife.last_schedule.tick > Some(FLIGHT_TICKS - 30));
 
-  let digest: String = GameStateDigest::of(stepper.get_time().tick, game).to_string();
+  let digests: GameStateDigests = GameStateDigests::of(stepper.get_time().tick, game);
 
-  assert_eq!(
-    digest, PINNED,
-    "the state's digest changed, so recordings made before no longer match: record again the replays kept to check \
-     the game against, then set the new digest in `PINNED`"
-  );
+  assert_eq!(digests.whole, GameStateDigest::of(stepper.get_time().tick, game));
+  assert_pinned(&digests, "PINNED", PINNED, PINNED_FIELDS);
+}
+
+/// The whole of the digests taken by field is the digest, bit for bit, for every state: the flight's on its way, and
+/// the test game changed by each part.
+#[test]
+fn takes_the_digest_whole_beside_its_fields() {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state());
+
+  for tick in 0..FLIGHT_TICKS {
+    stepper.step(flight_at(tick)).expect("a step");
+
+    let tick: u64 = stepper.get_time().tick;
+
+    if tick.is_multiple_of(GameStateDigest::INTERVAL) {
+      assert_eq!(
+        GameStateDigests::of(tick, stepper.get_state()).whole,
+        GameStateDigest::of(tick, stepper.get_state()),
+        "at tick {tick}"
+      );
+    }
+  }
+
+  let game: GameState = stepped_alife_at(7);
+
+  assert_eq!(GameStateDigests::of(3, &game).whole, GameStateDigest::of(3, &game));
 }
 
 #[test]
@@ -175,8 +253,17 @@ fn changed(change: fn(&mut GameState)) -> GameStateDigest {
   GameStateDigest::of(0, &game)
 }
 
-/// Each state part the steps move, changed alone through a command or write, moves the digest; the clock start, which
-/// no command writes, through a game time started at another.
+/// Returns the digests at tick 0 of the test game changed by `change`.
+fn changed_fields(change: fn(&mut GameState)) -> GameStateDigests {
+  let mut game: GameState = state();
+
+  change(&mut game);
+
+  GameStateDigests::of(0, &game)
+}
+
+/// Each state part the steps move, changed alone through a command or write, moves the digest and the fields that hold
+/// it; the clock start, which no command writes, through a game time started at another.
 #[test]
 fn moves_with_each_part_of_the_state() {
   let GameState {
@@ -229,33 +316,69 @@ fn moves_with_each_part_of_the_state() {
     start_time: _,
     factor: _,
   } = GameClock::default();
-  let base: GameStateDigest = changed(|_| {});
-  let moves = |name: &str, change: fn(&mut GameState)| {
-    assert_ne!(changed(change), base, "a change of {name} moves no digest");
+  let base: GameStateDigests = changed_fields(|_| {});
+  let moves = |paths: &[&str], change: fn(&mut GameState)| {
+    let moved: GameStateDigests = changed_fields(change);
+
+    assert_ne!(moved.whole, base.whole, "a change of {paths:?} moves no digest");
+    assert_eq!(moved.fields.find_differences(&base.fields), paths);
   };
 
-  moves("seed", |game| {
+  change_each_part(&moves);
+
+  // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
+  let judged: GameStateDigest = changed(|game| {
+    game.world.stores.navigation.request_move(walker_id(), request(), 0);
+    Navigation::step(
+      &LoopTime::new(Duration::from_millis(10)),
+      NavigationContext {
+        stores: &mut game.world.stores.navigation,
+        objects: &game.world.objects,
+      },
+    );
+    game.world.stores.navigation.targets.remove(walker_id());
+
+    assert_eq!(
+      game.world.stores.navigation.statuses.get(walker_id()).copied(),
+      Some(MoveStatus::Moving)
+    );
+  });
+
+  assert_ne!(
+    judged,
+    changed(|game| game.world.stores.navigation.request_move(walker_id(), request(), 0)),
+    "a change of move statuses moves no digest"
+  );
+}
+
+/// A change of the test game in place.
+type PartChange = fn(&mut GameState);
+
+/// Changes each part of the test game alone, through a command or a write, telling `moves` the fields each change
+/// moves, by path.
+fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
+  moves(&["world.random.seed"], |game| {
     game.world.random = RandomStreams::new(game.world.random.get_seed() + 1);
   });
-  moves("elapsed time", |game| {
+  moves(&["progress.time.elapsed"], |game| {
     game.progress.time.advance(Duration::from_millis(10));
   });
-  moves("time factor", |game| {
+  moves(&["progress.time.clock"], |game| {
     game.progress.time.apply(GameTimeCommand::SetFactor { factor: 2.0 }, ());
   });
-  moves("clock's start", |game| {
+  moves(&["progress.time.clock"], |game| {
     game.progress.time = GameTime::new(GameClock {
       start_time: 0.0,
       ..*game.progress.time.get_clock()
     });
   });
-  moves("objects", |game| {
+  moves(&["world.objects.records"], |game| {
     game
       .world
       .objects
       .set_name(ObjectId::of_index(0), String::from("renamed"));
   });
-  moves("A-Life", |game| {
+  moves(&["world.stores.alife"], |game| {
     let hooks: AlifeHooks = AlifeHooks::default();
 
     Alife::step(
@@ -272,19 +395,19 @@ fn moves_with_each_part_of_the_state() {
     )
     .expect("A-Life steps");
   });
-  moves("player", |game| game.world.player = ObjectId::of_index(0));
-  moves("graph level", |game| game.level.graph_level = None);
-  moves("levels entered", |game| game.level.entered += 1);
-  moves("intents", |game| {
+  moves(&["world.player"], |game| game.world.player = ObjectId::of_index(0));
+  moves(&["level.graph_level"], |game| game.level.graph_level = None);
+  moves(&["level.entered"], |game| game.level.entered += 1);
+  moves(&["world.stores.intents"], |game| {
     game.apply(player_control(GameControl::Face(MovementHeading {
       yaw: 1.0,
       pitch: 0.0,
     })));
   });
-  moves("movers", |game| {
+  moves(&["world.stores.movers"], |game| {
     game.apply(GameCommand::World(GameWorldCommand::Noclip));
   });
-  moves("stamina", |game| {
+  moves(&["world.stores.stamina"], |game| {
     let (tick, config): (u64, StaminaConfig) = (game.progress.time.get_tick(), game.static_data.stamina);
 
     game
@@ -295,14 +418,14 @@ fn moves_with_each_part_of_the_state() {
       .expect("the player's stamina")
       .set_value(0.5, &config);
   });
-  moves("stores.attributes", |game| {
+  moves(&["world.stores.attributes"], |game| {
     let tick: u64 = game.progress.time.get_tick();
     let mut row: CreatureAttributes = CreatureAttributes::default();
 
     row.set_base(AttributeId::SATIETY, 0.5, &game.static_data.attributes);
     game.world.stores.attributes.insert(game.world.player, row, tick);
   });
-  moves("stores.effects", |game| {
+  moves(&["world.stores.effects"], |game| {
     let tick: u64 = game.progress.time.get_tick();
     let lasting: EffectDefinition = EffectDefinition {
       key: String::from("test"),
@@ -330,20 +453,36 @@ fn moves_with_each_part_of_the_state() {
 
     game.world.stores.effects.insert(game.world.player, effects, tick);
   });
-  moves("stores.inventory", |game| {
-    let items: ItemConfigs = ItemConfigs::new([(String::from("wpn_test"), ClsId::WpAk74, ItemConfig::default())]);
+  // A given item is a new object the player holds, placed in its inventory as the player is online.
+  moves(
+    &[
+      "world.objects.children",
+      "world.objects.ids",
+      "world.objects.items",
+      "world.objects.levels",
+      "world.objects.on_level",
+      "world.objects.online",
+      "world.objects.parents",
+      "world.objects.records",
+      "world.objects.weapons",
+      "world.stores.inventory",
+    ],
+    |game| {
+      let items: ItemConfigs = ItemConfigs::new([(String::from("wpn_test"), ClsId::WpAk74, ItemConfig::default())]);
 
-    let player: ObjectId = game.world.player;
+      let player: ObjectId = game.world.player;
 
-    game.static_data.items = Arc::new(items);
+      game.static_data.items = Arc::new(items);
+      game.world.objects.bring_online(player, 0);
 
-    let (mut inventory, objects) = edit_inventory(game);
+      let (mut inventory, objects) = edit_inventory(game);
 
-    inventory
-      .give(objects, (player, "wpn_test"))
-      .expect("the player takes a given item");
-  });
-  moves("weapons", |game| {
+      inventory
+        .give(objects, (player, "wpn_test"))
+        .expect("the player takes a given item");
+    },
+  );
+  moves(&["world.stores.weapons"], |game| {
     let tick: u64 = game.progress.time.get_tick();
 
     game
@@ -356,7 +495,7 @@ fn moves_with_each_part_of_the_state() {
       .requests
       .push(WeaponCommand::Reload);
   });
-  moves("views", |game| {
+  moves(&["world.stores.views"], |game| {
     let tick: u64 = game.progress.time.get_tick();
 
     game
@@ -367,7 +506,7 @@ fn moves_with_each_part_of_the_state() {
       .expect("the player's view")
       .kick((0.1, 0.0));
   });
-  moves("attack orders", |game| {
+  moves(&["world.stores.attacks"], |game| {
     let player: ObjectId = game.world.player;
 
     game.world.stores.attacks.insert(
@@ -379,7 +518,7 @@ fn moves_with_each_part_of_the_state() {
       0,
     );
   });
-  moves("script binders", |game| {
+  moves(&["world.stores.scripts"], |game| {
     let player: ObjectId = game.world.player;
 
     game.world.stores.scripts.binders.insert(
@@ -391,19 +530,19 @@ fn moves_with_each_part_of_the_state() {
       0,
     );
   });
-  moves("script values", |game| {
+  moves(&["world.stores.scripts"], |game| {
     let mut values: NamedStore = NamedStore::default();
 
     values.set("visits", ScriptValue::Number(1.0));
     game.world.stores.scripts.values.insert(game.world.player, values, 0);
   });
-  moves("callback kinds set", |game| {
+  moves(&["world.stores.scripts"], |game| {
     let mut set: CallbackSet = CallbackSet::default();
 
     set.insert(CallbackKind::Hit);
     game.world.stores.scripts.callbacks.insert(game.world.player, set, 0);
   });
-  moves("material sounds", |game| {
+  moves(&["world.stores.last_steps"], |game| {
     let set: MaterialSoundSet = MaterialSoundSet {
       steps: vec![String::from("step")],
       collides: Vec::new(),
@@ -429,7 +568,7 @@ fn moves_with_each_part_of_the_state() {
       },
     );
   });
-  moves("ballistics", |game| {
+  moves(&["world.stores.bullets"], |game| {
     let shot: Shot = Shot {
       weapon: game.world.player,
       shooter: game.world.player,
@@ -464,7 +603,7 @@ fn moves_with_each_part_of_the_state() {
     .expect("a flight");
     assert_eq!(game.world.stores.bullets.len(), 1, "the bullet flies up into the open");
   });
-  moves("patrol routes", |game| {
+  moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = patrol_state();
 
     assert_eq!(
@@ -473,7 +612,7 @@ fn moves_with_each_part_of_the_state() {
     );
     game.world.stores.navigation.routes = followed.world.stores.navigation.routes;
   });
-  moves("formation slots", |game| {
+  moves(&["world.stores.navigation"], |game| {
     let mut followed: GameState = squad_state();
 
     assert_eq!(
@@ -487,10 +626,10 @@ fn moves_with_each_part_of_the_state() {
     assert!(!followed.world.stores.navigation.slots.is_empty());
     game.world.stores.navigation.slots = followed.world.stores.navigation.slots;
   });
-  moves("move requests", |game| {
+  moves(&["world.stores.navigation"], |game| {
     game.world.stores.navigation.request_move(walker_id(), request(), 0);
   });
-  moves("move targets", |game| {
+  moves(&["world.stores.navigation"], |game| {
     game.world.stores.navigation.targets.insert(
       walker_id(),
       MoveTarget {
@@ -502,7 +641,7 @@ fn moves_with_each_part_of_the_state() {
     );
   });
 
-  moves("creature motions", |game| {
+  moves(&["world.stores.animation"], |game| {
     let mut walked: GameState = patrol_state();
 
     CreatureMotions::step(
@@ -517,51 +656,175 @@ fn moves_with_each_part_of_the_state() {
     assert!(walked.world.stores.animation.motions.get(walker_id()).is_some());
     game.world.stores.animation = walked.world.stores.animation;
   });
-  moves("bodies", |game| {
-    let GameState { world, static_data, .. } = game;
-    let GameWorld { objects, stores, .. } = world;
+  moves(
+    &["world.objects.creatures", "world.objects.online", "world.stores.bodies"],
+    |game| {
+      let GameState { world, static_data, .. } = game;
+      let GameWorld { objects, stores, .. } = world;
 
-    objects.set_creature(walker_id(), ObjectCreature { health: 1.0 });
-    objects.bring_online(walker_id(), 0);
-    stores
-      .bodies
-      .step(
-        &LoopTime::new(Duration::from_millis(10)),
-        CreatureBodiesContext {
-          objects,
-          hit_boxes: &mut static_data.hit_boxes,
-        },
-      )
-      .expect("bodies step");
-    assert!(!stores.bodies.get_missing().is_empty());
-  });
-  moves("corpses", |game| {
+      objects.set_creature(walker_id(), ObjectCreature { health: 1.0 });
+      objects.bring_online(walker_id(), 0);
+      stores
+        .bodies
+        .step(
+          &LoopTime::new(Duration::from_millis(10)),
+          CreatureBodiesContext {
+            objects,
+            hit_boxes: &mut static_data.hit_boxes,
+          },
+        )
+        .expect("bodies step");
+      assert!(!stores.bodies.get_missing().is_empty());
+    },
+  );
+  moves(&["world.stores.corpses"], |game| {
     assert!(game.world.stores.corpses.register(walker_id(), 0));
   });
+  moves(&["progress.time.tick"], |game| {
+    game
+      .progress
+      .time
+      .step(&LoopTime::new(Duration::ZERO), ())
+      .expect("the time steps");
+  });
+  moves(&["world.stores.health"], |game| {
+    let player: ObjectId = game.world.player;
 
-  // A status, judged by a navigation step whose target is then cleared, moves the digest past its request alone.
-  let judged: GameStateDigest = changed(|game| {
-    game.world.stores.navigation.request_move(walker_id(), request(), 0);
-    Navigation::step(
-      &LoopTime::new(Duration::from_millis(10)),
-      NavigationContext {
-        stores: &mut game.world.stores.navigation,
-        objects: &game.world.objects,
-      },
+    game.world.stores.health.killed.insert(player, 3, 0);
+  });
+  moves(&["world.objects.ammo"], |game| {
+    assert!(
+      game
+        .world
+        .objects
+        .set_ammo(ObjectId::of_index(0), ObjectAmmo { rounds: 30 })
     );
-    game.world.stores.navigation.targets.remove(walker_id());
+  });
+  moves(&["world.objects.boxes"], |game| {
+    let closed: ObjectBox = ObjectBox {
+      is_closed: !ObjectBox::default().is_closed,
+      ..ObjectBox::default()
+    };
 
-    assert_eq!(
-      game.world.stores.navigation.statuses.get(walker_id()).copied(),
-      Some(MoveStatus::Moving)
+    assert!(game.world.objects.set_box(ObjectId::of_index(0), closed));
+  });
+  moves(&["world.objects.schedules"], |game| {
+    let schedule: ObjectSchedule = ObjectSchedule {
+      kind: ObjectScheduleKind::Creature,
+      direct_control: true,
+      updated: None,
+    };
+
+    assert!(game.world.objects.set_schedule(ObjectId::of_index(0), schedule));
+  });
+  moves(&["world.objects.groups", "world.objects.members"], |game| {
+    assert!(
+      game
+        .world
+        .objects
+        .join_group(ObjectId::of_index(0), ObjectId::of_index(1))
+    );
+  });
+  moves(&["world.objects.traders"], |game| {
+    assert!(game.world.objects.set_trader(ObjectId::of_index(0), trader()));
+  });
+  moves(&["world.objects.traders", "world.objects.used_characters"], |game| {
+    let objects: &mut ObjectRegistry = &mut game.world.objects;
+
+    assert!(objects.set_trader(ObjectId::of_index(0), trader()));
+    assert!(objects.assign_character(
+      ObjectId::of_index(0),
+      ObjectCharacter {
+        id: String::from("sim_stalker_novice"),
+        rank: None,
+        reputation: None,
+        visual: None,
+      }
+    ));
+  });
+  moves(&["world.objects.visuals"], |game| {
+    let visual: ObjectVisual = ObjectVisual::of_name("actors\\stalker_neutral").expect("a visual");
+
+    assert!(game.world.objects.set_visual(ObjectId::of_index(0), visual));
+  });
+  moves(&["world.objects.teleports"], |game| {
+    let objects: &mut ObjectRegistry = &mut game.world.objects;
+    let place: ObjectPlace = objects.get_place(ObjectId::of_index(2)).expect("a place");
+
+    assert!(objects.teleport_to(ObjectId::of_index(2), place, TeleportCause::Pose));
+  });
+  moves(
+    &["world.objects.cuts", "world.objects.records", "world.objects.teleports"],
+    |game| {
+      let objects: &mut ObjectRegistry = &mut game.world.objects;
+      let place: ObjectPlace = ObjectPlace {
+        position: Vec3::new(3.0, 0.0, 400.0),
+        ..objects.get_place(ObjectId::of_index(2)).expect("a place")
+      };
+
+      assert!(objects.teleport_to(ObjectId::of_index(2), place, TeleportCause::Pose));
+    },
+  );
+}
+
+/// A field no change of the state moves, with why.
+struct UnmovedField {
+  path: &'static str,
+  reason: &'static str,
+}
+
+/// The fields [`change_each_part`] moves none of.
+const UNMOVED_FIELDS: [UnmovedField; 1] = [UnmovedField {
+  path: "tick",
+  reason: "the tick a digest is taken at, beside the state: `tells_two_states_apart_by_one_value` moves it",
+}];
+
+/// The changes of each part together move every field the state names, but those listed with why none can.
+#[test]
+fn moves_every_field_by_a_change_of_some_part() {
+  let base: GameStateDigests = changed_fields(|_| {});
+  let moved: RefCell<BTreeSet<String>> = RefCell::new(BTreeSet::new());
+
+  change_each_part(&|_, change| {
+    let changed: GameStateDigests = changed_fields(change);
+
+    moved.borrow_mut().extend(
+      changed
+        .fields
+        .find_differences(&base.fields)
+        .into_iter()
+        .map(String::from),
     );
   });
 
-  assert_ne!(
-    judged,
-    changed(|game| game.world.stores.navigation.request_move(walker_id(), request(), 0)),
-    "a change of move statuses moves no digest"
-  );
+  let moved: BTreeSet<String> = moved.into_inner();
+  let unmoved: Vec<String> = base
+    .list_fields()
+    .into_iter()
+    .filter(|path| !moved.contains(path) && !UNMOVED_FIELDS.iter().any(|field| field.path == path))
+    .collect();
+
+  assert!(unmoved.is_empty(), "no change of a part moves the fields {unmoved:?}");
+
+  for field in &UNMOVED_FIELDS {
+    assert!(
+      !moved.contains(field.path),
+      "`{}` is listed as moved by no change ({}), but a change moves it",
+      field.path,
+      field.reason
+    );
+  }
+}
+
+/// Returns a stalker's trader row of no character yet.
+fn trader() -> ObjectTrader {
+  ObjectTrader {
+    profile: String::from("sim_default_stalker"),
+    character: None,
+    rank: None,
+    reputation: None,
+    is_infinite_ammo: true,
+  }
 }
 
 /// Creates a request to walk to `+x`.

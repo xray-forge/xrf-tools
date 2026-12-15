@@ -119,7 +119,9 @@ impl GameSession {
       )));
     }
 
-    let mut recorder: Option<GameRecorder> = recording.map(|file| GameRecorder::new(file, codec.clone()));
+    let mut recorder: Option<GameRecorder> = recording
+      .map(|file| GameRecorder::open(file, codec.clone(), &state))
+      .transpose()?;
 
     // A recording of a session from a save keeps the state it started from, for its replay to open from.
     if let (Some(recorder), Some(_)) = (&mut recorder, opened) {

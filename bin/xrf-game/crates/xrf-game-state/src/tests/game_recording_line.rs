@@ -1,5 +1,6 @@
-//! A recording's line form: every command form a line holds reads back as written, and a line of another form, or with
-//! a field no line has, is refused at its line number.
+//! A recording's line form: every command form a line holds reads back as written, the fields a header names and the
+//! values a digest holds of them read, and a line of another form, or with a field no line has, is refused at its line
+//! number.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -11,6 +12,7 @@ use xrf_game_navigation::{PatrolCommand, PatrolRouteType};
 use xrf_math::glam::Vec3;
 
 use crate::record::game_recorded_command::GameRecordedCommand;
+use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorded_level::GameRecordedLevel;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
@@ -227,4 +229,52 @@ fn refuses_a_line_with_a_field_no_line_has() {
   let refusal: String = read_refusal("extra", &[HEADER, refused[2]]);
 
   assert!(refusal.contains("line 2 of the recording"), "{refusal}");
+}
+
+#[test]
+fn reads_the_fields_a_header_names_and_refuses_a_digest_holding_another_count_of_values() {
+  let named: &str = r#"{"kind":"header","version":1,"spawn":"all","spawn_guid":"e08f2bd6-0991-7e8a-401f-acbc743ded58","seed":7,"mode":"walk","tick_rate":100,"fields":["tick","level.entered"]}"#;
+  // Two 32-bit values, 1 and 2, as little-endian bytes in URL-safe Base64.
+  let valued: &str = r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAAIAAAA"}"#;
+  let file: PathBuf = write_recording("fields", &[named, valued]);
+  let replay: GameReplay = GameReplay::read(&file).expect("the recording reads");
+
+  std::fs::remove_file(&file).expect("the recording is removed");
+
+  assert_eq!(replay.get_header().fields, ["tick", "level.entered"]);
+  assert_eq!(
+    GameRecordedDigest::read(String::from("a95ed3f485ad1aa4"), "AQAAAAIAAAA").expect("the values read"),
+    GameRecordedDigest {
+      whole: String::from("a95ed3f485ad1aa4"),
+      fields: vec![1, 2],
+    }
+  );
+  assert_eq!(
+    GameRecordedDigest {
+      whole: String::new(),
+      fields: vec![1, 2],
+    }
+    .format_fields(),
+    "AQAAAAIAAAA"
+  );
+
+  // A digest of one value, or of none, where the header names two; and values not whole words.
+  for (name, digest) in [
+    (
+      "one",
+      r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAA"}"#,
+    ),
+    ("none", r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4"}"#),
+    (
+      "ragged",
+      r#"{"kind":"digest","tick":100,"digest":"a95ed3f485ad1aa4","fields":"AQAAAAI"}"#,
+    ),
+  ] {
+    let refusal: String = read_refusal(name, &[named, digest]);
+
+    assert!(
+      refusal.contains("holds a digest at tick 100 that does not read"),
+      "{name}: {refusal}"
+    );
+  }
 }
