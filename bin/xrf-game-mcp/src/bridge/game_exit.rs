@@ -1,5 +1,8 @@
-use std::fmt;
-use std::process::ExitStatus;
+use std::process::{Child, ExitStatus};
+use std::time::{Duration, Instant};
+use std::{fmt, thread};
+
+use xrf_error::XrfResult;
 
 /// Exit of a bridge-started game, with its code when the system gives one.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -9,9 +12,33 @@ pub(crate) struct GameExit {
 }
 
 impl GameExit {
+  /// Exit poll interval.
+  const POLL: Duration = Duration::from_millis(50);
+
   /// Creates the exit from `status`.
   pub(crate) fn of(status: ExitStatus) -> Self {
     Self { code: status.code() }
+  }
+
+  /// Waits up to `within` for `child` to exit, polling, returning how; `None` if it still runs then.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the system cannot say whether it exited.
+  pub(crate) fn wait(child: &mut Child, within: Duration) -> XrfResult<Option<Self>> {
+    let deadline: Instant = Instant::now() + within;
+
+    loop {
+      if let Some(status) = child.try_wait()? {
+        return Ok(Some(Self::of(status)));
+      }
+
+      if Instant::now() >= deadline {
+        return Ok(None);
+      }
+
+      thread::sleep(Self::POLL);
+    }
   }
 }
 

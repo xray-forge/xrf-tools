@@ -40,7 +40,7 @@ did not pass (`The replay parted from its recording ...`), or a sentence naming 
 | Tool                 | Does                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
-| `game_verify_replay` | Replays a recording fast-forwarded to its end and answers the game's verdict.             |
+| `game_verify_replay` | Replays a recording fast-forwarded to its end, headless by default; answers its verdict.  |
 | `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
 | `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |
 | `game_read`          | Sends a `read` request.                                                                   |
@@ -62,10 +62,16 @@ The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads
 window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`.
 `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
 
-`game_verify_replay` starts the game on a `replay` with `--fast-forward`, `--exit-at-end` and window input off, waits up
-to `timeout_s` (600 by default) for it to exit, and answers by the exit code: 0 passed, 2
-(`GameLaunch::PARTED_EXIT_CODE`) a failed call saying it parted from the recording, either with the seconds taken and
-the log's lines about the replay.
+`game_verify_replay` starts the game on a `replay` with `--fast-forward` and `--exit-at-end`, waits up to `timeout_s`
+(600 by default) for it to exit, and answers by the exit code: 0 passed, 2 (`GameLaunch::PARTED_EXIT_CODE`) a failed
+call saying it parted from the recording, either with the seconds taken and the log's lines about the replay, read from
+the log its process id names.
+Unless `headless` is false the game runs with `--headless` (`GameHeadlessChild`): no window, renderer, audio, settings
+or control endpoint, none of its streams piped, killed if dropped while running. That is the check agents use.
+`headless` false runs it windowed as `game_start` does (`GameChild`, `--mcp`, window input off, drawn hidden), to check
+the windowed replay path; `preset` and `set` go with it alone and are refused beside a headless run in the wire's
+words. Both children wait for their exit through `GameExit`. Only this tool reads `headless`: `GameLaunch` never
+deserializes it, so `game_start` cannot ask for it.
 Any other exit fails with the log's errors. With `record` the replay is recorded again with this build's digests.
 With `save_every` the replay saves and loads its state back in memory every so many ticks (`--save-every`); a load
 that does not put back the state saved ends the game with code 1, which fails the call with the log's errors.

@@ -13,7 +13,7 @@ use crate::bridge::log::game_log_query::GameLogQuery;
 pub(crate) struct McpTools;
 
 impl McpTools {
-  /// Time a verified replay gets to end unless the call says, a first run's shader compile included.
+  /// Time a verified replay gets to end unless the call says, a windowed first run's shader compile included.
   pub(crate) const REPLAY_WAIT_S: u64 = 600;
 
   /// Longest time a verified replay may be given to end.
@@ -117,6 +117,17 @@ impl McpTools {
         "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
       })
     };
+    // A windowed verify's own option, refused beside a headless one.
+    let windowed = |mut schema: Value| {
+      let described: String = format!(
+        "{}; only with `headless` false",
+        schema["description"].as_str().unwrap_or_default()
+      );
+
+      schema["description"] = Value::from(described);
+
+      schema
+    };
     let mark = || {
       json!({
         "type": "string",
@@ -207,14 +218,19 @@ impl McpTools {
       },
       {
         "name": "game_verify_replay",
-        "description": "Check that a recording replays on this build: start the game on it fast-forwarded, window \
-          input off, wait for the game to exit at the recording's end and answer its verdict with the seconds taken \
-          and the log's lines about the replay: passed (every state digest matched, exit code 0), or a failed call \
-          opening `The replay parted from its recording` (exit code 2), the tick it parted by among the lines. With \
+        "description": "Check that a recording replays on this build: run the game on it fast-forwarded, wait for \
+          the game to exit at the recording's end and answer its verdict with the seconds taken and the log's lines \
+          about the replay: passed (every state digest matched, exit code 0), or a failed call opening `The replay \
+          parted from its recording` (exit code 2), the tick it parted by among the lines. The game runs headless \
+          unless `headless` is false: no window, renderer, audio, settings or control endpoint, so no shaders to \
+          compile and the quickest verdict. Keep that default for every check of a recording. `headless` false runs \
+          it windowed with window input off, as game_start does, only to check the windowed replay path, such as a \
+          level change's load or the presentation following the replay; `preset` and `set` go with it alone. With \
           `record`, the replay is recorded again to that file with this build's digests and passes however they \
-          moved: how a recording is kept once a change moved the state on purpose. With `save_every`, the replay saves \
-          and loads its state back every so many ticks and must still pass. A game that ends otherwise, or not within `timeout_s`, fails with its log's \
-          errors. Refused while a game is driven; no game is left driven after.",
+          moved: how a recording is kept once a change moved the state on purpose. With `save_every`, the replay \
+          saves and loads its state back every so many ticks and must still pass. A game that ends otherwise, or not \
+          within `timeout_s`, fails with its log's errors. Refused while a game is driven; no game is left driven \
+          after.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -223,15 +239,21 @@ impl McpTools {
             "record": path("A file to record the replay again to, made anew, with this build's state digests; not \
               the replayed file"),
             "save_every": save_every(),
-            "preset": preset(),
-            "set": sets(),
+            "headless": {
+              "type": "boolean",
+              "description": "Whether the game replays with no window, renderer, audio, settings or control \
+                endpoint, the check to use: true unless given; false runs it windowed, to check the windowed replay \
+                path"
+            },
+            "preset": windowed(preset()),
+            "set": windowed(sets()),
             "timeout_s": {
               "type": "integer",
               "minimum": 1,
               "maximum": Self::MOST_REPLAY_WAIT_S,
               "description": format!(
-                "How long the game may take to end, its load and a first run's shader compile included: {} s \
-                 unless given",
+                "How long the game may take to end, its load included and a windowed first run's shader \
+                 compile: {} s unless given",
                 Self::REPLAY_WAIT_S
               )
             }
@@ -697,10 +719,17 @@ impl McpTools {
       .map_err(|error| GameFailure::refused(format!("the arguments do not read: {error}")))
   }
 
-  /// Parses `game_verify_replay` arguments: a replay start without `timeout_s`, and that bound, by default
-  /// [`Self::REPLAY_WAIT_S`].
-  fn read_verify(arguments: &Value) -> Result<(GameLaunch, Duration), GameFailure> {
+  /// Parses `game_verify_replay` arguments: a replay start without `headless` and `timeout_s`, headless unless it is
+  /// false, and that bound, by default [`Self::REPLAY_WAIT_S`]. The start reads `headless` here alone, so no other
+  /// tool's arguments can ask for it.
+  pub(crate) fn read_verify(arguments: &Value) -> Result<(GameLaunch, Duration), GameFailure> {
     let mut line: Map<String, Value> = arguments.as_object().cloned().unwrap_or_default();
+    let is_headless: bool = match line.remove("headless") {
+      None => true,
+      Some(headless) => headless
+        .as_bool()
+        .ok_or_else(|| GameFailure::refused("'headless' must be true or false"))?,
+    };
     let seconds: u64 = match line.remove("timeout_s") {
       None => Self::REPLAY_WAIT_S,
       Some(seconds) => seconds
@@ -713,7 +742,10 @@ impl McpTools {
           ))
         })?,
     };
-    let launch: GameLaunch = GameLaunch::of(&Value::Object(line)).map_err(GameFailure::refused)?;
+    let launch: GameLaunch = GameLaunch {
+      is_headless,
+      ..GameLaunch::of(&Value::Object(line)).map_err(GameFailure::refused)?
+    };
 
     Ok((launch, Duration::from_secs(seconds)))
   }

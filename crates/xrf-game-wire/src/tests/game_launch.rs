@@ -390,3 +390,93 @@ fn draws_a_hidden_window_unless_told_not_to() {
     "a mistyped value is refused"
   );
 }
+
+/// Returns a headless verify of `a.jsonl` with `arguments` beside it, as the bridge builds one.
+fn headless(arguments: Value) -> GameLaunch {
+  let mut line: Value = json!({ "root": "r", "replay": "a.jsonl", "fast_forward": true, "exit_at_end": true });
+
+  if let (Some(line), Some(arguments)) = (line.as_object_mut(), arguments.as_object()) {
+    line.extend(arguments.clone());
+  }
+
+  GameLaunch {
+    is_headless: true,
+    ..launch(line)
+  }
+}
+
+#[test]
+fn replays_headless_with_no_option_of_a_window_or_a_bridge_on_its_line() {
+  let verified: GameLaunch = headless(json!({ "save_every": 100 }));
+
+  assert_eq!(verified.check(), None);
+  assert!(
+    !verified.is_drawn_hidden(),
+    "a headless game opens no window to draw hidden"
+  );
+  assert_eq!(
+    verified.create_command_line(),
+    [
+      "--root=r",
+      "--replay=a.jsonl",
+      "--fast-forward",
+      "--exit-at-end",
+      "--save-every=100",
+      "--headless"
+    ]
+  );
+}
+
+#[test]
+fn refuses_beside_a_headless_run_a_preset_settings_or_an_option_of_a_window_in_the_rules_words() {
+  for (arguments, refusal) in [
+    (
+      json!({ "preset": "high" }),
+      "'preset' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      json!({ "set": ["view.x=1"] }),
+      "'set' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      json!({ "window_input": "off" }),
+      "'window_input' cannot go with 'headless': it opens no window",
+    ),
+    (
+      json!({ "draw_hidden": true }),
+      "'draw_hidden' cannot go with 'headless': it opens no window",
+    ),
+    (
+      json!({ "paused": true }),
+      "'paused' cannot go with 'headless': it replays to its end unheld",
+    ),
+    (
+      json!({ "exit_at_end": false }),
+      "'headless' runs a replay to its end: name its 'exit_at_end' too",
+    ),
+  ] {
+    assert_eq!(
+      headless(arguments.clone()).check().as_deref(),
+      Some(refusal),
+      "{arguments}"
+    );
+  }
+
+  assert_eq!(
+    headless(json!({ "draw_hidden": false })).check(),
+    None,
+    "drawing nothing hidden is a headless run's own"
+  );
+}
+
+#[test]
+fn reads_no_headless_run_from_a_starts_arguments() {
+  for name in ["headless", "is_headless"] {
+    assert!(
+      refuse(json!({ "root": "r", "replay": "a.jsonl", name: true })).contains("unknown field"),
+      "{name}"
+    );
+  }
+
+  assert!(!launch(json!({ "root": "r", "replay": "a.jsonl" })).is_headless);
+}

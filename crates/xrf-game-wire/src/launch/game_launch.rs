@@ -7,12 +7,13 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
 /// once or the save file opened at once (`load`), movement mode, seed, replay or record file, start paused, a replay
-/// fast-forwarded, ending the game or saved and loaded back every so many ticks, preset, run settings, window input and
-/// a hidden window drawn. Unset fields keep the game's defaults: no game started, flying, a clock seed, running, a
-/// replay at the game's rate played on past its end, the settings file, and window input on; but a hidden window is
-/// drawn unless `draw_hidden` is false, as an agent captures the game wherever its window is. Values are bounded and
-/// contradictions refused before any process starts (`check`, the game's own rules in [`GameLaunchOptions`]); the game
-/// starts with an argument list, never a shell (`create_command_line`).
+/// fast-forwarded, ending the game or saved and loaded back every so many ticks, a headless run, preset, run settings,
+/// window input and a hidden window drawn. Unset fields keep the game's defaults: no game started, flying, a clock
+/// seed, running, a replay at the game's rate played on past its end, a window, the settings file, and window input
+/// on; but a windowed game's hidden window is drawn unless `draw_hidden` is false, as an agent captures the game
+/// wherever its window is. Values are bounded and contradictions refused before any process starts (`check`, the
+/// game's own rules in [`GameLaunchOptions`]); the game starts with an argument list, never a shell
+/// (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -44,6 +45,10 @@ pub struct GameLaunch {
   /// Ticks between two saves of the replay's state loaded back in memory (`--save-every`), checking that a loaded game
   /// steps on as the saved one; none unless given.
   pub save_every: Option<u64>,
+  /// Whether the game replays with no window, settings or endpoint (`--headless`), as a bridge verifies a recording;
+  /// set by the bridge alone, never read from a tool's arguments, so no start of a driven game can ask for it.
+  #[serde(skip)]
+  pub is_headless: bool,
   /// Game preset replacing the settings file's.
   pub preset: Option<String>,
   /// Run settings as `path=value`, applied in order over the settings file.
@@ -52,7 +57,8 @@ pub struct GameLaunch {
   /// Whether window input plays; on when unset.
   pub window_input: Option<GameLaunchWindowInput>,
   /// Whether the window's frames are drawn while it is hidden, covered or minimised on macOS, so loads settle and
-  /// captures answer wherever it is (`--draw-hidden`); on unless false, a player's own run drawing nothing hidden.
+  /// captures answer wherever it is (`--draw-hidden`); on in a windowed game unless false, a player's own run drawing
+  /// nothing hidden, and off in a headless one unless true.
   pub draw_hidden: Option<bool>,
 }
 
@@ -134,7 +140,7 @@ impl GameLaunch {
   }
 
   /// Returns the command line, one word per option (`--name=value`, so dash-leading values stay values) in documented
-  /// order; the bridge adds `--mcp`.
+  /// order; the bridge adds `--mcp` to a windowed game's.
   pub fn create_command_line(&self) -> Vec<String> {
     let mut line: Vec<String> = vec![format!("--root={}", self.root)];
 
@@ -150,6 +156,7 @@ impl GameLaunch {
     line.extend(self.is_fast_forward.then(|| String::from("--fast-forward")));
     line.extend(self.is_exit_at_end.then(|| String::from("--exit-at-end")));
     line.extend(self.save_every.map(|every| format!("--save-every={every}")));
+    line.extend(self.is_headless.then(|| String::from("--headless")));
     line.extend(
       self
         .window_input
@@ -160,13 +167,15 @@ impl GameLaunch {
     line
   }
 
-  /// Returns whether the game draws its window while hidden: unless `draw_hidden` is false.
+  /// Returns whether the game is told to draw its window while hidden: as `draw_hidden` says, else unless headless,
+  /// since a headless game opens no window.
   pub fn is_drawn_hidden(&self) -> bool {
-    self.draw_hidden != Some(false)
+    self.draw_hidden.unwrap_or(!self.is_headless)
   }
 
-  /// Returns which start options these name, for the rules the game applies to its own command line too: those of its
-  /// command line (`create_command_line`), not the `--mcp` the bridge adds.
+  /// Returns which start options these name, for the rules the game applies to its own command line too: those of the
+  /// line the bridge starts the game with, its command line (`create_command_line`) and the `--mcp` it adds to a
+  /// windowed game's.
   pub fn get_options(&self) -> GameLaunchOptions<'_> {
     GameLaunchOptions {
       is_spawn_named: self.spawn.is_some(),
@@ -179,6 +188,8 @@ impl GameLaunch {
       is_fast_forward: self.is_fast_forward,
       is_exit_at_end: self.is_exit_at_end,
       save_every: self.save_every,
+      is_headless: self.is_headless,
+      is_mcp: !self.is_headless,
       is_window_input_named: self.window_input.is_some(),
       is_draw_hidden: self.is_drawn_hidden(),
       is_preset_named: self.preset.is_some(),

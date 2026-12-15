@@ -6,6 +6,7 @@ pub(crate) mod game_child;
 pub(crate) mod game_exit;
 pub(crate) mod game_failure;
 pub(crate) mod game_gone;
+pub(crate) mod game_headless_child;
 pub(crate) mod game_link;
 pub(crate) mod game_process;
 pub(crate) mod log;

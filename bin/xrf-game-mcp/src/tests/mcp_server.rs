@@ -356,7 +356,7 @@ fn refuses_a_replay_verification_that_cannot_start_before_any_game_starts() {
       "'timeout_s' must be a whole number from 1 to 3600",
     ),
     (
-      r#"{"root":"r","replay":"a.jsonl","set":["nopath"]}"#,
+      r#"{"root":"r","replay":"a.jsonl","headless":false,"set":["nopath"]}"#,
       "'set' entry 'nopath' is not path=value",
     ),
     (
@@ -932,4 +932,58 @@ fn closes_every_tools_schema_to_arguments_it_does_not_name() {
   for tool in McpTools::list().as_array().expect("a list") {
     assert_eq!(tool["inputSchema"]["additionalProperties"], false, "{}", tool["name"]);
   }
+}
+
+#[test]
+fn refuses_beside_a_headless_replay_verification_a_preset_or_settings_in_the_wires_words() {
+  let mut server: McpServer = server();
+
+  for (arguments, refusal) in [
+    (
+      r#"{"root":"r","replay":"a.jsonl","preset":"high"}"#,
+      "'preset' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","headless":true,"set":["view.x=1"]}"#,
+      "'set' cannot go with 'headless': it reads no settings",
+    ),
+    (
+      r#"{"root":"r","replay":"a.jsonl","headless":"yes"}"#,
+      "'headless' must be true or false",
+    ),
+  ] {
+    let text: String = refuse(&mut server, "game_verify_replay", arguments);
+
+    assert!(
+      text.starts_with(&format!("{}{refusal}", GameFailure::BRIDGE)),
+      "{arguments}: {text}"
+    );
+  }
+
+  // Windowed, a preset and settings reach the executable, which does not exist.
+  assert!(
+    refuse(
+      &mut server,
+      "game_verify_replay",
+      r#"{"root":"r","replay":"a.jsonl","headless":false,"preset":"high","set":["view.x=1"]}"#
+    )
+    .contains("cannot start")
+  );
+}
+
+#[test]
+fn takes_headless_on_a_replay_verification_alone_never_on_a_start_of_a_driven_game() {
+  assert_eq!(
+    find_schema("game_verify_replay").pointer("/properties/headless/type"),
+    Some(&json!("boolean"))
+  );
+  assert_eq!(find_schema("game_start").pointer("/properties/headless"), None);
+  assert!(
+    refuse(
+      &mut server(),
+      "game_start",
+      r#"{"root":"r","replay":"a.jsonl","headless":true}"#
+    )
+    .starts_with(&format!("{}game_start takes no argument headless", GameFailure::BRIDGE))
+  );
 }

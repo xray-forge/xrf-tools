@@ -13,8 +13,10 @@ use xrf_game_wire::{
 use crate::bridge::game_attached::GameAttached;
 use crate::bridge::game_bridge_build::GameBridgeBuild;
 use crate::bridge::game_child::GameChild;
+use crate::bridge::game_exit::GameExit;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::game_gone::GameGone;
+use crate::bridge::game_headless_child::GameHeadlessChild;
 use crate::bridge::game_link::GameLink;
 use crate::bridge::game_process::GameProcess;
 use crate::bridge::log::game_log_mark::GameLogMark;
@@ -129,9 +131,11 @@ impl GameBridge {
     }
   }
 
-  /// Replays the recording `launch` names to its end as a check, fast-forwarded with window input off, and answers
-  /// once the game exits there within `within`: passed when every digest matched or it was recorded again (exit code
-  /// 0), with the seconds taken and the log's lines about the replay. The game started is never left driven.
+  /// Replays the recording `launch` names to its end as a check, fast-forwarded (`create_verify`), and answers once
+  /// the game exits there within `within`: passed when every digest matched or it was recorded again (exit code 0),
+  /// with the seconds taken and the log's lines about the replay. A headless `launch` runs the game with no window,
+  /// asking it nothing; a windowed one runs it as `start` does, its window input off. The game started is never left
+  /// driven.
   ///
   /// # Errors
   ///
@@ -140,31 +144,25 @@ impl GameBridge {
   /// driven, the game cannot start, exits otherwise (its log's errors said), or does not end within `within`, which
   /// stops it.
   pub fn verify_replay(&mut self, launch: &GameLaunch, within: Duration) -> Result<String, GameFailure> {
-    let checked: GameLaunch = GameLaunch {
-      is_fast_forward: true,
-      is_exit_at_end: true,
-      window_input: Some(GameLaunchWindowInput::Off),
-      ..launch.clone()
-    };
-
-    if checked.replay.is_none() {
-      return Err(GameFailure::refused("'replay' names the recording to verify"));
-    }
-
-    if let Some(reason) = checked.check() {
-      return Err(GameFailure::refused(reason));
-    }
+    let checked: GameLaunch = Self::create_verify(launch)?;
 
     self.refuse_second()?;
     self.game = None;
 
     let started: Instant = Instant::now();
-    let mut game: GameChild =
-      GameChild::start(&self.executable, &checked.create_command_line()).map_err(GameFailure::of_error)?;
-    let process: u32 = game.get_process();
-    let Some(exit) = game.wait_exit(within) else {
-      drop(game);
+    let line: Vec<String> = checked.create_command_line();
+    // The game is dropped once it exits or the wait ends, stopping one still running.
+    let (process, exited): (u32, Option<GameExit>) = if checked.is_headless {
+      let mut game: GameHeadlessChild =
+        GameHeadlessChild::start(&self.executable, &line).map_err(GameFailure::of_error)?;
 
+      (game.get_process(), game.wait_exit(within))
+    } else {
+      let mut game: GameChild = GameChild::start(&self.executable, &line).map_err(GameFailure::of_error)?;
+
+      (game.get_process(), game.wait_exit(within))
+    };
+    let Some(exit) = exited else {
       return Err(GameFailure::Lost(format!(
         "The replay did not end within {} s; the game is stopped. {}",
         within.as_secs(),
@@ -202,6 +200,36 @@ impl GameBridge {
         "The replay parted from its recording, its end reached in {taken:.1} s ({exit}).\n{lines}"
       )))
     }
+  }
+
+  /// Returns the start `verify_replay` runs for `launch`: its replay fast-forwarded and ended at its end, a windowed
+  /// one with window input off.
+  ///
+  /// # Errors
+  ///
+  /// Returns a refusal when `launch` names no replay or is refused (`GameLaunch::check`), as a headless one beside a
+  /// preset or settings is.
+  pub(crate) fn create_verify(launch: &GameLaunch) -> Result<GameLaunch, GameFailure> {
+    let checked: GameLaunch = GameLaunch {
+      is_fast_forward: true,
+      is_exit_at_end: true,
+      window_input: if launch.is_headless {
+        launch.window_input
+      } else {
+        Some(GameLaunchWindowInput::Off)
+      },
+      ..launch.clone()
+    };
+
+    if checked.replay.is_none() {
+      return Err(GameFailure::refused("'replay' names the recording to verify"));
+    }
+
+    if let Some(reason) = checked.check() {
+      return Err(GameFailure::refused(reason));
+    }
+
+    Ok(checked)
   }
 
   /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers. A file

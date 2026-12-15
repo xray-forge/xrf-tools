@@ -109,7 +109,9 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 `load`, `mode` (`fly` or `walk`, `GameLaunchMode`), `seed`, `replay`, `record`, `paused`, `fast_forward`,
 `exit_at_end`, `save_every`, `preset`, `set` (a list of `path=value`), `window_input` (`on` or `off`,
 `GameLaunchWindowInput`) and `draw_hidden`. Unset fields take the game's defaults, except `draw_hidden`, which passes
-`--draw-hidden` unless false; with no `spawn`, `load` or `replay` the game opens on its menu.
+`--draw-hidden` to a windowed game unless false; with no `spawn`, `load` or `replay` the game opens on its menu.
+`is_headless` passes `--headless`, a replay run to its end with no window, settings or endpoint. A bridge sets it
+itself: no tool's arguments read it, so a start of a game the bridge drives never asks for it.
 
 `GameLaunch::check` refuses a start before any process runs:
 
@@ -117,7 +119,8 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
   past 512 characters;
 - what the game refuses itself: `replay` with `load`, `spawn`, `mode` or `seed`, or with `record` naming the same file
   (a different one records the replay again); `load` with `spawn` or `seed`, which the save names; `seed`, `record` or
-  `paused` with no game started; `fast_forward` or `exit_at_end` with no replay; a `set` not in `path=value` form. Both
+  `paused` with no game started; `fast_forward` or `exit_at_end` with no replay; a headless run with no replay run to
+  its end, or beside `paused`, `preset`, `set`, `window_input` or `draw_hidden`; a `set` not in `path=value` form. Both
   sides judge the options by one rule set, `GameLaunchOptions`, which the game's `GameArguments::check` fills from its
   command line, and the game's tests hold each option to the bridge's verdict.
 
@@ -125,7 +128,7 @@ A game started with `exit_at_end` exits at its replay's end with the verdict as 
 `GameLaunch::PARTED_EXIT_CODE` (2) parted from the recording, 1 when the run failed.
 
 `GameLaunch::create_command_line` writes each option as one `--name=value` word, so the game starts with an argument
-list, never through a shell; the bridge adds `--mcp`.
+list, never through a shell; the bridge adds `--mcp` to a windowed game's.
 
 ## Attach file
 
