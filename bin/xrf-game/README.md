@@ -484,9 +484,11 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 - [xrf-game-endpoint](crates/xrf-game-endpoint/README.md): the game side of the agent control endpoint.
 
 **Root**, this crate, naming every tier. Its developer tools live in `src/tools/`: the control endpoint, the panels and
-menu bar, drawing, timing, memory, screenshots and the reads only they answer. `src/run/` assembles them, and
-`src/tests/game_module_direction.rs` refuses any other file naming them or the tools' crates; `src/overlay/` is excepted
-while its developer half (drawer, readouts, panels, menu bar, drawings) is joined to the player's screens.
+menu bar, drawing, timing, memory, screenshots, the overlay's developer half (`src/tools/overlay/`: the drawer, the
+tools' keys, readouts, panels and menu bar) and the reads only they answer. `src/run/` assembles them, and
+`src/tests/game_module_direction.rs` refuses any other file naming them or the tools' crates, with no exceptions. The
+game's overlay (`src/overlay/`) holds the player's half, the HUD, inventory, search, menu and screens, and reaches the
+tools only through the hooks of `GameOverlayTools`; `()` answers them for a game with no tools.
 
 ## Control endpoint
 

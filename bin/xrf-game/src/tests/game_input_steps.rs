@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_game_contract::{MovementAction, MovementInputKind};
 use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopSession, LoopStepper};
 use xrf_game_movement::{MovementCamera, MovementInput};
-use xrf_game_overlay::OverlayView;
+use xrf_game_overlay::{OverlayBuild, OverlayTaken, OverlayView};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
 use xrf_game_state::fixtures::fixture_states::{player_control, walking_state};
 use xrf_game_state::{GameControl, GameFrame, GameState};
@@ -13,9 +13,7 @@ use xrf_math::glam::Vec3;
 use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
-use crate::overlay::game_overlay_build::GameOverlayBuild;
-use crate::overlay::game_overlay_host::GameOverlayHost;
-use crate::overlay::game_overlay_taken::GameOverlayTaken;
+use crate::tests::fixtures::{ToolsHost, build_tools};
 use crate::tools::control::game_input_steps::GameInputSteps;
 use crate::tools::control::scheduled_input::ScheduledInput;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -446,7 +444,7 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
       },
     ],
   );
-  let mut host: GameOverlayHost = GameOverlayHost::default();
+  let mut tools: ToolsHost = ToolsHost::default();
 
   // A frame for each instant the events fall due, each taken in order, then the overlay built.
   for kinds in group_by_due(scheduled) {
@@ -457,21 +455,21 @@ fn types_a_console_line_by_presses_and_text_as_the_drawer_reads_it() {
       };
 
       assert_ne!(
-        host.take(&event, view, Default::default()),
-        GameOverlayTaken::Passed,
+        tools.take(&event, view, Default::default()),
+        OverlayTaken::Passed,
         "the open drawer keeps it"
       );
     }
 
-    host.build(GameOverlayBuild::over(view));
+    build_tools(&mut tools.host, OverlayBuild::over(view), tools.drawer.lend());
   }
 
   assert!(
-    host.is_drawer_open(),
+    tools.drawer.is_open(),
     "the console key opened the drawer once, its release toggling nothing"
   );
   assert_eq!(
-    host.get_devtools_mut().get_console_mut().take_entered(),
+    tools.drawer.get_layer_mut().get_console_mut().take_entered(),
     [String::from("status")]
   );
 }

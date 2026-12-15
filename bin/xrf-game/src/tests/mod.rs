@@ -72,6 +72,7 @@ mod game_state_view;
 mod game_stop;
 mod game_tick_times;
 mod game_time_commands;
+mod game_tools_overlay;
 mod game_view_provider;
 mod game_weapon_commands;
 mod game_weather;

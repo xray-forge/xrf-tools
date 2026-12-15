@@ -1,5 +1,6 @@
 //! Presentation's test fixtures: stub views, lends of panels and the console, the presentation status, screenshots,
-//! window events and audio, over the simulation's own fixtures in `fixture_states`.
+//! window events, audio and the tools' half of the overlay on its host, over the simulation's own fixtures in
+//! `fixture_states`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -12,9 +13,13 @@ use std::time::{Duration, Instant};
 use xrf_audio::{AudioEngineParts, AudioEngineSettings, AudioEvent, AudioServer};
 use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::{GameLoop, LoopPace};
 use xrf_game_movement::MovementCamera;
-use xrf_game_overlay::OverlayViewClick;
+use xrf_game_overlay::{
+  OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayView,
+  OverlayViewClick,
+};
 use xrf_game_platform::{PlatformEvent, PlatformEventKind};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
@@ -29,6 +34,7 @@ use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
+use crate::overlay::game_overlay_content::GameOverlayContent;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_camera_reading::GameCameraReading;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -41,6 +47,9 @@ use crate::tools::devtools::game_panel_context::GamePanelContext;
 use crate::tools::devtools::game_panels::GamePanels;
 use crate::tools::draw::game_debug_view::GameDebugView;
 use crate::tools::draw::game_draw_kind::GameDrawKind;
+use crate::tools::overlay::game_tools_content::GameToolsContent;
+use crate::tools::overlay::game_tools_drawer::GameToolsDrawer;
+use crate::tools::overlay::game_tools_taken::GameToolsTaken;
 use crate::tools::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::tools::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::tools::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
@@ -409,4 +418,85 @@ pub(crate) fn temporary_directory(name: &str) -> PathBuf {
 /// Polls `answer` until the writer answers, failing after `wait`.
 pub(crate) fn wait_screenshot(answer: &Receiver<GameScreenshotAnswer>, wait: Duration) -> GameScreenshotAnswer {
   answer.recv_timeout(wait).expect("the writer answers within its wait")
+}
+
+/// The overlay's view in the tests of its host: 1280 by 720 points, a point a pixel.
+pub(crate) const OVERLAY_VIEW: OverlayView = OverlayView {
+  width: 1280,
+  height: 720,
+  scale: 1.0,
+  pixel_density: 1.0,
+};
+
+/// The game's overlay host and the tools' drawer, joined as the game's overlay joins them through its hooks
+/// (`GameOverlay`, `GameToolsOverlay`): the tools' keys read first, then the host's input under the game's holds with
+/// the drawer's, Escape asking the drawer closed shutting it, and a copy with nothing selected taking the drawer's rows.
+pub(crate) struct ToolsHost {
+  pub host: OverlayHost,
+  pub drawer: GameToolsDrawer,
+}
+
+impl Default for ToolsHost {
+  /// The host set up for the tools, the drawer shut.
+  fn default() -> Self {
+    Self {
+      host: OverlayHost::new(GameToolsDrawer::SETUP),
+      drawer: GameToolsDrawer::default(),
+    }
+  }
+}
+
+impl ToolsHost {
+  /// Takes `event` in `view` under the game's `holds`: kept where it is one of the tools' keys, else as the host takes
+  /// it with the drawer's hold, Escape asking the drawer closed shutting it and keeping the key.
+  pub(crate) fn take(&mut self, event: &PlatformEvent, view: OverlayView, holds: OverlayHolds) -> OverlayTaken {
+    if self.drawer.take_key(event, &mut self.host) != GameToolsTaken::Passed {
+      return OverlayTaken::Kept;
+    }
+
+    match self.host.take(event, view, self.drawer.hold(holds)) {
+      OverlayTaken::CloseAsked(OverlayHold::Drawer) => {
+        self.drawer.set_open(false, &mut self.host);
+
+        OverlayTaken::Kept
+      }
+      taken => taken,
+    }
+  }
+
+  /// Takes the clipboard text the last build left: a field's selection, else the drawer's shown rows when a copy had
+  /// nothing selected; nothing showing leaves the clipboard as it was.
+  pub(crate) fn take_copied(&mut self) -> Option<String> {
+    match self.host.take_copied()? {
+      OverlayCopy::Text(text) => Some(text),
+      OverlayCopy::Unselected => self.drawer.format_shown(),
+    }
+  }
+}
+
+/// Builds one frame of `overlay` on `host` as the game's overlay builds with the tools and none of the player's parts:
+/// `devtools` lent to the top, corner and panel stages, the drawer's hold its layer's and tools mode as
+/// `overlay.holds` say.
+pub(crate) fn build_tools(
+  host: &mut OverlayHost,
+  overlay: OverlayBuild<'_>,
+  devtools: DevtoolsBuild<'_>,
+) -> OverlayFrame {
+  let holds: OverlayHolds = OverlayHolds {
+    is_drawer: devtools.layer.is_open(),
+    ..overlay.holds
+  };
+
+  GameOverlayContent {
+    tools: Some(Box::new(GameToolsContent {
+      devtools: DevtoolsBuild {
+        is_tools: holds.is_tools,
+        ..devtools
+      },
+    })),
+    main_menu: None,
+    saves: None,
+    player: None,
+  }
+  .build(host, OverlayBuild { holds, ..overlay })
 }
