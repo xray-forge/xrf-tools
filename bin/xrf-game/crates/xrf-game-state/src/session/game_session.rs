@@ -68,14 +68,13 @@ impl GameSession {
       physics,
       map,
     } = read;
-    let GameSessionParts {
-      camera,
-      skeletons,
-      shells,
-      build,
-    } = parts;
-    let levels: GameLevelLoader =
-      GameLevelLoader::new(Arc::clone(&host), Arc::clone(&start.graph), Arc::clone(&start.ladders));
+    let GameSessionParts { camera, visuals, build } = parts;
+    let levels: GameLevelLoader = GameLevelLoader::new(
+      Arc::clone(&host),
+      Arc::clone(&start.graph),
+      Arc::clone(&start.ladders),
+      Arc::clone(pool),
+    );
     let mut state: GameState = GameState::of_start(
       start,
       GameStateParts {
@@ -83,8 +82,7 @@ impl GameSession {
         rules: request.game.get_start_rules(),
         mover: Mover::new(camera, request.mode),
         host: &host,
-        skeletons,
-        shells,
+        visuals,
         physics,
         map,
         pool,

@@ -39,7 +39,7 @@ impl GameState {
       ActSystem::Obstacles => self.level.obstacles.sync(ObstaclesContext {
         objects: &self.world.objects,
         player: self.world.player,
-        shells: &mut self.caches.shells,
+        shells: self.caches.shells_mut(),
         creatures: &self.static_data.creature_shapes,
         physics: &mut self.level.physics,
       }),

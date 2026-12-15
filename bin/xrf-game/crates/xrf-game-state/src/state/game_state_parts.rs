@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
-use xrf_game_body::SkeletonSource;
-use xrf_game_collision::ShellSource;
 use xrf_game_movement::Mover;
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
 
 use crate::host::game_host::GameHost;
+use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::session::game_level_map::GameLevelMap;
 use crate::state::game_rules::GameRules;
 
@@ -20,10 +19,8 @@ pub(crate) struct GameStateParts<'a> {
   pub(crate) mover: Mover,
   /// The run's tree, configs and materials.
   pub(crate) host: &'a Arc<GameHost>,
-  /// Skeletons of the bodies' visuals and the hands' model.
-  pub(crate) skeletons: Arc<dyn SkeletonSource>,
-  /// Visuals props' shells are built from.
-  pub(crate) shells: Arc<dyn ShellSource>,
+  /// The level's visuals, for the bodies, the props' shells and the hands' model.
+  pub(crate) visuals: GameLevelVisuals,
   pub(crate) physics: PhysicsWorld,
   pub(crate) map: GameLevelMap,
   pub(crate) pool: &'a Arc<ThreadPool>,

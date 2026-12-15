@@ -67,7 +67,7 @@ fn step_bodies(state: &mut GameState, tick: u64) {
 fn cast(state: &GameState, (start, tick): (Vec3, u64)) -> Vec<ObjectId> {
   let hits: Vec<BodyRayHit> = GameBulletTargets {
     bodies: &state.world.stores.bodies,
-    hit_boxes: &state.caches.hit_boxes,
+    hit_boxes: state.caches.get_hit_boxes(),
     motions: &state.world.stores.animation.motions,
     objects: &state.world.objects,
     time: LoopTime {

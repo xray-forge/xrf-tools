@@ -136,7 +136,7 @@ impl GameState {
           time,
           CreatureBodiesContext {
             objects,
-            hit_boxes: &mut self.caches.hit_boxes,
+            hit_boxes: self.caches.hit_boxes_mut(),
           },
         )?;
 

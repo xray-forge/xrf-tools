@@ -9,16 +9,20 @@ use xrf_game_objects::ObjectRecord;
 
 use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::host::game_configs::GameConfigs;
+use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::spawn::game_custom_data::GameCustomData;
 
 /// What the game reads from the tree as play asks for it, kept for the game beside the configs and left out of saves
 /// and digests. The rule, after `xrf_job::ReadAhead`: an entry depends only on the tree, the played level and its key,
-/// and is read when first asked, so a cold cache and a warm cache step alike.
+/// and is read when first asked, so a cold cache and a warm cache step alike; a travel forgets what the level left
+/// gave ([`Self::enter_level`]).
 pub struct GameCaches {
-  /// The hitbox set of every visual a creature has worn, read the first time one is.
-  pub hit_boxes: HitBoxCache,
-  /// The shell of every visual a prop has stood in, read the first time one is.
-  pub shells: ShellCache,
+  /// The hitbox set of every visual a creature has worn on the played level, read the first time one is; read
+  /// through [`Self::hit_boxes_mut`].
+  hit_boxes: HitBoxCache,
+  /// The shell of every visual a prop has stood in on the played level, read the first time one is; read through
+  /// [`Self::shells_mut`].
+  shells: ShellCache,
   /// What each visual a creature has worn gives its hits, read the first time a hit weighs one, or ahead as a body is
   /// given; read through [`Self::get_health_visuals`].
   health_visuals: CreatureVisualConfigs,
@@ -36,6 +40,49 @@ impl GameCaches {
       health_visuals: CreatureVisualConfigs::default(),
       custom_data,
     }
+  }
+
+  /// Reads hitbox sets and shells through `visuals`, the level the game now plays, forgetting every one read through
+  /// the level before and every health visual its skeletons gave: a level's visuals look beside it first, so a name
+  /// can read otherwise there, and each is read again when asked, as a game opened on this level reads it. The
+  /// custom data, read from the spawn, stays.
+  pub(crate) fn enter_level(&mut self, visuals: GameLevelVisuals) {
+    let GameLevelVisuals { skeletons, shells } = visuals;
+
+    self.hit_boxes.set_source(skeletons);
+    self.shells.set_source(shells);
+    self.health_visuals = CreatureVisualConfigs::default();
+  }
+
+  /// Lends the hitbox sets to a reader that gives bodies or reads a save, the step's door to them: every read through
+  /// it fills on a miss ([`HitBoxCache::find_or_read`]), so it reads the same whatever was read before.
+  pub(crate) fn hit_boxes_mut(&mut self) -> &mut HitBoxCache {
+    &mut self.hit_boxes
+  }
+
+  /// Returns the hitbox sets shared, through which no set is read, each read taking them mutably
+  /// ([`Self::hit_boxes_mut`]): for a reader of the bone materials' ids, such as bullets meeting bodies, or the
+  /// counts.
+  pub(crate) fn get_hit_boxes(&self) -> &HitBoxCache {
+    &self.hit_boxes
+  }
+
+  /// Lends the shells to a reader that stands props as obstacles, the step's door to them: every read through it fills
+  /// on a miss ([`ShellCache::find_or_read`]), so it reads the same whatever was read before.
+  pub(crate) fn shells_mut(&mut self) -> &mut ShellCache {
+    &mut self.shells
+  }
+
+  /// Starts reading on the caches' pool each hitbox set of the visuals `creatures` names and each shell of those
+  /// `props` names not yet read, for objects soon to come online: what each reads as is the same whether its read ran
+  /// ahead or not.
+  pub(crate) fn read_ahead<'a>(
+    &mut self,
+    creatures: impl IntoIterator<Item = &'a str>,
+    props: impl IntoIterator<Item = &'a str>,
+  ) {
+    self.hit_boxes.read_ahead(creatures);
+    self.shells.read_ahead(props);
   }
 
   /// Returns what each visual read gives its creatures' hits, having first read through `configs` each visual of
@@ -85,9 +132,17 @@ impl GameCaches {
     self.custom_data = custom_data;
   }
 
-  /// Forgets every entry read as play asked, keeping what each is read through, so the caches hold what a load in a
-  /// new process opens with: that opens the save's spawn again and reads its custom data texts and files whole from
-  /// the tree, as the start did, so the custom data forgets only the texts it parsed.
+  /// Puts `hit_boxes` and `shells` in place of the caches' own, such as caches reading ahead on a pool of the test's.
+  #[cfg(test)]
+  pub(crate) fn set_visual_caches(&mut self, hit_boxes: HitBoxCache, shells: ShellCache) {
+    self.hit_boxes = hit_boxes;
+    self.shells = shells;
+  }
+
+  /// Forgets every entry read as play asked, keeping what each is read through, the played level's visuals among it,
+  /// so the caches hold what a load on this level in a new process opens with: that opens the save's spawn again and
+  /// reads its custom data texts and files whole from the tree, as the start did, so the custom data forgets only the
+  /// texts it parsed.
   pub fn clear(&mut self) {
     let Self {
       hit_boxes,

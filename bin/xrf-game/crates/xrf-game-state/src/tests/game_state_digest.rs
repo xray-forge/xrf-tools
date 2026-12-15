@@ -675,7 +675,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
           &LoopTime::new(Duration::from_millis(10)),
           CreatureBodiesContext {
             objects,
-            hit_boxes: &mut caches.hit_boxes,
+            hit_boxes: caches.hit_boxes_mut(),
           },
         )
         .expect("bodies step");

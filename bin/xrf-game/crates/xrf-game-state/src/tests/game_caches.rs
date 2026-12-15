@@ -1,14 +1,14 @@
 //! A game stepping on from fresh caches, as a load in a new process opens with, steps as the game keeping its caches:
-//! what play reads as it asks is read again when asked, a loaded creature's health visual among it.
+//! what play reads as it asks is read again when asked, a loaded creature's health visual among it. A game moving to
+//! another level reads its visuals through that level's.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_loop::LoopStepper;
+use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
+use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -16,9 +16,10 @@ use xrf_testing::GeneratedTree;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter_at, arm, armed_state, run};
-use crate::fixtures::fixture_states::{LEVEL, STALKERS, record, static_data_mut};
+use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
+use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::record::game_state_digest::GameStateDigest;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -68,7 +69,10 @@ fn vest_game() -> (GameState, ObjectId, ObjectId) {
 
   skeletons.skeletons.insert(String::from(VEST_VISUAL), Arc::new(vest));
   static_data_mut(&mut game).configs = Some(Arc::new(configs));
-  game.caches.hit_boxes = HitBoxCache::new(Arc::new(skeletons), BTreeMap::new());
+  game.caches.enter_level(GameLevelVisuals {
+    skeletons: Arc::new(skeletons),
+    shells: Arc::new(FixtureShells::of_fixture()),
+  });
 
   let target: ObjectId = game
     .world
@@ -154,4 +158,46 @@ fn a_game_stepping_on_from_fresh_caches_steps_as_the_game_keeping_them() {
   );
   assert_eq!(cold_lost, warm_lost, "the fresh caches weigh the hits alike");
   assert_eq!(cold, warm);
+}
+
+#[test]
+fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
+  let mut game: GameState = travel_state();
+
+  game.caches.enter_level(GameLevelVisuals {
+    skeletons: Arc::new(FixtureSkeletons::default()),
+    shells: Arc::new(FixtureShells::default()),
+  });
+
+  assert!(
+    game.caches.shells_mut().find_or_read(FixtureShells::CRATE).is_err(),
+    "the first level holds no crate"
+  );
+  assert!(
+    game
+      .caches
+      .hit_boxes_mut()
+      .find_or_read(FixtureSkeletons::VISUAL)
+      .is_err(),
+    "the first level holds no stalker"
+  );
+  // The next level's visuals hold both.
+  assert_eq!(
+    game.apply(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
+      next_level(Some(NEXT_LEVEL), None)
+    )))),
+    LoopOutcome::Taken
+  );
+  assert!(
+    game.caches.shells_mut().find_or_read(FixtureShells::CRATE).is_ok(),
+    "the crate's shell is read again through the level entered"
+  );
+  assert!(
+    game
+      .caches
+      .hit_boxes_mut()
+      .find_or_read(FixtureSkeletons::VISUAL)
+      .is_ok(),
+    "the stalker's hitbox set is read again through the level entered"
+  );
 }

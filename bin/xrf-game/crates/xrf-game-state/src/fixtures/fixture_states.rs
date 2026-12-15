@@ -44,6 +44,7 @@ use xrf_spawn::{
   SpawnPatrolsChunk, U32Bytes,
 };
 
+use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::save::game_save_context::GameSaveContext;
@@ -548,6 +549,7 @@ pub fn load_next_level(name: &str) -> XrfResult<GameLevelEntry> {
 /// Creates the next level's state, entered as the level is built beside the loop.
 pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
   GameLevelEntry {
+    visuals: fixture_visuals(),
     level: GameLevelState {
       name: String::from("jupiter"),
       physics: PhysicsWorld::new().expect("a world"),
@@ -558,6 +560,14 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
       ladders: Arc::from([]),
       entered: 0,
     },
+  }
+}
+
+/// Returns visuals read through the fixtures' skeletons and shells, as the fixture state's caches read them.
+pub(crate) fn fixture_visuals() -> GameLevelVisuals {
+  GameLevelVisuals {
+    skeletons: Arc::new(FixtureSkeletons::of_fixture()),
+    shells: Arc::new(FixtureShells::of_fixture()),
   }
 }
 

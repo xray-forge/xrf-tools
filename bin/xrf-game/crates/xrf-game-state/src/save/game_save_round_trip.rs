@@ -127,7 +127,7 @@ impl GameSaveRoundTrip {
     };
     let keys: StateKeys<'_> = state.static_data.get_state_keys();
     let Ok((saved, _)): XrfResult<(GameSaved, Vec<StateReadNote>)> =
-      GameSaved::decode(&file.body, &keys, &mut state.caches.hit_boxes)
+      GameSaved::decode(&file.body, &keys, state.caches.hit_boxes_mut())
     else {
       return String::new();
     };

@@ -40,7 +40,7 @@ impl GameSaveLoad {
     let (saved, notes): (GameSaved, Vec<StateReadNote>) = {
       let keys: StateKeys<'_> = state.static_data.get_state_keys();
 
-      GameSaved::decode(body, &keys, &mut state.caches.hit_boxes)?
+      GameSaved::decode(body, &keys, state.caches.hit_boxes_mut())?
     };
 
     let digest: GameStateDigest = GameStateDigest::of_saved(header.moment.tick, &saved);

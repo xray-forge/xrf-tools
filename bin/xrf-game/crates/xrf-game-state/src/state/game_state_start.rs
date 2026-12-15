@@ -16,6 +16,7 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 
 use crate::host::game_configs::GameConfigs;
+use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::phase::game_channels::GameChannels;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::session::game_weapon_configs::GameWeaponConfigs;
@@ -43,8 +44,7 @@ impl GameState {
       rules,
       mover,
       host,
-      skeletons,
-      shells,
+      visuals,
       physics,
       map,
       pool,
@@ -58,7 +58,8 @@ impl GameState {
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: Arc::new(start.locomotion),
     };
-    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(configs, &*skeletons));
+    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(configs, &*visuals.skeletons));
+    let GameLevelVisuals { skeletons, shells } = visuals;
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
     let shells: ShellCache = Self::read_shells(&start.objects, shells, pool);
     let mut state: Self = Self {

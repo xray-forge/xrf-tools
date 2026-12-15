@@ -65,6 +65,12 @@ impl HitBoxCache {
     self.sets.read_ahead(visuals);
   }
 
+  /// Reads skeletons through `source` from here, forgetting every hitbox set and read ahead of the source before and
+  /// keeping the material ids and the pool, as a new cache over `source` holds nothing.
+  pub fn set_source(&mut self, source: Arc<dyn SkeletonSource>) {
+    self.sets.set_read(move |visual: &str| Self::read(&*source, visual));
+  }
+
   /// Forgets every hitbox set read and every read ahead, keeping the source and the material ids, as a new cache over
   /// them holds nothing.
   pub fn clear(&mut self) {

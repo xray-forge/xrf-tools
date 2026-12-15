@@ -90,7 +90,7 @@ fn loads_a_save_in_place_back_to_the_digest_it_was_saved_at() {
     .restore(tick, |state: &mut GameState| {
       let keys: StateKeys<'_> = state.static_data.get_state_keys();
       let (saved, notes): (GameSaved, Vec<StateReadNote>) =
-        GameSaved::decode(&body, &keys, &mut state.caches.hit_boxes)?;
+        GameSaved::decode(&body, &keys, state.caches.hit_boxes_mut())?;
 
       assert!(notes.is_empty(), "{notes:?}");
 
@@ -127,7 +127,7 @@ fn loads_the_rules_a_game_was_saved_with() {
   let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
   let mut loading: GameState = squad_state();
   let (saved, notes): (GameSaved, Vec<StateReadNote>) =
-    GameSaved::decode(&body, &keys, &mut loading.caches.hit_boxes).expect("a body");
+    GameSaved::decode(&body, &keys, loading.caches.hit_boxes_mut()).expect("a body");
 
   assert!(notes.is_empty(), "{notes:?}");
 
@@ -159,7 +159,7 @@ fn keeps_through_a_save_the_difficulty_a_world_command_sets_moving_only_its_fiel
   let body: Vec<u8> = game.take_saved().encode(&keys).expect("a save");
   let mut loading: GameState = squad_state();
   let (saved, notes): (GameSaved, Vec<StateReadNote>) =
-    GameSaved::decode(&body, &keys, &mut loading.caches.hit_boxes).expect("a body");
+    GameSaved::decode(&body, &keys, loading.caches.hit_boxes_mut()).expect("a body");
 
   assert!(notes.is_empty(), "{notes:?}");
 
@@ -196,7 +196,7 @@ fn reads_a_save_without_rules_at_the_stalkers_difficulty_noting_the_default() {
 
   let body: Vec<u8> = encoder.finish().expect("a save");
   let (saved, notes): (GameSaved, Vec<StateReadNote>) =
-    GameSaved::decode(&body, &keys, &mut game.caches.hit_boxes).expect("a body");
+    GameSaved::decode(&body, &keys, game.caches.hit_boxes_mut()).expect("a body");
 
   assert_eq!(saved.rules, GameRules::default());
   assert_eq!(saved.rules.difficulty, Difficulty::Stalker);

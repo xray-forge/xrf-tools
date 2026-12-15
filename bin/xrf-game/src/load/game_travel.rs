@@ -6,7 +6,7 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
-use xrf_game_state::{GameFileSystem, GameLevel, GameLevelEntry, GameLevelLoader};
+use xrf_game_state::{GameFileSystem, GameLevel, GameLevelEntry, GameLevelLoader, GameLevelState};
 use xrf_level_presentation::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
@@ -19,8 +19,9 @@ use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
 
 /// Level change reading on its own thread while the main thread draws the loading view and the loop holds: the level
-/// for the world and, when the game enters it, its simulated part (`GameLevelLoader::load`), each on the pool at once.
-/// Dropped early, its thread finishes alone and its result is discarded.
+/// for the world and, when the game enters it, its simulated part (`GameLevelLoader::read_state`), each on the pool at
+/// once, the part entered with the visuals of the level read for the world. Dropped early, its thread finishes alone
+/// and its result is discarded.
 pub(crate) struct GameTravel {
   events: Receiver<GameTravelled>,
   /// Levels the one read comes after when the loop entered it already (a replay); `None` when the game enters it.
@@ -105,7 +106,7 @@ impl GameTravel {
   }
 
   /// Reads level `name` for the world, heard through `host`'s audio, and its simulated part when `is_entering`, at
-  /// once on `pool`.
+  /// once on `pool`; the part reads its visuals through the level read for the world, which draws them.
   fn read(
     levels: &GameLevelLoader,
     host: &GamePresentationHost,
@@ -115,7 +116,7 @@ impl GameTravel {
     progress: &GameLoadProgress,
   ) -> XrfResult<GameTravelLevel> {
     let tree: &GameFileSystem = levels.get_host().get_file_system();
-    let (level, entry): (XrfResult<GameLevel>, XrfResult<Option<GameLevelEntry>>) = pool.join(
+    let (level, state): (XrfResult<GameLevel>, XrfResult<Option<GameLevelState>>) = pool.join(
       || {
         progress.run(GameLoadStage::Level, || {
           xrf_profiler::scope!("travel level");
@@ -124,13 +125,13 @@ impl GameTravel {
       },
       || {
         is_entering
-          .then(|| progress.run(GameLoadStage::Physics, || levels.load(&name)))
+          .then(|| progress.run(GameLoadStage::Physics, || levels.read_state(&name)))
           .transpose()
       },
     );
     let level: GameLevel = level?;
     // A simulated part that does not read ends the change before the world's source is built for nothing.
-    let entry: Option<GameLevelEntry> = entry?;
+    let entry: Option<GameLevelEntry> = state?.map(|state| GameLevelEntry::new(state, &level, tree));
     let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
       xrf_profiler::scope!("travel level source");
       LevelRenderSource::new(

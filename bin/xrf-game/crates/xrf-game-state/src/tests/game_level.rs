@@ -68,7 +68,7 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
   let parts: GameSessionParts = GameSessionParts::of_level(&level, &tree, test_build());
 
   assert!(level.get_snapshot().parts.get::<LevelSpawnVisualsPart>().is_none());
-  assert!(parts.skeletons.read_skeleton(MISSING_VISUAL).is_err());
+  assert!(parts.visuals.skeletons.read_skeleton(MISSING_VISUAL).is_err());
 
   let read: Arc<SpawnVisuals> = level
     .get_snapshot()
@@ -76,7 +76,7 @@ fn reads_bodies_and_shells_through_the_levels_one_visuals_cache() {
     .get::<LevelSpawnVisualsPart>()
     .expect("a body's read builds the level's visuals");
 
-  assert!(parts.shells.read_bounds(MISSING_VISUAL).is_err());
+  assert!(parts.visuals.shells.read_bounds(MISSING_VISUAL).is_err());
   // The level's drawn source reads its visuals as this does.
   LevelSpawnVisualsPart::with_reader(
     level.get_snapshot(),

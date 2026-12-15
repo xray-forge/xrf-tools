@@ -118,10 +118,10 @@ impl GameState {
 
   /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
   /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing angles zero, on its game
-  /// and level vertices. Refuses, keeping the played level, when the entered level or the player's has no graph level
-  /// or the graph finds no arrival.
+  /// and level vertices, the caches reading through its visuals. Refuses, keeping the played level, when the entered
+  /// level or the player's has no graph level or the graph finds no arrival.
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
-    let GameLevelEntry { mut level } = entry;
+    let GameLevelEntry { mut level, visuals } = entry;
     let name: String = level.name.clone();
     let target: u8 = level
       .graph_level
@@ -155,6 +155,7 @@ impl GameState {
 
     level.entered = self.level.entered + 1;
     self.level = level;
+    self.caches.enter_level(visuals);
     self.world.stores.bullets.clear();
     // The corpses lie on the level left, as xrf-engine forgets them on loading another.
     self.world.stores.corpses.clear();

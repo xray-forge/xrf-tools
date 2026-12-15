@@ -43,7 +43,7 @@ impl GameState {
           physics: &self.level.physics,
           targets: &GameBulletTargets {
             bodies: &self.world.stores.bodies,
-            hit_boxes: &self.caches.hit_boxes,
+            hit_boxes: self.caches.get_hit_boxes(),
             motions: &self.world.stores.animation.motions,
             objects: &self.world.objects,
             time: *time,

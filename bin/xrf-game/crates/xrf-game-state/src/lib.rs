@@ -69,6 +69,7 @@ pub use crate::state::game_event::GameEvent;
 pub use crate::state::game_frame::GameFrame;
 pub use crate::state::game_hand_frame::GameHandFrame;
 pub use crate::state::game_level_entry::GameLevelEntry;
+pub use crate::state::game_level_state::GameLevelState;
 pub use crate::state::game_pause_reason::GamePauseReason;
 pub use crate::state::game_pose::GamePose;
 pub use crate::state::game_progress::GameProgress;

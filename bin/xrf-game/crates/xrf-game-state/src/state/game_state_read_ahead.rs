@@ -2,7 +2,6 @@ use xrf_game_collision::Obstacles;
 use xrf_game_objects::{ObjectRecord, ObjectRegistry};
 use xrf_math::glam::Vec3;
 
-use crate::state::game_caches::GameCaches;
 use crate::state::game_state::GameState;
 
 impl GameState {
@@ -25,7 +24,7 @@ impl GameState {
     let Self {
       world,
       static_data,
-      caches: GameCaches { hit_boxes, shells, .. },
+      caches,
       level,
       ..
     } = self;
@@ -55,7 +54,6 @@ impl GameState {
       }
     }
 
-    hit_boxes.read_ahead(creatures);
-    shells.read_ahead(props);
+    caches.read_ahead(creatures, props);
   }
 }

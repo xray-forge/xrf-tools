@@ -52,6 +52,12 @@ impl ShellCache {
     self.shells.read_ahead(visuals);
   }
 
+  /// Reads shells through `source` from here, forgetting every shell and read ahead of the source before and keeping
+  /// the pool, as a new cache over `source` holds nothing.
+  pub fn set_source(&mut self, source: Arc<dyn ShellSource>) {
+    self.shells.set_read(move |visual: &str| Self::read(&*source, visual));
+  }
+
   /// Forgets every shell read and every read ahead, keeping the source, as a new cache over it holds nothing.
   pub fn clear(&mut self) {
     self.shells.clear();

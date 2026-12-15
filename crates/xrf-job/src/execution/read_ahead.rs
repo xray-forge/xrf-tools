@@ -101,6 +101,14 @@ impl<V: Send + 'static> ReadAhead<V> {
     self.pending.clear();
   }
 
+  /// Reads through `read` from here, forgetting every value kept and every read ahead started through the read before
+  /// and keeping the pool, so the cache holds what a new one over `read` holds. A read ahead still running ends with
+  /// no one waiting for its answer.
+  pub fn set_read(&mut self, read: impl Fn(&str) -> V + Send + Sync + 'static) {
+    self.read = Arc::new(read);
+    self.clear();
+  }
+
   /// Returns every value needed, in name order.
   pub fn values(&self) -> impl Iterator<Item = &V> {
     self.values.values()

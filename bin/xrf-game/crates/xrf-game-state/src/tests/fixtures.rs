@@ -9,8 +9,6 @@ use std::time::Duration;
 use uuid::{Uuid, uuid};
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
-use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_contract::{MovementAction, MovementHeading, MovementInputKind};
 use xrf_game_graph::{GameGraph, GameGraphLevel, GamePatrols};
 use xrf_game_movement::{MovementCamera, MovementInput, MovementMode};
@@ -26,7 +24,9 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::{ClsId, SpawnPlacedObjects};
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
-use crate::fixtures::fixture_states::{LEVEL, floor_geometry, graph_named, player_id, record, test_build};
+use crate::fixtures::fixture_states::{
+  LEVEL, fixture_visuals, floor_geometry, graph_named, player_id, record, test_build,
+};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
@@ -201,8 +201,7 @@ impl OpeningTree {
       read,
       GameSessionParts {
         camera: MovementCamera::looking_at(START, START + Vec3::Z),
-        skeletons: Arc::new(FixtureSkeletons::of_fixture()),
-        shells: Arc::new(FixtureShells::of_fixture()),
+        visuals: fixture_visuals(),
         build: test_build(),
       },
       &self.pool,

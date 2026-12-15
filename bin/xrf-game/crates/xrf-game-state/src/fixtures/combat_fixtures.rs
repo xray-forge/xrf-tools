@@ -1,10 +1,8 @@
 //! An armed test game: a rifle, its two ammo types and a stalker section, the player a creature, and stalkers standing
 //! to shoot it, shared by the combat and script tests.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
 use xrf_game_health::HealthConfigs;
@@ -19,7 +17,7 @@ use xrf_spawn::ClsId;
 
 use crate::creature::attack_controller::AttackController;
 use crate::fixtures::fixture_states::{
-  LEVEL, STALKERS, edit_inventory, player_id, record, state, static_data_mut, walking_state,
+  LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
 };
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -131,7 +129,7 @@ fn arm_game(mut game: GameState) -> GameState {
     (String::from("ammo_5.45x39_fmj"), ClsId::AmmoS, ammo.clone()),
     (String::from("ammo_5.45x39_ap"), ClsId::AmmoS, ammo),
   ]));
-  game.caches.hit_boxes = HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new());
+  game.caches.enter_level(fixture_visuals());
   game.world.objects.set_creature(player, ObjectCreature { health: 1.0 });
   game.world.objects.set_visual(
     player,
