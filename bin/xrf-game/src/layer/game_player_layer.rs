@@ -120,8 +120,8 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
 
     match inventory {
       // Refused only as every player command is, or by the inventory, which the loop logs.
-      Some(GameInventoryAsk::Command(command)) => {
-        context.send_player(GameControl::Inventory(command));
+      Some(GameInventoryAsk::Control(control)) => {
+        context.send_player(control);
       }
       // Only over a game played; while it is open the overlay holds input and closes it.
       Some(GameInventoryAsk::Open(screen)) => {

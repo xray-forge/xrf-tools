@@ -3,7 +3,7 @@ use xrf_game_ballistics::BulletHit;
 use xrf_game_contract::{Hit, Shot, SoundCue, StaminaExertion};
 use xrf_game_effects::EffectEvent;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
-use xrf_game_inventory::ItemUse;
+use xrf_game_inventory::{HolderSearch, ItemUse};
 use xrf_game_movement::MoverEvent;
 use xrf_game_weapons::WeaponEvent;
 use xrf_game_world::TickChannel;
@@ -15,6 +15,8 @@ use crate::phase::resolve_phase::ResolvePhase;
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
 #[derive(Debug, Default)]
 pub struct GameChannels {
+  /// The holders creatures' use keys met, each to search.
+  pub searches: TickChannel<HolderSearch, ActPhase>,
   /// Movers' steps, jumps and landings.
   pub movement_events: TickChannel<MoverEvent, ActPhase>,
   /// What each mover's step cost in stamina.
@@ -47,6 +49,7 @@ impl GameChannels {
   /// Returns whether every channel is empty.
   pub(crate) fn is_empty(&self) -> bool {
     let Self {
+      searches,
       movement_events,
       exertions,
       weapon_events,
@@ -62,7 +65,8 @@ impl GameChannels {
       deaths,
     } = self;
 
-    movement_events.is_empty()
+    searches.is_empty()
+      && movement_events.is_empty()
       && exertions.is_empty()
       && weapon_events.is_empty()
       && shots.is_empty()

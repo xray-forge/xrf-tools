@@ -92,7 +92,6 @@ fn frame(tick: u64, poses: Vec<GamePose>) -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       searchable: Vec::new(),
-      looked_at: None,
     },
   }
 }

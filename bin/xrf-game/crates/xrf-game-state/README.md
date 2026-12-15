@@ -11,7 +11,7 @@ game, record it and replay it without presentation.
   read once, the level played, the tick's channels, and the script hooks. `GameCommand` is everything that changes it,
   and `GameFrame` what a tick publishes for presentation to draw.
 - **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the
-  creature it names a `GameControl`: input, a heading and the firearm's asks to its `CreatureIntent`, an
+  creature it names a `GameControl`: input, a heading, the firearm's asks and the use key to its `CreatureIntent`, an
   `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the creature lacks, is
   refused with `GameError::Control`, changing nothing. `GameWorldCommand` changes the world past any controller: the
   player's pose and noclip, game time, a patrol, a level, a spawn, an attack order, an item given. A recording line
@@ -19,6 +19,10 @@ game, record it and replay it without presentation.
   at its number.
 - **The phases** (`phase/`, named by `GameSystem`) run each tick in order: intake, think, act, resolve, simulate, the
   scripts' update, publish. Systems hand each other what a tick did only through the tick's channels.
+- **The use key** is resolved in the state, never by presentation: `GameControl::Use` is asked in
+  `GameState::use_asks` (refused for a creature with no intent), and Act's first system, interact, takes the asks in
+  order, finding what each creature looks at from its own mover's eye among the holders it may search. An item is taken as `InventoryCommand::Take` takes it; a holder is told as `GameEvent::Search`, on which the
+  game opens the player's search window; nothing looked at changes nothing. A recording keeps the use, not what it met.
 - **Creatures** (`creature/`) are the attack orders and the attack controller, which writes them into the creatures'
   `CreatureIntent` rows ([xrf-game-contract](../xrf-game-contract/README.md)); **hits** (`hit/`) adapt the creature
   crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved hooks, callbacks and

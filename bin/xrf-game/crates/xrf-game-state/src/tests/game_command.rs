@@ -49,6 +49,7 @@ fn refuses_a_control_for_no_object_or_a_creature_without_an_intent_changing_noth
     }),
     face.clone(),
     GameControl::Weapon(WeaponCommand::Reload),
+    GameControl::Use,
   ] {
     assert_eq!(
       game.apply(control(stalker.get_raw(), refused)),

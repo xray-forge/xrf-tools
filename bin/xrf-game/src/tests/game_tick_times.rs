@@ -92,6 +92,7 @@ fn names_each_of_the_games_spans_in_step_order() {
     [
       "intake",
       "think",
+      "interact",
       "obstacles",
       "movement",
       "weapons",

@@ -114,7 +114,6 @@ fn frame() -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       searchable: Vec::new(),
-      looked_at: None,
     },
   }
 }

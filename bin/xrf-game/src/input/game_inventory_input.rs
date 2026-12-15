@@ -1,25 +1,21 @@
 use xrf_game_inventory::InventoryCommand;
-use xrf_game_state::{GameFrame, GameLookTarget};
+use xrf_game_state::{GameControl, GameFrame};
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::screen::game_screen::GameScreen;
 
-/// Inventory keys read against the latest frame: use takes the item looked at by the call-of-duty pickup's rule
-/// (`CActor::PickupModeUpdate_COD`) or searches the holder looked at in the search window; drop drops the item in hand;
-/// a slot key takes its item in hand or puts it away (`CInventory::Action`'s `kWPN_1` to `kWPN_6`); a quick use key
-/// uses what its quick slot names (`kQUICK_USE_1` to `kQUICK_USE_4`); the inventory key opens its window. The loop
-/// checks the reach again when it takes or searches; the state found what is looked at, sight tested.
+/// Inventory keys read against the latest frame: use is the player's `GameControl::Use`, which the loop resolves at
+/// its tick against what the player looks at then, taking an item or telling a holder searched; drop drops the item in
+/// hand; a slot key takes its item in hand or puts it away (`CInventory::Action`'s `kWPN_1` to `kWPN_6`); a quick use
+/// key uses what its quick slot names (`kQUICK_USE_1` to `kQUICK_USE_4`); the inventory key opens its window.
 pub(crate) struct GameInventoryInput;
 
 impl GameInventoryInput {
-  /// Returns what `press` asks in `frame`; `None` for other keys, with nothing looked at, or dropping with empty hands.
+  /// Returns what `press` asks in `frame`; `None` for other keys, or dropping with empty hands.
   pub(crate) fn read(press: GameBindingPress, frame: &GameFrame) -> Option<GameInventoryAsk> {
     let command: InventoryCommand = match press {
-      GameBindingPress::Use => match frame.looked_at? {
-        GameLookTarget::Item(item) => InventoryCommand::Take { item: item.get_raw() },
-        GameLookTarget::Holder(holder) => return Some(GameInventoryAsk::Open(GameScreen::Search { holder })),
-      },
+      GameBindingPress::Use => return Some(GameInventoryAsk::Control(GameControl::Use)),
       GameBindingPress::Drop => InventoryCommand::Drop {
         item: frame.active_item?.get_raw(),
       },
@@ -34,6 +30,6 @@ impl GameInventoryInput {
       | GameBindingPress::QuickLoad => return None,
     };
 
-    Some(GameInventoryAsk::Command(command))
+    Some(GameInventoryAsk::Control(GameControl::Inventory(command)))
   }
 }

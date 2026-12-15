@@ -89,7 +89,8 @@ missing.
 Notes:
 
 - **Taking** picks the nearest free-standing item within 1 m of the view ray, unless a solid face is in the way.
-  Passable faces such as bushes do not block it.
+  Passable faces such as bushes do not block it. The game finds what F meets at the tick the press lands, so a
+  recording keeps the press and a replay finds the same item.
 - **Searching** opens a window with your items beside the holder's, with take, put and take-all buttons. It closes
   when the holder is out of reach.
 - **Quick slots** each name an item section. Using one takes the first item of that section with uses left, from the

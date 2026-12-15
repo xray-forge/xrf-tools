@@ -7,7 +7,6 @@ use xrf_physics::GroundState;
 
 use crate::state::game_condition_frame::GameConditionFrame;
 use crate::state::game_inventory_frame::GameInventoryFrame;
-use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_pose::GamePose;
 use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_weapon_frame::GameWeaponFrame;
@@ -59,7 +58,7 @@ pub struct GameFrame {
   pub level_entered: u32,
   /// Game graph level played; `None` when the graph has no vertices on it.
   pub graph_level: Option<u8>,
-  /// Player object, the owner the use and drop keys act for.
+  /// Player object, the owner the drop key acts for.
   pub player: ObjectId,
   /// Item in the player's active slot, which the drop key drops; `None` with empty hands.
   pub active_item: Option<ObjectId>,
@@ -69,10 +68,8 @@ pub struct GameFrame {
   pub condition: Option<GameConditionFrame>,
   /// The player's inventory, for its window and the HUD's quick slots.
   pub inventory: GameInventoryFrame,
-  /// Holders the player may search now, for the use key and the search window, which closes once its holder leaves.
+  /// Holders the player may search now, for the search window, which closes once its holder leaves.
   pub searchable: Vec<GameSearchFrame>,
-  /// What the player looks at, which its use key takes or searches, sight tested in the level.
-  pub looked_at: Option<GameLookTarget>,
 }
 
 impl GameFrame {

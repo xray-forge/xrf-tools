@@ -203,7 +203,6 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       condition: None,
       inventory: GameInventoryFrame::default(),
       searchable: Vec::new(),
-      looked_at: None,
     },
   }
 }

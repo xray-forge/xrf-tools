@@ -220,6 +220,7 @@ fn moves_with_each_part_of_the_state() {
         ladders: _,
         entered: _,
       },
+    use_asks: _,
     channels: _,
     hooks: _,
     script_callbacks: _,

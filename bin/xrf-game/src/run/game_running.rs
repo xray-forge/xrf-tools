@@ -484,11 +484,12 @@ impl GameRunning {
     self.game_loop.get_snapshots().get_status().check()
   }
 
-  /// Plays loop events since the last call, in order: queues the sounds the loop chose, the player's own steps from
-  /// the listener at the actor eyes while the view is on the actor, flashes each of the player's shots at the muzzle,
-  /// turns the control rotation by the player's recoil, logs where bullets hit, and records A-Life events with their
-  /// tick. Object switching changes nothing here; the world object provider draws online objects from frame poses.
-  /// Ticks of a fast-forwarded replay play no sound and flash no shot, since many of them pass in one frame.
+  /// Plays loop events since the last call, in order: opens the search window over a holder the player's use met in
+  /// live play, queues the sounds the loop chose, the player's own steps from the listener at the actor eyes while the
+  /// view is on the actor, flashes each of the player's shots at the muzzle, turns the control rotation by the player's
+  /// recoil, logs where bullets hit, and records A-Life events with their tick. Object switching changes nothing here;
+  /// the world object provider draws online objects from frame poses. Ticks of a fast-forwarded replay play no sound
+  /// and flash no shot, since many of them pass in one frame.
   pub(crate) fn play_events(&mut self) {
     let listener: Option<ObjectId> =
       (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
@@ -497,6 +498,14 @@ impl GameRunning {
       // A fast-forwarded tick stood for a moment long past by the time it is played: what it showed or sounded for that
       // moment alone is left out, while its record (logs, history) is kept.
       let is_present: bool = !self.game_loop.is_fast_forwarded(told.tick);
+
+      // A replayed use searched its holder as the session was recorded, whose window's commands the recording keeps, so
+      // only live play opens one.
+      if !self.game_loop.is_replayed(told.tick)
+        && let Some(screen) = GameScreen::find_opened(&told.event, self.player)
+      {
+        self.screen = Some(screen);
+      }
 
       match told.event {
         GameEvent::Sound(cue) => {
@@ -578,6 +587,14 @@ impl GameRunning {
             damage.lost,
             damage.wound,
             damage.health
+          );
+        }
+        GameEvent::Search(search) => {
+          log::debug!(
+            "Creature {} searches {} at tick {}",
+            search.owner,
+            search.holder,
+            told.tick
           );
         }
         GameEvent::Effect(event) => log::debug!("Effect at tick {}: {event:?}", told.tick),

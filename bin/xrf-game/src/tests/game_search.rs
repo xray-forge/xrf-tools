@@ -1,14 +1,18 @@
-//! Searching boxes and bodies: what the frame offers, the search screen's close rule, the use key's pick of a holder, and
-//! the window's commands.
+//! Searching boxes and bodies: what the frame offers, the search screen's close rule, the use key and the search its
+//! use tells opening the window, and the window's commands.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xrf_game_inventory::{Inventory, InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs, ItemPlace};
+use xrf_game_inventory::{
+  HolderSearch, Inventory, InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs, ItemPlace,
+};
 use xrf_game_loop::{LoopFrame, LoopState};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{latest_frame, player_id, record, state};
-use xrf_game_state::{GameFrame, GameInventoryFrame, GameItemFrame, GameLookTarget, GameSearchFrame, GameState};
+use xrf_game_state::{
+  GameControl, GameEvent, GameFrame, GameInventoryFrame, GameItemFrame, GameSearchFrame, GameState,
+};
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
@@ -180,18 +184,25 @@ fn keeps_a_search_screen_open_only_while_the_frame_offers_its_holder() {
 }
 
 #[test]
-fn the_use_key_searches_the_holder_looked_at() {
+fn the_use_key_reads_to_use_and_the_players_search_opens_its_window() {
   let LoopFrame { state: frame, .. } = latest_frame(1);
   let holder: ObjectId = ObjectId::of_index(3);
-  let looking: GameFrame = GameFrame {
-    looked_at: Some(GameLookTarget::Holder(holder)),
-    ..frame
-  };
+  let other: ObjectId = ObjectId::of_index(0);
+  let told = |owner: ObjectId| GameEvent::Search(HolderSearch { owner, holder });
 
   assert_eq!(
-    GameInventoryInput::read(GameBindingPress::Use, &looking),
-    Some(GameInventoryAsk::Open(GameScreen::Search { holder })),
-    "a search, not a take"
+    GameInventoryInput::read(GameBindingPress::Use, &frame),
+    Some(GameInventoryAsk::Control(GameControl::Use)),
+    "a use for the loop to resolve, not a search opened from the frame"
+  );
+  assert_eq!(
+    GameScreen::find_opened(&told(player_id()), player_id()),
+    Some(GameScreen::Search { holder })
+  );
+  assert_eq!(
+    GameScreen::find_opened(&told(other), player_id()),
+    None,
+    "another creature's search opens nothing"
   );
 }
 

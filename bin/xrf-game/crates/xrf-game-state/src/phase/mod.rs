@@ -1,3 +1,4 @@
+pub(crate) mod act_interact;
 pub(crate) mod act_phase;
 pub(crate) mod act_system;
 pub(crate) mod game_channels;

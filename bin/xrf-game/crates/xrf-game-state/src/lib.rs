@@ -57,7 +57,6 @@ pub use crate::state::game_frame::GameFrame;
 pub use crate::state::game_inventory_frame::GameInventoryFrame;
 pub use crate::state::game_item_frame::GameItemFrame;
 pub use crate::state::game_level_entry::GameLevelEntry;
-pub use crate::state::game_look_target::GameLookTarget;
 pub use crate::state::game_pause_reason::GamePauseReason;
 pub use crate::state::game_pose::GamePose;
 pub use crate::state::game_progress::GameProgress;

@@ -77,6 +77,7 @@ fn forms() -> Vec<GameRecordedCommand> {
     GameControl::Face(MovementHeading { yaw: 0.25, pitch: -0.5 }),
     GameControl::Weapon(WeaponCommand::Fire { is_down: true }),
     GameControl::Weapon(WeaponCommand::Reload),
+    GameControl::Use,
   ];
   let world: Vec<GameWorldCommand<GameRecordedLevel>> = vec![
     GameWorldCommand::Pose(MovementCamera::looking_at(
@@ -159,6 +160,10 @@ fn every_command_form_round_trips_through_a_line() {
     }))))
     .expect("a line"),
     r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":{"inventory":{"take":{"item":7}}}}}}"#
+  );
+  assert_eq!(
+    serde_json::to_string(&line(control(GameControl::Use))).expect("a line"),
+    r#"{"kind":"command","tick":5,"command":{"control":{"creature":982,"control":"use"}}}"#
   );
   assert_eq!(
     serde_json::to_string(&line(GameCommand::World(GameWorldCommand::Noclip))).expect("a line"),

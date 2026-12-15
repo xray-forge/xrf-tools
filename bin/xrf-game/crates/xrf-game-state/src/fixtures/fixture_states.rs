@@ -154,7 +154,6 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       condition: None,
       inventory: GameInventoryFrame::default(),
       searchable: Vec::new(),
-      looked_at: None,
     },
   }
 }
@@ -313,6 +312,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       ladders: Arc::from([]),
       entered: 0,
     },
+    use_asks: Vec::new(),
     channels: GameChannels::default(),
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),

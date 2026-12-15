@@ -33,7 +33,6 @@ use crate::state::game_level_error::GameLevelError;
 use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
-use crate::state::game_search_frame::GameSearchFrame;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
@@ -43,7 +42,7 @@ use crate::state::game_world_command::GameWorldCommand;
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
 /// `progress`, `static_data`, the movement layers, `hooks`, `script_callbacks`), for the played level
-/// (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its stores to
+/// (`level`, replaced whole on a level change) or for one tick (`use_asks`, `channels`). A new system adds its stores to
 /// `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in `ResolvedHooks`, a
 /// variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its name in
 /// `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
@@ -55,6 +54,9 @@ pub struct GameState {
   pub progress: GameProgress,
   pub static_data: GameStaticData,
   pub level: GameLevelState,
+  /// The creatures whose use key was pressed since the last step, in the order told, for its interact to resolve
+  /// against what each looks at then: filled by commands between ticks and emptied by the next step.
+  pub use_asks: Vec<ObjectId>,
   /// What the tick's phases hand later phases.
   pub channels: GameChannels,
   pub hooks: ResolvedHooks,
@@ -391,17 +393,18 @@ impl LoopState for GameState {
 
   type System = GameSystem;
 
-  /// The channels emptied, then creatures' controllers decide; online props and creatures stand as obstacles where the
-  /// registry puts them, movers move in the level physics and every holder's
-  /// firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead stalkers
-  /// leave their loot, and stamina pays for the moves and hits; then the sounds
-  /// of movement, the creatures' layers from goal to place, physics bodies, game time and A-Life, which sees the player
-  /// and creatures after this tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
+  /// The channels emptied, then creatures' controllers decide; creatures' use keys act on what they look at, online
+  /// props and creatures stand as obstacles where the registry puts them, movers move in the level physics and every
+  /// holder's firearm acts; the bullets fired and those before fly, the health their hits took is resolved, the dead
+  /// stalkers leave their loot, and stamina pays for the moves and hits; then the sounds of movement, the creatures'
+  /// layers from goal to place, physics bodies, game time and A-Life, which sees the player and creatures after this
+  /// tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
   /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; last the
   /// channels handed out as events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think,
+    GameSystem::Act(ActSystem::Interact),
     GameSystem::Act(ActSystem::Obstacles),
     GameSystem::Act(ActSystem::Movement),
     GameSystem::Act(ActSystem::Weapons),
@@ -492,6 +495,8 @@ impl LoopState for GameState {
           ladders: _,
           entered: _,
         },
+      // Filled by the tick's commands and taken by its interact: the ids are resolved as they stand then.
+      use_asks: _,
       // Filled and handed out within a tick: the ids they carry are told as they were when written.
       channels: _,
       // Functions resolved at the start, keyed by no object.
@@ -524,7 +529,6 @@ impl LoopState for GameState {
     let still: Mover = Mover::default();
     let mover: &Mover = self.get_player_mover().unwrap_or(&still);
     let walk: &WalkState = mover.get_walk();
-    let searchable: Vec<GameSearchFrame> = self.get_search_frames();
 
     GameFrame {
       camera: *mover.get_camera(),
@@ -586,8 +590,7 @@ impl LoopState for GameState {
       weapon: self.get_weapon_frame(),
       condition: self.get_condition_frame(),
       inventory: self.get_inventory_frame(self.world.player),
-      looked_at: self.find_looked_at(&searchable),
-      searchable,
+      searchable: self.get_search_frames(),
     }
   }
 }

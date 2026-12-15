@@ -25,6 +25,7 @@ pub(crate) mod game_quick_frame;
 pub(crate) mod game_saved;
 pub(crate) mod game_saved_level;
 pub(crate) mod game_search_frame;
+pub(crate) mod game_searchable_holder;
 pub(crate) mod game_spawn_command;
 pub(crate) mod game_spawn_error;
 pub(crate) mod game_state;

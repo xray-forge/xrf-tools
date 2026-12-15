@@ -35,6 +35,7 @@ use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
+use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_pause_reason::GamePauseReason;
 use crate::state::game_progress::GameProgress;
@@ -874,6 +875,62 @@ fn records_a_refused_command_and_replays_it_to_the_digests_of_the_walk_without_i
   assert_eq!(check.count_matched(), recorded.digests.len());
 
   std::fs::remove_file(&refused).expect("the recording is removed");
+  std::fs::remove_file(&plain).expect("the recording is removed");
+}
+
+/// Returns the walk commands with the player's use key pressed at tick 300, looking at nothing.
+fn used_walk_at(tick: u64) -> Vec<GameCommand> {
+  let mut commands: Vec<GameCommand> = commands_at(tick);
+
+  if tick == 300 {
+    commands.push(player_control(GameControl::Use));
+  }
+
+  commands
+}
+
+#[test]
+fn records_a_use_and_replays_it_to_the_digests_of_the_walk_without_it() {
+  let used: PathBuf = recording_file("used");
+  let plain: PathBuf = recording_file("unused");
+
+  record(&used, used_walk_at);
+  record_walk(&plain);
+
+  let recorded: Lines = read_lines(&used);
+  let walked: Lines = read_lines(&plain);
+
+  // The use is the tick's command, kept by the file as the key sent it, not as what it met; meeting nothing, it
+  // changed nothing.
+  assert_eq!(recorded.log.len(), walked.log.len() + 1);
+  assert!(
+    std::fs::read_to_string(&used)
+      .expect("the recording reads")
+      .lines()
+      .any(
+        |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a line") {
+          GameRecordingLine::Command {
+            tick,
+            command:
+              GameRecordedCommand::Control(GameControlCommand {
+                creature,
+                control: GameControl::Use,
+              }),
+          } => tick == 300 && creature == player_id().get_raw(),
+          _ => false,
+        }
+      )
+  );
+  assert_eq!(recorded.digests, walked.digests);
+
+  let mut check: GameReplayCheck = GameReplayCheck::new(recorded.digests.clone(), TICKS);
+
+  step_through(recorded.log.into(), &mut check);
+
+  assert_eq!(check.get_parted_at(), None);
+  assert_eq!(check.count_matched(), recorded.digests.len());
+
+  std::fs::remove_file(&used).expect("the recording is removed");
   std::fs::remove_file(&plain).expect("the recording is removed");
 }
 

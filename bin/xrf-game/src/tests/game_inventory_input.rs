@@ -2,47 +2,50 @@ use xrf_game_inventory::InventoryCommand;
 use xrf_game_loop::LoopFrame;
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_states::latest_frame;
-use xrf_game_state::{GameFrame, GameLookTarget};
+use xrf_game_state::{GameControl, GameFrame};
 
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
 
-/// Creates the latest frame looking at `looked_at`.
-fn frame(looked_at: Option<GameLookTarget>) -> GameFrame {
+/// Creates the latest frame.
+fn frame() -> GameFrame {
   let LoopFrame { state, .. } = latest_frame(1);
 
-  GameFrame { looked_at, ..state }
+  state
 }
 
 #[test]
 fn turns_use_drop_and_quick_use_into_the_player_commands() {
   let looked: GameFrame = GameFrame {
     active_item: Some(ObjectId::of_index(5)),
-    ..frame(Some(GameLookTarget::Item(ObjectId::of_index(1))))
+    ..frame()
   };
 
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, &looked),
-    Some(GameInventoryAsk::Command(InventoryCommand::Take {
-      item: ObjectId::of_index(1).get_raw(),
-    }))
+    Some(GameInventoryAsk::Control(GameControl::Use)),
+    "the loop finds what the use meets"
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, &looked),
-    Some(GameInventoryAsk::Command(InventoryCommand::Drop {
-      item: ObjectId::of_index(5).get_raw(),
-    }))
+    Some(GameInventoryAsk::Control(GameControl::Inventory(
+      InventoryCommand::Drop {
+        item: ObjectId::of_index(5).get_raw(),
+      }
+    )))
   );
   assert_eq!(
-    GameInventoryInput::read(GameBindingPress::Drop, &frame(None)),
+    GameInventoryInput::read(GameBindingPress::Drop, &frame()),
     None,
     "empty hands drop nothing"
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::QuickUse(2), &looked),
-    Some(GameInventoryAsk::Command(InventoryCommand::UseQuick { slot: 2 }))
+    Some(GameInventoryAsk::Control(GameControl::Inventory(
+      InventoryCommand::UseQuick { slot: 2 }
+    )))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Inventory, &looked),

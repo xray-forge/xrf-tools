@@ -26,14 +26,16 @@ pub struct ActPhase {
 }
 
 impl GameState {
-  /// Steps act `system`: online props and creatures stand as obstacles where the registry puts them; each mover moves as its intent asks, the eye facing its heading turned by its view, telling
-  /// its steps and what it exerted, and the actor's jumps and landings go to their listeners; or every holder's
-  /// firearm takes the aim and commands its intent gives and fires, its events, shots and sounds handed on and its
-  /// holder's fired and jammed callbacks fired.
+  /// Steps act `system`: each creature's use key acts on what it looks at; online props and creatures stand as
+  /// obstacles where the registry puts them; each mover moves as its intent asks, the eye facing its heading turned by
+  /// its view, telling its steps and what it exerted, and the actor's jumps and landings go to their listeners; or
+  /// every holder's firearm takes the aim and commands its intent gives and fires, its events, shots and sounds handed
+  /// on and its holder's fired and jammed callbacks fired.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
     match system {
+      ActSystem::Interact => self.step_interact(&phase, time.tick),
       ActSystem::Obstacles => self.level.obstacles.sync(ObstaclesContext {
         objects: &self.world.objects,
         player: self.world.player,

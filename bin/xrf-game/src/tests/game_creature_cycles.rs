@@ -63,7 +63,6 @@ fn frame(tick: u64, motion: Option<CreatureMotion>, visual: Option<&str>) -> Loo
       condition: None,
       inventory: GameInventoryFrame::default(),
       searchable: Vec::new(),
-      looked_at: None,
     },
   }
 }

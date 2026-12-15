@@ -1,12 +1,13 @@
 //! What the player looks at, which the use key acts on: the crosshair's holder first, by bone shapes or a ball, then
-//! the item nearest the view ray, each hidden by a solid face. The fixture's eye sits at the origin looking along `+z`.
+//! the item nearest the view ray, each hidden by a solid face; and the use itself, resolved in the tick it lands at.
+//! The fixture's eye sits at the origin looking along `+z`.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_inventory::{ItemConfig, ItemConfigs};
-use xrf_game_loop::{LoopState, LoopTime};
+use xrf_game_inventory::{HolderSearch, InventoryCommand, ItemConfig, ItemConfigs};
+use xrf_game_loop::{LoopState, LoopStepper, LoopTime};
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectVisual};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelCformFace, LevelCformGeometry};
@@ -15,8 +16,11 @@ use xrf_math::glam::Vec3;
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use xrf_spawn::ClsId;
 
-use crate::fixtures::fixture_states::{LEVEL, player_id, record, state_in};
+use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record, state_in};
 use crate::phase::simulate_system::SimulateSystem;
+use crate::record::game_state_digest::GameStateDigest;
+use crate::state::game_command::GameCommand;
+use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
 use crate::state::game_look_target::GameLookTarget;
 use crate::state::game_state::GameState;
@@ -130,8 +134,18 @@ fn wall(z: f32) -> PhysicsWorld {
   PhysicsWorld::with_level(&PhysicsLevel::of_cform(&geometry, &materials).expect("the wall")).expect("a world")
 }
 
+/// What the player looks at now, by the pick its use key acts on.
 fn looked_at(game: &GameState) -> Option<GameLookTarget> {
-  game.get_frame().looked_at
+  game.find_looked_at(player_id(), &game.find_searchable_holders(player_id()))
+}
+
+/// Returns the digest `game` comes to stepped one tick taking `commands`.
+fn digest_stepped(game: GameState, commands: Vec<GameCommand>) -> GameStateDigest {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+  stepper.step(commands).expect("a step");
+
+  GameStateDigest::of(stepper.get_time().tick, stepper.get_state())
 }
 
 #[test]
@@ -205,4 +219,78 @@ fn searches_a_box_by_its_ball_before_an_item() {
   inventory_box(&mut walled, Vec3::new(0.0, 0.0, 1.5));
 
   assert_eq!(looked_at(&walled), None, "a wall before its ball hides it");
+}
+
+#[test]
+fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
+  let mut used: GameState = game();
+  let near: ObjectId = item(&mut used, Vec3::new(0.1, 0.0, 1.8));
+  let mut taken: GameState = game();
+
+  item(&mut taken, Vec3::new(0.1, 0.0, 1.8));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, used);
+
+  stepper.step([player_control(GameControl::Use)]).expect("a step");
+
+  assert_eq!(stepper.get_state().world.objects.get_parent(near), Some(player_id()));
+  assert!(stepper.get_state().use_asks.is_empty(), "the step takes the use");
+  assert_eq!(
+    GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
+    digest_stepped(
+      taken,
+      vec![player_control(GameControl::Inventory(InventoryCommand::Take {
+        item: near.get_raw()
+      }))]
+    ),
+    "the use took it in the tick a take sent with it would"
+  );
+}
+
+#[test]
+fn use_at_nothing_digests_as_no_command() {
+  let mut far: GameState = game();
+
+  item(&mut far, Vec3::new(0.0, 0.0, 2.5));
+
+  let mut alone: GameState = game();
+
+  item(&mut alone, Vec3::new(0.0, 0.0, 2.5));
+
+  assert_eq!(looked_at(&far), None);
+  assert_eq!(
+    digest_stepped(far, vec![player_control(GameControl::Use)]),
+    digest_stepped(alone, Vec::new())
+  );
+}
+
+#[test]
+fn use_on_a_body_tells_it_searched() {
+  let mut game: GameState = game();
+  let dead: ObjectId = stalker(&mut game, 0.0, Vec3::new(0.0, -1.0, 0.5));
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let events: Vec<GameEvent> = stepper.step([player_control(GameControl::Use)]).expect("a step");
+  let searches: Vec<HolderSearch> = events
+    .into_iter()
+    .filter_map(|event| match event {
+      GameEvent::Search(search) => Some(search),
+      _ => None,
+    })
+    .collect();
+
+  assert_eq!(
+    searches,
+    [HolderSearch {
+      owner: player_id(),
+      holder: dead,
+    }]
+  );
+  assert!(
+    stepper
+      .step(Vec::new())
+      .expect("a step")
+      .iter()
+      .all(|event| !matches!(event, GameEvent::Search(_))),
+    "told once, for the tick it was used at"
+  );
 }

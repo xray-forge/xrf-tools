@@ -124,6 +124,7 @@ impl GameState {
       },
       hooks: start.hooks,
       script_callbacks: ScriptCallbacks::default(),
+      use_asks: Vec::new(),
       channels: GameChannels::default(),
     };
 

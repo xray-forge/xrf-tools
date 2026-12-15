@@ -38,6 +38,9 @@ impl GameState {
           ladders: _,
           entered,
         },
+      // The uses the commands before a step asked, filled between ticks and emptied by the next step, so empty where a
+      // save is written.
+      use_asks: _,
       // What one tick's phases hand later phases, cleared at each tick's start and empty between ticks.
       channels: _,
       // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.

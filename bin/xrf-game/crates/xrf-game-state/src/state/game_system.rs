@@ -12,7 +12,7 @@ pub enum GameSystem {
   Intake,
   /// Creatures' controllers decide what they ask of their bodies and weapons this tick.
   Think,
-  /// Bodies and hands do what was asked: the player moves, holders fire.
+  /// Bodies and hands do what was asked: creatures use what they look at, the player moves, holders fire.
   Act(ActSystem),
   /// What the acts did lands: bullets fly and meet bodies, hits take health.
   Resolve(ResolveSystem),
@@ -31,6 +31,7 @@ impl GameSystem {
     LoopSpan::new(match self {
       Self::Intake => "intake",
       Self::Think => "think",
+      Self::Act(ActSystem::Interact) => "interact",
       Self::Act(ActSystem::Obstacles) => "obstacles",
       Self::Act(ActSystem::Movement) => "movement",
       Self::Act(ActSystem::Weapons) => "weapons",
