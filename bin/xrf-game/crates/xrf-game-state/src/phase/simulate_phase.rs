@@ -1,8 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::{Alife, AlifeContext, AlifeEvent};
+use xrf_game_alife::{Alife, AlifeContext};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_body::CreatureBodiesContext;
-use xrf_game_contract::SoundCue;
 use xrf_game_loop::{LoopSystem, LoopTime};
 use xrf_game_navigation::{
   FormationContext, FormationSlots, Locomotion, LocomotionContext, Navigation, NavigationContext, PatrolContext,
@@ -13,19 +12,21 @@ use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
 
 use crate::phase::simulate_system::SimulateSystem;
-use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
+/// The simulate phase as the writer of its channels: only its step holds one, so no other phase writes them.
+#[derive(Debug)]
+pub struct SimulatePhase {
+  _private: (),
+}
+
 impl GameState {
-  /// Steps simulate `system` with the context built from its fields. Events go to `events`, A-Life's after its own
-  /// hooks heard them.
-  pub(crate) fn step_simulate(
-    &mut self,
-    system: SimulateSystem,
-    time: &LoopTime,
-    events: &mut Vec<GameEvent>,
-  ) -> XrfResult<()> {
+  /// Steps simulate `system` with the context built from its fields. A-Life's events are handed on after its own hooks
+  /// heard them.
+  pub(crate) fn step_simulate(&mut self, system: SimulateSystem, time: &LoopTime) -> XrfResult<()> {
+    let phase: SimulatePhase = SimulatePhase { _private: () };
+
     match system {
       SimulateSystem::Sound => {
         let contacts: Vec<MaterialContact> = self
@@ -35,7 +36,6 @@ impl GameState {
           .iter()
           .map(|told| Self::get_contact(told.mover, &told.event))
           .collect();
-        let mut cues: Vec<SoundCue> = Vec::new();
         let GameWorld { random, stores, .. } = &mut self.world;
 
         MaterialSounds::step(
@@ -47,10 +47,9 @@ impl GameState {
             random,
             contacts: &contacts,
             hooks: &self.hooks.sound,
-            cues: &mut cues,
+            cues: self.channels.contact_cues.write(&phase),
           },
         );
-        events.extend(cues.into_iter().map(GameEvent::Sound));
       }
       SimulateSystem::Patrol => PatrolRoutes::step(
         time,
@@ -102,7 +101,6 @@ impl GameState {
           .get(*player)
           .ok_or_else(|| XrfError::internal(format!("the game holds no record of its player {player}")))?
           .position;
-        let mut alife_events: Vec<AlifeEvent> = Vec::new();
 
         Alife::step(
           time,
@@ -113,10 +111,9 @@ impl GameState {
             hooks: &self.hooks.alife,
             level: self.level.graph_level,
             actor,
-            events: &mut alife_events,
+            events: self.channels.alife_events.write(&phase),
           },
         )?;
-        events.extend(alife_events.into_iter().map(GameEvent::Alife));
       }
       SimulateSystem::Animation => CreatureMotions::step(
         time,

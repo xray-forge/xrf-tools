@@ -5,8 +5,9 @@ use crate::state::game_state::GameState;
 impl GameState {
   /// Hands the tick's channels out as events, in the order their phases wrote them, leaving every channel empty
   /// between ticks: the holders use keys met, movers' steps, what the firearms did, fired and sounded, where bullets
-  /// met, what became of effects, the items used and their sounds, the health hits took and the deaths. Exertions, hits
-  /// and attribute changes stay inside the tick, told through what they caused.
+  /// met, what became of effects, the items used and their sounds, the health hits took, the deaths, the sounds of
+  /// movers' contacts and A-Life's events. Exertions, hits and attribute changes stay inside the tick, told through what
+  /// they caused.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
     let GameChannels {
       searches,
@@ -23,6 +24,8 @@ impl GameState {
       hits,
       damages,
       deaths,
+      contact_cues,
+      alife_events,
     } = &mut self.channels;
 
     events.extend(searches.take().into_iter().map(GameEvent::Search));
@@ -36,6 +39,8 @@ impl GameState {
     events.extend(use_cues.take().into_iter().map(GameEvent::Sound));
     events.extend(damages.take().into_iter().map(GameEvent::Damage));
     events.extend(deaths.take().into_iter().map(GameEvent::Death));
+    events.extend(contact_cues.take().into_iter().map(GameEvent::Sound));
+    events.extend(alife_events.take().into_iter().map(GameEvent::Alife));
     exertions.clear();
     hits.clear();
     attribute_changes.clear();

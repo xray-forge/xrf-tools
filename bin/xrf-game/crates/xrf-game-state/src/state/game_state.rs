@@ -427,7 +427,7 @@ impl LoopState for GameState {
       GameSystem::Think => self.step_think(time),
       GameSystem::Act(system) => self.step_act(system, time)?,
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
-      GameSystem::Simulate(system) => self.step_simulate(system, time, events)?,
+      GameSystem::Simulate(system) => self.step_simulate(system, time)?,
       GameSystem::ScriptUpdate => self.step_script_update(time.step, time.tick),
       GameSystem::Publish => self.step_publish(events),
     }

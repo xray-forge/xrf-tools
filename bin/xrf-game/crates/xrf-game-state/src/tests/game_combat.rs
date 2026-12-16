@@ -2,20 +2,25 @@
 //! health through the tick's phases, holders firing in one tick the same whatever order they step in, that a firearm's
 //! rounds load from and unload into the boxes the inventory places, and that a recoil's kick turns the player's aim as
 //! game state, the same on every run of the same commands with no presentation running, and that the tick's channels
-//! are empty between ticks.
+//! are handed out in the order its phases step and are empty between ticks.
 
+use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_ballistics::BulletHit;
-use xrf_game_contract::{Hit, Shot, ViewState, WeaponCommand};
+use xrf_game_contract::{Hit, MovementAction, Shot, SoundCueKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectId;
+use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
 
 use crate::creature::attack_controller::AttackController;
-use crate::fixtures::combat_fixtures::{add_shooter, add_shooter_at, arm, armed_state, attack, run};
-use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id};
+use crate::fixtures::combat_fixtures::{
+  add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack, run,
+};
+use crate::fixtures::fixture_states::{edit_inventory, player_control, player_id, press, static_data_mut};
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::model::weapon::game_weapon_model_read::GameWeaponModelRead;
 use crate::state::game_attack_command::GameAttackCommand;
@@ -368,4 +373,56 @@ fn ticks_that_shoot_and_hit_leave_every_channel_empty_between_them() {
 
   assert!(events.iter().any(|event| matches!(event, GameEvent::Damage(_))));
   assert!(stepper.get_state().channels.is_empty());
+}
+
+/// The player shoots as it jumps, in the tick A-Life brings a creature near it online.
+#[test]
+fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
+  let mut game: GameState = armed_walking_state();
+  let nearby: ObjectId = ObjectId::of_index(1);
+
+  static_data_mut(&mut game).sound_table = Arc::new(MaterialSoundTable::new(BTreeMap::from([(
+    0,
+    MaterialSoundSet {
+      steps: vec![String::from("floor_step")],
+      collides: Vec::new(),
+    },
+  )])));
+  arm(&mut game, (player_id(), 30));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+
+  run(&mut stepper, Vec::new(), 60);
+
+  // A trigger pulled fires in the tick after.
+  let pulled: Vec<GameEvent> = run(
+    &mut stepper,
+    vec![player_control(GameControl::Weapon(WeaponCommand::Fire {
+      is_down: true,
+    }))],
+    1,
+  );
+
+  assert!(!pulled.iter().any(|event| matches!(event, GameEvent::Shot(_))));
+
+  stepper
+    .restore(61, |game: &mut GameState| {
+      game.world.objects.take_offline(nearby);
+      game.world.stores.alife.until_update = Duration::ZERO;
+
+      Ok(())
+    })
+    .expect("the creature offline, A-Life due");
+
+  let events: Vec<GameEvent> = run(&mut stepper, vec![press(MovementAction::Up, true)], 1);
+  let shot: Option<usize> = events.iter().position(|event| matches!(event, GameEvent::Shot(_)));
+  let sound: Option<usize> = events
+    .iter()
+    .position(|event| matches!(event, GameEvent::Sound(cue) if cue.kind == SoundCueKind::Footstep));
+  let switched: Option<usize> = events.iter().position(|event| matches!(event, GameEvent::Alife(_)));
+
+  assert!(
+    shot.is_some() && shot < sound && sound < switched,
+    "a shot, the jump's sound, then the switch: {events:?}"
+  );
 }

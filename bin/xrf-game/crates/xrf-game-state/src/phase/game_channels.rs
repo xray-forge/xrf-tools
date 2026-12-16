@@ -1,3 +1,4 @@
+use xrf_game_alife::AlifeEvent;
 use xrf_game_attributes::CreatureAttributeChange;
 use xrf_game_ballistics::BulletHit;
 use xrf_game_contract::{Hit, Shot, SoundCue, StaminaExertion};
@@ -10,6 +11,7 @@ use xrf_game_world::TickChannel;
 
 use crate::phase::act_phase::ActPhase;
 use crate::phase::resolve_phase::ResolvePhase;
+use crate::phase::simulate_phase::SimulatePhase;
 
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
@@ -25,7 +27,7 @@ pub struct GameChannels {
   pub weapon_events: TickChannel<WeaponEvent, ActPhase>,
   /// Rounds the firearms fired, which ballistics flies.
   pub shots: TickChannel<Shot, ActPhase>,
-  /// The firearms' sounds; steps go to the events straight from the sound system.
+  /// The firearms' sounds.
   pub cues: TickChannel<SoundCue, ActPhase>,
   /// Bullets meeting a level face or a body's bone.
   pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,
@@ -43,6 +45,10 @@ pub struct GameChannels {
   pub damages: TickChannel<CreatureDamage, ResolvePhase>,
   /// Each creature the tick took from alive to dead.
   pub deaths: TickChannel<CreatureDeath, ResolvePhase>,
+  /// The sounds of the materials movers' steps, jumps and landings met.
+  pub contact_cues: TickChannel<SoundCue, SimulatePhase>,
+  /// What A-Life did to objects, its hooks having heard it.
+  pub alife_events: TickChannel<AlifeEvent, SimulatePhase>,
 }
 
 impl GameChannels {
@@ -63,6 +69,8 @@ impl GameChannels {
       hits,
       damages,
       deaths,
+      contact_cues,
+      alife_events,
     } = self;
 
     searches.is_empty()
@@ -79,5 +87,7 @@ impl GameChannels {
       && hits.is_empty()
       && damages.is_empty()
       && deaths.is_empty()
+      && contact_cues.is_empty()
+      && alife_events.is_empty()
   }
 }
