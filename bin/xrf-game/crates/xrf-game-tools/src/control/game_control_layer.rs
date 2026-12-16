@@ -37,7 +37,7 @@ use crate::read::status::game_status_shown::GameStatusShown;
 /// an id that is no request answered with its refusal; a leave drops the bridge's requests and held input; input end
 /// or quit ends play), then answers waits again, an order the bridge relies on. Requests unanswered when play ends are
 /// answered as failed.
-pub struct GameControl {
+pub struct GameControlLayer {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
   /// Whether a game was started at launch, which readiness then waits for; else the first frame drawn is ready.
@@ -56,7 +56,7 @@ pub struct GameControl {
   tools: Rc<RefCell<GameToolsState>>,
 }
 
-impl GameControl {
+impl GameControlLayer {
   /// Answer to a capture whose writer stopped first.
   pub(crate) const WRITER_GONE: &'static str = "the screenshot writer stopped before it answered";
 
@@ -372,7 +372,7 @@ impl GameControl {
   }
 }
 
-impl Drop for GameControl {
+impl Drop for GameControlLayer {
   /// Answers every pending request as failed before the endpoint closes, so a waiting bridge hears why.
   fn drop(&mut self) {
     for id in self.input.take_unanswered() {
@@ -385,7 +385,7 @@ impl Drop for GameControl {
   }
 }
 
-impl GameLayer<GameLayerContext<'_>> for GameControl {
+impl GameLayer<GameLayerContext<'_>> for GameControlLayer {
   /// Appends due played input, offered to every layer as window events.
   fn feed(&mut self, at: Duration, events: &mut Vec<PlatformEvent>) {
     self.input.feed(Instant::now(), at, events);

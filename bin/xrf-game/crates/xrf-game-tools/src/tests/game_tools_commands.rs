@@ -19,7 +19,7 @@ use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::player_id;
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
-use crate::control::game_control::GameControl;
+use crate::control::game_control_layer::GameControlLayer;
 use crate::devtools::commands::game_inspect_command::GameInspectCommand;
 use crate::devtools::commands::game_panel_command::GamePanelCommand;
 use crate::devtools::commands::game_tools_command::GameToolsCommand;
@@ -39,7 +39,7 @@ fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
     "time factor = inf",
   ));
   let response: serde_json::Value =
-    serde_json::to_value(GameControl::describe_console_answer("7", refused)).expect("JSON");
+    serde_json::to_value(GameControlLayer::describe_console_answer("7", refused)).expect("JSON");
   assert_eq!(response["ok"], false);
   assert_eq!(
     response["error"],

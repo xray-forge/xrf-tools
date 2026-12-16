@@ -8,7 +8,7 @@ use xrf_game_presentation::{GameConsole, GameOverlayTools, GameScreenshotTaker};
 use xrf_logging::{LogLevels, LogTail};
 
 use crate::console::game_tools_console::GameToolsConsole;
-use crate::control::game_control::GameControl;
+use crate::control::game_control_layer::GameControlLayer;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::game_tools_state::GameToolsState;
 use crate::overlay::game_tools_overlay::GameToolsOverlay;
@@ -57,9 +57,9 @@ impl GameTools {
   }
 
   /// Creates the control endpoint's layer for `endpoint`, ready once a game started at launch stands ready when
-  /// `is_starting`, its waits watching `log` (`GameControl`).
-  pub fn create_control(&self, endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> GameControl {
-    GameControl::new(endpoint, is_starting, log, Rc::clone(&self.state))
+  /// `is_starting`, its waits watching `log` (`GameControlLayer`).
+  pub fn create_control(&self, endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> GameControlLayer {
+    GameControlLayer::new(endpoint, is_starting, log, Rc::clone(&self.state))
   }
 
   /// Creates the overlay's developer half for a development run (`is_development`), its drawer showing `log`, lent to

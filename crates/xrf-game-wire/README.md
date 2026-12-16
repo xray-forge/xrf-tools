@@ -76,7 +76,7 @@ finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths coun
 
 A console line's bound is never below the command model's longest rest of a line (`CommandKind::LONGEST_REST`), so a
 line the console takes whole crosses the wire; the game's tests, which link both, hold the two
-(`bin/xrf-game/src/tests/game_control.rs`).
+(`bin/xrf-game/crates/xrf-game-tools/src/tests/game_control_layer.rs`).
 
 ### Request kinds
 

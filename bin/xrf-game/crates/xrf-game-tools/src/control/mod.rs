@@ -1,5 +1,5 @@
-pub(crate) mod game_control;
 pub(crate) mod game_control_input;
+pub(crate) mod game_control_layer;
 pub(crate) mod game_control_read;
 pub(crate) mod game_control_wait;
 pub(crate) mod game_held_button;

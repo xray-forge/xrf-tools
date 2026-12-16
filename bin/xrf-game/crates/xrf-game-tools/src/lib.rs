@@ -16,7 +16,7 @@ pub(crate) mod screenshot;
 mod tests;
 pub(crate) mod timing;
 
-pub use crate::control::game_control::GameControl;
+pub use crate::control::game_control_layer::GameControlLayer;
 pub use crate::control::game_wait_log::GameWaitLog;
 pub use crate::game_tools::GameTools;
 pub use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;

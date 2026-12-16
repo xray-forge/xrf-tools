@@ -16,7 +16,7 @@ use xrf_game_presentation::{
 use xrf_game_server::{GameLoadId, GameServer, GameServerSaves};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
-use xrf_game_tools::{GameControl, GameScreenshotDirectories, GameTools, GameWaitLog};
+use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, GameWaitLog};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;
 use xrf_logging::LogLevels;
@@ -147,7 +147,7 @@ impl GameRun {
     let tools: GameTools = GameTools::default();
     let console: GameConsole = tools.create_console(log.levels);
     // It answers once the game started at launch stands ready, or the first frame is drawn with none started.
-    let control: Option<GameControl> =
+    let control: Option<GameControlLayer> =
       Self::start_endpoint(window, directories, &console, waker.to_waker())?.map(|endpoint| {
         tools.create_control(
           endpoint,

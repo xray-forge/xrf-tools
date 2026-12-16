@@ -20,7 +20,7 @@ use xrf_game_state::{GamePauseReason, GameState};
 use xrf_game_wire::{GameCaptureMode, GameRequestKind, GameResponse, GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatches;
 
-use crate::control::game_control::GameControl;
+use crate::control::game_control_layer::GameControlLayer;
 use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
@@ -62,9 +62,9 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
     Waker::noop().clone(),
   )
   .expect("the writer's thread starts");
-  let kind: GameScreenshotKind = GameControl::get_capture_kind(GameCaptureMode::default());
+  let kind: GameScreenshotKind = GameControlLayer::get_capture_kind(GameCaptureMode::default());
   let GameScreenshotJobFixture { job, frame, answer } = screenshot_job(kind, GameScreenshotPlace::Captures);
-  let mut pending: Pending<Result<Value, String>> = GameControl::follow_capture(answer);
+  let mut pending: Pending<Result<Value, String>> = GameControlLayer::follow_capture(answer);
 
   writer.write(job);
 
@@ -102,7 +102,7 @@ fn answers_a_capture_only_once_its_file_is_written_with_its_mode_by_the_readings
     "the renderer reported no frame yet"
   );
   assert_eq!(
-    GameControl::get_capture_kind(GameCaptureMode::Clean),
+    GameControlLayer::get_capture_kind(GameCaptureMode::Clean),
     GameScreenshotKind::Clean
   );
 
@@ -119,7 +119,7 @@ fn fails_a_capture_by_its_reason_alone() {
     .expect("sent");
 
   assert_eq!(
-    serde_json::to_value(poll_capture(&mut GameControl::follow_capture(answer))).expect("JSON")["error"],
+    serde_json::to_value(poll_capture(&mut GameControlLayer::follow_capture(answer))).expect("JSON")["error"],
     "the window drew no frame to take in 10 s"
   );
 
@@ -129,7 +129,7 @@ fn fails_a_capture_by_its_reason_alone() {
   drop(reply);
 
   assert_eq!(
-    serde_json::to_value(poll_capture(&mut GameControl::follow_capture(answer))).expect("JSON")["error"],
+    serde_json::to_value(poll_capture(&mut GameControlLayer::follow_capture(answer))).expect("JSON")["error"],
     "the screenshot writer stopped before it answered"
   );
 }

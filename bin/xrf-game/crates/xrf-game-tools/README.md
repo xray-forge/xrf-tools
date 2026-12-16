@@ -14,7 +14,7 @@ the one place the root assembles the tools from, every part it creates sharing t
 beside presentation's) with the tools' own beside them, in every run, so a release run lists every command;
 `start_screenshots` gives the screenshot taker and `create_control` the endpoint's layer; `create_overlay` gives the
 developer half in a development run and `()` in a release run. The root keeps the run's assembly: it builds the console,
-starts the endpoint and pushes `GameControl` as the topmost layer, and fills `GameScreenshotDirectories` from its
+starts the endpoint and pushes `GameControlLayer` as the topmost layer, and fills `GameScreenshotDirectories` from its
 directories.
 
 ## Parts
@@ -35,7 +35,7 @@ Each part keeps the module path it had below the root's `tools/` (`crate::devtoo
 | `memory/`       | The process's memory, watched for the status and the graphics panel.                                    |
 
 Every item is `pub(crate)` unless the root needs it; those are `pub` and re-exported at the crate root: the run's
-assembly (`GameTools`, `GameControl`, `GameWaitLog`, `GameScreenshotDirectories`).
+assembly (`GameTools`, `GameControlLayer`, `GameWaitLog`, `GameScreenshotDirectories`).
 
 ## Log targets
 
