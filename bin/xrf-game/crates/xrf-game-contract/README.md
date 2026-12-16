@@ -70,8 +70,9 @@ depends on another.
 - **`SoundCue`**: a sound the game decided an object makes, which presentation plays and the loop never reads back. It
   names its kind, the sound relative to `sounds\`, the object making it, where it sounds in engine space and its volume
   against the sound's own. Any system may emit cues without depending on the sound system.
-- **`SoundCueKind`**: what made a cue (a footstep, an impact, a weapon or an item's use), so presentation routes and
-  scales it as X-Ray does that kind.
+- **`SoundKind`**: what a sound is, as X-Ray's `ESoundTypes`: a step, a collision, a firearm's draw, holster, shot,
+  empty click or reload, or an item's use. The cue's maker says it, and a reader decides what it means to it:
+  presentation routes and scales the cue by it.
 
 ## Checks
 

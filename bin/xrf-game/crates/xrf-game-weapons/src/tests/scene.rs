@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_collections::{HashMap, OrderedMap};
-use xrf_game_contract::{Difficulty, Shot, SoundCue, ViewState, WeaponCommand};
+use xrf_game_contract::{Difficulty, Shot, SoundCue, SoundKind, ViewState, WeaponCommand};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
 use xrf_game_world::{Online, RandomStreams, Store};
@@ -281,6 +281,11 @@ impl Scene {
   /// The sounds chosen since the last call, by reference.
   pub(crate) fn take_sounds(&mut self) -> Vec<String> {
     self.cues.drain(..).map(|cue| cue.reference).collect()
+  }
+
+  /// What the sounds chosen since the last call are.
+  pub(crate) fn take_sound_kinds(&mut self) -> Vec<SoundKind> {
+    self.cues.drain(..).map(|cue| cue.kind).collect()
   }
 
   /// Changes `holder`'s row by `change`.

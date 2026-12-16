@@ -1,4 +1,4 @@
-use xrf_game_contract::{SoundCue, SoundCueKind};
+use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_loop::LoopTime;
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
@@ -87,7 +87,7 @@ impl MaterialSounds {
       MaterialContactKind::Landing { .. } => (Self::SOFT_LANDING_POWER, None),
     };
     let position: Vec3 = contact.feet + Vec3::Y * Self::SOUND_HEIGHT;
-    let cue = |kind: SoundCueKind, reference: &String, volume: f32| SoundCue {
+    let cue = |kind: SoundKind, reference: &String, volume: f32| SoundCue {
       kind,
       reference: reference.clone(),
       object: contact.object,
@@ -97,7 +97,7 @@ impl MaterialSounds {
     let mut cues: Vec<SoundCue> = Vec::new();
 
     if let Some(step) = Self::pick_step((contact, set), (last_steps, tick), random) {
-      cues.push(cue(SoundCueKind::Footstep, &set.steps[step], power));
+      cues.push(cue(SoundKind::Step, &set.steps[step], power));
     }
 
     if let Some(speed) = impact
@@ -108,7 +108,7 @@ impl MaterialSounds {
         config.collide_min_volume + speed * (config.collide_max_volume - config.collide_min_volume) / Self::IMPACT_SPAN;
 
       if let Some(reference) = usize::try_from(index).ok().and_then(|index| set.collides.get(index)) {
-        cues.push(cue(SoundCueKind::Impact, reference, volume));
+        cues.push(cue(SoundKind::Collision, reference, volume));
       }
     }
 

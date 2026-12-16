@@ -1,4 +1,4 @@
-use xrf_game_contract::{SoundCue, SoundCueKind};
+use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::RandomStreams;
 use xrf_math::glam::Vec3;
@@ -42,7 +42,7 @@ impl Weapons<'_> {
 
         if let Some(variant) = layer.get(index) {
           cues.push(SoundCue {
-            kind: SoundCueKind::Weapon,
+            kind: Self::get_sound_kind(event.kind),
             reference: variant.reference.clone(),
             object: event.owner,
             position,
@@ -59,6 +59,22 @@ impl Weapons<'_> {
       .get_records()
       .get(holder)
       .is_some_and(|record| record.class == ClsId::SActor)
+  }
+
+  /// What the sounds of `kind` are to those who hear them: everything done to a weapon in hand but firing it is
+  /// handling it.
+  pub(crate) fn get_sound_kind(kind: WeaponEventKind) -> SoundKind {
+    match kind {
+      WeaponEventKind::Show => SoundKind::WeaponDraw,
+      WeaponEventKind::Hide => SoundKind::WeaponHolster,
+      WeaponEventKind::Shot { .. } => SoundKind::WeaponShot,
+      WeaponEventKind::EmptyClick { .. } => SoundKind::WeaponEmptyClick,
+      WeaponEventKind::Reload { .. }
+      | WeaponEventKind::SwitchMode
+      | WeaponEventKind::Open
+      | WeaponEventKind::AddCartridge
+      | WeaponEventKind::Close { .. } => SoundKind::WeaponReload,
+    }
   }
 
   /// The lines `kind` plays on a weapon of class `weapon`, the first it gives winning, as `PlaySoundShot`,

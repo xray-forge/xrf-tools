@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use xrf_game_ballistics::BulletHit;
 use xrf_game_behaviour::AttackController;
-use xrf_game_contract::{Hit, MovementAction, Shot, SoundCueKind, ViewState, WeaponCommand};
+use xrf_game_contract::{Hit, MovementAction, Shot, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
 use xrf_game_objects::ObjectId;
@@ -418,7 +418,7 @@ fn a_tick_tells_its_shot_before_the_sound_of_a_jump_and_what_alife_switched() {
   let shot: Option<usize> = events.iter().position(|event| matches!(event, GameEvent::Shot(_)));
   let sound: Option<usize> = events
     .iter()
-    .position(|event| matches!(event, GameEvent::Sound(cue) if cue.kind == SoundCueKind::Footstep));
+    .position(|event| matches!(event, GameEvent::Sound(cue) if cue.kind == SoundKind::Step));
   let switched: Option<usize> = events.iter().position(|event| matches!(event, GameEvent::Alife(_)));
 
   assert!(

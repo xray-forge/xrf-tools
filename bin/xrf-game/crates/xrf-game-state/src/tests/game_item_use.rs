@@ -4,7 +4,7 @@ use std::time::Duration;
 use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::{CreatureRequests, SoundCue, SoundCueKind, WeaponCommand};
+use xrf_game_contract::{CreatureRequests, SoundCue, SoundKind, WeaponCommand};
 use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectRefusal, EffectStacking, StackPolicy};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
@@ -136,7 +136,7 @@ fn the_player_uses_a_medkit_at_the_next_tick_healing_and_resting_and_spending_it
   )));
   assert!(
     events.contains(&GameEvent::Sound(SoundCue {
-      kind: SoundCueKind::Use,
+      kind: SoundKind::ItemUse,
       reference: String::from("interface\\inv_medkit"),
       object: player_id(),
       position: game

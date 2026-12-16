@@ -12,7 +12,7 @@ material pair's sounds in `gamemtl.xr`, using the actor's `creatures\actor` pair
 - **Jumps and landings:** X-Ray plays no sound of its own for them and leaves both to scripts. The defaults sound a
   jump as a running step and a soft landing as a running step. A landing faster than 4 m/s sounds as a sprinting step
   plus one of the pair's collide sounds, with volume scaled between `[sound] snd_collide_min_volume` and
-  `snd_collide_max_volume`.
+  `snd_collide_max_volume`. Every step sound is a `SoundKind::Step`, the collide sound a `SoundKind::Collision`.
 - **Wading** needs nothing extra: the contact names the passable material the body stands in, such as water or bushes,
   before the ground.
 

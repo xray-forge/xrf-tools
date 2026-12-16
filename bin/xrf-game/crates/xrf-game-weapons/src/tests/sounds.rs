@@ -1,4 +1,4 @@
-use xrf_game_contract::WeaponCommand;
+use xrf_game_contract::{SoundKind, WeaponCommand};
 use xrf_game_objects::ObjectId;
 
 use crate::config::weapon_kind::WeaponKind;
@@ -135,4 +135,63 @@ fn the_actors_lines_come_first_and_a_double_barrel_reloads_on_its_own_two() {
   );
   assert_eq!(reload(true, false, WeaponKind::DoubleBarrel), ["snd_reload"]);
   assert_eq!(reload(false, true, WeaponKind::DoubleBarrel), ["snd_reload_1"]);
+}
+
+#[test]
+fn a_weapons_sounds_say_what_they_are() {
+  let mut scene: Scene = Scene::new();
+  let rifle: ObjectId = scene.give(RIFLE);
+
+  scene.load(rifle, (1, 0));
+  scene.activate(scene.player, rifle);
+  scene.run(0.6);
+  assert_eq!(scene.take_sound_kinds(), [SoundKind::WeaponDraw]);
+
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(0.3);
+  assert_eq!(scene.take_sound_kinds(), [SoundKind::WeaponShot]);
+
+  scene.command(WeaponCommand::Fire { is_down: true });
+  scene.command(WeaponCommand::Fire { is_down: false });
+  scene.run(0.01);
+  assert_eq!(scene.take_sound_kinds(), [SoundKind::WeaponEmptyClick]);
+
+  scene.give(FMJ);
+  scene.command(WeaponCommand::Reload);
+  scene.run(0.01);
+  assert_eq!(scene.take_sound_kinds(), [SoundKind::WeaponReload]);
+}
+
+#[test]
+fn every_event_gives_its_sound_kind_and_handling_a_weapon_is_never_a_shot() {
+  for (event, kind) in [
+    (WeaponEventKind::Show, SoundKind::WeaponDraw),
+    (WeaponEventKind::Hide, SoundKind::WeaponHolster),
+    (
+      WeaponEventKind::Shot {
+        is_first: true,
+        is_misfired: false,
+      },
+      SoundKind::WeaponShot,
+    ),
+    (
+      WeaponEventKind::EmptyClick { is_misfired: false },
+      SoundKind::WeaponEmptyClick,
+    ),
+    (
+      WeaponEventKind::Reload {
+        is_empty: false,
+        is_misfired: false,
+        is_single: true,
+      },
+      SoundKind::WeaponReload,
+    ),
+    (WeaponEventKind::SwitchMode, SoundKind::WeaponReload),
+    (WeaponEventKind::Open, SoundKind::WeaponReload),
+    (WeaponEventKind::AddCartridge, SoundKind::WeaponReload),
+    (WeaponEventKind::Close { is_empty: false }, SoundKind::WeaponReload),
+  ] {
+    assert_eq!(Weapons::get_sound_kind(event), kind, "{event:?}");
+  }
 }

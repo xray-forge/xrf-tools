@@ -1,5 +1,5 @@
 use xrf_game_archive::StateHasher;
-use xrf_game_contract::{SoundCue, SoundCueKind};
+use xrf_game_contract::{SoundCue, SoundKind};
 use xrf_math::glam::Vec3;
 
 use crate::tests::fixture_sounds::FixtureSounds;
@@ -13,7 +13,7 @@ fn plays_a_step_sound_of_the_ground_above_the_feet_at_the_step_power() {
   let cues: Vec<SoundCue> = step(&mut sounds(), 1, &[contact(WALK, Some(GRAVEL))]);
 
   assert_eq!(cues.len(), 1);
-  assert_eq!(cues[0].kind, SoundCueKind::Footstep);
+  assert_eq!(cues[0].kind, SoundKind::Step);
   assert!(cues[0].reference.starts_with("gravel_"), "{}", cues[0].reference);
   assert_eq!(cues[0].position, Vec3::new(1.0, 2.5, 3.0));
   assert_eq!(cues[0].volume, 0.25);
@@ -66,7 +66,7 @@ fn sounds_a_jump_as_a_running_step() {
   let cues: Vec<SoundCue> = step(&mut sounds(), 1, &[contact(MaterialContactKind::Jump, Some(GRAVEL))]);
 
   assert_eq!(cues.len(), 1);
-  assert_eq!(cues[0].kind, SoundCueKind::Footstep);
+  assert_eq!(cues[0].kind, SoundKind::Step);
   assert_eq!(cues[0].volume, MaterialSounds::JUMP_POWER);
 }
 
@@ -76,6 +76,7 @@ fn sounds_a_soft_landing_as_a_running_step() {
   let cues: Vec<SoundCue> = step(&mut sounds(), 1, &[contact(landing, Some(GRAVEL))]);
 
   assert_eq!(cues.len(), 1);
+  assert_eq!(cues[0].kind, SoundKind::Step);
   assert_eq!(cues[0].volume, MaterialSounds::SOFT_LANDING_POWER);
 }
 
@@ -86,9 +87,9 @@ fn sounds_a_hard_landing_as_a_sprinting_step_with_an_impact_by_its_speed() {
   let config: MaterialSoundsConfig = MaterialSoundsConfig::default();
 
   assert_eq!(cues.len(), 2);
-  assert_eq!(cues[0].kind, SoundCueKind::Footstep);
+  assert_eq!(cues[0].kind, SoundKind::Step);
   assert_eq!(cues[0].volume, MaterialSounds::HARD_LANDING_POWER);
-  assert_eq!(cues[1].kind, SoundCueKind::Impact);
+  assert_eq!(cues[1].kind, SoundKind::Collision);
   assert!(cues[1].reference.starts_with("gravel_hit_"), "{}", cues[1].reference);
   assert_eq!(
     cues[1].volume,
@@ -102,7 +103,7 @@ fn lands_hard_without_an_impact_on_ground_without_collide_sounds() {
   let cues: Vec<SoundCue> = step(&mut sounds(), 1, &[contact(landing, Some(METAL))]);
 
   assert_eq!(cues.len(), 1);
-  assert_eq!(cues[0].kind, SoundCueKind::Footstep);
+  assert_eq!(cues[0].kind, SoundKind::Step);
 }
 
 #[test]

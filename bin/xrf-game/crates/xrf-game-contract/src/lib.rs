@@ -27,4 +27,4 @@ pub use crate::movement::stamina_activity::StaminaActivity;
 pub use crate::movement::stamina_exertion::StaminaExertion;
 pub use crate::rules::difficulty::Difficulty;
 pub use crate::sound::sound_cue::SoundCue;
-pub use crate::sound::sound_cue_kind::SoundCueKind;
+pub use crate::sound::sound_kind::SoundKind;
