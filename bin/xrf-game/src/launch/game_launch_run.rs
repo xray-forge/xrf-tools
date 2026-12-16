@@ -71,6 +71,8 @@ pub enum GameLaunchRun {
   Console {
     /// File of the lines; `None` for standard input.
     file: Option<PathBuf>,
+    /// Directory the run's saves are kept in; `None` for a run that keeps none.
+    saves: Option<PathBuf>,
     /// Whether the run is a development one, running the development commands.
     is_development: bool,
   },

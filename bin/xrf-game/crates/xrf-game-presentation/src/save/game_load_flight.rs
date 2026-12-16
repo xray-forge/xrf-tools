@@ -3,18 +3,9 @@ use std::sync::mpsc::{Receiver, Sender};
 use xrf_error::XrfResult;
 use xrf_game_server::{GameLoadAnswer, GameSaveRestored};
 
-use crate::save::game_save_read_answer::GameSaveReadAnswer;
-
-/// A load on its way: its save read off the main thread, then put in place by the loop between ticks; each answers its
-/// asker once done.
+/// A save the loop puts in place between ticks, answering its load's asker once done; play settles it each frame.
 #[derive(Debug)]
-pub(crate) enum GameLoadFlight {
-  Reading {
-    reply: Sender<GameLoadAnswer>,
-    read: Receiver<GameSaveReadAnswer>,
-  },
-  Restoring {
-    reply: Sender<GameLoadAnswer>,
-    restored: Receiver<XrfResult<GameSaveRestored>>,
-  },
+pub(crate) struct GameLoadFlight {
+  pub(crate) reply: Sender<GameLoadAnswer>,
+  pub(crate) restored: Receiver<XrfResult<GameSaveRestored>>,
 }

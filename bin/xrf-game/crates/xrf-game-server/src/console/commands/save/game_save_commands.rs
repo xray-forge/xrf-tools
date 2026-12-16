@@ -1,4 +1,4 @@
-use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry};
+use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_save::SaveName;
 
 use crate::console::commands::save::game_load_command::GameLoadCommand;
@@ -6,13 +6,15 @@ use crate::console::commands::save::game_save_command::GameSaveCommand;
 use crate::console::commands::save::game_saves_command::GameSavesCommand;
 use crate::console::commands::save::game_saves_delete_command::GameSavesDeleteCommand;
 use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::save::game_server_saves::GameServerSaves;
 
-/// Console `save`, `load`, `saves` and `saves delete`. They ask play through effects, sending nothing to the loop, so
-/// they work while paused; a save copies the state between ticks and writes it off the loop's thread, a load reads off
-/// the main thread and puts the save in place between ticks, or opens it from its spawn when it stands elsewhere, and a
-/// listing or deletion runs off the main thread too. Each answers once done; the quick save and load keys, the menu and
-/// its saves window run them as lines. A save's name is the rest of the line, spaces and all, as X-Ray's `save` takes
-/// it.
+/// Console `save`, `load`, `saves` and `saves delete`. They send nothing to the loop, so they work while paused: a save
+/// asks play through an effect, copies the state between ticks and writes it off the loop's thread; a load reads off
+/// the main thread through the run's saves, whose owner puts the save in place between ticks, or opens it from its
+/// spawn when it stands elsewhere; a listing or deletion runs off the main thread too. Each answers once done; the
+/// quick save and load keys, the menu and its saves window run them as lines. A save's name is the rest of the line,
+/// spaces and all, as X-Ray's `save` takes it.
 pub(crate) struct GameSaveCommands;
 
 impl GameSaveCommands {
@@ -25,6 +27,16 @@ impl GameSaveCommands {
     registry.register(ConsoleCommand::of::<GameLoadCommand>());
     registry.register(ConsoleCommand::of::<GameSavesCommand>());
     registry.register(ConsoleCommand::of::<GameSavesDeleteCommand>());
+  }
+
+  /// Returns the run's saves `line` lends, or the answer `refused` with why, for a run that keeps none.
+  pub(crate) fn require_saves<'a>(
+    line: &GameServerLine<'a>,
+    refused: &str,
+  ) -> Result<&'a GameServerSaves, ConsoleReply> {
+    line
+      .saves
+      .ok_or_else(|| ConsoleReply::Now(ConsoleAnswer::fail(format!("{refused}: {}", GameServerLine::NO_SAVES))))
   }
 
   /// Reads the optional save name `given`, all of it trimmed, refusing a name a save cannot have.

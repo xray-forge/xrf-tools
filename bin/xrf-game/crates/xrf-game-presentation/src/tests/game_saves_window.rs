@@ -10,14 +10,13 @@ use xrf_game_overlay::OverlayImages;
 use xrf_game_save::{
   SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveSlot, SaveStore,
 };
-use xrf_game_server::GameSaveDeleteAnswer;
+use xrf_game_server::{GameSaveDeleteAnswer, GameServerLine, GameServerSaves};
 use xrf_game_state::fixtures::fixture_states::{save_context, squad_state};
 use xrf_game_state::{GameSaveContext, GameState};
 use xrf_game_ui::{UiSavesAction, UiSavesRow};
 
 use crate::fixtures::fixture_presentation::{screenshot_frame, temporary_directory};
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
-use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 
 /// Writes the save named `name` of an empty body into `store`, in the slot the store gives it, with the thumbnail of a
@@ -59,11 +58,11 @@ fn write_save(store: &SaveStore, name: &str) {
 }
 
 /// Fills `window` over `saves` until its listing came, as the menu's builds do, leasing from `images`.
-fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameSaves, images: &OverlayImages) -> Vec<UiSavesRow> {
+fn fill_until_listed(window: &mut GameSavesWindow, saves: &GameServerSaves, images: &OverlayImages) -> Vec<UiSavesRow> {
   let until: Instant = Instant::now() + Duration::from_secs(10);
 
   loop {
-    window.fill(saves, true, images);
+    window.fill(Some(saves), true, images);
 
     if !window.lend().is_listing() {
       return window.lend().get_rows().to_vec();
@@ -82,7 +81,7 @@ fn lists_as_it_opens_with_each_thumbnail_leased_and_again_once_a_save_is_deleted
   write_save(&store, "first light");
   write_save(&store, "quicksave_1");
 
-  let saves: GameSaves = GameSaves::new(Some(directory));
+  let saves: GameServerSaves = GameServerSaves::new(directory);
   let images: OverlayImages = OverlayImages::new(&egui::Context::default());
   let mut window: GameSavesWindow = GameSavesWindow::default();
   let rows: Vec<UiSavesRow> = fill_until_listed(&mut window, &saves, &images);
@@ -155,4 +154,16 @@ fn turns_clicks_into_lines_and_a_load_over_a_game_closes_the_menu() {
   window.lend().ask(UiSavesAction::Back);
 
   assert_eq!(window.take_asked(true), (Vec::new(), true));
+}
+
+#[test]
+fn says_a_run_keeps_no_saves_with_none_listed() {
+  let images: OverlayImages = OverlayImages::new(&egui::Context::default());
+  let mut window: GameSavesWindow = GameSavesWindow::default();
+
+  window.fill(None, true, &images);
+
+  assert!(!window.lend().is_listing());
+  assert!(window.lend().get_rows().is_empty());
+  assert_eq!(window.lend().get_notice(), Some(GameServerLine::NO_SAVES));
 }

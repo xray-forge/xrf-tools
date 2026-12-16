@@ -11,9 +11,9 @@ use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_presentation::{
   GameConsole, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GamePresentationLoad,
-  GameQuitReason, GameRunEnd, GameSaves, GameScreenshotTaker, GameStartup, GameWindowInput,
+  GameQuitReason, GameRunEnd, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
-use xrf_game_server::{GameLoadId, GameServer};
+use xrf_game_server::{GameLoadId, GameServer, GameServerSaves};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
 use xrf_game_tools::{GameControl, GameScreenshotDirectories, GameTools, GameWaitLog};
@@ -54,15 +54,23 @@ impl GameRun {
   pub fn run(plan: &GameLaunchPlan, directories: &GameDirectories, log: GameLog) -> XrfResult<GameRunEnd> {
     let window: &GameWindowOptions = match &plan.run {
       GameLaunchRun::Verify(replay) => return Self::run_headless(plan, replay),
-      GameLaunchRun::Console { file, is_development } => {
+      GameLaunchRun::Console {
+        file,
+        saves,
+        is_development,
+      } => {
         let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
-        let server: GameServer<()> = GameServer::new(
+        let mut server: GameServer<()> = GameServer::new(
           plan.read_tree()?,
           plan.run.get_mode(),
           build_info!(),
           pool,
           Waker::noop().clone(),
         );
+
+        if let Some(directory) = saves {
+          server = server.with_saves(GameServerSaves::new(directory.clone()));
+        }
 
         return GameRunConsole::new(server, log.levels, *is_development).run_input(file.as_deref());
       }
@@ -129,6 +137,10 @@ impl GameRun {
       Arc::clone(&pool),
       waker.to_waker(),
     );
+
+    if let Some(directory) = directories.get_saves_directory() {
+      server = server.with_saves(GameServerSaves::new(directory));
+    }
     let is_starting: bool = start.is_some();
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
     // does not wait for the level's. A start no one watches that fails ends the run, so a bridge tells why and a check
@@ -200,7 +212,6 @@ impl GameRun {
           screenshot_taker,
         )
         .with_launch(launch)
-        .with_saves(GameSaves::new(directories.get_saves_directory()))
         .with_development(window.is_development),
         layers,
         GameStartup::new(&app.hosted),

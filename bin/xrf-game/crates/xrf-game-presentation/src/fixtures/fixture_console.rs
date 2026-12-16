@@ -36,7 +36,7 @@ pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::defau
 pub static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
 /// Creates the play lend for a console line over `settings` and `window_input`, nothing timed, with a game played in a
-/// development run.
+/// development run keeping no saves.
 pub fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
   window_input: &'a mut GameWindowInput,
@@ -47,6 +47,7 @@ pub fn lend_play<'a>(
     main_times: &UNTIMED,
     flow: GameFlowStage::Playing,
     levels: Vec::new(),
+    saves: None,
     is_development: true,
   }
 }

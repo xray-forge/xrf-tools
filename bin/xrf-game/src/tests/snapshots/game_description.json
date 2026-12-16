@@ -719,6 +719,16 @@
             "availability": "release"
           },
           {
+            "name": "saves",
+            "help": "Directory the run's saves are kept in; with none, the run keeps no saves",
+            "value_name": "DIR",
+            "possible_values": [],
+            "default": null,
+            "flag": false,
+            "required": false,
+            "availability": "release"
+          },
+          {
             "name": "development",
             "help": "Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins",
             "value_name": null,

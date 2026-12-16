@@ -1,29 +1,38 @@
 use std::fmt::Debug;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession};
+use xrf_game_save::{
+  SaveBuild, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SaveOrigin, SavePlayer, SaveSlot,
+  SaveStore,
+};
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GameState};
 use xrf_logging::{LogFilter, LogLevels};
+use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::save::game_server_saves::GameServerSaves;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 pub const WAIT: Duration = Duration::from_secs(5);
 
 /// A test game run with no window, as play runs one for the server's commands: its loop while a game runs, with the
-/// A-Life history kept beside it, in a development run. Its default runs no game.
+/// A-Life history kept beside it, and its saves, in a development run. Its default runs no game and keeps no saves.
 #[derive(Default)]
 pub struct GameServerFixture {
   /// The running game's loop; `None` while no game runs.
   pub game: Option<GameLoop<GameState>>,
   /// A-Life events kept since the game began, as the simulation keeps them from the loop.
   pub alife_history: GameAlifeHistory,
+  /// The run's saves; `None` while it keeps none.
+  pub saves: Option<GameServerSaves>,
 }
 
 impl GameServerFixture {
@@ -36,8 +45,14 @@ impl GameServerFixture {
   pub fn over(game: GameLoop<GameState>) -> Self {
     Self {
       game: Some(game),
-      alife_history: GameAlifeHistory::default(),
+      ..Self::default()
     }
+  }
+
+  /// Keeps the run's saves in the directory `name` ([`saves_directory`]).
+  pub fn with_saves(mut self, name: &str) -> Self {
+    self.saves = Some(GameServerSaves::new(saves_directory(name)));
+    self
   }
 
   /// Returns whether a game is played: one runs.
@@ -67,6 +82,7 @@ impl GameServerFixture {
   pub fn lend<'a>(&'a self, log_levels: &'a LogLevels, effects: &'a mut Vec<GameServerEffect>) -> GameServerLine<'a> {
     GameServerLine {
       game: self.lend_game(),
+      saves: self.saves.as_ref(),
       is_development: true,
       is_played: self.is_played(),
       levels: self.list_levels(),
@@ -125,6 +141,60 @@ impl GameServerFixture {
       std::thread::sleep(Duration::from_millis(1));
     }
   }
+}
+
+/// Returns the directory `name` of saves, under this test run's own generated resources, so no earlier run's saves
+/// are in it; nothing is made, the first save written making it, and a store lists an absent one as holding none.
+pub fn saves_directory(name: &str) -> PathBuf {
+  GeneratedResources::path(&format!("game/saves-{name}"))
+}
+
+/// Writes the save named `name` into the saves of `directory`, in the slot the store gives it: one of spawn `all` on
+/// Zaton, written at `written_unix_ms`, with no thumbnail and an empty body, so it lists and reads but puts nothing
+/// in place. Returns its file.
+pub fn write_save(directory: &Path, name: &str, written_unix_ms: u64) -> PathBuf {
+  let store: SaveStore = SaveStore::new(directory.to_path_buf());
+  let file: SaveFile = SaveFile {
+    header: SaveHeader {
+      name: String::from(name),
+      origin: SaveOrigin {
+        build: SaveBuild {
+          version: String::from("0.1.0"),
+          commit: None,
+          is_dirty: false,
+        },
+        spawn: String::from("all"),
+        level: SaveLevel {
+          name: String::from("zaton"),
+          identity: 0,
+        },
+        key_spaces: Vec::new(),
+      },
+      moment: SaveMoment {
+        tick: 40,
+        game_ms: 0,
+        time_of_day_s: 9.0 * 3600.0,
+        written_unix_ms,
+      },
+      player: SavePlayer {
+        name: String::new(),
+        health: 1.0,
+      },
+      seed: 0,
+      parts: Vec::new(),
+      migrations: Vec::new(),
+      digest: 0,
+    },
+    thumbnail: Vec::new(),
+    body: Vec::new(),
+  };
+  let slot: SaveSlot = store
+    .find_slot(&SaveName::new(name).expect("a save's name"))
+    .expect("a slot");
+
+  store
+    .write(&slot, &file.encode(SaveCompression::DEFAULT).expect("the save encodes"))
+    .expect("the save is written")
 }
 
 /// Polls `reply` until answered, as play does each frame, failing after [`WAIT`].

@@ -1,12 +1,15 @@
 //! The `console` verb's run: each line printed after `> ` with its answer, the server's commands alone, a command only
-//! the window runs answered as needing one, the saves refused, and the run ended at `quit`, the input's end or the
-//! first line that fails, with no game or over one adopted.
+//! the window runs answered as needing one, the saves listed, deleted and loaded where it keeps them and refused where
+//! it keeps none, and the run ended at `quit`, the input's end or the first line that fails, with no game or over one
+//! adopted.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_game_presentation::{GameQuitReason, GameRunEnd};
 use xrf_game_server::fixtures::fixture_game_server::{create_played_server, create_server};
-use xrf_game_server::{GameServer, GameServerLine};
+use xrf_game_server::fixtures::fixture_server::{saves_directory, write_save};
+use xrf_game_server::{GameServer, GameServerLine, GameServerSaves};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::run::game_run::GameRun;
@@ -140,8 +143,75 @@ fn pauses_steps_and_reads_a_game_then_quits_before_the_lines_after() {
 
 #[test]
 fn refuses_saves_in_a_run_that_keeps_none() {
+  let ran: Ran = run(idle(), "saves\n");
+
+  assert_eq!(ran.end, failed("saves"));
+  assert_eq!(
+    ran.output,
+    format!("> saves\nNo saves were listed: {}\n", GameServerLine::NO_SAVES)
+  );
+
   let ran: Ran = run(create_played_server("console-saves"), "save\n");
 
   assert_eq!(ran.end, failed("save"));
-  assert!(ran.output.contains(GameRunConsole::NO_SAVES), "{}", ran.output);
+  assert!(ran.output.contains(GameServerLine::NO_SAVES), "{}", ran.output);
+}
+
+/// Returns a server with no game keeping its saves in the directory `name`, holding a save named `first light`.
+fn idle_with_saves(name: &str) -> GameServer<()> {
+  let directory: PathBuf = saves_directory(name);
+
+  write_save(&directory, "first light", 1);
+
+  idle().with_saves(GameServerSaves::new(directory))
+}
+
+#[test]
+fn lists_and_deletes_the_saves_kept_where_the_run_names() {
+  let ran: Ran = run(
+    idle_with_saves("console-list"),
+    "saves\nsaves delete first light\nsaves\n",
+  );
+  let lines: Vec<&str> = ran.output.lines().collect();
+
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputEnded), "{}", ran.output);
+  assert_eq!(lines.len(), 6, "{lines:?}");
+  assert_eq!(lines[0], "> saves");
+  assert!(
+    lines[1].starts_with("first light: zaton, 09:00, tick 40, "),
+    "{lines:?}"
+  );
+  assert_eq!(
+    lines[2..],
+    [
+      "> saves delete first light",
+      "Deleted 'first light'",
+      "> saves",
+      "No saves"
+    ]
+  );
+}
+
+#[test]
+fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
+  let ran: Ran = run(idle_with_saves("console-load"), "load second light\n");
+
+  assert_eq!(ran.end, failed("load second light"));
+  assert_eq!(
+    ran.output,
+    "> load second light\nNo save was loaded: there is no save named 'second light'\n"
+  );
+
+  // The save is read and its spawn opened, which the tree it plays on has none of.
+  let ran: Ran = run(idle_with_saves("console-load-read"), "load\nhelp\n");
+  let lines: Vec<&str> = ran.output.lines().collect();
+
+  assert_eq!(ran.end, failed("load"));
+  assert_eq!(lines[..2], ["> load", "Opening 'first light' from its spawn"]);
+  assert!(
+    lines
+      .last()
+      .is_some_and(|line| line.starts_with("The game did not start: ")),
+    "{lines:?}"
+  );
 }

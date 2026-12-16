@@ -6,11 +6,10 @@ use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
-use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::save::game_load_answer::GameLoadAnswer;
-use crate::save::game_load_ask::GameLoadAsk;
+use crate::save::game_server_saves::GameServerSaves;
 
 /// What `load` takes: the save to load, the rest of the line, the last written with none.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -20,7 +19,8 @@ pub struct GameLoadArguments {
   pub name: Option<String>,
 }
 
-/// `load [name]`: asks play to load the save named, the last written by default, answering once it is in place.
+/// `load [name]`: reads the save named from the run's saves, the last written by default, for their owner to put in
+/// place or open (`GameServerSaves::take_reads`), answering once it is in place or opening.
 /// Release, as the menu's Load last save, the quick load key and the saves window run it.
 pub struct GameLoadCommand;
 
@@ -39,9 +39,13 @@ impl ConsoleDeclaration<GameServerFamily> for GameLoadCommand {
       Ok(name) => name,
       Err(answer) => return ConsoleReply::Now(answer),
     };
+    let saves: &GameServerSaves = match GameSaveCommands::require_saves(line, "No save was loaded") {
+      Ok(saves) => saves,
+      Err(refused) => return refused,
+    };
     let (reply, answer): (Sender<GameLoadAnswer>, Receiver<GameLoadAnswer>) = mpsc::channel();
 
-    line.effects.push(GameServerEffect::Load(GameLoadAsk { name, reply }));
+    saves.read(name, reply);
 
     ConsoleReply::later(answer, |answer: GameLoadAnswer| match answer {
       Ok(outcome) => ConsoleAnswer::succeed(outcome.describe()),

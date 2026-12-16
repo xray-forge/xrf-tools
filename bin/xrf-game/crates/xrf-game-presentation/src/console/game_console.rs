@@ -134,8 +134,8 @@ impl GameConsole {
   }
 
   /// Lends one line `play`, `game` and the logger's `log_levels`, collecting the server's effects in `server_effects`
-  /// and presentation's work in `deferred`: the run's level, whether a game is played, its levels, the logger's levels
-  /// and the game's simulation go to the server's line.
+  /// and presentation's work in `deferred`: the run's level, whether a game is played, its levels, the run's saves, the
+  /// logger's levels and the game's simulation go to the server's line.
   fn lend<'a>(
     server_effects: &'a mut Vec<GameServerEffect>,
     deferred: &'a mut Vec<Box<dyn GameConsoleDeferred>>,
@@ -149,12 +149,14 @@ impl GameConsole {
       main_times,
       flow,
       levels,
+      saves,
       is_development,
     } = play;
 
     GameConsoleState {
       server: GameServerLine {
         game: game.as_ref().map(|game| game.server),
+        saves,
         is_development,
         is_played: flow == GameFlowStage::Playing,
         levels,

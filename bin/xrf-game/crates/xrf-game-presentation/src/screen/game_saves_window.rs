@@ -4,13 +4,12 @@ use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
 use xrf_game_server::{
   GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSaveListing, GameSavesDeleteArguments,
-  GameSavesDeleteCommand, GameSavesListed,
+  GameSavesDeleteCommand, GameSavesListed, GameServerLine, GameServerSaves,
 };
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::save::game_save_entry::GameSaveEntry;
-use crate::save::game_saves::GameSaves;
 
 /// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
 /// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and
@@ -27,9 +26,18 @@ pub(crate) struct GameSavesWindow {
 }
 
 impl GameSavesWindow {
-  /// Fills the window for a build: takes a listing that came, its thumbnails leased from `images`, asks another when
-  /// the saves changed since the last was asked and none is on its way, and offers saving while `can_save`.
-  pub(crate) fn fill(&mut self, saves: &GameSaves, can_save: bool, images: &OverlayImages) {
+  /// Fills the window for a build: takes a listing that came, its thumbnails leased from `images`, asks another of
+  /// `saves` when they changed since the last was asked and none is on its way, and offers saving while `can_save`;
+  /// with no saves, it says the run keeps none, as a listing's failure shows.
+  pub(crate) fn fill(&mut self, saves: Option<&GameServerSaves>, can_save: bool, images: &OverlayImages) {
+    let Some(saves) = saves else {
+      self.saves.set_notice(Some(String::from(GameServerLine::NO_SAVES)));
+      self.saves.set_listing(false);
+      self.saves.set_can_save(can_save);
+
+      return;
+    };
+
     if let Some(listing) = &self.listing {
       match listing.try_recv() {
         Err(TryRecvError::Empty) => {}
@@ -52,7 +60,7 @@ impl GameSavesWindow {
         Receiver<GameSavesListed<GameSaveEntry>>,
       ) = mpsc::channel();
 
-      saves.list(reply, GameSaves::create_entry);
+      saves.list(reply, GameSaveEntry::from);
       self.listing = Some(listing);
       self.listed = Some(revision);
     }

@@ -293,15 +293,25 @@ fn answers_the_help_verb_and_exports_shaders_as_verbs_of_their_own() {
 }
 
 /// `console` reads its lines from the file named, else from standard input, `-` naming it too, at the level its flags
-/// name, and takes no window option.
+/// name, keeping saves only in the directory `--saves` names, and takes no window option.
 #[test]
 fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
   assert_eq!(
-    plan(&["xrf-game", "console", "lines.txt", "--root", "r", "--no-development"]),
+    plan(&[
+      "xrf-game",
+      "console",
+      "lines.txt",
+      "--root",
+      "r",
+      "--saves",
+      "s",
+      "--no-development"
+    ]),
     GameLaunchPlan {
       root: Some(PathBuf::from("r")),
       run: GameLaunchRun::Console {
         file: Some(PathBuf::from("lines.txt")),
+        saves: Some(PathBuf::from("s")),
         is_development: false,
       },
     }
@@ -312,6 +322,7 @@ fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
       plan(&[words.as_slice(), &["--development"]].concat()).run,
       GameLaunchRun::Console {
         file: None,
+        saves: None,
         is_development: true,
       },
       "{words:?}"

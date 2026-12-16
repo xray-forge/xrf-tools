@@ -153,12 +153,14 @@ impl GameLaunchPlan {
       GameVerbArgument::Console(GameConsoleArguments {
         file,
         tree,
+        saves,
         development,
       }) => Ok(Self {
         root: tree.root,
         run: GameLaunchRun::Console {
           // `-` names standard input, as a Unix tool reads it.
           file: file.filter(|file| file.as_os_str() != "-"),
+          saves,
           is_development: development.is_development(),
         },
       }),

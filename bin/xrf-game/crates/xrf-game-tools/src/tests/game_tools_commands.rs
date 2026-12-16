@@ -249,6 +249,8 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     effects: vec![String::from("fx_surge_day_3")],
   });
   played.server.wait_frame();
+  // The menu's Load last save reads the newest save there is.
+  played.write_save("last light");
 
   let switches: [Option<bool>; 3] = [Some(true), Some(false), None];
   let mut lines: Vec<String> = switches
@@ -321,10 +323,11 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
   for line in lines {
     let mut reply: ConsoleReply = played.ask(&line);
 
-    // A screenshot's line answers once the writer saved it, as it does here.
+    // A screenshot's or a save's line answers once the writer saved it, as it does here, and a load's once the save
+    // read is put in place.
     played.answer_asks(|kind| Ok(screenshot_saved(kind)));
 
-    let answer: ConsoleAnswer = wait_line(&mut reply);
+    let answer: ConsoleAnswer = played.wait_line(&mut reply);
 
     assert!(
       !answer.is_failed || unread.contains(&answer.lines[0].as_str()),

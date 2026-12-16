@@ -11,7 +11,7 @@ use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STALKERS, next_level, player_id};
 use xrf_game_state::{
-  GameCommand, GameLoadSource, GamePauseReason, GameRules, GameSaveProof, GameState, GameTimeCommand, GameWorldCommand,
+  GameCommand, GameLoadSource, GamePauseReason, GameRules, GameState, GameTimeCommand, GameWorldCommand,
 };
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
@@ -19,9 +19,6 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_server::{WAIT, wait_line};
-use crate::save::game_load_ask::GameLoadAsk;
-use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]
@@ -411,6 +408,7 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
       game_loop: &game,
       alife_history: &played.server.alife_history,
     }),
+    saves: None,
     is_development: true,
     is_played: true,
     levels: Vec::new(),
@@ -574,7 +572,7 @@ fn says_a_time_or_rules_command_is_not_taken_while_a_recorded_session_replays() 
 }
 
 /// `save`, `load` and `saves delete` take the rest of the line as a name a save can have, spaces and all, or none
-/// (`saves delete` needs one); `save` asks for a game running.
+/// (`saves delete` needs one); `save` asks for a game running, the others for a run keeping saves.
 #[test]
 fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   let mut played: ServerConsole = ServerConsole::default();
@@ -588,28 +586,8 @@ fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
     played.run("saves delete").lines,
     vec!["saves delete needs its name: saves delete <name>"]
   );
-
-  let mut reply: ConsoleReply = played.ask("load  first light ");
-  let Ok([GameServerEffect::Load(GameLoadAsk { name, reply: loaded })]) =
-    <[GameServerEffect; 1]>::try_from(played.take_effects())
-  else {
-    panic!("the line asks play for the load alone");
-  };
-
-  // Answered as play does once the save is loaded.
-  loaded
-    .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
-      name: name.expect("the line's name").to_string(),
-      tick: 0,
-      differences: Vec::new(),
-      notes: Vec::new(),
-      proof: GameSaveProof::Proven,
-      backup_reason: None,
-    })))
-    .expect("the line awaits it");
-
   assert_eq!(
-    wait_line(&mut reply).lines,
-    vec!["Loaded 'first light' at tick 0, its digest proven"]
+    played.run("load  first light ").lines,
+    vec![format!("No save was loaded: {}", GameServerLine::NO_SAVES)]
   );
 }

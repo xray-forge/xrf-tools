@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
 use xrf_game_server::{
-  GameFlowStage, GameLoadAsk, GameSaveAsk, GameSaveDeleteAsk, GameServer, GameServerCommands, GameServerEffect,
-  GameServerFamily, GameServerLine, GameServerNotice, GameSimulation,
+  GameFlowStage, GameSaveAsk, GameSaveRead, GameServer, GameServerCommands, GameServerEffect, GameServerFamily,
+  GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_logging::LogLevels;
 
@@ -20,7 +20,8 @@ use crate::run::game_run::GameRun;
 /// the output, which carries answers alone, the log going where it always does. A line fails when its answer does, or
 /// when a load it started or moved fails or does not settle, which ends the run; `quit` ends it too, and so does the
 /// input's end, the game stopped in each case. A command only the windowed game's console runs answers that this run
-/// has none, and the saves' commands that it keeps none.
+/// has none. With the server's saves (`--saves`), `saves`, `saves delete` and `load` run on them, a load opening its
+/// save from its spawn; with none they answer that the run keeps none, as `save` does either way.
 pub(crate) struct GameRunConsole {
   /// The game's flow, with no view, so its loads settle as soon as they end.
   server: GameServer<()>,
@@ -39,9 +40,6 @@ impl GameRunConsole {
   /// Wait for a load a line started or moved to settle, apart from the answer's: an opening reads the whole tree, so
   /// it is given long past the few seconds one takes, and one past it fails its line rather than hang the run.
   const SETTLE_DEADLINE: Duration = Duration::from_secs(120);
-
-  /// Answer of the saves' commands until this run keeps saves.
-  pub(crate) const NO_SAVES: &'static str = "this run keeps no saves";
 
   /// Longest wait between two looks at a line's answer: a reply from the loop wakes no one, and a paused loop
   /// publishes no frame.
@@ -133,6 +131,7 @@ impl GameRunConsole {
         self.registry.execute(
           &mut GameServerLine {
             game: simulation.map(GameSimulation::lend_console),
+            saves: self.server.get_saves(),
             is_development: self.is_development,
             is_played: self.server.get_stage() == GameFlowStage::Playing,
             levels: simulation.map(GameSimulation::list_level_names).unwrap_or_default(),
@@ -146,14 +145,11 @@ impl GameRunConsole {
     let mut is_quit: bool = false;
 
     for effect in effects {
-      // The saves' asks are refused through their replies, so their lines answer why.
       match self.server.apply(effect) {
         Some(GameServerEffect::Quit) => is_quit = true,
-        Some(GameServerEffect::Save(GameSaveAsk { reply, .. })) => drop(reply.send(Err(String::from(Self::NO_SAVES)))),
-        Some(GameServerEffect::Load(GameLoadAsk { reply, .. })) => drop(reply.send(Err(String::from(Self::NO_SAVES)))),
-        Some(GameServerEffect::ListSaves(reply)) => drop(reply.send(Err(String::from(Self::NO_SAVES)))),
-        Some(GameServerEffect::DeleteSave(GameSaveDeleteAsk { reply, .. })) => {
-          drop(reply.send(Err(String::from(Self::NO_SAVES))));
+        // Refused through its reply, so its line answers why.
+        Some(GameServerEffect::Save(GameSaveAsk { reply, .. })) => {
+          drop(reply.send(Err(String::from(GameServerLine::NO_SAVES))));
         }
         // The server's own, applied by it.
         Some(GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. }) | None => {
@@ -234,13 +230,26 @@ impl GameRunConsole {
     Ok(())
   }
 
-  /// Waits for the server's news a moment at most, then pumps it, keeping each load's failure in `failures`.
+  /// Waits for the server's news a moment at most, then opens each save a load read from its spawn and pumps the
+  /// server, keeping each load's failure in `failures`.
   ///
   /// # Errors
   ///
   /// Returns the server's error (`GameServer::pump`).
   fn pump(&mut self, failures: &mut Vec<String>) -> XrfResult<()> {
     self.server.wait(Self::POLL);
+
+    // Even over a game on its level: only the windowed game puts a save in place yet.
+    let reads: Vec<GameSaveRead> = self
+      .server
+      .get_saves()
+      .map(GameServerSaves::take_reads)
+      .unwrap_or_default();
+
+    for read in reads {
+      self.server.open_saved(read);
+    }
+
     self.server.pump()?;
 
     for notice in self.server.take_notices() {

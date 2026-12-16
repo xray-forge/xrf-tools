@@ -40,6 +40,11 @@ impl ServerConsole {
     Self::over_server(GameServerFixture::over(game))
   }
 
+  /// Creates the console with no game, keeping its saves in the directory `name` (`saves_directory`).
+  pub(crate) fn with_saves(name: &str) -> Self {
+    Self::over_server(GameServerFixture::default().with_saves(name))
+  }
+
   /// Creates the console over `server`.
   fn over_server(server: GameServerFixture) -> Self {
     Self {

@@ -1,18 +1,18 @@
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
-use xrf_game_save::SaveRead;
+use xrf_game_save::SaveOrigin;
 use xrf_game_server::{
-  GameFlowStage, GameLoadAnswer, GameLoadAsk, GameLoadId, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk,
-  GameSaveRestored, GameServer, GameServerEffect, GameServerNotice, GameSimulation,
+  GameFlowStage, GameLoadId, GameLoadOutcome, GameSaveAsk, GameSaveRead, GameSaveRestored, GameServer,
+  GameServerEffect, GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_game_settings::GameSettingsStore;
-use xrf_game_state::{GameControl, GameLoadSource, GamePauseReason};
+use xrf_game_state::{GameControl, GamePauseReason};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -31,7 +31,6 @@ use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
 use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_save_job::GameSaveJob;
-use crate::save::game_saves::GameSaves;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
 /// Shared presentation layer state: window and view, run settings, the server and the flow showing it (load, game,
@@ -57,8 +56,8 @@ pub struct GameLayerContext<'a> {
   pub main_times: GameMainTimes,
   /// Takes the shots play is asked for: the screenshot writer the game is assembled with, ended with play.
   pub screenshot_taker: Box<dyn GameScreenshotTaker>,
-  /// Saves written and loads on their way.
-  saves: GameSaves,
+  /// Saves the loop is putting in place, until each answers its load.
+  restores: Vec<GameLoadFlight>,
   console: GameConsole,
   /// Console lines kept until answered and shown in entry order.
   console_flights: GameConsoleFlights,
@@ -71,9 +70,8 @@ pub struct GameLayerContext<'a> {
 
 impl<'a> GameLayerContext<'a> {
   /// Creates the context for `window` and `view` with `settings`, `server`, initial `window_input`, `console` and
-  /// `screenshot_taker`, no game shown and nothing timed yet, keeping no saves until given a store (`with_saves`), and
-  /// a release run until given the run's level (`with_development`), so a context never given it refuses development
-  /// commands.
+  /// `screenshot_taker`, no game shown and nothing timed yet, the server keeping the run's saves, and a release run
+  /// until given the run's level (`with_development`), so a context never given it refuses development commands.
   pub fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
@@ -95,7 +93,7 @@ impl<'a> GameLayerContext<'a> {
       background,
       main_times: GameMainTimes::default(),
       screenshot_taker,
-      saves: GameSaves::new(None),
+      restores: Vec::new(),
       console,
       console_flights: GameConsoleFlights::default(),
       quitting: None,
@@ -123,15 +121,9 @@ impl<'a> GameLayerContext<'a> {
     self.is_development
   }
 
-  /// Returns the run's saves, which the menu's saves window lists.
-  pub(crate) fn get_saves(&self) -> &GameSaves {
-    &self.saves
-  }
-
-  /// Keeps the run's saves in `saves`.
-  pub fn with_saves(mut self, saves: GameSaves) -> Self {
-    self.saves = saves;
-    self
+  /// Returns the run's saves, which the menu's saves window lists; `None` for a run that keeps none.
+  pub(crate) fn get_saves(&self) -> Option<&GameServerSaves> {
+    self.server.get_saves()
   }
 
   /// Runs console line `text` from `source` against settings and the running game, keeping it until answered and
@@ -181,6 +173,7 @@ impl<'a> GameLayerContext<'a> {
         main_times: &self.main_times,
         flow,
         levels,
+        saves: self.server.get_saves(),
         is_development: self.is_development,
       },
       self
@@ -203,9 +196,6 @@ impl<'a> GameLayerContext<'a> {
       match effect {
         GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
         GameServerEffect::Save(ask) => self.save_game(ask),
-        GameServerEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
-        GameServerEffect::ListSaves(reply) => self.saves.list(reply, |listing| listing),
-        GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
         // The server's own, applied by it.
         GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. } => {}
       }
@@ -218,13 +208,6 @@ impl<'a> GameLayerContext<'a> {
     }
 
     self.console_flights.begin(text, reply, source, Instant::now())
-  }
-
-  /// Stops any game, then starts `game` from `spawn`; a game that does not open leaves no game, logged.
-  fn start_game(&mut self, spawn: &str, game: GameLoadSource) {
-    self.hide_game();
-    self.server.start_spawn(spawn, game);
-    self.take_notices();
   }
 
   /// Stops the game running or loading, back to no game: the view lets go of its level first, so the renderer reads
@@ -310,10 +293,10 @@ impl<'a> GameLayerContext<'a> {
   /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the
   /// frame shown becomes the thumbnail, and the save's thread writes. Refused with no store, no game settled on its
   /// level, or a save still being written.
-  fn save_game(&mut self, ask: GameSaveAsk) {
+  fn save_game(&self, ask: GameSaveAsk) {
     let GameSaveAsk { name, reply } = ask;
-    let Some(store) = self.saves.get_store().cloned() else {
-      let _ = reply.send(Err(String::from(GameSaves::NO_STORE)));
+    let Some(saves) = self.server.get_saves() else {
+      let _ = reply.send(Err(String::from(GameServerLine::NO_SAVES)));
 
       return;
     };
@@ -329,89 +312,75 @@ impl<'a> GameLayerContext<'a> {
       snapshot: simulation.snapshot_save(),
       frame,
       context: Arc::clone(simulation.get_save_context()),
-      store,
+      store: saves.get_store().clone(),
       name,
       asked: Instant::now(),
     };
 
-    self.saves.write(job, reply);
+    saves.write(move || job.run(), reply);
   }
 
   /// Settles the loads on their way: a save read is put in place of the game settled on its spawn and level, or opened
   /// from its spawn otherwise; a save put in place is taken over by the running game. Each answers its asker once
   /// done. Play calls it once per frame.
   pub(crate) fn settle_saves(&mut self) {
-    for flight in self.saves.take_flights() {
-      match flight {
-        GameLoadFlight::Reading { reply, read } => match read.try_recv() {
-          Err(TryRecvError::Empty) => self.saves.keep(GameLoadFlight::Reading { reply, read }),
-          Err(TryRecvError::Disconnected) => {
-            let _ = reply.send(Err(String::from("the save's read stopped")));
-          }
-          Ok(Err(reason)) => {
-            let _ = reply.send(Err(reason));
-          }
-          Ok(Ok((name, read))) => self.load_read(name, read, reply),
-        },
-        GameLoadFlight::Restoring { reply, restored } => match restored.try_recv() {
-          Err(TryRecvError::Empty) => self.saves.keep(GameLoadFlight::Restoring { reply, restored }),
-          Err(TryRecvError::Disconnected) => {
-            self.flow.abandon_restore();
+    for read in self
+      .server
+      .get_saves()
+      .map(GameServerSaves::take_reads)
+      .unwrap_or_default()
+    {
+      self.load_read(read);
+    }
 
-            let _ = reply.send(Err(String::from("the game stopped before the save was loaded")));
-          }
-          Ok(Err(error)) => {
-            self.flow.abandon_restore();
+    for flight in std::mem::take(&mut self.restores) {
+      let GameLoadFlight { reply, restored } = flight;
 
-            let _ = reply.send(Err(error.to_string()));
-          }
-          Ok(Ok(restored)) => {
-            if let (Some(running), Some(simulation)) = (self.flow.get_running(), self.server.get_simulation_mut()) {
-              running.finish_restore(simulation, &restored);
-            }
+      match restored.try_recv() {
+        Err(TryRecvError::Empty) => self.restores.push(GameLoadFlight { reply, restored }),
+        Err(TryRecvError::Disconnected) => {
+          self.flow.abandon_restore();
 
-            let _ = reply.send(Ok(GameLoadOutcome::Loaded(restored.loaded)));
+          let _ = reply.send(Err(String::from("the game stopped before the save was loaded")));
+        }
+        Ok(Err(error)) => {
+          self.flow.abandon_restore();
+
+          let _ = reply.send(Err(error.to_string()));
+        }
+        Ok(Ok(restored)) => {
+          if let (Some(running), Some(simulation)) = (self.flow.get_running(), self.server.get_simulation_mut()) {
+            running.finish_restore(simulation, &restored);
           }
-        },
+
+          let _ = reply.send(Ok(GameLoadOutcome::Loaded(restored.loaded)));
+        }
       }
     }
   }
 
-  /// Loads the save shown by `name`, `read` from the store: in place of the game settled on the save's spawn and level,
-  /// else as a new session from the save's spawn, which opens on after the answer.
-  fn load_read(&mut self, name: String, read: SaveRead, reply: Sender<GameLoadAnswer>) {
-    let spawn: String = read.file.header.origin.spawn.clone();
-    let level: &str = &read.file.header.origin.level.name;
+  /// Loads the save `read` from the store: in place of the game settled on the save's spawn and level, else as a new
+  /// session from the save's spawn, which opens on after the answer.
+  fn load_read(&mut self, read: GameSaveRead) {
+    let origin: &SaveOrigin = &read.read.file.header.origin;
     // Before the loop can put it in place, so the restore cut the load waits for is this one's.
     let restore_before: u64 = self.flow.get_camera_manager().get_restored_cut();
-    let in_place: Option<&GameSimulation> = self
-      .get_settled()
-      .filter(|simulation| simulation.get_save_context().get_spawn() == spawn && simulation.get_level() == level);
+    let in_place: Option<&GameSimulation> = self.get_settled().filter(|simulation| {
+      simulation.get_save_context().get_spawn() == origin.spawn && simulation.get_level() == origin.level.name
+    });
 
-    if let Some(simulation) = in_place {
-      let restored: Receiver<XrfResult<GameSaveRestored>> = simulation.restore_saved(name.clone(), read);
-
-      self.flow.begin_restore(&name, restore_before);
-
-      self.saves.keep(GameLoadFlight::Restoring { reply, restored });
+    let Some(simulation) = in_place else {
+      self.hide_game();
+      self.server.open_saved(read);
+      self.take_notices();
 
       return;
-    }
-
-    let opening: GameLoadOutcome = GameLoadOutcome::Opening {
-      name: name.clone(),
-      backup_reason: read.backup_reason.clone(),
     };
+    let GameSaveRead { name, read, reply } = read;
+    let restored: Receiver<XrfResult<GameSaveRestored>> = simulation.restore_saved(name.clone(), read);
 
-    self.start_game(
-      &spawn,
-      GameLoadSource::Saved {
-        name,
-        read: Arc::new(read),
-      },
-    );
-
-    let _ = reply.send(Ok(opening));
+    self.flow.begin_restore(&name, restore_before);
+    self.restores.push(GameLoadFlight { reply, restored });
   }
 
   /// Polls pending console lines: hands over agent answers, readies drawer lines in order, and answers expired ones as
@@ -442,6 +411,7 @@ impl<'a> GameLayerContext<'a> {
         main_times: &self.main_times,
         flow,
         levels,
+        saves: self.server.get_saves(),
         is_development: self.is_development,
       },
       text,

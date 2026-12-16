@@ -84,13 +84,15 @@ exit 0.
 A run no one watches (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 rather than
 wait at the menu.
 
-`xrf-game console [file|-] --root <path> [--development|--no-development]` runs the server's console commands with no
-window, renderer, audio, settings or endpoint, one line at a time, each once the game has settled: `start all`,
-`pause on`, `step 1`, `travel jupiter`, `status`. Each line prints after `> `, then its answer; standard output carries
-nothing else, the log going to standard error and the log file. It exits 0 at `quit` or at the input's end, the game
-stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that does not
-open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
-set`, `camera`, `screenshot`, `menu`) answers that it needs one, and the saves' commands that the run keeps no saves.
+`xrf-game console [file|-] --root <path> [--saves <dir>] [--development|--no-development]` runs the server's console
+commands with no window, renderer, audio, settings or endpoint, one line at a time, each once the game has settled:
+`start all`, `pause on`, `step 1`, `travel jupiter`, `status`. Each line prints after `> `, then its answer; standard
+output carries nothing else, the log going to standard error and the log file. It exits 0 at `quit` or at the input's
+end, the game stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that
+does not open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
+set`, `camera`, `screenshot`, `menu`) answers that it needs one. With `--saves <dir>`, `saves`, `saves delete` and
+`load` run on the saves kept there, a load opening its save from its spawn as a new game; without it they answer that
+the run keeps no saves, and `save` always does.
 
 ## Controls
 

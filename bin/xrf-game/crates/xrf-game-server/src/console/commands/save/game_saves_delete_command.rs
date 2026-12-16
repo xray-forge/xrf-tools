@@ -6,11 +6,10 @@ use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
-use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
-use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
+use crate::save::game_server_saves::GameServerSaves;
 
 /// What `saves delete` takes: the save to delete, the rest of the line.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -20,7 +19,7 @@ pub struct GameSavesDeleteArguments {
   pub name: String,
 }
 
-/// `saves delete <name>`, a verb of the saves group: asks play to delete a save and its backup, answering once gone.
+/// `saves delete <name>`, a verb of the saves group: deletes a save of the run's and its backup, answering once gone.
 /// Release, as the saves window runs it.
 pub struct GameSavesDeleteCommand;
 
@@ -40,11 +39,13 @@ impl ConsoleDeclaration<GameServerFamily> for GameSavesDeleteCommand {
       Ok(None) => return ConsoleReply::Now(ConsoleAnswer::fail("Name the save to delete")),
       Err(answer) => return ConsoleReply::Now(answer),
     };
+    let saves: &GameServerSaves = match GameSaveCommands::require_saves(line, "No save was deleted") {
+      Ok(saves) => saves,
+      Err(refused) => return refused,
+    };
     let (reply, answer): (Sender<GameSaveDeleteAnswer>, Receiver<GameSaveDeleteAnswer>) = mpsc::channel();
 
-    line
-      .effects
-      .push(GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }));
+    saves.delete(name, reply);
 
     ConsoleReply::later(answer, |answer: GameSaveDeleteAnswer| match answer {
       Ok(name) => ConsoleAnswer::succeed(vec![format!("Deleted '{name}'")]),

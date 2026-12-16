@@ -129,12 +129,12 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
     }
   }
 
-  // `console` opens no window, yet runs development commands at the level it names.
+  // `console` opens no window, yet runs development commands at the level it names and keeps saves where it names.
   let console: Vec<String> = names(&find("console").options);
 
   assert_eq!(names(&find("console").arguments), ["file"]);
   assert!(
-    ["root", "development", "no-development"]
+    ["root", "saves", "development", "no-development"]
       .iter()
       .all(|option| console.contains(&String::from(*option))),
     "{console:?}"

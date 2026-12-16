@@ -2,13 +2,12 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
 use xrf_game_server::{
-  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameRulesDifficultyCommand, GameStartArguments,
+  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameRulesDifficultyCommand, GameServerSaves, GameStartArguments,
   GameStartCommand, GameStopCommand,
 };
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 
 /// Game side of the main menu: fills its buttons for the flow, handing them over only when changed, keeps the saves
@@ -26,7 +25,7 @@ pub(crate) struct GameMainMenu {
 impl GameMainMenu {
   /// Fills the menu over a game when `is_over_game`, else over none, and the saves window when open over `saves`, its
   /// thumbnails leased from `images`.
-  pub(crate) fn fill(&mut self, is_over_game: bool, saves: &GameSaves, images: &OverlayImages) {
+  pub(crate) fn fill(&mut self, is_over_game: bool, saves: Option<&GameServerSaves>, images: &OverlayImages) {
     let items: Vec<UiMainMenuItem> = Self::create_items(is_over_game, self.difficulty);
 
     if self.main_menu.get_items() != items.as_slice() || self.main_menu.is_over_game() != is_over_game {

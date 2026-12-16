@@ -29,12 +29,15 @@ use crate::load::opening::game_opening_request::GameOpeningRequest;
 use crate::load::opening::game_run_host::GameRunHost;
 use crate::load::travel::game_travel::GameTravel;
 use crate::load::travel::game_travel_request::GameTravelRequest;
+use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_read::GameSaveRead;
+use crate::save::game_server_saves::GameServerSaves;
 
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
 /// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
 /// following a replay's too, holds each load unsettled until its view released it (`release`), stops games, joining
 /// their loops, and tells its owner what happened in notices. The run's host, built by the first load, is kept for
-/// every later game.
+/// every later game, and so are the run's saves, if it keeps any.
 pub struct GameServer<P: GameLoadParts> {
   /// The running game's simulation; `None` while none runs. First, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
@@ -48,6 +51,8 @@ pub struct GameServer<P: GameLoadParts> {
   is_held_for_travel: bool,
   /// Run's host: the mounted tree, configs, materials and the parts' host, kept from the first load that built it.
   host: Option<GameRunHost<P>>,
+  /// Run's saves, which its save commands list, read and delete; `None` for a run that keeps none.
+  saves: Option<GameServerSaves>,
   /// Loads begun this run, numbering the next.
   loads: u64,
   /// Whether a game that does not open ends the run, as for a bridge's own start, rather than leaving no game.
@@ -79,6 +84,7 @@ impl<P: GameLoadParts> GameServer<P> {
       hold: None,
       is_held_for_travel: false,
       host: None,
+      saves: None,
       loads: 0,
       is_failure_fatal: false,
       notices: Vec::new(),
@@ -89,6 +95,12 @@ impl<P: GameLoadParts> GameServer<P> {
       pool,
       wake: Arc::new(GameServerWake::new(waker)),
     }
+  }
+
+  /// Keeps the run's saves in `saves`.
+  pub fn with_saves(mut self, saves: GameServerSaves) -> Self {
+    self.saves = Some(saves);
+    self
   }
 
   /// Creates the request of unrecorded `game` from spawn `name` on the run's tree in its movement mode.
@@ -151,6 +163,27 @@ impl<P: GameLoadParts> GameServer<P> {
     if let Err(error) = self.start(request, false) {
       log::error!("The game from spawn '{spawn}' did not start: {error}");
     }
+  }
+
+  /// Stops any game, then opens the save `read` from its spawn as a new session, answering its load `Opening` at once;
+  /// the opening goes on after the answer, a load that cannot start logged.
+  pub fn open_saved(&mut self, read: GameSaveRead) {
+    let GameSaveRead { name, read, reply } = read;
+    let spawn: String = read.file.header.origin.spawn.clone();
+    let opening: GameLoadOutcome = GameLoadOutcome::Opening {
+      name: name.clone(),
+      backup_reason: read.backup_reason.clone(),
+    };
+
+    self.start_spawn(
+      &spawn,
+      GameLoadSource::Saved {
+        name,
+        read: Arc::new(read),
+      },
+    );
+
+    let _ = reply.send(Ok(opening));
   }
 
   /// Stops the game running or loading, joining its loop, back to no game, told as `Stopped`; nothing with no game. A
@@ -488,6 +521,11 @@ impl<P: GameLoadParts> GameServer<P> {
   /// Returns the running game's simulation, to take over a save put in place.
   pub fn get_simulation_mut(&mut self) -> Option<&mut GameSimulation> {
     self.simulation.as_mut()
+  }
+
+  /// Returns the run's saves; `None` for a run that keeps none.
+  pub fn get_saves(&self) -> Option<&GameServerSaves> {
+    self.saves.as_ref()
   }
 
   /// Returns the run's host once a load built it, kept over the menu and every later game.

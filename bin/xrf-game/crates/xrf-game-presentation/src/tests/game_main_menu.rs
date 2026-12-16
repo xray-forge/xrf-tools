@@ -13,7 +13,6 @@ use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
 
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::run_line;
-use crate::save::game_saves::GameSaves;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -27,11 +26,7 @@ struct Filled {
 
 /// Fills `menu` over a game when `is_over_game`, else over none, and returns what it shows.
 fn fill(menu: &mut GameMainMenu, is_over_game: bool) -> Filled {
-  menu.fill(
-    is_over_game,
-    &GameSaves::new(None),
-    &OverlayImages::new(&egui::Context::default()),
-  );
+  menu.fill(is_over_game, None, &OverlayImages::new(&egui::Context::default()));
 
   let items: &[UiMainMenuItem] = menu.lend().0.get_items();
 
