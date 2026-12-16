@@ -1,6 +1,6 @@
 //! The save commands over a run's saves in a generated directory: a save, its frame made only once it was accepted, a
-//! listing, newest first, a deletion and a load's read, which waits for the saves' owner; and their refusal in a run
-//! that keeps none.
+//! listing, newest first, a deletion and a load's read, which waits for the server; and their refusal in a run that
+//! keeps none.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -66,7 +66,7 @@ fn lists_the_saves_newest_first_and_deletes_one_by_its_name_whatever_the_case() 
 }
 
 #[test]
-fn reads_a_loads_save_for_the_saves_owner_and_answers_one_missing_at_once() {
+fn reads_a_loads_save_for_the_server_and_answers_one_missing_at_once() {
   let mut played: ServerConsole = ServerConsole::with_saves("server-load");
 
   write_save(&directory(&played), "first light", 1);
@@ -91,7 +91,7 @@ fn reads_a_loads_save_for_the_saves_owner_and_answers_one_missing_at_once() {
   assert_eq!(read.read.file.header.origin.spawn, "all");
   assert!(played.take_effects().is_empty(), "a load asks play for nothing");
 
-  // Answered as the saves' owner does once the save is in place.
+  // Answered as the server does once the save is in place.
   read
     .reply
     .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {

@@ -9,11 +9,18 @@ use xrf_renderer_contract::{RenderLoadReport, RenderSettleReport};
 use crate::load::game_loading::GameLoading;
 use crate::load::game_loading_cut::GameLoadingCut;
 use crate::load::game_loading_end::GameLoadingEnd;
+use crate::tests::fixtures::{begin_load, create_idle_server};
 
 #[test]
 fn names_the_stages_running_and_the_streamings_counts() {
   let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true)));
-  let mut loading: GameLoading = GameLoading::new("all", Arc::clone(&progress), Instant::now(), true);
+  let mut loading: GameLoading = GameLoading::new(
+    begin_load(&mut create_idle_server()),
+    String::from("all"),
+    Arc::clone(&progress),
+    Instant::now(),
+  )
+  .with_renderer();
   let load: RenderLoadReport = RenderLoadReport {
     sectors: 30,
     sectors_total: 100,

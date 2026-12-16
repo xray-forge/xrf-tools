@@ -1,14 +1,44 @@
-//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line.
+//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line, and
+//! the parts of a run showing each load.
 
+use xrf_error::XrfResult;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_state::GameState;
+use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLevel, GameSpawnStart, GameState};
+use xrf_job::parallel::ThreadPool;
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_server_commands::GameServerCommands;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::fixtures::fixture_server::GameServerFixture;
+use crate::load::game_load_parts::GameLoadParts;
+
+/// Parts of a run that shows each load, reading nothing, so its loads stay held until released.
+pub(crate) struct ShownParts;
+
+impl GameLoadParts for ShownParts {
+  const HAS_VIEW: bool = true;
+
+  type Host = ();
+  type Picture = ();
+  type Start = ();
+  type Level = ();
+
+  fn read_host(_: &GameFileSystem, _: &GameConfigs) -> XrfResult<Self::Host> {
+    Ok(())
+  }
+
+  fn read_picture(_: &GameFileSystem, _: &str, _: u64) -> Option<Self::Picture> {
+    None
+  }
+
+  fn read_start(_: &GameHost, _: &GameSpawnStart) -> XrfResult<Self::Start> {
+    Ok(())
+  }
+
+  fn read_level(_: &Self::Host, _: &GameFileSystem, _: &GameLevel, _: &ThreadPool) -> Self::Level {}
+}
 
 /// The server's commands run over a test game with no window: its registry, the game, the logger's levels and the
 /// effects its lines asked of play. Its default runs no game, its levels set by no rule.

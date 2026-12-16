@@ -327,7 +327,7 @@ impl GameControl {
 
         let game_loop: Option<&GameLoop<GameState>> = context.server.get_simulation().map(GameSimulation::get_loop);
 
-        Some(match wait.check(context.get_stage(), game_loop, now)? {
+        Some(match wait.check(context.server.get_stage(), game_loop, now)? {
           Ok(result) => GameResponse::succeed(&wait.id, result),
           Err(reason) => GameResponse::fail(&wait.id, reason),
         })

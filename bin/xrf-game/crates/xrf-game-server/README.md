@@ -3,7 +3,8 @@
 The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
 networked. Its flow, `GameServer<P>`, opens games on their own threads with the parts `P` (`GameLoadParts`) a run
 showing the game reads beside each load, moves the game played between levels (`travel`, a replay's levels followed
-in its pump), holds each load unsettled until the server's part ended and its view released it, in either order, stops
+in its pump), puts a save a load read in place of the game settled on its spawn and level, or opens it from its spawn,
+holds each load unsettled until the server's part ended and its view released it, in either order, stops
 games joining their loops, and tells its owner in notices (`GameServerNotice`) taken after each line's effects and once
 a frame after its pump; `wait` blocks a run with no window until it has news. It runs the
 game's simulation (`GameSimulation`: its loop, level, seed, recording, save context and the gameplay log and A-Life
@@ -15,7 +16,7 @@ travel, status, hooks), the rules, saves, the loop's pace, game time, the state'
 weapons, movement and patrols, which presentation wraps into its own console (`GameServerCommands::create`) and whose
 effects it applies once a line ran; the run's saves (`GameServerSaves`: the store, the save job writing the running
 game off the loop's thread with the frame a run showing it makes as its thumbnail (`GameSaveFrame`), listings and
-deletions, and the saves loads read for their owner to put in place or open) and the answers of the save commands
+deletions, and the saves loads read, which the server's pump puts in place or opens) and the answers of the save commands
 (`save/`); the reads of the running game
 the console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories, weapons,
 patrols, hooks, the rules and the state's archive, and `GamePanelRead`); the A-Life history the simulation keeps from
@@ -30,15 +31,15 @@ tiers](../../README.md#how-it-fits-together)).
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
 | `console/` | The server's console family and line, the running game and pace lent to it, its effects and its commands.  |
 | `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
-| `load/`    | A load's progress, hold, thread and parts, a new game's opening (`opening/`), a level change (`travel/`).  |
+| `load/`    | A load's progress, hold, thread and parts: an opening, a level change, a save put in place (`restore/`).   |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The run's saves, the save job and its frame, the save commands' answers, how a save is told to a person.   |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
 `pub` and re-exported at the crate root (`GameServer`, its notices, the game it opened and the level it entered, the
-flow stage, the load id and the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`, the
-console family, line and effects, the commands whose lines presentation, the tools and the root build, the run's saves
-with the save reads their owner settles, the frame a save takes as its thumbnail and the save answers, the load progress, its stages and the stage state presentation times its own stages with,
+flow stage, the load's id and kind, the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`,
+the console family, line and effects, the commands whose lines presentation, the tools and the root build, the run's saves,
+the frame a save takes as its thumbnail and the save answers, the load progress, its stages and the stage state presentation times its own stages with,
 and the reads and reports they name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).

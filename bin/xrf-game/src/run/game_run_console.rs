@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
 use xrf_game_server::{
-  GameFlowStage, GameSaveRead, GameServer, GameServerCommands, GameServerEffect, GameServerFamily, GameServerLine,
-  GameServerNotice, GameServerSaves, GameSimulation,
+  GameFlowStage, GameLoadKind, GameServer, GameServerCommands, GameServerEffect, GameServerFamily, GameServerLine,
+  GameServerNotice, GameSimulation,
 };
 use xrf_logging::LogLevels;
 
@@ -21,7 +21,7 @@ use crate::run::game_run::GameRun;
 /// when a load it started or moved fails or does not settle, which ends the run; `quit` ends it too, and so does the
 /// input's end, the game stopped in each case. A command only the windowed game's console runs answers that this run
 /// has none. With the server's saves (`--saves`), `save`, `saves`, `saves delete` and `load` run on them, a save with
-/// no thumbnail and a load opening its save from its spawn; with none they answer that the run keeps none.
+/// no thumbnail; with none they answer that the run keeps none.
 pub(crate) struct GameRunConsole {
   /// The game's flow, with no view, so its loads settle as soon as they end.
   server: GameServer<()>,
@@ -227,30 +227,23 @@ impl GameRunConsole {
     Ok(())
   }
 
-  /// Waits for the server's news a moment at most, then opens each save a load read from its spawn and pumps the
-  /// server, keeping each load's failure in `failures`.
+  /// Waits for the server's news a moment at most, then pumps it, keeping in `failures` why each load failed but a save
+  /// put in place, whose line's answer says it.
   ///
   /// # Errors
   ///
   /// Returns the server's error (`GameServer::pump`).
   fn pump(&mut self, failures: &mut Vec<String>) -> XrfResult<()> {
     self.server.wait(Self::POLL);
-
-    // Even over a game on its level: only the windowed game puts a save in place yet.
-    let reads: Vec<GameSaveRead> = self
-      .server
-      .get_saves()
-      .map(GameServerSaves::take_reads)
-      .unwrap_or_default();
-
-    for read in reads {
-      self.server.open_saved(read);
-    }
-
     self.server.pump()?;
 
     for notice in self.server.take_notices() {
-      if let GameServerNotice::Failed(failure) = notice {
+      if let GameServerNotice::Failed {
+        kind: GameLoadKind::Opening | GameLoadKind::Travel,
+        failure,
+        ..
+      } = notice
+      {
         failures.push(failure);
       }
     }

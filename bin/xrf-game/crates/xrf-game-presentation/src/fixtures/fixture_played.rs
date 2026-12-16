@@ -9,9 +9,9 @@ use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::LoopSession;
 use xrf_game_server::fixtures::fixture_server::{GameServerFixture, WAIT, write_save};
-use xrf_game_server::{GameFlowStage, GameLoadOutcome, GameSaveLoaded, GameSaveRead, GameServerSaves};
+use xrf_game_server::{GameFlowStage, GameServerSaves};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::{GameSaveProof, GameState};
+use xrf_game_state::GameState;
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
@@ -195,24 +195,13 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       .collect()
   }
 
-  /// Polls `reply` until answered, as play does each frame, meanwhile putting each save a load read in place as play
-  /// would, answered loaded at tick 0; fails after the server fixtures' [`WAIT`].
+  /// Polls `reply` until answered, as play does each frame, meanwhile answering each load whose save was read
+  /// (`GameServerFixture::answer_loads`); fails after the server fixtures' [`WAIT`].
   pub fn wait_line(&self, reply: &mut ConsoleReply) -> ConsoleAnswer {
     let deadline: Instant = Instant::now() + WAIT;
 
     loop {
-      for GameSaveRead { name, reply, .. } in self.get_saves().take_reads() {
-        reply
-          .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
-            name,
-            tick: 0,
-            differences: Vec::new(),
-            notes: Vec::new(),
-            proof: GameSaveProof::Proven,
-            backup_reason: None,
-          })))
-          .expect("the line awaits it");
-      }
+      self.server.answer_loads();
 
       if let Some(answer) = reply.try_answer(Instant::now()) {
         return answer.clone();

@@ -19,8 +19,8 @@ use crate::save::game_save_writing::GameSaveWriting;
 use crate::save::game_saves_listed::GameSavesListed;
 
 /// A run's saves: the store they are kept in, the one save being written, how many writes and deletions finished,
-/// which a listing shown is told stale by, and the saves loads read, waiting for their owner to put each in place or
-/// open it (`take_reads`). Every file is read, written or deleted on a thread of its own.
+/// which a listing shown is told stale by, and the saves loads read, waiting for the server to put each in place or open
+/// it (`take_reads`). Every file is read, written or deleted on a thread of its own.
 #[derive(Debug)]
 pub struct GameServerSaves {
   store: SaveStore,
@@ -97,8 +97,8 @@ impl GameServerSaves {
   }
 
   /// Reads the save named `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its
-  /// own: a save read waits for its owner (`take_reads`), one that did not read answers `reply` why.
-  pub fn read(&self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
+  /// own: a save read waits for the server (`take_reads`), one that did not read answers `reply` why.
+  pub(crate) fn read(&self, name: Option<SaveName>, reply: Sender<GameLoadAnswer>) {
     let store: SaveStore = self.store.clone();
     let reads: Sender<GameSaveRead> = self.read_sender.clone();
 
@@ -114,9 +114,9 @@ impl GameServerSaves {
     });
   }
 
-  /// Takes the saves loads read since the last take, in the order they were read, for their owner to put in place or
+  /// Takes the saves loads read since the last take, in the order they were read, for the server to put in place or
   /// open, answering each load's asker.
-  pub fn take_reads(&self) -> Vec<GameSaveRead> {
+  pub(crate) fn take_reads(&self) -> Vec<GameSaveRead> {
     self.reads.try_iter().collect()
   }
 

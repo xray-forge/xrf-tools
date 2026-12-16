@@ -10,6 +10,7 @@ mod game_level_played;
 mod game_load_hold;
 mod game_load_progress;
 mod game_panel_read;
+mod game_restore;
 mod game_save_job;
 mod game_server;
 mod game_state_check_read;

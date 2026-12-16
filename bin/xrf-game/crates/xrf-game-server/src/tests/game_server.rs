@@ -2,14 +2,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xrf_error::XrfResult;
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, next_level};
-use xrf_game_state::{
-  GameCommand, GameConfigs, GameFileSystem, GameHost, GameLevel, GameLoadRequest, GameLoadSource, GamePauseReason,
-  GameRules, GameSpawnStart, GameWorldCommand,
-};
-use xrf_job::parallel::ThreadPool;
+use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameRules, GameWorldCommand};
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{create_played_server, create_server, wait_failure};
@@ -18,38 +13,14 @@ use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_simulation::GameSimulation;
 use crate::load::game_load_id::GameLoadId;
+use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::tests::fixtures::ShownParts;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(10);
-
-/// Parts of a run that shows each load, reading nothing, so its loads stay held until released.
-struct ShownParts;
-
-impl GameLoadParts for ShownParts {
-  const HAS_VIEW: bool = true;
-
-  type Host = ();
-  type Picture = ();
-  type Start = ();
-  type Level = ();
-
-  fn read_host(_: &GameFileSystem, _: &GameConfigs) -> XrfResult<Self::Host> {
-    Ok(())
-  }
-
-  fn read_picture(_: &GameFileSystem, _: &str, _: u64) -> Option<Self::Picture> {
-    None
-  }
-
-  fn read_start(_: &GameHost, _: &GameSpawnStart) -> XrfResult<Self::Start> {
-    Ok(())
-  }
-
-  fn read_level(_: &Self::Host, _: &GameFileSystem, _: &GameLevel, _: &ThreadPool) -> Self::Level {}
-}
 
 /// Returns a tree that is not there, which a load fails to mount.
 fn missing_tree() -> PathBuf {
@@ -97,6 +68,7 @@ fn start<P: GameLoadParts>(server: &mut GameServer<P>) -> (GameLoadId, Arc<GameL
     [
       GameServerNotice::Loading {
         load: told,
+        kind: GameLoadKind::Opening,
         name,
         progress,
         ..
@@ -233,7 +205,14 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   server.travel("jupiter").expect("a settled game travels");
 
   let load: GameLoadId = match server.take_notices().as_slice() {
-    [GameServerNotice::Loading { load, name, .. }] => {
+    [
+      GameServerNotice::Loading {
+        load,
+        kind: GameLoadKind::Travel,
+        name,
+        ..
+      },
+    ] => {
       assert_eq!(name, "jupiter");
 
       *load

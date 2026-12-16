@@ -87,7 +87,7 @@ impl GameSimulation {
 
   /// Takes the levels the loop entered, `entered`, as passed though no level was taken for them: a level that did not
   /// load is not read again, nor a restored save's own level.
-  pub fn pass_level(&mut self, entered: u32) {
+  pub(crate) fn pass_level(&mut self, entered: u32) {
     self.entered = entered;
   }
 
@@ -232,7 +232,7 @@ impl GameSimulation {
 
   /// Asks the loop to put the save shown by `name`, `read` from its store, in place of its state between ticks and step
   /// on from the tick it was saved at, answering what the load says of it.
-  pub fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
+  pub(crate) fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
     let SaveRead {
       file: SaveFile {
         header,
@@ -368,7 +368,7 @@ impl GameSimulation {
   }
 
   /// Returns what the game's saves name it by.
-  pub fn get_save_context(&self) -> &Arc<GameSaveContext> {
+  pub(crate) fn get_save_context(&self) -> &Arc<GameSaveContext> {
     &self.save_context
   }
 

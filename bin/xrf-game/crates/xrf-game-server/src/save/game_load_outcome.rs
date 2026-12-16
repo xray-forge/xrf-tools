@@ -3,7 +3,7 @@ use crate::save::game_save_loaded::GameSaveLoaded;
 /// What a load did with the save it read: put it in place of the game played, or opened it from its spawn as a new
 /// session, whose opening goes on after the answer and logs what the load says of it.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum GameLoadOutcome {
+pub(crate) enum GameLoadOutcome {
   Loaded(GameSaveLoaded),
   Opening {
     name: String,

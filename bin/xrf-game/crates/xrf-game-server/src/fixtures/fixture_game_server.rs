@@ -62,14 +62,19 @@ pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str
   wait_failure(&mut server);
 
   let host: GameRunHost<P> = server.get_host().cloned().expect("the start built the run's host");
-  let state: GameState = travel_state();
+  let level: String = String::from("zaton");
+  let mut state: GameState = travel_state();
+
+  // One name for the session and its state, as an opening reads both from the spawn.
+  state.level.name.clone_from(&level);
+
   let session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),
     state,
     loop_session: LoopSession::default(),
     recording: None,
     replay_verdict: None,
-    level: String::from("zaton"),
+    level,
     levels: level_loader(Arc::clone(&host.game), Arc::new(create_test_pool(1))),
     tick: 0,
   };
@@ -102,7 +107,7 @@ pub fn wait_failure<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
       .expect("a failure that is not fatal is told, not returned");
 
     for notice in server.take_notices() {
-      if let GameServerNotice::Failed(failure) = notice {
+      if let GameServerNotice::Failed { failure, .. } = notice {
         return failure;
       }
     }

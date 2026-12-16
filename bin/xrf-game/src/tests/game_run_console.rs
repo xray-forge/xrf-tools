@@ -217,26 +217,39 @@ fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
 }
 
 #[test]
-fn saves_the_game_played_and_loads_the_save_back() {
+fn saves_the_game_played_and_loads_the_save_in_place_of_it() {
   let ran: Ran = run(
     create_played_server("console-save").with_saves(GameServerSaves::new(saves_directory("console-save"))),
-    "save\nload\n",
+    "save\nload\nstatus\n",
   );
   let lines: Vec<&str> = ran.output.lines().collect();
 
-  // The save is read and its spawn opened, which the tree it plays on has none of.
-  assert_eq!(ran.end, failed("load"), "{}", ran.output);
+  // Opened from its spawn instead, it would fail: the tree it plays on has none.
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputEnded), "{}", ran.output);
   assert_eq!(lines[..2], ["> save", "Saved 'Quick save 1'"], "{lines:?}");
   assert!(lines[2].contains("taken at tick "), "{lines:?}");
-  assert_eq!(
-    lines[4..6],
-    ["> load", "Opening 'Quick save 1' from its spawn"],
-    "{lines:?}"
-  );
+  assert_eq!(lines[4], "> load", "{lines:?}");
   assert!(
-    lines
-      .last()
-      .is_some_and(|line| line.starts_with("The game did not start: ")),
+    lines[5].starts_with("Loaded 'Quick save 1' at tick ") && lines[5].ends_with(", its digest proven"),
     "{lines:?}"
   );
+  assert_eq!(lines[6], "> status", "{lines:?}");
+}
+
+#[test]
+fn fails_a_load_whose_save_is_not_put_in_place_saying_why_once() {
+  let directory: PathBuf = saves_directory("console-load-failed");
+
+  // Of the game's own spawn and level, with no state to put in place.
+  write_save(&directory, "first light", 1);
+
+  let ran: Ran = run(
+    create_played_server("console-load-failed").with_saves(GameServerSaves::new(directory)),
+    "load\nstatus\n",
+  );
+  let lines: Vec<&str> = ran.output.lines().collect();
+
+  assert_eq!(ran.end, failed("load"));
+  assert_eq!(lines.len(), 2, "{lines:?}");
+  assert!(lines[1].starts_with("No save was loaded: "), "{lines:?}");
 }

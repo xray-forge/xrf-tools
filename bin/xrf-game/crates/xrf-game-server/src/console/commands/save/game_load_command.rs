@@ -19,8 +19,8 @@ pub struct GameLoadArguments {
   pub name: Option<String>,
 }
 
-/// `load [name]`: reads the save named from the run's saves, the last written by default, for their owner to put in
-/// place or open (`GameServerSaves::take_reads`), answering once it is in place or opening.
+/// `load [name]`: reads the save named from the run's saves, the last written by default, which the server's next pump
+/// puts in place or opens (`GameServer::pump`), answering once it is in place or opening.
 /// Release, as the menu's Load last save, the quick load key and the saves window run it.
 pub struct GameLoadCommand;
 

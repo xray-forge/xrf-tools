@@ -1,14 +1,11 @@
-use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
-use xrf_game_save::SaveOrigin;
 use xrf_game_server::{
-  GameFlowStage, GameLoadId, GameLoadOutcome, GameSaveRead, GameSaveRestored, GameServer, GameServerEffect,
-  GameServerNotice, GameServerSaves, GameSimulation,
+  GameFlowStage, GameLoadId, GameServer, GameServerEffect, GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GamePauseReason};
@@ -27,7 +24,6 @@ use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
-use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
@@ -54,8 +50,6 @@ pub struct GameLayerContext<'a> {
   pub main_times: GameMainTimes,
   /// Takes the shots play is asked for: the screenshot writer the game is assembled with, ended with play.
   pub screenshot_taker: Box<dyn GameScreenshotTaker>,
-  /// Saves the loop is putting in place, until each answers its load.
-  restores: Vec<GameLoadFlight>,
   console: GameConsole,
   /// Console lines kept until answered and shown in entry order.
   console_flights: GameConsoleFlights,
@@ -91,7 +85,6 @@ impl<'a> GameLayerContext<'a> {
       background,
       main_times: GameMainTimes::default(),
       screenshot_taker,
-      restores: Vec::new(),
       console,
       console_flights: GameConsoleFlights::default(),
       quitting: None,
@@ -161,7 +154,7 @@ impl<'a> GameLayerContext<'a> {
     execute: impl FnOnce(&mut GameConsole, GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
   ) -> GameConsoleRequestId {
     let view: &GameView = self.view;
-    let flow: GameFlowStage = self.get_stage();
+    let flow: GameFlowStage = self.server.get_stage();
     let levels: Vec<String> = self.list_levels();
     let reply: ConsoleReply = execute(
       &mut self.console,
@@ -183,11 +176,6 @@ impl<'a> GameLayerContext<'a> {
     );
 
     for effect in self.console.take_server_effects() {
-      // A start or a stop lets the view go of the game's level before the server joins its loop.
-      if effect.is_stopping() {
-        self.hide_game();
-      }
-
       let Some(effect) = self.server.apply(effect) else {
         continue;
       };
@@ -199,7 +187,7 @@ impl<'a> GameLayerContext<'a> {
       }
     }
 
-    self.take_notices();
+    self.take_notices(self.flow.get_camera_manager().get_restored_cut());
 
     for work in self.console.take_deferred() {
       work.apply(self);
@@ -208,19 +196,11 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.begin(text, reply, source, Instant::now())
   }
 
-  /// Stops the game running or loading, back to no game: the view lets go of its level first, so the renderer reads
-  /// nothing more of it, then the server joins its loop and the flow lets go of what showed it.
+  /// Stops the game running or loading, back to no game: the server joins its loop, then the view lets go of its level
+  /// and the flow of what showed it.
   pub fn stop_game(&mut self) {
-    self.hide_game();
     self.server.stop();
-    self.take_notices();
-  }
-
-  /// Lets the view go of the level of a game running or loading, before the server stops it; nothing with no game.
-  fn hide_game(&self) {
-    if self.server.get_stage() != GameFlowStage::Menu {
-      self.view.hide();
-    }
+    self.take_notices(self.flow.get_camera_manager().get_restored_cut());
   }
 
   /// Advances the flow by a frame: pumps the server, takes its notices and follows the load's view.
@@ -230,32 +210,36 @@ impl<'a> GameLayerContext<'a> {
   /// Returns the server's error (`GameServer::pump`): a game whose failure is fatal did not open, or a loop did not
   /// start or stopped stepping.
   pub(crate) fn advance_flow(&mut self) -> XrfResult<()> {
+    // Before the pump, which alone puts a save in place, so the load of one waits for no cut declared earlier.
+    let restored: u64 = self.flow.get_camera_manager().get_restored_cut();
+
     self.server.pump()?;
-    self.take_notices();
+    self.take_notices(restored);
     self.flow.advance(&mut self.server, self.view);
 
     Ok(())
   }
 
-  /// Takes the server's notices into the flow, a game opened shown with the current settings and background.
-  fn take_notices(&mut self) {
+  /// Takes the server's notices into the flow, a game opened shown with the current settings and background, `restored`
+  /// being the latest restore cut before the server's pump (`GameFlow::take_notices`).
+  fn take_notices(&mut self, restored: u64) {
     let notices: Vec<GameServerNotice<GamePresentationLoad>> = self.server.take_notices();
     let is_background: bool = self.is_background();
 
-    self
-      .flow
-      .take_notices(notices, &self.server, self.view, self.settings.get(), is_background);
-  }
-
-  /// Returns the flow stage: loading while a load's view shows or the server holds a load, else playing or no game.
-  pub fn get_stage(&self) -> GameFlowStage {
-    self.flow.get_stage(&self.server)
+    self.flow.take_notices(
+      notices,
+      &self.server,
+      self.view,
+      self.settings.get(),
+      is_background,
+      restored,
+    );
   }
 
   /// Returns whether the menu shows: always with no game, over a game played while the menu holds it, never while one
   /// loads.
   pub fn is_menu_open(&self) -> bool {
-    match self.get_stage() {
+    match self.server.get_stage() {
       GameFlowStage::Menu => true,
       GameFlowStage::Loading => false,
       GameFlowStage::Playing => self
@@ -279,78 +263,6 @@ impl<'a> GameLayerContext<'a> {
       .unwrap_or_default()
   }
 
-  /// Returns the simulation of the game settled on its level (`GameFlow::is_settled`); `None` otherwise.
-  fn get_settled(&self) -> Option<&GameSimulation> {
-    self
-      .flow
-      .is_settled(&self.server)
-      .then(|| self.server.get_simulation())
-      .flatten()
-  }
-
-  /// Settles the loads on their way: a save read is put in place of the game settled on its spawn and level, or opened
-  /// from its spawn otherwise; a save put in place is taken over by the running game. Each answers its asker once
-  /// done. Play calls it once per frame.
-  pub(crate) fn settle_saves(&mut self) {
-    for read in self
-      .server
-      .get_saves()
-      .map(GameServerSaves::take_reads)
-      .unwrap_or_default()
-    {
-      self.load_read(read);
-    }
-
-    for flight in std::mem::take(&mut self.restores) {
-      let GameLoadFlight { reply, restored } = flight;
-
-      match restored.try_recv() {
-        Err(TryRecvError::Empty) => self.restores.push(GameLoadFlight { reply, restored }),
-        Err(TryRecvError::Disconnected) => {
-          self.flow.abandon_restore();
-
-          let _ = reply.send(Err(String::from("the game stopped before the save was loaded")));
-        }
-        Ok(Err(error)) => {
-          self.flow.abandon_restore();
-
-          let _ = reply.send(Err(error.to_string()));
-        }
-        Ok(Ok(restored)) => {
-          if let (Some(running), Some(simulation)) = (self.flow.get_running(), self.server.get_simulation_mut()) {
-            running.finish_restore(simulation, &restored);
-          }
-
-          let _ = reply.send(Ok(GameLoadOutcome::Loaded(restored.loaded)));
-        }
-      }
-    }
-  }
-
-  /// Loads the save `read` from the store: in place of the game settled on the save's spawn and level, else as a new
-  /// session from the save's spawn, which opens on after the answer.
-  fn load_read(&mut self, read: GameSaveRead) {
-    let origin: &SaveOrigin = &read.read.file.header.origin;
-    // Before the loop can put it in place, so the restore cut the load waits for is this one's.
-    let restore_before: u64 = self.flow.get_camera_manager().get_restored_cut();
-    let in_place: Option<&GameSimulation> = self.get_settled().filter(|simulation| {
-      simulation.get_save_context().get_spawn() == origin.spawn && simulation.get_level() == origin.level.name
-    });
-
-    let Some(simulation) = in_place else {
-      self.hide_game();
-      self.server.open_saved(read);
-      self.take_notices();
-
-      return;
-    };
-    let GameSaveRead { name, read, reply } = read;
-    let restored: Receiver<XrfResult<GameSaveRestored>> = simulation.restore_saved(name.clone(), read);
-
-    self.flow.begin_restore(&name, restore_before);
-    self.restores.push(GameLoadFlight { reply, restored });
-  }
-
   /// Polls pending console lines: hands over agent answers, readies drawer lines in order, and answers expired ones as
   /// missing. Play calls it once per frame before layer updates.
   pub(crate) fn settle_console(&mut self) {
@@ -369,7 +281,7 @@ impl<'a> GameLayerContext<'a> {
 
   /// Completes console line `text` as Tab does: the completed line and choices with hints.
   pub fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
-    let flow: GameFlowStage = self.get_stage();
+    let flow: GameFlowStage = self.server.get_stage();
     let levels: Vec<String> = self.list_levels();
 
     self.console.complete(

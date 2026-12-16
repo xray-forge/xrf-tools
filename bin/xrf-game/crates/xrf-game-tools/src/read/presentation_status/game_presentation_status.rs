@@ -43,7 +43,7 @@ impl GamePresentationStatus {
   pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     Self {
       at: now,
-      flow: context.get_stage(),
+      flow: context.server.get_stage(),
       is_menu_open: context.is_menu_open(),
       game: context
         .flow

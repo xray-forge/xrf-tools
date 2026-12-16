@@ -281,7 +281,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       ),
       OverlayTaken::CloseAsked(OverlayHold::Screen) => self.close_screen(context),
       // Only over a game played: with none the menu is all there is.
-      OverlayTaken::CloseAsked(OverlayHold::Menu) if context.get_stage() == GameFlowStage::Playing => {
+      OverlayTaken::CloseAsked(OverlayHold::Menu) if context.server.get_stage() == GameFlowStage::Playing => {
         match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }) {
           Ok(line) => {
             context.run_console(&line, GameConsoleSource::Key);

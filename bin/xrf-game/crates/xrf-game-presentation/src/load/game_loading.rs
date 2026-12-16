@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_overlay::OverlayLoading;
-use xrf_game_server::{GameLoadProgress, GameLoadStageState};
+use xrf_game_server::{GameLoadId, GameLoadProgress, GameLoadStageState};
 use xrf_logging::ProcessStart;
 use xrf_renderer_contract::RenderLoadReport;
 
@@ -10,15 +10,17 @@ use crate::load::game_loading_cut::GameLoadingCut;
 use crate::load::game_loading_end::GameLoadingEnd;
 use crate::render::game_view::GameView;
 
-/// One level load as play shows it: the server's progress and the view's own stages, with the loading view over the
-/// level until every stage ends and player input held. The main thread holds one per load (new game, saved game, a
-/// save put in place or level travel) and follows the view's stages here after the server's: the renderer's first
-/// frame and streaming, which ends once the level is ready and the view drew the load's own cut whole
-/// (`GameLoadingCut`, `RenderSettleReport`), so the level shows no frame of the place before. While the view is hidden,
-/// no frame is drawn to settle it, and nobody sees one: the load ends once the level is ready and its cut declared, and
-/// the first frame drawn after is a cut.
+/// One load of the server's as play shows it: its progress and the view's own stages, with the loading view over the
+/// level until every stage ends and player input held. The main thread holds one per load (new game, saved game, a save
+/// put in place or level travel), releasing the server's hold of it once it ends, and follows the view's stages here
+/// after the server's: the renderer's first frame and streaming, which ends once the level is ready and the view drew
+/// the load's own cut whole (`GameLoadingCut`, `RenderSettleReport`), so the level shows no frame of the place before.
+/// While the view is hidden, no frame is drawn to settle it, and nobody sees one: the load ends once the level is ready
+/// and its cut declared, and the first frame drawn after is a cut.
 pub(crate) struct GameLoading {
-  /// What loads, as the view and the log name it: a new game's spawn.
+  /// The server's load shown, whose hold is released once the view ends.
+  load: GameLoadId,
+  /// What loads, as the view and the log name it: a spawn, a level or a save.
   name: String,
   /// The simulation's stages, reported from the load's threads.
   progress: Arc<GameLoadProgress>,
@@ -29,6 +31,9 @@ pub(crate) struct GameLoading {
   started: Instant,
   /// The cut it waits for the view to draw whole.
   cut: GameLoadingCut,
+  /// Whether it waits for the level it loads to be entered (`enter_level`), not following the view, which still shows
+  /// the level before.
+  is_awaiting_level: bool,
 }
 
 impl GameLoading {
@@ -39,44 +44,57 @@ impl GameLoading {
   /// The streaming stage's title.
   const STREAMING: &str = "Streaming the level";
 
-  /// Creates the load named `name` of a level shown anew, begun at `started`, following `progress`, and timing the
-  /// renderer's start from then while `is_renderer_starting`.
-  pub(crate) fn new(name: &str, progress: Arc<GameLoadProgress>, started: Instant, is_renderer_starting: bool) -> Self {
-    Self::waiting(
+  /// Creates the view of the server's `load` named `name`, of a level shown anew, begun at `started` and following
+  /// `progress`.
+  pub(crate) fn new(load: GameLoadId, name: String, progress: Arc<GameLoadProgress>, started: Instant) -> Self {
+    Self {
+      load,
       name,
       progress,
-      started,
-      is_renderer_starting.then(|| GameLoadStageState::begun_at(started)),
-      GameLoadingCut::Scene,
-    )
-  }
-
-  /// Creates the load of save `name` put in place over the level shown from now, following `progress`, ending once the
-  /// cut declared for it, the first restore's numbered past `before`, settles.
-  pub(crate) fn restoring(name: &str, progress: Arc<GameLoadProgress>, before: u64) -> Self {
-    Self::waiting(name, progress, Instant::now(), None, GameLoadingCut::Restore { before })
-  }
-
-  fn waiting(
-    name: &str,
-    progress: Arc<GameLoadProgress>,
-    started: Instant,
-    renderer: Option<GameLoadStageState>,
-    cut: GameLoadingCut,
-  ) -> Self {
-    Self {
-      name: name.to_owned(),
-      progress,
-      renderer,
+      renderer: None,
       streaming: GameLoadStageState::default(),
       started,
-      cut,
+      cut: GameLoadingCut::Scene,
+      is_awaiting_level: false,
     }
   }
 
-  /// Follows the view's own stages from `view` and returns the loading view, `restored` being the camera manager's latest
-  /// restore cut; `None`, logged, once done or timed out.
+  /// Times the renderer's start from the load's, for one begun before the renderer drew.
+  pub(crate) fn with_renderer(mut self) -> Self {
+    self.renderer = Some(GameLoadStageState::begun_at(self.started));
+    self
+  }
+
+  /// Ends once the cut declared for a save put in place settles, the first restore's numbered past `before`.
+  pub(crate) fn with_restore_after(mut self, before: u64) -> Self {
+    self.cut = GameLoadingCut::Restore { before };
+    self
+  }
+
+  /// Waits for the level it loads to be entered (`enter_level`) before it follows the view, which shows the level before
+  /// while a level change reads.
+  pub(crate) fn awaiting_level(mut self) -> Self {
+    self.is_awaiting_level = true;
+    self
+  }
+
+  /// Follows the view from now, which shows the level loaded.
+  pub(crate) fn enter_level(&mut self) {
+    self.is_awaiting_level = false;
+  }
+
+  /// Returns the server's load shown.
+  pub(crate) fn get_load(&self) -> GameLoadId {
+    self.load
+  }
+
+  /// Follows the view's own stages from `view`, unless it awaits its level, and returns the loading view,
+  /// `restored` being the camera manager's latest restore cut; `None`, logged, once done or timed out.
   pub(crate) fn update(&mut self, view: &GameView, restored: u64) -> Option<OverlayLoading> {
+    if self.is_awaiting_level {
+      return Some(self.describe(None));
+    }
+
     if view.count_drawn() > 0
       && let Some(renderer) = &mut self.renderer
     {

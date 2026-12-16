@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use xrf_audio::AudioServer;
+use xrf_game_contract::MovementHeading;
 use xrf_game_loop::{LoopEvent, LoopModel, LoopSubscription};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_server::{GameSaveRestored, GameServerEntered, GameServerOpened, GameSimulation};
+use xrf_game_server::{GameServerEntered, GameServerOpened, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{GameEvent, GameSearchModel, GameSearchModelRead};
 use xrf_game_weapons::WeaponEventKind;
@@ -181,12 +182,10 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Takes over from a save the loop of `simulation` put in place: the control rotation faces where the loaded player
-  /// faces, the levels entered are the save's, so its level is not shown again, and shots of the replaced state are
-  /// forgotten.
-  pub(crate) fn finish_restore(&self, simulation: &mut GameSimulation, restored: &GameSaveRestored) {
-    self.camera_manager.get_control_rotation().face(restored.heading);
-    simulation.pass_level(restored.entered);
+  /// Takes over from a save the loop put in place: the control rotation faces `heading`, where the loaded player faces,
+  /// and shots of the replaced state are forgotten.
+  pub(crate) fn take_restored(&self, heading: MovementHeading) {
+    self.camera_manager.get_control_rotation().face(heading);
     self.player_hud.forget_shots();
   }
 

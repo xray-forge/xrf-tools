@@ -11,7 +11,7 @@ use xrf_game_save::{
   SaveStore,
 };
 use xrf_game_state::fixtures::fixture_states::{save_context, start_loop, state};
-use xrf_game_state::{GameCommand, GameSaveContext, GameState};
+use xrf_game_state::{GameCommand, GameSaveContext, GameSaveProof, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_testing::GeneratedResources;
 
@@ -19,6 +19,9 @@ use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -58,6 +61,23 @@ impl GameServerFixture {
   pub fn with_saves(mut self, name: &str) -> Self {
     self.saves = Some(GameServerSaves::new(saves_directory(name)));
     self
+  }
+
+  /// Answers each load whose save was read since the last call, as a server putting it in place does: loaded at tick 0,
+  /// its digest proven, with nothing put in place.
+  pub fn answer_loads(&self) {
+    for GameSaveRead { name, reply, .. } in self.saves.iter().flat_map(GameServerSaves::take_reads) {
+      reply
+        .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
+          name,
+          tick: 0,
+          differences: Vec::new(),
+          notes: Vec::new(),
+          proof: GameSaveProof::Proven,
+          backup_reason: None,
+        })))
+        .expect("the load's asker awaits it");
+    }
   }
 
   /// Returns whether a game is played: one runs.

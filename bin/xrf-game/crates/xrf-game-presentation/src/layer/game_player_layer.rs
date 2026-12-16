@@ -106,7 +106,7 @@ impl GamePlayerLayer {
 
 impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    if context.get_stage() == GameFlowStage::Loading {
+    if context.server.get_stage() == GameFlowStage::Loading {
       return GameInputReply::Unhandled;
     }
 
@@ -127,7 +127,7 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
       }
       // Only over a game played; while it is open the overlay holds input and closes it.
       Some(GameInventoryAsk::OpenInventory) => {
-        if context.get_stage() == GameFlowStage::Playing
+        if context.server.get_stage() == GameFlowStage::Playing
           && let Some(running) = context.flow.get_running_mut()
           && let Some(simulation) = context.server.get_simulation()
         {

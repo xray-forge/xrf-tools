@@ -91,8 +91,7 @@ output carries nothing else, the log going to standard error and the log file. I
 end, the game stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that
 does not open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
 set`, `camera`, `screenshot`, `menu`) answers that it needs one. With `--saves <dir>`, `save`, `saves`, `saves delete`
-and `load` run on the saves kept there, a save with no thumbnail and a load opening its save from its spawn as a new
-game; without it they answer that the run keeps no saves.
+and `load` run on the saves kept there, a save with no thumbnail; without it they answer that the run keeps no saves.
 
 ## Controls
 

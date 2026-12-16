@@ -134,7 +134,6 @@ impl<'a> GamePlay<'a> {
       {
         xrf_profiler::scope!("main console");
         self.context.settle_console();
-        self.context.settle_saves();
       }
 
       lap.end(GameMainPart::Console);
@@ -264,7 +263,7 @@ impl<'a> GamePlay<'a> {
 
     self.hand_cursor();
 
-    if !is_kept && self.context.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
+    if !is_kept && self.context.server.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
       match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(true) }) {
         Ok(line) => {
           self.context.run_console(&line, GameConsoleSource::Key);
