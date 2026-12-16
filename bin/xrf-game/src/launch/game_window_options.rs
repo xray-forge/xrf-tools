@@ -1,5 +1,6 @@
 use xrf_game_settings::GamePreset;
 
+use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_arguments::GameWindowArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
@@ -19,14 +20,8 @@ pub struct GameWindowOptions {
   /// Per-run settings as `path=value`, applied in order and never saved.
   pub sets: Vec<String>,
   /// Whether the run is a development one, running the development commands and taking the development options
-  /// (`--development`, `--no-development`, else [`Self::IS_DEVELOPMENT_UNNAMED`]).
+  /// (`GameDevelopmentArguments::is_development`).
   pub is_development: bool,
-}
-
-impl GameWindowOptions {
-  /// Whether a run is a development one when its command line names neither `--development` nor `--no-development`:
-  /// in a build with debug assertions (`dev`, `dev-optimized`), not in a release build.
-  pub const IS_DEVELOPMENT_UNNAMED: bool = cfg!(debug_assertions);
 }
 
 impl Default for GameWindowOptions {
@@ -39,7 +34,7 @@ impl Default for GameWindowOptions {
       is_drawn_hidden: false,
       preset: None,
       sets: Vec::new(),
-      is_development: Self::IS_DEVELOPMENT_UNNAMED,
+      is_development: GameDevelopmentArguments::IS_DEVELOPMENT_UNNAMED,
     }
   }
 }
@@ -56,7 +51,6 @@ impl From<GameWindowArguments> for GameWindowOptions {
       preset,
       sets,
       development,
-      no_development,
     } = arguments;
 
     Self {
@@ -71,7 +65,7 @@ impl From<GameWindowArguments> for GameWindowOptions {
       is_drawn_hidden: draw_hidden,
       preset,
       sets,
-      is_development: development || (!no_development && Self::IS_DEVELOPMENT_UNNAMED),
+      is_development: development.is_development(),
     }
   }
 }

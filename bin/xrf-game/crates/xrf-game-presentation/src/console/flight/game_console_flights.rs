@@ -50,16 +50,7 @@ impl GameConsoleFlights {
     log::debug!(target: Self::LINE_TARGET, "Console line from {}: {logged}{cut}", source.get_name());
 
     let request_id: GameConsoleRequestId = GameConsoleRequestId(self.next);
-    let reply: ConsoleReply = match reply {
-      ConsoleReply::Later(pending) => ConsoleReply::Later(pending.until(
-        now + Self::ANSWER_DEADLINE,
-        format!(
-          "No answer came in {} s: the game did not answer the line",
-          Self::ANSWER_DEADLINE.as_secs()
-        ),
-      )),
-      answered @ ConsoleReply::Now(_) => answered,
-    };
+    let reply: ConsoleReply = Self::with_deadline(reply, now);
 
     self.next += 1;
     self.flights.push_back(GameConsoleFlight {
@@ -72,6 +63,21 @@ impl GameConsoleFlights {
     self.settle(now);
 
     request_id
+  }
+
+  /// Returns `reply` of a line entered at `now`, a later one given up at the answer deadline, 20 seconds on, as missing;
+  /// a run with no window bounds its lines' answers by it too.
+  pub fn with_deadline(reply: ConsoleReply, now: Instant) -> ConsoleReply {
+    match reply {
+      ConsoleReply::Later(pending) => ConsoleReply::Later(pending.until(
+        now + Self::ANSWER_DEADLINE,
+        format!(
+          "No answer came in {} s: the game did not answer the line",
+          Self::ANSWER_DEADLINE.as_secs()
+        ),
+      )),
+      answered @ ConsoleReply::Now(_) => answered,
+    }
   }
 
   /// Polls pending replies at `now`, handing over agent answers and readying answered lines in order; expired replies

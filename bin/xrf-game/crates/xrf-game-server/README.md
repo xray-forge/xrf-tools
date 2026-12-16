@@ -45,7 +45,9 @@ A read's console lines are its own (`GameRead::describe`); the weapon report nam
 The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_server`): a test game run with no window,
 its loop and A-Life history, which lends the server's line and the game to presentation's lends, with the loop's tick,
 pace and first frame read and waited for; a reply polled until answered; and a command's built line read back to its
-arguments. It turns on `xrf-game-state`'s fixtures, whose test game it runs. Nothing in a normal build turns it on.
+arguments. `fixtures::fixture_game_server` adds a server on a generated tree playing that test game, adopted with no
+spawn read, and the wait for a load's failure. It turns on `xrf-game-state`'s fixtures, whose test game it runs, and
+the generated tree's crates. Nothing in a normal build turns it on.
 
 ## Checks
 

@@ -1,5 +1,6 @@
 use clap::Subcommand;
 
+use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_replay_arguments::GameReplayArguments;
@@ -18,6 +19,15 @@ pub enum GameVerbArgument {
   /// Replays a recording to its end with no window, renderer, audio, settings or control endpoint, fast-forwarded,
   /// the exit code its verdict
   Verify(GameVerifyArguments),
+  /// Runs console lines from a file or standard input against games with no window, answering on standard output
+  ///
+  /// Runs console lines from a file or standard input against games with no window, renderer, audio, settings or
+  /// endpoint, each once the game settled, printing each line after `> ` and its answer on standard output, which
+  /// carries nothing else. Exits 0 at `quit` or at the input's end, its game stopped, and 1 at the first line that
+  /// fails, as a run that cannot run does: a line fails when its answer does, or when a game it started or moved does
+  /// not load or settle. A command only the window runs answers that this run has none; the saves' commands, that it
+  /// keeps none.
+  Console(GameConsoleArguments),
   /// Writes the shaders compiled into the game as `.wgsl` files and quits
   ExportShaders(GameExportShadersArguments),
   /// Prints this help; with `--json`, the game's description: its command line and console commands, their arguments

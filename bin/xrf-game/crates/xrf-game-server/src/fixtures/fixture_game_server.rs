@@ -1,0 +1,112 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::task::Waker;
+use std::time::Instant;
+
+use xrf_build_info::build_info;
+use xrf_chunk::ChunkWriter;
+use xrf_game_loop::LoopSession;
+use xrf_game_movement::MovementMode;
+use xrf_game_state::fixtures::fixture_states::{level_loader, save_context, travel_state};
+use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRules, GameSession, GameState};
+use xrf_gamemtl::GameMtlFile;
+use xrf_job::testing::create_test_pool;
+use xrf_testing::GeneratedTree;
+
+use crate::fixtures::fixture_server::WAIT;
+use crate::flow::game_flow_stage::GameFlowStage;
+use crate::flow::game_server::GameServer;
+use crate::flow::game_server_notice::GameServerNotice;
+use crate::load::game_load_parts::GameLoadParts;
+use crate::load::opening::game_opened_session::GameOpenedSession;
+use crate::load::opening::game_run_host::GameRunHost;
+
+/// Writes the tree named `name`, which mounts as a run's host, holding the configs and a material library of none, and
+/// no spawn or level: a game started on it fails once its host is built, and a level change on it reads nothing.
+pub fn hosted_tree(name: &str) -> PathBuf {
+  let mut materials: ChunkWriter = ChunkWriter::new();
+
+  GameMtlFile::new(Vec::new(), Vec::new())
+    .write(&mut materials)
+    .expect("the material library writes");
+
+  GeneratedTree::fill(
+    &format!("game/server-{name}/tree"),
+    &[
+      ("configs/system.ltx", Vec::new()),
+      (GameMtlFile::FILE_NAME, materials.into_bytes()),
+    ],
+  )
+  .expect("the tree is written")
+}
+
+/// Creates a server of parts `P` on the tree at `tree`, moving games by flight, waking nothing but its own waits.
+pub fn create_server<P: GameLoadParts>(tree: PathBuf) -> GameServer<P> {
+  GameServer::new(
+    tree,
+    MovementMode::Fly,
+    build_info!(),
+    Arc::new(create_test_pool(2)),
+    Waker::noop().clone(),
+  )
+}
+
+/// Creates a server of parts `P` on the tree `name` playing the travel test game, settled on the test graph's first
+/// level, its levels read from the tree: a start built the run's host before failing on the missing spawn, and the
+/// game opened with that host, its notices taken.
+pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str) -> GameServer<P> {
+  let mut server: GameServer<P> = create_server(hosted_tree(name));
+  let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
+
+  server.start(request, false).expect("the load starts");
+  wait_failure(&mut server);
+
+  let host: GameRunHost<P> = server.get_host().cloned().expect("the start built the run's host");
+  let state: GameState = travel_state();
+  let session: GameSession = GameSession {
+    save_context: Arc::new(save_context(&state.static_data)),
+    state,
+    loop_session: LoopSession::default(),
+    recording: None,
+    replay_verdict: None,
+    level: String::from("zaton"),
+    levels: level_loader(Arc::clone(&host.game), Arc::new(create_test_pool(1))),
+    tick: 0,
+  };
+
+  server
+    .open(GameOpenedSession {
+      session,
+      host,
+      start: (),
+      level: (),
+      environment: None,
+    })
+    .expect("the loop starts");
+  server.take_notices();
+
+  assert_eq!(server.get_stage(), GameFlowStage::Playing);
+
+  server
+}
+
+/// Waits on `server` and pumps it until its load fails, returning why, failing after [`WAIT`].
+pub fn wait_failure<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    // Woken by the opening's answer rather than left to look for it.
+    server.wait(WAIT);
+    server
+      .pump()
+      .expect("a failure that is not fatal is told, not returned");
+
+    for notice in server.take_notices() {
+      if let GameServerNotice::Failed(failure) = notice {
+        return failure;
+      }
+    }
+
+    assert!(Instant::now() < deadline, "the opening never answered");
+  }
+}

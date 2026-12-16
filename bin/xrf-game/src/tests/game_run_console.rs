@@ -1,0 +1,147 @@
+//! The `console` verb's run: each line printed after `> ` with its answer, the server's commands alone, a command only
+//! the window runs answered as needing one, the saves refused, and the run ended at `quit`, the input's end or the
+//! first line that fails, with no game or over one adopted.
+
+use std::sync::Arc;
+
+use xrf_game_presentation::{GameQuitReason, GameRunEnd};
+use xrf_game_server::fixtures::fixture_game_server::{create_played_server, create_server};
+use xrf_game_server::{GameServer, GameServerLine};
+use xrf_logging::{LogFilter, LogLevels};
+
+use crate::run::game_run::GameRun;
+use crate::run::game_run_console::GameRunConsole;
+
+/// How a run of lines ended and what it wrote.
+struct Ran {
+  end: GameRunEnd,
+  output: String,
+}
+
+/// Creates a server with no game, on a tree no line it runs reads but a start's, which fails to mount it.
+fn idle() -> GameServer<()> {
+  create_server(std::env::temp_dir().join(format!("xrf-game-console-no-tree-{}", std::process::id())))
+}
+
+/// Runs the lines of `input` over `server` in a development run, returning how the run ended and what it wrote.
+fn run(server: GameServer<()>, input: &str) -> Ran {
+  let mut output: Vec<u8> = Vec::new();
+  let end: GameRunEnd = GameRunConsole::new(server, Arc::new(LogLevels::new(LogFilter::without_directives())), true)
+    .run(input.as_bytes(), &mut output)
+    .expect("the lines run");
+
+  Ran {
+    end,
+    output: String::from_utf8(output).expect("the answers are text"),
+  }
+}
+
+/// Returns the run's end at a failed line `line`.
+fn failed(line: &str) -> GameRunEnd {
+  GameRunEnd::LineFailed(String::from(line))
+}
+
+#[test]
+fn fails_a_game_read_with_no_game_ending_the_run_with_the_failure_exit_code() {
+  let ran: Ran = run(idle(), "\n   \nstatus\nhelp\n");
+
+  assert_eq!(ran.end, failed("status"));
+  assert_eq!(ran.output, format!("> status\n{}\n", GameServerLine::NO_GAME));
+  assert_eq!(GameRun::get_exit_code(&ran.end), 1);
+}
+
+#[test]
+fn lists_the_servers_commands_alone_and_ends_at_the_inputs_end() {
+  let ran: Ran = run(idle(), "help\n");
+  let names: Vec<&str> = ran
+    .output
+    .lines()
+    .skip(1)
+    .filter_map(|line| line.split_whitespace().next())
+    .collect();
+
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputEnded));
+  assert_eq!(GameRun::get_exit_code(&ran.end), 0);
+  assert!(ran.output.starts_with("> help\n"), "{}", ran.output);
+  assert!(names.contains(&"travel") && names.contains(&"status"), "{names:?}");
+  assert!(
+    !names.contains(&"weather") && !names.contains(&"menu") && !names.contains(&"screenshot"),
+    "{names:?}"
+  );
+}
+
+#[test]
+fn shows_the_loggers_levels() {
+  let ran: Ran = run(idle(), "log level\n");
+
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputEnded));
+  assert!(ran.output.starts_with("> log level\n"), "{}", ran.output);
+  assert!(ran.output.lines().count() > 1, "{}", ran.output);
+}
+
+#[test]
+fn fails_a_name_no_command_has() {
+  let ran: Ran = run(idle(), "no_such_command\nhelp\n");
+
+  assert_eq!(ran.end, failed("no_such_command"));
+  assert_eq!(
+    ran.output,
+    "> no_such_command\nUnknown command or variable 'no_such_command'; `help` lists them\n"
+  );
+}
+
+#[test]
+fn fails_a_command_or_group_only_the_window_runs_saying_it_needs_one() {
+  for (line, name) in [
+    ("weather set clear", "weather set"),
+    ("weather", "weather"),
+    ("screenshot", "screenshot"),
+    ("menu", "menu"),
+    ("camera free on", "camera free"),
+    ("camera", "camera"),
+  ] {
+    let ran: Ran = run(idle(), &format!("{line}\n"));
+
+    assert_eq!(ran.end, failed(line));
+    assert_eq!(
+      ran.output,
+      format!("> {line}\n'{name}' needs a window; this run has none\n")
+    );
+  }
+}
+
+#[test]
+fn fails_a_start_whose_game_does_not_open_saying_why() {
+  let ran: Ran = run(idle(), "start all\nhelp\n");
+  let lines: Vec<&str> = ran.output.lines().collect();
+
+  assert_eq!(ran.end, failed("start all"));
+  assert_eq!(lines.first(), Some(&"> start all"));
+  assert!(
+    lines
+      .last()
+      .is_some_and(|line| line.starts_with("The game did not start: ")),
+    "{lines:?}"
+  );
+}
+
+#[test]
+fn pauses_steps_and_reads_a_game_then_quits_before_the_lines_after() {
+  let ran: Ran = run(
+    create_played_server("console-played"),
+    "pause on\nstep 1\nstatus\nquit\nstatus\n",
+  );
+  let lines: Vec<&str> = ran.output.lines().filter(|line| line.starts_with("> ")).collect();
+
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputQuit), "{}", ran.output);
+  assert_eq!(GameRun::get_exit_code(&ran.end), 0);
+  assert_eq!(lines, ["> pause on", "> step 1", "> status", "> quit"]);
+}
+
+#[test]
+fn refuses_saves_in_a_run_that_keeps_none() {
+  let ran: Ran = run(create_played_server("console-saves"), "save\n");
+
+  assert_eq!(ran.end, failed("save"));
+  assert!(ran.output.contains(GameRunConsole::NO_SAVES), "{}", ran.output);
+}

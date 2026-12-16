@@ -1,6 +1,7 @@
 use clap::Args;
 use xrf_game_settings::GamePreset;
 
+use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 
 /// What a windowed run takes for its window, its control endpoint and its settings, as the menu and each verb opening a
@@ -31,13 +32,7 @@ pub struct GameWindowArguments {
   /// never saved.
   #[arg(long = "set", value_name = "PATH=VALUE")]
   pub sets: Vec<String>,
-  /// Runs as a development run: it runs the development commands, which `help` marks in any other run, and takes the
-  /// development options (`--mode`, `--paused`). With neither this nor `--no-development` named, a build with debug
-  /// assertions (`dev`, `dev-optimized`) runs as one and a release build does not; of the two, the last named wins.
-  #[arg(long, overrides_with = "no_development")]
-  pub development: bool,
-  /// Runs as a release run, refusing the development commands and options, as a release build does unless
-  /// `--development` is named; of the two, the last named wins.
-  #[arg(long, overrides_with = "development")]
-  pub no_development: bool,
+  /// The run's level.
+  #[command(flatten)]
+  pub development: GameDevelopmentArguments,
 }

@@ -82,7 +82,7 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       .iter()
       .map(|verb| verb.name.as_str())
       .collect::<Vec<&str>>(),
-    ["start", "load", "replay", "verify", "export-shaders", "help"]
+    ["start", "load", "replay", "verify", "console", "export-shaders", "help"]
   );
 
   let start: &GameLaunchVerbDescription = find("start");
@@ -128,6 +128,18 @@ fn describes_each_verb_with_its_arguments_in_order_and_only_the_options_its_run_
       assert!(!options.contains(&String::from(windowed)), "{verb} takes no {windowed}");
     }
   }
+
+  // `console` opens no window, yet runs development commands at the level it names.
+  let console: Vec<String> = names(&find("console").options);
+
+  assert_eq!(names(&find("console").arguments), ["file"]);
+  assert!(
+    ["root", "development", "no-development"]
+      .iter()
+      .all(|option| console.contains(&String::from(*option))),
+    "{console:?}"
+  );
+  assert!(!console.contains(&String::from("mcp")) && !console.contains(&String::from("preset")));
 
   assert_eq!(names(&find("verify").arguments), ["file"]);
   assert_eq!(names(&find("help").options), ["json", "help"]);

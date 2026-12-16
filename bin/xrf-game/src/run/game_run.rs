@@ -32,6 +32,7 @@ use crate::launch::game_launch_run::GameLaunchRun;
 use crate::launch::game_window_options::GameWindowOptions;
 use crate::logging::game_log::GameLog;
 use crate::run::game_app::GameApp;
+use crate::run::game_run_console::GameRunConsole;
 
 /// One game run: starts the game the command line asks for on its own thread, if any, then the app (window and
 /// renderer) on the main thread, playing through the presentation layers built here (control endpoint when asked,
@@ -40,9 +41,10 @@ use crate::run::game_app::GameApp;
 pub struct GameRun;
 
 impl GameRun {
-  /// Runs what `plan` asks: a recording verified headless (`run_headless`), the shaders exported, or a windowed run on
-  /// its tree, starting the game it asks for, until the player or an agent quits, or a replay asked to end the run
-  /// reaches its end; the console shows `log` records and sets its levels.
+  /// Runs what `plan` asks: a recording verified headless (`run_headless`), console lines run with no window
+  /// (`GameRunConsole`), the shaders exported, or a windowed run on its tree, starting the game it asks for, until the
+  /// player or an agent quits, or a replay asked to end the run reaches its end; the console shows `log` records and
+  /// sets its levels.
   ///
   /// # Errors
   ///
@@ -52,6 +54,18 @@ impl GameRun {
   pub fn run(plan: &GameLaunchPlan, directories: &GameDirectories, log: GameLog) -> XrfResult<GameRunEnd> {
     let window: &GameWindowOptions = match &plan.run {
       GameLaunchRun::Verify(replay) => return Self::run_headless(plan, replay),
+      GameLaunchRun::Console { file, is_development } => {
+        let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
+        let server: GameServer<()> = GameServer::new(
+          plan.read_tree()?,
+          plan.run.get_mode(),
+          build_info!(),
+          pool,
+          Waker::noop().clone(),
+        );
+
+        return GameRunConsole::new(server, log.levels, *is_development).run_input(file.as_deref());
+      }
       GameLaunchRun::ExportShaders { directory } => {
         Self::export_shaders(&plan.read_shader_directory(directory.as_deref())?)?;
 
@@ -67,11 +81,13 @@ impl GameRun {
     Self::run_windowed(plan, window, directories, log)
   }
 
-  /// Returns the process exit code of a run that ended so: 0 for a quit or a replay that passed, else the one the bridge
-  /// reads as a parting ([`GameLaunch::PARTED_EXIT_CODE`]).
+  /// Returns the process exit code of a run that ended so: 0 for a quit or a replay that passed, the one the bridge
+  /// reads as a parting for one that parted ([`GameLaunch::PARTED_EXIT_CODE`]), and 1 for a console line that failed,
+  /// the code a run that cannot run exits with.
   pub fn get_exit_code(end: &GameRunEnd) -> u8 {
     match end {
       GameRunEnd::Quit(_) => 0,
+      GameRunEnd::LineFailed(_) => 1,
       GameRunEnd::Replayed(verdict) => match verdict.get_outcome() {
         GameReplayOutcome::Passed => 0,
         GameReplayOutcome::Parted => GameLaunch::PARTED_EXIT_CODE,

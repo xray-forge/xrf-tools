@@ -11,6 +11,7 @@ use xrf_game_wire::GameLaunch;
 use xrf_testing::SnapshotFile;
 
 use crate::arguments::game_arguments::GameArguments;
+use crate::arguments::game_development_arguments::GameDevelopmentArguments;
 use crate::arguments::game_window_input_argument::GameWindowInputArgument;
 use crate::launch::game_launch_endpoint::GameLaunchEndpoint;
 use crate::launch::game_launch_plan::GameLaunchPlan;
@@ -289,6 +290,42 @@ fn answers_the_help_verb_and_exports_shaders_as_verbs_of_their_own() {
       directory: Some(PathBuf::from("out")),
     }
   );
+}
+
+/// `console` reads its lines from the file named, else from standard input, `-` naming it too, at the level its flags
+/// name, and takes no window option.
+#[test]
+fn runs_console_lines_from_a_file_or_standard_input_at_the_level_named() {
+  assert_eq!(
+    plan(&["xrf-game", "console", "lines.txt", "--root", "r", "--no-development"]),
+    GameLaunchPlan {
+      root: Some(PathBuf::from("r")),
+      run: GameLaunchRun::Console {
+        file: Some(PathBuf::from("lines.txt")),
+        is_development: false,
+      },
+    }
+  );
+
+  for words in [vec!["xrf-game", "console"], vec!["xrf-game", "console", "-"]] {
+    assert_eq!(
+      plan(&[words.as_slice(), &["--development"]].concat()).run,
+      GameLaunchRun::Console {
+        file: None,
+        is_development: true,
+      },
+      "{words:?}"
+    );
+  }
+
+  let run: GameLaunchRun = plan(&["xrf-game", "console"]).run;
+
+  assert!(run.get_window().is_none() && !run.is_attended());
+  assert_eq!(
+    refuse_parse(&["console", "--preset", "high"]),
+    ErrorKind::UnknownArgument
+  );
+  assert_eq!(refuse_parse(&["console", "--paused"]), ErrorKind::UnknownArgument);
 }
 
 #[test]
@@ -685,10 +722,10 @@ fn runs_as_a_development_run_by_the_last_flag_named_else_by_the_build() {
     );
   }
 
-  assert_eq!(GameWindowOptions::IS_DEVELOPMENT_UNNAMED, cfg!(debug_assertions));
+  assert_eq!(GameDevelopmentArguments::IS_DEVELOPMENT_UNNAMED, cfg!(debug_assertions));
   assert_eq!(
     GameWindowOptions::default().is_development,
-    GameWindowOptions::IS_DEVELOPMENT_UNNAMED,
+    GameDevelopmentArguments::IS_DEVELOPMENT_UNNAMED,
     "the default options are a bare command line's"
   );
 }

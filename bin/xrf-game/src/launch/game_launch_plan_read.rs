@@ -6,6 +6,7 @@ use xrf_game_state::{GameFileSystem, GameRules};
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;
+use crate::arguments::verb::game_console_arguments::GameConsoleArguments;
 use crate::arguments::verb::game_export_shaders_arguments::GameExportShadersArguments;
 use crate::arguments::verb::game_load_arguments::GameLoadArguments;
 use crate::arguments::verb::game_recording_arguments::GameRecordingArguments;
@@ -149,6 +150,18 @@ impl GameLaunchPlan {
           run: GameLaunchRun::Verify(replay),
         })
       }
+      GameVerbArgument::Console(GameConsoleArguments {
+        file,
+        tree,
+        development,
+      }) => Ok(Self {
+        root: tree.root,
+        run: GameLaunchRun::Console {
+          // `-` names standard input, as a Unix tool reads it.
+          file: file.filter(|file| file.as_os_str() != "-"),
+          is_development: development.is_development(),
+        },
+      }),
       GameVerbArgument::ExportShaders(GameExportShadersArguments { directory, tree }) => Ok(Self {
         root: tree.root,
         run: GameLaunchRun::ExportShaders { directory },

@@ -14,6 +14,10 @@ pub enum GameQuitReason {
   BridgeEnded,
   /// `export-shaders` wrote the shaders, all the run was for.
   ShadersExported,
+  /// A `quit` line of the `console` verb's input.
+  InputQuit,
+  /// The `console` verb's input ended.
+  InputEnded,
 }
 
 impl GameQuitReason {
@@ -25,6 +29,8 @@ impl GameQuitReason {
       Self::BridgeAsked => String::from("the bridge asked the game to quit"),
       Self::BridgeEnded => String::from("the bridge's input ended, by its `game_quit` or its exit"),
       Self::ShadersExported => String::from("the shaders were exported"),
+      Self::InputQuit => String::from("`quit` from the console's input"),
+      Self::InputEnded => String::from("the console's input ended"),
     }
   }
 }

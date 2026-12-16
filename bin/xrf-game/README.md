@@ -34,6 +34,7 @@ The game takes a verb and its own arguments, as `xrf-cli` does. With no verb it 
 | `xrf-game load <file>`                       | A game opened from a save file at once, on the save's spawn with its seed and difficulty.                                     |
 | `xrf-game replay <file>`                     | A recording replayed in the window, taking its spawn, seed and mode from the file, then played on.                            |
 | `xrf-game verify <file>`                     | A recording replayed fast-forwarded to its end with no window, renderer, audio, settings or endpoint; exits with its verdict. |
+| `xrf-game console [file\|-]`                 | Console lines from a file or standard input against games with no window; answers on standard output. See below.             |
 | `xrf-game export-shaders [directory]`        | The built-in shaders written as `.wgsl` files (default: `gamedata\shaders\xrf` under the tree), then exits.                   |
 | `xrf-game help [--json]`                     | This help, or with `--json` the game's description.                                                                           |
 
@@ -58,8 +59,8 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
 | `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
-The window options go with the menu, `start`, `load` and `replay`; `verify` and `export-shaders` open no window and
-take none of them. A release run refuses a development option with the usage (exit 64), and a development console
+The window options go with the menu, `start`, `load` and `replay`; `verify`, `console` and `export-shaders` open no
+window and take none of them, though `console` takes `--development` and `--no-development`. A release run refuses a development option with the usage (exit 64), and a development console
 command, a line, a key or a bridge's call, with `'<command>' is a development command`; its `help` lists every
 command, the development ones marked `(development)`. Without `--mcp` or `--listen`, the game reads no endpoint input and opens no port.
 
@@ -82,6 +83,14 @@ exit 0.
 
 A run no one watches (`--mcp`, `--exit-at-end` or `verify`) whose game fails to start exits with code 1 rather than
 wait at the menu.
+
+`xrf-game console [file|-] --root <path> [--development|--no-development]` runs the server's console commands with no
+window, renderer, audio, settings or endpoint, one line at a time, each once the game has settled: `start all`,
+`pause on`, `step 1`, `travel jupiter`, `status`. Each line prints after `> `, then its answer; standard output carries
+nothing else, the log going to standard error and the log file. It exits 0 at `quit` or at the input's end, the game
+stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that does not
+open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
+set`, `camera`, `screenshot`, `menu`) answers that it needs one, and the saves' commands that the run keeps no saves.
 
 ## Controls
 

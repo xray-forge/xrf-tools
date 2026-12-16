@@ -87,7 +87,10 @@ impl GameLaunchPlan {
   /// Returns an error when no tree is found, or the replay's header or the save does not read or names no spawn.
   pub fn read_start(&self) -> XrfResult<Option<GameLoadRequest>> {
     match &self.run {
-      GameLaunchRun::Menu { .. } | GameLaunchRun::ExportShaders { .. } | GameLaunchRun::Help { .. } => Ok(None),
+      GameLaunchRun::Menu { .. }
+      | GameLaunchRun::Console { .. }
+      | GameLaunchRun::ExportShaders { .. }
+      | GameLaunchRun::Help { .. } => Ok(None),
       GameLaunchRun::Start {
         spawn,
         seed,
