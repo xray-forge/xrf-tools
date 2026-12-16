@@ -20,7 +20,8 @@ for state only an online object has, `Persistent` for state an object keeps offl
 not the row type, so one row type can serve a store of each.
 
 - `insert` stamps the row with the given tick. `get_mut` and `iter_mut` lend rows as `RowMut`, which, like Bevy's
-  `Mut`, stamps a row only when it is actually written.
+  `Mut`, stamps a row only when it is actually written. `get_mut_or_default` first inserts a default row where the
+  object has none.
 - `update_if_changed`, on the store or a lent row, is the opt-in compare-first write, as Bevy's `set_if_neq`: it runs a
   change on the value in place and stamps the row only when the value then differs from a copy taken before. It is for
   a writer that runs every tick and mostly leaves its row as it was (a creature standing at full stamina, a mover

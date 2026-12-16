@@ -7,11 +7,12 @@ use crate::state::game_stores::GameStores;
 
 impl GameState {
   /// Creatures' controllers decide what they ask this tick: each creature told to attack aims and pulls its trigger
-  /// through its intent.
+  /// through its intent and requests.
   pub(crate) fn step_think(&mut self, time: &LoopTime) {
     let GameStores {
       attacks,
       intents,
+      requests,
       inventory,
       ..
     } = &mut self.world.stores;
@@ -21,6 +22,9 @@ impl GameState {
       stores: inventory,
     };
 
-    AttackController::think((attacks, &self.world.objects, inventory), (intents, time.tick));
+    AttackController::think(
+      (attacks, &self.world.objects, inventory),
+      (intents, requests, time.tick),
+    );
   }
 }

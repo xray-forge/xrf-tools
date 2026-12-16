@@ -1,22 +1,32 @@
 use std::sync::Arc;
+use std::time::Duration;
 
+use xrf_game_archive::StateReadNote;
 use xrf_game_attributes::AttributeId;
 use xrf_game_config::ConfigFile;
-use xrf_game_contract::{SoundCue, SoundCueKind};
+use xrf_game_contract::{CreatureRequests, SoundCue, SoundCueKind, WeaponCommand};
 use xrf_game_effects::{AttributeChange, EffectDefinition, EffectDuration, EffectRefusal, EffectStacking, StackPolicy};
 use xrf_game_health::HealthConfigs;
 use xrf_game_inventory::{InventoryCommand, InventoryRefusal, ItemConfig, ItemConfigs, ItemUsage};
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId};
+use xrf_game_script::ScriptValue;
 use xrf_game_vitals::StaminaConfig;
 use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{STEP, edit_inventory, player_control, player_id, state, static_data_mut};
+use crate::script::game_object_api::GameObjectApi;
+use crate::script::resolved_hooks::ResolvedHooks;
+use crate::script::script_callbacks::BinderUpdate;
+use crate::script::script_function::ScriptFunction;
+use crate::script::script_module::ScriptModule;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 
@@ -216,6 +226,85 @@ fn a_stalker_no_controller_drives_uses_an_item_too() {
     events
       .iter()
       .any(|event| matches!(event, GameEvent::Use(used) if used.owner == stalker))
+  );
+  assert!(
+    !stepper.get_state().world.stores.intents.contains(stalker),
+    "a use makes it no controller"
+  );
+  assert!(stepper.get_state().world.stores.requests.is_empty());
+}
+
+/// A script asks after every system taking requests has stepped, so what it asks waits in the saved state: a game
+/// loaded from that save makes it at its next tick, as the game played on did.
+#[test]
+fn requests_a_script_makes_after_their_systems_stepped_are_made_next_tick_through_a_save() {
+  let (mut game, medkit) = holding_a_medkit();
+  let asked: CreatureRequests = CreatureRequests {
+    use_presses: 1,
+    weapon: vec![WeaponCommand::Reload],
+    items: vec![medkit],
+  };
+  let asking: CreatureRequests = asked.clone();
+  let mut module: ScriptModule = ScriptModule::default();
+
+  module.set_function(
+    "asking_binder",
+    ScriptFunction::Binder(
+      Arc::new(move |api: &mut GameObjectApi<'_>, object: ObjectId, _: Duration| {
+        if api.get_value(object, "asked").is_none() {
+          let tick: u64 = api.get_tick();
+
+          api.set_value(object, "asked", ScriptValue::Bool(true));
+          *api.world.stores.requests.get_mut_or_default(object, tick) = asking.clone();
+        }
+      }) as Arc<BinderUpdate>,
+    ),
+  );
+  game.hooks = ResolvedHooks::resolve(&module).expect("the script's hooks");
+  game.world.objects.bring_online(player_id(), 0);
+  assert!(game.open_scripts(0).bind(player_id(), "asking_binder"));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let is_used = |events: &[GameEvent]| {
+    events
+      .iter()
+      .any(|event| matches!(event, GameEvent::Use(used) if used.item == medkit))
+  };
+
+  assert!(
+    !is_used(&stepper.step([]).expect("a step")),
+    "its system stepped before"
+  );
+
+  let tick: u64 = stepper.get_time().tick;
+  let state: &GameState = stepper.get_state();
+  let body: Vec<u8> = state
+    .take_saved()
+    .encode(&state.static_data.get_state_keys())
+    .expect("a save");
+
+  assert_eq!(state.world.stores.requests.get(player_id()), Some(&asked));
+  assert!(is_used(&stepper.step([]).expect("a step")));
+  assert!(stepper.get_state().world.stores.requests.is_empty());
+
+  let played_on: GameStateDigest = GameStateDigest::of(stepper.get_time().tick, stepper.get_state());
+
+  stepper
+    .restore(tick, |state: &mut GameState| {
+      let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(&body)?;
+
+      assert!(notes.is_empty(), "{notes:?}");
+
+      state.load_saved(saved)
+    })
+    .expect("loaded");
+
+  assert_eq!(stepper.get_state().world.stores.requests.get(player_id()), Some(&asked));
+  assert!(is_used(&stepper.step([]).expect("a step")));
+  assert!(stepper.get_state().world.stores.requests.is_empty());
+  assert_eq!(
+    GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
+    played_on
   );
 }
 

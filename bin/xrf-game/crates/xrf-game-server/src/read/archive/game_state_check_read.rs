@@ -32,6 +32,7 @@ impl GameStateCheckRead {
       stores:
         GameStores {
           intents,
+          requests,
           movers,
           stamina,
           inventory,
@@ -58,6 +59,7 @@ impl GameStateCheckRead {
       GameStateCheckPart::check("player", player, keys, None),
       GameStateCheckPart::check("random", random, keys, None),
       GameStateCheckPart::check("intents", intents, keys, None),
+      GameStateCheckPart::check("requests", requests, keys, None),
       GameStateCheckPart::check("movers", movers, keys, None),
       GameStateCheckPart::check("stamina", stamina, keys, None),
       GameStateCheckPart::check("inventory", inventory, keys, None),

@@ -5,7 +5,7 @@ use std::fmt;
 pub enum GameControlError {
   /// The id names no object.
   NoObject { creature: u64 },
-  /// The creature has no intent, so no controller takes its input, heading or firearm's asks.
+  /// The creature has no intent, so no controller takes its input, heading, use key or firearm's commands.
   NoIntent { creature: u64 },
 }
 

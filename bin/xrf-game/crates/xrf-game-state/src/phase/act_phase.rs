@@ -1,9 +1,10 @@
+use xrf_collections::OrderedMap;
 use xrf_error::XrfResult;
 use xrf_game_attributes::AttributeValues;
 use xrf_game_collision::ObstaclesContext;
 use xrf_game_contract::{
   CreatureIntent, MovementAction, MovementCapabilities, MovementHeading, MovementInputState, ShotAim, StaminaExertion,
-  ViewState,
+  ViewState, WeaponCommand,
 };
 use xrf_game_inventory::{Inventory, InventoryMut};
 use xrf_game_loop::LoopTime;
@@ -29,8 +30,8 @@ impl GameState {
   /// Steps act `system`: each creature's use key acts on what it looks at; online props and creatures stand as
   /// obstacles where the registry puts them; each mover moves as its intent asks, the eye facing its heading turned by
   /// its view, telling its steps and what it exerted, and the actor's jumps and landings go to their listeners; or
-  /// every holder's firearm takes the aim and commands its intent gives and fires, its events, shots and sounds handed
-  /// on and its holder's fired and jammed callbacks fired.
+  /// every holder's firearm takes the aim its intent gives and the commands its requests give and fires, its events,
+  /// shots and sounds handed on and its holder's fired and jammed callbacks fired.
   pub(crate) fn step_act(&mut self, system: ActSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ActPhase = ActPhase { _private: () };
 
@@ -48,6 +49,10 @@ impl GameState {
         self.tell_movement(time.tick);
       }
       ActSystem::Weapons => {
+        // Taken from every creature asked, a holder or not, so none waits for hands its creature lacks.
+        let commands: OrderedMap<ObjectId, Vec<WeaponCommand>> = self.world.stores.take_requests(time.tick, |row| {
+          (!row.weapon.is_empty()).then(|| std::mem::take(&mut row.weapon))
+        });
         let GameWorld {
           objects,
           player,
@@ -64,12 +69,12 @@ impl GameState {
           ..
         } = &mut self.world;
 
-        for (id, mut intent) in intents.iter_mut(time.tick) {
+        for (id, intent) in intents.iter() {
           let Some(mut holder) = weapons.holders.get_mut(id, time.tick) else {
             continue;
           };
           let shooter: WeaponShooter = match movers.get(id) {
-            Some(mover) => Self::find_shooter(mover, &intent),
+            Some(mover) => Self::find_shooter(mover, intent),
             None => intent.aim.map_or(holder.shooter, |aim| WeaponShooter {
               aim,
               ..WeaponShooter::default()
@@ -79,10 +84,6 @@ impl GameState {
           if holder.shooter != shooter {
             holder.shooter = shooter;
           }
-
-          if !intent.weapon.is_empty() {
-            holder.requests.append(&mut intent.weapon);
-          }
         }
 
         Weapons::step(
@@ -91,6 +92,7 @@ impl GameState {
             configs: &self.static_data.weapons,
             difficulty: self.rules.difficulty,
             player: *player,
+            commands: &commands,
             stores: weapons,
             views,
             objects,

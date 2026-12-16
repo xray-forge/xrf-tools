@@ -1,4 +1,4 @@
-use xrf_game_contract::CreatureIntent;
+use xrf_game_contract::{CreatureIntent, CreatureRequests};
 use xrf_game_objects::ObjectId;
 use xrf_game_world::RowMut;
 
@@ -7,10 +7,11 @@ use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_control_error::GameControlError;
 use crate::state::game_error::GameError;
 use crate::state::game_state::GameState;
+use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Routes a control `command` to the creature it names: held input, the heading and the firearm's asks to its intent,
-  /// which its controller reads next tick, a use to the next step's interact, and an inventory change to its inventory.
+  /// Routes a control `command` to the creature it names: held input and the heading to its intent, a use and the
+  /// firearm's commands to its requests, which the next step takes, and an inventory change to its inventory.
   ///
   /// # Errors
   ///
@@ -25,26 +26,28 @@ impl GameState {
     match control {
       GameControl::Input(input) => self.change_intent(id, |intent| intent.input.apply(input.kind)),
       GameControl::Face(heading) => self.change_intent(id, |intent| intent.heading = heading),
-      GameControl::Weapon(command) => self.change_intent(id, |intent| intent.weapon.push(command)),
+      GameControl::Weapon(command) => self.request(id, |requests| requests.weapon.push(command)),
       GameControl::Inventory(command) => self.apply_inventory(id, command).map_err(GameError::Inventory),
-      GameControl::Use => self.ask_use(id),
+      GameControl::Use => self.request(id, CreatureRequests::press_use),
     }
   }
 
-  /// Asks `creature`'s use of what it looks at of the step these commands come before, whose interact resolves it;
-  /// no stored row changes, so a use meeting nothing digests as none.
+  /// Adds to `creature`'s requests by `ask` at the current tick.
   ///
   /// # Errors
   ///
   /// Refuses, changing nothing, a creature with no intent.
-  fn ask_use(&mut self, creature: ObjectId) -> Result<(), GameError> {
-    if !self.world.stores.intents.contains(creature) {
+  fn request(&mut self, creature: ObjectId, ask: impl FnOnce(&mut CreatureRequests)) -> Result<(), GameError> {
+    let tick: u64 = self.progress.time.get_tick();
+    let GameStores { intents, requests, .. } = &mut self.world.stores;
+
+    if !intents.contains(creature) {
       return Err(GameError::Control(GameControlError::NoIntent {
         creature: creature.get_raw(),
       }));
     }
 
-    self.use_asks.push(creature);
+    ask(&mut requests.get_mut_or_default(creature, tick));
 
     Ok(())
   }

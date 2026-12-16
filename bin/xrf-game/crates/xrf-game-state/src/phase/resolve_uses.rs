@@ -1,3 +1,4 @@
+use xrf_collections::OrderedMap;
 use xrf_game_contract::{SoundCue, SoundCueKind};
 use xrf_game_effects::{EffectApplication, Effects, EffectsContext};
 use xrf_game_inventory::{InventoryMut, InventoryRefusal, ItemUse};
@@ -9,30 +10,17 @@ use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
 impl GameState {
-  /// Makes every use creatures' intents hold, in id order and each creature's in the order given, as
+  /// Makes every item use creatures are asked, in id order and each creature's in the order given, as
   /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, and put to the
   /// `inventory.use` guard by the inventory, then the item takes a use and its section's effects go on its user, their instant changes to
   /// health, stamina and wounds into the attribute changes the systems keeping those take, and the use and its sound
   /// are told.
   pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
-    let users: Vec<ObjectId> = self
-      .world
-      .stores
-      .intents
-      .iter()
-      .filter(|(_, intent)| !intent.uses.is_empty())
-      .map(|(id, _)| id)
-      .collect();
+    let uses: OrderedMap<ObjectId, Vec<ObjectId>> = self.world.stores.take_requests(tick, |row| {
+      (!row.items.is_empty()).then(|| std::mem::take(&mut row.items))
+    });
 
-    for user in users {
-      let items: Vec<ObjectId> = self
-        .world
-        .stores
-        .intents
-        .get_mut(user, tick)
-        .map(|mut intent| std::mem::take(&mut intent.uses))
-        .unwrap_or_default();
-
+    for (user, items) in uses {
       for item in items {
         if let Err(refusal) = self.make_use(phase, (user, item), tick) {
           log::debug!("{user} does not use {item}: {refusal}");

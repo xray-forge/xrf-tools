@@ -50,6 +50,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.player",
       "world.random",
       "world.stores.intents",
+      "world.stores.requests",
       "world.stores.movers",
       "world.stores.stamina",
       "world.stores.inventory",

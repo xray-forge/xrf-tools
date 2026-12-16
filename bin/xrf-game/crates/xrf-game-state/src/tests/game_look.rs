@@ -234,7 +234,10 @@ fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
   stepper.step([player_control(GameControl::Use)]).expect("a step");
 
   assert_eq!(stepper.get_state().world.objects.get_parent(near), Some(player_id()));
-  assert!(stepper.get_state().use_asks.is_empty(), "the step takes the use");
+  assert!(
+    stepper.get_state().world.stores.requests.is_empty(),
+    "the step takes the use"
+  );
   assert_eq!(
     GameStateDigest::of(stepper.get_time().tick, stepper.get_state()),
     digest_stepped(
@@ -245,6 +248,22 @@ fn use_takes_the_item_looked_at_at_its_tick_as_a_take_of_it() {
     ),
     "the use took it in the tick a take sent with it would"
   );
+}
+
+#[test]
+fn two_presses_in_one_tick_take_the_two_items_looked_at_in_turn() {
+  let mut game: GameState = game();
+  let near: ObjectId = item(&mut game, Vec3::new(0.1, 0.0, 1.8));
+  let next: ObjectId = item(&mut game, Vec3::new(0.3, 0.0, 1.8));
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+  stepper
+    .step([player_control(GameControl::Use), player_control(GameControl::Use)])
+    .expect("a step");
+
+  for taken in [near, next] {
+    assert_eq!(stepper.get_state().world.objects.get_parent(taken), Some(player_id()));
+  }
 }
 
 #[test]

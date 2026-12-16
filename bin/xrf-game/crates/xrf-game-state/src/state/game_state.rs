@@ -42,7 +42,7 @@ use crate::state::level::game_level_state::GameLevelState;
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,
 /// `progress`, `rules`, `static_data`, `caches`, the movement layers, `hooks`, `script_callbacks`), for the played
-/// level (`level`, replaced whole on a level change) or for one tick (`use_asks`, `channels`). A new system adds its
+/// level (`level`, replaced whole on a level change) or for one tick (`channels`). A new system adds its
 /// stores to `GameStores` with their line in its `forget`, a command route in `apply`, its hooks' field in
 /// `ResolvedHooks`, a variant of its phase's system with its arm in that phase's step, its place in `SYSTEMS`, and its
 /// name in `GameSystem::get_span`, its readout and its profiler zone; state outside the stores is also placed in
@@ -59,9 +59,6 @@ pub struct GameState {
   /// What play reads from the tree as it first asks: a cold and a warm cache step alike.
   pub caches: GameCaches,
   pub level: GameLevelState,
-  /// The creatures whose use key was pressed since the last step, in the order told, for its interact to resolve
-  /// against what each looks at then: filled by commands between ticks and emptied by the next step.
-  pub(crate) use_asks: Vec<ObjectId>,
   /// What the tick's phases hand later phases.
   pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
@@ -476,7 +473,6 @@ impl LoopState for GameState {
           entered: _,
         },
       // Filled by the tick's commands and taken by its interact: the ids are resolved as they stand then.
-      use_asks: _,
       // Filled and handed out within a tick: the ids they carry are told as they were when written.
       channels: _,
       // Functions resolved at the start, keyed by no object.

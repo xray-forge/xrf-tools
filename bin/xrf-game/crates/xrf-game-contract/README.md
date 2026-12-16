@@ -21,9 +21,10 @@ depends on another.
 ## Intent
 
 - **`CreatureIntent`**: what a creature's controller asks its body each tick, as Unreal's `AController` drives an
-  `APawn`: the movement keys held, the heading to face, where to aim its firearm, and the firearm commands and item
-  uses given since the last tick. The player's input and AI controllers write it alike, and the body's systems read it;
-  only the firearm commands and item uses are taken from it as they are made.
+  `APawn`: the movement keys held, the heading to face and where to aim its firearm. The player's input and AI
+  controllers write it alike, and the body's systems read it and never write it.
+- **`CreatureRequests`**: what a creature is asked to do once: the use key's presses, the firearm commands and the items
+  to use, each list in the order given. The system that makes a part takes it whole.
 - **`MovementInputState`**: the held `MovementAction`s, the sprint toggle's presses counted (whether sprinting is on is
   the body's, as Call of Pripyat's `g_sprint_toggle on` turns it) and the toggled lean (as `g_lookout_toggle`: a press
   leans that way or stands up, and releasing every key keeps it).

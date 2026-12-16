@@ -316,7 +316,6 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       ladders: Arc::from([]),
       entered: 0,
     },
-    use_asks: Vec::new(),
     channels: GameChannels::default(),
     hooks: ResolvedHooks::default(),
     script_callbacks: ScriptCallbacks::default(),

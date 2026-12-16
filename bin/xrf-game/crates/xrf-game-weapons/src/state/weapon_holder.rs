@@ -1,5 +1,4 @@
 use xrf_game_archive::Archived;
-use xrf_game_contract::WeaponCommand;
 use xrf_math::glam::Vec3;
 
 use crate::state::weapon_dispersion::WeaponDispersion;
@@ -8,8 +7,8 @@ use crate::state::weapon_recoil::WeaponRecoil;
 use crate::system::weapon_shooter::WeaponShooter;
 
 /// A creature that holds firearms, as `CInventoryOwner` and `CWeapon`'s parent state let any of them fire: the firearm
-/// it has drawn, its dispersion, the eye's forward at the last step, its recoil, how it moves and aims, and the
-/// commands taken since the last step. The player is one holder among others.
+/// it has drawn, its dispersion, the eye's forward at the last step, its recoil, and how it moves and aims. The player
+/// is one holder among others.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct WeaponHolder {
   /// `None` with empty hands, another item in hand, or while one shows after the last hid.
@@ -22,8 +21,6 @@ pub struct WeaponHolder {
   pub recoil: Option<WeaponRecoil>,
   /// How it moves and where it aims this step, its controller's and body's.
   pub shooter: WeaponShooter,
-  /// Commands taken since the last step, taken in order by the next.
-  pub requests: Vec<WeaponCommand>,
 }
 
 impl Default for WeaponHolder {
@@ -37,7 +34,6 @@ impl Default for WeaponHolder {
       view: shooter.aim.direction,
       recoil: None,
       shooter,
-      requests: Vec::new(),
     }
   }
 }

@@ -1,14 +1,15 @@
 //! Control commands reach the creature they name: refused, changing nothing, for an id naming no object or a creature
-//! no controller drives, and a heading told one creature turns it alone.
+//! no controller drives, a heading told one creature turns it alone, and firearm commands to one that holds no
+//! firearms are dropped.
 
 use std::time::Duration;
 
 use xrf_game_contract::{CreatureIntent, MovementHeading, MovementInputKind, WeaponCommand};
-use xrf_game_loop::{LoopOutcome, LoopState};
+use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_movement::MovementInput;
 use xrf_game_objects::ObjectId;
 
-use crate::fixtures::fixture_states::{player_id, state};
+use crate::fixtures::fixture_states::{STEP, player_id, state};
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -88,4 +89,33 @@ fn a_face_for_a_creature_with_an_intent_turns_it_alone() {
   assert_eq!(game.get_player_heading(), player, "the player faces where it did");
   assert_ne!(player, heading);
   assert!(game.world.stores.intents.get(player_id()).is_some());
+}
+
+#[test]
+fn firearm_commands_to_a_creature_that_is_no_holder_are_taken_and_dropped() {
+  let mut game: GameState = state();
+  let stalker: ObjectId = ObjectId::of_index(STALKER);
+
+  // Online, so nothing but the step that takes them ends its requests.
+  game.world.objects.bring_online(stalker, 0);
+  game.world.stores.intents.insert(stalker, CreatureIntent::default(), 0);
+
+  assert!(!game.world.stores.weapons.holders.contains(stalker));
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+  for command in [WeaponCommand::Fire { is_down: true }, WeaponCommand::Reload] {
+    stepper
+      .step([control(stalker.get_raw(), GameControl::Weapon(command))])
+      .expect("a step");
+
+    let game: &GameState = stepper.get_state();
+
+    assert!(
+      game.world.stores.intents.contains(stalker),
+      "its controller still drives it"
+    );
+    assert!(game.world.stores.requests.is_empty(), "no command waits for a holder");
+    assert!(!game.world.stores.weapons.holders.contains(stalker));
+  }
 }

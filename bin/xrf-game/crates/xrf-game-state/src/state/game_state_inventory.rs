@@ -1,11 +1,10 @@
 use xrf_game_attributes::{AttributeId, AttributeValues};
-use xrf_game_contract::CreatureIntent;
 use xrf_game_inventory::{
   Inventory, InventoryCommand, InventoryConfig, InventoryMut, InventoryRefusal, InventorySceneMut, ItemUseAsk,
 };
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_vitals::{StaminaLoad, WornPowerLoss};
-use xrf_game_world::{GameWorld, Online, Store};
+use xrf_game_world::GameWorld;
 
 use crate::state::game_inventory_world::GameInventoryWorld;
 use crate::state::game_state::GameState;
@@ -23,8 +22,8 @@ impl GameState {
 
   /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the level's
   /// AI map and the guards the game's inventory hooks. A use the inventory finds usable now, a quick slot's resolved
-  /// to its item, so a refusal is told at once, is queued on its owner's intent for the next tick to make
-  /// (`queue_use`).
+  /// to its item, so a refusal is told at once, joins its owner's requests for the next tick to check again and
+  /// make, whether or not a controller drives the owner.
   pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores { movers, inventory, .. } = stores;
@@ -49,7 +48,15 @@ impl GameState {
     )?;
 
     if let Some(ItemUseAsk { owner, item }) = asked {
-      self.queue_use((owner, item));
+      let tick: u64 = self.progress.time.get_tick();
+
+      self
+        .world
+        .stores
+        .requests
+        .get_mut_or_default(owner, tick)
+        .items
+        .push(item);
     }
 
     Ok(())
@@ -72,21 +79,6 @@ impl GameState {
     }
     .give(objects, (owner, section))
     .map(|_| ())
-  }
-
-  /// Queues `owner`'s use of `item` on its intent, which the tick checks again and makes; a creature no controller drives
-  /// yet gets an intent, as the attack controller gives its attackers one, so any creature may use an item.
-  fn queue_use(&mut self, (owner, item): (ObjectId, ObjectId)) {
-    let tick: u64 = self.progress.time.get_tick();
-    let intents: &mut Store<CreatureIntent, Online> = &mut self.world.stores.intents;
-
-    if !intents.contains(owner) {
-      intents.insert(owner, CreatureIntent::default(), tick);
-    }
-
-    if let Some(mut intent) = intents.get_mut(owner, tick) {
-      intent.uses.push(item);
-    }
   }
 
   /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry limits

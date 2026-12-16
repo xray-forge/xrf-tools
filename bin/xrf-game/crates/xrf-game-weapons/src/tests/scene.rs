@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_collections::HashMap;
+use xrf_collections::{HashMap, OrderedMap};
 use xrf_game_contract::{Difficulty, Shot, SoundCue, ViewState, WeaponCommand};
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectItem, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectWeapon};
@@ -34,6 +34,8 @@ pub(crate) struct Scene {
   pub(crate) inventory: SceneInventory,
   random: RandomStreams,
   hooks: WeaponHooks,
+  /// What each holder is asked of the next step.
+  commands: OrderedMap<ObjectId, Vec<WeaponCommand>>,
   events: Vec<WeaponEvent>,
   cues: Vec<SoundCue>,
   shots: Vec<Shot>,
@@ -73,6 +75,7 @@ impl Scene {
       ])),
       random: RandomStreams::new(7),
       hooks: WeaponHooks::default(),
+      commands: OrderedMap::default(),
       events: Vec::new(),
       cues: Vec::new(),
       shots: Vec::new(),
@@ -160,7 +163,7 @@ impl Scene {
 
   /// Asks `holder`'s next step for `command`.
   pub(crate) fn command_holder(&mut self, holder: ObjectId, command: WeaponCommand) {
-    self.update_holder(holder, |holder| holder.requests.push(command));
+    self.commands.entry(holder).or_default().push(command);
   }
 
   /// Steps for `seconds`.
@@ -186,6 +189,7 @@ impl Scene {
         configs: &self.configs,
         difficulty: self.difficulty,
         player: self.player,
+        commands: &self.commands,
         stores: &mut self.stores,
         views: &mut self.views,
         objects: &mut self.objects,
@@ -197,6 +201,7 @@ impl Scene {
         shots: &mut self.shots,
       },
     );
+    self.commands.clear();
     self.time.tick += 1;
 
     let after: ViewState = self.get_view();

@@ -1,4 +1,4 @@
-use xrf_game_contract::{Difficulty, WeaponCommand};
+use xrf_game_contract::Difficulty;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, RowMut, Store};
@@ -21,8 +21,8 @@ use crate::system::weapons_context::WeaponsContext;
 /// holder's hand shows, idles, fires its queue at its rate, reloads from the boxes it carries, jams as it wears,
 /// switches fire modes, aims and hides, each state timed by the hud motion it plays. The rules keep no state: a step
 /// lends one holder's row at a time, in id order, to this view of it, and writes it back, stamped only if it changed.
-/// Commands wait for the next step, which takes them in order before it moves the motions and the queue on, as
-/// `CWeapon::Action` acts between frames.
+/// A step acts on the commands it is given in order before it moves the motions and the queue on, as `CWeapon::Action`
+/// acts between frames.
 #[derive(Debug)]
 pub struct Weapons<'a> {
   configs: &'a WeaponConfigs,
@@ -52,15 +52,16 @@ impl<'a> Weapons<'a> {
   /// Kind of the draws deciding whether a shot misfires.
   pub(crate) const MISFIRE_DOMAIN: u64 = RandomAddress::domain("weapons.misfire");
 
-  /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes
-  /// its commands in order, then moves its motion, queue and recoil on. Each thing done goes to the events, then to
-  /// its sounds; a recoil turns the holder's view where it has one. The player's shots carry the game's difficulty's
-  /// hit power, every other holder's the master's, as monolith's NPCs fire `fvHitPower[egdMaster]`.
+  /// Moves the clock on, then steps each holder in id order: draws or puts away the weapon its hand asks for, takes its
+  /// commands of the context in order, then moves its motion, queue and recoil on. Each thing done goes to the events,
+  /// then to its sounds; a recoil turns the holder's view where it has one. The player's shots carry the game's
+  /// difficulty's hit power, every other holder's the master's, as monolith's NPCs fire `fvHitPower[egdMaster]`.
   pub fn step(time: &LoopTime, context: WeaponsContext<'_>) {
     let WeaponsContext {
       configs,
       difficulty,
       player,
+      commands,
       stores: WeaponStores { now, holders, items },
       views,
       objects,
@@ -101,12 +102,11 @@ impl<'a> Weapons<'a> {
           events: &mut *events,
           shots: &mut *shots,
         };
-        let requests: Vec<WeaponCommand> = std::mem::take(&mut holder.requests);
 
         weapons.sync_hand(&mut context);
 
-        for command in requests {
-          weapons.act(command, &mut context);
+        for command in commands.get(&id).into_iter().flatten() {
+          weapons.act(*command, &mut context);
         }
 
         weapons.update_dispersion(&context, seconds);

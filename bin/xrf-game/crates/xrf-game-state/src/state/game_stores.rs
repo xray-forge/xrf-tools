@@ -1,10 +1,11 @@
+use xrf_collections::OrderedMap;
 use xrf_game_alife::AlifeState;
 use xrf_game_animation::AnimationStores;
 use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
 use xrf_game_body::CreatureBodies;
-use xrf_game_contract::{CreatureIntent, ViewState};
+use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
 use xrf_game_effects::ActiveEffects;
 use xrf_game_health::HealthStores;
@@ -17,17 +18,20 @@ use xrf_game_script::ScriptStores;
 use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponHolder, WeaponStores};
-use xrf_game_world::{Online, Persistent, Store};
+use xrf_game_world::{Online, Persistent, RowMut, Store};
 
 use crate::creature::attack_order::AttackOrder;
 
-/// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers ask, their moving
-/// bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their attribute
-/// values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow, what
-/// scripts keep per object, and the corpses waiting to be released.
+/// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
+/// moving bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their
+/// attribute values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow,
+/// what scripts keep per object, and the corpses waiting to be released.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
+  /// What each creature is asked to do once, by its controller or a script; only a creature asked something has a row.
+  /// Each part waits for the next step of the system taking it, through a save too when asked after that step ran.
+  pub requests: Store<CreatureRequests, Online>,
   /// The bodies movement moves in the physics world: the player's alone, as creatures walk by locomotion.
   pub movers: Store<Mover, Online>,
   pub stamina: Store<Stamina, Online>,
@@ -80,11 +84,38 @@ impl GameStores {
     stores
   }
 
+  /// Takes one part of every creature's requests at `tick`, answering it by creature in id order. `take` takes the part
+  /// from a row, or answers `None`, writing nothing, for a row that asks nothing of it; a row left empty is removed.
+  pub(crate) fn take_requests<T>(
+    &mut self,
+    tick: u64,
+    take: impl Fn(&mut RowMut<'_, CreatureRequests>) -> Option<T>,
+  ) -> OrderedMap<ObjectId, T> {
+    if self.requests.is_empty() {
+      return OrderedMap::default();
+    }
+
+    let taken: OrderedMap<ObjectId, T> = self
+      .requests
+      .iter_mut(tick)
+      .filter_map(|(id, mut row)| take(&mut row).map(|part| (id, part)))
+      .collect();
+
+    for id in taken.keys() {
+      if self.requests.get(*id).is_some_and(CreatureRequests::is_empty) {
+        self.requests.remove(*id);
+      }
+    }
+
+    taken
+  }
+
   /// Forgets the rows of objects released or gone offline at `tick` in every store but two, each by its policy. Every
   /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {
     let Self {
       intents,
+      requests,
       // Movement forgets them with the physics world that holds their actors, in `GameState::apply_deferred`.
       movers: _,
       stamina,
@@ -108,6 +139,7 @@ impl GameStores {
 
     inventory.forget(lifecycle);
     intents.forget(lifecycle);
+    requests.forget(lifecycle);
     stamina.forget(lifecycle);
     weapons.forget(lifecycle, tick);
     health.forget(lifecycle);

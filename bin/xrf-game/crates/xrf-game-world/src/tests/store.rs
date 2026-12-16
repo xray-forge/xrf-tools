@@ -44,6 +44,19 @@ fn walks_its_rows_in_id_order_whatever_order_they_were_put_in() {
 }
 
 #[test]
+fn lends_a_default_row_where_there_is_none_and_the_row_there_otherwise() {
+  let mut store: Store<u32, Persistent> = Store::default();
+
+  store.insert(id(1), 10, 4);
+
+  assert_eq!(*store.get_mut_or_default(id(1), 6), 10);
+  assert_eq!(store.get_changed_tick(id(1)), Some(4), "a row only read keeps its tick");
+  assert_eq!(*store.get_mut_or_default(id(2), 6), 0);
+  assert_eq!(store.get_changed_tick(id(2)), Some(6));
+  assert_eq!(store.len(), 2);
+}
+
+#[test]
 fn stamps_a_row_changed_only_when_its_value_is_borrowed_mutably() {
   let mut store: Store<u32, Persistent> = Store::default();
 

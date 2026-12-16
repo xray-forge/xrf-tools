@@ -83,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "fa12d48cb6391b89";
+const PINNED: &str = "c1898806ba0e5cb2";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -110,11 +110,12 @@ const PINNED_FIELDS: &str = "
   world.objects.ids 9f7d8a25
   world.player 1a7b58af
   world.random.seed 9c1d4b81
-  world.stores.intents 6921e984
+  world.stores.intents 443f7003
+  world.stores.requests e754364a
   world.stores.movers b91b8970
   world.stores.stamina e1d394f9
   world.stores.inventory d22eedd7
-  world.stores.weapons 9bcec3a9
+  world.stores.weapons 40ee8da5
   world.stores.bullets e754364a
   world.stores.health 479166a0
   world.stores.attributes 87ec3517
@@ -278,6 +279,7 @@ fn moves_with_each_part_of_the_state() {
         stores:
           GameStores {
             intents: _,
+            requests: _,
             movers: _,
             stamina: _,
             inventory: _,
@@ -312,7 +314,6 @@ fn moves_with_each_part_of_the_state() {
         ladders: _,
         entered: _,
       },
-    use_asks: _,
     channels: _,
     hooks: _,
     script_callbacks: _,
@@ -487,6 +488,12 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         .expect("the player takes a given item");
     },
   );
+  moves(&["world.stores.requests"], |game| {
+    game.apply(player_control(GameControl::Use));
+  });
+  moves(&["world.stores.requests"], |game| {
+    game.apply(player_control(GameControl::Weapon(WeaponCommand::Reload)));
+  });
   moves(&["world.stores.weapons"], |game| {
     let tick: u64 = game.progress.time.get_tick();
 
@@ -497,8 +504,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       .holders
       .get_mut(game.world.player, tick)
       .expect("the player's hands")
-      .requests
-      .push(WeaponCommand::Reload);
+      .view = Vec3::X;
   });
   moves(&["world.stores.views"], |game| {
     let tick: u64 = game.progress.time.get_tick();

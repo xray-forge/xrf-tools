@@ -15,6 +15,7 @@ pub use crate::combat::shot::Shot;
 pub use crate::combat::shot_aim::ShotAim;
 pub use crate::combat::view_state::ViewState;
 pub use crate::intent::creature_intent::CreatureIntent;
+pub use crate::intent::creature_requests::CreatureRequests;
 pub use crate::intent::movement_action::MovementAction;
 pub use crate::intent::movement_heading::MovementHeading;
 pub use crate::intent::movement_input_kind::MovementInputKind;

@@ -147,6 +147,18 @@ impl<T, L> Store<T, L> {
     Some(RowMut::new(&mut row.value, &mut row.changed_tick, tick))
   }
 
+  /// Lends `id`'s row for writing at `tick` as [`Self::get_mut`] does, first inserting a default one where it has none.
+  pub fn get_mut_or_default(&mut self, id: ObjectId, tick: u64) -> RowMut<'_, T>
+  where
+    T: Default,
+  {
+    if !self.contains(id) {
+      self.insert(id, T::default(), tick);
+    }
+
+    self.get_mut(id, tick).expect("a row was just inserted")
+  }
+
   /// Returns the tick `id`'s row last changed on.
   pub fn get_changed_tick(&self, id: ObjectId) -> Option<u64> {
     self.find(id).map(|row| row.changed_tick)

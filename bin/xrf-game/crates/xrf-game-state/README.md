@@ -27,23 +27,27 @@ them, and writes and loads their save files.
   not missed. `tests/game_models.rs` steps a fight and a search tick by tick, holding that an unmoved key builds an
   equal model. A key moves only on a real change: `tests/game_unchanged_writes.rs` steps an idle armed game and names
   every store row and registry table a tick stamped with its value unchanged.
-- **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the
-  creature it names a `GameControl`: input, a heading, the firearm's asks and the use key to its `CreatureIntent`, an
-  `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the creature lacks, is
-  refused with `GameError::Control`, changing nothing. `GameWorldCommand` changes the world past any controller: the
-  player's pose and noclip, game time, a patrol, a level, a spawn, an attack order, an item given. A recording line
-  holds either family; every type a line reaches refuses a field it does not know, so a line of another form is refused
-  at its number.
+- **Commands** come in two families, by what they do rather than who sends them. `GameControlCommand` tells the creature
+  it names a `GameControl`: input and a heading to its `CreatureIntent`, the use key and the firearm's commands to its
+  `CreatureRequests`, an `InventoryCommand` to its inventory; one for an id naming no object, or needing an intent the
+  creature lacks, is refused with `GameError::Control`, changing nothing. `GameWorldCommand` changes the world past any
+  controller: the player's pose and noclip, game time, a patrol, a level, a spawn, an attack order, an item given. A
+  recording line holds either family; every type a line reaches refuses a field it does not know, so a line of another
+  form is refused at its number.
 - **The phases** (`phase/`, named by `GameSystem`) run each tick in order: intake, think, act, resolve, simulate, the
   scripts' update, publish. Systems hand each other what a tick did only through the tick's channels.
-- **The use key** is resolved in the state, never by presentation: `GameControl::Use` is asked in
-  `GameState::use_asks` (refused for a creature with no intent), and Act's first system, interact, takes the asks in
-  order, finding what each creature looks at from its own mover's eye among the holders it may search. An item is taken as `InventoryCommand::Take` takes it; a holder is told as `GameEvent::Search`, on which the
-  game opens the player's search window; nothing looked at changes nothing. A recording keeps the use, not what it met.
+- **The use key** is resolved in the state, never by presentation: `GameControl::Use` joins the creature's requests
+  (refused for a creature with no intent), and Act's first system, interact, takes the presses in id order, finding what
+  each creature looks at from its own mover's eye among the holders it may search. An item is taken as
+  `InventoryCommand::Take` takes it; a holder is told as `GameEvent::Search`, on which the game opens the player's
+  search window; nothing looked at changes nothing. A recording keeps the use, not what it met.
+- **Requests** (`GameStores::requests`) are what creatures are asked once. Interact, weapons and uses each take their
+  own part, and a row left empty is removed, so a tick that took everything leaves no trace in the digest. One made
+  after its system stepped, as a script's callback may, waits for the next tick, through a save too.
 - **Creatures** (`creature/`) are the attack orders and the attack controller, which writes them into the creatures'
-  `CreatureIntent` rows ([xrf-game-contract](../xrf-game-contract/README.md)); **hits** (`hit/`) adapt the creature
-  crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved hooks, callbacks and
-  the object API a script sees.
+  `CreatureIntent` and `CreatureRequests` rows ([xrf-game-contract](../xrf-game-contract/README.md)); **hits** (`hit/`)
+  adapt the creature crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved
+  hooks, callbacks and the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
 - **Saved form** (`state/game_saved.rs`): `GameSaved` is the parts of the state a save holds. `GameState::take_saved`
   copies them between ticks, `GameSaved::encode` writes them as a save's body, `GameState::read_saved` reads a body with
