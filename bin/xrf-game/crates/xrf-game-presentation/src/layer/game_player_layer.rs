@@ -3,10 +3,10 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_contract::{MovementInputKind, WeaponCommand};
-use xrf_game_loop::LoopModel;
+use xrf_game_loop::{LoopEvent, LoopModel};
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_state::{GameControl, GameInventoryModel};
+use xrf_game_state::{GameControl, GameEvent, GameInventoryModel};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_binding_press::GameBindingPress;
@@ -71,12 +71,14 @@ impl GamePlayerLayer {
     let running: Option<&GameRunning> = context.flow.get_running();
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       camera_manager: &camera_manager,
-      is_held: running.is_some_and(|running| !running.get_pace().is_running()),
-      is_replaying: running.is_some_and(|running| running.get_loop().is_replaying()),
-      taken: running.and_then(GameRunning::get_latest).map(|frame| GamePlayerTaken {
-        tick: frame.tick,
-        held: frame.state.held,
-      }),
+      is_held: running.is_some_and(|running| !running.get_simulation().get_pace().is_running()),
+      is_replaying: running.is_some_and(|running| running.get_simulation().get_loop().is_replaying()),
+      taken: running
+        .and_then(|running| running.get_simulation().get_latest())
+        .map(|frame| GamePlayerTaken {
+          tick: frame.tick,
+          held: frame.state.held,
+        }),
       sensitivity: context.settings.get().input.sensitivity,
       now: Instant::now(),
     };
@@ -166,8 +168,11 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
 
     if let Some(running) = context.flow.get_running_mut() {
       xrf_profiler::scope!("main snapshot read");
-      running.check()?;
-      running.play_events();
+      running.get_simulation().check()?;
+
+      let events: Vec<LoopEvent<GameEvent>> = running.get_simulation_mut().take_events();
+
+      running.play_events(events);
     }
 
     Ok(())

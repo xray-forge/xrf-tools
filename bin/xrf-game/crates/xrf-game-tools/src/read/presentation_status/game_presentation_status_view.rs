@@ -29,10 +29,9 @@ impl GamePresentationStatusView {
 
     Self {
       view_target: camera_manager.get_view_target(),
-      camera: context
-        .flow
-        .get_running()
-        .and_then(|running: &GameRunning| camera_manager.read_camera(running.get_loop().get_snapshots(), now)),
+      camera: context.flow.get_running().and_then(|running: &GameRunning| {
+        camera_manager.read_camera(running.get_simulation().get_loop().get_snapshots(), now)
+      }),
       drawn: panels.get_drawn().clone(),
       debug_view: panels.get_debug_view(),
     }

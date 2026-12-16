@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use xrf_game_loop::{LoopFrame, LoopPace, LoopRead};
 use xrf_game_presentation::GameRunning;
+use xrf_game_server::GameSimulation;
 use xrf_game_state::{GameFrame, GameRecordingRequest};
 
 /// Running game state as presentation holds it, copied from main thread state and the loop snapshots without asking the
@@ -34,14 +35,15 @@ pub(crate) struct GamePresentationStatusGame {
 impl GamePresentationStatusGame {
   /// Reads the state of `running` at `now`.
   pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
-    let recording: Option<&GameRecordingRequest> = running.get_recording();
+    let simulation: &GameSimulation = running.get_simulation();
+    let recording: Option<&GameRecordingRequest> = simulation.get_recording();
     // Both frames under the snapshots' one lock, so a tick published between two reads cannot part them.
-    let frames: Option<LoopRead<GameFrame>> = running.get_loop().get_snapshots().read(now);
+    let frames: Option<LoopRead<GameFrame>> = simulation.get_loop().get_snapshots().read(now);
 
     Self {
-      level: running.get_level().to_owned(),
-      seed: running.get_seed(),
-      sim_state: running.get_pace(),
+      level: simulation.get_level().to_owned(),
+      seed: simulation.get_seed(),
+      sim_state: simulation.get_pace(),
       weather_cycle: running.get_weather().get_cycle().map(str::to_owned),
       latest: frames.as_ref().map(|frames| Arc::clone(&frames.latest)),
       previous: frames.map(|frames| frames.previous),
@@ -53,7 +55,7 @@ impl GamePresentationStatusGame {
         GameRecordingRequest::Replay { file, .. } => Some(file.clone()),
         GameRecordingRequest::Record(_) => None,
       }),
-      is_replaying: running.get_loop().is_replaying(),
+      is_replaying: simulation.get_loop().is_replaying(),
     }
   }
 

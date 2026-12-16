@@ -3,6 +3,7 @@
 pub(crate) mod console;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
+pub(crate) mod flow;
 pub(crate) mod load;
 pub(crate) mod read;
 pub(crate) mod save;
@@ -32,6 +33,8 @@ pub use crate::console::game_server_family::GameServerFamily;
 pub use crate::console::game_server_game::GameServerGame;
 pub use crate::console::game_server_line::GameServerLine;
 pub use crate::console::game_server_pace::GameServerPace;
+pub use crate::flow::game_level_entered::GameLevelEntered;
+pub use crate::flow::game_simulation::GameSimulation;
 pub use crate::load::game_load_parts::GameLoadParts;
 pub use crate::load::game_load_progress::GameLoadProgress;
 pub use crate::load::game_load_stage::GameLoadStage;
@@ -79,5 +82,6 @@ pub use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 pub use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 pub use crate::save::game_save_listing::GameSaveListing;
 pub use crate::save::game_save_loaded::GameSaveLoaded;
+pub use crate::save::game_save_restored::GameSaveRestored;
 pub use crate::save::game_save_written::GameSaveWritten;
 pub use crate::save::game_saves_listed::GameSavesListed;

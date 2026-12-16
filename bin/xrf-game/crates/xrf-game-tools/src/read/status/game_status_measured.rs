@@ -25,7 +25,7 @@ impl GameStatusMeasured {
       tick_times: context
         .flow
         .get_running()
-        .map(|running: &GameRunning| GameTickTimes::read(running.get_loop())),
+        .map(|running: &GameRunning| GameTickTimes::read(running.get_simulation().get_loop())),
       main_times: context.main_times.clone(),
     }
   }

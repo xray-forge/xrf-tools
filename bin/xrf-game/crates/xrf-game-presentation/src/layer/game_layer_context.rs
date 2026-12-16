@@ -7,7 +7,10 @@ use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
-use xrf_game_server::{GameLoadAnswer, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameServerEffect};
+use xrf_game_server::{
+  GameLoadAnswer, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveRestored, GameServerEffect,
+  GameSimulation,
+};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GameLoadRequest, GameLoadSource};
 use xrf_renderer_contract::RenderCapture;
@@ -28,7 +31,6 @@ use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
 use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_save_job::GameSaveJob;
-use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
@@ -224,9 +226,9 @@ impl<'a> GameLayerContext<'a> {
       return;
     };
     let job: GameSaveJob = GameSaveJob {
-      snapshot: running.snapshot_save(),
+      snapshot: running.get_simulation().snapshot_save(),
       frame,
-      context: Arc::clone(running.get_save_context()),
+      context: Arc::clone(running.get_simulation().get_save_context()),
       store,
       name,
       asked: Instant::now(),
@@ -282,13 +284,14 @@ impl<'a> GameLayerContext<'a> {
     let level: &str = &read.file.header.origin.level.name;
     // Before the loop can put it in place, so the restore cut the load waits for is this one's.
     let restore_before: u64 = self.flow.get_camera_manager().get_restored_cut();
-    let in_place: Option<&mut GameRunning> = self
-      .flow
-      .get_settled_mut()
-      .filter(|running| running.get_save_context().get_spawn() == spawn && running.get_level() == level);
+    let in_place: Option<&mut GameRunning> = self.flow.get_settled_mut().filter(|running| {
+      let simulation: &GameSimulation = running.get_simulation();
+
+      simulation.get_save_context().get_spawn() == spawn && simulation.get_level() == level
+    });
 
     if let Some(running) = in_place {
-      let restored: Receiver<XrfResult<GameSaveRestored>> = running.restore_saved(name.clone(), read);
+      let restored: Receiver<XrfResult<GameSaveRestored>> = running.get_simulation().restore_saved(name.clone(), read);
 
       self.flow.begin_restore(&name, restore_before);
 
@@ -349,17 +352,17 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_shown()
   }
 
-  /// Sends `control` to the loop as the player's (`GameRunning::send_player`), returning the latest frame's tick once
+  /// Sends `control` to the loop as the player's (`GameSimulation::send_player`), returning the latest frame's tick once
   /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since players
-  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameRunning::check`.
+  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameSimulation::check`.
   /// Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
-    let running: &GameRunning = self.flow.get_running()?;
+    let simulation: &GameSimulation = self.flow.get_running()?.get_simulation();
 
     // Refused only as above, each case shown elsewhere; nothing more to tell.
-    running.send_player(control).ok()?;
+    simulation.send_player(control).ok()?;
 
-    Some(running.get_latest().map_or(0, |frame| frame.tick))
+    Some(simulation.get_latest().map_or(0, |frame| frame.tick))
   }
 
   /// Ends play after the frame for `reason`; the first reason asked stands.

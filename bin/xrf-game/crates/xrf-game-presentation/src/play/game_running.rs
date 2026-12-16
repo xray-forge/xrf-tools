@@ -1,21 +1,13 @@
 use std::sync::Arc;
-use std::sync::mpsc::Receiver;
 
 use xrf_audio::AudioServer;
 use xrf_error::XrfResult;
-use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{GameLoop, LoopError, LoopFrame, LoopModel, LoopPace, LoopSubscription};
-use xrf_game_movement::{MovementEvent, MoverEvent};
+use xrf_game_loop::{LoopEvent, LoopModel, LoopSubscription};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_server::{GameAlifeHistory, GameSaveLoaded, GameServerGame};
+use xrf_game_server::{GameSaveRestored, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
-use xrf_game_state::{
-  GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
-  GameReplayVerdict, GameReplayVerdictSlot, GameSaveContext, GameSaveLoad, GameSaveSnapshot, GameSearchModel,
-  GameSearchModelRead, GameSession, GameState,
-};
+use xrf_game_state::{GameEvent, GameSearchModel, GameSearchModelRead};
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
@@ -32,7 +24,6 @@ use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::render::game_view::GameView;
-use crate::save::game_save_restored::GameSaveRestored;
 use crate::screen::game_screen::GameScreen;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
@@ -45,15 +36,15 @@ use crate::visual::game_player_hud::GamePlayerHud;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
-/// Running game on the main thread: the loop, level weather, key bindings (tree controls with player bindings over
-/// them), event playback (the sounds the loop chose) and history (A-Life), and the host kept for later levels.
+/// Running game on the main thread: the server's simulation of it, and what shows it: level weather, key bindings
+/// (tree controls with player bindings over them), event playback (the sounds the loop chose, the player's shots and
+/// the search screen), the HUD and the player's screens, and the host kept for later levels.
 pub struct GameRunning {
-  game_loop: GameLoop<GameState>,
+  /// The game's simulation, first so its loop's thread joins before anything showing it is dropped.
+  simulation: GameSimulation,
   /// Weather of the shown level, owned by presentation, not the loop.
   weather: GameWeather,
   sound_cues: GameSoundCues,
-  /// The player, whose own steps are heard from the listener while the view is on the actor.
-  player: ObjectId,
   /// One-off sound target in the shown level, without the world; `None` when the view shows no level.
   one_shots: Option<WorldOneShotSounds>,
   /// Tree controls, under the player bindings.
@@ -70,20 +61,6 @@ pub struct GameRunning {
   player_hud: Arc<GamePlayerHud>,
   /// The HUD's crosshair, drawn by the overlay.
   crosshair: GameCrosshairConfig,
-  /// Shown level as the load or the level change named it, used to name and mark screenshots.
-  level: String,
-  /// Levels the shown one came after (`GameFrame::level_entered`), so a frame entering another is told apart.
-  entered: u32,
-  /// Reads the levels the game moves to.
-  levels: GameLevelLoader,
-  /// Seed the game was created with, kept so presentation reads it without asking the loop.
-  seed: u64,
-  /// Recording the session writes or replays; `None` for a live one. Owned by presentation, never the loop.
-  recording: Option<GameRecordingRequest>,
-  /// Verdict a replay's check sets at the recording's end; `None` without a replay.
-  replay_verdict: Option<GameReplayVerdictSlot>,
-  /// A-Life history from played events, owned by presentation and dropped with the running game.
-  alife_history: GameAlifeHistory,
   /// The player's screen open over the game, such as the inventory window; presentation's, never the loop's, and
   /// closed with the running game.
   screen: Option<GameScreen>,
@@ -91,8 +68,6 @@ pub struct GameRunning {
   hud_models: GameHudModels,
   /// The holder the open search screen searches, subscribed to while it is open; `None` with no search screen.
   search: Option<LoopSubscription<Option<GameSearchModel>>>,
-  /// What the session's saves name the game by.
-  save_context: Arc<GameSaveContext>,
 }
 
 impl GameRunning {
@@ -111,17 +86,7 @@ impl GameRunning {
     is_background: bool,
   ) -> XrfResult<Self> {
     let GameOpenedSession {
-      session:
-        GameSession {
-          state,
-          loop_session,
-          recording,
-          replay_verdict,
-          level,
-          levels,
-          save_context,
-          tick,
-        },
+      session,
       host,
       source,
       environment,
@@ -132,20 +97,18 @@ impl GameRunning {
       object_visuals,
       player_hud,
     } = opened;
-    let seed: u64 = state.world.random.get_seed();
-    let player: ObjectId = state.world.player;
-    let entered: u32 = state.level.entered;
 
-    camera_manager.get_control_rotation().face(state.get_player_heading());
+    camera_manager
+      .get_control_rotation()
+      .face(session.state.get_player_heading());
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
-    let game_loop: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
-    let hud_models: GameHudModels = GameHudModels::subscribe(&game_loop, player);
+    let simulation: GameSimulation = GameSimulation::start(session)?;
+    let hud_models: GameHudModels = GameHudModels::subscribe(simulation.get_loop(), simulation.get_player());
     let mut running: Self = Self {
-      game_loop,
+      simulation,
       weather: GameWeather::new(GameWeatherNames::default()),
       sound_cues,
-      player,
       one_shots: None,
       bindings: GameBindings::new(&controls, &settings.input),
       controls,
@@ -154,17 +117,9 @@ impl GameRunning {
       object_visuals,
       player_hud,
       crosshair,
-      level,
-      entered,
-      levels,
-      seed,
-      recording,
-      replay_verdict,
-      alife_history: GameAlifeHistory::default(),
       screen: None,
       hud_models,
       search: None,
-      save_context,
     };
 
     running.show(view, source, environment.as_deref());
@@ -186,35 +141,13 @@ impl GameRunning {
 
     // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
     view.hide();
-    self.level = name;
-    self.entered = entered;
+    self.simulation.set_level(name, entered);
     self.show(view, source, environment.as_deref());
 
     log::info!(
       "Showing level '{}', entered {entered} levels after the first",
-      self.level
+      self.simulation.get_level()
     );
-  }
-
-  /// Returns the level the latest frame stands on when it is not the shown one: the game graph level name and how many
-  /// levels came before it; `None` while the shown level is the loop's, or for a level the graph does not name.
-  pub(crate) fn find_level_entered(&self) -> Option<(String, u32)> {
-    let frame: Arc<LoopFrame<GameFrame>> = self.get_latest()?;
-
-    if frame.state.level_entered == self.entered {
-      return None;
-    }
-
-    let graph_level: u8 = frame.state.graph_level?;
-    let name: &str = self
-      .levels
-      .get_graph()
-      .get_levels()
-      .iter()
-      .find(|level| level.id == graph_level)
-      .map(|level| level.name.as_str())?;
-
-    Some((name.to_owned(), frame.state.level_entered))
   }
 
   /// Shows `source` in `view` with providers over the loop's frames, and starts the weather of `environment`.
@@ -225,7 +158,7 @@ impl GameRunning {
       source,
       Arc::new(
         GameViewProvider::new(
-          Arc::clone(self.game_loop.get_snapshots()),
+          Arc::clone(self.simulation.get_loop().get_snapshots()),
           Arc::clone(&self.camera_manager),
           WorldHostCamera::default(),
         )
@@ -233,7 +166,7 @@ impl GameRunning {
       ),
       Arc::new(
         GameObjectProvider::new(
-          Arc::clone(self.game_loop.get_snapshots()),
+          Arc::clone(self.simulation.get_loop().get_snapshots()),
           Arc::clone(&self.object_visuals),
         )
         .with_player_hud(Arc::clone(&self.player_hud)),
@@ -245,81 +178,12 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Returns what the session's saves name the game by.
-  pub(crate) fn get_save_context(&self) -> &Arc<GameSaveContext> {
-    &self.save_context
-  }
-
-  /// Asks the loop for what a save copies, taken between ticks.
-  pub(crate) fn snapshot_save(&self) -> Receiver<GameSaveSnapshot> {
-    self.game_loop.snapshot(GameSaveSnapshot::take)
-  }
-
-  /// Asks the loop to put the save shown by `name`, `read` from its store, in place of its state between ticks and step
-  /// on from the tick it was saved at, answering what the load says of it.
-  pub(crate) fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
-    let SaveRead {
-      file: SaveFile {
-        header,
-        thumbnail: _,
-        body,
-      },
-      backup_reason,
-    } = read;
-    let context: Arc<GameSaveContext> = Arc::clone(&self.save_context);
-    let tick: u64 = header.moment.tick;
-
-    self.game_loop.restore(tick, move |state: &mut GameState| {
-      let load: GameSaveLoad = GameSaveLoad::apply(state, &header, &body, &context)?;
-
-      Ok(GameSaveRestored {
-        loaded: GameSaveLoaded {
-          name,
-          tick,
-          differences: load.differences.iter().map(ToString::to_string).collect(),
-          notes: load.notes.iter().map(ToString::to_string).collect(),
-          proof: load.proof,
-          backup_reason,
-        },
-        heading: state.get_player_heading(),
-        entered: state.level.entered,
-      })
-    })
-  }
-
   /// Takes over from a save the loop put in place: the control rotation faces where the loaded player faces, the levels
   /// entered are the save's, so its level is not shown again, and shots of the replaced state are forgotten.
   pub(crate) fn finish_restore(&mut self, restored: &GameSaveRestored) {
     self.camera_manager.get_control_rotation().face(restored.heading);
-    self.entered = restored.entered;
+    self.simulation.pass_level(restored.entered);
     self.player_hud.forget_shots();
-  }
-
-  /// Returns how many levels the shown one came after.
-  pub(crate) fn get_entered(&self) -> u32 {
-    self.entered
-  }
-
-  /// Takes the level the loop entered after `entered` levels as passed though not shown, so a level that did not load
-  /// for the world is not read again.
-  pub(crate) fn pass_level(&mut self, entered: u32) {
-    self.entered = entered;
-  }
-
-  /// Returns the reader of the levels the game moves to.
-  pub(crate) fn get_levels(&self) -> &GameLevelLoader {
-    &self.levels
-  }
-
-  /// Lists the game graph's level names, in graph order.
-  pub(crate) fn list_level_names(&self) -> Vec<String> {
-    self
-      .levels
-      .get_graph()
-      .get_levels()
-      .iter()
-      .map(|level| level.name.clone())
-      .collect()
   }
 
   /// Stops the game: `view` lets go of its level and providers first, so the renderer reads nothing more of it, then
@@ -337,37 +201,14 @@ impl GameRunning {
     self.bindings.read(event)
   }
 
-  /// Returns the shown level as the load named it.
-  pub fn get_level(&self) -> &str {
-    &self.level
+  /// Returns the game's simulation: its loop, level, seed, recording and A-Life history.
+  pub fn get_simulation(&self) -> &GameSimulation {
+    &self.simulation
   }
 
-  /// Returns the seed every random draw is keyed by.
-  pub fn get_seed(&self) -> u64 {
-    self.seed
-  }
-
-  /// Returns the recording the session writes or replays; `None` for a live one.
-  pub fn get_recording(&self) -> Option<&GameRecordingRequest> {
-    self.recording.as_ref()
-  }
-
-  /// Returns the verdict of a replay that reached its recording's end and was asked to end the run there
-  /// (`--exit-at-end`); `None` before the end, or for any other session.
-  pub(crate) fn find_ended_replay(&self) -> Option<GameReplayVerdict> {
-    let is_exit_at_end: bool = matches!(
-      self.recording,
-      Some(GameRecordingRequest::Replay {
-        is_exit_at_end: true,
-        ..
-      })
-    );
-
-    if !is_exit_at_end {
-      return None;
-    }
-
-    self.replay_verdict.as_ref()?.get().cloned()
+  /// Returns the game's simulation to take its events and the levels it passed.
+  pub(crate) fn get_simulation_mut(&mut self) -> &mut GameSimulation {
+    &mut self.simulation
   }
 
   /// Sets level sound gains from `audio` from the next audio block, as the background is heard when `is_background`:
@@ -381,59 +222,12 @@ impl GameRunning {
     self.bindings = GameBindings::new(&self.controls, input);
   }
 
-  /// Returns the latest loop frame; `None` before the first.
-  pub(crate) fn get_latest(&self) -> Option<Arc<LoopFrame<GameFrame>>> {
-    self.game_loop.get_snapshots().get_latest()
-  }
-
-  /// Returns the loop pace: ticking, held still or stepping.
-  pub fn get_pace(&self) -> LoopPace {
-    self.game_loop.get_snapshots().get_pace()
-  }
-
-  /// Returns the replayed player heading for the control rotation to follow; `None` once the replay ended or without a
-  /// replay.
-  pub(crate) fn get_replayed_heading(&self) -> Option<MovementHeading> {
-    if !self.game_loop.is_replaying() {
-      return None;
-    }
-
-    self.get_latest().map(|frame| frame.state.camera.get_heading())
-  }
-
-  /// Sends `command` to the loop (`GameLoop::send`).
-  ///
-  /// # Errors
-  ///
-  /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
-  pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopError> {
-    self.game_loop.send(command)
-  }
-
-  /// Sends `control` to the loop for the player, the one place presentation names the creature its keys and windows
-  /// control.
-  ///
-  /// # Errors
-  ///
-  /// Returns why the loop refused it, as [`Self::send`].
-  pub(crate) fn send_player(&self, control: GameControl) -> Result<(), LoopError> {
-    self.send(GameCommand::Control(GameControlCommand {
-      creature: self.player.get_raw(),
-      control,
-    }))
-  }
-
-  /// Returns the game loop, read between ticks by the control endpoint and developer panels.
-  pub fn get_loop(&self) -> &GameLoop<GameState> {
-    &self.game_loop
-  }
-
-  /// Returns the audio server of the shown level, kept by the run host.
   /// Returns the run's host, whose audio the shown level plays through.
   pub(crate) fn get_host(&self) -> &Arc<GamePresentationHost> {
     &self.host
   }
 
+  /// Returns the audio server of the shown level, kept by the run host.
   pub fn get_audio(&self) -> &AudioServer {
     &self.host.get_audio().server
   }
@@ -456,8 +250,8 @@ impl GameRunning {
   /// searches, and any other change lets that subscription go.
   pub(crate) fn set_screen(&mut self, screen: Option<GameScreen>) {
     self.search = match screen {
-      Some(GameScreen::Search { holder }) => Some(self.game_loop.subscribe(GameSearchModelRead {
-        owner: self.player,
+      Some(GameScreen::Search { holder }) => Some(self.simulation.get_loop().subscribe(GameSearchModelRead {
+        owner: self.simulation.get_player(),
         holder,
       })),
       Some(GameScreen::Inventory) | None => None,
@@ -488,19 +282,11 @@ impl GameRunning {
     &self.weather
   }
 
-  /// Returns the A-Life history since the game began, with its last events as played.
-  pub fn get_alife_history(&self) -> &GameAlifeHistory {
-    &self.alife_history
-  }
-
-  /// Lends the running game to a console line: loop and A-Life history, weather and level music through `view`,
-  /// recent frame times and view target.
+  /// Lends the running game to a console line: the simulation's loop and A-Life history, weather and level music
+  /// through `view`, recent frame times and view target.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
-      server: GameServerGame {
-        game_loop: &self.game_loop,
-        alife_history: &self.alife_history,
-      },
+      server: self.simulation.lend_console(),
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view,
@@ -511,34 +297,24 @@ impl GameRunning {
     }
   }
 
-  /// Checks that the loop still steps.
-  ///
-  /// # Errors
-  ///
-  /// Returns the fault a step met, or the thread end (`LoopStatus::check`).
-  pub(crate) fn check(&self) -> XrfResult<()> {
-    self.game_loop.get_snapshots().get_status().check()
-  }
+  /// Plays `events` the simulation took, in order: opens the search window over a holder the player's use met in live
+  /// play, queues the sounds the loop chose, the player's own steps from the listener at the actor eyes while the view
+  /// is on the actor, and flashes each of the player's shots at the muzzle, turning the control rotation by the
+  /// player's recoil. Object switching changes nothing here; the world object provider draws online objects from frame
+  /// poses. Ticks of a fast-forwarded replay play no sound and flash no shot, since many of them pass in one frame.
+  pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>) {
+    let player: ObjectId = self.simulation.get_player();
+    let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
 
-  /// Plays loop events since the last call, in order: opens the search window over a holder the player's use met in
-  /// live play, queues the sounds the loop chose, the player's own steps from the listener at the actor eyes while the
-  /// view is on the actor, flashes each of the player's shots at the muzzle, turns the control rotation by the player's
-  /// recoil, logs where bullets hit, and records A-Life events with their tick. Object switching changes nothing here;
-  /// the world object provider draws online objects from frame poses. Ticks of a fast-forwarded replay play no sound
-  /// and flash no shot, since many of them pass in one frame.
-  pub(crate) fn play_events(&mut self) {
-    let listener: Option<ObjectId> =
-      (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(self.player);
-
-    for told in self.game_loop.get_events().take() {
+    for told in events {
       // A fast-forwarded tick stood for a moment long past by the time it is played: what it showed or sounded for that
       // moment alone is left out, while its record (logs, history) is kept.
-      let is_present: bool = !self.game_loop.is_fast_forwarded(told.tick);
+      let is_present: bool = !self.simulation.get_loop().is_fast_forwarded(told.tick);
 
       // A replayed use searched its holder as the session was recorded, whose window's commands the recording keeps, so
       // only live play opens one.
-      if !self.game_loop.is_replayed(told.tick)
-        && let Some(screen) = GameScreen::find_opened(&told.event, self.player)
+      if !self.simulation.get_loop().is_replayed(told.tick)
+        && let Some(screen) = GameScreen::find_opened(&told.event, player)
       {
         self.set_screen(Some(screen));
       }
@@ -549,93 +325,17 @@ impl GameRunning {
             one_shots.play(self.sound_cues.hear(&cue, listener));
           }
         }
-        // Heard through the sound cues the loop chose for it.
-        GameEvent::Movement(MoverEvent {
-          event: MovementEvent::Step(_),
-          ..
-        }) => {}
-        GameEvent::Movement(MoverEvent {
-          mover,
-          event: MovementEvent::Jump(jump),
-        }) => {
-          log::debug!("Creature {mover} jumped at tick {} from {}", told.tick, jump.feet);
+        GameEvent::Weapon(event)
+          if is_present && event.owner == player && matches!(event.kind, WeaponEventKind::Shot { .. }) =>
+        {
+          self.player_hud.shoot((
+            &event.section,
+            event.weapon.get_raw(),
+            self.simulation.get_loop().get_snapshots().get_time_of(told.tick),
+          ));
         }
-        GameEvent::Movement(MoverEvent {
-          mover,
-          event: MovementEvent::Landing(landing),
-        }) => {
-          let crash: String = landing
-            .crash
-            .map_or_else(String::new, |crash| format!(", crashed with power {:.3}", crash.power));
-
-          log::debug!(
-            "Creature {mover} landed at tick {} at {:.2} m/s on {}{crash}",
-            told.tick,
-            landing.speed,
-            landing.feet
-          );
-        }
-        GameEvent::Weapon(event) => {
-          if is_present && event.owner == self.player && matches!(event.kind, WeaponEventKind::Shot { .. }) {
-            self.player_hud.shoot((
-              &event.section,
-              event.weapon.get_raw(),
-              self.game_loop.get_snapshots().get_time_of(told.tick),
-            ));
-          }
-
-          log::debug!(
-            "Weapon {} '{}' at tick {}: {:?}",
-            event.weapon,
-            event.section,
-            told.tick,
-            event.kind
-          );
-        }
-        // Flashed at the muzzle by the weapon's own shot event.
-        GameEvent::Shot(_) => {}
-        GameEvent::Death(death) => {
-          log::info!("Creature {} died at tick {}", death.creature, told.tick);
-        }
-        GameEvent::Bullet(hit) => {
-          let target: String = hit.target.map_or_else(String::new, |target| {
-            format!(" of object {} bone {}", target.object, target.bone)
-          });
-
-          log::debug!(
-            "Bullet of weapon {} at tick {}: {:?} on material {}{target} at {:.2} with power {:.3}",
-            hit.weapon,
-            told.tick,
-            hit.outcome,
-            hit.material,
-            hit.point,
-            hit.power
-          );
-        }
-        GameEvent::Damage(damage) => {
-          log::debug!(
-            "Damage to object {} at tick {}: {:?} {:.3} on {}, lost {:.3}, wound {:.3}, health {:.3}",
-            damage.hit.target,
-            told.tick,
-            damage.hit.kind,
-            damage.hit.power,
-            damage.hit.bone.as_deref().unwrap_or("none"),
-            damage.lost,
-            damage.wound,
-            damage.health
-          );
-        }
-        GameEvent::Search(search) => {
-          log::debug!(
-            "Creature {} searches {} at tick {}",
-            search.owner,
-            search.holder,
-            told.tick
-          );
-        }
-        GameEvent::Effect(event) => log::debug!("Effect at tick {}: {event:?}", told.tick),
-        GameEvent::Use(used) => log::debug!("Use at tick {}: {used:?}", told.tick),
-        GameEvent::Alife(event) => self.alife_history.keep(told.tick, event),
+        // Logged and kept by the simulation as it took them; the rest shows nothing once.
+        _ => {}
       }
     }
   }

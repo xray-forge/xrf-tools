@@ -11,8 +11,8 @@ use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::{
-  GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameRunning,
-  GameScreenshotAnswer, GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace,
+  GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameScreenshotAnswer,
+  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace,
 };
 use xrf_game_state::GameState;
 use xrf_game_wire::{
@@ -95,9 +95,12 @@ impl GameControl {
 
     if !self.is_announced && is_ready {
       self.is_announced = true;
-      self
-        .endpoint
-        .announce_ready(context.flow.get_running().map(|running| running.get_level().to_owned()));
+      self.endpoint.announce_ready(
+        context
+          .flow
+          .get_running()
+          .map(|running| running.get_simulation().get_level().to_owned()),
+      );
     }
 
     for response in self.input.take_answered() {
@@ -250,7 +253,10 @@ impl GameControl {
   fn wait(&mut self, id: String, request: GameWaitRequest, context: &mut GameLayerContext<'_>) {
     let timeout: Duration = request.get_timeout();
     let GameWaitRequest { until, console, .. } = request;
-    let game_loop: Option<&GameLoop<GameState>> = context.flow.get_running().map(GameRunning::get_loop);
+    let game_loop: Option<&GameLoop<GameState>> = context
+      .flow
+      .get_running()
+      .map(|running| running.get_simulation().get_loop());
 
     match GameWaitGoal::of(until, game_loop, &self.log) {
       Ok(goal) => {
@@ -321,7 +327,10 @@ impl GameControl {
           return Some(GameResponse::fail(&wait.id, reason));
         }
 
-        let game_loop: Option<&GameLoop<GameState>> = context.flow.get_running().map(GameRunning::get_loop);
+        let game_loop: Option<&GameLoop<GameState>> = context
+          .flow
+          .get_running()
+          .map(|running| running.get_simulation().get_loop());
 
         Some(match wait.check(context.flow.get_stage(), game_loop, now)? {
           Ok(result) => GameResponse::succeed(&wait.id, result),

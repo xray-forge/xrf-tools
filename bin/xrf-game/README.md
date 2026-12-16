@@ -445,7 +445,7 @@ Two threads do the work:
 - **The game loop** steps the game state 100 times a second on its own thread
   ([xrf-game-loop](crates/xrf-game-loop/README.md)). Everything that changes the game is a `GameCommand` sent through
   `GameLoop::send`: a creature's `Control`, which the player's keys and windows send for the player alone
-  (`GameRunning::send_player`), or a `World` change such as a pose, game time or a level. Each tick publishes a frame
+  (`GameSimulation::send_player`), or a `World` change such as a pose, game time or a level. Each tick publishes a frame
   (camera, poses, input, the firearm in hand) and events (sounds, shots, A-Life switches). The HUD and the player's
   windows subscribe to models the loop rebuilds only as what they show changes (`GameLoop::subscribe`): the running
   game holds the HUD's, a search window its holder's while open.

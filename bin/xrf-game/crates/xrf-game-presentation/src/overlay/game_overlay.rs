@@ -411,10 +411,10 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // through the lens the world is drawn with: the firearm in hand from the frame, the rest from the models the
     // running game subscribes to.
     let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
-    let pace: Option<LoopPace> = running.map(GameRunning::get_pace);
+    let pace: Option<LoopPace> = running.map(|running| running.get_simulation().get_pace());
     let is_actor_view: bool = context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor;
     let latest: Option<Arc<LoopFrame<GameFrame>>> = running
-      .and_then(|running| running.get_loop().get_snapshots().read(now))
+      .and_then(|running| running.get_simulation().get_loop().get_snapshots().read(now))
       .map(|frames| frames.latest);
     let weapon: Option<Arc<LoopModel<Option<GameWeaponModel>>>> =
       running.and_then(|running| running.get_hud_models().get_weapon());

@@ -5,7 +5,6 @@ pub(crate) mod game_load_flight;
 pub(crate) mod game_save_entry;
 pub(crate) mod game_save_job;
 pub(crate) mod game_save_read_answer;
-pub(crate) mod game_save_restored;
 pub(crate) mod game_save_thumbnail;
 pub(crate) mod game_save_writing;
 pub(crate) mod game_saves;

@@ -10,7 +10,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
-use xrf_game_server::{GameLoadProgress, GameLoadStage};
+use xrf_game_server::{GameLevelEntered, GameLoadProgress, GameLoadStage};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::{GameCommand, GameHost, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
@@ -208,7 +208,7 @@ impl GameFlow {
     self
       .running
       .as_ref()
-      .map(GameRunning::list_level_names)
+      .map(|running| running.get_simulation().list_level_names())
       .unwrap_or_default()
   }
 
@@ -225,11 +225,11 @@ impl GameFlow {
 
     let travel: GameTravel = GameTravel::start(
       GameTravelRequest {
-        levels: running.get_levels().clone(),
+        levels: running.get_simulation().get_levels().clone(),
         host: Arc::clone(running.get_host()),
         name: name.clone(),
         entered,
-        seed: running.get_seed(),
+        seed: running.get_simulation().get_seed(),
       },
       Arc::clone(&self.pool),
       Arc::clone(&progress),
@@ -237,7 +237,7 @@ impl GameFlow {
     )?;
 
     // The game stands still while its next level reads, as X-Ray's does; a replay too, which entered it already.
-    drop(running.get_loop().pause(GamePauseReason::LOAD));
+    drop(running.get_simulation().get_loop().pause(GamePauseReason::LOAD));
     self.is_held_for_travel = true;
     self.travel = Some(travel);
     self.loading = Some(GameLoading::new(&name, progress, false));
@@ -263,7 +263,7 @@ impl GameFlow {
             Err(error) => {
               // A level a replay entered is not read again each frame: the replay plays on unseen.
               if let (Some(entered), Some(running)) = (entered, &mut self.running) {
-                running.pass_level(entered);
+                running.get_simulation_mut().pass_level(entered);
               }
 
               self.fail_travel(format!("The level did not load: {error}"));
@@ -307,16 +307,17 @@ impl GameFlow {
     };
     let arrival: GameArrival = match (level.entry.take(), entered) {
       (Some(entry), _) => match running
+        .get_simulation()
         .get_loop()
         .send_answered(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry))))
       {
         Ok(answer) => {
-          drop(running.get_loop().step(GamePauseReason::LOAD, 1));
+          drop(running.get_simulation().get_loop().step(GamePauseReason::LOAD, 1));
 
           GameArrival {
             level,
             answer: Some(answer),
-            entered: running.get_entered() + 1,
+            entered: running.get_simulation().get_entered() + 1,
           }
         }
         Err(refusal) => return self.fail_travel(format!("The level was not entered: {refusal}")),
@@ -349,7 +350,7 @@ impl GameFlow {
     }
 
     if let Some(running) = &self.running {
-      drop(running.get_loop().resume(GamePauseReason::LOAD));
+      drop(running.get_simulation().get_loop().resume(GamePauseReason::LOAD));
     }
   }
 
@@ -376,7 +377,11 @@ impl GameFlow {
   /// Faces the control rotation where a replayed session faced the player, so the actor view shows the recording
   /// whatever the mouse does, and the player takes over facing that way at its end. A free camera flies independently.
   pub(crate) fn follow_replay(&self) {
-    if let Some(heading) = self.running.as_ref().and_then(GameRunning::get_replayed_heading) {
+    if let Some(heading) = self
+      .running
+      .as_ref()
+      .and_then(|running| running.get_simulation().get_replayed_heading())
+    {
       self.get_control_rotation().face(heading);
     }
   }
@@ -401,7 +406,7 @@ impl GameFlow {
       GameFlowStage::Playing => self
         .running
         .as_ref()
-        .is_some_and(|running| running.get_pace().is_held_by(GamePauseReason::MENU)),
+        .is_some_and(|running| running.get_simulation().get_pace().is_held_by(GamePauseReason::MENU)),
     }
   }
 
@@ -492,11 +497,14 @@ impl GameFlow {
     if self.travel.is_none()
       && self.arrival.is_none()
       && self.loading.is_none()
-      && let Some((name, entered)) = self.running.as_ref().and_then(GameRunning::find_level_entered)
+      && let Some(GameLevelEntered { name, entered }) = self
+        .running
+        .as_ref()
+        .and_then(|running| running.get_simulation().find_level_entered())
       && let Err(error) = self.begin_travel(name, Some(entered))
     {
       if let Some(running) = &mut self.running {
-        running.pass_level(entered);
+        running.get_simulation_mut().pass_level(entered);
       }
 
       self.fail_travel(format!("The level the replay entered did not load: {error}"));

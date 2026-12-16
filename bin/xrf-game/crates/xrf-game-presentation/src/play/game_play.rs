@@ -14,7 +14,6 @@ use crate::play::game_cursor::GameCursor;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::game_run_end::GameRunEnd;
-use crate::play::game_running::GameRunning;
 use crate::play::game_startup::GameStartup;
 use crate::play::timing::game_main_lap::GameMainLap;
 use crate::play::timing::game_main_part::GameMainPart;
@@ -133,7 +132,12 @@ impl<'a> GamePlay<'a> {
 
       lap.end(GameMainPart::Flow);
 
-      if let Some(verdict) = self.context.flow.get_running().and_then(GameRunning::find_ended_replay) {
+      if let Some(verdict) = self
+        .context
+        .flow
+        .get_running()
+        .and_then(|running| running.get_simulation().find_ended_replay())
+      {
         return Ok(GameRunEnd::Replayed(verdict));
       }
 

@@ -22,7 +22,7 @@ pub const WAIT: Duration = Duration::from_secs(5);
 pub struct GameServerFixture {
   /// The running game's loop; `None` while no game runs.
   pub game: Option<GameLoop<GameState>>,
-  /// A-Life events kept since the game began, as play keeps them from the loop.
+  /// A-Life events kept since the game began, as the simulation keeps them from the loop.
   pub alife_history: GameAlifeHistory,
 }
 
