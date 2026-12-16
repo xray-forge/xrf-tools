@@ -1,5 +1,6 @@
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_command::{CommandDeclaration, CommandValues};
@@ -9,8 +10,8 @@ use xrf_game_save::{
   SaveBuild, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SaveOrigin, SavePlayer, SaveSlot,
   SaveStore,
 };
-use xrf_game_state::fixtures::fixture_states::{start_loop, state};
-use xrf_game_state::{GameCommand, GameState};
+use xrf_game_state::fixtures::fixture_states::{save_context, start_loop, state};
+use xrf_game_state::{GameCommand, GameSaveContext, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_testing::GeneratedResources;
 
@@ -24,13 +25,16 @@ use crate::save::game_server_saves::GameServerSaves;
 pub const WAIT: Duration = Duration::from_secs(5);
 
 /// A test game run with no window, as play runs one for the server's commands: its loop while a game runs, with the
-/// A-Life history kept beside it, and its saves, in a development run. Its default runs no game and keeps no saves.
+/// A-Life history and the save context kept beside it, and its saves, in a development run. Its default runs no game and
+/// keeps no saves.
 #[derive(Default)]
 pub struct GameServerFixture {
   /// The running game's loop; `None` while no game runs.
   pub game: Option<GameLoop<GameState>>,
   /// A-Life events kept since the game began, as the simulation keeps them from the loop.
   pub alife_history: GameAlifeHistory,
+  /// The running game's context its saves are written in; `None` while no game runs.
+  pub save_context: Option<Arc<GameSaveContext>>,
   /// The run's saves; `None` while it keeps none.
   pub saves: Option<GameServerSaves>,
 }
@@ -38,13 +42,14 @@ pub struct GameServerFixture {
 impl GameServerFixture {
   /// Creates the fixture over the test field stepped by a loop in `session`.
   pub fn running(session: LoopSession<GameState>) -> Self {
-    Self::over(start_loop(state(), session))
+    Self::over(state(), session)
   }
 
-  /// Creates the fixture over `game`, a loop already running.
-  pub fn over(game: GameLoop<GameState>) -> Self {
+  /// Creates the fixture over `state` stepped by a loop in `session`.
+  pub fn over(state: GameState, session: LoopSession<GameState>) -> Self {
     Self {
-      game: Some(game),
+      save_context: Some(Arc::new(save_context(&state.static_data))),
+      game: Some(start_loop(state, session)),
       ..Self::default()
     }
   }
@@ -71,10 +76,15 @@ impl GameServerFixture {
 
   /// Lends the running game to one line; `None` while no game runs.
   pub fn lend_game(&self) -> Option<GameServerGame<'_>> {
-    self.game.as_ref().map(|game_loop| GameServerGame {
-      game_loop,
-      alife_history: &self.alife_history,
-    })
+    self
+      .game
+      .as_ref()
+      .zip(self.save_context.as_ref())
+      .map(|(game_loop, save_context)| GameServerGame {
+        game_loop,
+        alife_history: &self.alife_history,
+        save_context,
+      })
   }
 
   /// Lends one line of the server's commands the running game, `log_levels` and `effects`, which collect what the line
@@ -83,6 +93,7 @@ impl GameServerFixture {
     GameServerLine {
       game: self.lend_game(),
       saves: self.saves.as_ref(),
+      frame: None,
       is_development: true,
       is_played: self.is_played(),
       levels: self.list_levels(),

@@ -90,9 +90,9 @@ commands with no window, renderer, audio, settings or endpoint, one line at a ti
 output carries nothing else, the log going to standard error and the log file. It exits 0 at `quit` or at the input's
 end, the game stopped, and 1 at the first line that fails, as a run that cannot run does: a failed answer, a game that
 does not open, a level change that fails, or a load that has not settled in 120 s. A command only the window runs (`weather
-set`, `camera`, `screenshot`, `menu`) answers that it needs one. With `--saves <dir>`, `saves`, `saves delete` and
-`load` run on the saves kept there, a load opening its save from its spawn as a new game; without it they answer that
-the run keeps no saves, and `save` always does.
+set`, `camera`, `screenshot`, `menu`) answers that it needs one. With `--saves <dir>`, `save`, `saves`, `saves delete`
+and `load` run on the saves kept there, a save with no thumbnail and a load opening its save from its spawn as a new
+game; without it they answer that the run keeps no saves.
 
 ## Controls
 
@@ -335,7 +335,7 @@ The listing reads each save's front and decodes its thumbnail off the main threa
   Without a name, a save takes the oldest of `Quick save 1` to `Quick save 3` (slots `quicksave_1` and on), and a
   load takes the last save written of any kind, as X-Ray's `load_last_save` does.
 - A save copies the state between two ticks, then encodes, compresses and writes it on a thread of its own, so the
-  game holds only for the copy. The frame shown becomes its thumbnail.
+  game holds only for the copy. The frame drawn next becomes its thumbnail, read back only once the save is accepted.
 - A load reads the save off the main thread. On the spawn and level the game plays, it replaces the state between two
   ticks and the game steps on from the save's tick; otherwise it opens the save from its spawn as a new game, on the
   level the spawn starts on.

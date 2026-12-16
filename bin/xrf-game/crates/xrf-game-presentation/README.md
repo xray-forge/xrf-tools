@@ -25,7 +25,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
 | `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
 | `level/`      | The played level's loading picture.                                                                              |
-| `save/`       | Saves and loads as play shows them: the job writing a save off the loop's thread, saves put in place, entries.   |
+| `save/`       | Saves and loads as play shows them: a save's thumbnail of the frame shown, saves put in place, entries.          |
 | `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                           |
 | `weather/`    | The level's weather cycle and effects, played into the world, with their readings.                               |
 | `visual/`     | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.            |

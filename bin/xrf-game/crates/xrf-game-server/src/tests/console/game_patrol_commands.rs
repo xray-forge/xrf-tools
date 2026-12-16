@@ -1,8 +1,7 @@
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_loop::LoopSession;
 use xrf_game_navigation::PatrolRouteType;
-use xrf_game_state::fixtures::fixture_states::{patrol_state, start_loop};
+use xrf_game_state::fixtures::fixture_states::patrol_state;
 
 use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::fixtures::fixture_server::wait_line;
@@ -57,7 +56,7 @@ fn reads_a_patrol_walk_line_into_its_arguments_or_says_why_not() {
 
 #[test]
 fn walks_and_stops_a_creature_by_console_lines_answered_once_the_tick_took_them() {
-  let mut console: ServerConsole = ServerConsole::over(start_loop(patrol_state(), LoopSession::default()));
+  let mut console: ServerConsole = ServerConsole::over(patrol_state());
   let mut answer = |line: &str| -> ConsoleAnswer { wait_line(&mut console.ask(line)) };
 
   assert_eq!(

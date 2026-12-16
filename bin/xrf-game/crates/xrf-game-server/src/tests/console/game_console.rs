@@ -407,8 +407,10 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
     game: Some(GameServerGame {
       game_loop: &game,
       alife_history: &played.server.alife_history,
+      save_context: played.server.save_context.as_ref().expect("a game runs"),
     }),
     saves: None,
+    frame: None,
     is_development: true,
     is_played: true,
     levels: Vec::new(),

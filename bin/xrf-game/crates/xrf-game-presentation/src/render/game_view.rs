@@ -283,11 +283,23 @@ impl GameView {
   /// outline, helpers or UI overlay. None arrives while the view draws no scene, and the renderer reports why when it
   /// has none.
   pub fn screenshot(&self) -> Receiver<XrfResult<RenderCapture>> {
+    Self::request_screenshot(&self.queue)
+  }
+
+  /// Returns the ask of a screenshot as [`Self::screenshot`] makes it, for another thread to make later.
+  pub(crate) fn share_screenshot(&self) -> impl FnOnce() -> Receiver<XrfResult<RenderCapture>> + Send + 'static {
+    let queue: RenderQueue = self.queue.clone();
+
+    move || Self::request_screenshot(&queue)
+  }
+
+  /// Asks `queue` for a screenshot of the view's next frame (`screenshot`).
+  fn request_screenshot(queue: &RenderQueue) -> Receiver<XrfResult<RenderCapture>> {
     // todo: keep the HUD layer in a clean shot once the game draws one: the renderer's screenshot draws no UI overlay,
     //  and the view takes one UI overlay a viewport, which the overlay holds.
     let (reply, answer) = mpsc::channel();
 
-    self.queue.send(RenderCommand::Screenshot {
+    queue.send(RenderCommand::Screenshot {
       id: Self::VIEWPORT,
       screenshot: RenderScreenshot::default(),
       reply,

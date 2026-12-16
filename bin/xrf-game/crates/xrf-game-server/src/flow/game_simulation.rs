@@ -9,7 +9,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
-  GameReplayVerdict, GameReplayVerdictSlot, GameSaveContext, GameSaveLoad, GameSaveSnapshot, GameSession, GameState,
+  GameReplayVerdict, GameReplayVerdictSlot, GameSaveContext, GameSaveLoad, GameSession, GameState,
 };
 
 use crate::console::game_server_game::GameServerGame;
@@ -230,11 +230,6 @@ impl GameSimulation {
     events
   }
 
-  /// Asks the loop for what a save copies, taken between ticks.
-  pub fn snapshot_save(&self) -> Receiver<GameSaveSnapshot> {
-    self.game_loop.snapshot(GameSaveSnapshot::take)
-  }
-
   /// Asks the loop to put the save shown by `name`, `read` from its store, in place of its state between ticks and step
   /// on from the tick it was saved at, answering what the load says of it.
   pub fn restore_saved(&self, name: String, read: SaveRead) -> Receiver<XrfResult<GameSaveRestored>> {
@@ -298,11 +293,12 @@ impl GameSimulation {
     self.game_loop.get_snapshots().get_status().check()
   }
 
-  /// Lends the game to a line of the server's commands: its loop and A-Life history.
+  /// Lends the game to a line of the server's commands: its loop, A-Life history and save context.
   pub fn lend_console(&self) -> GameServerGame<'_> {
     GameServerGame {
       game_loop: &self.game_loop,
       alife_history: &self.alife_history,
+      save_context: &self.save_context,
     }
   }
 

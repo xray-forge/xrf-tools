@@ -16,7 +16,7 @@ use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::fixtures::fixture_console::{ACTOR_VIEW, NOTHING_TOLD, lend_play};
+use crate::fixtures::fixture_console::{ACTOR_VIEW, NOTHING_TOLD, SAVE_CONTEXT, lend_play};
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -101,6 +101,7 @@ impl Played {
       server: GameServerGame {
         game_loop,
         alife_history: &NOTHING_TOLD,
+        save_context: &SAVE_CONTEXT,
       },
       weather: GameConsoleWeather {
         weather,

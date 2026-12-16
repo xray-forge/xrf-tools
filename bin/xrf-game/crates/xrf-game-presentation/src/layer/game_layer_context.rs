@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Instant;
 
@@ -8,12 +7,11 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveOrigin;
 use xrf_game_server::{
-  GameFlowStage, GameLoadId, GameLoadOutcome, GameSaveAsk, GameSaveRead, GameSaveRestored, GameServer,
-  GameServerEffect, GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
+  GameFlowStage, GameLoadId, GameLoadOutcome, GameSaveRead, GameSaveRestored, GameServer, GameServerEffect,
+  GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GamePauseReason};
-use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -30,7 +28,7 @@ use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
 use crate::save::game_load_flight::GameLoadFlight;
-use crate::save::game_save_job::GameSaveJob;
+use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
 /// Shared presentation layer state: window and view, run settings, the server and the flow showing it (load, game,
@@ -174,6 +172,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         levels,
         saves: self.server.get_saves(),
+        frame: Some(GameSaveThumbnail::create_frame(view)),
         is_development: self.is_development,
       },
       self
@@ -195,7 +194,6 @@ impl<'a> GameLayerContext<'a> {
 
       match effect {
         GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
-        GameServerEffect::Save(ask) => self.save_game(ask),
         // The server's own, applied by it.
         GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. } => {}
       }
@@ -290,36 +288,6 @@ impl<'a> GameLayerContext<'a> {
       .flatten()
   }
 
-  /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the
-  /// frame shown becomes the thumbnail, and the save's thread writes. Refused with no store, no game settled on its
-  /// level, or a save still being written.
-  fn save_game(&self, ask: GameSaveAsk) {
-    let GameSaveAsk { name, reply } = ask;
-    let Some(saves) = self.server.get_saves() else {
-      let _ = reply.send(Err(String::from(GameServerLine::NO_SAVES)));
-
-      return;
-    };
-    let frame: Receiver<XrfResult<RenderCapture>> = self.view.screenshot();
-    let Some(simulation) = self.get_settled() else {
-      let _ = reply.send(Err(String::from(
-        "a save waits for a game played, with no load running",
-      )));
-
-      return;
-    };
-    let job: GameSaveJob = GameSaveJob {
-      snapshot: simulation.snapshot_save(),
-      frame,
-      context: Arc::clone(simulation.get_save_context()),
-      store: saves.get_store().clone(),
-      name,
-      asked: Instant::now(),
-    };
-
-    saves.write(move || job.run(), reply);
-  }
-
   /// Settles the loads on their way: a save read is put in place of the game settled on its spawn and level, or opened
   /// from its spawn otherwise; a save put in place is taken over by the running game. Each answers its asker once
   /// done. Play calls it once per frame.
@@ -412,6 +380,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         levels,
         saves: self.server.get_saves(),
+        frame: None,
         is_development: self.is_development,
       },
       text,

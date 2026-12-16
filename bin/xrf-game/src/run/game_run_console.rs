@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
 use xrf_game_server::{
-  GameFlowStage, GameSaveAsk, GameSaveRead, GameServer, GameServerCommands, GameServerEffect, GameServerFamily,
-  GameServerLine, GameServerNotice, GameServerSaves, GameSimulation,
+  GameFlowStage, GameSaveRead, GameServer, GameServerCommands, GameServerEffect, GameServerFamily, GameServerLine,
+  GameServerNotice, GameServerSaves, GameSimulation,
 };
 use xrf_logging::LogLevels;
 
@@ -20,8 +20,8 @@ use crate::run::game_run::GameRun;
 /// the output, which carries answers alone, the log going where it always does. A line fails when its answer does, or
 /// when a load it started or moved fails or does not settle, which ends the run; `quit` ends it too, and so does the
 /// input's end, the game stopped in each case. A command only the windowed game's console runs answers that this run
-/// has none. With the server's saves (`--saves`), `saves`, `saves delete` and `load` run on them, a load opening its
-/// save from its spawn; with none they answer that the run keeps none, as `save` does either way.
+/// has none. With the server's saves (`--saves`), `save`, `saves`, `saves delete` and `load` run on them, a save with
+/// no thumbnail and a load opening its save from its spawn; with none they answer that the run keeps none.
 pub(crate) struct GameRunConsole {
   /// The game's flow, with no view, so its loads settle as soon as they end.
   server: GameServer<()>,
@@ -132,6 +132,7 @@ impl GameRunConsole {
           &mut GameServerLine {
             game: simulation.map(GameSimulation::lend_console),
             saves: self.server.get_saves(),
+            frame: None,
             is_development: self.is_development,
             is_played: self.server.get_stage() == GameFlowStage::Playing,
             levels: simulation.map(GameSimulation::list_level_names).unwrap_or_default(),
@@ -147,10 +148,6 @@ impl GameRunConsole {
     for effect in effects {
       match self.server.apply(effect) {
         Some(GameServerEffect::Quit) => is_quit = true,
-        // Refused through its reply, so its line answers why.
-        Some(GameServerEffect::Save(GameSaveAsk { reply, .. })) => {
-          drop(reply.send(Err(String::from(GameServerLine::NO_SAVES))));
-        }
         // The server's own, applied by it.
         Some(GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. }) | None => {
         }

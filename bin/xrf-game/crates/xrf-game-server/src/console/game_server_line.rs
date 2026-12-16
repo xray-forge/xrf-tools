@@ -11,17 +11,20 @@ use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_pace::GameServerPace;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
+use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_server_saves::GameServerSaves;
 
 /// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
-/// game runs, the run's saves, the run's level, what play tells of the game (whether it is played, its game graph's
-/// levels), the process logger's levels and the effects lines ask of play. It holds no variables: those are presentation's
+/// game runs, the run's saves with the frame a save takes as its thumbnail, the run's level, what play tells of the game
+/// (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play. It holds no variables: those are presentation's
 /// settings.
 pub struct GameServerLine<'a> {
   /// The running game's simulation; `None` while no game runs.
   pub game: Option<GameServerGame<'a>>,
   /// The run's saves, which the save commands list, read and delete; `None` for a run that keeps none.
   pub saves: Option<&'a GameServerSaves>,
+  /// The frame a save the line writes takes as its thumbnail, from a run that shows the game; `None` without a view.
+  pub frame: Option<GameSaveFrame>,
   /// Whether the run is a development one, in the menu as in a game: development commands run only then.
   pub is_development: bool,
   /// Whether a game is played: open, with no load's view over it.

@@ -1,7 +1,5 @@
 use xrf_game_state::GameLoadSource;
 
-use crate::save::game_save_ask::GameSaveAsk;
-
 /// Effect a line of the server's commands asks of play beyond the running game, applied by the console's runner once
 /// the line ran, in the order asked: a stop lets the view go before the loop's thread is joined, which a command
 /// stopping the game within its line could not.
@@ -15,8 +13,6 @@ pub enum GameServerEffect {
   Stop,
   /// Moves the game played to game graph level `level`, named as the graph names it.
   JumpToLevel { level: String },
-  /// Save of the running game, written off the loop's thread; the line answers once written.
-  Save(GameSaveAsk),
 }
 
 impl GameServerEffect {

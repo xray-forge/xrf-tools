@@ -8,12 +8,8 @@ use std::time::{Duration, Instant};
 use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_save::SaveName;
 use xrf_game_server::fixtures::fixture_server::{GameServerFixture, WAIT, write_save};
-use xrf_game_server::{
-  GameFlowStage, GameLoadOutcome, GameSaveAsk, GameSaveLoaded, GameSaveRead, GameSaveWritten, GameServerEffect,
-  GameServerSaves,
-};
+use xrf_game_server::{GameFlowStage, GameLoadOutcome, GameSaveLoaded, GameSaveRead, GameServerSaves};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameSaveProof, GameState};
 
@@ -148,6 +144,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
         flow,
         levels,
         saves: self.server.saves.as_ref(),
+        frame: None,
         is_development: !self.is_release,
       },
       game,
@@ -177,36 +174,12 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and every save, written
-  /// into the run's saves as play would, and returns the screenshot kinds and places asked.
+  /// Answers every screenshot asked since the last call with `answer`, as the writer would, and returns the screenshot
+  /// kinds and places asked.
   pub fn answer_asks(
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
   ) -> Vec<GameScreenshotAskedFixture> {
-    for effect in self.console.take_server_effects() {
-      match effect {
-        GameServerEffect::Quit
-        | GameServerEffect::Start { .. }
-        | GameServerEffect::Stop
-        | GameServerEffect::JumpToLevel { .. } => {}
-        GameServerEffect::Save(GameSaveAsk { name, reply }) => {
-          let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
-          let path: PathBuf = self.write_save(name.as_str());
-
-          reply
-            .send(Ok(GameSaveWritten {
-              path,
-              name,
-              bytes: 0,
-              raw_bytes: 0,
-              tick: 0,
-              elapsed: Duration::ZERO,
-            }))
-            .expect("the line awaits it");
-        }
-      }
-    }
-
     self
       .console
       .take_deferred()

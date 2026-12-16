@@ -1,7 +1,7 @@
 //! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line.
 
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
-use xrf_game_loop::{GameLoop, LoopSession};
+use xrf_game_loop::LoopSession;
 use xrf_game_state::GameState;
 use xrf_logging::{LogFilter, LogLevels};
 
@@ -35,9 +35,9 @@ impl ServerConsole {
     Self::over_server(GameServerFixture::running(session))
   }
 
-  /// Creates the console over `game`, a loop already running.
-  pub(crate) fn over(game: GameLoop<GameState>) -> Self {
-    Self::over_server(GameServerFixture::over(game))
+  /// Creates the console over `state`, stepped by a loop in a default session.
+  pub(crate) fn over(state: GameState) -> Self {
+    Self::over_server(GameServerFixture::over(state, LoopSession::default()))
   }
 
   /// Creates the console with no game, keeping its saves in the directory `name` (`saves_directory`).

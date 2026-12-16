@@ -3,19 +3,20 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
-use xrf_error::XrfResult;
 use xrf_game_save::{QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveName, SaveSlot, SaveStore};
-use xrf_game_server::{GameSaveAnswer, GameSaveListing, GameSaveWritten};
 use xrf_game_state::{GameSaveContext, GameSaveSnapshot};
-use xrf_renderer_contract::RenderCapture;
 
-use crate::save::game_save_thumbnail::GameSaveThumbnail;
+use crate::save::game_save_answer::GameSaveAnswer;
+use crate::save::game_save_frame::GameSaveFrame;
+use crate::save::game_save_listing::GameSaveListing;
+use crate::save::game_save_written::GameSaveWritten;
 
-/// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame shown for its thumbnail,
-/// the session's context, and the store and name it is written under, the next quick save with none.
+/// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame a run showing the game
+/// gives as its thumbnail, none without a view, the session's context, and the store and name it is written under, the
+/// next quick save with none.
 pub(crate) struct GameSaveJob {
   pub(crate) snapshot: Receiver<GameSaveSnapshot>,
-  pub(crate) frame: Receiver<XrfResult<RenderCapture>>,
+  pub(crate) frame: Option<GameSaveFrame>,
   pub(crate) context: Arc<GameSaveContext>,
   pub(crate) store: SaveStore,
   pub(crate) name: Option<SaveName>,
@@ -27,26 +28,32 @@ impl GameSaveJob {
   /// Longest wait for the loop's snapshot, which a held loop answers too.
   const SNAPSHOT_WAIT: Duration = Duration::from_secs(10);
 
-  /// Longest wait for the thumbnail's frame, which a hidden window never draws; the save is written without one after.
+  /// Longest wait for the thumbnail's frame from the ask, which a hidden window never draws; the save is written
+  /// without one after.
   const FRAME_WAIT: Duration = Duration::from_secs(2);
 
-  /// Takes the snapshot, digests and encodes it, adds the thumbnail, compresses and writes the save, returning what was
-  /// written or why nothing was.
+  /// Takes the snapshot, then the thumbnail of the frame drawn next, digests and encodes the snapshot, compresses and
+  /// writes the save, returning what was written or why nothing was.
   pub(crate) fn run(self) -> GameSaveAnswer {
     let snapshot: GameSaveSnapshot = self
       .snapshot
       .recv_timeout(Self::SNAPSHOT_WAIT)
       .map_err(|_| String::from("the game's loop gave no snapshot of its state"))?;
     let snapped: Duration = self.asked.elapsed();
+    // Asked once the state is taken, so the picture is of the moment saved, not of one a body's encoding later.
+    let thumbnail: Vec<u8> = self
+      .frame
+      .map(|frame| Self::read_thumbnail(frame, self.asked))
+      .unwrap_or_default();
+    let framed: Duration = self.asked.elapsed();
     let body: Vec<u8> = snapshot
       .saved
       .encode(&self.context.get_keys())
       .map_err(|error| format!("the game's state did not encode: {error}"))?;
     let encoded: Duration = self.asked.elapsed();
     let raw_bytes: usize = body.len();
-    let (slot, name): (SaveSlot, SaveName) = self.find_slot()?;
+    let (slot, name): (SaveSlot, SaveName) = Self::find_slot(&self.store, self.name)?;
     let header: SaveHeader = snapshot.create_header(&self.context, &name, GameSaveListing::get_now_unix_ms());
-    let thumbnail: Vec<u8> = self.read_thumbnail();
     let bytes: Vec<u8> = SaveFile {
       header,
       thumbnail,
@@ -54,7 +61,6 @@ impl GameSaveJob {
     }
     .encode(SaveCompression::default())
     .map_err(|error| format!("the save did not encode: {error}"))?;
-    let framed: Duration = self.asked.elapsed();
     let path: PathBuf = self
       .store
       .write(&slot, &bytes)
@@ -63,7 +69,7 @@ impl GameSaveJob {
 
     log::info!(
       "Saved '{}' in slot '{slot}' at tick {}: {} bytes, {raw_bytes} before compression; snapshot {snapped:.1?}, \
-       encoded {encoded:.1?}, thumbnail and file {framed:.1?}, written {elapsed:.1?} from the ask",
+       thumbnail {framed:.1?}, encoded {encoded:.1?}, file written {elapsed:.1?} from the ask",
       name.as_str(),
       snapshot.tick,
       bytes.len()
@@ -79,20 +85,18 @@ impl GameSaveJob {
     })
   }
 
-  /// Returns the slot the save is written in and the name it keeps: the slot of the save named so or one of its own, or
-  /// with no name the next quick-save's.
-  fn find_slot(&self) -> Result<(SaveSlot, SaveName), String> {
-    match &self.name {
-      Some(name) => self
-        .store
-        .find_slot(name)
-        .map(|slot| (slot, name.clone()))
+  /// Returns the slot of `store` the save is written in and the name it keeps: the slot of the save named `name` or one
+  /// of its own, or with no name the next quick-save's.
+  fn find_slot(store: &SaveStore, name: Option<SaveName>) -> Result<(SaveSlot, SaveName), String> {
+    match name {
+      Some(name) => store
+        .find_slot(&name)
+        .map(|slot| (slot, name))
         .map_err(|error| format!("the saves did not list: {error}")),
       None => {
         let quick: QuickSaves = QuickSaves::DEFAULT;
         let number: usize = quick.find_next(
-          &self
-            .store
+          &store
             .read_listings(&quick.get_slots())
             .map_err(|error| format!("the quick saves did not list: {error}"))?,
         );
@@ -102,16 +106,10 @@ impl GameSaveJob {
     }
   }
 
-  /// Returns the thumbnail of the frame shown at the ask, empty when none came in time or it did not encode.
-  fn read_thumbnail(&self) -> Vec<u8> {
-    let wait: Duration = Self::FRAME_WAIT.saturating_sub(self.asked.elapsed());
-    let thumbnail: Result<Vec<u8>, String> = match self.frame.recv_timeout(wait) {
-      Ok(Ok(capture)) => GameSaveThumbnail::encode(&capture),
-      Ok(Err(error)) => Err(format!("the renderer read no frame back: {error}")),
-      Err(_) => Err(String::from("no frame was drawn in time")),
-    };
-
-    thumbnail.unwrap_or_else(|reason| {
+  /// Returns the thumbnail `frame` makes in the time left of the frame wait from `asked`, empty, warned of, when none
+  /// came in time or it did not encode.
+  fn read_thumbnail(frame: GameSaveFrame, asked: Instant) -> Vec<u8> {
+    frame(Self::FRAME_WAIT.saturating_sub(asked.elapsed())).unwrap_or_else(|reason| {
       log::warn!("The save has no thumbnail: {reason}");
       Vec::new()
     })

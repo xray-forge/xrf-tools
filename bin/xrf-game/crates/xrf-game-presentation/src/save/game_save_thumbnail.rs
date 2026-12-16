@@ -1,10 +1,14 @@
 use std::io::Cursor;
+use std::time::Duration;
 
 use png::{
   BitDepth, ColorType, Compression, Decoder, Encoder, OutputInfo, Reader, SrgbRenderingIntent, Transformations, Writer,
 };
 use xrf_game_overlay::OverlayImage;
+use xrf_game_server::GameSaveFrame;
 use xrf_renderer_contract::RenderCapture;
+
+use crate::render::game_view::GameView;
 
 /// A save's thumbnail: the frame shown at the save, shrunk by a whole factor to about `WIDTH` pixels across,
 /// each pixel the mean of the block it stands for, and written as PNG.
@@ -13,6 +17,18 @@ pub(crate) struct GameSaveThumbnail;
 impl GameSaveThumbnail {
   /// Width a thumbnail shrinks toward, from at most twice as wide.
   pub(crate) const WIDTH: u32 = 320;
+
+  /// Creates the frame a save of the game `view` shows takes as its thumbnail: called on the save's thread, it asks
+  /// for the view's next frame, waits for it the time it is given and encodes it.
+  pub(crate) fn create_frame(view: &GameView) -> GameSaveFrame {
+    let screenshot = view.share_screenshot();
+
+    Box::new(move |wait: Duration| match screenshot().recv_timeout(wait) {
+      Ok(Ok(capture)) => Self::encode(&capture),
+      Ok(Err(error)) => Err(format!("the renderer read no frame back: {error}")),
+      Err(_) => Err(String::from("no frame was drawn in time")),
+    })
+  }
 
   /// Encodes the thumbnail of `capture`, an RGBA frame.
   ///

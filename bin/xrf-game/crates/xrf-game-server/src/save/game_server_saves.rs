@@ -3,12 +3,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+use std::time::Instant;
 
 use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
+use xrf_game_state::GameSaveSnapshot;
 
+use crate::console::game_server_game::GameServerGame;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_save_answer::GameSaveAnswer;
 use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
+use crate::save::game_save_frame::GameSaveFrame;
+use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_save_writing::GameSaveWriting;
 use crate::save::game_saves_listed::GameSavesListed;
@@ -50,18 +55,33 @@ impl GameServerSaves {
     self.revision.load(Ordering::Acquire)
   }
 
-  /// Runs the save `write` on a thread of its own, answering through `reply`; refused while another save is being
-  /// written.
-  pub fn write(&self, write: impl FnOnce() -> GameSaveAnswer + Send + 'static, reply: Sender<GameSaveAnswer>) {
+  /// Saves the running `game` as `name`, or as the next quick save with none, on a thread of its own, answered once
+  /// written: the loop copies its state between ticks, `frame` makes the thumbnail there, and the thread encodes and
+  /// writes. Refused while another save is being written, before the loop is asked anything or `frame` called.
+  pub(crate) fn save(
+    &self,
+    game: GameServerGame<'_>,
+    name: Option<SaveName>,
+    frame: Option<GameSaveFrame>,
+  ) -> Receiver<GameSaveAnswer> {
+    let (reply, answer): (Sender<GameSaveAnswer>, Receiver<GameSaveAnswer>) = mpsc::channel();
     let Some(writing) = GameSaveWriting::begin(&self.is_writing) else {
       let _ = reply.send(Err(String::from("another save is still being written")));
 
-      return;
+      return answer;
+    };
+    let job: GameSaveJob = GameSaveJob {
+      snapshot: game.game_loop.snapshot(GameSaveSnapshot::take),
+      frame,
+      context: Arc::clone(game.save_context),
+      store: self.store.clone(),
+      name,
+      asked: Instant::now(),
     };
     let revision: Arc<AtomicU64> = Arc::clone(&self.revision);
 
     Self::spawn("game save", move || {
-      let answer: GameSaveAnswer = write();
+      let answer: GameSaveAnswer = job.run();
 
       drop(writing);
       revision.fetch_add(1, Ordering::AcqRel);
@@ -72,6 +92,8 @@ impl GameServerSaves {
 
       let _ = reply.send(answer);
     });
+
+    answer
   }
 
   /// Reads the save named `name`, or the last save written with none, as X-Ray's `load_last_save`, on a thread of its

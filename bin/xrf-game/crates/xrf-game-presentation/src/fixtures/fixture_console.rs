@@ -9,7 +9,8 @@ use xrf_game_server::{
   GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::{save_context, state};
+use xrf_game_state::{GameSaveContext, GameState};
 use xrf_game_ui::UiMainMenuAsk;
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
@@ -35,6 +36,10 @@ pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::defau
 /// Empty A-Life history for lends that read nothing of it.
 pub static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
+/// The test field's save context, for lends whose lines save nothing.
+pub static SAVE_CONTEXT: LazyLock<Arc<GameSaveContext>> =
+  LazyLock::new(|| Arc::new(save_context(&state().static_data)));
+
 /// Creates the play lend for a console line over `settings` and `window_input`, nothing timed, with a game played in a
 /// development run keeping no saves.
 pub fn lend_play<'a>(
@@ -48,6 +53,7 @@ pub fn lend_play<'a>(
     flow: GameFlowStage::Playing,
     levels: Vec::new(),
     saves: None,
+    frame: None,
     is_development: true,
   }
 }
@@ -97,6 +103,7 @@ fn run_lent(
       server: GameServerGame {
         game_loop,
         alife_history: &NOTHING_TOLD,
+        save_context: &SAVE_CONTEXT,
       },
       weather: GameConsoleWeather {
         weather: &mut weather,

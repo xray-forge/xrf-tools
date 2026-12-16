@@ -1,7 +1,7 @@
 //! The `console` verb's run: each line printed after `> ` with its answer, the server's commands alone, a command only
-//! the window runs answered as needing one, the saves listed, deleted and loaded where it keeps them and refused where
-//! it keeps none, and the run ended at `quit`, the input's end or the first line that fails, with no game or over one
-//! adopted.
+//! the window runs answered as needing one, the saves written, listed, deleted and loaded where it keeps them and
+//! refused where it keeps none, and the run ended at `quit`, the input's end or the first line that fails, with no game
+//! or over one adopted.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -208,6 +208,31 @@ fn opens_the_save_a_load_read_from_its_spawn_and_fails_a_save_not_kept() {
 
   assert_eq!(ran.end, failed("load"));
   assert_eq!(lines[..2], ["> load", "Opening 'first light' from its spawn"]);
+  assert!(
+    lines
+      .last()
+      .is_some_and(|line| line.starts_with("The game did not start: ")),
+    "{lines:?}"
+  );
+}
+
+#[test]
+fn saves_the_game_played_and_loads_the_save_back() {
+  let ran: Ran = run(
+    create_played_server("console-save").with_saves(GameServerSaves::new(saves_directory("console-save"))),
+    "save\nload\n",
+  );
+  let lines: Vec<&str> = ran.output.lines().collect();
+
+  // The save is read and its spawn opened, which the tree it plays on has none of.
+  assert_eq!(ran.end, failed("load"), "{}", ran.output);
+  assert_eq!(lines[..2], ["> save", "Saved 'Quick save 1'"], "{lines:?}");
+  assert!(lines[2].contains("taken at tick "), "{lines:?}");
+  assert_eq!(
+    lines[4..6],
+    ["> load", "Opening 'Quick save 1' from its spawn"],
+    "{lines:?}"
+  );
   assert!(
     lines
       .last()

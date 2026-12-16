@@ -4,10 +4,10 @@ use std::time::Duration;
 use xrf_game_alife::{AlifeEvent, AlifeListener};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_hooks::{HookKind, HookListing};
-use xrf_game_loop::{LoopSession, LoopStepper};
+use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectRegistry;
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{hooked_state, resolved_hooks, start_loop};
+use xrf_game_state::fixtures::fixture_states::{hooked_state, resolved_hooks};
 
 use crate::fixtures::fixture_server::wait_line;
 use crate::read::game_read::GameRead;
@@ -57,7 +57,7 @@ fn says_a_point_a_script_replaced() {
 
 #[test]
 fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
-  let mut console: ServerConsole = ServerConsole::over(start_loop(hooked_state(), LoopSession::default()));
+  let mut console: ServerConsole = ServerConsole::over(hooked_state());
   let answer: ConsoleAnswer = wait_line(&mut console.ask("hooks"));
   let registered: Vec<HookListing> = resolved_hooks().list();
 

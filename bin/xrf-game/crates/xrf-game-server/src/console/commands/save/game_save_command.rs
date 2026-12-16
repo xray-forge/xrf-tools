@@ -1,16 +1,12 @@
-use std::sync::mpsc::{self, Receiver, Sender};
-
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
-use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
 use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_ask::GameSaveAsk;
 
 /// What `save` takes: the name to save as, the rest of the line, the next quick save with none.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -20,9 +16,23 @@ pub struct GameSaveArguments {
   pub name: Option<String>,
 }
 
-/// `save [name]`: asks play to save the running game under the name given, the next quick save by default, answering
-/// once written. Release, as the quick save key and the saves window run it.
+/// `save [name]`: saves the running game under the name given, the next quick save by default, answering once
+/// written, with the frame the line lends as its thumbnail. Refused with no store, no game played or a save still being
+/// written. Release, as the quick save key and the saves window run it.
 pub struct GameSaveCommand;
+
+impl GameSaveCommand {
+  /// Why a save is refused while no game is played: none opened, or a load holds it.
+  pub(crate) const NOT_PLAYED: &'static str = "a save waits for a game played, with no load running";
+
+  /// Describes `answer` as the line's.
+  fn describe(answer: GameSaveAnswer) -> ConsoleAnswer {
+    match answer {
+      Ok(written) => ConsoleAnswer::succeed(written.describe()),
+      Err(reason) => ConsoleAnswer::fail(format!("The game was not saved: {reason}")),
+    }
+  }
+}
 
 impl CommandDeclaration for GameSaveCommand {
   const NAME: &'static str = "save";
@@ -38,18 +48,17 @@ impl ConsoleDeclaration<GameServerFamily> for GameSaveCommand {
       Ok(name) => name,
       Err(answer) => return ConsoleReply::Now(answer),
     };
-
-    if line.game.is_none() {
+    let Some(game) = line.game else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
+    };
+    let Some(saves) = line.saves else {
+      return ConsoleReply::Now(Self::describe(Err(String::from(GameServerLine::NO_SAVES))));
+    };
+
+    if !line.is_played {
+      return ConsoleReply::Now(Self::describe(Err(String::from(Self::NOT_PLAYED))));
     }
 
-    let (reply, answer): (Sender<GameSaveAnswer>, Receiver<GameSaveAnswer>) = mpsc::channel();
-
-    line.effects.push(GameServerEffect::Save(GameSaveAsk { name, reply }));
-
-    ConsoleReply::later(answer, |answer: GameSaveAnswer| match answer {
-      Ok(written) => ConsoleAnswer::succeed(written.describe()),
-      Err(reason) => ConsoleAnswer::fail(format!("The game was not saved: {reason}")),
-    })
+    ConsoleReply::later(saves.save(game, name, line.frame.take()), Self::describe)
   }
 }
