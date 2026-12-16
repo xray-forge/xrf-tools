@@ -38,7 +38,7 @@ pub const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 /// what a new game reads from its configs and spawn, to how the state is built from it, or to digested data moves it,
 /// and recordings made before part from this build at their first digest: record again the replays kept to check the
 /// game against, then set the new digest here.
-pub const OPENED: &str = "a06c079069728150";
+pub const OPENED: &str = "26530af573c91992";
 
 /// Each field's value in the game the opening opens, which tells a moved [`OPENED`] where it moved.
 pub const OPENED_FIELDS: &str = "
@@ -77,6 +77,7 @@ pub const OPENED_FIELDS: &str = "
   world.stores.effects e754364a
   world.stores.views 065ecc4c
   world.stores.attacks e754364a
+  world.stores.memories e754364a
   world.stores.scripts 479166a0
   world.stores.last_steps e754364a
   world.stores.navigation 01c0ed0b

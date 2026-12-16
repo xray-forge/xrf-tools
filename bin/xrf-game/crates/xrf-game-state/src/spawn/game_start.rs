@@ -8,6 +8,7 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{CreatureDeathMotions, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::BallisticsConfig;
+use xrf_game_behaviour::PerceptionConfigs;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::{ConfigFile, ConfigIssueLog, ConfigIssues, ConfigSource};
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -61,6 +62,8 @@ pub struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
+  /// How much each creature section remembers.
+  pub(crate) perception: PerceptionConfigs,
   /// The form each creature section stands in for the player to collide with.
   pub(crate) creature_shapes: CreatureShapes,
   /// The attributes creatures have, which the effects are checked against.
@@ -127,6 +130,7 @@ impl GameStart {
     let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
     let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
+    let perception: PerceptionConfigs = PerceptionConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
     let effects: EffectDefinitions = EffectDefinitions::read(configs.get_system(), &attributes);
@@ -302,6 +306,7 @@ impl GameStart {
       material_sounds,
       ballistics,
       health,
+      perception,
       creature_shapes,
       attributes,
       effects,

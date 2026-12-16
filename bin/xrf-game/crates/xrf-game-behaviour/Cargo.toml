@@ -2,7 +2,7 @@
 name = "xrf-game-behaviour"
 version = "0.1.0"
 publish = false
-description = "XRF game: what creatures decide to do, asked of their bodies through intents and requests"
+description = "XRF game: what creatures remember and decide to do, asked of their bodies through intents and requests"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -14,13 +14,19 @@ path = "src/lib.rs"
 tier = "behaviour"
 
 [dependencies]
+log = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-game-archive = { workspace = true }
+xrf-game-config = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-math = { workspace = true }
+
+[dev-dependencies]
+xrf-spawn = { workspace = true }
 
 [lints]
 workspace = true

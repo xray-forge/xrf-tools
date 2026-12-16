@@ -61,6 +61,7 @@ fn names_every_part_of_the_state_a_save_keeps() {
       "world.stores.effects",
       "world.stores.views",
       "world.stores.attacks",
+      "world.stores.memories",
       "world.stores.scripts",
       "world.stores.last_steps",
       "world.stores.navigation",

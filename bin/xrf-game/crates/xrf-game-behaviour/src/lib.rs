@@ -1,7 +1,17 @@
 #![doc = include_str!("../README.md")]
 
 pub(crate) mod attack;
+pub(crate) mod perception;
+
+#[cfg(test)]
+mod tests;
 
 pub use crate::attack::attack_context::AttackContext;
 pub use crate::attack::attack_controller::AttackController;
 pub use crate::attack::attack_order::AttackOrder;
+pub use crate::perception::creature_memory::CreatureMemory;
+pub use crate::perception::perception::Perception;
+pub use crate::perception::perception_configs::PerceptionConfigs;
+pub use crate::perception::perception_context::PerceptionContext;
+pub use crate::perception::sense::Sense;
+pub use crate::perception::stimulus::Stimulus;

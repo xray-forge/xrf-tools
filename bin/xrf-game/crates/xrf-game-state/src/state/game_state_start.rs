@@ -91,6 +91,7 @@ impl GameState {
         ballistics: start.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),
         health: start.health,
+        perception: start.perception,
         attributes: start.attributes,
         effects: start.effects,
         animation: AnimationConfig {

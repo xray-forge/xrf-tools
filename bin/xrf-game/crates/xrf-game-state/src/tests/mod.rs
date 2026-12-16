@@ -12,6 +12,7 @@ mod game_item_use;
 mod game_look;
 mod game_models;
 mod game_patrol;
+mod game_perception;
 mod game_read_ahead;
 mod game_saved;
 mod game_scripts;

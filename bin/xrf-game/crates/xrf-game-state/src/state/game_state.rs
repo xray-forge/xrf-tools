@@ -372,7 +372,8 @@ impl LoopState for GameState {
   /// stalkers leave their loot, and stamina pays for the moves and hits; then the sounds of movement, the creatures'
   /// layers from goal to place, physics bodies, game time and A-Life, which sees the player and creatures after this
   /// tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
-  /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; last the
+  /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
+  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them; last the
   /// channels handed out as events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
@@ -399,6 +400,7 @@ impl LoopState for GameState {
     GameSystem::Simulate(SimulateSystem::Animation),
     GameSystem::Simulate(SimulateSystem::Body),
     GameSystem::ScriptUpdate,
+    GameSystem::Perceive,
     GameSystem::Publish,
   ];
 
@@ -426,6 +428,7 @@ impl LoopState for GameState {
       GameSystem::Resolve(system) => self.step_resolve(system, time)?,
       GameSystem::Simulate(system) => self.step_simulate(system, time)?,
       GameSystem::ScriptUpdate => self.step_script_update(time.step, time.tick),
+      GameSystem::Perceive => self.step_perceive(time),
       GameSystem::Publish => self.step_publish(events),
     }
 

@@ -14,6 +14,7 @@ use xrf_game_alife::AlifeSettings;
 use xrf_game_animation::{AnimationConfig, CreatureGait, CreatureGaits};
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
+use xrf_game_behaviour::PerceptionConfigs;
 use xrf_game_body::HitBoxCache;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
@@ -287,6 +288,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
       ballistics: BallisticsConfig::default(),
       bullet_materials: BulletMaterials::default(),
       health: HealthConfigs::default(),
+      perception: PerceptionConfigs::default(),
       attributes: AttributeRegistry::default(),
       effects: EffectDefinitions::default(),
       animation: AnimationConfig::default(),

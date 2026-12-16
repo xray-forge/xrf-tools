@@ -35,7 +35,7 @@ them, and writes and loads their save files.
   recording line holds either family; every type a line reaches refuses a field it does not know, so a line of another
   form is refused at its number.
 - **The phases** (`phase/`, named by `GameSystem`) run each tick in order: intake, think, act, resolve, simulate, the
-  scripts' update, publish. Systems hand each other what a tick did only through the tick's channels.
+  scripts' update, perceive, publish. Systems hand each other what a tick did only through the tick's channels.
 - **The use key** is resolved in the state, never by presentation: `GameControl::Use` joins the creature's requests
   (refused for a creature with no intent), and Act's first system, interact, takes the presses in id order, finding what
   each creature looks at from its own mover's eye among the holders it may search. An item is taken as
@@ -47,6 +47,8 @@ them, and writes and loads their save files.
 - **Creatures' decisions** are [xrf-game-behaviour](../xrf-game-behaviour/README.md)'s, which cannot reach `GameState`:
   think hands its attack controller the stores it reads and the `CreatureIntent` and `CreatureRequests` rows
   ([xrf-game-contract](../xrf-game-contract/README.md)) it writes, and the attack command gives the orders it follows.
+- **Creatures' memories** (`GameStores::memories`) are the same crate's: perceive hands it the tick's hits and the dead,
+  after the scripts' update and before publish empties the channels.
 - **Hits** (`hit/`) adapt the creature crates to the bullets' targets and the health visuals; **scripts** (`script/`)
   are the resolved hooks, callbacks and the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.

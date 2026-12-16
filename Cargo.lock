@@ -9448,13 +9448,17 @@ dependencies = [
 name = "xrf-game-behaviour"
 version = "0.1.0"
 dependencies = [
+ "log",
+ "xrf-collections",
  "xrf-game-archive",
+ "xrf-game-config",
  "xrf-game-contract",
  "xrf-game-inventory",
  "xrf-game-loop",
  "xrf-game-objects",
  "xrf-game-world",
  "xrf-math",
+ "xrf-spawn",
 ]
 
 [[package]]

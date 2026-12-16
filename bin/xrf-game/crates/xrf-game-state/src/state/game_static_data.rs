@@ -8,6 +8,7 @@ use xrf_game_animation::AnimationConfig;
 use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
+use xrf_game_behaviour::PerceptionConfigs;
 use xrf_game_collision::CreatureShapes;
 use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
@@ -49,6 +50,8 @@ pub struct GameStaticData {
   pub(crate) bullet_materials: BulletMaterials,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
+  /// How much each creature section remembers.
+  pub(crate) perception: PerceptionConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   pub attributes: AttributeRegistry,
   /// Every effect the game knows and what each eatable item puts on.

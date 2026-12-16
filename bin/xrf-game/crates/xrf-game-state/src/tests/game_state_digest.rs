@@ -7,7 +7,7 @@ use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
-use xrf_game_behaviour::AttackOrder;
+use xrf_game_behaviour::{AttackOrder, CreatureMemory, Sense, Stimulus};
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
@@ -83,7 +83,7 @@ fn stepped_alife_at(tick: u64) -> GameState {
 
 /// Digest at the end of the flight below. A change to digested data or to how a step moves the state moves it, and
 /// recordings made before part from this build at their first digest.
-const PINNED: &str = "c1898806ba0e5cb2";
+const PINNED: &str = "29907981df28f539";
 
 /// Each field's value at the end of the flight, which tells a moved [`PINNED`] where it moved.
 const PINNED_FIELDS: &str = "
@@ -122,6 +122,7 @@ const PINNED_FIELDS: &str = "
   world.stores.effects e754364a
   world.stores.views bfac2603
   world.stores.attacks e754364a
+  world.stores.memories e754364a
   world.stores.scripts 479166a0
   world.stores.last_steps e754364a
   world.stores.navigation 01c0ed0b
@@ -290,6 +291,7 @@ fn moves_with_each_part_of_the_state() {
             effects: _,
             views: _,
             attacks: _,
+            memories: _,
             scripts: _,
             last_steps: _,
             navigation: _,
@@ -525,6 +527,23 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       AttackOrder {
         target: player,
         since: 0,
+      },
+      0,
+    );
+  });
+  moves(&["world.stores.memories"], |game| {
+    let player: ObjectId = game.world.player;
+
+    game.world.stores.memories.insert(
+      ObjectId::of_index(0),
+      CreatureMemory {
+        stimuli: vec![Stimulus {
+          subject: player,
+          sense: Sense::Hit,
+          tick: 0,
+          position: Vec3::ZERO,
+          strength: 0.5,
+        }],
       },
       0,
     );

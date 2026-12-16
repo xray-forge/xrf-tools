@@ -4,7 +4,7 @@ use xrf_game_animation::AnimationStores;
 use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
-use xrf_game_behaviour::AttackOrder;
+use xrf_game_behaviour::{AttackOrder, CreatureMemory};
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
@@ -24,7 +24,7 @@ use xrf_game_world::{Online, Persistent, RowMut, Store};
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
 /// moving bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their
 /// attribute values and the effects on them, the views recoil turned, the attack orders creatures' controllers follow,
-/// what scripts keep per object, and the corpses waiting to be released.
+/// what creatures remember, what scripts keep per object, and the corpses waiting to be released.
 #[derive(Clone, Debug, Default, PartialEq, Archived)]
 pub struct GameStores {
   pub intents: Store<CreatureIntent, Online>,
@@ -48,6 +48,8 @@ pub struct GameStores {
   /// only the actor's camera takes `CWeaponShotEffector`.
   pub views: Store<ViewState, Online>,
   pub attacks: Store<AttackOrder, Online>,
+  /// Who each creature met and where; only a living one that met someone has a row, and the player never.
+  pub memories: Store<CreatureMemory, Online>,
   /// Read as they stand: a binder's `save` runs only at a real save, never for a digest.
   pub scripts: ScriptStores,
   /// The step sound each object played last, which its next step on the same material never repeats.
@@ -127,6 +129,7 @@ impl GameStores {
       effects,
       views,
       attacks,
+      memories,
       scripts,
       last_steps,
       navigation,
@@ -146,6 +149,7 @@ impl GameStores {
     effects.forget(lifecycle);
     views.forget(lifecycle);
     attacks.forget(lifecycle);
+    memories.forget(lifecycle);
     scripts.forget(lifecycle);
     last_steps.forget(lifecycle);
     navigation.forget(lifecycle);
