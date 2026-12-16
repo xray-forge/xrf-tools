@@ -54,6 +54,7 @@ pub use crate::session::game_session_opening::GameSessionOpening;
 pub use crate::session::read::game_session_read_context::GameSessionReadContext;
 pub use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 pub use crate::session::read::game_session_read_stage::GameSessionReadStage;
+pub use crate::spawn::game_spawn::GameSpawn;
 pub use crate::spawn::game_spawn_start::GameSpawnStart;
 pub use crate::spawn::spawn_id_index::SpawnIdIndex;
 pub use crate::state::digest::game_state_digest::GameStateDigest;

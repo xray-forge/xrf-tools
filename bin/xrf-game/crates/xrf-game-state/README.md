@@ -51,11 +51,13 @@ game, record it and replay it without presentation.
   between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), and the round trip that saves and
   loads a replay's state in place.
 - **A game from a tree**: `GameHost` holds the tree (`GameFileSystem::mount`), its configs and materials;
-  `GameSpawnStart` reads a spawn as a new game places it; `GameSessionRead` reads what a session opens from (the
-  recording, the new game's start, the level's physics and AI map), telling a `GameSessionReadObserver` of its stages;
-  `GameSession` opens the state, its loop session and recording over that read; `GameSessionOpening` is the one opening
-  every run makes, reading the level beside that read and answering a `GameLevelSession`; `GameLevelLoader` builds each
-  later level's physics and map.
+  `GameSessionRead` reads what a session opens from (the recording, the new game's start, the level's physics and AI
+  map), telling a `GameSessionReadObserver` of its stages; `GameSession` opens the state, its loop session and recording
+  over that read; `GameSessionOpening` is the one opening every run makes, reading the level beside that read and
+  answering a `GameLevelSession`; `GameLevelLoader` builds each later level's physics and map.
+- **A new game's start** (`spawn/`): `GameSpawnStart` is a read spawn as a new game places it, and `GameStart::read`
+  makes the start from it, a `ConfigSource`, the characters already read, the engine and the seed (`GameStartParts`). It
+  reads no tree, so a test starts a game from text configs and a spawn in memory.
 - **The opened level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
   player start and weather; `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds its
   `GameLevelVisuals`, one source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the
@@ -65,14 +67,14 @@ game, record it and replay it without presentation.
 
 ## Opening a game
 
-A run opens a game in two calls, on a host its caller builds: `GameSpawnStart::read` for the spawn, then
-`GameSessionOpening::open` with the request, the host, the spawn and the caller's build, on a `GameSessionReadContext`
-(the pool it reads on and its observer). It reads the actor's `GameLevel` beside `GameSessionRead::read` and opens
-`GameSession::open` over both with `GameSessionParts::of_level`, answering the session and the level the caller presents
-it by (`GameLevelSession`). The recording opens first, so a recording that does not read or write stops the read before
-any of the simulation's level files is read; the start then reads beside the level's physics and AI map. The read's
-error is told before the level's. The opening is the crate's only way in: the read, the parts and `GameSession::open`
-are its own, and its tests open through them with fixture parts.
+A run opens a game in two calls, on a host its caller builds: `GameSpawnStart::of_spawn` over the spawn it read
+(`GameFileSystem::read_spawn`), then `GameSessionOpening::open` with the request, the host, the spawn's start and the
+caller's build, on a `GameSessionReadContext` (the pool it reads on and its observer). It reads the actor's `GameLevel`
+beside `GameSessionRead::read` and opens `GameSession::open` over both with `GameSessionParts::of_level`, answering the
+session and the level the caller presents it by (`GameLevelSession`). The recording opens first, so a recording that
+does not read or write stops the read before any of the simulation's level files is read; the start then reads beside
+the level's physics and AI map. The read's error is told before the level's. The opening is the crate's only way in: the
+read, the parts and `GameSession::open` are its own, and its tests open through them with fixture parts.
 
 ## Inputs
 

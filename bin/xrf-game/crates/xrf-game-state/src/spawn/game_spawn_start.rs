@@ -5,14 +5,13 @@ use xrf_game_graph::GameGraphLevel;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_spawn::ClsId;
 
-use crate::host::game_file_system::GameFileSystem;
 use crate::spawn::game_spawn::GameSpawn;
 
 /// New game's start as its spawn places it, read before the level: the spawn, its objects in the registry, the player
 /// (the spawn's actor) and the level the actor stands on, which the load opens, as X-Ray's `start` takes the level from
 /// the actor.
 pub struct GameSpawnStart {
-  /// Spawn name the start was read from.
+  /// Name of the spawn the start is of.
   pub(crate) name: String,
   pub spawn: GameSpawn,
   pub objects: ObjectRegistry,
@@ -22,15 +21,13 @@ pub struct GameSpawnStart {
 }
 
 impl GameSpawnStart {
-  /// Reads spawn `name` from `tree` as a new game places it.
+  /// Creates the start `spawn`, read as `name`, gives a new game, and logs what it holds and how long that took since
+  /// `started`, when the spawn's reading began.
   ///
   /// # Errors
   ///
-  /// Returns an error for a spawn that is missing or does not read, one without an actor, or an actor on no level of
-  /// the spawn's graph.
-  pub fn read(tree: &GameFileSystem, name: &str) -> XrfResult<Self> {
-    let started: Instant = Instant::now();
-    let spawn: GameSpawn = tree.read_spawn(name)?;
+  /// Returns an error for a spawn without an actor, or an actor on no level of the spawn's graph.
+  pub fn of_spawn(name: &str, spawn: GameSpawn, started: Instant) -> XrfResult<Self> {
     let objects: ObjectRegistry = ObjectRegistry::of_spawn(&spawn.placed);
     let player: ObjectId = Self::find_player(&objects, name)?;
     let level: GameGraphLevel = objects

@@ -14,6 +14,7 @@ use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::read::game_session_recording::GameSessionRecording;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start::GameStart;
+use crate::spawn::game_start_parts::GameStartParts;
 use crate::state::level::game_level_map::GameLevelMap;
 
 /// What the simulation read to open a session from a spawn's start, before the session is put together: the request,
@@ -109,7 +110,13 @@ impl GameSessionRead {
     spawn: GameSpawnStart,
     seed: u64,
   ) -> XrfResult<GameStart> {
-    let start: GameStart = GameStart::read(tree, configs, spawn, seed)?;
+    let start: GameStart = GameStart::read(GameStartParts {
+      spawn,
+      configs,
+      characters: configs.read_characters(),
+      engine: tree.get_engine().engine,
+      seed,
+    })?;
 
     log::info!(
       "{} objects wear a visual, {} traders of {} specific characters",

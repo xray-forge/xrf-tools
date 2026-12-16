@@ -1,22 +1,15 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_alife::AlifeSettings;
-use xrf_game_ballistics::BallisticsConfig;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
-use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
-use xrf_game_movement::WalkMode;
-use xrf_game_sound::MaterialSoundsConfig;
-use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
-use crate::host::game_alife_config::GameAlifeConfig;
-use crate::host::game_player_config::GamePlayerConfig;
 use crate::host::game_text_source::GameTextSource;
-use crate::time::game_clock::GameClock;
+use crate::spawn::game_start_characters::GameStartCharacters;
 
 /// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
 /// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
@@ -27,9 +20,6 @@ pub struct GameConfigs {
 }
 
 impl GameConfigs {
-  /// Config holding `[alife]`.
-  const ALIFE_FILE: &'static str = "alife.ltx";
-
   /// `system.ltx` path used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
 
@@ -56,119 +46,22 @@ impl GameConfigs {
     &self.project
   }
 
-  /// Reads `[alife]` with mod overrides applied: A-Life settings and game clock, using Call of Pripyat values for
-  /// failures, each an issue in `issues`.
-  pub(crate) fn read_alife(&self, issues: &mut ConfigIssues) -> GameAlifeConfig {
-    let defaults: GameAlifeConfig = GameAlifeConfig {
-      settings: AlifeSettings::default(),
-      clock: GameClock::default(),
-    };
-    let file: ConfigFile = match self.read_file(Self::ALIFE_FILE) {
-      Ok(file) => file,
-      Err(error) => {
-        issues.push_file(
-          Self::ALIFE_FILE,
-          format!("does not read, A-Life runs on Call of Pripyat's: {error}"),
-        );
+  /// Reads NPC profiles and specific characters from the files `[profiles]` lists, as a new game's start takes them;
+  /// unreadable files and repeated ids become its issues.
+  pub(crate) fn read_characters(&self) -> GameStartCharacters {
+    let started: Instant = Instant::now();
+    let mut issues: ConfigIssues = ConfigIssues::default();
+    let characters: Characters = self.read_listed_characters(&mut issues);
 
-        return defaults;
-      }
-    };
-
-    file
-      .require_section(AlifeSettings::SECTION, issues)
-      .map_or(defaults, |mut section| GameAlifeConfig {
-        settings: AlifeSettings::read(&mut section),
-        clock: GameClock::read(&mut section),
-      })
-  }
-
-  /// Reads death loot's rules from `managers\drop_manager.ltx`; a tree without it keeps every dead stalker's inventory
-  /// as it was and drops nothing, said as an issue in `issues`, as is each mistyped line.
-  pub(crate) fn read_death_loot(&self, issues: &mut ConfigIssues) -> DeathLootConfig {
-    match self.read_file(DeathLootConfig::FILE) {
-      Ok(file) => DeathLootConfig::read(&file, issues),
-      Err(error) => {
-        issues.push_file(
-          DeathLootConfig::FILE,
-          format!("does not read, so the dead keep what they held and drop nothing: {error}"),
-        );
-
-        DeathLootConfig::default()
-      }
+    GameStartCharacters {
+      characters,
+      issues,
+      elapsed: started.elapsed(),
     }
   }
 
-  /// Reads body release's rules from `managers\release_body_manager.ltx`; a tree without it keeps xrf-engine's
-  /// defaults, said as an issue in `issues`, as is each mistyped key.
-  pub(crate) fn read_body_release(&self, issues: &mut ConfigIssues) -> BodyReleaseConfig {
-    match self.read_file(BodyReleaseConfig::FILE) {
-      Ok(file) => BodyReleaseConfig::read(&file, issues),
-      Err(error) => {
-        issues.push_file(
-          BodyReleaseConfig::FILE,
-          format!("does not read, so corpses go by xrf-engine's defaults: {error}"),
-        );
-
-        BodyReleaseConfig::default()
-      }
-    }
-  }
-
-  /// Reads player settings from `system.ltx`: walking from `[actor]`, stamina and metabolism from the section its
-  /// `condition_sect` names (`[actor]` itself where unset, as `LoadCondition` reads it).
-  pub(crate) fn read_player_config(&self, issues: &mut ConfigIssues) -> GamePlayerConfig {
-    let (walk, condition): (WalkMode, String) = self
-      .system
-      .require_section(WalkMode::ACTOR_SECTION, issues)
-      .map_or_else(
-        || (WalkMode::default(), String::from(WalkMode::ACTOR_SECTION)),
-        |mut section| {
-          let condition: String = section.read_or(
-            StaminaConfig::CONDITION_SECTION_KEY,
-            String::from(WalkMode::ACTOR_SECTION),
-          );
-
-          (WalkMode::read(&mut section), condition)
-        },
-      );
-    let (stamina, metabolism): (StaminaConfig, MetabolismConfig) = self
-      .system
-      .require_section(&condition, issues)
-      .map_or_else(Default::default, |mut section| {
-        (StaminaConfig::read(&mut section), MetabolismConfig::read(&mut section))
-      });
-
-    GamePlayerConfig {
-      walk,
-      stamina,
-      metabolism,
-    }
-  }
-
-  /// Reads the collide sound volumes from `system.ltx` `[sound]`, Anomaly's where it fails, each failure an issue.
-  pub(crate) fn read_material_sounds(&self, issues: &mut ConfigIssues) -> MaterialSoundsConfig {
-    self
-      .system
-      .require_section(MaterialSoundsConfig::SECTION, issues)
-      .map_or_else(MaterialSoundsConfig::default, |mut section| {
-        MaterialSoundsConfig::read(&mut section)
-      })
-  }
-
-  /// Reads what bullets fly by from `[bullet_manager]`, Anomaly's where it fails, each failure an issue.
-  pub(crate) fn read_ballistics(&self, issues: &mut ConfigIssues) -> BallisticsConfig {
-    self
-      .system
-      .require_section(BallisticsConfig::SECTION, issues)
-      .map_or_else(BallisticsConfig::default, |mut section| {
-        BallisticsConfig::read(&mut section)
-      })
-  }
-
-  /// Reads NPC profiles and specific characters from the files `[profiles]` lists; unreadable files and repeated ids
-  /// become issues in `issues`.
-  pub(crate) fn read_characters(&self, issues: &mut ConfigIssues) -> Characters {
+  /// Reads the characters of the files `[profiles]` lists, none where it lists none or they have no path.
+  fn read_listed_characters(&self, issues: &mut ConfigIssues) -> Characters {
     let mut characters: Characters = Characters::default();
     let Some(files) = CharacterListedFiles::from_system_ltx(self.system.get_ltx()) else {
       issues.push_file(
@@ -211,7 +104,7 @@ impl ConfigSource for GameConfigs {
     Ok(ConfigFile::of_resolution(path, self.project.read_resolution(&logical)?))
   }
 
-  /// Reads `text` at [`Self::TEXT_FILE`], in the tree's dialect.
+  /// Reads `text` at `TEXT_FILE`, in the tree's dialect.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     let logical: XrayLogicalPath = self.project.config_path(Self::TEXT_FILE)?;
     let source: GameTextSource<'_, _> = GameTextSource {

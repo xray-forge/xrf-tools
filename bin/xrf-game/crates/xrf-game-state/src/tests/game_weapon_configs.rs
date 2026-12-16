@@ -6,7 +6,7 @@ use xrf_game_config::ConfigSource;
 use xrf_game_weapons::{HandsMotions, WeaponConfigs, WeaponHudConfig};
 
 use crate::fixtures::text_config_source::TextConfigSource;
-use crate::spawn::game_weapon_configs::GameWeaponConfigs;
+use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 
 /// A rifle whose hud names the hands' draw and idle motions.
 const RIFLE: &str = "\

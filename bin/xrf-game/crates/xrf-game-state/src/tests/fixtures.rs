@@ -77,6 +77,64 @@ pub(crate) const SEED: u64 = 7;
 /// camera.
 pub(crate) const START: Vec3 = Vec3::new(3.0, 0.0, 4.0);
 
+/// Digest of the new game of [`spawn_start`] at its tick 0, opened from an [`OpeningTree`] or from text configs alike. A
+/// change to what a new game reads from its configs and spawn, to how the state is built from it, or to digested data
+/// moves it, and recordings made before part from
+/// this build at their first digest: record again the replays kept to check the game against, then set the new digest
+/// here.
+pub(crate) const OPENED: &str = "44ade883051bb3b2";
+
+/// Each field's value in the game the opening opens, which tells a moved [`OPENED`] where it moved.
+pub(crate) const OPENED_FIELDS: &str = "
+  tick e754364a
+  world.objects.records 20c6f9ad
+  world.objects.creatures e754364a
+  world.objects.ammo e754364a
+  world.objects.items e754364a
+  world.objects.weapons e754364a
+  world.objects.boxes e754364a
+  world.objects.schedules e754364a
+  world.objects.groups e754364a
+  world.objects.members e754364a
+  world.objects.traders e754364a
+  world.objects.visuals e754364a
+  world.objects.used_characters e754364a
+  world.objects.online e754364a
+  world.objects.teleports 41bb2531
+  world.objects.cuts 41bb2531
+  world.objects.levels 27a5cdb0
+  world.objects.parents e754364a
+  world.objects.children e754364a
+  world.objects.on_level 8bb85795
+  world.objects.ids 427fd724
+  world.player e754364a
+  world.random.seed 9c1d4b81
+  world.stores.intents 4f9e4e8d
+  world.stores.movers 146ee4bd
+  world.stores.stamina e6444024
+  world.stores.inventory d22eedd7
+  world.stores.weapons 0d8078d5
+  world.stores.bullets e754364a
+  world.stores.health 479166a0
+  world.stores.attributes e754364a
+  world.stores.effects e754364a
+  world.stores.views 065ecc4c
+  world.stores.attacks e754364a
+  world.stores.scripts 479166a0
+  world.stores.last_steps e754364a
+  world.stores.navigation 01c0ed0b
+  world.stores.alife bbe13be6
+  world.stores.animation 479166a0
+  world.stores.bodies dbfa2a37
+  world.stores.corpses e754364a
+  progress.time.clock 07de0e47
+  progress.time.elapsed e754364a
+  progress.time.tick e754364a
+  rules.difficulty 27d9dcee
+  level.graph_level daef44ee
+  level.entered ec8a6283
+";
+
 /// A tree the test wrote, mounted as a run's host, with the pool a game opens on, where its recordings go and what its
 /// reads told of their stages.
 pub(crate) struct OpeningTree {
@@ -277,7 +335,7 @@ impl GameSessionReadObserver for StageLog {
   }
 }
 
-/// Builds the start of spawn [`SPAWN`] of `guid` in memory, in the shape `GameSpawnStart::read` gives a spawn file:
+/// Builds the start of spawn [`SPAWN`] of `guid` in memory, in the shape `GameSpawnStart::of_spawn` gives a spawn file:
 /// the fixtures' graph with the tree's level, and the actor alone at [`START`] on it, on the graph's vertex there. It
 /// places no spawn object, so the start finds no ladder, custom data or smart terrain in it.
 pub(crate) fn spawn_start(guid: Uuid) -> GameSpawnStart {

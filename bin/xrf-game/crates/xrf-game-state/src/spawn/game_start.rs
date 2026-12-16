@@ -20,16 +20,17 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_simulation::{SimulationCharacters, SimulationConfig, SimulationStart, SimulationStartReport, SmartSpawn};
 use xrf_game_sound::MaterialSoundsConfig;
 
-use crate::host::game_alife_config::GameAlifeConfig;
-use crate::host::game_configs::GameConfigs;
-use crate::host::game_file_system::GameFileSystem;
-use crate::host::game_player_config::GamePlayerConfig;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_module::ScriptModule;
+use crate::spawn::config::game_alife_config::GameAlifeConfig;
+use crate::spawn::config::game_player_config::GamePlayerConfig;
+use crate::spawn::config::game_start_configs::GameStartConfigs;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::spawn::game_start_characters::GameStartCharacters;
+use crate::spawn::game_start_parts::GameStartParts;
 use crate::spawn::game_supplies::GameSupplies;
 use crate::time::game_clock::GameClock;
 
@@ -92,34 +93,39 @@ pub(crate) struct GameStart {
 }
 
 impl GameStart {
-  /// Reads what a new game starts with besides player movement from `start` and the run's `configs` on `tree`: spawn
-  /// objects and the player, the spawn's graph and patrols, simulation start squads from the simulation configs, which
-  /// no step reads after the start, and A-Life's settings from the tree `[alife]`. The game starts on the actor's level
-  /// with every draw keyed by `seed`.
+  /// Reads what a new game starts with besides player movement from `parts`: spawn objects and the player, the spawn's
+  /// graph and patrols, simulation start squads from the simulation configs, which no step reads after the start, and
+  /// A-Life's settings from `[alife]`. The game starts on the actor's level.
   ///
   /// # Errors
   ///
   /// Returns an error when the hooks do not resolve.
-  pub(crate) fn read(
-    tree: &GameFileSystem,
-    configs: &GameConfigs,
-    start: GameSpawnStart,
-    seed: u64,
-  ) -> XrfResult<Self> {
-    let GameSpawnStart {
-      spawn,
-      mut objects,
-      player,
-      level,
-      ..
-    } = start;
+  pub(crate) fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
+    let GameStartParts {
+      spawn: GameSpawnStart {
+        spawn,
+        mut objects,
+        player,
+        level,
+        ..
+      },
+      configs,
+      characters:
+        GameStartCharacters {
+          characters,
+          issues: character_issues,
+          elapsed: characters_read,
+        },
+      engine,
+      seed,
+    } = parts;
     let level_name: &str = &level.name;
     let graph_level: Option<u8> = Some(level.id);
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let GameAlifeConfig { settings, clock } = configs.read_alife(&mut issues);
-    let player_config: GamePlayerConfig = configs.read_player_config(&mut issues);
-    let material_sounds: MaterialSoundsConfig = configs.read_material_sounds(&mut issues);
-    let ballistics: BallisticsConfig = configs.read_ballistics(&mut issues);
+    let GameAlifeConfig { settings, clock } = GameAlifeConfig::read(configs, &mut issues);
+    let player_config: GamePlayerConfig = GamePlayerConfig::read(configs, &mut issues);
+    let material_sounds: MaterialSoundsConfig = GameStartConfigs::read_material_sounds(configs, &mut issues);
+    let ballistics: BallisticsConfig = GameStartConfigs::read_ballistics(configs, &mut issues);
     let health: HealthConfigs = HealthConfigs::read(configs.get_system());
     let creature_shapes: CreatureShapes = CreatureShapes::read(configs.get_system());
     let attributes: AttributeRegistry = AttributeRegistry::default();
@@ -128,8 +134,8 @@ impl GameStart {
     let inventory: InventoryConfig = InventoryConfig::read(configs.get_system(), &mut issues);
     let items: Arc<ItemConfigs> = Arc::new(ItemConfigs::read(configs.get_system()));
     let mut inventory_stores: InventoryStores = InventoryStores::default();
-    let death_loot: DeathLootConfig = configs.read_death_loot(&mut issues);
-    let body_release: BodyReleaseConfig = configs.read_body_release(&mut issues);
+    let death_loot: DeathLootConfig = GameStartConfigs::read_death_loot(configs, &mut issues);
+    let body_release: BodyReleaseConfig = GameStartConfigs::read_body_release(configs, &mut issues);
 
     log::info!("Locomotion: {} creature sections walk", locomotion.len());
     log::info!(
@@ -144,14 +150,14 @@ impl GameStart {
       body_release.idle_after_death,
       body_release.min_distance
     );
-    let read: Instant = Instant::now();
-    let characters: Arc<Characters> = Arc::new(configs.read_characters(&mut issues));
+    let characters: Arc<Characters> = Arc::new(characters);
+
+    issues.append(character_issues);
 
     log::info!(
-      "Characters: {} specific characters and {} profiles, read in {:.1?}",
+      "Characters: {} specific characters and {} profiles, read in {characters_read:.1?}",
       characters.get_characters().len(),
-      characters.get_profiles().len(),
-      read.elapsed()
+      characters.get_profiles().len()
     );
     ConfigIssueLog {
       target: module_path!(),
@@ -181,7 +187,6 @@ impl GameStart {
 
     let graph: Arc<GameGraph> = Arc::new(graph);
     let hooks: ResolvedHooks = Self::create_hooks()?;
-    let engine: XrayEngine = tree.get_engine().engine;
     let picker: SimulationCharacters<'_> = SimulationCharacters {
       characters: &characters,
       hooks: &hooks.characters,
@@ -326,7 +331,7 @@ impl GameStart {
 
   /// Reads the simulation configs from `configs` for `spawn`'s levels and smart terrains, logging what they hold and
   /// their issues.
-  fn read_simulation(configs: &GameConfigs, spawn: &GameSpawn) -> SimulationConfig {
+  fn read_simulation(configs: &dyn ConfigSource, spawn: &GameSpawn) -> SimulationConfig {
     let started: Instant = Instant::now();
     let levels: Vec<String> = spawn
       .graph

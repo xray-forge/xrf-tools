@@ -17,8 +17,8 @@ use xrf_job::parallel::ThreadPool;
 
 use crate::phase::game_channels::GameChannels;
 use crate::script::script_callbacks::ScriptCallbacks;
+use crate::spawn::config::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_start::GameStart;
-use crate::spawn::game_weapon_configs::GameWeaponConfigs;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;

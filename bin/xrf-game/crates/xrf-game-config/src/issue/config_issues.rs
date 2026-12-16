@@ -24,6 +24,11 @@ impl ConfigIssues {
     });
   }
 
+  /// Records the issues `other` read collected, in order, after those held.
+  pub fn append(&mut self, mut other: Self) {
+    self.issues.append(&mut other.issues);
+  }
+
   pub fn len(&self) -> usize {
     self.issues.len()
   }

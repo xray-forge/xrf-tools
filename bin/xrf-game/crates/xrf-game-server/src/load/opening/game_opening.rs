@@ -1,5 +1,6 @@
 use std::sync::Arc;
 use std::task::Waker;
+use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
@@ -101,7 +102,7 @@ impl<P: GameLoadParts> GameOpening<P> {
 
     if let Some(host) = host.clone() {
       let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
-        GameSpawnStart::read(host.game.get_file_system(), &request.spawn)
+        Self::read_spawn(host.game.get_file_system(), &request.spawn)
       })?;
 
       return start(host, spawn);
@@ -120,7 +121,7 @@ impl<P: GameLoadParts> GameOpening<P> {
       || {
         progress.run(GameLoadStage::Spawn, || {
           xrf_profiler::scope!("load spawn");
-          GameSpawnStart::read(&tree, &request.spawn)
+          Self::read_spawn(&tree, &request.spawn)
         })
       },
     );
@@ -135,5 +136,17 @@ impl<P: GameLoadParts> GameOpening<P> {
     tell(GameOpened::Host(host.clone()));
 
     start(host, spawn?)
+  }
+
+  /// Reads spawn `name` from `tree` as a new game places it, the time its line logs covering the file's read.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a spawn that is missing or does not read, or that gives no start
+  /// (`GameSpawnStart::of_spawn`).
+  fn read_spawn(tree: &GameFileSystem, name: &str) -> XrfResult<GameSpawnStart> {
+    let started: Instant = Instant::now();
+
+    GameSpawnStart::of_spawn(name, tree.read_spawn(name)?, started)
   }
 }
