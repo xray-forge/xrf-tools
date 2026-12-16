@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use xrf_game_overlay::OverlayLoading;
 use xrf_game_server::{GameLoadProgress, GameLoadStage};
@@ -12,7 +13,7 @@ use crate::load::game_loading_end::GameLoadingEnd;
 #[test]
 fn names_the_stages_running_and_the_streamings_counts() {
   let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true)));
-  let mut loading: GameLoading = GameLoading::new("all", Arc::clone(&progress), true);
+  let mut loading: GameLoading = GameLoading::new("all", Arc::clone(&progress), Instant::now(), true);
   let load: RenderLoadReport = RenderLoadReport {
     sectors: 30,
     sectors_total: 100,

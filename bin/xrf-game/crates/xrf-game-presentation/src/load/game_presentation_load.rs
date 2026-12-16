@@ -13,7 +13,7 @@ use crate::load::game_presentation_start::GamePresentationStart;
 
 /// What the windowed game reads beside each load: its host, the loading picture, a new game's start and the level's
 /// drawn source.
-pub(crate) struct GamePresentationLoad;
+pub struct GamePresentationLoad;
 
 impl GameLoadParts for GamePresentationLoad {
   const HAS_VIEW: bool = true;

@@ -3,8 +3,9 @@
 The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start`
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
-The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window, and the reads of
-the running game are [xrf-game-server](crates/xrf-game-server/README.md)'s. Presentation, the play cycle with its
+The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window, and the game's
+flow (opening and stopping games, the running simulation) and the reads of the running game are
+[xrf-game-server](crates/xrf-game-server/README.md)'s. Presentation, the play cycle with its
 console, input, screens, loading, sound, weather, visuals and view, is
 [xrf-game-presentation](crates/xrf-game-presentation/README.md); settings are
 [xrf-game-settings](crates/xrf-game-settings/README.md); the developer tools are

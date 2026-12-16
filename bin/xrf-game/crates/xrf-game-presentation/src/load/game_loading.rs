@@ -39,26 +39,28 @@ impl GameLoading {
   /// The streaming stage's title.
   const STREAMING: &str = "Streaming the level";
 
-  /// Creates the load named `name` of a level shown anew, following `progress`, and timing the renderer's start from
-  /// now while `is_renderer_starting`.
-  pub(crate) fn new(name: &str, progress: Arc<GameLoadProgress>, is_renderer_starting: bool) -> Self {
+  /// Creates the load named `name` of a level shown anew, begun at `started`, following `progress`, and timing the
+  /// renderer's start from then while `is_renderer_starting`.
+  pub(crate) fn new(name: &str, progress: Arc<GameLoadProgress>, started: Instant, is_renderer_starting: bool) -> Self {
     Self::waiting(
       name,
       progress,
-      is_renderer_starting.then(GameLoadStageState::begun),
+      started,
+      is_renderer_starting.then(|| GameLoadStageState::begun_at(started)),
       GameLoadingCut::Scene,
     )
   }
 
-  /// Creates the load of save `name` put in place over the level shown, following `progress`, ending once the cut
-  /// declared for it, the first restore's numbered past `before`, settles.
+  /// Creates the load of save `name` put in place over the level shown from now, following `progress`, ending once the
+  /// cut declared for it, the first restore's numbered past `before`, settles.
   pub(crate) fn restoring(name: &str, progress: Arc<GameLoadProgress>, before: u64) -> Self {
-    Self::waiting(name, progress, None, GameLoadingCut::Restore { before })
+    Self::waiting(name, progress, Instant::now(), None, GameLoadingCut::Restore { before })
   }
 
   fn waiting(
     name: &str,
     progress: Arc<GameLoadProgress>,
+    started: Instant,
     renderer: Option<GameLoadStageState>,
     cut: GameLoadingCut,
   ) -> Self {
@@ -67,7 +69,7 @@ impl GameLoading {
       progress,
       renderer,
       streaming: GameLoadStageState::default(),
-      started: Instant::now(),
+      started,
       cut,
     }
   }

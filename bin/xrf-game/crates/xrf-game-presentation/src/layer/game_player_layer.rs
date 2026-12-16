@@ -6,6 +6,7 @@ use xrf_game_contract::{MovementInputKind, WeaponCommand};
 use xrf_game_loop::{LoopEvent, LoopModel};
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::PlatformEvent;
+use xrf_game_server::{GameFlowStage, GameSimulation};
 use xrf_game_state::{GameControl, GameEvent, GameInventoryModel};
 
 use crate::console::flight::game_console_source::GameConsoleSource;
@@ -19,8 +20,6 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::play::game_flow_stage::GameFlowStage;
-use crate::play::game_running::GameRunning;
 use crate::screen::game_screen::GameScreen;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -68,13 +67,13 @@ impl GamePlayerLayer {
     body: impl FnOnce(&mut GamePlayerInput, &GamePlayerSituation<'_>, &mut Vec<GamePlayerAct>) -> T,
   ) -> T {
     let camera_manager: Arc<GameCameraManager> = Arc::clone(context.flow.get_camera_manager());
-    let running: Option<&GameRunning> = context.flow.get_running();
+    let simulation: Option<&GameSimulation> = context.server.get_simulation();
     let situation: GamePlayerSituation<'_> = GamePlayerSituation {
       camera_manager: &camera_manager,
-      is_held: running.is_some_and(|running| !running.get_simulation().get_pace().is_running()),
-      is_replaying: running.is_some_and(|running| running.get_simulation().get_loop().is_replaying()),
-      taken: running
-        .and_then(|running| running.get_simulation().get_latest())
+      is_held: simulation.is_some_and(|simulation| !simulation.get_pace().is_running()),
+      is_replaying: simulation.is_some_and(|simulation| simulation.get_loop().is_replaying()),
+      taken: simulation
+        .and_then(GameSimulation::get_latest)
         .map(|frame| GamePlayerTaken {
           tick: frame.tick,
           held: frame.state.held,
@@ -107,7 +106,7 @@ impl GamePlayerLayer {
 
 impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   fn take_event(&mut self, event: &PlatformEvent, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    if context.flow.get_stage() == GameFlowStage::Loading {
+    if context.get_stage() == GameFlowStage::Loading {
       return GameInputReply::Unhandled;
     }
 
@@ -128,10 +127,11 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
       }
       // Only over a game played; while it is open the overlay holds input and closes it.
       Some(GameInventoryAsk::OpenInventory) => {
-        if context.flow.get_stage() == GameFlowStage::Playing
+        if context.get_stage() == GameFlowStage::Playing
           && let Some(running) = context.flow.get_running_mut()
+          && let Some(simulation) = context.server.get_simulation()
         {
-          running.set_screen(Some(GameScreen::Inventory));
+          running.open_screen(GameScreen::Inventory, simulation);
         }
 
         return GameInputReply::Handled;
@@ -163,16 +163,17 @@ impl GameLayer<GameLayerContext<'_>> for GamePlayerLayer {
   }
 
   fn update(&mut self, context: &mut GameLayerContext<'_>) -> XrfResult<()> {
-    context.flow.follow_replay();
+    if let Some(simulation) = context.server.get_simulation() {
+      context.flow.follow_replay(simulation);
+    }
+
     self.with_situation(context, |input, situation, acts| input.update(situation, acts));
 
-    if let Some(running) = context.flow.get_running_mut() {
+    let events: Vec<LoopEvent<GameEvent>> = context.server.take_events();
+
+    if let (Some(running), Some(simulation)) = (context.flow.get_running_mut(), context.server.get_simulation()) {
       xrf_profiler::scope!("main snapshot read");
-      running.get_simulation().check()?;
-
-      let events: Vec<LoopEvent<GameEvent>> = running.get_simulation_mut().take_events();
-
-      running.play_events(events);
+      running.play_events(events, simulation);
     }
 
     Ok(())

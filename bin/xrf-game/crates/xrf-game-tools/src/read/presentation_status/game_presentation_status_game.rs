@@ -33,9 +33,8 @@ pub(crate) struct GamePresentationStatusGame {
 }
 
 impl GamePresentationStatusGame {
-  /// Reads the state of `running` at `now`.
-  pub(crate) fn read(running: &GameRunning, now: Instant) -> Self {
-    let simulation: &GameSimulation = running.get_simulation();
+  /// Reads the state of `running` and its `simulation` at `now`.
+  pub(crate) fn read(running: &GameRunning, simulation: &GameSimulation, now: Instant) -> Self {
     let recording: Option<&GameRecordingRequest> = simulation.get_recording();
     // Both frames under the snapshots' one lock, so a tick published between two reads cannot part them.
     let frames: Option<LoopRead<GameFrame>> = simulation.get_loop().get_snapshots().read(now);

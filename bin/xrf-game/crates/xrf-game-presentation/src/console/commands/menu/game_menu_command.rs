@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameFlowStage;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::play::game_flow_stage::GameFlowStage;
 
 /// What `menu` takes: whether to open the menu or close it, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

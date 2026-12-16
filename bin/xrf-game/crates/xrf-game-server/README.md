@@ -1,36 +1,41 @@
 # xrf-game-server
 
 The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
-networked. It holds the running game's simulation (`GameSimulation`: its loop, level, seed, recording, save context and
-the gameplay log and A-Life history kept from the loop's events, which it hands on for a run that shows the game to
-play), the server's console family (`GameServerFamily`, its line `GameServerLine`: the running game's loop and A-Life
-history (`GameServerGame`), the run's level, whether a game is played and its game graph's levels as play tells them,
-the logger's levels and the effects its lines ask of play, `GameServerEffect`) with the commands of play (start, stop,
-quit, travel, status, hooks), the rules, saves, the loop's pace, game time, the state's check, the log, A-Life,
-inventories, weapons, movement and patrols, which presentation wraps into its own console (`GameServerCommands::create`)
-and whose effects it applies once a line ran; the asks and answers of the save commands (`save/`); the reads of the
-running game the console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories,
-weapons, patrols, hooks, the rules and the state's archive, and `GamePanelRead`); the A-Life history the simulation
-keeps from the events it takes (`GameAlifeHistory`); and a load's progress by the simulation's stages
-(`GameLoadProgress`), which presentation's loading view follows beside its own. It names the simulation's crates and the
-state, never a window, presentation, the tools, the control endpoint's wire or the game's root, as its tier says
-([crate tiers](../../README.md#how-it-fits-together)).
+networked. Its flow, `GameServer<P>`, opens games on their own threads with the parts `P` (`GameLoadParts`) a run
+showing the game reads beside each load, holds each load unsettled until the server's part ended and its view released
+it, in either order, stops games joining their loops, and tells its owner in notices (`GameServerNotice`) taken after
+each line's effects and once a frame after its pump; `wait` blocks a run with no window until it has news. It runs the
+game's simulation (`GameSimulation`: its loop, level, seed, recording, save context and the gameplay log and A-Life
+history kept from the loop's events, which the server hands on for a run that shows the game to play), the server's
+console family (`GameServerFamily`, its line `GameServerLine`: the running game's loop and A-Life history
+(`GameServerGame`), the run's level, whether a game is played and its game graph's levels as play tells them, the
+logger's levels and the effects its lines ask of play, `GameServerEffect`) with the commands of play (start, stop, quit,
+travel, status, hooks), the rules, saves, the loop's pace, game time, the state's check, the log, A-Life, inventories,
+weapons, movement and patrols, which presentation wraps into its own console (`GameServerCommands::create`) and whose
+effects it applies once a line ran; the asks and answers of the save commands (`save/`); the reads of the running game
+the console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories, weapons,
+patrols, hooks, the rules and the state's archive, and `GamePanelRead`); the A-Life history the simulation keeps from
+the events it takes (`GameAlifeHistory`); and a load's progress by the simulation's stages (`GameLoadProgress`), which
+presentation's loading view follows beside its own. It names the simulation's crates and the state, never a window,
+presentation, the tools, the control endpoint's wire or the game's root, as its tier says ([crate
+tiers](../../README.md#how-it-fits-together)).
 
 ## Parts
 
 | Module     | Holds                                                                                                      |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
 | `console/` | The server's console family and line, the running game and pace lent to it, its effects and its commands.  |
-| `flow/`    | The running game's simulation: its loop, level, recording, event log and A-Life history.                   |
-| `load/`    | A load's progress by the simulation's stages, each stage timed and logged as it ends.                      |
+| `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
+| `load/`    | A load's progress by stage, its hold, the parts read beside it, and a new game's opening (`opening/`).     |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The save commands' asks and answers, and how a listed save is told to a person.                            |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
-`pub` and re-exported at the crate root (`GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console
-family, line and effects, the commands whose lines presentation, the tools and the root build, the save asks and answers
-presentation applies, the load progress, its stages and the stage state presentation times its own stages with, and the
-reads and reports they name).
+`pub` and re-exported at the crate root (`GameServer`, its notices, the game it opened, the flow stage, the load id and
+the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console family, line and effects,
+the commands whose lines presentation, the tools and the root build, the save asks and answers presentation applies, the
+load progress, its stages and the stage state presentation times its own stages with, and the reads and reports they
+name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).
 

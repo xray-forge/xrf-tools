@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_game_loop::{GameLoop, LoopFrame};
-use xrf_game_presentation::GameFlowStage;
+use xrf_game_server::GameFlowStage;
 use xrf_game_state::{GameFrame, GameState};
 use xrf_game_wire::{GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatch;

@@ -9,7 +9,8 @@ use xrf_game_loop::LoopSession;
 use xrf_game_save::SaveName;
 use xrf_game_server::fixtures::fixture_server::GameServerFixture;
 use xrf_game_server::{
-  GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveLoaded, GameSaveWritten, GameServerEffect,
+  GameFlowStage, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveLoaded, GameSaveWritten,
+  GameServerEffect,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameSaveProof, GameState};
@@ -22,7 +23,6 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
-use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;

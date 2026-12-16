@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use xrf_audio::AudioServer;
-use xrf_error::XrfResult;
 use xrf_game_loop::{LoopEvent, LoopModel, LoopSubscription};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_server::{GameSaveRestored, GameSimulation};
+use xrf_game_server::{GameSaveRestored, GameServerOpened, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{GameEvent, GameSearchModel, GameSearchModelRead};
 use xrf_game_weapons::WeaponEventKind;
@@ -20,8 +19,9 @@ use crate::hud::game_hud_models::GameHudModels;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
-use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_load::GamePresentationLoad;
+use crate::load::game_presentation_start::GamePresentationStart;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::render::game_view::GameView;
 use crate::screen::game_screen::GameScreen;
@@ -36,12 +36,11 @@ use crate::visual::game_player_hud::GamePlayerHud;
 use crate::weather::game_weather::GameWeather;
 use crate::weather::game_weather_names::GameWeatherNames;
 
-/// Running game on the main thread: the server's simulation of it, and what shows it: level weather, key bindings
-/// (tree controls with player bindings over them), event playback (the sounds the loop chose, the player's shots and
-/// the search screen), the HUD and the player's screens, and the host kept for later levels.
+/// Running game on the main thread as presentation shows it, beside the server's simulation of it, which each call
+/// needing the loop is lent: level weather, key bindings (tree controls with player bindings over them), event
+/// playback (the sounds the loop chose, the player's shots and the search screen), the HUD and the player's screens,
+/// and the host kept for later levels. The server joins the loop before it is dropped.
 pub struct GameRunning {
-  /// The game's simulation, first so its loop's thread joins before anything showing it is dropped.
-  simulation: GameSimulation,
   /// Weather of the shown level, owned by presentation, not the loop.
   weather: GameWeather,
   sound_cues: GameSoundCues,
@@ -71,42 +70,39 @@ pub struct GameRunning {
 }
 
 impl GameRunning {
-  /// Starts the loop over the `session` state from now and shows its level in `view` through `camera_manager`, with the
+  /// Shows the game the server `opened`, its loop running in `simulation`, in `view` through `camera_manager`, with the
   /// control rotation starting where the player faces. Keys are bound with the input `settings` over the tree controls,
   /// and audio gains are set before the level is first heard, as the background is heard when `is_background`.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the loop thread cannot be started.
   pub(crate) fn start(
-    opened: GameOpenedSession,
+    opened: GameServerOpened<GamePresentationLoad>,
+    simulation: &GameSimulation,
     view: &GameView,
     camera_manager: &Arc<GameCameraManager>,
     settings: &GameSettings,
     is_background: bool,
-  ) -> XrfResult<Self> {
-    let GameOpenedSession {
-      session,
+  ) -> Self {
+    let GameServerOpened {
       host,
-      source,
+      start:
+        GamePresentationStart {
+          controls,
+          sound_cues,
+          camera_effects,
+          crosshair,
+          hands,
+          object_visuals,
+        },
+      level,
       environment,
-      sound_cues,
-      camera_effects,
-      crosshair,
-      controls,
-      object_visuals,
-      player_hud,
+      heading,
+      weapons,
     } = opened;
 
-    camera_manager
-      .get_control_rotation()
-      .face(session.state.get_player_heading());
+    camera_manager.get_control_rotation().face(heading);
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
-    let simulation: GameSimulation = GameSimulation::start(session)?;
     let hud_models: GameHudModels = GameHudModels::subscribe(simulation.get_loop(), simulation.get_player());
     let mut running: Self = Self {
-      simulation,
       weather: GameWeather::new(GameWeatherNames::default()),
       sound_cues,
       one_shots: None,
@@ -114,24 +110,30 @@ impl GameRunning {
       controls,
       host,
       camera_manager: Arc::clone(camera_manager),
-      object_visuals,
-      player_hud,
+      object_visuals: Arc::new(object_visuals),
+      player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
       crosshair,
       screen: None,
       hud_models,
       search: None,
     };
 
-    running.show(view, source, environment.as_deref());
+    running.show(view, simulation, Arc::new(level), environment.as_deref());
     // Nothing of the level is heard until it stands ready, seconds after it is shown.
     running.set_audio(&settings.audio, is_background);
 
-    Ok(running)
+    running
   }
 
-  /// Shows the level the loop entered, `travelled`, in `view` in place of the one shown: its world source with fresh
-  /// providers, its weather and its name. The game's day plays on into its cycle.
-  pub(crate) fn show_level(&mut self, view: &GameView, travelled: GameTravelLevel, entered: u32) {
+  /// Shows the level the loop of `simulation` entered, `travelled`, in `view` in place of the one shown: its world
+  /// source with fresh providers, its weather and its name. The game's day plays on into its cycle.
+  pub(crate) fn show_level(
+    &mut self,
+    view: &GameView,
+    simulation: &mut GameSimulation,
+    travelled: GameTravelLevel,
+    entered: u32,
+  ) {
     let GameTravelLevel {
       name,
       source,
@@ -141,24 +143,31 @@ impl GameRunning {
 
     // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
     view.hide();
-    self.simulation.set_level(name, entered);
-    self.show(view, source, environment.as_deref());
+    simulation.set_level(name, entered);
+    self.show(view, simulation, source, environment.as_deref());
 
     log::info!(
       "Showing level '{}', entered {entered} levels after the first",
-      self.simulation.get_level()
+      simulation.get_level()
     );
   }
 
-  /// Shows `source` in `view` with providers over the loop's frames, and starts the weather of `environment`.
-  fn show(&mut self, view: &GameView, source: Arc<dyn WorldLevelSource>, environment: Option<&LevelEnvironment>) {
+  /// Shows `source` in `view` with providers over the frames of `simulation`'s loop, and starts the weather of
+  /// `environment`.
+  fn show(
+    &mut self,
+    view: &GameView,
+    simulation: &GameSimulation,
+    source: Arc<dyn WorldLevelSource>,
+    environment: Option<&LevelEnvironment>,
+  ) {
     // Shots fired while no level took them belong to no place of the new one.
     self.player_hud.forget_shots();
     self.one_shots = view.show(
       source,
       Arc::new(
         GameViewProvider::new(
-          Arc::clone(self.simulation.get_loop().get_snapshots()),
+          Arc::clone(simulation.get_loop().get_snapshots()),
           Arc::clone(&self.camera_manager),
           WorldHostCamera::default(),
         )
@@ -166,7 +175,7 @@ impl GameRunning {
       ),
       Arc::new(
         GameObjectProvider::new(
-          Arc::clone(self.simulation.get_loop().get_snapshots()),
+          Arc::clone(simulation.get_loop().get_snapshots()),
           Arc::clone(&self.object_visuals),
         )
         .with_player_hud(Arc::clone(&self.player_hud)),
@@ -178,37 +187,18 @@ impl GameRunning {
     self.weather.start(view);
   }
 
-  /// Takes over from a save the loop put in place: the control rotation faces where the loaded player faces, the levels
-  /// entered are the save's, so its level is not shown again, and shots of the replaced state are forgotten.
-  pub(crate) fn finish_restore(&mut self, restored: &GameSaveRestored) {
+  /// Takes over from a save the loop of `simulation` put in place: the control rotation faces where the loaded player
+  /// faces, the levels entered are the save's, so its level is not shown again, and shots of the replaced state are
+  /// forgotten.
+  pub(crate) fn finish_restore(&self, simulation: &mut GameSimulation, restored: &GameSaveRestored) {
     self.camera_manager.get_control_rotation().face(restored.heading);
-    self.simulation.pass_level(restored.entered);
+    simulation.pass_level(restored.entered);
     self.player_hud.forget_shots();
-  }
-
-  /// Stops the game: `view` lets go of its level and providers first, so the renderer reads nothing more of it, then
-  /// the loop's thread is joined and everything the game and its level own is dropped. The run's host stays with the
-  /// flow.
-  pub(crate) fn stop(self, view: &GameView) {
-    view.hide();
-    drop(self);
-
-    log::info!("Game stopped");
   }
 
   /// Returns the binding press for a platform `event`; `None` when no binding reads it.
   pub(crate) fn read_input(&self, event: &PlatformEvent) -> Option<GameBindingPress> {
     self.bindings.read(event)
-  }
-
-  /// Returns the game's simulation: its loop, level, seed, recording and A-Life history.
-  pub fn get_simulation(&self) -> &GameSimulation {
-    &self.simulation
-  }
-
-  /// Returns the game's simulation to take its events and the levels it passed.
-  pub(crate) fn get_simulation_mut(&mut self) -> &mut GameSimulation {
-    &mut self.simulation
   }
 
   /// Sets level sound gains from `audio` from the next audio block, as the background is heard when `is_background`:
@@ -246,17 +236,23 @@ impl GameRunning {
     self.screen
   }
 
-  /// Opens the player's `screen` over the game, or closes it with `None`: a search screen subscribes to the holder it
-  /// searches, and any other change lets that subscription go.
-  pub(crate) fn set_screen(&mut self, screen: Option<GameScreen>) {
+  /// Opens the player's `screen` over the game: a search screen subscribes to the holder it searches in the loop of
+  /// `simulation`, and any other screen lets that subscription go.
+  pub(crate) fn open_screen(&mut self, screen: GameScreen, simulation: &GameSimulation) {
     self.search = match screen {
-      Some(GameScreen::Search { holder }) => Some(self.simulation.get_loop().subscribe(GameSearchModelRead {
-        owner: self.simulation.get_player(),
+      GameScreen::Search { holder } => Some(simulation.get_loop().subscribe(GameSearchModelRead {
+        owner: simulation.get_player(),
         holder,
       })),
-      Some(GameScreen::Inventory) | None => None,
+      GameScreen::Inventory => None,
     };
-    self.screen = screen;
+    self.screen = Some(screen);
+  }
+
+  /// Closes the player's screen open over the game, letting a search screen's subscription go.
+  pub(crate) fn close_screen(&mut self) {
+    self.search = None;
+    self.screen = None;
   }
 
   /// Returns the models the HUD shows.
@@ -282,11 +278,15 @@ impl GameRunning {
     &self.weather
   }
 
-  /// Lends the running game to a console line: the simulation's loop and A-Life history, weather and level music
-  /// through `view`, recent frame times and view target.
-  pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
+  /// Lends the running game to a console line: `simulation`'s loop and A-Life history, weather and level music through
+  /// `view`, recent frame times and view target.
+  pub(crate) fn lend_console<'a>(
+    &'a mut self,
+    view: &'a GameView,
+    simulation: &'a GameSimulation,
+  ) -> GameConsoleGame<'a> {
     GameConsoleGame {
-      server: self.simulation.lend_console(),
+      server: simulation.lend_console(),
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view,
@@ -297,26 +297,27 @@ impl GameRunning {
     }
   }
 
-  /// Plays `events` the simulation took, in order: opens the search window over a holder the player's use met in live
-  /// play, queues the sounds the loop chose, the player's own steps from the listener at the actor eyes while the view
-  /// is on the actor, and flashes each of the player's shots at the muzzle, turning the control rotation by the
-  /// player's recoil. Object switching changes nothing here; the world object provider draws online objects from frame
-  /// poses. Ticks of a fast-forwarded replay play no sound and flash no shot, since many of them pass in one frame.
-  pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>) {
-    let player: ObjectId = self.simulation.get_player();
+  /// Plays `events` the server took from `simulation`'s loop, in order: opens the search window over a holder the
+  /// player's use met in live play, queues the sounds the loop chose, the player's own steps from the listener at the
+  /// actor eyes while the view is on the actor, and flashes each of the player's shots at the muzzle, turning the
+  /// control rotation by the player's recoil. Object switching changes nothing here; the world object provider draws
+  /// online objects from frame poses. Ticks of a fast-forwarded replay play no sound and flash no shot, since many of
+  /// them pass in one frame.
+  pub(crate) fn play_events(&mut self, events: Vec<LoopEvent<GameEvent>>, simulation: &GameSimulation) {
+    let player: ObjectId = simulation.get_player();
     let listener: Option<ObjectId> = (self.camera_manager.get_view_target() == GameViewTarget::Actor).then_some(player);
 
     for told in events {
       // A fast-forwarded tick stood for a moment long past by the time it is played: what it showed or sounded for that
       // moment alone is left out, while its record (logs, history) is kept.
-      let is_present: bool = !self.simulation.get_loop().is_fast_forwarded(told.tick);
+      let is_present: bool = !simulation.get_loop().is_fast_forwarded(told.tick);
 
       // A replayed use searched its holder as the session was recorded, whose window's commands the recording keeps, so
       // only live play opens one.
-      if !self.simulation.get_loop().is_replayed(told.tick)
+      if !simulation.get_loop().is_replayed(told.tick)
         && let Some(screen) = GameScreen::find_opened(&told.event, player)
       {
-        self.set_screen(Some(screen));
+        self.open_screen(screen, simulation);
       }
 
       match told.event {
@@ -331,7 +332,7 @@ impl GameRunning {
           self.player_hud.shoot((
             &event.section,
             event.weapon.get_raw(),
-            self.simulation.get_loop().get_snapshots().get_time_of(told.tick),
+            simulation.get_loop().get_snapshots().get_time_of(told.tick),
           ));
         }
         // Logged and kept by the simulation as it took them; the rest shows nothing once.

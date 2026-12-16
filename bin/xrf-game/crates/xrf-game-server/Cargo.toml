@@ -22,6 +22,7 @@ fixtures = ["xrf-game-state/fixtures"]
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+xrf-build-info = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }
@@ -44,9 +45,11 @@ xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-job = { workspace = true }
+xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
+xrf-profiler = { workspace = true }
 xrf-spawn = { workspace = true }
 
 [dev-dependencies]
@@ -54,6 +57,7 @@ xrf-game-attributes = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
+xrf-job = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

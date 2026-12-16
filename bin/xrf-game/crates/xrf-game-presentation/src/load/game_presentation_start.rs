@@ -13,7 +13,7 @@ use crate::visual::game_object_visuals::GameObjectVisuals;
 /// What presentation starts a new game with, read from the run's host and the spawn before the simulation's read
 /// (`GameSessionRead`) takes it: the controls, the sounds' first-person volumes, the camera effects, the crosshair, the
 /// player's hands and the looks of spawn objects when online.
-pub(crate) struct GamePresentationStart {
+pub struct GamePresentationStart {
   /// Tree controls, under the player bindings.
   pub(crate) controls: GameControls,
   /// Plays the sounds the loop chose at the first-person volumes from `[hud_sound]`.

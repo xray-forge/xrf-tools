@@ -8,11 +8,11 @@ use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
 use xrf_game_server::{
-  GameLoadAnswer, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveRestored, GameServerEffect,
-  GameSimulation,
+  GameFlowStage, GameLoadAnswer, GameLoadAsk, GameLoadId, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk,
+  GameSaveRestored, GameServer, GameServerEffect, GameServerNotice, GameSimulation,
 };
 use xrf_game_settings::GameSettingsStore;
-use xrf_game_state::{GameControl, GameLoadRequest, GameLoadSource};
+use xrf_game_state::{GameControl, GameLoadSource, GamePauseReason};
 use xrf_renderer_contract::RenderCapture;
 
 use crate::console::context::game_console_game::GameConsoleGame;
@@ -24,9 +24,9 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
+use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
-use crate::play::game_running::GameRunning;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
 use crate::save::game_load_flight::GameLoadFlight;
@@ -34,15 +34,18 @@ use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_saves::GameSaves;
 use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
-/// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), window input,
-/// whether the game is in the background, the main thread's times, the screenshot taker, the console and whether the
-/// run is a development one. Play owns it and lends it to each layer in turn, so no layer holds another.
+/// Shared presentation layer state: window and view, run settings, the server and the flow showing it (load, game,
+/// control rotation), window input, whether the game is in the background, the main thread's times, the screenshot
+/// taker, the console and whether the run is a development one. Play owns it and lends it to each layer in turn, so no
+/// layer holds another.
 pub struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
   /// Run settings, lent to console lines; play applies changes once per frame.
   pub settings: GameSettingsStore,
-  /// Running load and played game.
+  /// The game's flow with no window: its loads, its simulation and their notices.
+  pub server: GameServer<GamePresentationLoad>,
+  /// The server's flow as presentation shows it: the load's view and the game shown.
   pub flow: GameFlow,
   /// Window input state, lent to console lines, read where play takes window events, and noticed by the overlay
   /// while off.
@@ -67,14 +70,15 @@ pub struct GameLayerContext<'a> {
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and
-  /// `screenshot_taker`, nothing timed yet, keeping no saves until given a store (`with_saves`), and a release run
-  /// until given the run's level (`with_development`), so a context never given it refuses development commands.
+  /// Creates the context for `window` and `view` with `settings`, `server`, initial `window_input`, `console` and
+  /// `screenshot_taker`, no game shown and nothing timed yet, keeping no saves until given a store (`with_saves`), and
+  /// a release run until given the run's level (`with_development`), so a context never given it refuses development
+  /// commands.
   pub fn new(
     window: &'a mut PlatformWindow,
     view: &'a GameView,
     settings: GameSettingsStore,
-    flow: GameFlow,
+    server: GameServer<GamePresentationLoad>,
     window_input: GameWindowInput,
     console: GameConsole,
     screenshot_taker: Box<dyn GameScreenshotTaker>,
@@ -85,7 +89,8 @@ impl<'a> GameLayerContext<'a> {
       window,
       view,
       settings,
-      flow,
+      server,
+      flow: GameFlow::default(),
       window_input,
       background,
       main_times: GameMainTimes::default(),
@@ -96,6 +101,15 @@ impl<'a> GameLayerContext<'a> {
       quitting: None,
       is_development: false,
     }
+  }
+
+  /// Times the renderer's start in the view of `launch`, the game the server started at launch, if any.
+  pub fn with_launch(mut self, launch: Option<GameLoadId>) -> Self {
+    if let Some(load) = launch {
+      self.flow.time_renderer(load);
+    }
+
+    self
   }
 
   /// Plays the run as a development one where `is_development`, as its command line resolved it.
@@ -157,28 +171,39 @@ impl<'a> GameLayerContext<'a> {
     execute: impl FnOnce(&mut GameConsole, GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
   ) -> GameConsoleRequestId {
     let view: &GameView = self.view;
+    let flow: GameFlowStage = self.get_stage();
+    let levels: Vec<String> = self.list_levels();
     let reply: ConsoleReply = execute(
       &mut self.console,
       GameConsolePlay {
         settings: &mut self.settings,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
-        flow: self.flow.get_stage(),
-        levels: self.flow.list_levels(),
+        flow,
+        levels,
         is_development: self.is_development,
       },
-      self.flow.get_running_mut().map(|running| running.lend_console(view)),
+      self
+        .flow
+        .get_running_mut()
+        .zip(self.server.get_simulation())
+        .map(|(running, simulation)| running.lend_console(view, simulation)),
     );
 
     for effect in self.console.take_server_effects() {
+      // A start or a stop lets the view go of the game's level before the server joins its loop.
+      if effect.is_stopping() {
+        self.hide_game();
+      }
+
+      let Some(effect) = self.server.apply(effect) else {
+        continue;
+      };
+
       match effect {
         GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
-        GameServerEffect::Start { spawn, game } => self.start_game(&spawn, game),
-        GameServerEffect::Stop => {
-          self.flow.stop(view);
-        }
         GameServerEffect::JumpToLevel { level } => {
-          if let Err(error) = self.flow.jump_to_level(&level) {
+          if let Err(error) = self.flow.jump_to_level(&self.server, &level) {
             log::error!("The game did not move to level '{level}': {error}");
           }
         }
@@ -186,8 +211,12 @@ impl<'a> GameLayerContext<'a> {
         GameServerEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
         GameServerEffect::ListSaves(reply) => self.saves.list(reply, |listing| listing),
         GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
+        // The server's own, applied by it.
+        GameServerEffect::Start { .. } | GameServerEffect::Stop => {}
       }
     }
+
+    self.take_notices();
 
     for work in self.console.take_deferred() {
       work.apply(self);
@@ -198,13 +227,89 @@ impl<'a> GameLayerContext<'a> {
 
   /// Stops any game, then starts `game` from `spawn`; a game that does not open leaves no game, logged.
   fn start_game(&mut self, spawn: &str, game: GameLoadSource) {
-    self.flow.stop(self.view);
+    self.hide_game();
+    self.server.start_spawn(spawn, game);
+    self.take_notices();
+  }
 
-    let request: GameLoadRequest = self.flow.create_request(spawn, game);
+  /// Stops the game running or loading, back to no game: the view lets go of its level first, so the renderer reads
+  /// nothing more of it, then the server joins its loop and the flow lets go of what showed it.
+  pub fn stop_game(&mut self) {
+    self.hide_game();
+    self.server.stop();
+    self.take_notices();
+  }
 
-    if let Err(error) = self.flow.start(request, false, false) {
-      log::error!("The game from spawn '{spawn}' did not start: {error}");
+  /// Lets the view go of the level of a game running or loading, before the server stops it; nothing with no game.
+  fn hide_game(&self) {
+    if self.server.get_stage() != GameFlowStage::Menu {
+      self.view.hide();
     }
+  }
+
+  /// Advances the flow by a frame: pumps the server, takes its notices and follows the load's view and a level change.
+  ///
+  /// # Errors
+  ///
+  /// Returns the server's error (`GameServer::pump`): a game whose failure is fatal did not open, or a loop did not
+  /// start or stopped stepping.
+  pub(crate) fn advance_flow(&mut self) -> XrfResult<()> {
+    self.server.pump()?;
+    self.take_notices();
+    self.flow.advance(&mut self.server, self.view);
+
+    Ok(())
+  }
+
+  /// Takes the server's notices into the flow, a game opened shown with the current settings and background.
+  fn take_notices(&mut self) {
+    let notices: Vec<GameServerNotice<GamePresentationLoad>> = self.server.take_notices();
+    let is_background: bool = self.is_background();
+
+    self
+      .flow
+      .take_notices(notices, &self.server, self.view, self.settings.get(), is_background);
+  }
+
+  /// Returns the flow stage: loading while a load's view shows or the server holds a load, else playing or no game.
+  pub fn get_stage(&self) -> GameFlowStage {
+    self.flow.get_stage(&self.server)
+  }
+
+  /// Returns whether the menu shows: always with no game, over a game played while the menu holds it, never while one
+  /// loads.
+  pub fn is_menu_open(&self) -> bool {
+    match self.get_stage() {
+      GameFlowStage::Menu => true,
+      GameFlowStage::Loading => false,
+      GameFlowStage::Playing => self
+        .server
+        .get_simulation()
+        .is_some_and(|simulation| simulation.get_pace().is_held_by(GamePauseReason::MENU)),
+    }
+  }
+
+  /// Returns whether the game is in the background, window input as it stands.
+  pub(crate) fn is_background(&self) -> bool {
+    self.background.is_background(&self.window_input)
+  }
+
+  /// Lists the game graph's level names of the running game; empty with none.
+  fn list_levels(&self) -> Vec<String> {
+    self
+      .server
+      .get_simulation()
+      .map(GameSimulation::list_level_names)
+      .unwrap_or_default()
+  }
+
+  /// Returns the simulation of the game settled on its level (`GameFlow::is_settled`); `None` otherwise.
+  fn get_settled(&self) -> Option<&GameSimulation> {
+    self
+      .flow
+      .is_settled(&self.server)
+      .then(|| self.server.get_simulation())
+      .flatten()
   }
 
   /// Saves the running game as `ask` names it, off the loop's thread: the loop copies its state between ticks, the
@@ -218,7 +323,7 @@ impl<'a> GameLayerContext<'a> {
       return;
     };
     let frame: Receiver<XrfResult<RenderCapture>> = self.view.screenshot();
-    let Some(running) = self.flow.get_settled_mut() else {
+    let Some(simulation) = self.get_settled() else {
       let _ = reply.send(Err(String::from(
         "a save waits for a game played, with no load running",
       )));
@@ -226,9 +331,9 @@ impl<'a> GameLayerContext<'a> {
       return;
     };
     let job: GameSaveJob = GameSaveJob {
-      snapshot: running.get_simulation().snapshot_save(),
+      snapshot: simulation.snapshot_save(),
       frame,
-      context: Arc::clone(running.get_simulation().get_save_context()),
+      context: Arc::clone(simulation.get_save_context()),
       store,
       name,
       asked: Instant::now(),
@@ -266,8 +371,8 @@ impl<'a> GameLayerContext<'a> {
             let _ = reply.send(Err(error.to_string()));
           }
           Ok(Ok(restored)) => {
-            if let Some(running) = self.flow.get_running_mut() {
-              running.finish_restore(&restored);
+            if let (Some(running), Some(simulation)) = (self.flow.get_running(), self.server.get_simulation_mut()) {
+              running.finish_restore(simulation, &restored);
             }
 
             let _ = reply.send(Ok(GameLoadOutcome::Loaded(restored.loaded)));
@@ -284,14 +389,12 @@ impl<'a> GameLayerContext<'a> {
     let level: &str = &read.file.header.origin.level.name;
     // Before the loop can put it in place, so the restore cut the load waits for is this one's.
     let restore_before: u64 = self.flow.get_camera_manager().get_restored_cut();
-    let in_place: Option<&mut GameRunning> = self.flow.get_settled_mut().filter(|running| {
-      let simulation: &GameSimulation = running.get_simulation();
+    let in_place: Option<&GameSimulation> = self
+      .get_settled()
+      .filter(|simulation| simulation.get_save_context().get_spawn() == spawn && simulation.get_level() == level);
 
-      simulation.get_save_context().get_spawn() == spawn && simulation.get_level() == level
-    });
-
-    if let Some(running) = in_place {
-      let restored: Receiver<XrfResult<GameSaveRestored>> = running.get_simulation().restore_saved(name.clone(), read);
+    if let Some(simulation) = in_place {
+      let restored: Receiver<XrfResult<GameSaveRestored>> = simulation.restore_saved(name.clone(), read);
 
       self.flow.begin_restore(&name, restore_before);
 
@@ -334,13 +437,16 @@ impl<'a> GameLayerContext<'a> {
 
   /// Completes console line `text` as Tab does: the completed line and choices with hints.
   pub fn complete_console(&mut self, text: &str) -> ConsoleCompletion {
+    let flow: GameFlowStage = self.get_stage();
+    let levels: Vec<String> = self.list_levels();
+
     self.console.complete(
       GameConsolePlay {
         settings: &mut self.settings,
         window_input: &mut self.window_input,
         main_times: &self.main_times,
-        flow: self.flow.get_stage(),
-        levels: self.flow.list_levels(),
+        flow,
+        levels,
         is_development: self.is_development,
       },
       text,
@@ -354,10 +460,10 @@ impl<'a> GameLayerContext<'a> {
 
   /// Sends `control` to the loop as the player's (`GameSimulation::send_player`), returning the latest frame's tick once
   /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since players
-  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameSimulation::check`.
+  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameServer::pump`.
   /// Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
-    let simulation: &GameSimulation = self.flow.get_running()?.get_simulation();
+    let simulation: &GameSimulation = self.server.get_simulation()?;
 
     // Refused only as above, each case shown elsewhere; nothing more to tell.
     simulation.send_player(control).ok()?;

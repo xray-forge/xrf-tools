@@ -23,9 +23,10 @@ pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
 use xrf_game_presentation::{
-  GameConsole, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind,
-  GameScreenshotPlace, GameViewTarget,
+  GameConsole, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace,
+  GameViewTarget,
 };
+use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
 use xrf_game_settings::GameSettingsStore;
 use xrf_logging::{LogFilter, LogLevels};

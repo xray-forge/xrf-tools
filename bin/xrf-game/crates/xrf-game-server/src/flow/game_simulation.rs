@@ -115,9 +115,9 @@ impl GameSimulation {
     })
   }
 
-  /// Returns the verdict of a replay that reached its recording's end and was asked to end the run there
-  /// (`--exit-at-end`); `None` before the end, or for any other game.
-  pub fn find_ended_replay(&self) -> Option<GameReplayVerdict> {
+  /// Takes the verdict of a replay that reached its recording's end and was asked to end the run there
+  /// (`--exit-at-end`), once; `None` before the end, after the take, or for any other game.
+  pub(crate) fn take_ended_replay(&mut self) -> Option<GameReplayVerdict> {
     let is_exit_at_end: bool = matches!(
       self.recording,
       Some(GameRecordingRequest::Replay {
@@ -130,13 +130,17 @@ impl GameSimulation {
       return None;
     }
 
-    self.replay_verdict.as_ref()?.get().cloned()
+    let verdict: GameReplayVerdict = self.replay_verdict.as_ref()?.get().cloned()?;
+
+    self.replay_verdict = None;
+
+    Some(verdict)
   }
 
   /// Takes the loop's events since the last call, in order, the one drain of them: logs gameplay (jumps, landings,
   /// weapons, deaths, bullets, damage, searches, effects and uses) and keeps A-Life events in the history with their
   /// tick. Returns every event taken, for a run that shows the game to play.
-  pub fn take_events(&mut self) -> Vec<LoopEvent<GameEvent>> {
+  pub(crate) fn take_events(&mut self) -> Vec<LoopEvent<GameEvent>> {
     let events: Vec<LoopEvent<GameEvent>> = self.game_loop.get_events().take();
 
     for told in &events {
@@ -290,7 +294,7 @@ impl GameSimulation {
   /// # Errors
   ///
   /// Returns the fault a step met, or the thread end (`LoopStatus::check`).
-  pub fn check(&self) -> XrfResult<()> {
+  pub(crate) fn check(&self) -> XrfResult<()> {
     self.game_loop.get_snapshots().get_status().check()
   }
 

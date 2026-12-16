@@ -4,7 +4,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Map, Value, json};
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopFrame, LoopPace, LoopStatus};
-use xrf_game_presentation::{GameConsoleRequestId, GameFlowStage};
+use xrf_game_presentation::GameConsoleRequestId;
+use xrf_game_server::GameFlowStage;
 use xrf_game_state::{GameClock, GameFrame, GameState};
 use xrf_logging::LogEntry;
 

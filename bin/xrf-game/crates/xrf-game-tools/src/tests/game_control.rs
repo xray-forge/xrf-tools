@@ -11,9 +11,10 @@ use xrf_game_command::CommandKind;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply, Pending};
 use xrf_game_loop::{GameLoop, LoopPace, LoopSession, LoopStepTaken};
 use xrf_game_presentation::{
-  GameConsoleFlights, GameConsoleRequestId, GameConsoleSource, GameFlowStage, GameScreenshotAnswer, GameScreenshotKind,
+  GameConsoleFlights, GameConsoleRequestId, GameConsoleSource, GameScreenshotAnswer, GameScreenshotKind,
   GameScreenshotPlace,
 };
+use xrf_game_server::GameFlowStage;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
 use xrf_game_wire::{GameCaptureMode, GameRequestKind, GameResponse, GameWaitFlow, GameWaitUntil};

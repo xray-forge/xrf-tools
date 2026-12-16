@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use xrf_error::XrfResult;
 use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_server::GameFlowStage;
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
@@ -11,7 +12,6 @@ use crate::input::game_window_takeover::GameWindowTakeover;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::layer::game_layers::GameLayers;
 use crate::play::game_cursor::GameCursor;
-use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::game_run_end::GameRunEnd;
 use crate::play::game_startup::GameStartup;
@@ -122,22 +122,12 @@ impl<'a> GamePlay<'a> {
 
       {
         xrf_profiler::scope!("main flow");
-        let is_background: bool = self.is_background();
-
-        self
-          .context
-          .flow
-          .advance(self.context.view, self.context.settings.get(), is_background)?;
+        self.context.advance_flow()?;
       }
 
       lap.end(GameMainPart::Flow);
 
-      if let Some(verdict) = self
-        .context
-        .flow
-        .get_running()
-        .and_then(|running| running.get_simulation().find_ended_replay())
-      {
+      if let Some(verdict) = self.context.flow.take_replayed() {
         return Ok(GameRunEnd::Replayed(verdict));
       }
 
@@ -215,15 +205,10 @@ impl<'a> GamePlay<'a> {
     }
   }
 
-  /// Returns whether the game is in the background, window input as it stands.
-  fn is_background(&self) -> bool {
-    self.context.background.is_background(&self.context.window_input)
-  }
-
   /// Sets the running game's audio gains from the settings, as the background is heard while in it.
   fn set_audio(&self) {
     if let Some(running) = self.context.flow.get_running() {
-      running.set_audio(&self.context.settings.get().audio, self.is_background());
+      running.set_audio(&self.context.settings.get().audio, self.context.is_background());
     }
   }
 
@@ -279,7 +264,7 @@ impl<'a> GamePlay<'a> {
 
     self.hand_cursor();
 
-    if !is_kept && self.context.flow.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
+    if !is_kept && self.context.get_stage() == GameFlowStage::Playing && Self::is_escape_menu(&event.kind) {
       match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(true) }) {
         Ok(line) => {
           self.context.run_console(&line, GameConsoleSource::Key);

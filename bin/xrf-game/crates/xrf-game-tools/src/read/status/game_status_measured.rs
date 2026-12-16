@@ -1,4 +1,5 @@
-use xrf_game_presentation::{GameLayerContext, GameMainTimes, GameRunning};
+use xrf_game_presentation::{GameLayerContext, GameMainTimes};
+use xrf_game_server::GameSimulation;
 
 use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_memory_reading::GameMemoryReading;
@@ -23,9 +24,9 @@ impl GameStatusMeasured {
     Self {
       memory: GameMemoryReading::of(tools.memory.get_last(), context.view.get_frame_report().as_deref()),
       tick_times: context
-        .flow
-        .get_running()
-        .map(|running: &GameRunning| GameTickTimes::read(running.get_simulation().get_loop())),
+        .server
+        .get_simulation()
+        .map(|simulation: &GameSimulation| GameTickTimes::read(simulation.get_loop())),
       main_times: context.main_times.clone(),
     }
   }

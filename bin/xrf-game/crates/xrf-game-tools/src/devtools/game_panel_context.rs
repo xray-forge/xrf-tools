@@ -8,7 +8,7 @@ use xrf_game_presentation::{
   GameFrameTimes, GameItemCatalog, GameItemIcons, GameLayerContext, GameMainTimes, GameMemoryView, GamePickView,
   GameRunning, GameSoundServer, GameSoundView, GameWeather, GameWeatherView,
 };
-use xrf_game_server::GameAlifeHistory;
+use xrf_game_server::{GameAlifeHistory, GameSimulation};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
@@ -70,6 +70,7 @@ impl<'a> GamePanelContext<'a> {
   /// pace come from the build's presentation status.
   pub(crate) fn of(context: &'a GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
+    let simulation: Option<&'a GameSimulation> = context.server.get_simulation();
 
     Self {
       settings: &context.settings,
@@ -78,18 +79,18 @@ impl<'a> GamePanelContext<'a> {
       pick_view: context.view,
       memory_view: context.view,
       sound_view: context.view,
-      game_loop: running.map(|running| running.get_simulation().get_loop()),
+      game_loop: simulation.map(GameSimulation::get_loop),
       pace: None,
       weather: running.map(GameRunning::get_weather),
       audio: running.map(|running| running.get_audio() as &dyn GameSoundServer),
-      alife_history: running.map(|running| running.get_simulation().get_alife_history()),
+      alife_history: simulation.map(GameSimulation::get_alife_history),
       frame_report: context.view.get_frame_report(),
       device: context.view.get_device(),
       click: None,
       inspected: tools.panels.get_inspected(),
       process_memory: tools.memory.get_last(),
       main_times: &context.main_times,
-      items: context.flow.get_presentation_host().map(|host| host.get_items()),
+      items: context.server.get_host().map(|host| host.parts.get_items()),
       item_icons: None,
       now,
     }

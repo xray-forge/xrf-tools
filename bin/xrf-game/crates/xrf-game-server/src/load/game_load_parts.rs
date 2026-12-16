@@ -5,7 +5,7 @@ use xrf_job::parallel::ThreadPool;
 /// What a run showing the game reads beside each load, on the load's own threads, so its parts are ready with the
 /// simulation's: the run's host once, the level's loading picture, what a new game starts with and what a level is
 /// shown by. `()` is the run with no view, which reads nothing.
-pub trait GameLoadParts {
+pub trait GameLoadParts: 'static {
   /// Whether the run shows each load in a view.
   const HAS_VIEW: bool;
 

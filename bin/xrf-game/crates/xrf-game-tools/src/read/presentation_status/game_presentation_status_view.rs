@@ -2,7 +2,8 @@ use std::collections::BTreeSet;
 use std::time::Instant;
 
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::{GameCameraManager, GameLayerContext, GameRunning, GameViewTarget};
+use xrf_game_presentation::{GameCameraManager, GameLayerContext, GameViewTarget};
+use xrf_game_server::GameSimulation;
 
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
@@ -29,9 +30,10 @@ impl GamePresentationStatusView {
 
     Self {
       view_target: camera_manager.get_view_target(),
-      camera: context.flow.get_running().and_then(|running: &GameRunning| {
-        camera_manager.read_camera(running.get_simulation().get_loop().get_snapshots(), now)
-      }),
+      camera: context
+        .server
+        .get_simulation()
+        .and_then(|simulation: &GameSimulation| camera_manager.read_camera(simulation.get_loop().get_snapshots(), now)),
       drawn: panels.get_drawn().clone(),
       debug_view: panels.get_debug_view(),
     }

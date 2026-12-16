@@ -10,9 +10,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_presentation::{
-  GameConsole, GameFlow, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GameQuitReason,
-  GameRunEnd, GameSaves, GameScreenshotTaker, GameStartup, GameWindowInput,
+  GameConsole, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GamePresentationLoad,
+  GameQuitReason, GameRunEnd, GameSaves, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
+use xrf_game_server::{GameLoadId, GameServer};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
 use xrf_game_tools::{GameControl, GameScreenshotDirectories, GameTools, GameWaitLog};
@@ -105,7 +106,7 @@ impl GameRun {
     let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
     // Made before the platform it wakes, for the threads that start before it: the load's, the endpoint's reader.
     let waker: PlatformWaker = PlatformWaker::default();
-    let mut flow: GameFlow = GameFlow::new(
+    let mut server: GameServer<GamePresentationLoad> = GameServer::new(
       plan.read_tree()?,
       plan.run.get_mode(),
       build_info!(),
@@ -113,13 +114,12 @@ impl GameRun {
       waker.to_waker(),
     );
     let is_starting: bool = start.is_some();
-
     // The load reads on the pool while the main thread starts the app, which needs no level: the renderer's own start
     // does not wait for the level's. A start no one watches that fails ends the run, so a bridge tells why and a check
     // exiting at its replay's end fails rather than wait at the menu.
-    if let Some(request) = start {
-      flow.start(request, true, !plan.run.is_attended())?;
-    }
+    let launch: Option<GameLoadId> = start
+      .map(|request| server.start(request, !plan.run.is_attended()))
+      .transpose()?;
 
     // Every part the tools create shares their state: the console, the endpoint's layer, the screenshot taker and the
     // overlay's half.
@@ -177,12 +177,13 @@ impl GameRun {
           &app.view,
           // Play owns the run's settings; the console and, through it, the bridge borrow them a line at a time.
           GameSettingsStore::new(settings, directories.get_settings_files()),
-          flow,
+          server,
           Self::get_window_input(window.window_input),
           console,
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
           screenshot_taker,
         )
+        .with_launch(launch)
         .with_saves(GameSaves::new(directories.get_saves_directory()))
         .with_development(window.is_development),
         layers,
@@ -196,7 +197,7 @@ impl GameRun {
       // exit.
       Self::save_settings(&mut context.settings);
       // The game ends while the renderer still runs, so its level is let go as any stopped game's is.
-      context.flow.stop(context.view);
+      context.stop_game();
 
       played
     };

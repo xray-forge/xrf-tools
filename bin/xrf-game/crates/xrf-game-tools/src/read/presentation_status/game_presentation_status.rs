@@ -1,7 +1,8 @@
 use std::time::Instant;
 
 use xrf_game_loop::{LoopFrame, LoopPace};
-use xrf_game_presentation::{GameFlowStage, GameLayerContext};
+use xrf_game_presentation::GameLayerContext;
+use xrf_game_server::GameFlowStage;
 use xrf_game_state::GameFrame;
 
 use crate::game_tools_state::GameToolsState;
@@ -42,12 +43,13 @@ impl GamePresentationStatus {
   pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     Self {
       at: now,
-      flow: context.flow.get_stage(),
-      is_menu_open: context.flow.is_menu_open(),
+      flow: context.get_stage(),
+      is_menu_open: context.is_menu_open(),
       game: context
         .flow
         .get_running()
-        .map(|running| GamePresentationStatusGame::read(running, now)),
+        .zip(context.server.get_simulation())
+        .map(|(running, simulation)| GamePresentationStatusGame::read(running, simulation, now)),
       view: GamePresentationStatusView::read(context, &tools.panels, now),
       tools: GamePresentationStatusTools::of(&tools.panels),
       is_window_input: context.window_input.is_playing(),

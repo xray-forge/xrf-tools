@@ -13,10 +13,10 @@ pub struct GameLoadStageState {
 }
 
 impl GameLoadStageState {
-  /// Creates a stage begun now.
-  pub fn begun() -> Self {
+  /// Creates a stage begun at `began`.
+  pub fn begun_at(began: Instant) -> Self {
     Self {
-      began: Some(Instant::now()),
+      began: Some(began),
       ..Self::default()
     }
   }

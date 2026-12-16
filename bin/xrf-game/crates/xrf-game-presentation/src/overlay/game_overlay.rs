@@ -11,7 +11,8 @@ use xrf_game_overlay::{
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
 use xrf_game_server::{
-  GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameSaveArguments, GameSaveCommand,
+  GameFlowStage, GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameRunHost,
+  GameSaveArguments, GameSaveCommand, GameSimulation,
 };
 use xrf_game_state::{
   GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
@@ -31,11 +32,11 @@ use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::overlay::game_overlay_built::GameOverlayBuilt;
 use crate::overlay::game_overlay_content::GameOverlayContent;
 use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
-use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::game_running::GameRunning;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_main_menu::GameMainMenu;
@@ -51,7 +52,7 @@ use crate::view::game_view_target::GameViewTarget;
 /// the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what the developer tools it
 /// is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a development run's, a
 /// release run's `()`. It takes keyboard and mouse while anything holds them: the player's screen
-/// (`GameRunning::get_screen`), the main menu (`GameFlow::is_menu_open`) or a hold of the tools', each read from its
+/// (`GameRunning::get_screen`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the tools', each read from its
 /// owner when asked. It builds about 30 times a second, sooner after input.
 pub struct GameOverlay {
   host: OverlayHost,
@@ -143,7 +144,7 @@ impl GameOverlay {
         .flow
         .get_running()
         .is_some_and(|running| running.get_screen().is_some()),
-      is_menu: context.flow.is_menu_open(),
+      is_menu: context.is_menu_open(),
     };
 
     self.tools.hold(holds)
@@ -183,7 +184,7 @@ impl GameOverlay {
   /// Closes the player's screen open over the game, letting input go back to the game.
   fn close_screen(&mut self, context: &mut GameLayerContext<'_>) {
     if let Some(running) = context.flow.get_running_mut() {
-      running.set_screen(None);
+      running.close_screen();
     }
 
     self.is_changed = true;
@@ -280,7 +281,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       ),
       OverlayTaken::CloseAsked(OverlayHold::Screen) => self.close_screen(context),
       // Only over a game played: with none the menu is all there is.
-      OverlayTaken::CloseAsked(OverlayHold::Menu) if context.flow.get_stage() == GameFlowStage::Playing => {
+      OverlayTaken::CloseAsked(OverlayHold::Menu) if context.get_stage() == GameFlowStage::Playing => {
         match GameMenuCommand::create_release_line(&GameMenuArguments { switch: Some(false) }) {
           Ok(line) => {
             context.run_console(&line, GameConsoleSource::Key);
@@ -299,13 +300,13 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
   /// a search window closes once its holder's model is refused, out of reach (X-Ray's `CUIActorMenu::CheckDistance`)
   /// or by the search rule.
   fn settle_input(&mut self, context: &mut GameLayerContext<'_>) -> GameInputReply {
-    let is_menu: bool = context.flow.is_menu_open();
+    let is_menu: bool = context.is_menu_open();
 
     if let Some(running) = context.flow.get_running_mut() {
       let is_gone: bool = running.is_screen_gone();
 
       if is_menu || is_gone {
-        running.set_screen(None);
+        running.close_screen();
       }
     }
 
@@ -369,16 +370,11 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     // Item pictures the last build drew, asked of the worker or leased as decoded, for the tools and screens alike.
     {
-      let host: Option<&Arc<GamePresentationHost>> = context.flow.get_presentation_host();
+      let host: Option<&GameRunHost<GamePresentationLoad>> = context.server.get_host();
 
       self.item_icons.update(
-        host.map(|host| host.get_items()),
-        || {
-          context
-            .flow
-            .get_game_host()
-            .and_then(|game| game.get_file_system().search().ok())
-        },
+        host.map(|host| host.parts.get_items()),
+        || host.and_then(|host| host.game.get_file_system().search().ok()),
         self.host.get_images(),
       );
     }
@@ -395,8 +391,9 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // The main menu is filled only while it shows: with no game, or over one it holds.
     let holds: OverlayHolds = self.read_holds(context);
     let is_menu: bool = holds.is_menu;
-    let host: Option<&Arc<GamePresentationHost>> = context.flow.get_presentation_host();
+    let host: Option<&Arc<GamePresentationHost>> = context.server.get_host().map(|host| &host.parts);
     let running: Option<&GameRunning> = context.flow.get_running();
+    let simulation: Option<&GameSimulation> = context.server.get_simulation();
     let is_over_game: bool = running.is_some();
 
     if is_menu {
@@ -411,10 +408,10 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // through the lens the world is drawn with: the firearm in hand from the frame, the rest from the models the
     // running game subscribes to.
     let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
-    let pace: Option<LoopPace> = running.map(|running| running.get_simulation().get_pace());
+    let pace: Option<LoopPace> = simulation.map(GameSimulation::get_pace);
     let is_actor_view: bool = context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor;
-    let latest: Option<Arc<LoopFrame<GameFrame>>> = running
-      .and_then(|running| running.get_simulation().get_loop().get_snapshots().read(now))
+    let latest: Option<Arc<LoopFrame<GameFrame>>> = simulation
+      .and_then(|simulation| simulation.get_loop().get_snapshots().read(now))
       .map(|frames| frames.latest);
     let weapon: Option<Arc<LoopModel<Option<GameWeaponModel>>>> =
       running.and_then(|running| running.get_hud_models().get_weapon());

@@ -1,9 +1,9 @@
-/// Main thread flow stage.
+/// Stage the game's flow stands at.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GameFlowStage {
-  /// No game runs and none loads: the menu shows.
+  /// No game runs and none loads: a run showing the game shows its menu.
   Menu,
-  /// Load running: its view covers the window and the player is held while the game opens beneath.
+  /// A load holds the game: it opens, or a run showing it has not yet released its view of the load.
   Loading,
   /// A game is played.
   Playing,

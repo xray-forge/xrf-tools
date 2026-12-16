@@ -29,3 +29,11 @@ pub enum GameServerEffect {
   /// Deletion of a save and its backup; the line answers once deleted.
   DeleteSave(GameSaveDeleteAsk),
 }
+
+impl GameServerEffect {
+  /// Returns whether it stops the game running or loading: a start or a stop, before which a run showing the game lets
+  /// its view go of the level.
+  pub fn is_stopping(&self) -> bool {
+    matches!(self, Self::Start { .. } | Self::Stop)
+  }
+}
