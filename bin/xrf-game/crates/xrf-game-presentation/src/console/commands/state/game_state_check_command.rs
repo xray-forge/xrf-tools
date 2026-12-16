@@ -1,9 +1,9 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameStateCheckRead;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::archive::game_state_check_read::GameStateCheckRead;
 
 /// `state_check`: writes each archived part of the world as a save would and reads it back strictly, between ticks
 /// (`GameStateCheckRead`). A developer's check, so a development run's.

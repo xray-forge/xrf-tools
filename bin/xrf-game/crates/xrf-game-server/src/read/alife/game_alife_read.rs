@@ -21,7 +21,7 @@ pub struct GameAlifeRead {
 
 impl GameAlifeRead {
   /// `alife status` read, without lists.
-  pub(crate) const STATUS: Self = Self { rows: 0 };
+  pub const STATUS: Self = Self { rows: 0 };
 
   /// A-Life panel read, 50 rows per list.
   pub const PANEL: Self = Self { rows: 50 };

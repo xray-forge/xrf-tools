@@ -1,10 +1,10 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameAlifeRead;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::alife::game_alife_read::GameAlifeRead;
 
 /// `alife status`, a verb of the A-Life group: shows where A-Life stands, read between ticks. A read, so a development
 /// build's.

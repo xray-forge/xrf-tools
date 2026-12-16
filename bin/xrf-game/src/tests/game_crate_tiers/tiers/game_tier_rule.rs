@@ -11,21 +11,29 @@ const ALLOWED: &[&str] = &[
   "composition -> foundation",
   "composition -> vocabulary",
   "composition -> system",
+  "server -> foundation",
+  "server -> vocabulary",
+  "server -> system",
+  "server -> composition",
+  "server -> server",
   "presentation -> foundation",
   "presentation -> vocabulary",
   "presentation -> system",
   "presentation -> composition",
+  "presentation -> server",
   "presentation -> presentation",
   "tools -> foundation",
   "tools -> vocabulary",
   "tools -> system",
   "tools -> composition",
+  "tools -> server",
   "tools -> presentation",
   "tools -> tools",
   "root -> foundation",
   "root -> vocabulary",
   "root -> system",
   "root -> composition",
+  "root -> server",
   "root -> presentation",
   "root -> tools",
   "root -> root",
@@ -143,9 +151,9 @@ fn refuses_a_crate_with_no_tier_or_an_unknown_one_and_leaves_its_edges_to_it() {
     graph.list_violations(),
     vec![
       "crates/xrf-game-alpha/Cargo.toml: declares no tier; add [package.metadata.xrf] with tier = \"<tier>\", one of: \
-       foundation, vocabulary, system, composition, presentation, tools, root",
+       foundation, vocabulary, system, composition, server, presentation, tools, root",
       "crates/xrf-game-beta/Cargo.toml [package.metadata.xrf]: tier \"middle\" is none of: foundation, vocabulary, \
-       system, composition, presentation, tools, root",
+       system, composition, server, presentation, tools, root",
     ]
   );
 }

@@ -6,6 +6,7 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal, C
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
+use xrf_game_server::GameAlifeHistory;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_ui::UiMainMenuAsk;
@@ -25,7 +26,6 @@ use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::timing::game_main_times::GameMainTimes;
-use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::view::game_camera_manager::GameCameraManager;

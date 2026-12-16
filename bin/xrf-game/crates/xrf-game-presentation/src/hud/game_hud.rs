@@ -1,3 +1,4 @@
+use xrf_game_server::GameWeaponReport;
 use xrf_game_state::{GameConditionModel, GameEffectModel, GameQuickModel};
 use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
@@ -52,7 +53,12 @@ impl GameHud {
     // The readout stands while the frame draws a firearm, as its model counts it.
     if let Some(weapon) = weapon.filter(|_| hand.is_some()) {
       let rounds: String = match weapon.fire_mode {
-        Some(mode) => format!("{}/{} {}", weapon.rounds, weapon.carried, Self::format_fire_mode(mode)),
+        Some(mode) => format!(
+          "{}/{} {}",
+          weapon.rounds,
+          weapon.carried,
+          GameWeaponReport::format_fire_mode(mode)
+        ),
         None => format!("{}/{}", weapon.rounds, weapon.carried),
       };
 
@@ -67,15 +73,6 @@ impl GameHud {
     hud.quick = quick.iter().map(Self::format_quick).collect();
 
     Some(hud)
-  }
-
-  /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1), else the shots a pull fires.
-  pub(crate) fn format_fire_mode(queue: i8) -> String {
-    if queue < 0 {
-      String::from("A")
-    } else {
-      queue.to_string()
-    }
   }
 
   /// Writes a lasting effect as its key, its stacks past one and its whole seconds left, rounded up so the last second

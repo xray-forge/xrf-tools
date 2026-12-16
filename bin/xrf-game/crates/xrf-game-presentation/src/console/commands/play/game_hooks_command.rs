@@ -1,9 +1,9 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameHooksRead;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::hooks::game_hooks_read::GameHooksRead;
 
 /// `hooks`: every hook point the game registered and whether it was replaced, read between two ticks. A read, so a
 /// development run's.

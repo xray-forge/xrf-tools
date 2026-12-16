@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameFindRead;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::find::game_find_read::GameFindRead;
 
 /// What `find` takes: the text to look for and how many objects to show.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

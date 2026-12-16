@@ -1,9 +1,9 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameStatusRead;
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_status_read::GameStatusRead;
 
 /// `status`: where the game stands, read between two ticks. A read, so a development run's.
 pub(crate) struct GameStatusCommand;

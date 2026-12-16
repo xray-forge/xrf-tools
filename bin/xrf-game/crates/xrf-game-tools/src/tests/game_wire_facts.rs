@@ -4,9 +4,8 @@
 use std::sync::Arc;
 
 use xrf_game_console::ConsoleAnswer;
-use xrf_game_presentation::{
-  GameAlifeEventsReading, GameCameraManager, GameConsole, GameFindRead, GameFlowStage, GameWindowInput,
-};
+use xrf_game_presentation::{GameCameraManager, GameConsole, GameFlowStage, GameWindowInput};
+use xrf_game_server::{GameAlifeEventsReading, GameFindRead};
 use xrf_game_wire::{GameLaunch, GameReadSubject, GameWaitFlow};
 
 use crate::control::game_wait_goal::GameWaitGoal;

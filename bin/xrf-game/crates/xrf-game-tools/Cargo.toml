@@ -40,6 +40,7 @@ xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-presentation = { workspace = true }
+xrf-game-server = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-wire = { workspace = true }

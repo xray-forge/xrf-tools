@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameInspectRead, GameInspectTarget};
+use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
+use xrf_game_server::{GameInspectRead, GameInspectTarget};
 
 use crate::devtools::game_panels::GamePanels;
 

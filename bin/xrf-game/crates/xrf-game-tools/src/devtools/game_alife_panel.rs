@@ -6,7 +6,7 @@ use xrf_game_devtools::{
   DevtoolsTableColumn,
 };
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{
+use xrf_game_server::{
   GameAlifeEventReading, GameAlifeEventsReading, GameAlifeHistory, GameAlifeLists, GameAlifeNearObject,
   GameAlifeNearSquad, GameAlifeRead, GameAlifeReport, GamePanelRead,
 };

@@ -1,0 +1,48 @@
+[package]
+name = "xrf-game-server"
+version = "0.1.0"
+publish = false
+description = "XRF game: the simulation's side of the game with no window: the reads of the running game every caller asks, and the A-Life history"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[package.metadata.xrf]
+tier = "server"
+
+[dependencies]
+serde = { workspace = true }
+xrf-collections = { workspace = true }
+xrf-error = { workspace = true }
+xrf-game-alife = { workspace = true }
+xrf-game-animation = { workspace = true }
+xrf-game-archive = { workspace = true }
+xrf-game-body = { workspace = true }
+xrf-game-console = { workspace = true }
+xrf-game-contract = { workspace = true }
+xrf-game-graph = { workspace = true }
+xrf-game-health = { workspace = true }
+xrf-game-hooks = { workspace = true }
+xrf-game-inventory = { workspace = true }
+xrf-game-loop = { workspace = true }
+xrf-game-movement = { workspace = true }
+xrf-game-objects = { workspace = true }
+xrf-game-state = { workspace = true }
+xrf-game-weapons = { workspace = true }
+xrf-game-world = { workspace = true }
+xrf-math = { workspace = true }
+xrf-physics = { workspace = true }
+xrf-spawn = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+xrf-game-attributes = { workspace = true }
+xrf-game-config = { workspace = true }
+xrf-game-effects = { workspace = true }
+xrf-game-state = { workspace = true, features = ["fixtures"] }
+
+[lints]
+workspace = true

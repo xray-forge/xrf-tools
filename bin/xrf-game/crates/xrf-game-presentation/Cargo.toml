@@ -2,7 +2,7 @@
 name = "xrf-game-presentation"
 version = "0.1.0"
 publish = false
-description = "XRF game: the game's presentation: the play cycle and its layers, the console and every system's commands, reads, input, screens, loading, saves, sound, weather, the HUD, visuals, render and view"
+description = "XRF game: the game's presentation: the play cycle and its layers, the console and every system's commands, the camera's reads, input, screens, loading, saves, sound, weather, the HUD, visuals, render and view"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -39,14 +39,10 @@ xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
-xrf-game-archive = { workspace = true }
-xrf-game-body = { workspace = true }
 xrf-game-command = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
-xrf-game-graph = { workspace = true }
-xrf-game-health = { workspace = true }
 xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
@@ -56,11 +52,11 @@ xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-platform = { workspace = true }
 xrf-game-save = { workspace = true }
+xrf-game-server = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-ui = { workspace = true }
 xrf-game-weapons = { workspace = true }
-xrf-game-world = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
@@ -81,8 +77,6 @@ xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
 
 [dev-dependencies]
-xrf-game-attributes = { workspace = true }
-xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }

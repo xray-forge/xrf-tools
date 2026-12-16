@@ -3,7 +3,7 @@ use xrf_game_state::GameInventoryModel;
 /// An owner's inventory as `inventory` reads it: who, its inventory as the window shows it, and for the player the
 /// weight it stops walking past. `None` names no owner the read found.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct GameInventoryReport {
+pub struct GameInventoryReport {
   pub(crate) owner: Option<(u64, String)>,
   pub(crate) inventory: GameInventoryModel,
   pub(crate) max_walk_kg: Option<f32>,

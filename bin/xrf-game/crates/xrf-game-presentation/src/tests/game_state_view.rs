@@ -1,5 +1,4 @@
-//! The game state as presentation sees it: the view drawn from the loop's frames, the look the mouse turns, and the
-//! reads that find objects on the level played.
+//! The game state as presentation sees it: the view drawn from the loop's frames and the look the mouse turns.
 
 use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
@@ -8,21 +7,13 @@ use std::time::{Duration, Instant};
 use xrf_game_contract::{MovementAction, MovementHeading};
 use xrf_game_loop::{LoopRead, LoopSnapshots, LoopStepper};
 use xrf_game_movement::MovementCamera;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRegistry};
 use xrf_game_settings::GameInputSettings;
-use xrf_game_state::fixtures::fixture_states::{
-  LEVEL, SPAWN_LEVEL, assert_near, holds_player, player_id, press, state, stepper, travel_state,
-};
+use xrf_game_state::fixtures::fixture_states::{assert_near, press, stepper};
 use xrf_game_state::{GameCommand, GameFrame, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostView, WorldViewProvider};
 
-use crate::read::find::game_find_read::GameFindRead;
-use crate::read::find::game_find_report::GameFindReport;
-use crate::read::find::game_goto_read::GameGotoRead;
-use crate::read::find::game_goto_report::GameGotoReport;
-use crate::read::game_read::GameRead;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_control_rotation::GameControlRotation;
 use crate::view::game_view_provider::GameViewProvider;
@@ -149,68 +140,4 @@ fn turns_the_look_as_the_mouse_moves_and_sends_it_once_a_change() {
   // Facing where the simulation was stood sends nothing back.
   control_rotation.face(MovementHeading::default());
   assert_eq!(control_rotation.take_changed(), None);
-}
-
-#[test]
-fn stands_the_players_record_on_the_level_played_from_the_start_not_on_the_spawns() {
-  let started: GameState = state();
-  let place: ObjectPlace = started.world.objects.get_place(player_id()).expect("a place");
-
-  // Where movement stands its feet, on the level played, teleported with no way between; on no vertex of a graph that
-  // holds none, nor a node of a level without an AI map.
-  assert_near(place.position, started.get_player_mover().expect("a mover").get_feet());
-  assert_eq!(place.level, Some(LEVEL));
-  assert_eq!((place.game_vertex, place.level_vertex), (None, None));
-  assert_eq!(
-    travel_state()
-      .world
-      .objects
-      .get_place(player_id())
-      .expect("a place")
-      .game_vertex,
-    Some(0),
-    "the level's vertex nearest the feet"
-  );
-  assert!(holds_player(&started.world.objects, LEVEL));
-  assert!(!holds_player(&started.world.objects, SPAWN_LEVEL));
-  assert_eq!(started.world.objects.get_teleports(player_id()).count, 1);
-
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), started);
-
-  stepper.step([press(MovementAction::Forward, true)]).expect("a step");
-  stepper.step([]).expect("a step");
-
-  let objects: &ObjectRegistry = &stepper.get_state().world.objects;
-
-  // Kept on the level played as it flies, moved there, never teleported again.
-  assert_eq!(objects.get_level(player_id()), Some(LEVEL));
-  assert!(holds_player(objects, LEVEL));
-  assert_eq!(objects.get_teleports(player_id()).count, 1);
-
-  // The actor's level is the level played: its own row and the field's stand on it, and `goto` shows an object there.
-  let found: GameFindReport = GameFindRead {
-    text: String::from("actor"),
-    rows: GameFindRead::ROWS,
-  }
-  .read(&stepper);
-
-  assert_eq!(found.actor_level, Some(LEVEL));
-  assert!(found.rows.iter().all(|row| row.is_on_actor_level));
-  assert!(found.rows.iter().any(|row| row.id == player_id()));
-
-  let stalker: GameFindReport = GameFindRead {
-    text: String::from("stalker_2"),
-    rows: GameFindRead::ROWS,
-  }
-  .read(&stepper);
-
-  assert!(stalker.rows[0].is_on_actor_level && stalker.rows[0].distance_m.is_some());
-
-  let shown: GameGotoReport = GameGotoRead {
-    id: ObjectId::of_index(2),
-  }
-  .read(&stepper);
-
-  assert_eq!(shown.actor_level, Some(LEVEL));
-  assert!(shown.find_shown().is_ok(), "{:?}", shown.find_shown());
 }

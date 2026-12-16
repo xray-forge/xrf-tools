@@ -1,10 +1,10 @@
 # xrf-game-presentation
 
 The game's presentation: everything the player sees, hears and does in a running game on the main thread, drawn from
-the simulation's frames and models and sent to the loop only as commands. It names the simulation's crates and the
-other presentation crates, never the developer tools, the control endpoint's wire or the game's root, as its tier says
-([crate tiers](../../README.md#how-it-fits-together)). The root assembles a run from it: the launch plan, the tools and
-the window it opens.
+the simulation's frames and models and sent to the loop only as commands. It names the simulation's crates, the
+server (`xrf-game-server`, whose reads its console asks) and the other presentation crates, never the developer tools,
+the control endpoint's wire or the game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)).
+The root assembles a run from it: the launch plan, the tools and the window it opens.
 
 ## Parts
 
@@ -16,7 +16,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
 | `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.     |
 | `console/`    | The game console, every system's commands, the lends a line runs against, and agents' lines in flight.           |
-| `read/`       | Reads of the running game the console, the panels and the bridge answer from: A-Life, objects, finds, events.    |
+| `read/`       | The camera's readings, and the reads the console's time and rules commands answer from.                          |
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
 | `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |
 | `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.             |

@@ -6,7 +6,8 @@ use xrf_game_console::Pending;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
-use xrf_game_presentation::{GameConsoleState, GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead};
+use xrf_game_presentation::GameConsoleState;
+use xrf_game_server::{GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 

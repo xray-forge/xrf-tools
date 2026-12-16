@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameTimeOfDayRead;
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::game_time_of_day_read::GameTimeOfDayRead;
 
 /// What `time` takes: the time of day to move forward to, shown with none.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

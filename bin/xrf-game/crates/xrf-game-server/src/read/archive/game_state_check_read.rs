@@ -15,7 +15,7 @@ use crate::read::game_read::GameRead;
 /// `state_check`: copies the world as a save's snapshot would, timing it, then writes every part a save keeps as a save
 /// of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a tick, shows on a real
 /// level. Unlike other reads it walks whole tables, a developer's check asked between ticks.
-pub(crate) struct GameStateCheckRead;
+pub struct GameStateCheckRead;
 
 impl GameStateCheckRead {
   /// Checks every part of `world` and `progress` a save keeps, each written and read back alone through `keys`. Every

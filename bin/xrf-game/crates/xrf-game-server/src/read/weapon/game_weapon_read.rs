@@ -9,7 +9,7 @@ use crate::read::weapon::game_weapon_report::GameWeaponReport;
 /// `weapon` read: the player's drawn firearm as the frame and the HUD's model show it, with the recoil playing; `None`
 /// with no firearm drawn. It reads the player's own rows and boxes alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GameWeaponRead;
+pub struct GameWeaponRead;
 
 impl GameRead for GameWeaponRead {
   type Report = Option<GameWeaponReport>;

@@ -11,8 +11,8 @@ use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 /// `goto` read: where object `id` is shown (its own or its outermost holder's place), its graph level and the actor's.
 /// The console places the free camera from it on the main thread, so nothing reaches the loop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GameGotoRead {
-  pub(crate) id: ObjectId,
+pub struct GameGotoRead {
+  pub id: ObjectId,
 }
 
 impl GameGotoRead {

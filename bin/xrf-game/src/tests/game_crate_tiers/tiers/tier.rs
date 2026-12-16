@@ -48,17 +48,37 @@ pub(crate) const TIERS: &[Tier] = &[
   Tier {
     name: "composition",
     names: &["foundation", "vocabulary", "system"],
-    rule: "The composition names foundation, vocabulary and system crates, never presentation, tools or the root.",
+    rule: "The composition names foundation, vocabulary and system crates, never the server, presentation, tools \
+           or the root.",
     fixes: &[
       "moving what both read into a vocabulary or foundation crate;",
-      "having presentation, tools or the root read the state, never the state them.",
+      "having the server, presentation, tools or the root read the state, never the state them.",
+    ],
+    headless: true,
+    names_transport: false,
+  },
+  Tier {
+    name: "server",
+    names: &["foundation", "vocabulary", "system", "composition", "server"],
+    rule: "A server crate names the composition, the tiers below it and server crates, never presentation, tools \
+           or the root.",
+    fixes: &[
+      "moving what it needs into a server crate, if it names no window;",
+      "having presentation hand it in through a type the server crate owns.",
     ],
     headless: true,
     names_transport: false,
   },
   Tier {
     name: "presentation",
-    names: &["foundation", "vocabulary", "system", "composition", "presentation"],
+    names: &[
+      "foundation",
+      "vocabulary",
+      "system",
+      "composition",
+      "server",
+      "presentation",
+    ],
     rule: "A presentation crate names the simulation's crates and presentation crates, never tools or the root.",
     fixes: &[
       "moving what both use into a presentation crate;",
@@ -74,6 +94,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "composition",
+      "server",
       "presentation",
       "tools",
     ],
@@ -92,6 +113,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "vocabulary",
       "system",
       "composition",
+      "server",
       "presentation",
       "tools",
       "root",

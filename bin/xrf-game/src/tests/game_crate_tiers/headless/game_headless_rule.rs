@@ -23,6 +23,7 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
     crates: vec![
       CrateNode::fixture("xrf-game-alpha", Some("system")),
       CrateNode::fixture("xrf-game-state", Some("composition")),
+      CrateNode::fixture("xrf-game-server", Some("server")),
       CrateNode::fixture("xrf-game-view", Some("presentation")),
     ],
   };
@@ -30,6 +31,7 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
     packages: vec![
       DependencyNode::fixture("xrf-game-alpha", &["xrf-shared"]),
       DependencyNode::fixture("xrf-game-state", &["xrf-game-alpha", "xrf-plain"]),
+      DependencyNode::fixture("xrf-game-server", &["xrf-plain", "egui"]),
       DependencyNode::fixture("xrf-game-view", &["egui"]),
       DependencyNode::fixture("xrf-plain", &["log"]),
       DependencyNode::fixture("xrf-shared", &["log", "egui"]),
@@ -43,6 +45,9 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
   The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
        crate that names no window.",
       "xrf-game-state (composition) -> xrf-game-alpha -> xrf-shared -> egui
+  The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
+       crate that names no window.",
+      "xrf-game-server (server) -> egui
   The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
        crate that names no window.",
     ]

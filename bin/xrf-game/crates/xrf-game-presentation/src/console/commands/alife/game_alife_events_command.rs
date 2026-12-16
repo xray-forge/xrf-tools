@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameAlifeEventsReading;
 
 use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 
 /// What `alife events` takes: how many of the newest events to show.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

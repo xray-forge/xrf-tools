@@ -12,16 +12,16 @@ use crate::read::patrol::game_patrol_list_row::GamePatrolListRow;
 /// `patrol list` read: up to `rows` spawn patrols whose first point lies on the actor's level, by the straight distance
 /// from the actor to their nearest point, then by name. It walks the patrols once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GamePatrolListRead {
-  pub(crate) rows: usize,
+pub struct GamePatrolListRead {
+  pub rows: usize,
 }
 
 impl GamePatrolListRead {
   /// Default row count.
-  pub(crate) const ROWS: usize = 50;
+  pub const ROWS: usize = 50;
 
   /// Most rows a read lists.
-  pub(crate) const MAX_ROWS: usize = 200;
+  pub const MAX_ROWS: usize = 200;
 }
 
 impl GameRead for GamePatrolListRead {

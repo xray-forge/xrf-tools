@@ -8,10 +8,8 @@ use xrf_game_console::ConsoleAnswer;
 use xrf_game_devtools::{DevtoolsAlife, DevtoolsAlifeRequest, DevtoolsTable, DevtoolsTableColumn};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{
-  GameAlifeEventKindReading, GameAlifeEventReading, GameAlifeEventsReading, GameAlifeHistory, GameCameraManager,
-  GameConsole, GameFrameTimes,
-};
+use xrf_game_presentation::{GameCameraManager, GameConsole, GameFrameTimes};
+use xrf_game_server::{GameAlifeEventKindReading, GameAlifeEventReading, GameAlifeEventsReading, GameAlifeHistory};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};

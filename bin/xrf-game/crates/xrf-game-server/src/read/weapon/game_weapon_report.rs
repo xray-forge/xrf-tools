@@ -1,12 +1,10 @@
 use xrf_game_state::{GameHandFrame, GameWeaponModel};
 use xrf_game_weapons::WeaponMotionPlay;
 
-use crate::hud::game_hud::GameHud;
-
 /// The player's drawn firearm as `weapon` reads it: what it does and its motion as the frame holds them, its rounds as
 /// the HUD's model counts them, and the recoil playing, which only this read shows.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GameWeaponReport {
+pub struct GameWeaponReport {
   pub(crate) hand: GameHandFrame,
   pub(crate) weapon: GameWeaponModel,
   /// Radians the weapon's recoil climbed and swung the view, zero with none playing.
@@ -14,6 +12,15 @@ pub(crate) struct GameWeaponReport {
 }
 
 impl GameWeaponReport {
+  /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1), else the shots a pull fires.
+  pub fn format_fire_mode(queue: i8) -> String {
+    if queue < 0 {
+      String::from("A")
+    } else {
+      queue.to_string()
+    }
+  }
+
   /// Lines of the firearm: what it is and does, its motion, its rounds as the HUD reads them, then any recoil playing.
   pub(crate) fn describe(&self) -> Vec<String> {
     let GameHandFrame { hand, now, dispersion } = &self.hand;
@@ -47,7 +54,7 @@ impl GameWeaponReport {
         weapon.carried,
         weapon.fire_mode.map_or_else(String::new, |mode| format!(
           ", fire mode {}",
-          GameHud::format_fire_mode(mode)
+          Self::format_fire_mode(mode)
         ))
       ),
       format!("ammo {}", weapon.ammo.as_deref().unwrap_or("none")),

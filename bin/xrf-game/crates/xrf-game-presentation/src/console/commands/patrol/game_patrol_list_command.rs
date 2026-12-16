@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GamePatrolListRead;
 
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 
 /// What `patrol list` takes: how many patrols to list, nearest first.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

@@ -145,6 +145,7 @@ xrf-game-platform = { path = "bin/xrf-game/crates/xrf-game-platform" }
 xrf-game-presentation = { path = "bin/xrf-game/crates/xrf-game-presentation" }
 xrf-game-save = { path = "bin/xrf-game/crates/xrf-game-save" }
 xrf-game-script = { path = "bin/xrf-game/crates/xrf-game-script" }
+xrf-game-server = { path = "bin/xrf-game/crates/xrf-game-server" }
 xrf-game-settings = { path = "bin/xrf-game/crates/xrf-game-settings" }
 xrf-game-simulation = { path = "bin/xrf-game/crates/xrf-game-simulation" }
 xrf-game-sound = { path = "bin/xrf-game/crates/xrf-game-sound" }

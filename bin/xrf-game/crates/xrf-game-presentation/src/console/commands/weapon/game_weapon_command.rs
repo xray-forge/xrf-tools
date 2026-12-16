@@ -1,10 +1,10 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameWeaponRead;
 
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::weapon::game_weapon_read::GameWeaponRead;
 
 /// `weapon`, the weapon group's own command: shows the player's drawn firearm as it stands between two ticks.
 pub(crate) struct GameWeaponCommand;

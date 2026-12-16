@@ -8,7 +8,7 @@ use crate::read::game_read::GameRead;
 /// Hooks read: every resolved hook, in name order, with its kind and whether it still holds the system default. It
 /// copies names and flags and calls no function.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct GameHooksRead;
+pub struct GameHooksRead;
 
 impl GameRead for GameHooksRead {
   type Report = Vec<HookListing>;

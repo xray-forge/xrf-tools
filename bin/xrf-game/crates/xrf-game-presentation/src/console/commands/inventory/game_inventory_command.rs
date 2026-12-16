@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameInventoryRead;
 
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
-use crate::read::inventory::game_inventory_read::GameInventoryRead;
 
 /// What `inventory` takes: the owner whose inventory it lists.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

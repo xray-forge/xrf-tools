@@ -5,10 +5,10 @@ use serde::Serialize;
 use serde_json::Value;
 use xrf_game_console::Pending;
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{
-  GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameAlifeReading, GameConsoleState, GameFindRead,
-  GameInspectRead, GameInspectReading, GameInspectTarget, GameRead, GameSoundRead, GameSoundReading, GameSoundServer,
-  GameStatusRead, GameWeather,
+use xrf_game_presentation::{GameConsoleState, GameSoundRead, GameSoundReading, GameSoundServer, GameWeather};
+use xrf_game_server::{
+  GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameAlifeReading, GameFindRead, GameInspectRead,
+  GameInspectReading, GameInspectTarget, GameRead, GameStatusRead,
 };
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};

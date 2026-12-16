@@ -5,7 +5,7 @@ use crate::read::find::game_goto_object::GameGotoObject;
 
 /// `goto` read result: requested id, actor graph level, and the object, `None` when unknown.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GameGotoReport {
+pub struct GameGotoReport {
   pub(crate) id: ObjectId,
   /// Actor graph level; `None` when none.
   pub(crate) actor_level: Option<u8>,
@@ -15,7 +15,7 @@ pub(crate) struct GameGotoReport {
 impl GameGotoReport {
   /// Returns the object when the view can go to it, or why not: unknown id, or shown on a level other than the actor's,
   /// the only one shown.
-  pub(crate) fn find_shown(&self) -> Result<&GameGotoObject, String> {
+  pub fn find_shown(&self) -> Result<&GameGotoObject, String> {
     let Some(object) = &self.object else {
       return Err(format!(
         "No object {}: the registry holds none by that id, or let it go",
@@ -37,7 +37,7 @@ impl GameGotoReport {
   }
 
   /// Describes where the object is shown and what holds it.
-  pub(crate) fn describe_place(&self, object: &GameGotoObject) -> Vec<String> {
+  pub fn describe_place(&self, object: &GameGotoObject) -> Vec<String> {
     let position: Vec3 = object.position;
     let mut lines: Vec<String> = vec![format!(
       "{} {} stands at x {:.1} y {:.1} z {:.1}",

@@ -3,9 +3,9 @@ use std::collections::VecDeque;
 use xrf_game_alife::AlifeEvent;
 use xrf_game_loop::LoopEvent;
 
-/// Last [`Self::CAPACITY`] A-Life events in order with their ticks, and how many older ones were dropped. It belongs to
-/// presentation, kept on the main thread from events play takes, and never reaches the loop, state, digests or
-/// recordings. Events name objects by id, as `inspect` and `find` take them.
+/// Last [`Self::CAPACITY`] A-Life events in order with their ticks, and how many older ones were dropped. It is kept on
+/// the main thread from events play takes, and never reaches the loop, state, digests or recordings. Events name
+/// objects by id, as `inspect` and `find` take them.
 #[derive(Debug, Default)]
 pub struct GameAlifeHistory {
   /// Entries, oldest first.

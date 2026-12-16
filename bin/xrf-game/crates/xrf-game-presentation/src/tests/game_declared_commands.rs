@@ -3,6 +3,7 @@ use std::sync::Arc;
 use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments, CommandValues};
 use xrf_game_contract::Difficulty;
 use xrf_game_navigation::PatrolRouteType;
+use xrf_game_server::{GameAlifeEventsReading, GameFindRead, GamePatrolListRead};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
@@ -92,9 +93,6 @@ use crate::console::commands::weather::game_weather_set_command::{GameWeatherSet
 use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::read_back;
-use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
-use crate::read::find::game_find_read::GameFindRead;
-use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 #[test]

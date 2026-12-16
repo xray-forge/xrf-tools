@@ -3,8 +3,9 @@
 The native game, an early prototype. It starts a new game from a spawn of an X-Ray game tree, as X-Ray's `start`
 command does, shows the actor's level in a window, and lets you walk the actor or fly a free camera.
 
-The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window. Presentation, the
-play cycle with its console, reads, input, screens, loading, sound, weather, visuals and view, is
+The simulation is [xrf-game-state](crates/xrf-game-state/README.md), which builds with no window, and the reads of
+the running game are [xrf-game-server](crates/xrf-game-server/README.md)'s. Presentation, the play cycle with its
+console, input, screens, loading, sound, weather, visuals and view, is
 [xrf-game-presentation](crates/xrf-game-presentation/README.md); settings are
 [xrf-game-settings](crates/xrf-game-settings/README.md); the developer tools are
 [xrf-game-tools](crates/xrf-game-tools/README.md). The binary's library holds the rest except `main`: the arguments
@@ -464,7 +465,7 @@ Data lives for one of three spans:
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
 `tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, or one of
-the four simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui).
+the five simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui).
 
 **Foundation**, naming only foundation crates:
 
@@ -513,6 +514,11 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 
 - [xrf-game-state](crates/xrf-game-state/README.md): the simulation composed: state, phases, recording, saves.
 
+**Server**, naming the four tiers above and server crates, with no window and no transport:
+
+- [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: the reads of the running
+  game every caller asks, and the A-Life history.
+
 **Presentation**, naming the simulation's tiers and presentation crates:
 
 - [xrf-game-settings](crates/xrf-game-settings/README.md): presets, the settings file and the settings store.
@@ -520,8 +526,8 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 - [xrf-game-overlay](crates/xrf-game-overlay/README.md): the single egui host for every screen.
 - [xrf-game-ui](crates/xrf-game-ui/README.md): the player's screens: HUD, inventory, search, menu.
 - [xrf-game-presentation](crates/xrf-game-presentation/README.md): the game's presentation: the play cycle and its
-  layers, the console with every system's commands, the reads, input, screens and the overlay's player half, loading,
-  saves, sound, weather, visuals, the renderer's view and the camera.
+  layers, the console with every system's commands, input, screens and the overlay's player half, loading, saves,
+  sound, weather, visuals, the renderer's view and the camera with its reads.
 
 **Tools**, naming every tier but the root:
 

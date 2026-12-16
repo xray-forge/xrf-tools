@@ -1,17 +1,12 @@
 use std::sync::Arc;
-use std::time::Duration;
 
-use xrf_game_alife::{AlifeEvent, AlifeListener};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
-use xrf_game_hooks::{HookKind, HookListing};
-use xrf_game_loop::{GameLoop, LoopSession, LoopStepper};
-use xrf_game_objects::ObjectRegistry;
+use xrf_game_hooks::HookListing;
+use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{hooked_state, resolved_hooks, start_loop};
 
 use crate::fixtures::fixture_console::{run_line, wait_line};
-use crate::read::game_read::GameRead;
-use crate::read::hooks::game_hooks_read::GameHooksRead;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 
@@ -61,38 +56,6 @@ fn lists_every_point_the_game_registers_in_name_order_with_its_kind() {
     "in columns as wide as their widest: {:?}",
     answer.lines
   );
-}
-
-#[test]
-fn says_a_point_a_script_replaced() {
-  let mut state: GameState = hooked_state();
-
-  state
-    .hooks
-    .alife
-    .on_switched
-    .replace(Arc::new(|_: &ObjectRegistry, _: &AlifeEvent| {}) as Arc<AlifeListener>);
-
-  let stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
-  let listed: Vec<HookListing> = GameHooksRead.read(&stepper);
-  let replaced: Vec<&str> = listed
-    .iter()
-    .filter(|listing| !listing.is_default)
-    .map(|listing| listing.name.as_str())
-    .collect();
-
-  let switched: usize = listed
-    .iter()
-    .position(|listing| listing.name == "alife.on_switched")
-    .expect("the switch point listed");
-
-  assert_eq!(replaced, ["alife.on_switched"]);
-  assert_eq!(listed[switched].kind, HookKind::Event);
-  assert_eq!(
-    split_lines(&GameHooksRead::describe(listed))[switched],
-    ["alife.on_switched", "event", "replaced"]
-  );
-  assert_eq!(GameHooksRead::describe(Vec::new()).lines, ["No hook is resolved"]);
 }
 
 #[test]
