@@ -4,12 +4,10 @@ use xrf_game_body::CreatureBody;
 use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_health::CreatureVisualConfig;
 
-use crate::host::game_configs::GameConfigs;
-
 /// What a visual a creature wears gives its hits, read from the user data of the skeleton its body came from as
 /// `CAI_Stalker::reload` reads `LL_UserData`. `GameCaches::get_health_visuals` reads each visual through it once.
 pub(crate) struct GameHealthVisuals<'a> {
-  pub(crate) configs: &'a GameConfigs,
+  pub(crate) configs: &'a dyn ConfigSource,
 }
 
 impl GameHealthVisuals<'_> {
@@ -20,7 +18,7 @@ impl GameHealthVisuals<'_> {
       return Arc::default();
     };
     let mut issues: ConfigIssues = ConfigIssues::default();
-    let config: Arc<CreatureVisualConfig> = match self.configs.read_user_data((&*body.visual, text)) {
+    let config: Arc<CreatureVisualConfig> = match self.configs.read_text(&body.visual, text) {
       Ok(user_data) => Arc::new(CreatureVisualConfig::read(
         (self.configs.get_system(), &user_data),
         &mut issues,

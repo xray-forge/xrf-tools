@@ -1,11 +1,10 @@
-use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
+use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader};
 use xrf_game_navigation::NavigationLocation;
 use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
 
-use crate::host::game_configs::GameConfigs;
 use crate::state::game_spawn_command::GameSpawnCommand;
 use crate::state::game_spawn_error::GameSpawnError;
 use crate::state::game_state::GameState;
@@ -55,8 +54,12 @@ impl GameState {
 
   /// The class `system.ltx` gives `section` and what it makes a creature with, which must name a visual.
   fn read_spawned(&self, section: &str) -> Result<(ClsId, SimulationCreature), GameSpawnError> {
-    let configs: &GameConfigs = self.static_data.configs.as_deref().ok_or(GameSpawnError::NoConfigs)?;
-    let system: &ConfigFile = configs.get_system();
+    let system: &ConfigFile = self
+      .static_data
+      .configs
+      .as_ref()
+      .ok_or(GameSpawnError::NoConfigs)?
+      .get_system();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let no_class = || GameSpawnError::NoClass {
       section: String::from(section),

@@ -7,6 +7,7 @@ use xrf_game_movement::Mover;
 use xrf_game_save::{SaveFile, SaveHeader};
 use xrf_job::parallel::ThreadPool;
 
+use crate::host::game_configs::GameConfigs;
 use crate::record::game_recorder::GameRecorder;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_session::GameReplaySession;
@@ -81,7 +82,8 @@ impl GameSession {
         seed: request.game.get_seed(),
         rules: request.game.get_start_rules(),
         mover: Mover::new(camera, request.mode),
-        host: &host,
+        configs: Arc::<GameConfigs>::clone(host.get_configs()),
+        materials: host.get_materials(),
         visuals,
         physics,
         map,

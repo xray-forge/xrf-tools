@@ -6,8 +6,6 @@ use xrf_game_config::{ConfigIssues, ConfigSource};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_visual::{AnimatedSkeleton, AnimationClipInfo};
 
-use crate::host::game_configs::GameConfigs;
-
 /// Reads the firearms a new game runs from the tree's configs, their hud motions timed by the motions of the hands
 /// `[actor_hud_05]` draws, as `player_hud::load_default` loads them.
 pub(crate) struct GameWeaponConfigs;
@@ -15,7 +13,7 @@ pub(crate) struct GameWeaponConfigs;
 impl GameWeaponConfigs {
   /// Reads every firearm section of `configs` with the motions of the hands' model, whose skeleton `skeletons` reads;
   /// firearms keep no timed motion where the hands do not read, each state then lasting the missing motion's time.
-  pub(crate) fn read(configs: &GameConfigs, skeletons: &dyn SkeletonSource) -> WeaponConfigs {
+  pub(crate) fn read(configs: &dyn ConfigSource, skeletons: &dyn SkeletonSource) -> WeaponConfigs {
     let started: Instant = Instant::now();
     let motions: HandsMotions = Self::read_hands_visual(configs)
       .map_or_else(HandsMotions::default, |visual| Self::read_motions(&visual, skeletons));
@@ -28,7 +26,7 @@ impl GameWeaponConfigs {
 
   /// The hands' model, as `player_hud::load` reads its section, each issue with it said as a warning; `None` where it
   /// names none.
-  fn read_hands_visual(configs: &GameConfigs) -> Option<String> {
+  fn read_hands_visual(configs: &dyn ConfigSource) -> Option<String> {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let visual: Option<String> = configs
       .get_system()

@@ -24,6 +24,10 @@ impl TextConfigSource {
   }
 
   /// Reads `text` as the file at `path`, its sections' parents resolved.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the text does not parse or has an include.
   fn resolve(path: &str, text: &str) -> XrfResult<ConfigFile> {
     let ltx: Ltx = Ltx::read_from_str(text).and_then(Ltx::into_inherited)?;
 
@@ -43,5 +47,10 @@ impl ConfigSource for TextConfigSource {
       .ok_or_else(|| XrfError::not_found(format!("no file '{path}'")))?;
 
     Self::resolve(path, text)
+  }
+
+  /// Reads `text` with its sections' parents resolved, refusing one with an include, which this source does not resolve.
+  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
+    Self::resolve(name, text)
   }
 }

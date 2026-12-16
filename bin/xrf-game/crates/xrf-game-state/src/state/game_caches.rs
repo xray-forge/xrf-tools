@@ -3,12 +3,11 @@ use std::sync::Arc;
 
 use xrf_game_body::{CreatureBody, HitBoxCache};
 use xrf_game_collision::ShellCache;
-use xrf_game_config::ConfigFile;
+use xrf_game_config::{ConfigFile, ConfigSource};
 use xrf_game_health::{CreatureVisualConfig, CreatureVisualConfigs};
 use xrf_game_objects::ObjectRecord;
 
 use crate::hit::game_health_visuals::GameHealthVisuals;
-use crate::host::game_configs::GameConfigs;
 use crate::spawn::game_custom_data::GameCustomData;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
@@ -90,7 +89,7 @@ impl GameCaches {
   /// weighs the same whatever was read before. Without configs nothing is read, and no visual changes a hit.
   pub(crate) fn get_health_visuals<'a>(
     &mut self,
-    configs: Option<&GameConfigs>,
+    configs: Option<&dyn ConfigSource>,
     bodies: impl IntoIterator<Item = &'a CreatureBody>,
   ) -> &CreatureVisualConfigs {
     if let Some(configs) = configs {

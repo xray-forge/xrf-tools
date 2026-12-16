@@ -15,7 +15,6 @@ use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 
-use crate::host::game_configs::GameConfigs;
 use crate::phase::game_channels::GameChannels;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_start::GameStart;
@@ -43,22 +42,20 @@ impl GameState {
       seed,
       rules,
       mover,
-      host,
+      configs,
+      materials,
       visuals,
       physics,
       map,
       pool,
     } = parts;
-    // The level's physics and the player's material sounds both read the game materials.
-    let materials: &GameMtlFile = host.get_materials();
-    let configs: &GameConfigs = host.get_configs();
     let sound_table: MaterialSoundTable =
       MaterialSoundTable::of_materials(materials, MaterialSoundTable::ACTOR_MATERIAL);
     let ladders: Arc<[MovementLadder]> = start.ladders.get(start.graph_level);
     let navigation: NavigationConfig = NavigationConfig {
       locomotion: Arc::new(start.locomotion),
     };
-    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(configs, &*visuals.skeletons));
+    let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(&*configs, &*visuals.skeletons));
     let GameLevelVisuals { skeletons, shells } = visuals;
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
     let shells: ShellCache = Self::read_shells(&start.objects, shells, pool);
@@ -89,7 +86,7 @@ impl GameState {
         inventory: start.inventory,
         items: start.items,
         creature_shapes: start.creature_shapes,
-        configs: Some(Arc::clone(host.get_configs())),
+        configs: Some(configs),
         weapons,
         ballistics: start.ballistics,
         bullet_materials: BulletMaterials::of_materials(materials),

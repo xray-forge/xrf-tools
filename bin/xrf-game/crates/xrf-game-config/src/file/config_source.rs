@@ -4,7 +4,7 @@ use crate::file::config_file::ConfigFile;
 
 /// Source of a tree's configs, kept from game start: `system.ltx`, resolved once, and other configs by path under
 /// `configs`, resolved the same way, as `pSettings` and `ini_file` read them.
-pub trait ConfigSource {
+pub trait ConfigSource: Send + Sync {
   /// `configs\system.ltx`.
   fn get_system(&self) -> &ConfigFile;
 
@@ -14,6 +14,16 @@ pub trait ConfigSource {
   ///
   /// Returns `XrfError::NotFound` when the tree lacks it, another error when it does not resolve.
   fn read_file(&self, path: &str) -> XrfResult<ConfigFile>;
+
+  /// Reads `text`, held outside any config, such as a visual's user data, as X-Ray's `create_ini_file` does: standing
+  /// in the config directory, so its includes resolve from there as a config's do, one that is not held adding
+  /// nothing. `name` is what the file read is called by its issues; nothing is looked up by it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the text or a config it includes does not read, or when the source resolves no includes and
+  /// the text has one.
+  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile>;
 
   /// Reads a config that trees keep in different places, such as Anomaly's `misc\simulation.ltx` and xrf-engine's
   /// `managers\simulation\simulation.ltx`, from the first of `paths` the tree holds; a held one that does not resolve

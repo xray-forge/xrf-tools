@@ -3,16 +3,16 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxDocument, LtxDocumentSource};
 
-/// A tree's configs with one more document standing at a path of its own under `configs`: a visual's user data, which
-/// `CInifile` reads against the game's config directory, so its includes resolve as a config's do.
-pub(crate) struct GameUserDataSource<'a, S: LtxDocumentSource> {
+/// A tree's configs with one more document standing at a path of its own under `configs`: a text held outside them, such
+/// as a visual's user data, which X-Ray reads against the config directory, so its includes resolve as a config's do.
+pub(crate) struct GameTextSource<'a, S: LtxDocumentSource> {
   pub(crate) configs: S,
-  /// The logical path the user data stands at.
+  /// The logical path the text stands at.
   pub(crate) path: &'a str,
   pub(crate) document: Arc<LtxDocument>,
 }
 
-impl<S: LtxDocumentSource> LtxDocumentSource for GameUserDataSource<'_, S> {
+impl<S: LtxDocumentSource> LtxDocumentSource for GameTextSource<'_, S> {
   fn read_document(&self, logical_path: &str) -> XrfResult<Option<Arc<LtxDocument>>> {
     if logical_path.eq_ignore_ascii_case(self.path) {
       Ok(Some(Arc::clone(&self.document)))

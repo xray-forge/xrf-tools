@@ -9,6 +9,7 @@ use xrf_game_archive::StateKeys;
 use xrf_game_attributes::AttributeRegistry;
 use xrf_game_ballistics::{BallisticsConfig, BulletMaterials};
 use xrf_game_collision::CreatureShapes;
+use xrf_game_config::ConfigSource;
 use xrf_game_death::{BodyReleaseConfig, DeathLootConfig};
 use xrf_game_effects::EffectDefinitions;
 use xrf_game_graph::{GameGraph, GamePatrols};
@@ -19,8 +20,6 @@ use xrf_game_navigation::NavigationConfig;
 use xrf_game_sound::{MaterialSoundTable, MaterialSoundsConfig};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponConfigs;
-
-use crate::host::game_configs::GameConfigs;
 
 /// The configs the game reads from the tree at its start, left out of saves and digests: a load reads them again, and
 /// any run reads the same. The state holds them behind an `Arc`, shared with its save context, so no step writes them;
@@ -39,9 +38,9 @@ pub struct GameStaticData {
   pub items: Arc<ItemConfigs>,
   /// The form each creature section stands in for the player to collide with.
   pub creature_shapes: CreatureShapes,
-  /// The tree's configs, which a visual's user data resolves against; `None` for a game opened over no tree, whose
-  /// visuals then change no hit.
-  pub configs: Option<Arc<GameConfigs>>,
+  /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
+  /// game opened over none, whose visuals then change no hit and which spawns nothing.
+  pub configs: Option<Arc<dyn ConfigSource>>,
   /// Every firearm section, ammo type and HUD, shared with the player's HUD.
   pub weapons: Arc<WeaponConfigs>,
   /// The bullets' flight numbers.

@@ -34,6 +34,19 @@ impl ConfigSource for Files {
 
     ConfigFile::parse(path, text)
   }
+
+  /// Parses `text`, refusing one with an include, which this source does not resolve.
+  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
+    let file: ConfigFile = ConfigFile::parse(name, text)?;
+
+    if !file.get_ltx().get_included().is_empty() {
+      return Err(XrfError::unsupported(format!(
+        "'{name}' has includes, which text configs do not resolve"
+      )));
+    }
+
+    Ok(file)
+  }
 }
 
 #[test]

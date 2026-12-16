@@ -15,7 +15,7 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_alife_config::GameAlifeConfig;
 use crate::host::game_player_config::GamePlayerConfig;
-use crate::host::game_user_data_source::GameUserDataSource;
+use crate::host::game_text_source::GameTextSource;
 use crate::time::game_clock::GameClock;
 
 /// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
@@ -33,8 +33,8 @@ impl GameConfigs {
   /// `system.ltx` path used in issues.
   const SYSTEM_FILE: &'static str = "system.ltx";
 
-  /// Where under `configs` a visual's user data stands while it resolves, a name no tree gives a config.
-  const USER_DATA_FILE: &'static str = "xrf_visual_user_data.ltx";
+  /// Where under `configs` a text stands while it resolves, a name no tree gives a config.
+  const TEXT_FILE: &'static str = "xrf_text.ltx";
 
   /// Directory under `configs` naming listed character files.
   const CHARACTERS_PREFIX: &'static str = "gameplay";
@@ -193,28 +193,6 @@ impl GameConfigs {
 
     characters
   }
-
-  /// Reads the user data `text` of visual `visual` as `CInifile` reads `LL_UserData`, against the config directory: its
-  /// includes resolve as a config's of `configs` do, in the tree's dialect.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error when the text does not parse or an include does not resolve.
-  pub(crate) fn read_user_data(&self, (visual, text): (&str, &str)) -> XrfResult<ConfigFile> {
-    let logical: XrayLogicalPath = self.project.config_path(Self::USER_DATA_FILE)?;
-    let source: GameUserDataSource<'_, _> = GameUserDataSource {
-      configs: self.project.document_source(),
-      path: logical.as_str(),
-      document: Arc::new(Ltx::read_document_from_str(text)?),
-    };
-    let resolution: LtxResolution =
-      self
-        .project
-        .get_dialect()
-        .resolve(logical.as_str(), &source, LtxResolveRequest::plain())?;
-
-    Ok(ConfigFile::of_resolution(visual, Arc::new(resolution)))
-  }
 }
 
 impl ConfigSource for GameConfigs {
@@ -231,5 +209,22 @@ impl ConfigSource for GameConfigs {
     }
 
     Ok(ConfigFile::of_resolution(path, self.project.read_resolution(&logical)?))
+  }
+
+  /// Reads `text` at [`Self::TEXT_FILE`], in the tree's dialect.
+  fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
+    let logical: XrayLogicalPath = self.project.config_path(Self::TEXT_FILE)?;
+    let source: GameTextSource<'_, _> = GameTextSource {
+      configs: self.project.document_source(),
+      path: logical.as_str(),
+      document: Arc::new(Ltx::read_document_from_str(text)?),
+    };
+    let resolution: LtxResolution =
+      self
+        .project
+        .get_dialect()
+        .resolve(logical.as_str(), &source, LtxResolveRequest::plain())?;
+
+    Ok(ConfigFile::of_resolution(name, Arc::new(resolution)))
   }
 }

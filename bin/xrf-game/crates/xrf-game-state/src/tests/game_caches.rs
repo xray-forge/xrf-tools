@@ -2,7 +2,6 @@
 //! what play reads as it asks is read again when asked, a loaded creature's health visual among it. A game moving to
 //! another level reads its visuals through that level's.
 
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,13 +11,11 @@ use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
-use xrf_testing::GeneratedTree;
 use xrf_visual::AnimatedSkeleton;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter_at, arm, armed_state, run};
 use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
-use crate::host::game_configs::GameConfigs;
-use crate::host::game_file_system::GameFileSystem;
+use crate::fixtures::text_config_source::TextConfigSource;
 use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
@@ -33,7 +30,7 @@ const VEST_VISUAL: &str = "actors\\stalker_vest\\stalker_vest_1";
 /// User data naming light immunities, which take a quarter of a bullet where the stalker section takes it whole.
 const VEST_USER_DATA: &str = "[immunities]\nimmunities_sect = light_immunities\n";
 
-/// `system.ltx` of the tree the visual's user data resolves in.
+/// `system.ltx` of the configs the visual's user data resolves in.
 const SYSTEM: &str = "\
 [light_immunities]
 burn_immunity = 1
@@ -50,17 +47,11 @@ explosion_immunity = 1
 /// Ticks stepped before the caches are made fresh: the target's body was given at the first.
 const BEFORE: u64 = 10;
 
-/// The armed game over the configs of a tree holding [`SYSTEM`], with a stalker wearing [`VEST_VISUAL`] standing 10 m
+/// The armed game over configs holding [`SYSTEM`], with a stalker wearing [`VEST_VISUAL`] standing 10 m
 /// aside of the player as the player stands, and a shooter standing to shoot it; answers the game, the target and the
 /// shooter.
 fn vest_game() -> (GameState, ObjectId, ObjectId) {
   let mut game: GameState = armed_state();
-  let root: PathBuf =
-    GeneratedTree::fill("game/caches-vest", &[("configs/system.ltx", SYSTEM)]).expect("the tree is written");
-  let configs: GameConfigs = GameFileSystem::mount(&root)
-    .expect("the tree mounts")
-    .open_configs()
-    .expect("the configs open");
   let mut skeletons: FixtureSkeletons = FixtureSkeletons::of_fixture();
   let Ok(vest) = Arc::try_unwrap(FixtureSkeletons::skeleton()) else {
     panic!("a skeleton of its own");
@@ -68,7 +59,7 @@ fn vest_game() -> (GameState, ObjectId, ObjectId) {
   let vest: AnimatedSkeleton = vest.with_user_data(Some(String::from(VEST_USER_DATA)));
 
   skeletons.skeletons.insert(String::from(VEST_VISUAL), Arc::new(vest));
-  static_data_mut(&mut game).configs = Some(Arc::new(configs));
+  static_data_mut(&mut game).configs = Some(Arc::new(TextConfigSource::new(SYSTEM, &[])));
   game.caches.enter_level(GameLevelVisuals {
     skeletons: Arc::new(skeletons),
     shells: Arc::new(FixtureShells::of_fixture()),
