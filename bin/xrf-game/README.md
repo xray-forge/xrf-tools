@@ -482,6 +482,7 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
   by: its signature, values, help, schema and typed answer.
 - [xrf-game-command-derive](crates/xrf-game-command-derive/README.md): `#[derive(CommandArguments)]` and
   `#[derive(CommandAnswer)]` for a command's arguments and answer.
+- [xrf-game-console](crates/xrf-game-console/README.md): the console command registry.
 
 **Vocabulary**, naming foundation crates, never each other:
 
@@ -514,7 +515,6 @@ the four simulation tiers whose normal dependencies reach a windowed crate (rend
 
 **Presentation**, naming the simulation's tiers and presentation crates:
 
-- [xrf-game-console](crates/xrf-game-console/README.md): the console command registry.
 - [xrf-game-settings](crates/xrf-game-settings/README.md): presets, the settings file and the settings store.
 - [xrf-game-platform](crates/xrf-game-platform/README.md): the window and input over SDL 3.
 - [xrf-game-overlay](crates/xrf-game-overlay/README.md): the single egui host for every screen.
