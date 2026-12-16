@@ -1,4 +1,5 @@
-//! Console lines in flight: shown in the order entered, answered at their deadline, logged once, and toasted.
+//! Console lines in flight: shown in the order entered, answered at their deadline, logged once, toasted, and followed
+//! while paused to a late refusal.
 
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError, mpsc};
@@ -6,13 +7,17 @@ use std::time::{Duration, Instant};
 
 use log::{LevelFilter, Log, Metadata, Record};
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_loop::LoopSession;
 use xrf_game_overlay::OverlayToast;
+use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
+use xrf_game_server::{GameFollowedLine, GameServerEffect};
 
 use crate::console::flight::game_console_flights::GameConsoleFlights;
 use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::screenshot::game_screenshot_saved::GameScreenshotSaved;
+use crate::tests::fixtures::Played;
 
 #[test]
 fn answers_a_line_the_game_never_answers_at_its_deadline_and_shows_the_lines_after_it() {
@@ -294,4 +299,115 @@ fn logs_each_line_run_once_with_who_ran_it_and_not_its_answer() {
       .map(String::len),
     Some("xrf_game::console::line: Console line from the drawer: panel ".len() + 994 + " ...".len())
   );
+}
+
+/// Creates a console over a running game, paused and still.
+fn paused() -> Played {
+  let mut played: Played = Played::running(LoopSession::default());
+
+  played.server.wait_frame();
+  wait_line(&mut played.ask("pause on"));
+  played.server.wait_still();
+
+  played
+}
+
+/// Runs `line` from `source` as play does, following what it asks to follow, and takes it as shown, answered as sent.
+fn enter(played: &mut Played, flights: &mut GameConsoleFlights, (line, source): (&str, GameConsoleSource)) {
+  let reply: ConsoleReply = played.ask(line);
+
+  for effect in played.console.take_server_effects() {
+    match effect {
+      GameServerEffect::Follow { outcome } => flights.follow(GameFollowedLine::new(line, outcome), source),
+      effect => panic!("'{line}' asked {effect:?}"),
+    }
+  }
+
+  flights.begin(line, reply, source, Instant::now());
+
+  let shown: Vec<GameConsoleShown> = flights.take_shown();
+
+  assert_eq!(shown.len(), 1, "{shown:?}");
+  assert!(!shown[0].answer.is_failed, "answered as sent: {shown:?}");
+  assert_eq!(
+    shown[0].answer.lines.last().map(String::as_str),
+    Some("Taken once the game steps again")
+  );
+}
+
+/// Settles `flights` until no line is followed, returning what they show.
+fn settle_followed(flights: &mut GameConsoleFlights) -> Vec<GameConsoleShown> {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while flights.count_followed() > 0 {
+    assert!(Instant::now() < deadline, "the lines' commands were never taken");
+    std::thread::sleep(Duration::from_millis(1));
+    flights.settle(Instant::now());
+  }
+
+  flights.take_shown()
+}
+
+#[test]
+fn shows_a_line_again_with_why_the_game_refused_it_once_a_pause_steps() {
+  let log: &KeptLog = KeptLog::install();
+  let mut played: Played = paused();
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+  let line: &str = "inventory give no_item_7a2e";
+
+  enter(&mut played, &mut flights, (line, GameConsoleSource::Tools));
+  // However long the pause, nothing more is told and no line after it waits.
+  flights.settle(Instant::now() + GameConsoleFlights::ANSWER_DEADLINE * 2);
+  assert!(flights.take_shown().is_empty());
+  enter(&mut played, &mut flights, ("noclip", GameConsoleSource::Drawer));
+
+  wait_line(&mut played.ask("step 1"));
+
+  let shown: Vec<GameConsoleShown> = settle_followed(&mut flights);
+
+  assert_eq!(shown.len(), 1, "the refused line alone, once: {shown:?}");
+  assert_eq!(
+    (shown[0].text.as_str(), shown[0].source, shown[0].answer.is_failed),
+    (line, GameConsoleSource::Tools, true)
+  );
+  assert!(shown[0].answer.lines[0].starts_with("Not taken: "), "{shown:?}");
+  assert_eq!(
+    log
+      .find("Console line 'inventory give no_item_7a2e': Not taken: ")
+      .len(),
+    1
+  );
+}
+
+#[test]
+fn never_answers_an_agent_again_for_a_line_refused_after_its_answer() {
+  let mut played: Played = paused();
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+
+  enter(
+    &mut played,
+    &mut flights,
+    ("inventory give no_item", GameConsoleSource::Agent),
+  );
+  assert_eq!(flights.count_answered(), 1);
+
+  wait_line(&mut played.ask("step 1"));
+
+  assert_eq!(settle_followed(&mut flights).len(), 1);
+  assert_eq!(flights.count_answered(), 1, "the answer as sent alone");
+}
+
+#[test]
+fn shows_nothing_more_of_a_line_whose_game_stopped_while_paused() {
+  let mut played: Played = paused();
+  let mut flights: GameConsoleFlights = GameConsoleFlights::default();
+
+  enter(
+    &mut played,
+    &mut flights,
+    ("inventory give no_item", GameConsoleSource::Tools),
+  );
+  drop(played.server.game.take());
+
+  assert!(settle_followed(&mut flights).is_empty());
 }

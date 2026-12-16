@@ -1,7 +1,9 @@
 use std::collections::VecDeque;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_server::GameFollowedLine;
 
 use crate::console::flight::game_console_answered::GameConsoleAnswered;
 use crate::console::flight::game_console_flight::GameConsoleFlight;
@@ -11,7 +13,8 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 
 /// Console lines run but not yet shown, in entry order. A line shows once it and every earlier line are answered; agent
 /// lines also get their answer as soon as it comes. `settle` polls each reply once, and a reply past its deadline is
-/// answered as missing.
+/// answered as missing. Lines answered before the loop took their command are followed beside them, holding no line
+/// back: a refusal shows as the line again with its failed answer.
 #[derive(Debug, Default)]
 pub struct GameConsoleFlights {
   flights: VecDeque<GameConsoleFlight>,
@@ -21,6 +24,15 @@ pub struct GameConsoleFlights {
   answered: Vec<GameConsoleAnswered>,
   /// Untaken lines ready for the drawer.
   shown: Vec<GameConsoleShown>,
+  /// Lines answered whose command the loop has yet to take.
+  followed: Vec<GameConsoleFollowed>,
+}
+
+/// Line followed past its answer, with its source.
+#[derive(Debug)]
+struct GameConsoleFollowed {
+  line: GameFollowedLine,
+  source: GameConsoleSource,
 }
 
 impl GameConsoleFlights {
@@ -80,8 +92,14 @@ impl GameConsoleFlights {
     }
   }
 
-  /// Polls pending replies at `now`, handing over agent answers and readying answered lines in order; expired replies
-  /// are answered as missing.
+  /// Follows `line` of `source` from the next settle until its command is taken or refused; an agent is not answered
+  /// again.
+  pub(crate) fn follow(&mut self, line: GameFollowedLine, source: GameConsoleSource) {
+    self.followed.push(GameConsoleFollowed { line, source });
+  }
+
+  /// Polls pending replies at `now`, handing over agent answers and readying answered lines in order, then the refusals
+  /// of lines followed; expired replies are answered as missing.
   pub fn settle(&mut self, now: Instant) {
     for flight in &mut self.flights {
       let answer: Option<&ConsoleAnswer> = flight.reply.try_answer(now);
@@ -110,6 +128,19 @@ impl GameConsoleFlights {
         });
       }
     }
+
+    self.followed.retain_mut(|followed| match followed.line.poll(now) {
+      Poll::Pending => true,
+      Poll::Ready(refusal) => {
+        self.shown.extend(refusal.map(|answer| GameConsoleShown {
+          text: String::from(followed.line.get_text()),
+          source: followed.source,
+          answer,
+        }));
+
+        false
+      }
+    });
   }
 
   /// Takes lines readied since the last take, in entry order.
@@ -142,5 +173,11 @@ impl GameConsoleFlights {
   #[cfg(any(test, feature = "fixtures"))]
   pub fn count_answered(&self) -> usize {
     self.answered.len()
+  }
+
+  /// Returns the number of lines followed, whose command the loop has yet to take.
+  #[cfg(test)]
+  pub(crate) fn count_followed(&self) -> usize {
+    self.followed.len()
   }
 }

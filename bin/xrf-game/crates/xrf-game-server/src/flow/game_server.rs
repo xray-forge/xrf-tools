@@ -254,7 +254,7 @@ impl<P: GameLoadParts> GameServer<P> {
   }
 
   /// Applies `effect` when it is the server's own (a start, a stop or a level change, a refused one logged), handing
-  /// back a quit for its runner.
+  /// back a quit and a command to follow for its runner.
   pub fn apply(&mut self, effect: GameServerEffect) -> Option<GameServerEffect> {
     match effect {
       GameServerEffect::Start { spawn, game } => self.start_spawn(&spawn, game),
@@ -264,7 +264,7 @@ impl<P: GameLoadParts> GameServer<P> {
           log::error!("The game did not move to level '{level}': {error}");
         }
       }
-      GameServerEffect::Quit => return Some(GameServerEffect::Quit),
+      GameServerEffect::Quit | GameServerEffect::Follow { .. } => return Some(effect),
     }
 
     None

@@ -8,8 +8,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_console::{ConsoleAnswer, ConsoleLine, ConsoleRegistry, ConsoleReply};
 use xrf_game_presentation::{GameConsoleFlights, GameQuitReason, GameRunEnd};
 use xrf_game_server::{
-  GameFlowStage, GameLoadKind, GameServer, GameServerCommands, GameServerEffect, GameServerFamily, GameServerLine,
-  GameServerNotice, GameSimulation,
+  GameFlowStage, GameFollowedLine, GameLoadKind, GameServer, GameServerCommands, GameServerEffect, GameServerFamily,
+  GameServerLine, GameServerNotice, GameSimulation,
 };
 use xrf_logging::LogLevels;
 
@@ -34,6 +34,8 @@ pub(crate) struct GameRunConsole {
   log_levels: Arc<LogLevels>,
   /// Whether the run is a development one, running the development commands.
   is_development: bool,
+  /// Lines answered while the game was paused whose command the loop has yet to take; a refusal goes to the log alone.
+  followed: Vec<GameFollowedLine>,
 }
 
 impl GameRunConsole {
@@ -57,6 +59,7 @@ impl GameRunConsole {
       windowed,
       log_levels,
       is_development,
+      followed: Vec::new(),
     }
   }
 
@@ -94,6 +97,7 @@ impl GameRunConsole {
     let ended: XrfResult<GameRunEnd> = self.run_lines(input, output);
 
     self.server.stop();
+    self.settle_followed();
 
     ended
   }
@@ -148,6 +152,7 @@ impl GameRunConsole {
     for effect in effects {
       match self.server.apply(effect) {
         Some(GameServerEffect::Quit) => is_quit = true,
+        Some(GameServerEffect::Follow { outcome }) => self.followed.push(GameFollowedLine::new(text, outcome)),
         // The server's own, applied by it.
         Some(GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. }) | None => {
         }
@@ -169,6 +174,8 @@ impl GameRunConsole {
       self.settle(&mut failures)?;
     }
 
+    self.settle_followed();
+
     for failure in &failures {
       writeln!(output, "{failure}")?;
     }
@@ -182,6 +189,13 @@ impl GameRunConsole {
     } else {
       None
     })
+  }
+
+  /// Polls the lines followed, which log a refusal, forgetting those whose command was taken, refused or lost.
+  fn settle_followed(&mut self) {
+    let now: Instant = Instant::now();
+
+    self.followed.retain_mut(|line| line.poll(now).is_pending());
   }
 
   /// Waits for `reply`, given up at the console's answer deadline, pumping the server meanwhile and keeping each load's

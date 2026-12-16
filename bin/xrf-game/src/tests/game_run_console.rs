@@ -142,6 +142,18 @@ fn pauses_steps_and_reads_a_game_then_quits_before_the_lines_after() {
 }
 
 #[test]
+fn writes_nothing_of_a_line_refused_once_a_paused_game_steps_and_runs_on() {
+  let ran: Ran = run(
+    create_played_server("console-refused-late"),
+    "pause on\ninventory give no_item\nstep 1\nstatus\nquit\n",
+  );
+
+  assert_eq!(ran.end, GameRunEnd::Quit(GameQuitReason::InputQuit), "{}", ran.output);
+  assert!(ran.output.contains("Taken once the game steps again"), "{}", ran.output);
+  assert!(!ran.output.contains("Not taken"), "{}", ran.output);
+}
+
+#[test]
 fn refuses_saves_in_a_run_that_keeps_none() {
   let ran: Ran = run(idle(), "saves\n");
 

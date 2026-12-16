@@ -5,7 +5,8 @@ use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_server::{
-  GameFlowStage, GameLoadId, GameServer, GameServerEffect, GameServerNotice, GameServerSaves, GameSimulation,
+  GameFlowStage, GameFollowedLine, GameLoadId, GameServer, GameServerEffect, GameServerNotice, GameServerSaves,
+  GameSimulation,
 };
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GamePauseReason};
@@ -182,6 +183,11 @@ impl<'a> GameLayerContext<'a> {
 
       match effect {
         GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
+        GameServerEffect::Follow { outcome } => {
+          self
+            .console_flights
+            .follow(GameFollowedLine::new(text, outcome), source);
+        }
         // The server's own, applied by it.
         GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. } => {}
       }
@@ -263,8 +269,8 @@ impl<'a> GameLayerContext<'a> {
       .unwrap_or_default()
   }
 
-  /// Polls pending console lines: hands over agent answers, readies drawer lines in order, and answers expired ones as
-  /// missing. Play calls it once per frame before layer updates.
+  /// Polls pending console lines: hands over agent answers, readies drawer lines in order, answers expired ones as
+  /// missing, and readies the late refusals of lines followed. Play calls it once per frame before layer updates.
   pub(crate) fn settle_console(&mut self) {
     self.console_flights.settle(Instant::now());
   }

@@ -27,6 +27,7 @@ pub use crate::console::commands::save::game_save_command::{GameSaveArguments, G
 pub use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
 pub use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 pub use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+pub use crate::console::game_followed_line::GameFollowedLine;
 pub use crate::console::game_server_commands::GameServerCommands;
 pub use crate::console::game_server_effect::GameServerEffect;
 pub use crate::console::game_server_family::GameServerFamily;

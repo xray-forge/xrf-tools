@@ -45,7 +45,7 @@ impl GameCameraPose {
   /// tick taking it, at once while paused and refused during a replay, the control rotation turning once the loop's
   /// channel takes it. Where asked, the view is covered from before the jump, the cover withdrawn for a pose refused.
   /// Each answer carries `camera pose`'s typed answer (`GameCameraPoseAnswer`), the actor's with the tick taking it.
-  pub(crate) fn stand(&self, state: &GameConsoleState<'_>, now: Instant) -> ConsoleReply {
+  pub(crate) fn stand(&self, state: &mut GameConsoleState<'_>, now: Instant) -> ConsoleReply {
     let Some(game) = state.game.as_ref() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     };
@@ -82,7 +82,13 @@ impl GameCameraPose {
       state
         .server
         .send_taken(GameCommand::World(GameWorldCommand::Pose(camera)), move |tick| {
-          ConsoleAnswer::answer::<GameCameraPoseCommand>(vec![line], &GameCameraPoseAnswer { taken: tick, ..answer })
+          ConsoleAnswer::answer::<GameCameraPoseCommand>(
+            vec![line.clone()],
+            &GameCameraPoseAnswer {
+              taken: tick,
+              ..answer.clone()
+            },
+          )
         });
 
     match &reply {

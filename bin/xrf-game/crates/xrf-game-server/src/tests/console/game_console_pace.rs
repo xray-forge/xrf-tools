@@ -17,7 +17,7 @@ fn answers_a_command_sent_while_paused_at_once_and_one_to_a_stopped_loop_not_tak
   wait_line(&mut played.ask("pause on"));
   played.server.wait_still();
 
-  // No tick comes to answer it while paused, so it is answered as sent, a refusal then left to the log.
+  // No tick comes to answer it while paused, so it is answered as sent.
   assert!(matches!(
     played.server.send(
       GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor: -1.0 })),

@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use std::sync::mpsc::Receiver;
 
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
@@ -16,8 +17,8 @@ use crate::save::game_server_saves::GameServerSaves;
 
 /// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
 /// game runs, the run's saves with the frame a save takes as its thumbnail, the run's level, what play tells of the game
-/// (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play. It holds no variables: those are presentation's
-/// settings.
+/// (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play. It
+/// holds no variables: those are presentation's settings.
 pub struct GameServerLine<'a> {
   /// The running game's simulation; `None` while no game runs.
   pub game: Option<GameServerGame<'a>>,
@@ -59,50 +60,55 @@ impl GameServerLine<'_> {
 
   /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
   /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
-  /// answers `done` at once with a note, leaving a later refusal to the log.
-  pub fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
+  /// answers `done` at once with a note, the command then followed for its runner to tell a refusal
+  /// ([`GameServerEffect::Follow`]).
+  pub fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let done: String = String::from(done);
 
-    self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done]))
+    self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done.clone()]))
   }
 
   /// Sends `command` as [`Self::send`] does, answering `taken` of the tick that took it, or of none at once while
   /// paused, where the next step takes it, its lines then closed by a note.
   pub fn send_taken(
-    &self,
+    &mut self,
     command: GameCommand,
-    taken: impl FnOnce(Option<u64>) -> ConsoleAnswer + 'static,
+    taken: impl Fn(Option<u64>) -> ConsoleAnswer + 'static,
   ) -> ConsoleReply {
     let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
-    if game.get_snapshots().is_paused() {
-      return ConsoleReply::Now(match game.send(command) {
-        Ok(()) => {
-          let mut answer: ConsoleAnswer = taken(None);
+    let is_paused: bool = game.get_snapshots().is_paused();
+    let answer: Receiver<LoopAnswer<GameError>> = match game.send_answered(command) {
+      Ok(answer) => answer,
+      Err(refusal) => return ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
+    };
+    // No tick comes while paused, so the line is answered as sent.
+    let sent: Option<ConsoleAnswer> = is_paused.then(|| {
+      let mut sent: ConsoleAnswer = taken(None);
 
-          answer.lines.push(String::from(GameServerPace::TAKEN_LATER));
+      sent.lines.push(String::from(GameServerPace::TAKEN_LATER));
 
-          answer
-        }
-        Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
-      });
-    }
+      sent
+    });
+    let outcome: Pending<ConsoleAnswer> = Pending::new(
+      answer,
+      move |answer: LoopAnswer<GameError>| match answer.outcome {
+        LoopOutcome::Taken => taken(Some(answer.tick)),
+        LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+      },
+      // The loop stopped before the tick that would have taken it.
+      Self::describe_not_taken(LoopError::Stopped),
+    );
 
-    match game.send_answered(command) {
-      Ok(answer) => {
-        ConsoleReply::Later(Pending::new(
-          answer,
-          move |answer: LoopAnswer<GameError>| match answer.outcome {
-            LoopOutcome::Taken => taken(Some(answer.tick)),
-            LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
-          },
-          // The loop stopped before the tick that would have taken it.
-          Self::describe_not_taken(LoopError::Stopped),
-        ))
+    match sent {
+      Some(sent) => {
+        self.effects.push(GameServerEffect::Follow { outcome });
+
+        ConsoleReply::Now(sent)
       }
-      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
+      None => ConsoleReply::Later(outcome),
     }
   }
 

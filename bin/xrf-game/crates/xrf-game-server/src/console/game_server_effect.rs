@@ -1,3 +1,4 @@
+use xrf_game_console::{ConsoleAnswer, Pending};
 use xrf_game_state::GameLoadSource;
 
 /// Effect a line of the server's commands asks of play beyond the running game, applied by the console's runner once
@@ -12,4 +13,9 @@ pub enum GameServerEffect {
   Stop,
   /// Moves the game played to game graph level `level`, named as the graph names it.
   JumpToLevel { level: String },
+  /// Follows the command the line sent and was answered for before the loop took it, as while the game is paused, until
+  /// its `outcome` comes: the runner, which knows the line, tells a refusal ([`GameFollowedLine`]).
+  ///
+  /// [`GameFollowedLine`]: crate::GameFollowedLine
+  Follow { outcome: Pending<ConsoleAnswer> },
 }

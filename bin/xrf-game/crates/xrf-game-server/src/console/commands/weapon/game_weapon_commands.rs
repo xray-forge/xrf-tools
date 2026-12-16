@@ -38,7 +38,7 @@ impl GameWeaponCommands {
   }
 
   /// Sends the player's weapon `command` to the loop, answering `done` once a tick takes it.
-  pub(crate) fn send(line: &GameServerLine<'_>, command: WeaponCommand, done: &str) -> ConsoleReply {
+  pub(crate) fn send(line: &mut GameServerLine<'_>, command: WeaponCommand, done: &str) -> ConsoleReply {
     let Some(player) = line.find_player() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
     };

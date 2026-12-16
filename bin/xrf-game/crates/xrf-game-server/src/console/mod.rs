@@ -2,6 +2,7 @@
 //! them, the effects its lines ask of play, and its commands.
 
 pub(crate) mod commands;
+pub(crate) mod game_followed_line;
 pub(crate) mod game_server_commands;
 pub(crate) mod game_server_effect;
 pub(crate) mod game_server_family;

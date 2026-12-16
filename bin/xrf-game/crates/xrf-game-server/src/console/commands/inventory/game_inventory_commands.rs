@@ -43,7 +43,7 @@ impl GameInventoryCommands {
   }
 
   /// Sends `command` to the loop for `owner`, the player unless named, answering what it did once a tick takes it.
-  pub(crate) fn send(line: &GameServerLine<'_>, owner: Option<u64>, command: InventoryCommand) -> ConsoleReply {
+  pub(crate) fn send(line: &mut GameServerLine<'_>, owner: Option<u64>, command: InventoryCommand) -> ConsoleReply {
     let Some(owner) = Self::find_owner(line, owner) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
     };

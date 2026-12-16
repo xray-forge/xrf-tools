@@ -168,7 +168,8 @@ factor'?`). Near is up to two edits, one for a verb of four letters or fewer, tw
   counting as one.
 - Tab completes command and group names, then a group's verbs, setting names and argument words.
 - A command that changes the game is sent to the game loop and answers once a tick takes it, or with
-  `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`.
+  `Not taken: <reason>`. While paused, it answers `Taken once the game steps again`; refused then, the line shows again
+  with `Not taken: <reason>`, also logged as a warning.
 - A line with no answer within 20 s answers that the game did not respond, so a stuck loop never blocks later lines.
 - Every line is logged at debug level under `xrf_game::console::line`.
 
