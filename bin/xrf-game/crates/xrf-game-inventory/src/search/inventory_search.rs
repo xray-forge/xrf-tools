@@ -50,14 +50,14 @@ impl Inventory<'_> {
 
     Self::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
 
-    if !Self::is_alive(registry, owner) {
+    if !registry.is_alive(owner) {
       return Err(InventoryRefusal::OwnerDead);
     }
 
     let found: SearchedHolder = match registry.get_boxes().get(holder) {
       Some(ObjectBox { is_closed: true, .. }) => return Err(InventoryRefusal::Closed),
       Some(row) => SearchedHolder::Box { can_take: row.can_take },
-      None if holder != owner && Self::find_owner(registry, holder).is_some() && !Self::is_alive(registry, holder) => {
+      None if holder != owner && Self::find_owner(registry, holder).is_some() && !registry.is_alive(holder) => {
         SearchedHolder::Body
       }
       None => return Err(InventoryRefusal::NotSearchable),

@@ -1,4 +1,4 @@
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectSwitching};
+use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
 
@@ -9,25 +9,20 @@ impl GameObjectApi<'_> {
   /// and record exist at once, so the script reads its position in the same call; its item rows join and it comes
   /// online when the yield ends. `None` for a section that makes no item, or a registry out of ids.
   pub fn create(&mut self, section: &str, position: Vec3) -> Option<ObjectId> {
-    let class: ClsId = self.items.get_class(section)?.clone();
-    let place: Option<ObjectPlace> = self.world.objects.get_place(self.get_subject());
-    let id: ObjectId = self.world.objects.create(
-      ObjectRecord {
-        section: String::from(section),
-        name: String::new(),
-        class: class.clone(),
+    let class: &ClsId = self.items.get_class(section)?;
+    let standing: Option<ObjectPlace> = self.world.objects.get_place(self.get_subject());
+    let id: ObjectId = self.world.objects.create_in_play(
+      section,
+      class,
+      ObjectPlace {
         position,
         direction: Vec3::ZERO,
-        game_vertex: place.and_then(|place| place.game_vertex),
-        level_vertex: place.and_then(|place| place.level_vertex),
-        story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
-        switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&class), ObjectSwitching::CREATED_FLAGS),
+        level: standing.and_then(|place| place.level),
+        game_vertex: standing.and_then(|place| place.game_vertex),
+        level_vertex: standing.and_then(|place| place.level_vertex),
       },
-      place.and_then(|place| place.level),
     )?;
 
-    self.world.objects.set_name(id, ObjectRecord::name_created(section, id));
     self.created.push(id);
 
     Some(id)

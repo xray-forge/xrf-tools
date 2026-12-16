@@ -31,10 +31,8 @@ impl<'a> Inventory<'a> {
       None => return Err(InventoryRefusal::NotHeld),
     }
 
-    let is_alive: bool = Self::is_alive(registry, owner);
-
     match usage {
-      Some(usage) if is_alive && self.get_uses_left(registry, item) > 0 => Ok(usage),
+      Some(usage) if registry.is_alive(owner) && self.get_uses_left(registry, item) > 0 => Ok(usage),
       _ => Err(InventoryRefusal::CannotUse),
     }
   }

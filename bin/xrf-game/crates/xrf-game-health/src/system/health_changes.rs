@@ -22,7 +22,7 @@ impl Health<'_> {
     for change in changes {
       let id: ObjectId = change.creature;
 
-      if !Self::is_alive(objects, id) {
+      if !objects.is_alive(id) {
         continue;
       }
 

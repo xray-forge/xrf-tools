@@ -1,5 +1,5 @@
 use xrf_math::glam::Vec3;
-use xrf_spawn::SpawnPlacedObjects;
+use xrf_spawn::{AlifeClass, ClsId, SpawnPlacedObjects};
 
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
@@ -9,8 +9,10 @@ use crate::record::object_character::ObjectCharacter;
 use crate::record::object_creature::ObjectCreature;
 use crate::record::object_item::ObjectItem;
 use crate::record::object_place::ObjectPlace;
+use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
+use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
 use crate::record::object_weapon::ObjectWeapon;
 use crate::registry::object_lifecycle::ObjectLifecycle;
@@ -665,4 +667,50 @@ fn needs_updating_offline_by_kind_control_and_health() {
   // A living creature A-Life steers, a smart zone it steers and any group do; one barely alive, one a script steers,
   // an online one and one with no schedule row do not.
   assert_eq!(needs, vec![true, false, false, true, false, true, false, false]);
+}
+
+#[test]
+fn creates_an_object_in_play_named_by_its_slot_of_no_spawn_entry_where_it_is_put() {
+  let mut registry: ObjectRegistry = registry_of(12);
+  let place: ObjectPlace = ObjectPlace {
+    position: Vec3::new(1.0, 2.0, 3.0),
+    direction: Vec3::new(0.0, 0.5, 0.0),
+    level: LEVEL,
+    game_vertex: Some(4),
+    level_vertex: Some(5),
+  };
+  let created: ObjectId = registry
+    .create_in_play("wpn_ak74", &ClsId::WpAk74, place)
+    .expect("a free id");
+
+  assert_eq!(
+    registry.get_records().get(created),
+    Some(&ObjectRecord {
+      section: String::from("wpn_ak74"),
+      name: String::from("wpn_ak740012"),
+      class: ClsId::WpAk74,
+      position: place.position,
+      direction: place.direction,
+      game_vertex: Some(4),
+      level_vertex: Some(5),
+      story_id: None,
+      spawn_id: ObjectRecord::NO_SPAWN_ID,
+      switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&ClsId::WpAk74), ObjectSwitching::CREATED_FLAGS),
+    })
+  );
+  assert_eq!(registry.get_place(created), Some(place));
+  assert!(!registry.is_online(created));
+}
+
+#[test]
+fn tells_a_living_creature_from_a_dead_one_and_from_no_creature() {
+  let mut registry: ObjectRegistry = registry_of(3);
+
+  registry.set_creature(id(0), ObjectCreature { health: 0.01 });
+  registry.set_creature(id(1), ObjectCreature { health: 0.0 });
+
+  assert_eq!(
+    [0, 1, 2].map(|index| registry.is_alive(id(index))),
+    [true, false, false]
+  );
 }

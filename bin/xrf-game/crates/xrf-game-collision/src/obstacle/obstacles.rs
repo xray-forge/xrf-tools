@@ -156,7 +156,7 @@ impl Obstacles {
     let record: &ObjectRecord = objects.get_records().get(id)?;
 
     if let Some(creature) = objects.get_creatures().get(id) {
-      return (creature.health > 0.0 && creatures.find(&record.section).is_some()).then_some(ObstacleStand::Creature {
+      return (creature.is_alive() && creatures.find(&record.section).is_some()).then_some(ObstacleStand::Creature {
         section: &record.section,
         position: record.position,
       });

@@ -162,10 +162,7 @@ impl FormationSlots {
 
   /// Returns whether `id` may take a slot: a living, online, unheld creature whose section has settings in `config`.
   fn can_follow(config: &LocomotionConfig, objects: &ObjectRegistry, id: ObjectId) -> bool {
-    objects
-      .get_creatures()
-      .get(id)
-      .is_some_and(|creature| creature.health > 0.0)
+    objects.is_alive(id)
       && objects.is_online(id)
       && objects.get_parent(id).is_none()
       && Self::find_settings(config, objects, id).is_some()

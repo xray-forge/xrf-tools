@@ -2,8 +2,7 @@ use std::collections::BTreeMap;
 
 use xrf_game_graph::{GameGraph, GamePatrols, GameVertexId};
 use xrf_game_objects::{
-  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, ObjectSwitching,
-  TeleportCause,
+  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSchedule, ObjectScheduleKind, TeleportCause,
 };
 use xrf_math::glam::Vec3;
 use xrf_random::{RandomAddress, RandomStream};
@@ -166,7 +165,7 @@ impl SimulationStart<'_> {
     Ok(())
   }
 
-  /// Creates an object of `section` and `class` at `place`, named and scheduled as X-Ray creates one.
+  /// Creates an object of `section` and `class` at `place`, scheduled by its class as X-Ray schedules one it creates.
   fn create_object(
     &self,
     objects: &mut ObjectRegistry,
@@ -174,27 +173,9 @@ impl SimulationStart<'_> {
     class: &ClsId,
     place: SimulationPlace,
   ) -> Option<ObjectId> {
-    let alife_class: AlifeClass = AlifeClass::from_cls_id(class);
-    let kind: Option<ObjectScheduleKind> = ObjectScheduleKind::of_class(alife_class.clone());
-    let id: ObjectId = objects.create(
-      ObjectRecord {
-        section: String::from(section),
-        name: String::new(),
-        class: class.clone(),
-        position: place.position,
-        direction: Vec3::ZERO,
-        game_vertex: Some(place.game_vertex.0),
-        level_vertex: Some(place.level_vertex),
-        story_id: None,
-        spawn_id: ObjectRecord::NO_SPAWN_ID,
-        switching: ObjectSwitching::of_class(alife_class, ObjectSwitching::CREATED_FLAGS),
-      },
-      self.find_level(place),
-    )?;
+    let id: ObjectId = objects.create_in_play(section, class, self.place_of(place, Vec3::ZERO))?;
 
-    objects.set_name(id, ObjectRecord::name_created(section, id));
-
-    if let Some(kind) = kind {
+    if let Some(kind) = ObjectScheduleKind::of_class(AlifeClass::from_cls_id(class)) {
       objects.set_schedule(
         id,
         ObjectSchedule {
@@ -263,7 +244,7 @@ impl SimulationStart<'_> {
     self.graph.get_vertex(place.game_vertex).map(|vertex| vertex.level)
   }
 
-  /// Converts `place` to a registry place facing `direction` for `teleport_to`.
+  /// Converts `place` to a registry place facing `direction`.
   fn place_of(&self, place: SimulationPlace, direction: Vec3) -> ObjectPlace {
     ObjectPlace {
       position: place.position,

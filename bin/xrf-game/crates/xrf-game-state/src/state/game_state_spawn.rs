@@ -1,6 +1,6 @@
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_navigation::NavigationLocation;
-use xrf_game_objects::{ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching};
+use xrf_game_objects::{ObjectId, ObjectPlace};
 use xrf_game_simulation::SimulationCreature;
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId};
@@ -38,26 +38,11 @@ impl GameState {
     }
 
     let place: ObjectPlace = self.find_spawn_place()?;
-    let objects: &mut ObjectRegistry = &mut self.world.objects;
-    let id: ObjectId = objects
-      .create(
-        ObjectRecord {
-          section: String::from(section),
-          name: String::new(),
-          class,
-          position: place.position,
-          direction: Vec3::ZERO,
-          game_vertex: place.game_vertex,
-          level_vertex: place.level_vertex,
-          story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
-          switching: ObjectSwitching::of_class(alife_class, ObjectSwitching::CREATED_FLAGS),
-        },
-        place.level,
-      )
+    let id: ObjectId = self
+      .world
+      .objects
+      .create_in_play(section, &class, place)
       .ok_or(GameSpawnError::NoFreeId)?;
-
-    objects.set_name(id, ObjectRecord::name_created(section, id));
 
     for issue in self.make_creature(id, &creature) {
       log::warn!("Spawned [{section}] {id}: {issue}");
@@ -93,7 +78,7 @@ impl GameState {
   }
 
   /// Where a spawned monster stands: [`Self::SPAWN_AHEAD`] along the player's view in the level's plane, on the AI
-  /// map's ground where it reaches, else at the player's height on its vertices.
+  /// map's ground where it reaches, else at the player's height on its vertices, facing as a created object does.
   fn find_spawn_place(&self) -> Result<ObjectPlace, GameSpawnError> {
     let standing: ObjectPlace = self
       .world
@@ -111,16 +96,16 @@ impl GameState {
       .as_ref()
       .and_then(|grid| grid.project_point(ahead, standing.level_vertex));
 
-    Ok(match ground {
-      Some(ground) => ObjectPlace {
-        position: ground.position,
-        level_vertex: Some(ground.level_vertex),
-        ..standing
-      },
-      None => ObjectPlace {
-        position: ahead,
-        ..standing
-      },
+    let (position, level_vertex): (Vec3, Option<u32>) = match ground {
+      Some(ground) => (ground.position, Some(ground.level_vertex)),
+      None => (ahead, standing.level_vertex),
+    };
+
+    Ok(ObjectPlace {
+      position,
+      direction: Vec3::ZERO,
+      level_vertex,
+      ..standing
     })
   }
 }

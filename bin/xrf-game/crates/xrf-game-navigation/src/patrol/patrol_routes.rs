@@ -238,7 +238,7 @@ impl PatrolRoutes {
       return Err(PatrolError::Offline { object });
     }
 
-    if creature.health <= 0.0 {
+    if !creature.is_alive() {
       return Err(PatrolError::Dead { object });
     }
 

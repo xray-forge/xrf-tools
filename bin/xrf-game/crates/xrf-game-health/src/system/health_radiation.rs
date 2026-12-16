@@ -29,9 +29,7 @@ impl Health<'_> {
     for (id, row) in attributes.iter() {
       let values: AttributeValues<'_> = AttributeValues::new(registry, Some(row));
 
-      if values.get_value(AttributeId::RADIATION) <= 0.0
-        || !objects.get_online().contains(id)
-        || !Self::is_alive(objects, id)
+      if values.get_value(AttributeId::RADIATION) <= 0.0 || !objects.get_online().contains(id) || !objects.is_alive(id)
       {
         continue;
       }
@@ -44,7 +42,7 @@ impl Health<'_> {
     }
 
     for (hit, harm) in harms {
-      if harm.radiation > 0.0 && Self::is_alive(objects, hit.target) {
+      if harm.radiation > 0.0 && objects.is_alive(hit.target) {
         *changes.entry(hit.target).or_default() += harm.radiation;
       }
     }
@@ -62,13 +60,5 @@ impl Health<'_> {
         row.change_base(AttributeId::RADIATION, change, registry);
       }
     }
-  }
-
-  /// Returns whether creature `id` has health left; `false` for an object with no creature row.
-  pub(crate) fn is_alive(objects: &ObjectRegistry, id: ObjectId) -> bool {
-    objects
-      .get_creatures()
-      .get(id)
-      .is_some_and(|creature| creature.health > 0.0)
   }
 }

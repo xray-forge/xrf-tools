@@ -68,7 +68,7 @@ impl CreatureMotions {
       if objects
         .get_creatures()
         .get(id)
-        .is_some_and(|creature| creature.health <= 0.0)
+        .is_some_and(|creature| !creature.is_alive())
       {
         if current.is_none_or(|motion| !motion.cycle.is_death()) {
           let motion: CreatureMotion = match corpses.remove(id).filter(|motion| motion.kind == kind) {

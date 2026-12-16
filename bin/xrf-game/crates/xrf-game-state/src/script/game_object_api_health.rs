@@ -18,20 +18,22 @@ impl GameObjectApi<'_> {
   /// with no creature row. Taking a living creature to no health leaves its death to health's next step, as monolith's
   /// update kills it.
   pub fn set_health(&mut self, id: ObjectId, health: f32) -> bool {
-    let Some(was): Option<f32> = self.get_health(id) else {
+    let Some(was): Option<ObjectCreature> = self.world.objects.get_creatures().get(id).copied() else {
       return false;
     };
-    let health: f32 = health.clamp(Health::MIN_HEALTH, Health::MAX_HEALTH);
+    let left: ObjectCreature = ObjectCreature {
+      health: health.clamp(Health::MIN_HEALTH, Health::MAX_HEALTH),
+    };
 
-    if was > 0.0 && health <= 0.0 {
+    if was.is_alive() && !left.is_alive() {
       self.world.stores.health.killed.insert(id, self.tick, self.tick);
     }
 
-    self.world.objects.set_creature(id, ObjectCreature { health })
+    self.world.objects.set_creature(id, left)
   }
 
   /// Returns whether creature `id` lives (`game_object:alive()`): it has health left.
   pub fn is_alive(&self, id: ObjectId) -> bool {
-    self.get_health(id).is_some_and(|health| health > 0.0)
+    self.world.objects.is_alive(id)
   }
 }

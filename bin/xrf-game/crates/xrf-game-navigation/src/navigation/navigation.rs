@@ -43,7 +43,7 @@ impl Navigation {
       let is_dead: bool = objects
         .get_creatures()
         .get(id)
-        .is_some_and(|creature| creature.health <= 0.0);
+        .is_some_and(|creature| !creature.is_alive());
       let Some(place) = objects.get_place(id).filter(|_| !is_dead) else {
         if statuses.get(id) != Some(&MoveStatus::Failed) {
           statuses.insert(id, MoveStatus::Failed, tick);

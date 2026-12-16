@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use xrf_game_attributes::{AttributeId, AttributeRegistry, AttributeValues, CreatureAttributes};
 use xrf_game_contract::Hit;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_world::{Online, RandomStreams, Store};
 use xrf_random::{RandomAddress, RandomStream};
 
@@ -28,12 +28,7 @@ impl Health<'_> {
       .iter()
       .map(|(hit, harm)| {
         // Wounds open only on the living (`GetHealth() > 0`), as health stood before the tick's losses.
-        let is_alive: bool = objects
-          .get_creatures()
-          .get(hit.target)
-          .is_some_and(|creature| creature.health > 0.0);
-
-        if harm.wound <= 0.0 || !is_alive {
+        if harm.wound <= 0.0 || !objects.is_alive(hit.target) {
           return 0.0;
         }
 
@@ -75,7 +70,7 @@ impl Health<'_> {
 
       // `UpdateCondition` leaves the dead alone; one whole, unwounded and of no attributes has nothing to lose or
       // regain.
-      if creature.health <= 0.0 || (open.is_none() && row.is_none() && creature.health >= Self::MAX_HEALTH) {
+      if !creature.is_alive() || (open.is_none() && row.is_none() && creature.health >= Self::MAX_HEALTH) {
         continue;
       }
 
@@ -112,12 +107,9 @@ impl Health<'_> {
     let mut closed: Vec<ObjectId> = Vec::new();
 
     for (id, mut open) in wounds.iter_mut(tick) {
-      let is_alive: bool = objects
-        .get_creatures()
-        .get(id)
-        .is_some_and(|creature: &ObjectCreature| creature.health > 0.0);
-
-      if let (true, Some(condition)) = (is_alive, Self::find_condition(configs, (id, objects))) {
+      if objects.is_alive(id)
+        && let Some(condition) = Self::find_condition(configs, (id, objects))
+      {
         let rate: f32 = AttributeValues::new(registry, attributes.get(id))
           .get_current(AttributeId::WOUNDS_HEALING, condition.wound_healing_rate);
 

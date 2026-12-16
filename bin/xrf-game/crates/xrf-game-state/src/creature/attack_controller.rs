@@ -66,14 +66,7 @@ impl AttackController {
 
   /// The aim from `attacker`'s eye at `target`'s chest; `None` when either is dead or has no record.
   fn aim(objects: &ObjectRegistry, (attacker, target): (ObjectId, ObjectId)) -> Option<ShotAim> {
-    let is_alive = |id: ObjectId| {
-      objects
-        .get_creatures()
-        .get(id)
-        .is_some_and(|creature| creature.health > 0.0)
-    };
-
-    if !is_alive(attacker) || !is_alive(target) {
+    if !objects.is_alive(attacker) || !objects.is_alive(target) {
       return None;
     }
 

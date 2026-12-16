@@ -70,9 +70,7 @@ impl BodyRelease {
 
   /// Returns the squared distance from the player to `corpse`'s body; `None` for a body no longer dead or placed.
   fn find_distance_squared(corpse: &Corpse, scene: &BodyReleaseScene<'_>) -> Option<f32> {
-    let health: f32 = scene.objects.get_creatures().get(corpse.body)?.health;
-
-    if health > 0.0 {
+    if scene.objects.get_creatures().get(corpse.body)?.is_alive() {
       return None;
     }
 

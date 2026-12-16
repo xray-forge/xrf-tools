@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use xrf_game_archive::Archived;
-use xrf_spawn::{AlifeObjectInherited, SpawnPlacedObject, SpawnPlacedObjects};
+use xrf_spawn::{AlifeClass, AlifeObjectInherited, ClsId, SpawnPlacedObject, SpawnPlacedObjects};
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -19,6 +19,7 @@ use crate::record::object_place::ObjectPlace;
 use crate::record::object_record::ObjectRecord;
 use crate::record::object_schedule::ObjectSchedule;
 use crate::record::object_schedule_kind::ObjectScheduleKind;
+use crate::record::object_switching::ObjectSwitching;
 use crate::record::object_trader::ObjectTrader;
 use crate::record::object_visual::ObjectVisual;
 use crate::record::object_weapon::ObjectWeapon;
@@ -189,6 +190,12 @@ impl ObjectRegistry {
     &self.creatures
   }
 
+  /// Returns whether `id` is a living creature ([`ObjectCreature::is_alive`]); `false` for an object with no creature
+  /// row, which is neither alive nor dead.
+  pub fn is_alive(&self, id: ObjectId) -> bool {
+    self.creatures.get(id).is_some_and(ObjectCreature::is_alive)
+  }
+
   /// Sets `id`'s creature row; `false` when it does not exist.
   pub fn set_creature(&mut self, id: ObjectId, creature: ObjectCreature) -> bool {
     if !self.records.contains(id) {
@@ -329,8 +336,7 @@ impl ObjectRegistry {
   /// Returns whether `id` may go offline beyond its switching: not a dead creature or empty ammo box
   /// (`can_switch_offline` of `CSE_ALifeCreatureAbstract` and `CSE_ALifeItemAmmo`).
   pub fn may_go_offline(&self, id: ObjectId) -> bool {
-    self.creatures.get(id).is_none_or(|creature| creature.health > 0.0)
-      && self.ammo.get(id).is_none_or(|ammo| ammo.rounds != 0)
+    self.creatures.get(id).is_none_or(ObjectCreature::is_alive) && self.ammo.get(id).is_none_or(|ammo| ammo.rounds != 0)
   }
 
   /// Inserts `record` at `id` on `level`, offline and unheld, as new games and saves do; later creations take other
@@ -347,8 +353,34 @@ impl ObjectRegistry {
     true
   }
 
-  /// Creates `record` on `level`, offline and unheld, under the next id (`ObjectIds`); `None` once all slots are used
-  /// or retired. It starts with zero teleports, so its first teleport counts one.
+  /// Creates an object of `section` and its `class` at `place` while the game plays, as `alife():create` creates one:
+  /// of no spawn entry and no story, named by its section and slot and switched by its class, offline and unheld.
+  /// `None` once all slots are used or retired. What its kind holds besides, its concern rows, is its caller's to set.
+  pub fn create_in_play(&mut self, section: &str, class: &ClsId, place: ObjectPlace) -> Option<ObjectId> {
+    let id: ObjectId = self.create(
+      ObjectRecord {
+        section: String::from(section),
+        name: String::new(),
+        class: class.clone(),
+        position: place.position,
+        direction: place.direction,
+        game_vertex: place.game_vertex,
+        level_vertex: place.level_vertex,
+        story_id: None,
+        spawn_id: ObjectRecord::NO_SPAWN_ID,
+        switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(class), ObjectSwitching::CREATED_FLAGS),
+      },
+      place.level,
+    )?;
+
+    // Its name holds its slot, known once it has one.
+    self.set_name(id, ObjectRecord::name_created(section, id));
+
+    Some(id)
+  }
+
+  /// Creates `record` as it stands on `level`, offline and unheld, under the next id (`ObjectIds`); `None` once all
+  /// slots are used or retired. It starts with zero teleports, so its first teleport counts one.
   pub fn create(&mut self, record: ObjectRecord, level: Option<u8>) -> Option<ObjectId> {
     let id: ObjectId = self.ids.take()?;
 
@@ -391,7 +423,7 @@ impl ObjectRegistry {
     &self.records
   }
 
-  /// Renames `id`; `false` when it does not exist. Names are unindexed; created objects start with
+  /// Renames `id`; `false` when it does not exist. Names are unindexed; objects created in play start with
   /// `ObjectRecord::name_created`.
   pub fn set_name(&mut self, id: ObjectId, name: String) -> bool {
     let Some(record) = self.records.get_mut(id) else {

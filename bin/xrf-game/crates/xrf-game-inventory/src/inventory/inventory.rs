@@ -224,14 +224,6 @@ impl<'a> Inventory<'a> {
     Ok(kind)
   }
 
-  /// Returns whether `creature` lives: it has a creature row with health left.
-  pub fn is_alive(registry: &ObjectRegistry, creature: ObjectId) -> bool {
-    registry
-      .get_creatures()
-      .get(creature)
-      .is_some_and(|row| row.health > 0.0)
-  }
-
   /// What kind of owner `owner` is by its class; `None` for an object that keeps no inventory.
   pub fn find_owner(registry: &ObjectRegistry, owner: ObjectId) -> Option<InventoryOwner> {
     let record: &ObjectRecord = registry.get_records().get(owner)?;

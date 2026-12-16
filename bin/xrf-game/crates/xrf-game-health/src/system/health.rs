@@ -122,19 +122,21 @@ impl<'a> Health<'a> {
       };
 
       // The dead take no loss, as `UpdateCondition` returns at no health; their hits still land and are told.
-      if creature.health <= 0.0 {
+      if !creature.is_alive() {
         continue;
       }
 
-      let health: f32 = Self::apply_loss(
-        (&mut stores.spared, id, loss),
-        (creature, &config.condition),
-        (time.tick, time.step),
-      );
+      let left: ObjectCreature = ObjectCreature {
+        health: Self::apply_loss(
+          (&mut stores.spared, id, loss),
+          (creature, &config.condition),
+          (time.tick, time.step),
+        ),
+      };
 
-      objects.set_creature(id, ObjectCreature { health });
+      objects.set_creature(id, left);
 
-      if creature.health > 0.0 && health <= 0.0 {
+      if !left.is_alive() {
         let last: Option<&&Hit> = last_hits.get(&id);
 
         deaths.push(CreatureDeath {
@@ -215,7 +217,7 @@ impl<'a> Health<'a> {
       if objects
         .get_creatures()
         .get(id)
-        .is_some_and(|creature| creature.health <= 0.0)
+        .is_some_and(|creature| !creature.is_alive())
       {
         let last: Option<&&Hit> = last_hits.get(&id);
 

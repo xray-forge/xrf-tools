@@ -27,11 +27,7 @@ impl Weapons<'_> {
       .get_traders()
       .get(context.holder)
       .is_some_and(|trader| trader.is_infinite_ammo)
-      && context
-        .objects
-        .get_creatures()
-        .get(context.holder)
-        .is_some_and(|creature| creature.health > 0.0);
+      && context.objects.is_alive(context.holder);
 
     is_holder_unlimited
       && config

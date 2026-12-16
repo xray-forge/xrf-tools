@@ -1,8 +1,6 @@
-use xrf_game_objects::{
-  ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, TeleportCause,
-};
+use xrf_game_objects::{ObjectAmmo, ObjectId, ObjectLifecycle, ObjectPlace, ObjectRegistry, TeleportCause};
 use xrf_math::glam::Vec3;
-use xrf_spawn::{AlifeClass, ClsId};
+use xrf_spawn::ClsId;
 
 use crate::inventory::inventory::Inventory;
 use crate::inventory::inventory_command::InventoryCommand;
@@ -196,27 +194,12 @@ impl<'a> InventoryMut<'a> {
     (owner, section): (ObjectId, &str),
   ) -> Result<ObjectId, InventoryRefusal> {
     let kind: InventoryOwner = Inventory::find_owner(registry, owner).ok_or(InventoryRefusal::NoOwner)?;
-    let class: ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?.clone();
+    let class: &ClsId = self.items.get_class(section).ok_or(InventoryRefusal::NoItem)?;
     let place: ObjectPlace = registry.get_place(owner).ok_or(InventoryRefusal::NoOwner)?;
     let item: ObjectId = registry
-      .create(
-        ObjectRecord {
-          section: String::from(section),
-          name: String::new(),
-          class: class.clone(),
-          position: place.position,
-          direction: place.direction,
-          game_vertex: place.game_vertex,
-          level_vertex: place.level_vertex,
-          story_id: None,
-          spawn_id: ObjectRecord::NO_SPAWN_ID,
-          switching: ObjectSwitching::of_class(AlifeClass::from_cls_id(&class), ObjectSwitching::CREATED_FLAGS),
-        },
-        place.level,
-      )
+      .create_in_play(section, class, place)
       .ok_or(InventoryRefusal::NoItem)?;
 
-    registry.set_name(item, ObjectRecord::name_created(section, item));
     self.items.fill_made(registry, item);
     registry.transfer(item, Some(owner), self.tick);
 
