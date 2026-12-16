@@ -18,6 +18,6 @@ impl CommandDeclaration for GameStatusCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameStatusCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameStatusRead)
+    state.server.ask(GameStatusRead)
   }
 }

@@ -37,7 +37,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameFindCommand {
       .count
       .map_or(GameFindRead::ROWS, |rows| usize::try_from(rows).unwrap_or(usize::MAX));
 
-    state.ask(GameFindRead {
+    state.server.ask(GameFindRead {
       text: arguments.text,
       rows,
     })

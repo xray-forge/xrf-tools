@@ -2,7 +2,8 @@ use std::time::SystemTime;
 
 use serde::Serialize;
 use xrf_game_loop::LoopPace;
-use xrf_game_presentation::{GameCameraReading, GameConsoleState, GameScreenshotKind};
+use xrf_game_presentation::{GameCameraReading, GameScreenshotKind};
+use xrf_game_server::GameServerLine;
 use xrf_game_state::{GameClock, GameFrame};
 use xrf_logging::LogTimestamp;
 use xrf_renderer_contract::{RenderAntialiasing, RenderFrameReport};
@@ -95,7 +96,7 @@ impl GameScreenshotMetadata {
       kind: kind.get_name(),
       level: game.map(|game| game.level.clone()),
       taken_at_utc: LogTimestamp::of_system_time(SystemTime::now()).to_string(),
-      game_absent: game.is_none().then_some(GameConsoleState::NO_GAME),
+      game_absent: game.is_none().then_some(GameServerLine::NO_GAME),
       tick: status.get_latest().map(|latest| latest.tick),
       time_of_day: frame.map(|frame| GameClock::format_time_of_day(frame.time_of_day)),
       time_of_day_s: frame.map(|frame| frame.time_of_day),

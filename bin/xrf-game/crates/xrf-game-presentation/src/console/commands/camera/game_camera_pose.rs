@@ -4,6 +4,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::MovementHeading;
 use xrf_game_loop::GameLoop;
 use xrf_game_movement::MovementCamera;
+use xrf_game_server::GameServerLine;
 use xrf_game_state::{GameCommand, GameState, GameWorldCommand};
 use xrf_math::glam::Vec3;
 
@@ -40,13 +41,13 @@ impl From<GameCameraPoseArguments> for GameCameraPose {
 
 impl GameCameraPose {
   /// Stands the camera at `now` in the game `state` lends: the free camera at once, answered at once, paused or
-  /// replaying; or the actor's pose sent as a recorded loop command (`GameConsoleState::send_taken`), answered at the
+  /// replaying; or the actor's pose sent as a recorded loop command (`GameServerLine::send_taken`), answered at the
   /// tick taking it, at once while paused and refused during a replay, the control rotation turning once the loop's
   /// channel takes it. Where asked, the view is covered from before the jump, the cover withdrawn for a pose refused.
   /// Each answer carries `camera pose`'s typed answer (`GameCameraPoseAnswer`), the actor's with the tick taking it.
   pub(crate) fn stand(&self, state: &GameConsoleState<'_>, now: Instant) -> ConsoleReply {
     let Some(game) = state.game.as_ref() else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     };
     let position: Vec3 = Vec3::from(self.position);
     let camera: MovementCamera = match self.target {
@@ -77,9 +78,12 @@ impl GameCameraPose {
 
     let line: String = format!("Actor stood at x {x:.1} y {y:.1} z {z:.1}");
     let answer: GameCameraPoseAnswer = self.create_answer(None, game.camera_manager);
-    let reply: ConsoleReply = state.send_taken(GameCommand::World(GameWorldCommand::Pose(camera)), move |tick| {
-      ConsoleAnswer::answer::<GameCameraPoseCommand>(vec![line], &GameCameraPoseAnswer { taken: tick, ..answer })
-    });
+    let reply: ConsoleReply =
+      state
+        .server
+        .send_taken(GameCommand::World(GameWorldCommand::Pose(camera)), move |tick| {
+          ConsoleAnswer::answer::<GameCameraPoseCommand>(vec![line], &GameCameraPoseAnswer { taken: tick, ..answer })
+        });
 
     match &reply {
       ConsoleReply::Now(answer) if answer.is_failed => {

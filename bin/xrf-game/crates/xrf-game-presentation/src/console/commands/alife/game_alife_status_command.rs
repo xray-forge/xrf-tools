@@ -21,6 +21,6 @@ impl CommandDeclaration for GameAlifeStatusCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameAlifeStatusCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameAlifeRead::STATUS)
+    state.server.ask(GameAlifeRead::STATUS)
   }
 }

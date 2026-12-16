@@ -13,6 +13,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::ObjectId;
+use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id};
 use xrf_game_state::{
@@ -26,7 +27,6 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_effect::GameConsoleEffect;
-use crate::console::game_console_state::GameConsoleState;
 use crate::fixtures::fixture_console::wait_line;
 use crate::fixtures::fixture_played::WAIT;
 use crate::fixtures::fixture_presentation::StubView;
@@ -924,10 +924,10 @@ fn window_input_switches_while_paused_and_during_a_replay_sending_the_loop_nothi
 fn takes_a_save_name_or_none_and_refuses_what_a_save_cannot_be_named() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
-  assert_eq!(played.run("save").lines, vec![GameConsoleState::NO_GAME]);
-  assert_eq!(played.run("save a b").lines, vec![GameConsoleState::NO_GAME]);
+  assert_eq!(played.run("save").lines, vec![GameServerLine::NO_GAME]);
+  assert_eq!(played.run("save a b").lines, vec![GameServerLine::NO_GAME]);
   // A name is text kept in the save, never a path: one only too long is refused.
-  assert_eq!(played.run("save ../a/b?").lines, vec![GameConsoleState::NO_GAME]);
+  assert_eq!(played.run("save ../a/b?").lines, vec![GameServerLine::NO_GAME]);
   assert!(played.run(&format!("load {}", "x".repeat(65))).lines[0].starts_with("No save can be named so"));
   assert_eq!(
     played.run("saves delete").lines,

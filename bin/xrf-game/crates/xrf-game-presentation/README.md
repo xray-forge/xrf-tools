@@ -34,7 +34,8 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 
 Every item is `pub(crate)` unless the root, `xrf-game-tools`, their tests or the `fixtures` feature need it; those are
 `pub` and re-exported at the crate root (`GamePlay`, `GameConsole`, `GameLayers`, `GameSound` and the rest).
-`GameConsoleState` lends its fields through methods (`find_extension`, `get_loop`, the `with_*` runs).
+`GameConsoleState` lends its fields through methods (`find_extension`, the `with_*` runs) and holds the server's line
+(`GameServerLine`), which the server's commands run in and presentation's reach the loop through (`state.server`).
 
 ## Log targets
 

@@ -29,6 +29,6 @@ impl CommandDeclaration for GameInventoryCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameInventoryCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameInventoryArguments) -> ConsoleReply {
-    state.ask(GameInventoryRead { owner: arguments.owner })
+    state.server.ask(GameInventoryRead { owner: arguments.owner })
   }
 }

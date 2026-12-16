@@ -14,13 +14,16 @@ path = "src/lib.rs"
 tier = "server"
 
 [dependencies]
+log = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-body = { workspace = true }
+xrf-game-command = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
 xrf-game-graph = { workspace = true }
@@ -33,12 +36,12 @@ xrf-game-objects = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
+xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-spawn = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-effects = { workspace = true }

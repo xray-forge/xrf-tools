@@ -1,5 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_contract::WeaponCommand;
+use xrf_game_server::GameServerLine;
 use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
 
 use crate::console::commands::weapon::game_attack_command::GameAttackCommand;
@@ -39,11 +40,11 @@ impl GameWeaponCommands {
 
   /// Sends the player's weapon `command` to the loop, answering `done` once a tick takes it.
   pub(crate) fn send(state: &GameConsoleState<'_>, command: WeaponCommand, done: &str) -> ConsoleReply {
-    let Some(player) = state.find_player() else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_PLAYER));
+    let Some(player) = state.server.find_player() else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
     };
 
-    state.send(
+    state.server.send(
       GameCommand::Control(GameControlCommand {
         creature: player,
         control: GameControl::Weapon(command),

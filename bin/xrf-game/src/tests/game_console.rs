@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use xrf_game_command::{CommandAvailability, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleChoice, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_presentation::{GameConsoleMusic, GameConsoleState};
+use xrf_game_presentation::GameConsoleMusic;
+use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GamePreset, GameSettings};
 use xrf_testing::SnapshotFile;
 
@@ -281,7 +282,7 @@ fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_r
   );
   assert_eq!(
     release.run("pause"),
-    ConsoleAnswer::fail(GameConsoleState::NO_GAME),
+    ConsoleAnswer::fail(GameServerLine::NO_GAME),
     "a release command runs, here to say no game runs"
   );
 

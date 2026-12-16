@@ -19,6 +19,8 @@ impl CommandDeclaration for GameNoclipCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameNoclipCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched")
+    state
+      .server
+      .send(GameCommand::World(GameWorldCommand::Noclip), "Movement switched")
   }
 }

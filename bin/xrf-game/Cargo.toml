@@ -73,6 +73,7 @@ xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-overlay = { workspace = true }
 xrf-game-presentation = { workspace = true, features = ["fixtures"] }
+xrf-game-server = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-game-tools = { workspace = true, features = ["fixtures"] }
 xrf-game-ui = { workspace = true }

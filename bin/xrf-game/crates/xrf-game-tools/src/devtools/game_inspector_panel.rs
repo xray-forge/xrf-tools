@@ -6,8 +6,7 @@ use xrf_game_console::Pending;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector, DevtoolsInspectorPanel, DevtoolsPanel};
 use xrf_game_objects::ObjectId;
 use xrf_game_overlay::OverlayViewClick;
-use xrf_game_presentation::GameConsoleState;
-use xrf_game_server::{GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead};
+use xrf_game_server::{GameInspectObject, GameInspectRead, GameInspectTarget, GamePanelRead, GameServerLine};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -69,7 +68,7 @@ impl GameInspectorPanel {
     let inspector: &mut DevtoolsInspector = self.view.get_inspector_mut();
 
     if context.game_loop.is_none() {
-      inspector.picked = Some(String::from(GameConsoleState::NO_GAME));
+      inspector.picked = Some(String::from(GameServerLine::NO_GAME));
 
       return;
     }
@@ -106,7 +105,7 @@ impl GameInspectorPanel {
 
           format!("Picked slot {object}: reading the object standing in it")
         }
-        None => String::from(GameConsoleState::NO_GAME),
+        None => String::from(GameServerLine::NO_GAME),
       },
       // The renderer's space is the engine's mirrored through `z`; the engine's axes are what the readouts write.
       Ok(Ok(RenderPick {

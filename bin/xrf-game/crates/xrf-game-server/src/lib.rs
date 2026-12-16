@@ -1,9 +1,21 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod console;
 pub(crate) mod read;
 #[cfg(test)]
 mod tests;
 
+pub use crate::console::commands::log::game_log_level::GameLogLevel;
+pub use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
+pub use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
+pub use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
+pub use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
+pub use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
+pub use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+pub use crate::console::game_server_commands::GameServerCommands;
+pub use crate::console::game_server_family::GameServerFamily;
+pub use crate::console::game_server_line::GameServerLine;
+pub use crate::console::game_server_pace::GameServerPace;
 pub use crate::read::alife::game_alife_lists::GameAlifeLists;
 pub use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
 pub use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;

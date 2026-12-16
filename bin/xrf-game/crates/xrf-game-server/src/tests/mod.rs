@@ -7,6 +7,7 @@ mod game_inventory_report;
 mod game_level_played;
 mod game_panel_read;
 mod game_state_check_read;
+mod game_time_commands;
 mod game_weapon_report;
 mod history;
 mod reads;

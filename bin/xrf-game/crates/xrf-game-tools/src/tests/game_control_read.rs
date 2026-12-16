@@ -20,11 +20,11 @@ use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_overlay::OverlayBuildTimes;
 use xrf_game_presentation::{
-  GameCameraManager, GameConsoleState, GameFrameTimes, GameFreeFlight, GameMainLap, GameMainPart, GameMainTimes,
-  GameMainWindow, GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView,
-  GameViewTarget, GameWeatherReportReading,
+  GameCameraManager, GameFrameTimes, GameFreeFlight, GameMainLap, GameMainPart, GameMainTimes, GameMainWindow,
+  GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView, GameViewTarget,
+  GameWeatherReportReading,
 };
-use xrf_game_server::{GameAlifeHistory, GameMovementReading};
+use xrf_game_server::{GameAlifeHistory, GameMovementReading, GameServerLine};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
@@ -1075,13 +1075,10 @@ fn fails_a_read_of_what_no_running_game_holds() {
     assert_eq!(fail(subject).as_deref(), Some(GameControlRead::NO_LOOP));
   }
 
-  assert_eq!(
-    fail(GameReadSubject::Weather).as_deref(),
-    Some(GameConsoleState::NO_GAME)
-  );
+  assert_eq!(fail(GameReadSubject::Weather).as_deref(), Some(GameServerLine::NO_GAME));
   assert_eq!(
     fail(GameReadSubject::Sound { voices: None }).as_deref(),
-    Some(GameConsoleState::NO_GAME)
+    Some(GameServerLine::NO_GAME)
   );
   assert_eq!(
     fail(GameReadSubject::Events {
@@ -1089,7 +1086,7 @@ fn fails_a_read_of_what_no_running_game_holds() {
       rows: None,
     })
     .as_deref(),
-    Some(GameConsoleState::NO_GAME)
+    Some(GameServerLine::NO_GAME)
   );
 }
 

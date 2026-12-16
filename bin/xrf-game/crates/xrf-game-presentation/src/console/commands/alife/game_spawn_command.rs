@@ -30,7 +30,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSpawnCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameSpawnArguments) -> ConsoleReply {
     let done: String = format!("Spawned [{}]", arguments.section);
 
-    state.send(
+    state.server.send(
       GameCommand::World(GameWorldCommand::Spawn(xrf_game_state::GameSpawnCommand {
         section: arguments.section,
       })),

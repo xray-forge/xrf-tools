@@ -1,10 +1,10 @@
 use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_server::GameRead;
 use xrf_game_state::{GameState, GameStatus};
 
 use crate::console::commands::time::game_time_factor_command::GameTimeFactorCommand;
+use crate::read::game_read::GameRead;
 
 /// `time factor` read without a value: game seconds per simulated second.
 pub(crate) struct GameTimeFactorRead;

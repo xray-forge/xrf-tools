@@ -3,9 +3,9 @@ use std::sync::Arc;
 use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
 use xrf_game_presentation::{
-  GameCatalogItem, GameConsoleState, GameInventoryGiveArguments, GameInventoryGiveCommand, GameItemCatalog,
-  GameItemCategory,
+  GameCatalogItem, GameInventoryGiveArguments, GameInventoryGiveCommand, GameItemCatalog, GameItemCategory,
 };
+use xrf_game_server::GameServerLine;
 
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -113,7 +113,7 @@ impl GamePanelSource for GameItemsPanel {
     self.view.get_items_mut().give_refusal = context
       .game_loop
       .is_none()
-      .then(|| String::from(GameConsoleState::NO_GAME));
+      .then(|| String::from(GameServerLine::NO_GAME));
     self.show_pictures(context);
   }
 

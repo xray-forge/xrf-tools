@@ -20,6 +20,6 @@ impl CommandDeclaration for GameHooksCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameHooksCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameHooksRead)
+    state.server.ask(GameHooksRead)
   }
 }

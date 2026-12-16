@@ -5,10 +5,10 @@ use serde::Serialize;
 use serde_json::Value;
 use xrf_game_console::Pending;
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{GameConsoleState, GameSoundRead, GameSoundReading, GameSoundServer, GameWeather};
+use xrf_game_presentation::{GameSoundRead, GameSoundReading, GameSoundServer, GameWeather};
 use xrf_game_server::{
   GameAlifeEventsReading, GameAlifeHistory, GameAlifeRead, GameAlifeReading, GameFindRead, GameInspectRead,
-  GameInspectReading, GameInspectTarget, GameRead, GameStatusRead,
+  GameInspectReading, GameInspectTarget, GameRead, GameServerLine, GameStatusRead,
 };
 use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport, RenderMemoryReport};
@@ -176,7 +176,7 @@ impl GameControlRead {
   /// Reads up to `rows` A-Life events after `after_tick`, newest first, as the panel shows them; fails when no game
   /// runs.
   fn read_events(context: &GamePanelContext<'_>, after_tick: Option<u64>, rows: Option<u64>) -> Result<Value, String> {
-    let history: &GameAlifeHistory = context.alife_history.ok_or(GameConsoleState::NO_GAME)?;
+    let history: &GameAlifeHistory = context.alife_history.ok_or(GameServerLine::NO_GAME)?;
 
     Self::encode(&GameAlifeEventsReading::of(
       history,
@@ -187,7 +187,7 @@ impl GameControlRead {
 
   /// Reads the weather as the weather panel shows it; fails when no game runs.
   fn read_weather(context: &GamePanelContext<'_>) -> Result<Value, String> {
-    let weather: &GameWeather = context.weather.ok_or(GameConsoleState::NO_GAME)?;
+    let weather: &GameWeather = context.weather.ok_or(GameServerLine::NO_GAME)?;
     let shown: GameWeatherShown = GameWeatherShown::read(context);
 
     Self::encode(&GameWeatherReading::of(&shown, weather))
@@ -197,7 +197,7 @@ impl GameControlRead {
   /// period; fails when no game runs.
   fn read_sound(&mut self, context: &GamePanelContext<'_>, voices: Option<u64>) -> Result<Value, String> {
     let voices: usize = Self::count_rows(voices, GameAudioPanel::VOICES);
-    let audio: &dyn GameSoundServer = context.audio.ok_or(GameConsoleState::NO_GAME)?;
+    let audio: &dyn GameSoundServer = context.audio.ok_or(GameServerLine::NO_GAME)?;
 
     self.sound.read_if_due(context.sound_view, audio, context.now);
 

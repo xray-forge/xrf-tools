@@ -3,7 +3,7 @@ use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Dev
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
-use xrf_game_server::{GameInspectRead, GameInspectTarget};
+use xrf_game_server::{GameInspectRead, GameInspectTarget, GameServerLine};
 
 use crate::devtools::game_panels::GamePanels;
 
@@ -52,15 +52,15 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameInspectCommand {
       )));
     };
 
-    if state.get_loop().is_none() {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+    if state.server.get_loop().is_none() {
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     }
 
     if let Some(panels) = state.find_extension_mut::<GamePanels>() {
       panels.inspect(id);
     }
 
-    state.ask(GameInspectRead {
+    state.server.ask(GameInspectRead {
       target: GameInspectTarget::Id(id),
     })
   }

@@ -60,14 +60,16 @@ impl CommandDeclaration for GameAttackCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameAttackCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameAttackArguments) -> ConsoleReply {
-    match Self::create_order(&arguments, state.find_player()) {
+    match Self::create_order(&arguments, state.server.find_player()) {
       Ok(order) => {
         let done: String = match order.target {
           Some(target) => format!("Object {} attacks object {target}", order.attacker),
           None => format!("Object {} stops attacking", order.attacker),
         };
 
-        state.send(GameCommand::World(GameWorldCommand::Attack(order)), &done)
+        state
+          .server
+          .send(GameCommand::World(GameWorldCommand::Attack(order)), &done)
       }
       Err(reason) => ConsoleReply::Now(ConsoleAnswer::fail(reason)),
     }

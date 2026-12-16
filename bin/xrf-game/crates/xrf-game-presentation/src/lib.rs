@@ -36,14 +36,10 @@ pub use crate::console::commands::inventory::game_inventory_give_command::{
   GameInventoryGiveArguments, GameInventoryGiveCommand,
 };
 pub use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
-pub use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
-pub use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 pub use crate::console::commands::play::game_quit_command::GameQuitCommand;
 pub use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 pub use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 pub use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-pub use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
-pub use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
 pub use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 pub use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 pub use crate::console::context::game_console_music::GameConsoleMusic;

@@ -6,8 +6,9 @@ use xrf_game_devtools::{
   DevtoolsTable, DevtoolsTableColumn,
 };
 use xrf_game_presentation::{
-  GameConsoleMusic, GameConsoleState, GameMusicReportText, GameMusicSetCommand, GameSoundHeard, GameSoundRead,
+  GameConsoleMusic, GameMusicReportText, GameMusicSetCommand, GameSoundHeard, GameSoundRead,
 };
+use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameAudioSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_game_state::GameClock;
 use xrf_world::{
@@ -48,7 +49,7 @@ impl GameAudioPanel {
   pub(crate) const VOICES: usize = 50;
 
   /// Message shown without a game.
-  const NO_GAME: &'static str = GameConsoleState::NO_GAME;
+  const NO_GAME: &'static str = GameServerLine::NO_GAME;
 
   /// The previews bus's volume, which the game never plays and so never lists.
   const PREVIEWS: &'static str = "audio.volumes.previews";

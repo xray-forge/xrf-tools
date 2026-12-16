@@ -1,13 +1,13 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
-use xrf_game_server::GameStateCheckRead;
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::read::archive::game_state_check_read::GameStateCheckRead;
 
 /// `state_check`: writes each archived part of the world as a save would and reads it back strictly, between ticks
 /// (`GameStateCheckRead`). A developer's check, so a development run's.
-pub(crate) struct GameStateCheckCommand;
+pub struct GameStateCheckCommand;
 
 impl CommandDeclaration for GameStateCheckCommand {
   const NAME: &'static str = "state_check";
@@ -18,8 +18,8 @@ impl CommandDeclaration for GameStateCheckCommand {
   type Arguments = CommandNoArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameStateCheckCommand {
-  fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameStateCheckRead)
+impl ConsoleDeclaration<GameServerFamily> for GameStateCheckCommand {
+  fn run(line: &mut GameServerLine<'_>, _: CommandNoArguments) -> ConsoleReply {
+    line.ask(GameStateCheckRead)
   }
 }

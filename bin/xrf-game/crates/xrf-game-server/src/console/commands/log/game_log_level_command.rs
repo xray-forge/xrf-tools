@@ -6,24 +6,24 @@ use xrf_logging::{LogLevelChange, LogLevels};
 
 use crate::console::commands::log::game_log_commands::GameLogCommands;
 use crate::console::commands::log::game_log_level::GameLogLevel;
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
 
 /// What `log level` takes: a target prefix, a level, both, or neither.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub(crate) struct GameLogLevelArguments {
+pub struct GameLogLevelArguments {
   /// The start of a module path whose records it shows or sets, as xrf_world; a level alone sets every target's
   #[argument(most = GameLogLevelCommand::LONGEST_TARGET)]
-  pub(crate) target: Option<String>,
+  pub target: Option<String>,
   /// The level to set, default taking the startup rule back; the target's shown with none
   #[argument(choice, usage = "[error|warn|info|debug|trace|off|default]")]
-  pub(crate) level: Option<GameLogLevel>,
+  pub level: Option<GameLogLevel>,
 }
 
 /// `log level [target] [level]`, a verb of the log group: shows the log's level, from `RUST_LOG` at the start, or sets
 /// it for every target or a target prefix, at run time. A lone word naming a level is the level, so a level alone sets
 /// every target's.
-pub(crate) struct GameLogLevelCommand;
+pub struct GameLogLevelCommand;
 
 impl GameLogLevelCommand {
   /// Maximum target name length.
@@ -31,7 +31,7 @@ impl GameLogLevelCommand {
 
   /// `arguments` as they are run: a lone target naming a level is that level, as a line naming a level alone reads
   /// into a target, so `log level debug` sets every target's.
-  pub(crate) fn settle(arguments: GameLogLevelArguments) -> GameLogLevelArguments {
+  pub fn settle(arguments: GameLogLevelArguments) -> GameLogLevelArguments {
     match (
       arguments.target.as_deref().and_then(GameLogLevel::of_name),
       arguments.level,
@@ -115,9 +115,9 @@ impl CommandDeclaration for GameLogLevelCommand {
   type Arguments = GameLogLevelArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameLogLevelCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameLogLevelArguments) -> ConsoleReply {
-    let levels: &LogLevels = state.log_levels;
+impl ConsoleDeclaration<GameServerFamily> for GameLogLevelCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameLogLevelArguments) -> ConsoleReply {
+    let levels: &LogLevels = line.log_levels;
     let arguments: GameLogLevelArguments = Self::settle(arguments);
 
     ConsoleReply::Now(match (arguments.target.as_deref(), arguments.level) {

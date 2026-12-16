@@ -51,8 +51,8 @@ impl CommandDeclaration for GameRulesDifficultyCommand {
 impl ConsoleDeclaration<GameConsoleFamily> for GameRulesDifficultyCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameRulesDifficultyArguments) -> ConsoleReply {
     match arguments.difficulty {
-      None => state.ask(GameRulesDifficultyRead),
-      Some(difficulty) => state.send(
+      None => state.server.ask(GameRulesDifficultyRead),
+      Some(difficulty) => state.server.send(
         GameCommand::World(GameWorldCommand::SetDifficulty(difficulty)),
         &Self::describe_value(difficulty),
       ),

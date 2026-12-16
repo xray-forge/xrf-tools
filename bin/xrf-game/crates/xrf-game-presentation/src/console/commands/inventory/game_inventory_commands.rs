@@ -1,5 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, ConsoleCommand, ConsoleRegistry, ConsoleReply};
 use xrf_game_inventory::InventoryCommand;
+use xrf_game_server::GameServerLine;
 use xrf_game_state::{GameCommand, GameControl, GameControlCommand};
 
 use crate::console::commands::inventory::game_inventory_command::GameInventoryCommand;
@@ -39,17 +40,17 @@ impl GameInventoryCommands {
 
   /// The owner a command acts for: `owner` where named, else the player of the game running; `None` with neither.
   pub(crate) fn find_owner(state: &GameConsoleState<'_>, owner: Option<u64>) -> Option<u64> {
-    owner.or_else(|| state.find_player())
+    owner.or_else(|| state.server.find_player())
   }
 
   /// Sends `command` to the loop for `owner`, the player unless named, answering what it did once a tick takes it.
   pub(crate) fn send(state: &GameConsoleState<'_>, owner: Option<u64>, command: InventoryCommand) -> ConsoleReply {
     let Some(owner) = Self::find_owner(state, owner) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_PLAYER));
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
     };
     let done: String = Self::describe(owner, &command);
 
-    state.send(
+    state.server.send(
       GameCommand::Control(GameControlCommand {
         creature: owner,
         control: GameControl::Inventory(command),

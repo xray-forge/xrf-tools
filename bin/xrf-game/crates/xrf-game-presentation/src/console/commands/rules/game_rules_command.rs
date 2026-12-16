@@ -19,6 +19,6 @@ impl CommandDeclaration for GameRulesCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameRulesCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameRulesRead)
+    state.server.ask(GameRulesRead)
   }
 }

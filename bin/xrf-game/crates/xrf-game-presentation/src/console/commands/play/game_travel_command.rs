@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_loop::GameLoop;
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -46,7 +47,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTravelCommand {
       )));
     }
 
-    if state.game.as_ref().is_some_and(|game| game.game_loop.is_replaying()) {
+    if state.server.get_loop().is_some_and(GameLoop::is_replaying) {
       return ConsoleReply::Now(ConsoleAnswer::fail(
         "The game replays a recording, which enters its own levels",
       ));

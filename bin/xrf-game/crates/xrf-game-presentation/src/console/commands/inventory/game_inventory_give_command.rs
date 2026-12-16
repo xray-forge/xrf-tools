@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameServerLine;
 use xrf_game_state::{GameCommand, GameWorldCommand};
 
 use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
@@ -33,11 +34,11 @@ impl CommandDeclaration for GameInventoryGiveCommand {
 impl ConsoleDeclaration<GameConsoleFamily> for GameInventoryGiveCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameInventoryGiveArguments) -> ConsoleReply {
     let Some(owner) = GameInventoryCommands::find_owner(state, arguments.owner) else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_PLAYER));
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_PLAYER));
     };
     let done: String = format!("Object {owner} is given a {}", arguments.section);
 
-    state.send(
+    state.server.send(
       GameCommand::World(GameWorldCommand::Give {
         owner,
         section: arguments.section,

@@ -31,7 +31,7 @@ impl CommandDeclaration for GamePatrolListCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GamePatrolListCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GamePatrolListArguments) -> ConsoleReply {
-    state.ask(GamePatrolListRead {
+    state.server.ask(GamePatrolListRead {
       rows: arguments.count.unwrap_or(GamePatrolListRead::ROWS),
     })
   }

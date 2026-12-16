@@ -1,24 +1,30 @@
 # xrf-game-server
 
 The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
-networked. It holds the reads of the running game the console, the panels and the bridge ask (`GameRead`, the reads of
-A-Life, objects, finds, inventories, weapons, patrols, hooks and the state's archive, and `GamePanelRead`), and the
-A-Life history play keeps from the events it takes (`GameAlifeHistory`). It names the simulation's crates and the
+networked. It holds the server's console family (`GameServerFamily`, its line `GameServerLine`: the running loop, the
+run's level and the logger's levels) with the commands of the loop's pace, game time, the state's check and the log,
+which presentation wraps into its own console (`GameServerCommands::create`); the reads of the running game the
+console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories, weapons, patrols,
+hooks and the state's archive, and `GamePanelRead`); and the A-Life history play keeps from the events it takes
+(`GameAlifeHistory`). It names the simulation's crates and the
 state, never a window, presentation, the tools, the control endpoint's wire or the game's root, as its tier says
 ([crate tiers](../../README.md#how-it-fits-together)).
 
 ## Parts
 
-| Module  | Holds                                                                                                      |
-| ------- | ---------------------------------------------------------------------------------------------------------- |
-| `read/` | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
+| Module     | Holds                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `console/` | The server's console family and line, the loop's pace lent to its commands, and its commands by system.    |
+| `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools` or their tests need it; those are `pub` and
-re-exported at the crate root (`GameRead`, `GamePanelRead`, `GameAlifeHistory` and the reads and reports they name).
+re-exported at the crate root (`GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console family and line, the
+commands whose lines the tools build, and the reads and reports they name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-server` from the repository root. Its tests run each read over a test game from
-`xrf-game-state`'s fixtures; tests of a read through the console stay with the console's commands in presentation.
+`xrf-game-state`'s fixtures; tests of a read or a command through the console stay with the console's commands in
+presentation.

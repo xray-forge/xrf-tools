@@ -75,6 +75,8 @@ impl ConsoleDeclaration<GameConsoleFamily> for GamePatrolWalkCommand {
     let command: PatrolCommand = Self::create_command(arguments);
     let done: String = Self::describe(&command);
 
-    state.send(GameCommand::World(GameWorldCommand::Patrol(command)), &done)
+    state
+      .server
+      .send(GameCommand::World(GameWorldCommand::Patrol(command)), &done)
   }
 }

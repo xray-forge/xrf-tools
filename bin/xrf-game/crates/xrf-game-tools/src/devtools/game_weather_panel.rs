@@ -4,9 +4,12 @@ use xrf_game_devtools::{
 };
 use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_presentation::{
-  GameConsoleState, GamePauseArguments, GamePauseCommand, GameStepArguments, GameStepCommand, GameTimeFactorArguments,
-  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand, GameWeather, GameWeatherFxArguments,
-  GameWeatherFxCommand, GameWeatherNames, GameWeatherReportText, GameWeatherSetArguments, GameWeatherSetCommand,
+  GameWeather, GameWeatherFxArguments, GameWeatherFxCommand, GameWeatherNames, GameWeatherReportText,
+  GameWeatherSetArguments, GameWeatherSetCommand,
+};
+use xrf_game_server::{
+  GamePauseArguments, GamePauseCommand, GameServerLine, GameStepArguments, GameStepCommand, GameTimeFactorArguments,
+  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
 };
 use xrf_game_state::{GameClock, GameFrame, GamePauseReason};
 use xrf_world::WorldWeatherReport;
@@ -28,7 +31,7 @@ pub(crate) struct GameWeatherPanel {
 
 impl GameWeatherPanel {
   /// Reason controls are unavailable without a game.
-  const NO_GAME: &'static str = GameConsoleState::NO_GAME;
+  const NO_GAME: &'static str = GameServerLine::NO_GAME;
 
   /// Reason time cannot be set during a replay.
   const REPLAYING: &'static str = "A replay plays: the recording sets the time";

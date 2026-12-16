@@ -1,15 +1,11 @@
 use std::any::Any;
-use std::fmt::Display;
 use std::path::Path;
 use std::sync::Mutex;
 
 use xrf_game_command::CommandDeclaration;
-use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
-use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
-use xrf_game_server::{GameAlifeHistory, GameRead};
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable};
+use xrf_game_server::{GameAlifeHistory, GameServerLine};
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
-use xrf_game_state::{GameCommand, GameError, GameState};
-use xrf_logging::LogLevels;
 
 use crate::console::commands::play::game_travel_command::GameTravelCommand;
 use crate::console::commands::settings::game_bind_command::GameBindCommand;
@@ -19,7 +15,6 @@ use crate::console::commands::settings::game_settings_list_command::{
 use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
-use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::input::game_action::GameAction;
@@ -30,20 +25,20 @@ use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::render::game_frame_times::GameFrameTimes;
 
-/// State one console line runs against: the settings store (the console's variables), window input, the extensions the
-/// game is assembled with (the tools' state), the flow stage, the levels a game can move to, the run's level, the
-/// effects queue, the process logger's levels and the lent running game (loop, weather, view), absent while it opens.
+/// State one console line runs against: the server's line (the running loop, the run's level and the logger's levels),
+/// the settings store (the console's variables), window input, the extensions the game is assembled with (the tools'
+/// state), the flow stage, the levels a game can move to, the effects queue and the lent running game (weather, music,
+/// view, and the loop the server's line holds too), absent while it opens.
 pub struct GameConsoleState<'a> {
+  /// The line the server's commands run in, wrapped into this console's.
+  pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) extensions: &'a mut GameExtensions,
   pub(crate) flow: GameFlowStage,
   /// Game graph level names of the game running; empty with none.
   pub(crate) levels: Vec<String>,
-  /// Whether the run is a development one, in the menu as in a game: development commands run only then.
-  pub(crate) is_development: bool,
   pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
-  pub(crate) log_levels: &'a LogLevels,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
@@ -53,12 +48,6 @@ impl GameConsoleState<'_> {
 
   /// Note on when a window setting takes effect.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
-
-  /// Answer to game reads while no game runs, also shown by panels for such controls.
-  pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
-
-  /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
-  pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
   /// Answers that `command` is not built in: the game was assembled without the extension it runs on.
   pub fn describe_not_built_in(command: &str) -> ConsoleAnswer {
@@ -83,78 +72,6 @@ impl GameConsoleState<'_> {
     }
   }
 
-  /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
-  /// when no game runs.
-  pub fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
-    let Some(game) = self.get_loop() else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
-    };
-
-    ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
-  }
-
-  /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
-  /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
-  /// answers `done` at once with a note, leaving a later refusal to the log.
-  pub(crate) fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
-    let done: String = String::from(done);
-
-    self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done]))
-  }
-
-  /// Sends `command` as [`Self::send`] does, answering `taken` of the tick that took it, or of none at once while
-  /// paused, where the next step takes it, its lines then closed by a note.
-  pub(crate) fn send_taken(
-    &self,
-    command: GameCommand,
-    taken: impl FnOnce(Option<u64>) -> ConsoleAnswer + 'static,
-  ) -> ConsoleReply {
-    let Some(game) = self.get_loop() else {
-      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
-    };
-
-    if game.get_snapshots().is_paused() {
-      return ConsoleReply::Now(match game.send(command) {
-        Ok(()) => {
-          let mut answer: ConsoleAnswer = taken(None);
-
-          answer.lines.push(String::from(GameConsolePace::TAKEN_LATER));
-
-          answer
-        }
-        Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
-      });
-    }
-
-    match game.send_answered(command) {
-      Ok(answer) => {
-        ConsoleReply::Later(Pending::new(
-          answer,
-          move |answer: LoopAnswer<GameError>| match answer.outcome {
-            LoopOutcome::Taken => taken(Some(answer.tick)),
-            LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
-          },
-          // The loop stopped before the tick that would have taken it.
-          Self::describe_not_taken(LoopError::Stopped),
-        ))
-      }
-      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
-    }
-  }
-
-  /// Describes a command refusal.
-  fn describe_not_taken(refusal: impl Display) -> String {
-    format!("Not taken: {refusal}")
-  }
-
-  /// Runs `act` on the running game's pace, or answers that no game runs.
-  pub(crate) fn with_pace(&self, act: impl FnOnce(&GameConsolePace<'_>) -> ConsoleReply) -> ConsoleReply {
-    match self.get_loop() {
-      Some(game_loop) => act(&GameConsolePace { game_loop }),
-      None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
-    }
-  }
-
   /// Runs `act` on what the view follows, answering now or later, or answers that no game runs.
   pub(crate) fn with_camera<R: Into<ConsoleReply>>(
     &self,
@@ -166,7 +83,7 @@ impl GameConsoleState<'_> {
         game_loop: game.game_loop,
       })
       .into(),
-      None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
+      None => ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME)),
     }
   }
 
@@ -177,7 +94,7 @@ impl GameConsoleState<'_> {
   ) -> ConsoleAnswer {
     match self.game.as_mut() {
       Some(game) => act(&mut game.weather),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
+      None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
   }
 
@@ -185,7 +102,7 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_music(&self, act: impl FnOnce(&GameConsoleMusic<'_>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(&game.music),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
+      None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
   }
 
@@ -193,7 +110,7 @@ impl GameConsoleState<'_> {
   pub fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.frame_times),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
+      None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
   }
 
@@ -201,23 +118,8 @@ impl GameConsoleState<'_> {
   pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.alife_history),
-      None => ConsoleAnswer::fail(Self::NO_GAME),
+      None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
-  }
-
-  /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
-  pub(crate) fn find_player(&self) -> Option<u64> {
-    let game: &GameLoop<GameState> = self.get_loop()?;
-
-    game
-      .get_snapshots()
-      .get_latest()
-      .map(|frame| frame.state.player.get_raw())
-  }
-
-  /// Returns the running game's loop, `None` while it opens.
-  pub fn get_loop(&self) -> Option<&GameLoop<GameState>> {
-    self.game.as_ref().map(|game| game.game_loop)
   }
 
   /// Settings group of key bindings overriding the tree's, main and secondary.
@@ -323,9 +225,9 @@ impl GameConsoleState<'_> {
 }
 
 impl ConsoleContext for GameConsoleState<'_> {
-  /// Answers the run's level, as its command line resolved it.
+  /// Answers the run's level as the server's line does, which holds it.
   fn is_development(&self) -> bool {
-    self.is_development
+    self.server.is_development()
   }
 
   fn list_variables(&self) -> Vec<ConsoleVariable> {
@@ -366,8 +268,9 @@ impl ConsoleContext for GameConsoleState<'_> {
     Some(lines)
   }
 
-  /// Lists the game graph's levels while a game runs, and every bindable action with what it does; the tree's
-  /// spawns are listed nowhere yet, so a spawn's word is play's to check.
+  /// Lists the game graph's levels while a game runs, and every bindable action with what it does, else the server
+  /// line's lists, for the server's commands; the tree's spawns are listed nowhere yet, so a spawn's word is play's to
+  /// check.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
       GameTravelCommand::LEVELS => {
@@ -379,7 +282,7 @@ impl ConsoleContext for GameConsoleState<'_> {
           .map(|action| ConsoleValue::new(action.get_name(), action.get_title()))
           .collect(),
       ),
-      _ => None,
+      _ => self.server.list_supplied(list),
     }
   }
 }

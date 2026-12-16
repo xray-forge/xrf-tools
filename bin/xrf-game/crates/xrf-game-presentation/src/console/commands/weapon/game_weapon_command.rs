@@ -20,6 +20,6 @@ impl CommandDeclaration for GameWeaponCommand {
 
 impl ConsoleDeclaration<GameConsoleFamily> for GameWeaponCommand {
   fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    state.ask(GameWeaponRead)
+    state.server.ask(GameWeaponRead)
   }
 }

@@ -4,14 +4,14 @@ use xrf_game_state::{GamePauseReason, GameState};
 
 /// Loop lent to pace commands: the developer pause, the menu's hold and steps. None changes state, so none is recorded
 /// and all work during replays; each answers once the loop takes it.
-pub(crate) struct GameConsolePace<'a> {
+pub struct GameServerPace<'a> {
   /// Running game loop.
   pub(crate) game_loop: &'a GameLoop<GameState>,
 }
 
-impl GameConsolePace<'_> {
+impl GameServerPace<'_> {
   /// Maximum ticks per step: one game hour at 100 ticks per second.
-  pub(crate) const MOST_TICKS: u64 = 360_000;
+  pub const MOST_TICKS: u64 = 360_000;
 
   /// Note added to commands sent while paused.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";
@@ -40,7 +40,7 @@ impl GameConsolePace<'_> {
 
   /// Runs `menu [on|off]` over a game played: opens the menu (`switch` on), holding the game under its own reason,
   /// closes it (off), releasing only that, or switches (none). The developer pause is left as it stands either way.
-  pub(crate) fn menu(&self, switch: Option<bool>) -> ConsoleReply {
+  pub fn menu(&self, switch: Option<bool>) -> ConsoleReply {
     let is_open: bool = match switch {
       Some(is_open) => is_open,
       // Open while its hold stands, a step run under it included.

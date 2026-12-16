@@ -30,7 +30,7 @@ impl CommandDeclaration for GameMenuCommand {
 impl ConsoleDeclaration<GameConsoleFamily> for GameMenuCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameMenuArguments) -> ConsoleReply {
     match state.flow {
-      GameFlowStage::Playing => state.with_pace(|pace| pace.menu(arguments.switch)),
+      GameFlowStage::Playing => state.server.with_pace(|pace| pace.menu(arguments.switch)),
       GameFlowStage::Loading => ConsoleReply::Now(ConsoleAnswer::fail(
         "A game loads: the menu opens over it once it plays, and 'stop' ends the load",
       )),

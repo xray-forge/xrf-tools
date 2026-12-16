@@ -3,9 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
-use xrf_game_presentation::{
-  GameCatalogItem, GameConsoleState, GameFrameTimes, GameItemCatalog, GameItemCategory, GameItemPicture,
-};
+use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog, GameItemCategory, GameItemPicture};
+use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 
 use crate::devtools::game_items_panel::GameItemsPanel;
@@ -58,7 +57,7 @@ fn lists_the_hosts_catalog_on_its_shelf_or_says_no_tree_is_mounted() {
   assert_eq!(shown.items[0].cells, [1, 1]);
   assert_eq!(
     shown.give_refusal.as_deref(),
-    Some(GameConsoleState::NO_GAME),
+    Some(GameServerLine::NO_GAME),
     "no game takes a give"
   );
 }

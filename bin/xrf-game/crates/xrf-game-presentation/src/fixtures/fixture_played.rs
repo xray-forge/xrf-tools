@@ -8,7 +8,7 @@ use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_save::SaveName;
-use xrf_game_server::GameAlifeHistory;
+use xrf_game_server::{GameAlifeHistory, GameServerLine};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GameCommand, GameSaveProof, GameState};
@@ -256,15 +256,15 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     let mut effects: Vec<GameConsoleEffect> = Vec::new();
     let flow: GameFlowStage = self.get_flow();
     let levels: Vec<String> = self.list_levels();
+    let log_levels: LogLevels = LogLevels::new(LogFilter::without_directives());
     let state: GameConsoleState<'_> = GameConsoleState {
+      server: GameServerLine::new(self.game.as_ref(), !self.is_release, &log_levels),
       settings: &mut self.store,
       window_input: &mut self.window_input,
       extensions: &mut self.extensions,
       flow,
       levels,
-      is_development: !self.is_release,
       effects: &mut effects,
-      log_levels: &LogLevels::new(LogFilter::without_directives()),
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
         game_loop,
         alife_history: &self.alife_history,
@@ -278,7 +278,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       }),
     };
 
-    state.send(command, done)
+    state.server.send(command, done)
   }
 
   /// Returns the running loop.

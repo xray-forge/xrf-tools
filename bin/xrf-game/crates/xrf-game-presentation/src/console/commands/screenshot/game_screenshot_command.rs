@@ -3,6 +3,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+use xrf_game_server::GameServerLine;
 
 use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
@@ -57,7 +58,7 @@ impl CommandDeclaration for GameScreenshotCommand {
 impl ConsoleDeclaration<GameConsoleFamily> for GameScreenshotCommand {
   fn run(state: &mut GameConsoleState<'_>, arguments: GameScreenshotArguments) -> ConsoleReply {
     if state.game.is_none() {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     }
 
     let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();

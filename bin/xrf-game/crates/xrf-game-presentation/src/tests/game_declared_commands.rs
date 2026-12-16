@@ -3,7 +3,11 @@ use std::sync::Arc;
 use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments, CommandValues};
 use xrf_game_contract::Difficulty;
 use xrf_game_navigation::PatrolRouteType;
-use xrf_game_server::{GameAlifeEventsReading, GameFindRead, GamePatrolListRead};
+use xrf_game_server::{
+  GameAlifeEventsReading, GameFindRead, GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GamePatrolListRead,
+  GamePauseArguments, GamePauseCommand, GameServerPace, GameStateCheckCommand, GameStepArguments, GameStepCommand,
+  GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
+};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
@@ -43,14 +47,10 @@ use crate::console::commands::inventory::game_inventory_use_command::{
 use crate::console::commands::inventory::game_inventory_wield_command::{
   GameInventoryWieldArguments, GameInventoryWieldCommand,
 };
-use crate::console::commands::log::game_log_level::GameLogLevel;
-use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
 use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::music::game_music_command::GameMusicCommand;
 use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
 use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
-use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
-use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
 use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
@@ -73,9 +73,6 @@ use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
 };
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
-use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
-use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
 use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
 use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
 use crate::console::commands::weapon::game_weapon_ammo_command::GameWeaponAmmoCommand;
@@ -90,7 +87,6 @@ use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
 use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
 use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
-use crate::console::context::game_console_pace::GameConsolePace;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::read_back;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
@@ -101,7 +97,7 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     read_back::<GamePauseCommand>(&GamePauseArguments { switch });
   }
 
-  for ticks in [Some(1), Some(100), Some(GameConsolePace::MOST_TICKS), None] {
+  for ticks in [Some(1), Some(100), Some(GameServerPace::MOST_TICKS), None] {
     read_back::<GameStepCommand>(&GameStepArguments { ticks });
   }
 

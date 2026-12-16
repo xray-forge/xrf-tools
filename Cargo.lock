@@ -9348,6 +9348,7 @@ dependencies = [
  "xrf-game-platform",
  "xrf-game-presentation",
  "xrf-game-save",
+ "xrf-game-server",
  "xrf-game-settings",
  "xrf-game-state",
  "xrf-game-tools",
@@ -9833,6 +9834,7 @@ dependencies = [
 name = "xrf-game-server"
 version = "0.1.0"
 dependencies = [
+ "log",
  "serde",
  "serde_json",
  "xrf-collections",
@@ -9842,6 +9844,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-body",
+ "xrf-game-command",
  "xrf-game-config",
  "xrf-game-console",
  "xrf-game-contract",
@@ -9856,6 +9859,7 @@ dependencies = [
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-game-world",
+ "xrf-logging",
  "xrf-math",
  "xrf-physics",
  "xrf-spawn",

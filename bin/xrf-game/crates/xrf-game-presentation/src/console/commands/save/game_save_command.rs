@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_save::SaveName;
+use xrf_game_server::GameServerLine;
 
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::game_console_effect::GameConsoleEffect;
@@ -40,7 +41,7 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameSaveCommand {
     };
 
     if state.game.is_none() {
-      return ConsoleReply::Now(ConsoleAnswer::fail(GameConsoleState::NO_GAME));
+      return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     }
 
     let (reply, answer): (Sender<GameSaveAnswer>, Receiver<GameSaveAnswer>) = mpsc::channel();

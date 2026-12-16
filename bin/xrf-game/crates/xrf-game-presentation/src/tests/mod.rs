@@ -40,7 +40,6 @@ mod game_sound_read;
 mod game_sound_reading;
 mod game_state_view;
 mod game_stop;
-mod game_time_commands;
 mod game_view_provider;
 mod game_weather;
 mod history;

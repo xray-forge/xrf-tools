@@ -4,8 +4,8 @@ use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 use xrf_game_state::{GameCommand, GameTimeCommand, GameWorldCommand};
 
 use crate::console::commands::time::game_time_of_day_command::GameTimeOfDayCommand;
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
 use crate::read::game_time_factor_read::GameTimeFactorRead;
 
 /// What `time factor` takes: the factor to set, shown with none.
@@ -30,11 +30,11 @@ impl CommandDeclaration for GameTimeFactorCommand {
   type Arguments = GameTimeFactorArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameTimeFactorCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameTimeFactorArguments) -> ConsoleReply {
+impl ConsoleDeclaration<GameServerFamily> for GameTimeFactorCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameTimeFactorArguments) -> ConsoleReply {
     match arguments.factor {
-      None => state.ask(GameTimeFactorRead),
-      Some(factor) => state.send(
+      None => line.ask(GameTimeFactorRead),
+      Some(factor) => line.send(
         GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor { factor })),
         &format!("{} = {factor}", Self::signature().format_name()),
       ),

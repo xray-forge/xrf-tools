@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
 use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
 
-use crate::console::game_console_family::GameConsoleFamily;
-use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
 
 /// What `pause` takes: whether to hold the game or run it, switched with none.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -25,8 +25,8 @@ impl CommandDeclaration for GamePauseCommand {
   type Arguments = GamePauseArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GamePauseCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GamePauseArguments) -> ConsoleReply {
-    state.with_pace(|pace| pace.pause(arguments.switch))
+impl ConsoleDeclaration<GameServerFamily> for GamePauseCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GamePauseArguments) -> ConsoleReply {
+    line.with_pace(|pace| pace.pause(arguments.switch))
   }
 }

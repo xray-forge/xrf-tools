@@ -1,0 +1,138 @@
+use std::fmt::Display;
+
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleVariable, Pending};
+use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
+use xrf_game_state::{GameCommand, GameError, GameState};
+use xrf_logging::LogLevels;
+
+use crate::console::game_server_pace::GameServerPace;
+use crate::read::game_read::GameRead;
+
+/// State one line of the server's commands runs against: the running loop, absent while no game runs, the run's level
+/// and the process logger's levels. It holds no variables: those are presentation's settings.
+pub struct GameServerLine<'a> {
+  game_loop: Option<&'a GameLoop<GameState>>,
+  /// Whether the run is a development one, in the menu as in a game: development commands run only then.
+  is_development: bool,
+  pub(crate) log_levels: &'a LogLevels,
+}
+
+impl<'a> GameServerLine<'a> {
+  /// Answer to game reads while no game runs, also shown by panels for such controls.
+  pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
+
+  /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
+  pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
+
+  /// Lends one line the running `game_loop`, `None` while none runs, the run's level and the logger's `log_levels`.
+  pub fn new(game_loop: Option<&'a GameLoop<GameState>>, is_development: bool, log_levels: &'a LogLevels) -> Self {
+    Self {
+      game_loop,
+      is_development,
+      log_levels,
+    }
+  }
+}
+
+impl GameServerLine<'_> {
+  /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
+  /// when no game runs.
+  pub fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
+    let Some(game) = self.game_loop else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
+    };
+
+    ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
+  }
+
+  /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
+  /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
+  /// answers `done` at once with a note, leaving a later refusal to the log.
+  pub fn send(&self, command: GameCommand, done: &str) -> ConsoleReply {
+    let done: String = String::from(done);
+
+    self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done]))
+  }
+
+  /// Sends `command` as [`Self::send`] does, answering `taken` of the tick that took it, or of none at once while
+  /// paused, where the next step takes it, its lines then closed by a note.
+  pub fn send_taken(
+    &self,
+    command: GameCommand,
+    taken: impl FnOnce(Option<u64>) -> ConsoleAnswer + 'static,
+  ) -> ConsoleReply {
+    let Some(game) = self.game_loop else {
+      return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
+    };
+
+    if game.get_snapshots().is_paused() {
+      return ConsoleReply::Now(match game.send(command) {
+        Ok(()) => {
+          let mut answer: ConsoleAnswer = taken(None);
+
+          answer.lines.push(String::from(GameServerPace::TAKEN_LATER));
+
+          answer
+        }
+        Err(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+      });
+    }
+
+    match game.send_answered(command) {
+      Ok(answer) => {
+        ConsoleReply::Later(Pending::new(
+          answer,
+          move |answer: LoopAnswer<GameError>| match answer.outcome {
+            LoopOutcome::Taken => taken(Some(answer.tick)),
+            LoopOutcome::Refused(refusal) => ConsoleAnswer::fail(Self::describe_not_taken(refusal)),
+          },
+          // The loop stopped before the tick that would have taken it.
+          Self::describe_not_taken(LoopError::Stopped),
+        ))
+      }
+      Err(refusal) => ConsoleReply::Now(ConsoleAnswer::fail(Self::describe_not_taken(refusal))),
+    }
+  }
+
+  /// Describes a command refusal.
+  fn describe_not_taken(refusal: impl Display) -> String {
+    format!("Not taken: {refusal}")
+  }
+
+  /// Runs `act` on the running game's pace, or answers that no game runs.
+  pub fn with_pace(&self, act: impl FnOnce(&GameServerPace<'_>) -> ConsoleReply) -> ConsoleReply {
+    match self.game_loop {
+      Some(game_loop) => act(&GameServerPace { game_loop }),
+      None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
+    }
+  }
+
+  /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
+  pub fn find_player(&self) -> Option<u64> {
+    self
+      .game_loop?
+      .get_snapshots()
+      .get_latest()
+      .map(|frame| frame.state.player.get_raw())
+  }
+
+  /// Returns the running game's loop, `None` while no game runs.
+  pub fn get_loop(&self) -> Option<&GameLoop<GameState>> {
+    self.game_loop
+  }
+}
+
+impl ConsoleContext for GameServerLine<'_> {
+  /// Answers the run's level, as its command line resolved it.
+  fn is_development(&self) -> bool {
+    self.is_development
+  }
+
+  fn list_variables(&self) -> Vec<ConsoleVariable> {
+    Vec::new()
+  }
+
+  fn set_variable(&mut self, name: &str, _: &str) -> ConsoleAnswer {
+    ConsoleAnswer::fail(format!("No variable is named '{name}'"))
+  }
+}
