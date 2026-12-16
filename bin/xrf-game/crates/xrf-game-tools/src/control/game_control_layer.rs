@@ -12,7 +12,7 @@ use xrf_game_loop::GameLoop;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::{
   GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameScreenshotAnswer,
-  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace,
+  GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace, GameSoundRead,
 };
 use xrf_game_server::GameSimulation;
 use xrf_game_state::GameState;
@@ -21,12 +21,14 @@ use xrf_game_wire::{
 };
 
 use crate::control::game_control_input::GameControlInput;
-use crate::control::game_control_read::GameControlRead;
 use crate::control::game_control_wait::GameControlWait;
-use crate::control::game_read_reply::GameReadReply;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
+use crate::control::read::game_read_line::GameReadLine;
+use crate::control::read::game_read_reply::GameReadReply;
+use crate::control::read::game_reads::GameReads;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_status_shown::GameStatusShown;
@@ -42,8 +44,10 @@ pub struct GameControlLayer {
   endpoint: GameEndpoint,
   /// Whether a game was started at launch, which readiness then waits for; else the first frame drawn is ready.
   is_starting: bool,
-  /// Panel reads, with their own sound read.
-  read: GameControlRead,
+  /// The reads it answers.
+  reads: GameReads,
+  /// The sound as its reads last read it, apart from the audio panel's.
+  sound: GameSoundRead,
   /// Whether readiness was announced.
   is_announced: bool,
   /// Played input and its pending requests.
@@ -77,7 +81,8 @@ impl GameControlLayer {
     Self {
       endpoint,
       is_starting,
-      read: GameControlRead::default(),
+      reads: GameReads::default(),
+      sound: GameSoundRead::every(GameControlSoundRead::PERIOD),
       is_announced: false,
       input: GameControlInput::default(),
       waits: Vec::new(),
@@ -175,14 +180,15 @@ impl GameControlLayer {
         Err(reason) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
       },
       GameRequestKind::Wait(request) => self.wait(id, request, context),
-      GameRequestKind::Read { subject } => {
+      GameRequestKind::Read { name, values } => {
         let tools: Ref<'_, GameToolsState> = self.tools.borrow();
-        let panel_context: GamePanelContext<'_> = GamePanelContext::of(context, &tools, now);
+        let mut line: GameReadLine<'_> = GameReadLine {
+          context: &GamePanelContext::of(context, &tools, now),
+          show: &|| GameStatusShown::read(context, &tools, now),
+          sound: &mut self.sound,
+        };
 
-        match self
-          .read
-          .read(subject, &panel_context, || GameStatusShown::read(context, &tools, now))
-        {
+        match self.reads.run(&name, &values, &mut line) {
           GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
           GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),
           GameReadReply::Later(pending) => self.waits.push(GameControlWait::Answer {

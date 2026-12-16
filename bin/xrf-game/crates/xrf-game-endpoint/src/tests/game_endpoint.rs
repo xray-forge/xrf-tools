@@ -7,9 +7,10 @@ use std::task::{Wake, Waker};
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
+use serde_json::json;
 use xrf_game_wire::{
   GameAttach, GameCaptureMode, GameConsoleDescription, GameDescribeResult, GameDescription, GameErrorCode,
-  GameLaunchDescription, GameLine, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+  GameLaunchDescription, GameLine, GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::game_endpoint::GameEndpoint;
@@ -39,7 +40,8 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
     waker: Waker::from(Arc::clone(&wakes)),
   };
   let input: Cursor<&str> = Cursor::new(
-    "{\"id\":\"1\",\"kind\":\"read\",\"what\":\"status\"}\nnonsense\n\n{\"id\":\"2\",\"kind\":\"capture\"}\n",
+    "{\"id\":\"1\",\"kind\":\"read\",\"name\":\"status\",\"values\":{}}\n\
+     nonsense\n\n{\"id\":\"2\",\"kind\":\"capture\"}\n",
   );
 
   GameEndpoint::read_requests(input, &inbox);
@@ -52,7 +54,8 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
       GameEndpointMessage::Request(GameRequest {
         id: String::from("1"),
         kind: GameRequestKind::Read {
-          subject: GameReadSubject::Status {},
+          name: String::from("status"),
+          values: json!({}),
         },
       }),
       GameEndpointMessage::Request(GameRequest {
@@ -114,6 +117,7 @@ fn answers_the_refusal_of_an_unreadable_line_to_its_driver() {
           verbs: Vec::new(),
         },
         GameConsoleDescription { commands: Vec::new() },
+        Vec::new(),
       ),
       is_development: false,
     },

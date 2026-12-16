@@ -8,8 +8,10 @@ use crate::description::game_description_digest::GameDescriptionDigest;
 use crate::description::game_launch_description::GameLaunchDescription;
 use crate::description::game_launch_option_description::GameLaunchOptionDescription;
 use crate::description::game_launch_verb_description::GameLaunchVerbDescription;
+use crate::description::game_read_description::GameReadDescription;
 
-/// A description of one option, one verb with an argument and a development option, and one command.
+/// A description of one option, one verb with an argument and a development option, one command and one
+/// read.
 fn describe() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -59,6 +61,15 @@ fn describe() -> GameDescription {
         answer: None,
       }],
     },
+    vec![GameReadDescription {
+      name: String::from("alife"),
+      about: String::from("A-Life's state"),
+      input: json!({
+        "type": "object",
+        "properties": { "rows": { "type": "integer" } },
+        "additionalProperties": false
+      }),
+    }],
   )
 }
 
@@ -88,6 +99,14 @@ fn writes_each_section_as_plain_json_in_its_format_version() {
   assert_eq!(written["launch"]["verbs"][0]["arguments"][0]["required"], json!(true));
   assert_eq!(written["console"]["commands"][0]["exposure"], Value::Null);
   assert_eq!(written["console"]["commands"][0]["availability"], json!("development"));
+  assert_eq!(
+    written["reads"][0],
+    json!({
+      "name": "alife",
+      "about": "A-Life's state",
+      "input": { "type": "object", "properties": { "rows": { "type": "integer" } }, "additionalProperties": false },
+    })
+  );
   assert_eq!(
     serde_json::from_value::<GameDescription>(written).expect("a description reads"),
     describe(),
@@ -119,7 +138,7 @@ fn digests_the_canonical_json_to_one_stable_number_a_change_moves() {
   assert_ne!(digest, GameDescriptionDigest::of(&changed));
   assert_eq!(
     digest.to_string(),
-    "0b1374058b6e0eb0",
+    "4e9332d61171761f",
     "pinned: a change of the hash or of the canonical form moves every bridge's digest"
   );
 }

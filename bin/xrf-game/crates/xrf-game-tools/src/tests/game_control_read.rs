@@ -12,6 +12,7 @@ use xrf_engine_target::XrayEngine;
 use xrf_environment::{EnvironmentSection, WeatherDescriptor, WeatherKeyframe};
 use xrf_error::XrfResult;
 use xrf_game_alife::{AlifeEvent, AlifeSwitchDirection};
+use xrf_game_command::CommandKind;
 use xrf_game_console::Pending;
 use xrf_game_contract::MovementHeading;
 use xrf_game_devtools::DevtoolsPanelKind;
@@ -24,11 +25,10 @@ use xrf_game_presentation::{
   GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView, GameViewTarget,
   GameWeatherReportReading,
 };
-use xrf_game_server::{GameAlifeHistory, GameMovementReading, GameServerLine};
+use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameServerLine};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, LEVEL, latest_frame, record, start_loop, state};
 use xrf_game_state::{GamePauseReason, GameState};
-use xrf_game_wire::{GameFrameSection, GameReadSubject};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
   RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableKind, RenderDrawableReport,
@@ -42,14 +42,16 @@ use xrf_world::{
   WorldWeatherEffectReport, WorldWeatherReport,
 };
 
-use crate::control::game_control_read::GameControlRead;
-use crate::control::game_read_reply::GameReadReply;
+use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
+use crate::control::read::game_read_line::GameReadLine;
+use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::game_frame_section::GameFrameSection;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
@@ -59,7 +61,7 @@ use crate::read::status::game_status_measured::GameStatusMeasured;
 use crate::read::status::game_status_reading::GameStatusReading;
 use crate::read::status::game_status_shown::GameStatusShown;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-use crate::tests::fixtures::{StubView, create_lent, presentation_status, presentation_status_game};
+use crate::tests::fixtures::{ReadsFixture, StubView, create_lent, presentation_status, presentation_status_game};
 use crate::timing::game_tick_times::GameTickTimes;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
@@ -202,13 +204,13 @@ fn answer(reply: GameReadReply) -> Result<Value, String> {
 fn read_status(game: &GameLoop<GameState>, shown: &GameStatusShown) -> Value {
   let lending: Lending = Lending::new();
 
-  answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(Some(game)), || shown.clone()))
+  answer(ReadsFixture::default().read("status", json!({}), &lending.lend(Some(game)), || shown.clone()))
     .expect("a status")
 }
 
 /// Presentation state for reads other than the status; never called.
 fn never_shown() -> GameStatusShown {
-  panic!("a read of another subject assembled the status's presentation")
+  panic!("a read other than the status assembled the status's presentation")
 }
 
 /// View double showing heard scene 1 playing `voices`.
@@ -517,29 +519,24 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
     assembled.set(assembled.get() + 1);
     show_nothing()
   };
-  let mut read: GameControlRead = GameControlRead::default();
+  let mut read: ReadsFixture = ReadsFixture::default();
 
-  for subject in [
-    GameReadSubject::Alife { rows: Some(1) },
-    GameReadSubject::Events {
-      after_tick: None,
-      rows: None,
-    },
-    GameReadSubject::Object { object_id: 1 },
-    GameReadSubject::Frame {
-      sections: None,
-      seconds: None,
-    },
-    GameReadSubject::Weather {},
-    GameReadSubject::Sound { voices: None },
+  for (name, values) in [
+    ("alife", json!({ "rows": 1 })),
+    ("events", json!({})),
+    ("find", json!({ "text": "stalker" })),
+    ("object", json!({ "object_id": 1 })),
+    ("frame", json!({})),
+    ("weather", json!({})),
+    ("sound", json!({})),
   ] {
     // Answered or refused alike: what matters is what the read assembled.
-    let _answered: Result<Value, String> = answer(read.read(subject, &lending.lend(Some(&game)), show));
+    let _answered: Result<Value, String> = answer(read.read(name, values, &lending.lend(Some(&game)), show));
   }
 
-  assert_eq!(assembled.get(), 0, "no other subject assembles it");
+  assert_eq!(assembled.get(), 0, "no other read assembles it");
 
-  answer(read.read(GameReadSubject::Status {}, &lending.lend(Some(&game)), show)).expect("a status");
+  answer(read.read("status", json!({}), &lending.lend(Some(&game)), show)).expect("a status");
 
   assert_eq!(assembled.get(), 1, "a status read assembles it once");
 }
@@ -976,10 +973,15 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
 
   let game: GameLoop<GameState> = start_loop(crowded, LoopSession::default());
   let lending: Lending = Lending::new();
-  let mut read: GameControlRead = GameControlRead::default();
+  let mut read: ReadsFixture = ReadsFixture::default();
   let mut alife = |rows: Option<u64>| {
-    answer(read.read(GameReadSubject::Alife { rows }, &lending.lend(Some(&game)), never_shown))
-      .expect("an A-Life reading")
+    answer(read.read(
+      "alife",
+      json!({ "rows": rows }),
+      &lending.lend(Some(&game)),
+      never_shown,
+    ))
+    .expect("an A-Life reading")
   };
   let deadline: Instant = Instant::now() + WAIT;
 
@@ -994,7 +996,7 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
   assert_eq!(count(&alife(Some(3))), Some(3));
   assert_eq!(count(&alife(None)), Some(50), "the panel's rows unless given");
   assert_eq!(
-    count(&alife(Some(GameReadSubject::MOST_ROWS))),
+    count(&alife(Some(GameAlifeRead::MOST_ROWS))),
     Some(200),
     "the bound itself is read"
   );
@@ -1004,10 +1006,11 @@ fn answers_an_alife_read_with_as_many_rows_as_asked() {
 fn answers_an_object_read_with_why_there_is_none() {
   let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
   let lending: Lending = Lending::new();
-  let mut read: GameControlRead = GameControlRead::default();
+  let mut read: ReadsFixture = ReadsFixture::default();
   let mut object = |object_id: u64| {
     answer(read.read(
-      GameReadSubject::Object { object_id },
+      "object",
+      json!({ "object_id": object_id }),
       &lending.lend(Some(&game)),
       never_shown,
     ))
@@ -1023,9 +1026,9 @@ fn answers_an_object_read_with_why_there_is_none() {
     Some("No object 9999: the registry holds none by that id, or let it go")
   );
   assert_eq!(
-    ObjectId::of_raw(GameReadSubject::MOST_OBJECT_ID + 1),
+    ObjectId::of_raw(CommandKind::MOST_WHOLE.unsigned_abs() + 1),
     None,
-    "the wire's bound is the id's"
+    "the largest id a read takes is the largest there is"
   );
 }
 
@@ -1038,9 +1041,8 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
   shown.presentation_status.is_drawn_hidden = true;
   shown.presentation_status.is_development = false;
 
-  let status: Value =
-    answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(None), || shown.clone()))
-      .expect("a status with no game");
+  let status: Value = answer(ReadsFixture::default().read("status", json!({}), &lending.lend(None), || shown.clone()))
+    .expect("a status with no game");
 
   assert_eq!(
     status,
@@ -1065,32 +1067,19 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
 #[test]
 fn fails_a_read_of_what_no_running_game_holds() {
   let lending: Lending = Lending::new();
-  let mut read: GameControlRead = GameControlRead::default();
-  let mut fail = |subject: GameReadSubject| answer(read.read(subject, &lending.lend(None), show_nothing)).err();
+  let mut read: ReadsFixture = ReadsFixture::default();
+  let mut fail = |name: &str, values: Value| answer(read.read(name, values, &lending.lend(None), show_nothing)).err();
 
-  for subject in [
-    GameReadSubject::Alife { rows: None },
-    GameReadSubject::Object { object_id: 1 },
+  for (name, values, reason) in [
+    ("alife", json!({}), GameReadLine::NO_LOOP),
+    ("object", json!({ "object_id": 1 }), GameReadLine::NO_LOOP),
+    ("find", json!({ "text": "stalker" }), GameReadLine::NO_LOOP),
+    ("weather", json!({}), GameServerLine::NO_GAME),
+    ("sound", json!({}), GameServerLine::NO_GAME),
+    ("events", json!({}), GameServerLine::NO_GAME),
   ] {
-    assert_eq!(fail(subject).as_deref(), Some(GameControlRead::NO_LOOP));
+    assert_eq!(fail(name, values).as_deref(), Some(reason), "{name}");
   }
-
-  assert_eq!(
-    fail(GameReadSubject::Weather {}).as_deref(),
-    Some(GameServerLine::NO_GAME)
-  );
-  assert_eq!(
-    fail(GameReadSubject::Sound { voices: None }).as_deref(),
-    Some(GameServerLine::NO_GAME)
-  );
-  assert_eq!(
-    fail(GameReadSubject::Events {
-      after_tick: None,
-      rows: None,
-    })
-    .as_deref(),
-    Some(GameServerLine::NO_GAME)
-  );
 }
 
 #[test]
@@ -1111,10 +1100,10 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
   let lending: Lending = Lending::new();
 
   assert_eq!(
-    answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(Some(&game)), show_nothing,))
+    answer(ReadsFixture::default().read("status", json!({}), &lending.lend(Some(&game)), show_nothing,))
       .err()
       .as_deref(),
-    Some(GameControlRead::LOST)
+    Some(GameReadLine::LOST)
   );
 }
 
@@ -1123,11 +1112,12 @@ fn answers_two_sound_reads_within_the_period_with_one_audio_request() {
   let lending: Lending = Lending::new();
   let view: PlayingView = PlayingView { voices: vec![voice(1)] };
   let server: CountingServer = CountingServer::default();
-  let mut read: GameControlRead = GameControlRead::default();
+  let mut read: ReadsFixture = ReadsFixture::default();
   let start: Instant = Instant::now();
   let mut sound = |at: Instant| {
     answer(read.read(
-      GameReadSubject::Sound { voices: None },
+      "sound",
+      json!({}),
       &GamePanelContext {
         sound_view: &view,
         audio: Some(&server),
@@ -1157,10 +1147,9 @@ fn lists_the_voices_asked_the_loudest_first() {
     voices: (0..250).map(voice).collect(),
   };
   let server: CountingServer = CountingServer::default();
-  let reading: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Sound {
-      voices: Some(GameReadSubject::MOST_ROWS),
-    },
+  let reading: Value = answer(ReadsFixture::default().read(
+    "sound",
+    json!({ "voices": GameControlSoundRead::MOST_VOICES }),
     &GamePanelContext {
       sound_view: &view,
       audio: Some(&server),
@@ -1192,8 +1181,9 @@ fn read_frame(
     lending.frame_times.lock().expect("the times").push(&report.frame_times);
   }
 
-  answer(GameControlRead::default().read(
-    GameReadSubject::Frame { sections, seconds },
+  answer(ReadsFixture::default().read(
+    "frame",
+    json!({ "sections": sections, "seconds": seconds }),
     &GamePanelContext {
       device: report.as_ref().map(|_| RenderDeviceReport {
         backend: RenderBackend::Vulkan,
@@ -1289,11 +1279,6 @@ fn answers_the_frame_reads_intervals_oldest_first_as_the_times_summary_sums_them
 }
 
 #[test]
-fn keeps_the_frame_times_for_the_longest_span_a_read_may_ask() {
-  assert!(Duration::from_secs_f32(GameReadSubject::MOST_SECONDS) <= GameFrameTimes::KEPT);
-}
-
-#[test]
 fn answers_a_frame_read_before_any_frame_with_every_field_null_and_why() {
   let none: Value = read_frame(None, None, None, None);
 
@@ -1346,11 +1331,9 @@ fn answers_the_frame_reads_memory_section_with_the_renderers_walk_and_its_totals
   };
   let lending: Lending = Lending::new();
   let read = |memory_view: &dyn GameMemoryView, sections: Vec<GameFrameSection>| {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Frame {
-        sections: Some(sections),
-        seconds: None,
-      },
+    answer(ReadsFixture::default().read(
+      "frame",
+      json!({ "sections": sections }),
       &GamePanelContext {
         frame_report: Some(Arc::new(report.clone())),
         memory_view,
@@ -1537,8 +1520,9 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let server: CountingServer = CountingServer::default();
   let heard: PlayingView = PlayingView { voices: vec![voice(1)] };
   let sound = |view: &dyn GameSoundView| {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Sound { voices: None },
+    answer(ReadsFixture::default().read(
+      "sound",
+      json!({}),
       &GamePanelContext {
         sound_view: view,
         audio: Some(&server),
@@ -1554,11 +1538,9 @@ fn says_a_value_not_known_as_null_and_leaves_no_field_out_of_any_reading() {
   let history: GameAlifeHistory = told_history();
   let untold: GameAlifeHistory = GameAlifeHistory::default();
   let events = |history: &GameAlifeHistory| {
-    answer(GameControlRead::default().read(
-      GameReadSubject::Events {
-        after_tick: None,
-        rows: None,
-      },
+    answer(ReadsFixture::default().read(
+      "events",
+      json!({}),
       &GamePanelContext {
         alife_history: Some(history),
         ..lending.lend(None)
@@ -1621,29 +1603,26 @@ fn names_the_unit_of_every_number_in_the_games_own_readings_or_counts_it() {
   }
 
   let status: Value = read_status(&game, &shown);
-  let object: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Object { object_id: 1 },
+  let object: Value = answer(ReadsFixture::default().read(
+    "object",
+    json!({ "object_id": 1 }),
     &lending.lend(Some(&game)),
     never_shown,
   ))
   .expect("stalker_1");
 
-  let found: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Find {
-      text: String::from("stalker"),
-      rows: None,
-    },
+  let found: Value = answer(ReadsFixture::default().read(
+    "find",
+    json!({ "text": "stalker" }),
     &lending.lend(Some(&game)),
     never_shown,
   ))
   .expect("the field's stalkers");
 
   let history: GameAlifeHistory = told_history();
-  let events: Value = answer(GameControlRead::default().read(
-    GameReadSubject::Events {
-      after_tick: None,
-      rows: None,
-    },
+  let events: Value = answer(ReadsFixture::default().read(
+    "events",
+    json!({}),
     &GamePanelContext {
       alife_history: Some(&history),
       ..lending.lend(None)

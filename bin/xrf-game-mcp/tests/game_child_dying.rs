@@ -112,7 +112,7 @@ fn play_stand_in(arguments: &[String]) {
   }
 }
 
-/// The description the stand-in and its bridge share: no option and no command.
+/// The description the stand-in and its bridge share: no option, command or read.
 fn describe_nothing() -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -120,6 +120,7 @@ fn describe_nothing() -> GameDescription {
       verbs: Vec::new(),
     },
     GameConsoleDescription { commands: Vec::new() },
+    Vec::new(),
   )
 }
 

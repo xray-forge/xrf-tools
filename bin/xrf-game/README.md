@@ -572,8 +572,9 @@ With `--mcp` or `--listen`, the game takes requests from the [xrf-game-mcp](../x
 - **wait** waits for a tick, game time, a log line or a flow stage (`menu`, `loading`, `playing`);
 - **capture** takes a screenshot and answers its path, size and metadata;
 - **console** runs a line; **quit** quits;
-- **read** answers what a developer panel shows, as JSON: status, A-Life, an object, a find, events, the frame,
-  weather or sound.
+- **read** answers what a developer panel shows, as JSON: status, A-Life, events, a find, an object, the frame,
+  weather or sound. Each read is declared once in [xrf-game-tools](crates/xrf-game-tools/README.md) with what it takes,
+  which the description lists and the game reads a call by, refusing in the console's words.
 
 When a bridge leaves, the game releases every key it held and drops its unanswered requests. A console line, read or
 capture waits at most 35 s, longer than the bridge's own 30 s.

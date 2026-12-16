@@ -37,6 +37,16 @@ Each part keeps the module path it had below the root's `tools/` (`crate::devtoo
 Every item is `pub(crate)` unless the root needs it; those are `pub` and re-exported at the crate root: the run's
 assembly (`GameTools`, `GameControlLayer`, `GameWaitLog`, `GameScreenshotDirectories`).
 
+## Declared reads
+
+A read the bridge asks for is a file below `src/control/read/declared/`: a unit struct declared as a command is
+(`CommandDeclaration`: its name, what it answers and its arguments' type, first in the file) and what it runs
+(`GameReadDeclaration::run`, over a `GameReadLine`). It is no console command, and every run answers it. `GameReads`
+lists them once: a `read` request is dispatched by the list, and the game's description is written from it
+(`GameTools::list_reads`), so a new read is its file and its line there, and the bridge offers it with no change. Its
+`ABOUT` and argument docs are what an agent reads, so they say what an answer does not. An argument named as another
+read's takes the same kind and bounds, which a test holds, as the bridge offers both as one.
+
 ## Log targets
 
 Code logs under its module path, `xrf_game_tools::…`, and the screenshot writer under presentation's

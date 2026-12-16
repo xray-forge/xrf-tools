@@ -8,6 +8,7 @@ mod game_control_layer;
 mod game_control_read;
 mod game_debug_view;
 mod game_declared_commands;
+mod game_declared_reads;
 mod game_draw_overlays;
 mod game_draw_read;
 mod game_drawing;

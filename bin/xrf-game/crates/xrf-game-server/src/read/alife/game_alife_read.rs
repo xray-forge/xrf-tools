@@ -26,6 +26,9 @@ impl GameAlifeRead {
   /// A-Life panel read, 50 rows per list.
   pub const PANEL: Self = Self { rows: 50 };
 
+  /// Most rows a list of objects, squads or events is asked for, by any read.
+  pub const MOST_ROWS: u64 = 200;
+
   /// Finds the lists from `player`; `None` without its record. With no rows nothing is weighed, so `alife status` stays
   /// constant time.
   fn find_lists(&self, objects: &ObjectRegistry, player: ObjectId) -> Option<GameAlifeLists> {

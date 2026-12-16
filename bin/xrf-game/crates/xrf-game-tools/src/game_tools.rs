@@ -3,6 +3,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::task::Waker;
 
+use xrf_game_command::CommandSignature;
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_presentation::{GameConsole, GameOverlayTools, GameScreenshotTaker};
 use xrf_logging::{LogLevels, LogTail};
@@ -10,6 +11,7 @@ use xrf_logging::{LogLevels, LogTail};
 use crate::console::game_tools_console::GameToolsConsole;
 use crate::control::game_control_layer::GameControlLayer;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::control::read::game_reads::GameReads;
 use crate::game_tools_state::GameToolsState;
 use crate::overlay::game_tools_overlay::GameToolsOverlay;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
@@ -60,6 +62,12 @@ impl GameTools {
   /// `is_starting`, its waits watching `log` (`GameControlLayer`).
   pub fn create_control(&self, endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> GameControlLayer {
     GameControlLayer::new(endpoint, is_starting, log, Rc::clone(&self.state))
+  }
+
+  /// The signatures of the reads the control endpoint's layer answers, in the order it lists them, every run alike:
+  /// what the game's description writes of them (`GameDescriber`).
+  pub fn list_reads() -> Vec<CommandSignature> {
+    GameReads::default().list_signatures()
   }
 
   /// Creates the overlay's developer half for a development run (`is_development`), its drawer showing `log`, lent to

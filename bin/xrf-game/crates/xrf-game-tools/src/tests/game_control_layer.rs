@@ -21,10 +21,10 @@ use xrf_game_wire::{GameCaptureMode, GameRequestKind, GameResponse, GameWaitFlow
 use xrf_logging::LogWatches;
 
 use crate::control::game_control_layer::GameControlLayer;
-use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::control::read::game_read_line::GameReadLine;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_writer::GameScreenshotWriter;
 use crate::tests::fixtures::{GameScreenshotJobFixture, screenshot_frame, screenshot_job, temporary_directory};
@@ -545,7 +545,7 @@ fn refuses_a_tick_goal_while_no_loop_runs_and_fails_a_wait_whose_console_line_wa
 
   assert_eq!(
     GameWaitGoal::of(GameWaitUntil::Ticks { ticks: 3 }, None, &log).err(),
-    Some(String::from(GameControlRead::NO_LOOP))
+    Some(String::from(GameReadLine::NO_LOOP))
   );
 
   let game_loop: GameLoop<GameState> = start_loop(state(), LoopSession::default());

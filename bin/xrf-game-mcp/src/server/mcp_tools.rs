@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 use xrf_game_wire::{
   GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescriptionDigest, GameInput, GameLaunch,
-  GameReadSubject, GameRequestKind, GameWaitRequest, GameWaitUntil,
+  GameRequestKind, GameWaitRequest, GameWaitUntil,
 };
 
 use crate::bridge::game_bridge::GameBridge;
@@ -12,18 +12,23 @@ use crate::bridge::game_described::GameDescribed;
 use crate::bridge::game_failure::GameFailure;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
+use crate::server::mcp_arguments::McpArguments;
 use crate::server::mcp_exposed_tool::McpExposedTool;
+use crate::server::mcp_read_tool::McpReadTool;
 use crate::server::mcp_tool_result::McpToolResult;
 
 /// Bridge tools: names, agent descriptions, argument schemas and bridge calls. The bridge's own tools are written here;
-/// each command a game's description exposes (its `exposure`, a call the bridge names `game_<call>`) and the run's
-/// level runs is one more, written from what the description says of it and called as a `command` request with its
-/// arguments as the command's values, answered with its lines as text and its typed answer as structured content. A
-/// list is made from one description at one level, and made anew once a game describes itself otherwise or tells
-/// another level.
+/// the reads a game's description lists are one more (`McpReadTool`), and each command it exposes (its `exposure`, a
+/// call the bridge names `game_<call>`) and the run's level runs is one more, written from what the description says of
+/// it and called as a `command` request with its arguments as the command's values, answered with its lines as text and
+/// its typed answer as structured content. A list is made from one description at one level, and made anew once a game
+/// describes itself otherwise or tells another level.
 pub(crate) struct McpTools {
-  /// Every tool `tools/list` answers: the bridge's own, then the exposed commands' in the description's order.
+  /// Every tool `tools/list` answers: the bridge's own, the reads', then the exposed commands' in the description's
+  /// order.
   listed: Value,
+  /// The reads' tool; none where no game described any.
+  read: Option<McpReadTool>,
   /// The exposed commands' tools, in the order listed.
   exposed: Vec<McpExposedTool>,
   /// The digest of the description listed from; `None` where the bridge lists its own tools alone.
@@ -63,10 +68,10 @@ impl McpTools {
     },
   ];
 
-  /// Creates the list of the bridge's own tools and one per command `described` exposes, in its order, named for its
-  /// call (`name_exposed`): every one for a development run (`is_development`), only those available in a release run
-  /// otherwise, a call to one left out being unknown; its own tools alone where no game described itself. An exposure
-  /// whose tool is listed already is left out, logged.
+  /// Creates the list of the bridge's own tools, the one of the reads `described` lists, and one per command it
+  /// exposes, in its order, named for its call (`name_exposed`): every one for a development run (`is_development`),
+  /// only those available in a release run otherwise, a call to one left out being unknown; its own tools alone where
+  /// no game described itself. An exposure whose tool is listed already is left out, logged.
   pub(crate) fn new(described: Option<&GameDescribed>, is_development: bool) -> Self {
     static OWN: LazyLock<Value> = LazyLock::new(McpTools::create_own);
 
@@ -76,6 +81,10 @@ impl McpTools {
     if let Some(described) = described {
       Self::enumerate_start(&mut tools, described);
     }
+
+    let read: Option<McpReadTool> = described.and_then(|described| McpReadTool::of(&described.description.reads));
+
+    tools.extend(read.as_ref().map(McpReadTool::create_tool));
 
     for command in described
       .iter()
@@ -105,6 +114,7 @@ impl McpTools {
 
     Self {
       listed: Value::Array(tools),
+      read,
       exposed,
       digest: described.map(|described| described.digest),
       is_development,
@@ -421,92 +431,6 @@ impl McpTools {
         "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
       },
       {
-        "name": "game_read",
-        "description": "Read the running game as JSON, changing nothing, paused or not. `what`: `status`, where the \
-          game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, \
-          tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, \
-          window and run fields. `alife`, its state and the online objects and squads nearest the player. `events`, \
-          A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`. \
-          `find`, objects by text or id on any level, those on the actor's level first, by distance. `object`, one \
-          record, by the id `find` and `alife` give. `frame`, frame times and the frame report's `sections`. \
-          `weather`, the cycle, effect and current mix. `sound`, the listener, voices, music, mixer and acoustics, \
-          read at most four times a second (`ageMs`). In `status`, `simState.kind` is `running`, `paused` or \
-          `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, \
-          `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is \
-          `freeCamera`. `meanUs` and `worstUs` cover the last second; `tick` leaves out its sleep, `iteration` its \
-          wait for events. A number's name carries its unit unless it is a count, an id or a ratio, but the weather's \
-          mix keeps keyframe names (`fog_distance`, `wind_speed`). Positions are in engine space. No field is left \
-          out: a value not known, or of a `frame` section not asked for, is `null`, and an `...Absent` field says why \
-          where there is a reason. An argument of another `what`, or a value past its bound, is refused.",
-        "inputSchema": {
-          "type": "object",
-          "properties": {
-            "what": {
-              "type": "string",
-              "enum": ["status", "alife", "events", "object", "find", "frame", "weather", "sound"]
-            },
-            "rows": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": GameReadSubject::MOST_ROWS,
-              "description": format!(
-                "alife: rows of online objects and of squads; events: events listed, the newest first; find: objects \
-                 found; 50 unless given, {} at most",
-                GameReadSubject::MOST_ROWS
-              )
-            },
-            "after_tick": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": GameReadSubject::MOST_TICK,
-              "description": "events: only those told at a later tick, as a `newestTick` gave it; every one kept \
-                unless given"
-            },
-            "object_id": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": GameReadSubject::MOST_OBJECT_ID,
-              "description": "object: the object's id, as an alife row gives it and `inspect` takes it"
-            },
-            "text": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": GameReadSubject::MOST_TEXT_CHARS,
-              "description": "find: part of a name, section, class or story id, or an id, ignoring case; not blank"
-            },
-            "sections": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": ["times", "phases", "groups", "passes", "sizes", "counts", "memory", "graph", "intervals"]
-              },
-              "description": "frame: the sections answered, all but groups, graph and intervals unless given; \
-                intervals lists each present interval of the seconds asked, oldest first"
-            },
-            "seconds": {
-              "type": "number",
-              "exclusiveMinimum": 0,
-              "maximum": GameReadSubject::MOST_SECONDS,
-              "description": format!(
-                "frame: how far back the frame times are summed and listed, 5 unless given, {} at most",
-                GameReadSubject::MOST_SECONDS
-              )
-            },
-            "voices": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": GameReadSubject::MOST_ROWS,
-              "description": format!(
-                "sound: voices listed, the loudest first, 50 unless given, {} at most",
-                GameReadSubject::MOST_ROWS
-              )
-            }
-          },
-          "required": ["what"],
-          "additionalProperties": false
-        }
-      },
-      {
         "name": "game_input",
         "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once \
           the last step has run out, its last wait included. Steps run in order, after any played before: press, down \
@@ -743,18 +667,25 @@ impl McpTools {
   }
 
   /// Calls tool `name` with `arguments`; `None` for unknown tools. Arguments not in the schema are refused first
-  /// (`check_names`), and game requests are parsed as wire requests, so bridge and game apply one check
-  /// (`GameRequestKind::check`). An exposed command's arguments are its values, the game's to judge, and it answers
-  /// its lines as text and its typed answer, where it declares one, as structured content.
+  /// (`McpArguments::check_names`), a read's by what the read named takes (`McpReadTool::create_request`), and game
+  /// requests are parsed as wire requests, so bridge and game apply one check (`GameRequestKind::check`). An exposed
+  /// command's arguments are its values, the game's to judge, and it answers its lines as text and its typed answer,
+  /// where it declares one, as structured content.
   pub(crate) fn call(
     &self,
     bridge: &mut GameBridge,
     name: &str,
     arguments: &Value,
   ) -> Option<Result<McpToolResult, GameFailure>> {
+    if name == McpReadTool::NAME {
+      let request: Result<GameRequestKind, GameFailure> = self.read.as_ref()?.create_request(arguments);
+
+      return Some(request.and_then(|kind| bridge.ask(kind)).map(McpToolResult::from));
+    }
+
     let schema: &Value = self.find_schema(name)?;
 
-    if let Err(failure) = Self::check_names(name, schema, arguments) {
+    if let Err(failure) = McpArguments::check_names(name, schema, arguments) {
       return Some(Err(failure));
     }
 
@@ -771,7 +702,6 @@ impl McpTools {
       }
       "game_attach" => bridge.attach(),
       "game_detach" => bridge.detach(),
-      "game_read" => Self::read_request("read", arguments).and_then(|kind| bridge.ask(kind)),
       "game_input" => Self::read_request("input", arguments).and_then(|kind| bridge.ask(kind)),
       "game_console" => Self::read_request("console", arguments).and_then(|kind| bridge.ask(kind)),
       "game_wait" => Self::read_wait(arguments).and_then(|kind| bridge.ask(kind)),
@@ -806,37 +736,6 @@ impl McpTools {
       text: answered.lines.join("\n"),
       structured: answered.value,
     })
-  }
-
-  /// Refuses non-object `arguments` or names not in tool `name`'s `schema`, listing the valid ones, so misspelt
-  /// arguments never silently take defaults.
-  fn check_names(name: &str, schema: &Value, arguments: &Value) -> Result<(), GameFailure> {
-    let known: Vec<&str> = schema["properties"]
-      .as_object()
-      .map(|properties| properties.keys().map(String::as_str).collect())
-      .unwrap_or_default();
-    let given: &Map<String, Value> = arguments
-      .as_object()
-      .ok_or_else(|| GameFailure::refused(format!("{name}'s arguments must be an object")))?;
-    let unknown: Vec<&str> = given
-      .keys()
-      .map(String::as_str)
-      .filter(|given| !known.contains(given))
-      .collect();
-
-    if unknown.is_empty() {
-      return Ok(());
-    }
-
-    let taken: String = match known.is_empty() {
-      true => String::from("it takes none"),
-      false => format!("it takes {}", known.join(", ")),
-    };
-
-    Err(GameFailure::refused(format!(
-      "{name} takes no argument {}; {taken}",
-      unknown.join(", ")
-    )))
   }
 
   /// Parses a `kind` request from `arguments` as the wire parses its lines.

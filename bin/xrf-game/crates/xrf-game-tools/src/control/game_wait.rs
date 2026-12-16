@@ -9,8 +9,8 @@ use xrf_game_server::GameFlowStage;
 use xrf_game_state::{GameClock, GameFrame, GameState};
 use xrf_logging::LogEntry;
 
-use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_goal::GameWaitGoal;
+use crate::control::read::game_read_line::GameReadLine;
 
 /// Wait taken by the control endpoint, polled each frame and on loop or log wakes. Tick and time goals fail at once
 /// when the loop is stopped or stands still short of them; every goal fails at its timeout. A met goal is held until
@@ -91,7 +91,7 @@ impl GameWait {
       GameWaitGoal::Flow(goal) => self.is_met |= self.console.is_none() && stage == *goal,
       goal => {
         let Some(game_loop) = game_loop else {
-          return Some(Err(String::from(GameControlRead::NO_LOOP)));
+          return Some(Err(String::from(GameReadLine::NO_LOOP)));
         };
 
         match game_loop.get_snapshots().get_status() {

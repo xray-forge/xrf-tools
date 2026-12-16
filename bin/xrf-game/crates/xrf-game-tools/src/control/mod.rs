@@ -1,12 +1,11 @@
 pub(crate) mod game_control_input;
 pub(crate) mod game_control_layer;
-pub(crate) mod game_control_read;
 pub(crate) mod game_control_wait;
 pub(crate) mod game_held_button;
 pub(crate) mod game_input_steps;
-pub(crate) mod game_read_reply;
 pub(crate) mod game_wait;
 pub(crate) mod game_wait_goal;
 pub(crate) mod game_wait_log;
+pub(crate) mod read;
 pub(crate) mod scheduled_input;
 pub(crate) mod waiting_answer;

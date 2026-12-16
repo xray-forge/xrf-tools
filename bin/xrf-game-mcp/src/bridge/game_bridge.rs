@@ -8,8 +8,8 @@ use serde_json::Value;
 use xrf_directories::DataDirectories;
 use xrf_error::XrfError;
 use xrf_game_wire::{
-  GameAttach, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchWindowInput, GameReadSubject,
-  GameRequest, GameRequestKind, GameResponse,
+  GameAttach, GameDescription, GameDescriptionDigest, GameEvent, GameLaunch, GameLaunchWindowInput, GameRequest,
+  GameRequestKind, GameResponse,
 };
 
 use crate::bridge::game_attached::GameAttached;
@@ -309,9 +309,9 @@ impl GameBridge {
     Ok(checked)
   }
 
-  /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers. A file
-  /// whose process no longer runs the game is reported as stale, left in place, and never connected to, since its port
-  /// may belong to another program.
+  /// Attaches to a game started with `--listen`, from the first attach file found, and confirms it answers by having
+  /// it describe itself (`describe`). A file whose process no longer runs the game is reported as stale, left in place,
+  /// and never connected to, since its port may belong to another program.
   ///
   /// # Errors
   ///
@@ -349,14 +349,9 @@ impl GameBridge {
       ))
     })?;
 
-    game
+    let response: GameResponse = game
       .channel
-      .request(
-        GameRequestKind::Read {
-          subject: GameReadSubject::Status {},
-        },
-        GameRequest::ANSWER_WAIT,
-      )
+      .request(GameRequestKind::Describe, GameRequest::ANSWER_WAIT)
       .map_err(GameFailure::of_error)?;
 
     let GameAttach {
@@ -371,23 +366,31 @@ impl GameBridge {
     );
 
     self.game = Some(GameLink::Attached(game));
-    self.learn(description_digest, is_development);
+    self.is_development = is_development;
+
+    if GameDescribed::is_other(self.described.as_ref(), description_digest) {
+      self.take_description(Self::read_response(response));
+    }
 
     Ok(self.tell_newer(answer))
   }
 
-  /// Learns what the driven game offers, from its `ready` event or attach file: the run's level, `is_development`, and,
-  /// where its `digest` differs from the listed description's, its description, asked for (`describe`). A game that
-  /// does not answer leaves the description as it stands, which it logs; the game is driven all the same.
+  /// Learns what the started game offers, from its `ready` event: the run's level, `is_development`, and, where its
+  /// `digest` differs from the listed description's, its description, asked for (`describe`).
   fn learn(&mut self, digest: GameDescriptionDigest, is_development: bool) {
     self.is_development = is_development;
 
-    if !GameDescribed::is_other(self.described.as_ref(), digest) {
-      return;
-    }
+    if GameDescribed::is_other(self.described.as_ref(), digest) {
+      let answered: Result<Option<Value>, GameFailure> = self.ask_result(GameRequestKind::Describe);
 
-    let described: Result<GameDescription, String> = self
-      .ask_result(GameRequestKind::Describe)
+      self.take_description(answered);
+    }
+  }
+
+  /// Takes the description the driven game `answered` a `describe` with as the one tools are listed from. A game that
+  /// gave none leaves the description as it stands, which it logs; the game is driven all the same.
+  fn take_description(&mut self, answered: Result<Option<Value>, GameFailure>) {
+    let described: Result<GameDescription, String> = answered
       .map_err(|failure| failure.to_string())
       .and_then(|result| GameDescribed::read_answer(result.unwrap_or_default()));
 
@@ -465,6 +468,11 @@ impl GameBridge {
       Err(error) => return Err(GameFailure::of_error(error)),
     };
 
+    Self::read_response(response)
+  }
+
+  /// The result `response` carries, or the game's refusal.
+  fn read_response(response: GameResponse) -> Result<Option<Value>, GameFailure> {
     if response.ok {
       Ok(response.result)
     } else {

@@ -10,7 +10,7 @@ same words. The crate holds four contracts and names no command and no type of t
 - **Launch**: `GameLaunch`, the options a bridge starts the game with and the command line they become.
 - **Attach file**: `GameAttach`, what a `--listen` game writes to `attach.json` so a bridge can find it.
 - **Description**: `GameDescription`, the format of the game's account of its own interfaces, which the bridge lists
-  an exposed command's tool from ([Description](#description)).
+  its reads' tool and each exposed command's from ([Description](#description)).
 
 ## Use
 
@@ -20,7 +20,7 @@ Parse a request as the game does, check it, and tell its answer from an event as
 use serde_json::json;
 use xrf_game_wire::{GameLine, GameRequest, GameResponse};
 
-let request = GameRequest::parse(r#"{"id":"7","kind":"read","what":"status"}"#).expect("a request line");
+let request = GameRequest::parse(r#"{"id":"7","kind":"read","name":"status","values":{}}"#).expect("a request line");
 
 assert_eq!(request.kind.check(), None, "within every bound");
 
@@ -57,20 +57,18 @@ ending is a leave, never a quit.
 ### Bounds
 
 `GameRequestKind::check` holds every state-free bound. The bridge runs it before sending and the game runs it again on
-receipt, so both refuse the same requests in the same words. A `command`'s name and values are the game's to judge:
-the check holds only their shape (a name not blank, an object of values, each within a console line's bound). Limits refuse rather than clamp, and numbers must be
-finite, since an out-of-range `f32` would serialize as JSON `null`. Lengths count characters, not bytes.
+receipt, so both refuse the same requests in the same words. A `read`'s or `command`'s name and values are the game's
+to judge: the check holds only their shape (a name not blank, an object of values, each within a console line's
+bound). Limits refuse rather than clamp, and numbers must be finite, since an out-of-range `f32` would serialize as
+JSON `null`. Lengths count characters, not bytes.
 
 | Bound                                      | Limit                                           |
 | ------------------------------------------ | ----------------------------------------------- |
-| Read rows (`GameReadSubject::MOST_ROWS`)   | 200                                             |
-| Frame span                                 | above 0, at most 10 s                           |
-| Object id, event tick                      | 53 bits                                         |
 | Mouse counts, place                        | 100,000                                         |
 | Wheel step                                 | 1,000 lines                                     |
 | One request's input (`GameInput::LONGEST`) | 20 s, under the 30 s `GameRequest::ANSWER_WAIT` |
 | Wait timeout                               | 120 s                                           |
-| Wait log text, find text                   | 200 characters; find text not blank             |
+| Wait log text                              | 200 characters                                  |
 | Console line, typed text                   | 32,768 characters                               |
 | Key name                                   | 64 characters                                   |
 
@@ -80,11 +78,10 @@ line the console takes whole crosses the wire; the game's tests, which link both
 
 ### Request kinds
 
-- **`read`** answers a developer panel as JSON by `what` (`GameReadSubject`):
-  `{"id":"7","kind":"read","what":"alife","rows":50}`. Subjects are `status`, `alife` (`rows`), `events`
-  (`after_tick`, `rows`, newest first), `object` (`object_id`), `find` (`text`, `rows`), `frame` (`sections` from
-  `GameFrameSection`, all but `groups`, `graph` and `intervals` by default, and `seconds`), `weather` and `sound`
-  (`voices`). Omitted counts take the panel default of 50. What a reading holds is the game's rule
+- **`read`** answers a read the game describes, by its `name` with `values`, its arguments by name, as JSON:
+  `{"id":"7","kind":"read","name":"alife","values":{"rows":50}}`. The wire names no read: the game's description lists
+  them with what each takes (`GameDescription::reads`), and the game refuses any other name, and values the read's
+  signature refuses, in the console's words. What a reading holds is the game's rule
   ([xrf-game](../../bin/xrf-game/README.md)).
 - **`command`** runs a command the game's description exposes (its `exposure`) by its whole `name` with `values`, its
   arguments by name, which the game reads against the command's signature, refusing in the console's words
@@ -184,6 +181,9 @@ type, with a `format_version` (`GameDescription::FORMAT_VERSION`) and a section 
   its `about`, `availability` (`GameAvailability`: `release` or `development`), `usage`, its arguments
   as JSON Schema (`input`), its `exposure` (the exposed call, `pose`, or null) and the JSON Schema of its typed
   `answer` (or null).
+- `reads` (`GameReadDescription`): every read of the running game in the game's order, each with its `name`, its
+  `about` and its arguments as JSON Schema (`input`). Every run answers them. Reads naming an argument alike give it
+  one kind and bounds, so a bridge can write them as one tool.
 
 The game builds it from what it holds, so a description has a stable order and no path, time or machine fact.
 `GameDescriptionDigest::of` hashes its canonical JSON (compact, keys in order) with 64-bit FNV-1a, written as sixteen
@@ -195,5 +195,5 @@ section, such as the script API, is a field beside these.
 
 ## Checks
 
-Run `cargo test --locked -p xrf-game-wire`. The bridge's tests hold each tool schema's enums and bounds against this
-crate's types and constants.
+Run `cargo test --locked -p xrf-game-wire`. The bridge's tests hold the enums and bounds in its own tools'
+schemas against this crate's types and constants.

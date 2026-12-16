@@ -28,17 +28,26 @@ finds the game, logs and attach file beside it. While a newer `xrf-game-mcp.exe`
 
 ## Bridge tools
 
-Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes. Tests
-hold each schema's enums and bounds against the wire types and constants. `game_read`, `game_input`, `game_console`,
-`game_wait` and `game_capture` parse their arguments as the matching wire request, so bridge and game apply one check.
-After its own tools the bridge lists one per command the game's description (`GameDescription`) exposes, named
+Every tool refuses arguments its schema does not name (`additionalProperties: false`) and names those it takes
+(`McpArguments`). Tests hold the enums and bounds in the schemas of the bridge's own tools against the wire types and
+constants. `game_input`, `game_console`, `game_wait` and `game_capture` parse their arguments as the matching wire
+request, so bridge and game apply one check.
+
+After its own tools the bridge lists `game_read` (`McpReadTool`), written from the reads the game's description lists
+(`GameDescription::reads`), so a read added to the game needs no change here: `what` is their names, the tool's
+description a line for each with what the game says of it, and the other arguments are the reads' own, each described
+for every read taking it (`alife: ...; events: ...`). A call is checked against the arguments of the read it names and
+sent as a `read` request; the game judges the values. A game that describes no read is offered none.
+
+Then it lists one per command the game's description (`GameDescription`) exposes, named
 `game_` and its `exposure`, the call (`game_pose` for `pose`), one whose name the bridge's own tools hold left out: its
 description the command's help line, its `inputSchema` the command's `input` and its
 `outputSchema` the command's `answer` (MCP 2025-06-18). At its start it runs the game built beside it with
 `help --json` (`GameHelpChild`, 30 s at most); with no game built, or one that does not describe itself, it lists its
 own tools alone and warns with the game's path, the reason and `cargo make build-game`. A game it starts or attaches
 to tells its description's digest and its run's level (`development`) in its `ready` event or attach file; where the
-digest differs from the listed one's, the bridge asks it to `describe` itself. It lists the exposed commands a run
+digest differs from the listed one's, the bridge takes what it describes itself as (`describe`), which an attach asks
+for either way, to check that the game answers. It lists the exposed commands a run
 offers: every one in a development run, and before any start; in a release run only those the description marks
 `release`, a call to another refused as an unknown tool. Where the pair (digest, level) changes it lists anew and sends
 `notifications/tools/list_changed` after that call's answer (`tools: { listChanged: true }`). `game_start` and
@@ -64,9 +73,9 @@ bridge checks a start's values against their bounds alone; which options go toge
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
 | `game_verify_replay` | Replays a recording fast-forwarded to its end, headless by default; answers its verdict.  |
-| `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked with a status read.           |
+| `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked by a `describe`.              |
 | `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |
-| `game_read`          | Sends a `read` request.                                                                   |
+| `game_read`          | Sends a `read` request; listed once a game described its reads.                           |
 | `game_input`         | Sends an `input` request.                                                                 |
 | `game_console`       | Runs a console line; `help <command>` and `help <setting>` describe arguments and bounds. |
 | `game_wait`          | Sends a `wait` with one goal: `tick`, `ticks`, `game_seconds`, `log` or `flow`.           |

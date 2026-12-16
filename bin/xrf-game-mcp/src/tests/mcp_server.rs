@@ -1,11 +1,10 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use xrf_game_wire::{
-  GameAvailability, GameCaptureMode, GameConsoleCommandDescription, GameDescription, GameFrameSection, GameInput,
-  GameLaunch, GameLaunchMode, GameLaunchVerbDescription, GameLaunchWindowInput, GameReadSubject, GameRequestKind,
+  GameAvailability, GameCaptureMode, GameConsoleCommandDescription, GameDescription, GameInput, GameLaunch,
+  GameLaunchMode, GameLaunchVerbDescription, GameLaunchWindowInput, GameReadDescription, GameRequestKind,
   GameWaitRequest, GameWaitUntil,
 };
 use xrf_testing::SnapshotFile;
@@ -17,9 +16,10 @@ use crate::bridge::game_help_child::GameHelpChild;
 use crate::bridge::log::game_log_mark::GameLogMark;
 use crate::bridge::log::game_log_query::GameLogQuery;
 use crate::bridge::log::game_logs::GameLogs;
+use crate::server::mcp_read_tool::McpReadTool;
 use crate::server::mcp_server::McpServer;
 use crate::server::mcp_tools::McpTools;
-use crate::tests::fixtures::{describe, describe_pose, describe_start};
+use crate::tests::fixtures::{describe, describe_pose, describe_start, read_pinned_description};
 
 /// The farthest a pose's coordinate stands from the origin on each axis, as the game describes `camera pose`.
 const MOST_POSE_COORDINATE: f64 = 100_000.0;
@@ -30,6 +30,13 @@ fn server() -> McpServer {
     GameBridge::new(PathBuf::from("no-such-game.exe"), GameLogs::new(Vec::new()), Vec::new())
       .with_description(Some(describe(vec![describe_pose()]))),
   )
+}
+
+/// The pinned description's reads, their tool made.
+fn read_tool() -> Value {
+  McpReadTool::of(&read_pinned_description().reads)
+    .expect("the game describes reads")
+    .create_tool()
 }
 
 /// The tools that server lists.
@@ -103,7 +110,6 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
       "game_verify_replay",
       "game_attach",
       "game_detach",
-      "game_read",
       "game_input",
       "game_console",
       "game_wait",
@@ -111,6 +117,7 @@ fn lists_its_tools_game_read_and_game_errors_among_them_and_answers_a_notificati
       "game_log",
       "game_errors",
       "game_quit",
+      "game_read",
       "game_pose"
     ]
   );
@@ -139,7 +146,7 @@ fn fails_a_call_as_a_tool_result_and_an_unknown_method_or_tool_as_an_error() {
   let mut server: McpServer = server();
 
   assert!(refuse(&mut server, "game_read", r#"{"what":"status"}"#).contains("no game runs"));
-  assert!(refuse(&mut server, "game_read", r#"{"what":"dreams"}"#).contains("unknown variant `dreams`"));
+  assert!(refuse(&mut server, "game_read", r#"{"what":"dreams"}"#).contains("'what' names the read"));
   assert!(
     refuse(&mut server, "game_pose", r#"{"position":[1,2]}"#).contains("no game runs"),
     "a pose's values are the game's to judge"
@@ -230,7 +237,7 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   assert_eq!(
     names[names.len() - 2..],
     ["game_pose", "game_spin"],
-    "after its own, in the description's order, a command exposed as no call left out"
+    "after its own and the reads', in the description's order, a command exposed as no call left out"
   );
   assert_eq!(
     names.iter().filter(|name| **name == "game_quit").count(),
@@ -257,7 +264,16 @@ fn lists_one_tool_per_command_its_description_offers_as_one_after_its_own() {
   // No game built, nothing described: the bridge's own tools alone.
   let own: McpTools = McpTools::new(None, true);
 
-  assert_eq!(own.list().as_array().map(Vec::len), Some(names.len() - 2));
+  assert_eq!(own.list().as_array().map(Vec::len), Some(names.len() - 3));
+  assert!(
+    !own
+      .list()
+      .as_array()
+      .expect("a list")
+      .iter()
+      .any(|tool| tool["name"] == McpReadTool::NAME),
+    "no game, no reads to offer"
+  );
   assert_eq!(own.get_digest(), None);
 }
 
@@ -284,23 +300,24 @@ fn lists_a_release_run_only_the_exposed_commands_available_in_it() {
       .filter_map(|tool| tool["name"].as_str().map(String::from))
       .collect::<Vec<String>>()
   };
-  let own: usize = McpTools::new(None, false).list().as_array().map_or(0, Vec::len);
+  // The bridge's own tools, then the reads' one, which any run answers.
+  let own: usize = McpTools::new(None, false).list().as_array().map_or(0, Vec::len) + 1;
 
   assert_eq!(describe_pose().availability, GameAvailability::Development);
   assert_eq!(names(true)[own..], ["game_pose", "game_spin"]);
   assert_eq!(names(false)[own..], ["game_spin"], "the development command left out");
-  assert_eq!(names(false)[..own], names(true)[..own], "its own tools in any run");
+  assert_eq!(
+    names(false)[..own],
+    names(true)[..own],
+    "its own tools and the reads in any run"
+  );
   assert!(!McpTools::new(Some(&described), false).is_development());
 }
 
 /// The fixture the bridge's tests list from is `camera pose` as the game's pinned description holds it.
 #[test]
 fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
-  let pinned: GameDescription = serde_json::from_slice(
-    &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
-      .expect("the game's pinned description"),
-  )
-  .expect("a description");
+  let pinned: GameDescription = read_pinned_description();
   let offered: Vec<&GameConsoleCommandDescription> = pinned
     .console
     .commands
@@ -315,11 +332,7 @@ fn holds_the_pose_it_lists_from_as_the_game_describes_it() {
 /// The fixture's `start` is the game's pinned description's, its arguments and their values as the game lists them.
 #[test]
 fn holds_the_start_it_enumerates_from_as_the_game_describes_it() {
-  let pinned: GameDescription = serde_json::from_slice(
-    &fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json"))
-      .expect("the game's pinned description"),
-  )
-  .expect("a description");
+  let pinned: GameDescription = read_pinned_description();
   let start: &GameLaunchVerbDescription = pinned
     .launch
     .verbs
@@ -392,7 +405,8 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
     GameDescribed::read(json!({
       "format_version": GameDescription::FORMAT_VERSION + 1,
       "launch": { "options": [], "verbs": [] },
-      "console": { "commands": [] }
+      "console": { "commands": [] },
+      "reads": []
     })),
     Err(format!(
       "it is in format {}, and this bridge reads {}",
@@ -403,45 +417,142 @@ fn says_why_a_game_that_cannot_describe_itself_leaves_the_bridges_own_tools_alon
 }
 
 #[test]
-fn refuses_a_read_count_or_span_past_its_bound_and_never_holds_one() {
+fn refuses_an_argument_the_read_named_does_not_take_and_no_read_at_all_before_a_game_is_asked() {
   let mut server: McpServer = server();
+  let unnamed: &str = "'what' names the read, one of status, alife, events, find, object, frame, weather, sound";
 
   for (arguments, refusal) in [
     (
-      r#"{"what":"alife","rows":201}"#,
-      "'rows' 201 is past the 200 a read lists",
+      r#"{"what":"alife","voices":3}"#,
+      "game_read alife takes no argument voices; it takes rows",
     ),
     (
-      r#"{"what":"sound","voices":201}"#,
-      "'voices' 201 is past the 200 a read lists",
+      r#"{"what":"status","rows":5}"#,
+      "game_read status takes no argument rows; it takes none",
     ),
     (
-      r#"{"what":"frame","seconds":1e39}"#,
-      "inf is no span: give seconds above 0 and at most 10",
+      r#"{"what":"frame","second":3}"#,
+      "game_read frame takes no argument second; it takes seconds, sections",
     ),
-    (
-      r#"{"what":"object","object_id":9007199254740992}"#,
-      "9007199254740992 is no object id",
-    ),
-    (r#"{"what":"frame","seconds":0}"#, "0 is no span"),
-    (
-      r#"{"what":"events","rows":201}"#,
-      "'rows' 201 is past the 200 a read lists",
-    ),
-    (
-      r#"{"what":"events","after_tick":9007199254740992}"#,
-      "9007199254740992 is no tick",
-    ),
+    (r#"{"what":"dreams"}"#, unnamed),
+    (r#"{"what":5}"#, unnamed),
+    ("[5]", "game_read's arguments must be an object"),
+    ("{}", unnamed),
   ] {
-    let text: String = refuse(&mut server, "game_read", arguments);
-
-    assert!(
-      text.starts_with(&format!("{}{refusal}", GameFailure::BRIDGE)),
-      "{arguments}: {text}"
+    assert_eq!(
+      refuse(&mut server, "game_read", arguments),
+      format!("{}{refusal}", GameFailure::BRIDGE),
+      "{arguments}"
     );
   }
 
-  assert!(refuse(&mut server, "game_read", r#"{"what":"alife","rows":200}"#).contains("no game runs"));
+  // Values past their bounds or left out reach the game, which reads them by the read's signature; here none runs.
+  for arguments in [
+    r#"{"what":"alife","rows":201}"#,
+    r#"{"what":"find"}"#,
+    r#"{"what":"frame","sections":["shadows"]}"#,
+    r#"{"what":"alife","rows":200}"#,
+  ] {
+    assert!(
+      refuse(&mut server, "game_read", arguments).contains("no game runs"),
+      "{arguments}"
+    );
+  }
+}
+
+/// The tool is written from the description alone: its `what` the reads, its text what the game says of each, its
+/// arguments theirs, each with the schema the game gives it.
+#[test]
+fn writes_the_reads_tool_from_what_the_game_describes() {
+  let reads: Vec<GameReadDescription> = read_pinned_description().reads;
+  let tool: Value = read_tool();
+  let text: &str = tool["description"].as_str().expect("a description");
+  let properties: &Value = &tool["inputSchema"]["properties"];
+  let names: Vec<&str> = reads.iter().map(|read| read.name.as_str()).collect();
+
+  assert_eq!(properties["what"]["enum"], json!(names));
+  assert_eq!(tool["inputSchema"]["required"], json!(["what"]));
+
+  for read in &reads {
+    assert!(
+      text.contains(&format!("\n- `{}`: {}.", read.name, read.about)),
+      "{text}"
+    );
+
+    for (argument, described) in read.input["properties"].as_object().expect("an object of arguments") {
+      let listed: &Value = &properties[argument];
+
+      assert!(
+        listed["description"]
+          .as_str()
+          .is_some_and(|listed| listed.contains(&format!(
+            "{}: {}",
+            read.name,
+            described["description"].as_str().expect("a description")
+          ))),
+        "{argument} says what {} takes it for: {listed}",
+        read.name
+      );
+
+      for (keyword, value) in described.as_object().expect("a schema") {
+        if keyword != "description" {
+          assert_eq!(&listed[keyword], value, "{argument} {keyword} of {}", read.name);
+        }
+      }
+    }
+  }
+}
+
+/// A read a game adds is offered and taken with nothing of the bridge's changed.
+#[test]
+fn offers_a_read_only_the_game_knows_of_and_asks_for_it_by_its_name() {
+  let mut reads: Vec<GameReadDescription> = read_pinned_description().reads;
+
+  reads.push(GameReadDescription {
+    name: String::from("quests"),
+    about: String::from("the quests taken"),
+    input: json!({
+      "type": "object",
+      "properties": {
+        "rows": { "type": "integer", "minimum": 0, "maximum": 200, "description": "Quests listed" },
+        "giver": { "type": "string", "maxLength": 64, "description": "Who gave them" }
+      },
+      "additionalProperties": false
+    }),
+  });
+
+  let tool: McpReadTool = McpReadTool::of(&reads).expect("reads to offer");
+  let listed: Value = tool.create_tool();
+  let properties: &Value = &listed["inputSchema"]["properties"];
+
+  assert_eq!(properties["what"]["enum"][8], json!("quests"));
+  assert!(
+    listed["description"]
+      .as_str()
+      .is_some_and(|text| text.ends_with("\n- `quests`: the quests taken."))
+  );
+  assert_eq!(
+    properties["giver"],
+    json!({ "type": "string", "maxLength": 64, "description": "quests: Who gave them" })
+  );
+  assert!(
+    properties["rows"]["description"]
+      .as_str()
+      .is_some_and(|text| text.starts_with("alife: ") && text.ends_with("; quests: Quests listed"))
+  );
+  assert_eq!(
+    tool
+      .create_request(&json!({ "what": "quests", "giver": "sidorovich" }))
+      .expect("a request"),
+    GameRequestKind::Read {
+      name: String::from("quests"),
+      values: json!({ "giver": "sidorovich" }),
+    }
+  );
+  assert!(
+    McpReadTool::of(&[]).is_none(),
+    "a game describing no read is offered none"
+  );
 }
 
 #[test]
@@ -449,11 +560,6 @@ fn refuses_an_argument_a_tools_schema_does_not_name_naming_those_it_does() {
   let mut server: McpServer = server();
 
   for (name, arguments, refusal) in [
-    (
-      "game_read",
-      r#"{"what":"frame","second":3}"#,
-      "game_read takes no argument second; it takes ",
-    ),
     (
       "game_wait",
       r#"{"ticks":10,"timeout":5000}"#,
@@ -485,32 +591,18 @@ fn refuses_an_argument_a_tools_schema_does_not_name_naming_those_it_does() {
 }
 
 #[test]
-fn refuses_an_argument_the_read_or_input_step_does_not_take_before_a_game_is_asked() {
-  let mut server: McpServer = server();
-
-  for (name, arguments, refusal) in [
-    (
-      "game_read",
-      r#"{"what":"sound","rows":5}"#,
-      "unknown field `rows`, expected `voices`",
-    ),
-    (
-      "game_read",
-      r#"{"what":"status","rows":5}"#,
-      "unknown field `rows`, there are no fields",
-    ),
-    (
+fn refuses_an_argument_the_input_step_does_not_take_before_a_game_is_asked() {
+  assert_eq!(
+    refuse(
+      &mut server(),
       "game_input",
-      r#"{"inputs":[{"type":"press","key":"W","ms":2000}]}"#,
-      "unknown field `ms`, expected `key`",
+      r#"{"inputs":[{"type":"press","key":"W","ms":2000}]}"#
     ),
-  ] {
-    assert_eq!(
-      refuse(&mut server, name, arguments),
-      format!("{}the arguments do not read: {refusal}", GameFailure::BRIDGE),
-      "{name} {arguments}"
-    );
-  }
+    format!(
+      "{}the arguments do not read: unknown field `ms`, expected `key`",
+      GameFailure::BRIDGE
+    )
+  );
 }
 
 #[test]
@@ -656,7 +748,7 @@ fn says_who_refused_once_and_with_no_second_prefix() {
 
   for (name, arguments) in [
     ("game_read", r#"{"what":"status"}"#),
-    ("game_read", r#"{"what":"alife","rows":201}"#),
+    ("game_read", r#"{"what":"alife","voices":3}"#),
     ("game_start", r#"{"root":"r","spawn":"l","seed":9007199254740992}"#),
     ("game_start", r#"{"root":"r","spawn":"l","arguments":[]}"#),
     ("game_log", r#"{"lines":0}"#),
@@ -731,18 +823,10 @@ fn find_enum(tool: &str, path: &str) -> Vec<String> {
 
 #[test]
 fn lists_in_each_schema_enum_exactly_the_names_its_wire_type_reads() {
-  let pairs: [(Vec<String>, Vec<String>); 6] = [
+  let pairs: [(Vec<String>, Vec<String>); 4] = [
     (
       find_enum("game_capture", "/properties/mode/enum"),
       list_variants::<GameCaptureMode>(|name| json!(name)),
-    ),
-    (
-      find_enum("game_read", "/properties/what/enum"),
-      list_variants::<GameReadSubject>(|name| json!({ "what": name })),
-    ),
-    (
-      find_enum("game_read", "/properties/sections/items/enum"),
-      list_variants::<GameFrameSection>(|name| json!(name)),
     ),
     (
       find_enum("game_input", "/properties/inputs/items/properties/type/enum"),
@@ -895,42 +979,6 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       "/properties/timeout_s",
       "maximum",
       McpTools::MOST_REPLAY_WAIT_S as f64,
-    ),
-    (
-      "game_read",
-      "/properties/rows",
-      "maximum",
-      GameReadSubject::MOST_ROWS as f64,
-    ),
-    (
-      "game_read",
-      "/properties/after_tick",
-      "maximum",
-      GameReadSubject::MOST_TICK as f64,
-    ),
-    (
-      "game_read",
-      "/properties/object_id",
-      "maximum",
-      GameReadSubject::MOST_OBJECT_ID as f64,
-    ),
-    (
-      "game_read",
-      "/properties/text",
-      "maxLength",
-      GameReadSubject::MOST_TEXT_CHARS as f64,
-    ),
-    (
-      "game_read",
-      "/properties/seconds",
-      "maximum",
-      f64::from(GameReadSubject::MOST_SECONDS),
-    ),
-    (
-      "game_read",
-      "/properties/voices",
-      "maximum",
-      GameReadSubject::MOST_ROWS as f64,
     ),
     (
       "game_pose",
@@ -1117,8 +1165,14 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
     assert_eq!(stated, Some(*constant), "{tool} {path} {keyword}");
   }
 
-  // Every number and text an argument takes is bounded as above, or taken at any size on purpose.
-  for tool in list_tools().as_array().expect("a list") {
+  // Every number and text an argument takes is bounded as above, or taken at any size on purpose; the reads' tool
+  // states the bounds the game gives.
+  for tool in list_tools()
+    .as_array()
+    .expect("a list")
+    .iter()
+    .filter(|tool| tool["name"] != McpReadTool::NAME)
+  {
     let name: &str = tool["name"].as_str().expect("a name");
     let mut scalars: Vec<String> = Vec::new();
 
@@ -1157,16 +1211,6 @@ fn states_in_each_schema_every_bound_the_wire_refuses_past_as_the_wires_own_cons
       "game_input",
       input(json!({ "type": "wheel", "dy": GameInput::MOST_WHEEL_LINES })),
       input(json!({ "type": "wheel", "dy": GameInput::MOST_WHEEL_LINES + 1.0 })),
-    ),
-    (
-      "game_read",
-      json!({ "what": "events", "after_tick": GameReadSubject::MOST_TICK }).to_string(),
-      json!({ "what": "events", "after_tick": GameReadSubject::MOST_TICK + 1 }).to_string(),
-    ),
-    (
-      "game_read",
-      json!({ "what": "find", "text": "x".repeat(GameReadSubject::MOST_TEXT_CHARS) }).to_string(),
-      json!({ "what": "find", "text": "x".repeat(GameReadSubject::MOST_TEXT_CHARS + 1) }).to_string(),
     ),
     (
       "game_wait",

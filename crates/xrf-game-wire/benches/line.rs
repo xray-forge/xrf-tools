@@ -25,7 +25,7 @@ fn list_requests() -> [(&'static str, String); 3] {
   [
     (
       "read",
-      json!({ "id": "a-1", "kind": "read", "what": "alife", "rows": 50 }).to_string(),
+      json!({ "id": "a-1", "kind": "read", "name": "alife", "values": { "rows": 50 } }).to_string(),
     ),
     (
       "console",

@@ -7,6 +7,7 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_error::{XrfError, XrfResult};
+use xrf_game_command::CommandSignature;
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_presentation::{
@@ -232,6 +233,11 @@ impl GameRun {
   /// describes its console from it before anything starts.
   pub(crate) fn create_console(log_levels: Arc<LogLevels>) -> GameConsole {
     GameTools::default().create_console(log_levels)
+  }
+
+  /// The signatures of the reads a run's control endpoint answers (`GameTools::list_reads`), alike in every run.
+  pub(crate) fn list_reads() -> Vec<CommandSignature> {
+    GameTools::list_reads()
   }
 
   /// Writes the shaders compiled into the game under `directory`, telling the terminal where.

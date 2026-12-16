@@ -31,6 +31,7 @@ let described: GameDescribeResult = GameDescribeResult {
   description: GameDescription::new(
     GameLaunchDescription { options: Vec::new(), verbs: Vec::new() },
     GameConsoleDescription { commands: Vec::new() },
+    Vec::new(),
   ),
   is_development: false,
 };

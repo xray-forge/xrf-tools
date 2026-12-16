@@ -13,16 +13,14 @@ use xrf_game_server::{GameAlifeEventKindReading, GameAlifeEventReading, GameAlif
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::{CommandCount, hooked_state, start_loop};
-use xrf_game_wire::GameReadSubject;
 
-use crate::control::game_control_read::GameControlRead;
-use crate::control::game_read_reply::GameReadReply;
+use crate::control::read::game_read_reply::GameReadReply;
 use crate::devtools::game_alife_panel::GameAlifePanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::read::status::game_status_shown::GameStatusShown;
-use crate::tests::fixtures::{console, create_lent, run_line, wait_line};
+use crate::tests::fixtures::{ReadsFixture, console, create_lent, run_line, wait_line};
 
 /// Creates the event of object `index` switched `direction`.
 fn switched(index: u32, direction: AlifeSwitchDirection) -> AlifeEvent {
@@ -67,8 +65,9 @@ fn read_events(
   let store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
-  match GameControlRead::default().read(
-    GameReadSubject::Events { after_tick, rows },
+  match ReadsFixture::default().read(
+    "events",
+    json!({ "after_tick": after_tick, "rows": rows }),
     &GamePanelContext {
       alife_history: history,
       ..create_lent(&store, &frame_times)

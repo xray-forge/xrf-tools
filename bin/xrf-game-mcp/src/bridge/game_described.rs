@@ -5,7 +5,8 @@ use xrf_game_wire::{GameDescribeResult, GameDescription, GameDescriptionDigest};
 /// file names another digest is asked for its own (`describe`) and one naming the same is not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameDescribed {
-  /// What the game offers: its command line and its console's commands, those offered as tools among them.
+  /// What the game offers: its command line, its console's commands, those offered as tools among them, and its
+  /// reads.
   pub description: GameDescription,
   /// The description's digest, as the game tells it.
   pub digest: GameDescriptionDigest,

@@ -3,13 +3,13 @@ use xrf_game_presentation::{
   GameFramePhasesReading, GameFrameTimesSummary, GameGpuMemoryReading, GameGroupCostReading, GameParticlesReading,
   GamePassCostReading,
 };
-use xrf_game_wire::GameFrameSection;
 use xrf_renderer_contract::{
   RenderAntialiasing, RenderBackend, RenderDeviceReport, RenderDlssAvailability, RenderDrawableReport,
   RenderFrameReport, RenderGraphReport, RenderLightsReport, RenderMemoryReport, RenderStaticReport,
 };
 
 use crate::memory::game_process_memory::GameProcessMemory;
+use crate::read::game_frame_section::GameFrameSection;
 
 /// Graphics panel as agents read it from the latest frame report and the device: the asked `sections`, frame rate, then
 /// each section's fields borrowed from the report, the device's GPU among `sizes`. Every field is present: null when

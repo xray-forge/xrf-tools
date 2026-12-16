@@ -5,21 +5,22 @@ use serde_json::Value;
 
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
-use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 
 /// Game request, named by the line's `kind`. [`Self::check`] holds every state-free bound and runs in both bridge and
 /// game, so both refuse the same requests in the same words. Limits refuse rather than clamp, and numbers must be
-/// finite, since an infinite `f32` serializes as JSON `null`. A command's name and values are the game's to judge, by
-/// the commands it describes: the check holds only their shape.
+/// finite, since an infinite `f32` serializes as JSON `null`. A read's or a command's name and values are the game's to
+/// judge, by what it describes: the check holds only their shape.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GameRequestKind {
-  /// Reads a developer panel as JSON, its subject's `what` and arguments beside the kind.
+  /// Reads what `name`, a read the game describes (`GameDescription::reads`), answers as JSON, with `values`. The game
+  /// refuses a name it describes no read by and values the read's signature refuses, in the console's words.
   Read {
-    /// Subject and arguments.
-    #[serde(flatten)]
-    subject: GameReadSubject,
+    /// The read's name (`alife`).
+    name: String,
+    /// Its arguments by name, a JSON object the game reads against the read's signature.
+    values: Value,
   },
   /// Runs `name`, a command the game describes as exposed to agents as a call of its own (an `exposure` in its
   /// `GameDescription`), with `values`, answered with the console's lines once the command answers, as a console line
@@ -63,13 +64,13 @@ impl GameRequestKind {
   /// Maximum console line length in characters, refused before it crosses the bridge.
   pub const MOST_LINE_CHARS: usize = 32_768;
 
-  /// Returns why the request cannot be taken: an invalid read (`GameReadSubject::check`), a command's shape
-  /// (`check_command`), input step (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or
-  /// wait (`GameWaitRequest::check`). `None` when valid.
+  /// Returns why the request cannot be taken: a read's or a command's shape (`check_call`), input step
+  /// (`GameInput::check`) or total input past [`GameInput::LONGEST`], console line, or wait (`GameWaitRequest::check`).
+  /// `None` when valid.
   pub fn check(&self) -> Option<String> {
     match self {
-      Self::Read { subject } => subject.check(),
-      Self::Command { name, values } => Self::check_command(name, values),
+      Self::Read { name, values } => Self::check_call("read", name, values),
+      Self::Command { name, values } => Self::check_call("command", name, values),
       Self::Input { inputs } => Self::check_inputs(inputs),
       Self::Console { line } => Self::check_line(line),
       Self::Wait(request) => request.check(),
@@ -89,12 +90,12 @@ impl GameRequestKind {
     })
   }
 
-  /// Returns why a command request's shape cannot be taken: a blank name, a name or values written past
-  /// [`Self::MOST_LINE_CHARS`], as a console line is held, or values that are no object. Whether the game offers the
-  /// command and takes its values is the game's to say.
-  fn check_command(name: &str, values: &Value) -> Option<String> {
+  /// Returns why the shape of a `kind` request, calling `name` with `values`, cannot be taken: a blank name, a name or
+  /// values written past [`Self::MOST_LINE_CHARS`], as a console line is held, or values that are no object. Whether
+  /// the game offers the name and takes its values is the game's to say.
+  fn check_call(kind: &str, name: &str, values: &Value) -> Option<String> {
     if name.trim().is_empty() {
-      return Some(String::from("a command request names the command it runs"));
+      return Some(format!("a {kind} request names the {kind} it runs"));
     }
 
     if let Some(reason) = Self::check_line(name) {

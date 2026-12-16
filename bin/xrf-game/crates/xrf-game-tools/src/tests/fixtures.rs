@@ -8,6 +8,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use serde_json::Value;
 use xrf_error::XrfResult;
 use xrf_game_devtools::DevtoolsBuild;
 use xrf_game_loop::LoopPace;
@@ -24,7 +25,7 @@ pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
 };
 use xrf_game_presentation::{
   GameConsole, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind, GameScreenshotPlace,
-  GameViewTarget,
+  GameSoundRead, GameViewTarget,
 };
 use xrf_game_server::GameFlowStage;
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
@@ -32,6 +33,10 @@ use xrf_game_settings::GameSettingsStore;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::RenderCapture;
 
+use crate::control::read::declared::game_control_sound_read::GameControlSoundRead;
+use crate::control::read::game_read_line::GameReadLine;
+use crate::control::read::game_read_reply::GameReadReply;
+use crate::control::read::game_reads::GameReads;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
@@ -45,6 +50,7 @@ use crate::read::presentation_status::game_presentation_status::GamePresentation
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
+use crate::read::status::game_status_shown::GameStatusShown;
 use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
 use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
@@ -281,4 +287,40 @@ pub(crate) fn build_tools(
     player: None,
   }
   .build(host, OverlayBuild { holds, ..overlay })
+}
+
+/// The control endpoint's reads with its own sound read, run as its layer runs them.
+pub(crate) struct ReadsFixture {
+  reads: GameReads,
+  sound: GameSoundRead,
+}
+
+impl Default for ReadsFixture {
+  fn default() -> Self {
+    Self {
+      reads: GameReads::default(),
+      sound: GameSoundRead::every(GameControlSoundRead::PERIOD),
+    }
+  }
+}
+
+impl ReadsFixture {
+  /// Runs the read `name` with `values` over `context` and what `show` assembles for a status.
+  pub(crate) fn read(
+    &mut self,
+    name: &str,
+    values: Value,
+    context: &GamePanelContext<'_>,
+    show: impl Fn() -> GameStatusShown,
+  ) -> GameReadReply {
+    self.reads.run(
+      name,
+      &values,
+      &mut GameReadLine {
+        context,
+        show: &show,
+        sound: &mut self.sound,
+      },
+    )
+  }
 }

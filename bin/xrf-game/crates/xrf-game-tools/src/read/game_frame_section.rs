@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 /// Graphics panel section a frame read answers, named as the panel names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum GameFrameSection {
+pub(crate) enum GameFrameSection {
   /// Frame times over the requested seconds: count, median, p99 and worst.
   Times,
   /// Render thread phases, its own work and GPU work per frame.
@@ -26,7 +26,7 @@ pub enum GameFrameSection {
 
 impl GameFrameSection {
   /// Sections read when none are named: all but the three longest, encode groups, render graph and frame intervals.
-  pub const DEFAULT: [Self; 6] = [
+  pub(crate) const DEFAULT: [Self; 6] = [
     Self::Times,
     Self::Phases,
     Self::Passes,

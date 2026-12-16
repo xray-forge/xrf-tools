@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use crate::read::alife::game_alife_read::GameAlifeRead;
 use crate::read::events::game_alife_event_reading::GameAlifeEventReading;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 
@@ -25,7 +26,7 @@ impl GameAlifeEventsReading {
   pub const ROWS: usize = 50;
 
   /// Most events a page lists, the bridge `events` read's bound too.
-  pub const MOST_ROWS: u64 = 200;
+  pub const MOST_ROWS: u64 = GameAlifeRead::MOST_ROWS;
 
   /// Console answer while the history is empty.
   pub const NOTHING_TOLD: &'static str = "A-Life told nothing since the game began";

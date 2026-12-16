@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use xrf_game_endpoint::{GameEndpoint, GameEndpointMessage};
 use xrf_game_wire::{
   GameAttach, GameAvailability, GameConsoleCommandDescription, GameConsoleResult, GameDescribeResult, GameDescription,
-  GameDescriptionDigest, GameReadSubject, GameRequest, GameRequestKind, GameResponse,
+  GameDescriptionDigest, GameRequest, GameRequestKind, GameResponse,
 };
 
 use crate::bridge::game_attached::GameAttached;
@@ -50,9 +50,9 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
       Some(message) => {
         if let GameEndpointMessage::Request(GameRequest { id, kind }) = &message {
           endpoint.answer(&match kind {
-            GameRequestKind::Read {
-              subject: GameReadSubject::Status {},
-            } => GameResponse::succeed(id, json!({ "level": "zaton" })),
+            GameRequestKind::Read { name, .. } if name == "status" => {
+              GameResponse::succeed(id, json!({ "level": "zaton" }))
+            }
             GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_described())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
               GameResponse::succeed(id, json!(create_stood()))
@@ -184,7 +184,8 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
       // Past the token wait a silent connection before it may hold the listener for.
       .request(
         GameRequestKind::Read {
-          subject: GameReadSubject::Status {},
+          name: String::from("status"),
+          values: json!({}),
         },
         WAIT,
       )
@@ -222,11 +223,11 @@ fn a_session_ending_leaves_an_attached_game_running_and_the_game_hears_the_bridg
     "{}",
     String::from_utf8_lossy(&answers)
   );
-  // The attach's status read, then the leave as the session's input ended: never a quit.
+  // The attach's describe, then the leave as the session's input ended: never a quit.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
-      kind: GameRequestKind::Read { .. },
+      kind: GameRequestKind::Describe,
       ..
     })
   ));
@@ -252,7 +253,7 @@ fn ids_of_two_bridges_never_meet_so_one_cannot_take_the_others_late_answer() {
 }
 
 #[test]
-fn checks_the_game_it_attaches_to_by_reading_its_status() {
+fn checks_the_game_it_attaches_to_by_having_it_describe_itself() {
   let game: PlayedGame = PlayedGame::start("check");
   let mut bridge: GameBridge = game.create_bridge();
   let attached: String = bridge.attach().expect("attached");
@@ -264,9 +265,7 @@ fn checks_the_game_it_attaches_to_by_reading_its_status() {
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
-      kind: GameRequestKind::Read {
-        subject: GameReadSubject::Status {}
-      },
+      kind: GameRequestKind::Describe,
       ..
     })
   ));
@@ -351,7 +350,7 @@ fn answers_an_exposed_commands_call_with_its_lines_as_text_and_its_typed_answer_
   let answered: Value = server.handle_line(&call.to_string()).expect("answered");
   let stood: GameConsoleResult = create_stood();
 
-  // The attach's status read, then the call as a command request carrying the tool's arguments as its values.
+  // The attach's describe, then the call as a command request carrying the tool's arguments as its values.
   game.take();
   assert!(
     matches!(
@@ -483,11 +482,11 @@ fn lists_a_release_run_anew_for_its_level_alone_leaving_its_development_commands
 
   drop(server);
 
-  // The attach's status read, nothing asked for its description, then the leave: the call never reached the game.
+  // The attach's describe, nothing more asked, then the leave: the call never reached the game.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
-      kind: GameRequestKind::Read { .. },
+      kind: GameRequestKind::Describe,
       ..
     })
   ));
@@ -516,8 +515,7 @@ fn asks_a_game_describing_itself_otherwise_for_its_description_lists_its_tools_a
     .expect("answered");
 
   assert_eq!(attached["result"]["isError"], json!(false), "{attached}");
-  // The attach's status read, then the description its digest told another of.
-  game.take();
+  // Asked once: the describe the attach checks the game by is the description its digest told another of.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
@@ -562,11 +560,11 @@ fn asks_a_game_describing_itself_as_listed_for_nothing_more() {
     .handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"game_detach"}}"#)
     .expect("answered");
 
-  // The attach's status read and the leave, nothing between.
+  // The attach's describe and the leave, nothing between.
   assert!(matches!(
     game.take(),
     GameEndpointMessage::Request(GameRequest {
-      kind: GameRequestKind::Read { .. },
+      kind: GameRequestKind::Describe,
       ..
     })
   ));

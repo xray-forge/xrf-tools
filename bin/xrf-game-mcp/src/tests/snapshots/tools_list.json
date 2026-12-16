@@ -196,86 +196,6 @@
       "name": "game_detach"
     },
     {
-      "description": "Read the running game as JSON, changing nothing, paused or not. `what`: `status`, where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `alife`, its state and the online objects and squads nearest the player. `events`, A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`. `find`, objects by text or id on any level, those on the actor's level first, by distance. `object`, one record, by the id `find` and `alife` give. `frame`, frame times and the frame report's `sections`. `weather`, the cycle, effect and current mix. `sound`, the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`). In `status`, `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last second; `tick` leaves out its sleep, `iteration` its wait for events. A number's name carries its unit unless it is a count, an id or a ratio, but the weather's mix keeps keyframe names (`fog_distance`, `wind_speed`). Positions are in engine space. No field is left out: a value not known, or of a `frame` section not asked for, is `null`, and an `...Absent` field says why where there is a reason. An argument of another `what`, or a value past its bound, is refused.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "after_tick": {
-            "description": "events: only those told at a later tick, as a `newestTick` gave it; every one kept unless given",
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "object_id": {
-            "description": "object: the object's id, as an alife row gives it and `inspect` takes it",
-            "maximum": 9007199254740991,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "rows": {
-            "description": "alife: rows of online objects and of squads; events: events listed, the newest first; find: objects found; 50 unless given, 200 at most",
-            "maximum": 200,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seconds": {
-            "description": "frame: how far back the frame times are summed and listed, 5 unless given, 10 at most",
-            "exclusiveMinimum": 0,
-            "maximum": 10.0,
-            "type": "number"
-          },
-          "sections": {
-            "description": "frame: the sections answered, all but groups, graph and intervals unless given; intervals lists each present interval of the seconds asked, oldest first",
-            "items": {
-              "enum": [
-                "times",
-                "phases",
-                "groups",
-                "passes",
-                "sizes",
-                "counts",
-                "memory",
-                "graph",
-                "intervals"
-              ],
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "text": {
-            "description": "find: part of a name, section, class or story id, or an id, ignoring case; not blank",
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
-          },
-          "voices": {
-            "description": "sound: voices listed, the loudest first, 50 unless given, 200 at most",
-            "maximum": 200,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "what": {
-            "enum": [
-              "status",
-              "alife",
-              "events",
-              "object",
-              "find",
-              "frame",
-              "weather",
-              "sound"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "what"
-        ],
-        "type": "object"
-      },
-      "name": "game_read"
-    },
-    {
       "description": "Play keyboard and mouse input into the game, as the window would deliver it, and answer once the last step has run out, its last wait included. Steps run in order, after any played before: press, down and up a key by SDL's name (`W`, `Grave` opens the console, `Return`, `Escape`, `Space`, `Left Shift`, `Up`); text typed while the console is open; turn (`dx`, `dy` mouse counts over `ms`, 300 unless given, a motion each tick); move (`dx`, `dy` in one event; `x`, `y` also place the pointer); click at `x`, `y`; mouse_down and mouse_up at `x`, `y`; drag from `x`, `y` to `to_x`, `to_y` over `ms` (300 unless given), which drags a panel by its title or a value field; wheel; wait `ms`. To walk, hold the key: down `W`, wait the time, up `W` (the actor runs about 2.8 m/s); a press is a tap, held 40 ms, which moves the actor about 4 cm. To steer, turn, before walking or while the key is held: a count is 0.0025 rad at the default sensitivity, so `dx` 628 turns 90 degrees right, `dy` positive looks down. A move turns the whole count in one frame, a jump of the view that bends a walk: use it for one jump of the look or to place the pointer. A game_pose on a walking actor moves it at once and stops it, a key still held walking it on from standing. The free camera turns the same way while it flies. Steps with no wait between them arrive in one frame: hold a button with mouse_down, wait 50 ms, the moves with waits, mouse_up (a drag waits by itself); wait about 100 ms after opening the console before typing. Refused: waits, presses, turns and drags past 20 s in all, a count past 100000, a place past 100000 pixels, a wheel past 1000 lines. Keys this bridge holds down are let go as it detaches.",
       "inputSchema": {
         "additionalProperties": false,
@@ -526,6 +446,85 @@
         "type": "object"
       },
       "name": "game_quit"
+    },
+    {
+      "description": "Read the running game as JSON, changing nothing, paused or not: the read `what` names, its arguments beside it. Unless the read says otherwise, positions are in engine space, a number's name carries its unit unless it is a count, an id or a ratio, and no field is left out: a value not known is `null`, an `...Absent` field saying why where there is a reason. An argument of another read, or a value past its bound, is refused. The reads:\n- `status`: where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events.\n- `alife`: A-Life's state and the online objects and squads nearest the player.\n- `events`: A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`.\n- `find`: objects by text or id on any level, those on the actor's level first, by distance.\n- `object`: one object's record, by the id `find` and `alife` give.\n- `frame`: frame times and the frame report's `sections`, the fields of a section not asked for `null`.\n- `weather`: the cycle, effect and current mix, which keeps keyframe names with no unit (`fog_distance`, `wind_speed`).\n- `sound`: the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "after_tick": {
+            "description": "events: Only those told at a later tick, as a `newestTick` gave it, every one kept unless given",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "object_id": {
+            "description": "object: The object's id, as a `find` or `alife` row gives it and the console's `inspect` takes it",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rows": {
+            "description": "alife: Rows of online objects and of squads, 50 unless given; events: Events listed, the newest first, 50 unless given; find: Objects listed, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seconds": {
+            "description": "frame: How far back the frame times are summed and listed, 5 unless given",
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "type": "number"
+          },
+          "sections": {
+            "description": "frame: The sections answered, all but `groups`, `graph` and `intervals` where none is named; `intervals` lists each present interval of the seconds asked, oldest first",
+            "items": {
+              "enum": [
+                "times",
+                "phases",
+                "groups",
+                "passes",
+                "sizes",
+                "counts",
+                "memory",
+                "graph",
+                "intervals"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "find: Part of a name, section, class or story id, or an id, ignoring case, not blank",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "voices": {
+            "description": "sound: Voices listed, the loudest first, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "what": {
+            "enum": [
+              "status",
+              "alife",
+              "events",
+              "find",
+              "object",
+              "frame",
+              "weather",
+              "sound"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "type": "object"
+      },
+      "name": "game_read"
     },
     {
       "description": "camera pose <x> <y> <z> [<tx> <ty> <tz>] [free] [fade] - stands the actor at x y z in metres in engine space, looking at the target or as the view faces, as a recorded command answered at the tick taking it, at once while paused (taken once the game steps) and refused in a replay, a walking actor moved there and stopped; with free, the free camera instead, at once, the actor standing where it was; with fade, the view black across the jump until it is drawn whole, at most 1 s",

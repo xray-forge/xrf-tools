@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use log::{Level, Record};
@@ -204,7 +204,16 @@ pub(crate) fn describe_start() -> GameLaunchVerbDescription {
   serde_json::from_value(described).expect("a verb's description")
 }
 
-/// A game's description holding `commands`, and of its command line the `start` verb's arguments alone.
+/// The description the game's tests pin, as `xrf-game help --json` prints it.
+pub(crate) fn read_pinned_description() -> GameDescription {
+  let path: PathBuf =
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../xrf-game/src/tests/snapshots/game_description.json");
+
+  serde_json::from_slice(&fs::read(path).expect("the game's pinned description")).expect("a description")
+}
+
+/// A game's description holding `commands`, of its command line the `start` verb's arguments alone, and the reads the
+/// game's pinned description holds.
 pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDescription {
   GameDescription::new(
     GameLaunchDescription {
@@ -212,5 +221,6 @@ pub(crate) fn describe(commands: Vec<GameConsoleCommandDescription>) -> GameDesc
       verbs: vec![describe_start()],
     },
     GameConsoleDescription { commands },
+    read_pinned_description().reads,
   )
 }

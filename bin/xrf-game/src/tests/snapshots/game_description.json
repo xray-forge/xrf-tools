@@ -2399,5 +2399,156 @@
         "answer": null
       }
     ]
-  }
+  },
+  "reads": [
+    {
+      "name": "status",
+      "about": "where the game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, window and run fields. `simState.kind` is `running`, `paused` or `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is `freeCamera`. `meanUs` and `worstUs` cover the last whole second timed; `tick` leaves out its sleep, `iteration` its wait for events",
+      "input": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "alife",
+      "about": "A-Life's state and the online objects and squads nearest the player",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Rows of online objects and of squads, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "events",
+      "about": "A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "after_tick": {
+            "description": "Only those told at a later tick, as a `newestTick` gave it, every one kept unless given",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "rows": {
+            "description": "Events listed, the newest first, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "find",
+      "about": "objects by text or id on any level, those on the actor's level first, by distance",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "rows": {
+            "description": "Objects listed, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Part of a name, section, class or story id, or an id, ignoring case, not blank",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "object",
+      "about": "one object's record, by the id `find` and `alife` give",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "object_id": {
+            "description": "The object's id, as a `find` or `alife` row gives it and the console's `inspect` takes it",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "object_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "frame",
+      "about": "frame times and the frame report's `sections`, the fields of a section not asked for `null`",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "seconds": {
+            "description": "How far back the frame times are summed and listed, 5 unless given",
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "type": "number"
+          },
+          "sections": {
+            "description": "The sections answered, all but `groups`, `graph` and `intervals` where none is named; `intervals` lists each present interval of the seconds asked, oldest first",
+            "items": {
+              "enum": [
+                "times",
+                "phases",
+                "groups",
+                "passes",
+                "sizes",
+                "counts",
+                "memory",
+                "graph",
+                "intervals"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "weather",
+      "about": "the cycle, effect and current mix, which keeps keyframe names with no unit (`fog_distance`, `wind_speed`)",
+      "input": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "sound",
+      "about": "the listener, voices, music, mixer and acoustics, read at most four times a second (`ageMs`)",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "voices": {
+            "description": "Voices listed, the loudest first, 50 unless given",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ]
 }

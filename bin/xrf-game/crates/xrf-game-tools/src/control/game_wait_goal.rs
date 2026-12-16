@@ -6,8 +6,8 @@ use xrf_game_state::{GameFrame, GameState};
 use xrf_game_wire::{GameWaitFlow, GameWaitUntil};
 use xrf_logging::LogWatch;
 
-use crate::control::game_control_read::GameControlRead;
 use crate::control::game_wait_log::GameWaitLog;
+use crate::control::read::game_read_line::GameReadLine;
 
 /// Wait goal made absolute when taken: a tick, game time in milliseconds since start, a log watch armed then, or a flow
 /// stage.
@@ -33,7 +33,7 @@ impl GameWaitGoal {
   ) -> Result<Self, String> {
     // A tick or time goal needs the loop; its latest frame, none before the first, is where a relative one counts from.
     let latest = || -> Result<Option<Arc<LoopFrame<GameFrame>>>, String> {
-      Ok(game_loop.ok_or(GameControlRead::NO_LOOP)?.get_snapshots().get_latest())
+      Ok(game_loop.ok_or(GameReadLine::NO_LOOP)?.get_snapshots().get_latest())
     };
 
     match until {

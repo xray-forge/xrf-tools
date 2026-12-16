@@ -25,7 +25,7 @@ impl GameFindRead {
   pub const ROWS: usize = GameAlifeRead::PANEL.rows;
 
   /// Most objects a read lists.
-  pub const MOST_ROWS: u64 = 200;
+  pub const MOST_ROWS: u64 = GameAlifeRead::MOST_ROWS;
 
   /// Longest text looked for, in characters.
   pub const MOST_TEXT_CHARS: usize = 200;

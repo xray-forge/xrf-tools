@@ -9,8 +9,6 @@ use crate::description::game_launch_description::GameLaunchDescription;
 use crate::game_attach::GameAttach;
 use crate::line::arguments::game_capture_mode::GameCaptureMode;
 use crate::line::arguments::game_input::GameInput;
-use crate::line::arguments::read::game_frame_section::GameFrameSection;
-use crate::line::arguments::read::game_read_subject::GameReadSubject;
 use crate::line::arguments::wait::game_wait_flow::GameWaitFlow;
 use crate::line::arguments::wait::game_wait_request::GameWaitRequest;
 use crate::line::arguments::wait::game_wait_until::GameWaitUntil;
@@ -93,144 +91,6 @@ fn refuses_a_line_with_an_id_but_no_request_it_reads_by_its_kind_and_skips_one_w
   );
 }
 
-/// Parses the subject of a read line; `None` for other lines.
-fn parse_subject(line: &str) -> Option<GameReadSubject> {
-  match GameRequest::parse(line)?.kind {
-    GameRequestKind::Read { subject } => Some(subject),
-    _ => None,
-  }
-}
-
-#[test]
-fn parses_each_read_subject_with_its_arguments() {
-  assert_eq!(
-    parse_subject(r#"{"id":"1","kind":"read","what":"status"}"#),
-    Some(GameReadSubject::Status {})
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"2","kind":"read","what":"alife"}"#),
-    Some(GameReadSubject::Alife { rows: None })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"3","kind":"read","what":"alife","rows":120}"#),
-    Some(GameReadSubject::Alife { rows: Some(120) })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"4","kind":"read","what":"object","object_id":13321}"#),
-    Some(GameReadSubject::Object { object_id: 13_321 })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"5","kind":"read","what":"frame","sections":["graph","times"],"seconds":2.5}"#),
-    Some(GameReadSubject::Frame {
-      sections: Some(vec![GameFrameSection::Graph, GameFrameSection::Times]),
-      seconds: Some(2.5),
-    })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"6","kind":"read","what":"weather"}"#),
-    Some(GameReadSubject::Weather {})
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#)
-      .and_then(|subject| subject.check()),
-    Some(format!("'voices' {} is past the 200 a read lists", u64::MAX)),
-    "a count past the bound reads, and its check refuses it on either side"
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"8","kind":"read","what":"object"}"#),
-    None,
-    "an object read needs its id"
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"9","kind":"read","what":"find","text":"stalker","rows":20}"#),
-    Some(GameReadSubject::Find {
-      text: String::from("stalker"),
-      rows: Some(20),
-    })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"10","kind":"read","what":"find"}"#),
-    None,
-    "a find needs its text"
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"11","kind":"read","what":"events"}"#),
-    Some(GameReadSubject::Events {
-      after_tick: None,
-      rows: None,
-    })
-  );
-  assert_eq!(
-    parse_subject(r#"{"id":"12","kind":"read","what":"events","after_tick":4210,"rows":20}"#),
-    Some(GameReadSubject::Events {
-      after_tick: Some(4210),
-      rows: Some(20),
-    })
-  );
-}
-
-#[test]
-fn refuses_an_events_read_past_its_tick_or_rows_on_either_side() {
-  let events = |after_tick: Option<u64>, rows: Option<u64>| GameReadSubject::Events { after_tick, rows }.check();
-
-  assert_eq!(events(None, None), None);
-  assert_eq!(events(Some(GameReadSubject::MOST_TICK), Some(200)), None);
-  assert_eq!(
-    events(Some(GameReadSubject::MOST_TICK + 1), None),
-    Some(String::from(
-      "9007199254740992 is no tick: a tick is a number of at most 53 bits, as an events read gives it"
-    ))
-  );
-  assert_eq!(
-    events(Some(0), Some(201)),
-    Some(String::from("'rows' 201 is past the 200 a read lists"))
-  );
-}
-
-#[test]
-fn refuses_a_find_of_a_blank_or_overlong_text_or_past_its_rows_on_either_side() {
-  let find = |text: &str, rows: Option<u64>| {
-    GameReadSubject::Find {
-      text: String::from(text),
-      rows,
-    }
-    .check()
-  };
-  let blank: Option<String> = Some(String::from(
-    "a find needs a text to look for: part of a name, section, class or story id, or an id",
-  ));
-
-  assert_eq!(find("", None), blank);
-  assert_eq!(find(" \t ", None), blank);
-  assert_eq!(
-    find(&"a".repeat(201), None),
-    Some(String::from(
-      "a find's text of 201 characters is past the 200 it looks for"
-    ))
-  );
-  assert_eq!(
-    find("stalker", Some(201)),
-    Some(String::from("'rows' 201 is past the 200 a read lists"))
-  );
-  assert_eq!(find("stalker", Some(200)), None);
-  assert_eq!(find(&"ы".repeat(200), None), None, "counted in characters, not bytes");
-}
-
-#[test]
-fn refuses_a_read_of_an_unknown_subject() {
-  assert_eq!(GameRequest::parse(r#"{"id":"1","kind":"read","what":"dreams"}"#), None);
-  assert_eq!(GameRequest::parse(r#"{"id":"2","kind":"read"}"#), None);
-  assert_eq!(
-    GameRequest::parse(r#"{"id":"3","kind":"status"}"#),
-    None,
-    "the read took its place"
-  );
-  assert_eq!(
-    GameRequest::parse(r#"{"id":"4","kind":"read","what":"frame","sections":["shadows"]}"#),
-    None
-  );
-}
-
 /// Returns why the game cannot read `line`, which carries an id, so it is answered.
 fn refuse_line(line: &str) -> String {
   GameRequest::read(line)
@@ -240,76 +100,29 @@ fn refuse_line(line: &str) -> String {
 }
 
 #[test]
-fn refuses_an_argument_another_read_subject_takes_naming_it_and_those_this_one_does() {
-  for (arguments, refusal) in [
-    (
-      r#""what":"status","rows":5"#,
-      "unknown field `rows`, there are no fields",
-    ),
-    (
-      r#""what":"weather","seconds":1"#,
-      "unknown field `seconds`, there are no fields",
-    ),
-    (
-      r#""what":"alife","voices":5"#,
-      "unknown field `voices`, expected `rows`",
-    ),
-    (
-      r#""what":"events","text":"a""#,
-      "unknown field `text`, expected `after_tick` or `rows`",
-    ),
-    (
-      r#""what":"object","object_id":1,"rows":5"#,
-      "unknown field `rows`, expected `object_id`",
-    ),
-    (
-      r#""what":"find","text":"a","after_tick":1"#,
-      "unknown field `after_tick`, expected `text` or `rows`",
-    ),
-    (
-      r#""what":"frame","rows":5"#,
-      "unknown field `rows`, expected `sections` or `seconds`",
-    ),
-    (r#""what":"sound","rows":5"#, "unknown field `rows`, expected `voices`"),
-  ] {
-    // The request's own id and kind stand on the same line, and neither is ever the unknown one.
-    for line in [
-      format!(r#"{{"id":"1","kind":"read",{arguments}}}"#),
-      format!(r#"{{{arguments},"kind":"read","id":"1"}}"#),
-    ] {
-      assert_eq!(
-        refuse_line(&line),
-        format!("a 'read' request is not one this game takes: {refusal}"),
-        "{line}"
-      );
-    }
-  }
-}
-
-#[test]
-fn writes_a_read_with_its_subject_beside_its_kind() {
-  let line: String = serde_json::to_string(&GameRequest {
+fn writes_a_read_as_a_command_is_by_its_name_with_its_values_and_reads_it_back() {
+  let request: GameRequest = GameRequest {
     id: String::from("9"),
     kind: GameRequestKind::Read {
-      subject: GameReadSubject::Alife { rows: Some(10) },
+      name: String::from("alife"),
+      values: json!({ "rows": 10 }),
     },
-  })
-  .expect("it serializes");
+  };
+  let line: String = serde_json::to_string(&request).expect("it serializes");
 
-  assert_eq!(line, r#"{"id":"9","kind":"read","what":"alife","rows":10}"#);
+  assert_eq!(line, r#"{"id":"9","kind":"read","name":"alife","values":{"rows":10}}"#);
+  assert_eq!(GameRequest::parse(&line), Some(request));
 
-  for (subject, name) in [
-    (GameReadSubject::Status {}, "status"),
-    (GameReadSubject::Weather {}, "weather"),
+  for line in [
+    r#"{"id":"1","kind":"read","name":"alife"}"#,
+    r#"{"id":"2","kind":"read","values":{}}"#,
+    r#"{"id":"3","kind":"status"}"#,
   ] {
-    let request: GameRequest = GameRequest {
-      id: String::from("9"),
-      kind: GameRequestKind::Read { subject },
-    };
-    let line: String = serde_json::to_string(&request).expect("it serializes");
-
-    assert_eq!(line, format!(r#"{{"id":"9","kind":"read","what":"{name}"}}"#));
-    assert_eq!(GameRequest::parse(&line), Some(request));
+    assert_eq!(
+      GameRequest::parse(line),
+      None,
+      "a read carries its name and its values: {line}"
+    );
   }
 }
 
@@ -840,6 +653,7 @@ fn asks_for_the_description_and_carries_it_back_as_written_with_the_runs_level_b
       verbs: Vec::new(),
     },
     GameConsoleDescription { commands: Vec::new() },
+    Vec::new(),
   );
   let described: GameDescribeResult = GameDescribeResult {
     description: description.clone(),
@@ -881,7 +695,7 @@ fn asks_for_the_description_and_carries_it_back_as_written_with_the_runs_level_b
 }
 
 #[test]
-fn checks_a_command_requests_shape_alone_leaving_its_name_and_values_to_the_game() {
+fn checks_a_read_or_command_requests_shape_alone_leaving_its_name_and_values_to_the_game() {
   let check = |name: &str, values: Value| {
     GameRequestKind::Command {
       name: String::from(name),
@@ -904,6 +718,25 @@ fn checks_a_command_requests_shape_alone_leaving_its_name_and_values_to_the_game
   assert_eq!(
     check(" ", json!({})).as_deref(),
     Some("a command request names the command it runs")
+  );
+  assert_eq!(
+    GameRequestKind::Read {
+      name: String::new(),
+      values: json!({}),
+    }
+    .check()
+    .as_deref(),
+    Some("a read request names the read it runs")
+  );
+  assert_eq!(
+    GameRequestKind::Read {
+      name: String::from("no such"),
+      values: json!([]),
+    }
+    .check()
+    .as_deref(),
+    Some("no such's arguments must be an object"),
+    "a read is held as a command is, whether the game has one by its name or not"
   );
   assert!(
     check(&"x".repeat(GameRequestKind::MOST_LINE_CHARS + 1), json!({}))
