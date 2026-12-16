@@ -30,7 +30,10 @@ The game console: commands and variables run from typed lines, as in X-Ray. The 
 did you mean 'time factor'?`), as cargo and git do; a word far from every verb is refused alone. A group with none
   answers its name alone with its verbs.
 - **Registering.** `register` adds a command. Registering an existing name, including `help`, overrides it and logs
-  once.
+  once. `extend` adds another registry's commands as `register` adds each, the added one kept on an override.
+- **Wrapping.** A family whose context wraps an inner family's implements `ConsoleWraps<Inner>` (`get_inner`), and
+  `ConsoleRegistry::wrap` runs the inner registry's commands in it: each runs in the inner context, its gate and
+  supplied lists read from there. `help` and completion read the outer context, which answers as the inner one does.
 - **Running.** `execute(context, line)` runs a group's verb or a command by name, shows a variable by name, or sets a
   variable from a name and value. An unknown name fails with suggestions. `execute_values(context, name, values)` runs
   a command, a verb by its whole name, with `CommandValues`, no line between.

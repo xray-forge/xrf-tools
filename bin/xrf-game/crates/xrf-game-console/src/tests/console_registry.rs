@@ -1,8 +1,6 @@
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-use log::{LevelFilter, Log, Metadata, Record};
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandNoArguments, Development, Release};
 
@@ -18,49 +16,7 @@ use crate::console_registry::ConsoleRegistry;
 use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
-
-/// Process logger keeping log messages for tests.
-struct KeptLog(Mutex<Vec<String>>);
-
-impl KeptLog {
-  /// Installs the logger if needed, returning the kept messages.
-  fn install() -> &'static Self {
-    // Another test may have installed it first; either way it is this one.
-    let _ = log::set_logger(&KEPT_LOG);
-    log::set_max_level(LevelFilter::Info);
-
-    &KEPT_LOG
-  }
-
-  /// Counts kept messages containing `part`.
-  fn count(&self, part: &str) -> usize {
-    self
-      .0
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .iter()
-      .filter(|message| message.contains(part))
-      .count()
-  }
-}
-
-impl Log for KeptLog {
-  fn enabled(&self, _: &Metadata<'_>) -> bool {
-    true
-  }
-
-  fn log(&self, record: &Record<'_>) {
-    self
-      .0
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .push(record.args().to_string());
-  }
-
-  fn flush(&self) {}
-}
-
-static KEPT_LOG: KeptLog = KeptLog(Mutex::new(Vec::new()));
+use crate::tests::fixtures::KeptLog;
 
 /// Context with two number variables, a `bump` run counter, the reply channel for `later`, and the shade kinds it lists
 /// beyond the three every counter shades with.

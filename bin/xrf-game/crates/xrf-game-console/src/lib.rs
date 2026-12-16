@@ -17,6 +17,7 @@ pub(crate) mod console_reply;
 pub(crate) mod console_value;
 pub(crate) mod console_values_run;
 pub(crate) mod console_variable;
+pub(crate) mod console_wraps;
 pub(crate) mod pending;
 #[cfg(test)]
 mod tests;
@@ -38,4 +39,5 @@ pub use crate::console_reply::ConsoleReply;
 pub use crate::console_value::ConsoleValue;
 pub use crate::console_values_run::ConsoleValuesRun;
 pub use crate::console_variable::ConsoleVariable;
+pub use crate::console_wraps::ConsoleWraps;
 pub use crate::pending::Pending;

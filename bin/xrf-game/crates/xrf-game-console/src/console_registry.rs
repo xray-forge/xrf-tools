@@ -17,13 +17,15 @@ use crate::console_line::ConsoleLine;
 use crate::console_reply::ConsoleReply;
 use crate::console_value::ConsoleValue;
 use crate::console_variable::ConsoleVariable;
+use crate::console_wraps::ConsoleWraps;
 
 /// Console commands over contexts of family `F`, run by typed lines as X-Ray's console runs them: a command and its
 /// arguments, a variable name to show it, or a name and value to set it. A command named in two words is its group's
 /// verb (`time factor`): the commands sharing a first word are a group, and the one named by that word alone, where
 /// registered, is the group's own (`time`). `help` is built in (`ConsoleHelpCommand`). It holds no context; each line
 /// runs against one borrowed for it. `register` is the hook point for systems and scripts; registering an existing
-/// name, `help` included, overrides it.
+/// name, `help` included, overrides it. `wrap` runs its commands in a context wrapping its family's; `extend` adds
+/// another registry's commands.
 pub struct ConsoleRegistry<F: ConsoleFamily> {
   /// Registered commands by whole name, a group's verbs right after its own command.
   commands: BTreeMap<String, ConsoleCommand<F>>,
@@ -77,6 +79,24 @@ impl<F: ConsoleFamily> ConsoleRegistry<F> {
     self.register(command);
 
     self
+  }
+
+  /// Adds every command of `other` as [`Self::register`] does, so `other`'s wins an override, logged once.
+  pub fn extend(&mut self, other: Self) {
+    for command in other.commands.into_values() {
+      self.register(command);
+    }
+  }
+
+  /// Wraps every command for family `G`, as [`ConsoleCommand::wrap`] does.
+  pub fn wrap<G: ConsoleWraps<F>>(self) -> ConsoleRegistry<G> {
+    ConsoleRegistry {
+      commands: self
+        .commands
+        .into_iter()
+        .map(|(name, command)| (name, command.wrap()))
+        .collect(),
+    }
   }
 
   /// Lists the registered commands by whole name, `help` only where a command overrides it.

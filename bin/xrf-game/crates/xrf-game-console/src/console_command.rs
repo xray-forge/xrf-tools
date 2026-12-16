@@ -14,6 +14,7 @@ use crate::console_declaration::ConsoleDeclaration;
 use crate::console_family::ConsoleFamily;
 use crate::console_reply::ConsoleReply;
 use crate::console_values_run::ConsoleValuesRun;
+use crate::console_wraps::ConsoleWraps;
 
 /// Handler of a command run against the family context `F::Context` with the words after its name, read against its
 /// signature before its declaration runs. Answers now or later (`ConsoleReply`).
@@ -22,7 +23,7 @@ pub type ConsoleRun<F> =
 
 /// Console command, made from its declaration: name, usage and help for `help` and suggestions, listed arguments,
 /// availability, the remote call agents reach it by where it is exposed, the handlers running it from a line's words
-/// and from values, and its account as declared (`create_info`).
+/// and from values, and its account as declared (`create_info`). `wrap` runs it in a context wrapping its family's.
 pub struct ConsoleCommand<F: ConsoleFamily> {
   /// Whole name a line starts with: a group's verb in two words after its group (`time factor`), else one.
   pub name: String,
@@ -113,6 +114,38 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     Self {
       answer: Some(<C::Answer as CommandAnswer>::create_schema),
       ..Self::of::<C>()
+    }
+  }
+
+  /// Wraps it for family `G`, whose context wraps this family's (`ConsoleWraps`): it runs in the inner context, its gate
+  /// and supplied lists read from there, and keeps everything else.
+  pub fn wrap<G: ConsoleWraps<F>>(self) -> ConsoleCommand<G> {
+    let Self {
+      name,
+      usage,
+      help,
+      arguments,
+      availability,
+      exposure,
+      run,
+      run_values,
+      signature,
+      answer,
+    } = self;
+
+    ConsoleCommand {
+      name,
+      usage,
+      help,
+      arguments,
+      availability,
+      exposure,
+      run: Box::new(move |context: &mut G::Context<'_>, words: Option<&str>| run(G::get_inner(context), words)),
+      run_values: Box::new(move |context: &mut G::Context<'_>, values: &CommandValues| {
+        run_values(G::get_inner(context), values)
+      }),
+      signature,
+      answer,
     }
   }
 
