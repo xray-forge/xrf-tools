@@ -202,17 +202,12 @@ impl<'a> GameLayerContext<'a> {
 
       match effect {
         GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
-        GameServerEffect::JumpToLevel { level } => {
-          if let Err(error) = self.flow.jump_to_level(&self.server, &level) {
-            log::error!("The game did not move to level '{level}': {error}");
-          }
-        }
         GameServerEffect::Save(ask) => self.save_game(ask),
         GameServerEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
         GameServerEffect::ListSaves(reply) => self.saves.list(reply, |listing| listing),
         GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
         // The server's own, applied by it.
-        GameServerEffect::Start { .. } | GameServerEffect::Stop => {}
+        GameServerEffect::Start { .. } | GameServerEffect::Stop | GameServerEffect::JumpToLevel { .. } => {}
       }
     }
 
@@ -247,7 +242,7 @@ impl<'a> GameLayerContext<'a> {
     }
   }
 
-  /// Advances the flow by a frame: pumps the server, takes its notices and follows the load's view and a level change.
+  /// Advances the flow by a frame: pumps the server, takes its notices and follows the load's view.
   ///
   /// # Errors
   ///

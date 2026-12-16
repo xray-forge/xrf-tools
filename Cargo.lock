@@ -9838,6 +9838,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-build-info",
+ "xrf-chunk",
  "xrf-collections",
  "xrf-error",
  "xrf-game-alife",
@@ -9862,6 +9863,7 @@ dependencies = [
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-game-world",
+ "xrf-gamemtl",
  "xrf-job",
  "xrf-level-source",
  "xrf-logging",
@@ -9869,6 +9871,7 @@ dependencies = [
  "xrf-physics",
  "xrf-profiler",
  "xrf-spawn",
+ "xrf-testing",
 ]
 
 [[package]]

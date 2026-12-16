@@ -4,7 +4,7 @@ use xrf_audio::AudioServer;
 use xrf_game_loop::{LoopEvent, LoopModel, LoopSubscription};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
-use xrf_game_server::{GameSaveRestored, GameServerOpened, GameSimulation};
+use xrf_game_server::{GameSaveRestored, GameServerEntered, GameServerOpened, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{GameEvent, GameSearchModel, GameSearchModelRead};
 use xrf_game_weapons::WeaponEventKind;
@@ -22,7 +22,6 @@ use crate::input::game_controls::GameControls;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
-use crate::load::game_travel_level::GameTravelLevel;
 use crate::render::game_view::GameView;
 use crate::screen::game_screen::GameScreen;
 use crate::sound::game_sound_cues::GameSoundCues;
@@ -49,7 +48,7 @@ pub struct GameRunning {
   /// Tree controls, under the player bindings.
   controls: GameControls,
   bindings: GameBindings,
-  /// Run host, shared with the flow, which keeps it for the next game; read by the developer panels for audio.
+  /// Run host, kept by the server for the next game; read by the developer panels for audio.
   host: Arc<GamePresentationHost>,
   /// View target, drawn by the view provider and deciding where the player's steps are heard from.
   camera_manager: Arc<GameCameraManager>,
@@ -125,31 +124,26 @@ impl GameRunning {
     running
   }
 
-  /// Shows the level the loop of `simulation` entered, `travelled`, in `view` in place of the one shown: its world
-  /// source with fresh providers, its weather and its name. The game's day plays on into its cycle.
+  /// Shows the level the loop of `simulation` `entered` in `view` in place of the one shown: its world source with
+  /// fresh providers, its weather and its name. The game's day plays on into its cycle.
   pub(crate) fn show_level(
     &mut self,
     view: &GameView,
-    simulation: &mut GameSimulation,
-    travelled: GameTravelLevel,
-    entered: u32,
+    simulation: &GameSimulation,
+    entered: GameServerEntered<GamePresentationLoad>,
   ) {
-    let GameTravelLevel {
+    let GameServerEntered {
       name,
-      source,
+      entered,
+      level,
       environment,
-      entry: _,
-    } = travelled;
+    } = entered;
 
     // Hidden first, so the view forgets the shown level's load and readiness and follows the new one's.
     view.hide();
-    simulation.set_level(name, entered);
-    self.show(view, simulation, source, environment.as_deref());
+    self.show(view, simulation, Arc::new(level), environment.as_deref());
 
-    log::info!(
-      "Showing level '{}', entered {entered} levels after the first",
-      simulation.get_level()
-    );
+    log::info!("Showing level '{name}', entered {entered} levels after the first");
   }
 
   /// Shows `source` in `view` with providers over the frames of `simulation`'s loop, and starts the weather of
@@ -210,11 +204,6 @@ impl GameRunning {
   /// Rebinds keys with `input` over the tree controls after player bindings changed.
   pub(crate) fn rebind(&mut self, input: &GameInputSettings) {
     self.bindings = GameBindings::new(&self.controls, input);
-  }
-
-  /// Returns the run's host, whose audio the shown level plays through.
-  pub(crate) fn get_host(&self) -> &Arc<GamePresentationHost> {
-    &self.host
   }
 
   /// Returns the audio server of the shown level, kept by the run host.

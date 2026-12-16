@@ -2,9 +2,10 @@
 
 The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
 networked. Its flow, `GameServer<P>`, opens games on their own threads with the parts `P` (`GameLoadParts`) a run
-showing the game reads beside each load, holds each load unsettled until the server's part ended and its view released
-it, in either order, stops games joining their loops, and tells its owner in notices (`GameServerNotice`) taken after
-each line's effects and once a frame after its pump; `wait` blocks a run with no window until it has news. It runs the
+showing the game reads beside each load, moves the game played between levels (`travel`, a replay's levels followed
+in its pump), holds each load unsettled until the server's part ended and its view released it, in either order, stops
+games joining their loops, and tells its owner in notices (`GameServerNotice`) taken after each line's effects and once
+a frame after its pump; `wait` blocks a run with no window until it has news. It runs the
 game's simulation (`GameSimulation`: its loop, level, seed, recording, save context and the gameplay log and A-Life
 history kept from the loop's events, which the server hands on for a run that shows the game to play), the server's
 console family (`GameServerFamily`, its line `GameServerLine`: the running game's loop and A-Life history
@@ -26,16 +27,16 @@ tiers](../../README.md#how-it-fits-together)).
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
 | `console/` | The server's console family and line, the running game and pace lent to it, its effects and its commands.  |
 | `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
-| `load/`    | A load's progress by stage, its hold, the parts read beside it, and a new game's opening (`opening/`).     |
+| `load/`    | A load's progress, hold, thread and parts, a new game's opening (`opening/`), a level change (`travel/`).  |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The save commands' asks and answers, and how a listed save is told to a person.                            |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
-`pub` and re-exported at the crate root (`GameServer`, its notices, the game it opened, the flow stage, the load id and
-the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console family, line and effects,
-the commands whose lines presentation, the tools and the root build, the save asks and answers presentation applies, the
-load progress, its stages and the stage state presentation times its own stages with, and the reads and reports they
-name).
+`pub` and re-exported at the crate root (`GameServer`, its notices, the game it opened and the level it entered, the
+flow stage, the load id and the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`, the
+console family, line and effects, the commands whose lines presentation, the tools and the root build, the save asks and
+answers presentation applies, the load progress, its stages and the stage state presentation times its own stages with,
+and the reads and reports they name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).
 

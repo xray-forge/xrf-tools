@@ -53,11 +53,14 @@ xrf-profiler = { workspace = true }
 xrf-spawn = { workspace = true }
 
 [dev-dependencies]
+xrf-chunk = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
+xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-testing = { workspace = true }
 
 [lints]
 workspace = true

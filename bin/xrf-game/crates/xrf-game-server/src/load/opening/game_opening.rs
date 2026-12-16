@@ -1,7 +1,5 @@
 use std::sync::Arc;
-use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::task::Waker;
-use std::thread;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
@@ -10,6 +8,7 @@ use xrf_job::parallel::ThreadPool;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::load::game_load_thread::GameLoadThread;
 use crate::load::opening::game_opened::GameOpened;
 use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening_request::GameOpeningRequest;
@@ -20,7 +19,7 @@ use crate::load::opening::game_run_host::GameRunHost;
 /// it at once), reads the spawn and the actor's level, sends the level's picture, then opens the session with pool
 /// reads, the parts `P` reads beside each step. Dropped early, its thread finishes alone and its result is discarded.
 pub(crate) struct GameOpening<P: GameLoadParts> {
-  events: Receiver<GameOpened<P>>,
+  thread: GameLoadThread<GameOpened<P>>,
 }
 
 impl<P: GameLoadParts> GameOpening<P> {
@@ -36,45 +35,20 @@ impl<P: GameLoadParts> GameOpening<P> {
     progress: Arc<GameLoadProgress>,
     waker: Waker,
   ) -> XrfResult<Self> {
-    let (sender, events) = mpsc::channel::<GameOpened<P>>();
-
-    thread::Builder::new()
-      .name(String::from("xrf-game-open"))
-      .spawn(move || {
-        let tell = |opened: GameOpened<P>| {
-          // A runner that stopped waiting has let the load go.
-          if sender.send(opened).is_ok() {
-            waker.wake_by_ref();
-          }
-        };
-
-        Self::open(&request, &pool, &progress, &tell);
+    let thread: GameLoadThread<GameOpened<P>> =
+      GameLoadThread::spawn("xrf-game-open", waker, move |tell: &dyn Fn(GameOpened<P>)| {
+        Self::open(&request, &pool, &progress, tell);
       })?;
 
-    Ok(Self { events })
+    Ok(Self { thread })
   }
 
   /// Takes messages since the last take, in order; a thread that ended without a session reports a panic.
   pub(crate) fn take(&self) -> Vec<GameOpened<P>> {
-    let mut opened: Vec<GameOpened<P>> = Vec::new();
-
-    loop {
-      match self.events.try_recv() {
-        Ok(event) => opened.push(event),
-        Err(TryRecvError::Empty) => return opened,
-        Err(TryRecvError::Disconnected) => {
-          let is_answered: bool = opened.iter().any(|event| matches!(event, GameOpened::Session(_)));
-
-          if !is_answered {
-            opened.push(GameOpened::Session(Box::new(Err(XrfError::internal(
-              "opening the game panicked",
-            )))));
-          }
-
-          return opened;
-        }
-      }
-    }
+    self.thread.take(
+      |opened| matches!(opened, GameOpened::Session(_)),
+      || GameOpened::Session(Box::new(Err(XrfError::internal("opening the game panicked")))),
+    )
   }
 
   /// Opens `request` with its host, sending each result through `tell`, the session last.

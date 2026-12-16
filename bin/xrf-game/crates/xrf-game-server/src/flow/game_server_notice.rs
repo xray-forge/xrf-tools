@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_game_state::GameReplayVerdict;
 
+use crate::flow::game_server_entered::GameServerEntered;
 use crate::flow::game_server_opened::GameServerOpened;
 use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_parts::GameLoadParts;
@@ -13,8 +14,8 @@ use crate::load::game_load_progress::GameLoadProgress;
 pub enum GameServerNotice<P: GameLoadParts> {
   /// The run's host was built by an opening, kept by the server for every later game.
   Host(Arc<P::Host>),
-  /// A load began at `started`: `name` as its view and log name it, its stages reported to `progress`. It holds the
-  /// game until released (`GameServer::release`).
+  /// A load began at `started`, a new game's or a level change's: `name` as its view and log name it, its stages
+  /// reported to `progress`. It holds the game until released (`GameServer::release`).
   Loading {
     load: GameLoadId,
     name: String,
@@ -25,7 +26,10 @@ pub enum GameServerNotice<P: GameLoadParts> {
   Picture(P::Picture),
   /// A game opened, its simulation running.
   Opened(Box<GameServerOpened<P>>),
-  /// A game did not open, for the reason given, leaving no game; its hold ended.
+  /// The running game's loop entered another level, in place of the level shown, a level change's or a replay's.
+  Entered(Box<GameServerEntered<P>>),
+  /// A load failed for the reason given, its hold ended: a game that did not open leaves no game, a level change that
+  /// failed leaves the game on its level.
   Failed(String),
   /// The game running or loading stopped, its loop joined.
   Stopped,

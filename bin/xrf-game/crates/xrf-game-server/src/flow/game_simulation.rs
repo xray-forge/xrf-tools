@@ -80,7 +80,7 @@ impl GameSimulation {
   }
 
   /// Takes the game's level, `name`, which the loop entered after `entered` levels.
-  pub fn set_level(&mut self, name: String, entered: u32) {
+  pub(crate) fn set_level(&mut self, name: String, entered: u32) {
     self.level = name;
     self.entered = entered;
   }
@@ -93,7 +93,7 @@ impl GameSimulation {
 
   /// Returns the level the latest frame stands on when it is not the game's level; `None` while the game's level is the
   /// loop's, or for a level the graph does not name.
-  pub fn find_level_entered(&self) -> Option<GameLevelEntered> {
+  pub(crate) fn find_level_entered(&self) -> Option<GameLevelEntered> {
     let frame: Arc<LoopFrame<GameFrame>> = self.get_latest()?;
 
     if frame.state.level_entered == self.entered {
@@ -346,7 +346,7 @@ impl GameSimulation {
   }
 
   /// Returns the reader of the levels the game moves to.
-  pub fn get_levels(&self) -> &GameLevelLoader {
+  pub(crate) fn get_levels(&self) -> &GameLevelLoader {
     &self.levels
   }
 

@@ -35,6 +35,7 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
+use xrf_job::parallel::ThreadPool;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
@@ -44,13 +45,16 @@ use xrf_spawn::{
   SpawnPatrolsChunk, U32Bytes,
 };
 
+use crate::host::game_host::GameHost;
 use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::save::game_save_context::GameSaveContext;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
+use crate::session::game_level_loader::GameLevelLoader;
 use crate::spawn::game_custom_data::GameCustomData;
+use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
@@ -569,6 +573,12 @@ pub(crate) fn fixture_visuals() -> GameLevelVisuals {
     skeletons: Arc::new(FixtureSkeletons::of_fixture()),
     shells: Arc::new(FixtureShells::of_fixture()),
   }
+}
+
+/// Creates the reader a session of [`travel_state`] moves between levels with: the test graph's levels, with no ladder,
+/// read from `host`'s tree on `pool`.
+pub fn level_loader(host: Arc<GameHost>, pool: Arc<ThreadPool>) -> GameLevelLoader {
+  GameLevelLoader::new(host, Arc::new(graph()), Arc::new(GameLadders::default()), pool)
 }
 
 /// Creates the test graph with its levels named as the travel tests name them.

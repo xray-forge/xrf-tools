@@ -1,8 +1,8 @@
 /// A level the loop's latest frame stands on that is not the game's level, as a replay enters one inside the loop.
 #[derive(Debug)]
-pub struct GameLevelEntered {
+pub(crate) struct GameLevelEntered {
   /// The game graph's name of the level.
-  pub name: String,
+  pub(crate) name: String,
   /// Levels that came before it.
-  pub entered: u32,
+  pub(crate) entered: u32,
 }

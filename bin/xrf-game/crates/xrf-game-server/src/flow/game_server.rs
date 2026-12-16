@@ -4,14 +4,15 @@ use std::task::Waker;
 use std::time::{Duration, Instant};
 
 use xrf_build_info::BuildInfo;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::LoopEvent;
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GameEvent, GameLoadRequest, GameLoadSource};
+use xrf_game_state::{GameEvent, GameLoadRequest, GameLoadSource, GamePauseReason};
 use xrf_job::parallel::ThreadPool;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::flow::game_flow_stage::GameFlowStage;
+use crate::flow::game_level_entered::GameLevelEntered;
 use crate::flow::game_server_notice::GameServerNotice;
 use crate::flow::game_server_opened::GameServerOpened;
 use crate::flow::game_server_wake::GameServerWake;
@@ -26,18 +27,25 @@ use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_opening::GameOpening;
 use crate::load::opening::game_opening_request::GameOpeningRequest;
 use crate::load::opening::game_run_host::GameRunHost;
+use crate::load::travel::game_travel::GameTravel;
+use crate::load::travel::game_travel_request::GameTravelRequest;
 
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
-/// `P` a run showing the game reads beside each load, runs the simulation of the one opened, holds each load unsettled
-/// until its view released it (`release`), stops games, joining their loops, and tells its owner what happened in
-/// notices. The run's host, built by the first load, is kept for every later game.
+/// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
+/// following a replay's too, holds each load unsettled until its view released it (`release`), stops games, joining
+/// their loops, and tells its owner what happened in notices. The run's host, built by the first load, is kept for
+/// every later game.
 pub struct GameServer<P: GameLoadParts> {
   /// The running game's simulation; `None` while none runs. First, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
   /// The game opening on its own thread; `None` once it answered, or while none opens.
   opening: Option<GameOpening<P>>,
+  /// The running game's level change; `None` once its level was entered or it failed, or while none runs.
+  travel: Option<GameTravel<P>>,
   /// Hold of the latest load; `None` once it settled or failed, or with no load.
   hold: Option<GameLoadHold>,
+  /// Whether a level change holds the running game's loop (`GamePauseReason::LOAD`), until its hold settles or fails.
+  is_held_for_travel: bool,
   /// Run's host: the mounted tree, configs, materials and the parts' host, kept from the first load that built it.
   host: Option<GameRunHost<P>>,
   /// Loads begun this run, numbering the next.
@@ -67,7 +75,9 @@ impl<P: GameLoadParts> GameServer<P> {
     Self {
       simulation: None,
       opening: None,
+      travel: None,
       hold: None,
+      is_held_for_travel: false,
       host: None,
       loads: 0,
       is_failure_fatal: false,
@@ -102,11 +112,10 @@ impl<P: GameLoadParts> GameServer<P> {
   pub fn start(&mut self, request: GameLoadRequest, is_failure_fatal: bool) -> XrfResult<GameLoadId> {
     self.stop();
 
-    let load: GameLoadId = GameLoadId::new(self.loads);
+    let load: GameLoadId = self.next_load();
     let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
     let name: String = request.spawn.clone();
 
-    self.loads += 1;
     log::info!("Starting a new game from spawn '{name}'");
 
     let started: Instant = Instant::now();
@@ -122,14 +131,7 @@ impl<P: GameLoadParts> GameServer<P> {
       self.create_waker(),
     )?);
 
-    let mut hold: GameLoadHold = GameLoadHold::new(load);
-
-    // A run with no view shows no load, so nothing of its own holds the game.
-    if !P::HAS_VIEW {
-      hold.release(load);
-    }
-
-    self.hold = Some(hold);
+    self.hold(load);
     self.is_failure_fatal = is_failure_fatal;
     self.notices.push(GameServerNotice::Loading {
       load,
@@ -158,6 +160,9 @@ impl<P: GameLoadParts> GameServer<P> {
     // A hold standing with no opening is a load whose failure ended the run.
     let is_loading: bool = self.opening.take().is_some() | self.hold.take().is_some();
 
+    // The loop a level change held joins with the game.
+    self.travel = None;
+    self.is_held_for_travel = false;
     self.events.clear();
 
     match self.simulation.take() {
@@ -172,27 +177,52 @@ impl<P: GameLoadParts> GameServer<P> {
     self.notices.push(GameServerNotice::Stopped);
   }
 
-  /// Applies `effect` when it is the server's own (a start or a stop), handing back any other for its runner.
+  /// Moves the game played to game graph level `level`, under a load of its own: holds the game and its loop
+  /// (`GamePauseReason::LOAD`) until the load settles, reads the level beside it, enters it at a stepped tick and tells
+  /// it `Entered`. A level that does not read or that the loop refuses leaves the game on its level, told as `Failed`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error unless the game is settled (played, with no load holding it), or when the reading thread cannot
+  /// start.
+  pub fn travel(&mut self, level: &str) -> XrfResult<()> {
+    if self.get_stage() != GameFlowStage::Playing {
+      return Err(XrfError::invalid(
+        "a level changes only in a game played, with no load running",
+      ));
+    }
+
+    self.begin_travel(level.to_owned(), None)
+  }
+
+  /// Applies `effect` when it is the server's own (a start, a stop or a level change, a refused one logged), handing
+  /// back any other for its runner.
   pub fn apply(&mut self, effect: GameServerEffect) -> Option<GameServerEffect> {
     match effect {
       GameServerEffect::Start { spawn, game } => self.start_spawn(&spawn, game),
       GameServerEffect::Stop => self.stop(),
+      GameServerEffect::JumpToLevel { level } => {
+        if let Err(error) = self.travel(&level) {
+          log::error!("The game did not move to level '{level}': {error}");
+        }
+      }
       effect => return Some(effect),
     }
 
     None
   }
 
-  /// Releases the hold of `load`, as its view ended or gave way; the load settles once its game opened too. A release
-  /// of a load stopped, failed or replaced is ignored.
+  /// Releases the hold of `load`, as its view ended or gave way; the load settles once the server's part of it ended
+  /// too, its game opened or its level entered. A release of a load stopped, failed or replaced is ignored.
   pub fn release(&mut self, load: GameLoadId) {
     if self.hold.as_mut().is_some_and(|hold| hold.release(load)) {
-      self.hold = None;
+      self.let_hold_go();
     }
   }
 
   /// Takes the opening's news, starting the loop of a game opened, then follows the running game: a replay that reached
-  /// its end, the loop's status and, for a run that shows the game, its events (`take_events`).
+  /// its end, the loop's status, for a run that shows the game its events (`take_events`), its level change, and a
+  /// level a replay entered.
   ///
   /// # Errors
   ///
@@ -235,7 +265,147 @@ impl<P: GameLoadParts> GameServer<P> {
       self.events.extend(events);
     }
 
+    self.advance_travel();
+    self.follow_replay();
+
     Ok(())
+  }
+
+  /// Holds the running game's loop and starts reading level `name`, simulated part included unless the loop `entered`
+  /// it already, under a load of its own.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error with no game running, or when the reading thread cannot start.
+  fn begin_travel(&mut self, name: String, entered: Option<u32>) -> XrfResult<()> {
+    let (Some(simulation), Some(host)) = (&self.simulation, &self.host) else {
+      return Err(XrfError::invalid("no game runs to change the level of"));
+    };
+    let progress: Arc<GameLoadProgress> =
+      Arc::new(GameLoadProgress::new(&GameLoadStage::list_travel(entered.is_none())));
+    let started: Instant = Instant::now();
+
+    log::info!("Moving the game to level '{name}'");
+
+    let travel: GameTravel<P> = GameTravel::start(
+      GameTravelRequest {
+        levels: simulation.get_levels().clone(),
+        host: Arc::clone(&host.parts),
+        name: name.clone(),
+        entered,
+        seed: simulation.get_seed(),
+      },
+      Arc::clone(&self.pool),
+      Arc::clone(&progress),
+      self.create_waker(),
+    )?;
+
+    // The game stands still while its next level reads, as X-Ray's does; a replay too, which entered it already.
+    drop(simulation.get_loop().pause(GamePauseReason::LOAD));
+
+    let load: GameLoadId = self.next_load();
+
+    self.travel = Some(travel);
+    self.is_held_for_travel = true;
+    self.hold(load);
+    self.notices.push(GameServerNotice::Loading {
+      load,
+      name,
+      progress,
+      started,
+    });
+
+    Ok(())
+  }
+
+  /// Follows the level change: a level entered ends the server's part of its hold, one that failed ends the hold.
+  fn advance_travel(&mut self) {
+    let (Some(travel), Some(simulation)) = (&mut self.travel, &mut self.simulation) else {
+      return;
+    };
+
+    match travel.advance(simulation, &mut self.notices) {
+      None => {}
+      Some(Ok(())) => {
+        self.travel = None;
+
+        if self.hold.as_mut().is_some_and(GameLoadHold::end) {
+          self.let_hold_go();
+        }
+      }
+      Some(Err(failure)) => self.fail_travel(failure),
+    }
+  }
+
+  /// Follows a level a replay's loop entered once the game settled: a run that shows the game reads it for the world
+  /// under a level change of its own, one with no view only takes it as the game's level.
+  fn follow_replay(&mut self) {
+    if self.hold.is_some() {
+      return;
+    }
+
+    let Some(GameLevelEntered { name, entered }) =
+      self.simulation.as_ref().and_then(GameSimulation::find_level_entered)
+    else {
+      return;
+    };
+
+    if !P::HAS_VIEW {
+      if let Some(simulation) = &mut self.simulation {
+        simulation.set_level(name, entered);
+      }
+
+      return;
+    }
+
+    if let Err(error) = self.begin_travel(name, Some(entered)) {
+      if let Some(simulation) = &mut self.simulation {
+        simulation.pass_level(entered);
+      }
+
+      self.fail_travel(format!("The level the replay entered did not load: {error}"));
+    }
+  }
+
+  /// Ends a level change that failed for `failure`, logged and told, the game released on its level.
+  fn fail_travel(&mut self, failure: String) {
+    log::error!("{failure}");
+    self.travel = None;
+    self.let_hold_go();
+    self.notices.push(GameServerNotice::Failed(failure));
+  }
+
+  /// Returns the run's next load's id.
+  fn next_load(&mut self) -> GameLoadId {
+    let load: GameLoadId = GameLoadId::new(self.loads);
+
+    self.loads += 1;
+
+    load
+  }
+
+  /// Holds the game for `load` until it settles: its view releases it, at once with no view, and the server's part of
+  /// it ends.
+  fn hold(&mut self, load: GameLoadId) {
+    let mut hold: GameLoadHold = GameLoadHold::new(load);
+
+    // A run with no view shows no load, so nothing of its own holds the game.
+    if !P::HAS_VIEW {
+      hold.release(load);
+    }
+
+    self.hold = Some(hold);
+  }
+
+  /// Lets the hold of a load that settled or failed go, releasing the loop a level change held.
+  fn let_hold_go(&mut self) {
+    self.hold = None;
+
+    if std::mem::take(&mut self.is_held_for_travel)
+      && let Some(simulation) = &self.simulation
+    {
+      drop(simulation.get_loop().resume(GamePauseReason::LOAD));
+    }
   }
 
   /// Starts the loop of the game `opened`, waking this server to each frame it publishes, and ends the load's part of
@@ -244,7 +414,7 @@ impl<P: GameLoadParts> GameServer<P> {
   /// # Errors
   ///
   /// Returns an error when the loop thread cannot be started.
-  fn open(&mut self, opened: GameOpenedSession<P>) -> XrfResult<()> {
+  pub(crate) fn open(&mut self, opened: GameOpenedSession<P>) -> XrfResult<()> {
     let GameOpenedSession {
       mut session,
       host,
@@ -266,7 +436,7 @@ impl<P: GameLoadParts> GameServer<P> {
     self.simulation = Some(GameSimulation::start(session)?);
 
     if self.hold.as_mut().is_some_and(GameLoadHold::end) {
-      self.hold = None;
+      self.let_hold_go();
     }
 
     self.notices.push(GameServerNotice::Opened(Box::new(opened)));
@@ -278,7 +448,7 @@ impl<P: GameLoadParts> GameServer<P> {
   fn fail(&mut self, failure: String) {
     log::error!("{failure}");
     log::info!("Game load stopped");
-    self.hold = None;
+    self.let_hold_go();
     self.notices.push(GameServerNotice::Failed(failure));
   }
 
@@ -298,7 +468,8 @@ impl<P: GameLoadParts> GameServer<P> {
     std::mem::take(&mut self.events)
   }
 
-  /// Returns the flow stage: loading while a load holds the game, else playing or no game.
+  /// Returns the flow stage: loading while a load holds the game, a new game's or a level change's, else playing, the
+  /// game settled, or no game.
   pub fn get_stage(&self) -> GameFlowStage {
     if self.hold.is_some() {
       GameFlowStage::Loading
@@ -314,7 +485,7 @@ impl<P: GameLoadParts> GameServer<P> {
     self.simulation.as_ref()
   }
 
-  /// Returns the running game's simulation, to move it to a level or take over a save put in place.
+  /// Returns the running game's simulation, to take over a save put in place.
   pub fn get_simulation_mut(&mut self) -> Option<&mut GameSimulation> {
     self.simulation.as_mut()
   }
@@ -324,13 +495,8 @@ impl<P: GameLoadParts> GameServer<P> {
     self.host.as_ref()
   }
 
-  /// Returns the pool the loads read on.
-  pub fn get_pool(&self) -> &Arc<ThreadPool> {
-    &self.pool
-  }
-
   /// Creates a waker of this server, which a load or loop wakes it with.
-  pub fn create_waker(&self) -> Waker {
+  fn create_waker(&self) -> Waker {
     Waker::from(Arc::clone(&self.wake))
   }
 }
