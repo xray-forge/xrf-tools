@@ -55,7 +55,7 @@ impl ViewerAssembly for MapAssembly {
   fn place_shot(&mut self, shot: CaptureShot, drawn: RenderCapture) -> TauriResult<()> {
     match shot {
       CaptureShot::Tile(tile) => self.place(&tile, drawn).map_err(|error| error.to_string()),
-      CaptureShot::Face(_) => Err("A level map came back with a cubemap's face".to_string()),
+      _ => Err("A level map came back with another capture's shot".to_string()),
     }
   }
 
@@ -84,7 +84,7 @@ impl ViewerAssembly for CubeAssembly {
   fn place_shot(&mut self, shot: CaptureShot, drawn: RenderCapture) -> TauriResult<()> {
     match shot {
       CaptureShot::Face(face) => self.place(&face, drawn).map_err(|error| error.to_string()),
-      CaptureShot::Tile(_) => Err("A cubemap came back with a level map's tile".to_string()),
+      _ => Err("A cubemap came back with another capture's shot".to_string()),
     }
   }
 

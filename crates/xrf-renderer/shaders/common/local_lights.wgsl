@@ -89,10 +89,11 @@ const LIGHT_ENERGY_SHARE: f32 = 0.1875;
 // 4", SIGGRAPH 2013, the bulb in place of his one), at the intensity that gives as much light within the reach as the
 // engine's falloff (`LIGHT_ENERGY_SHARE`). A light taken at one point for a volume `spread` metres about it (a froxel's
 // cell) stops growing within that too, as within its bulb, rather than give the whole cell what its centre would take.
+// A directional light, its reach endless (`position.w` zero), falls off by neither.
 fn light_share(record: LightRecord, to_point: vec3<f32>, is_inverse_square: bool, spread: f32) -> f32 {
   let reach: f32 = dot(to_point, to_point) * record.position.w;
 
-  if (!is_inverse_square) {
+  if (!is_inverse_square || record.position.w <= 0.0) {
     return saturate(1.0 - reach);
   }
 

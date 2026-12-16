@@ -6,9 +6,10 @@ use std::time::Duration;
 use xrf_error::XrfResult;
 use xrf_renderer_contract::{
   RenderCapture, RenderCubeCapture, RenderEventSink, RenderFrameReport, RenderLoadReport, RenderMapCapture,
-  RenderMemoryDetail, RenderMemoryReport, RenderOverlay, RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot,
-  RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport, RenderUiOverlay,
-  RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
+  RenderMemoryDetail, RenderMemoryReport, RenderObjectCapture, RenderOverlay, RenderPick, RenderRetainId,
+  RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings, RenderTextureReport,
+  RenderUiOverlay, RenderUiOverlayTextures, RenderViewOptions, RenderViewportId, RenderViewportLayout,
+  RenderWindowHost,
 };
 
 use crate::capture::capture_event::CaptureEvent;
@@ -147,6 +148,13 @@ pub enum RenderCommand {
   CaptureCube {
     id: RenderViewportId,
     capture: RenderCubeCapture,
+    events: Sender<CaptureEvent>,
+  },
+  /// Takes a picture of the object a viewport's scene holds as `CaptureMap` captures a map, in the picture's own look
+  /// whatever the viewport's, telling `events` of its one shot, which `ObjectPicture::reduce` makes the picture of.
+  CaptureObject {
+    id: RenderViewportId,
+    capture: RenderObjectCapture,
     events: Sender<CaptureEvent>,
   },
   /// Draws a sequence of frames in a viewport through its own view, telling `events` of each frame as it comes back;

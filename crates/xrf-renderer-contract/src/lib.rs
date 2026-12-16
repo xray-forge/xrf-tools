@@ -27,6 +27,11 @@ pub use crate::camera::camera_jump::CameraJump;
 pub use crate::camera::camera_jumps::CameraJumps;
 pub use crate::camera::camera_view::CameraView;
 pub use crate::camera::engine_space::EngineSpace;
+pub use crate::capture::object::render_object_capture::{
+  RENDER_OBJECT_MOST_FIELD_OF_VIEW, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
+};
+pub use crate::capture::object::render_object_light::RenderObjectLight;
+pub use crate::capture::object::render_object_look::RenderObjectLook;
 pub use crate::capture::render_capture::RenderCapture;
 pub use crate::capture::render_cube_capture::{
   RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCubeCapture,
@@ -173,6 +178,7 @@ pub use crate::lighting::lamp::light_specular::get_light_specular;
 pub use crate::lighting::luminance::luminance;
 pub use crate::lighting::sun::sun_direction::get_renderer_sun_direction;
 pub use crate::lighting::weather::render_clouds::RenderClouds;
+pub use crate::lighting::weather::render_directional_light::RenderDirectionalLight;
 pub use crate::lighting::weather::render_fog::RenderFog;
 pub use crate::lighting::weather::render_lighting::RenderLighting;
 pub use crate::lighting::weather::render_rainfall::RenderRainfall;

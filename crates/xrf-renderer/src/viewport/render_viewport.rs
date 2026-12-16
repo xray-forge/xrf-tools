@@ -53,7 +53,7 @@ pub(crate) struct RenderViewport {
   /// Screenshots asked for, drawn from the next frames, one a frame in the order asked; in flight with the captures.
   screenshots: Vec<PendingScreenshot>,
   captures_in_flight: Vec<CaptureInFlight>,
-  /// The level map or cubemap it captures, drawn in place of its own frames until it ends.
+  /// The level map, cubemap or object it captures, drawn in place of its own frames until it ends.
   capture: Option<CaptureJob>,
   /// The sequence its own view draws, pacing the frames' clock until it ends.
   sequence: Option<SequenceJob>,
@@ -247,21 +247,27 @@ impl RenderViewport {
 
   /// Shows `scene` through its own `view`, with the overlays pending for it.
   pub(crate) fn show(&mut self, scene: RenderSceneId, view: SceneView) {
-    self.leave_shown();
+    self.leave_shown(Some(scene));
     self.shown = Some(ShownView { scene, view });
     self.overlays.show(scene);
   }
 
   /// Shows no scene.
   pub(crate) fn hide(&mut self) {
-    self.leave_shown();
+    self.leave_shown(None);
     self.shown = None;
   }
 
   /// Leaves the view it showed: the picks asked of it, drawn or still waiting, meet nothing, since what they were
-  /// asked of is drawn no more, and what it captures stops.
-  fn leave_shown(&mut self) {
-    self.stop_capture("The viewport shows another scene than the capture was asked of");
+  /// asked of is drawn no more, and what it captures stops, unless it was asked of the scene shown `next`.
+  fn leave_shown(&mut self, next: Option<RenderSceneId>) {
+    if self
+      .get_capture()
+      .is_some_and(|capture| next != Some(capture.get_scene()))
+    {
+      self.stop_capture("The viewport shows another scene than the capture was asked of");
+    }
+
     self.stop_sequence("The viewport shows another scene than the sequence was asked of");
 
     for entry in std::mem::take(&mut self.picks_in_flight) {

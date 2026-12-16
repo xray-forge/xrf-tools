@@ -1,7 +1,6 @@
 use xrf_renderer_contract::{AmbientGust, CameraView};
 
 use crate::scene::level::level_scene::LevelScene;
-use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::view_time::ViewTime;
 use crate::scene::level::wetness::level_wetness::LevelWetness;
 use crate::scene::static_scene::draw::static_sight::StaticSight;
@@ -23,13 +22,10 @@ pub(crate) struct LevelPrepare {
 }
 
 impl LevelPrepare {
-  /// Takes the state for `view` from `scene`, the view's last frame drawn at `previous`.
-  pub(crate) fn of(scene: &LevelScene, view: &CameraView, previous: Option<LevelTime>) -> Self {
+  /// Takes the state for `view` from `scene`, its frame drawn at `time`.
+  pub(crate) fn of(scene: &LevelScene, view: &CameraView, time: ViewTime) -> Self {
     Self {
-      time: ViewTime {
-        now: scene.get_time(),
-        previous,
-      },
+      time,
       gust: scene.gust,
       wetness: scene.wetness,
       sight: scene.statics.get_sight(&view.get_frustum()),

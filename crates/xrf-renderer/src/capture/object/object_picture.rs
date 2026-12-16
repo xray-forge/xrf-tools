@@ -1,0 +1,114 @@
+use image::{Rgba, RgbaImage};
+use xrf_error::{XrfError, XrfResult};
+use xrf_math::glam::UVec2;
+use xrf_renderer_contract::RenderCapture;
+
+use crate::capture::object::object_shot::ObjectShot;
+
+/// What an object's shot drew, as a picture cut out of its background.
+///
+/// A shot is drawn over black with its coverage in alpha, which is its colour premultiplied. A glow, adding light and
+/// covering nothing, is as opaque as it is bright, so it lays over any background much as it does over black.
+pub struct ObjectPicture;
+
+impl ObjectPicture {
+  /// The least opacity taken for seen: less is a glow's faint skirt, which would shrink the object within its picture.
+  pub(crate) const LEAST_SEEN: u8 = 24;
+
+  /// The picture `shot` drew, reduced to its pixels, its alpha straight.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where what was drawn is not the shot's size.
+  pub fn reduce(shot: &ObjectShot, mut drawn: RenderCapture) -> XrfResult<RgbaImage> {
+    let (width, height): (u32, u32) = shot.get_drawn_size();
+
+    if (drawn.width, drawn.height) != (width, height) {
+      return Err(XrfError::invalid(format!(
+        "An object came back {} by {} pixels, not the {width} by {height} it was drawn at",
+        drawn.width, drawn.height
+      )));
+    }
+
+    for pixel in drawn.pixels.as_chunks_mut().0 {
+      pixel[3] = Self::get_opacity(*pixel);
+    }
+
+    let drawn: RgbaImage = RgbaImage::from_raw(width, height, drawn.pixels)
+      .ok_or_else(|| XrfError::invalid(format!("An object's pixels do not fill {width} by {height}")))?;
+    let supersampling: u32 = shot.capture.supersampling;
+
+    Ok(RgbaImage::from_fn(
+      width / supersampling,
+      height / supersampling,
+      |x, y| {
+        Rgba(Self::average(
+          &drawn,
+          (x * supersampling, y * supersampling),
+          supersampling,
+        ))
+      },
+    ))
+  }
+
+  /// The first pixel `drawn` shows the object in and the one past the last, from its top left; none where it shows
+  /// nothing.
+  pub(crate) fn find_seen(drawn: &RenderCapture) -> Option<(UVec2, UVec2)> {
+    let mut bounds: Option<(UVec2, UVec2)> = None;
+
+    for (y, row) in drawn.pixels.chunks_exact((drawn.width as usize * 4).max(1)).enumerate() {
+      let is_seen = |pixel: &[u8; 4]| -> bool { Self::get_opacity(*pixel) >= Self::LEAST_SEEN };
+      let row: &[[u8; 4]] = row.as_chunks().0;
+      let (Some(first), Some(last)) = (row.iter().position(is_seen), row.iter().rposition(is_seen)) else {
+        continue;
+      };
+      let (least, most): (UVec2, UVec2) = (
+        UVec2::new(first as u32, y as u32),
+        UVec2::new(last as u32 + 1, y as u32 + 1),
+      );
+
+      bounds = Some(bounds.map_or((least, most), |(top_left, bottom_right)| {
+        (top_left.min(least), bottom_right.max(most))
+      }));
+    }
+
+    bounds
+  }
+
+  /// How opaque a drawn pixel is: what covers it, or its brightest channel where a glow alone lights it.
+  fn get_opacity([red, green, blue, coverage]: [u8; 4]) -> u8 {
+    coverage.max(red).max(green).max(blue)
+  }
+
+  /// The pixels of `drawn` a pixel of the picture covers, `side` by `side` from `(left, top)`, as one of straight
+  /// alpha: their mean while premultiplied, so an edge takes no black from the background beside it, and by no filter
+  /// with negative lobes (`CaptureReducer`), which would brighten the object along its outline.
+  fn average(drawn: &RgbaImage, (left, top): (u32, u32), side: u32) -> [u8; 4] {
+    let mut sums: [u32; 4] = [0; 4];
+
+    for y in top..top + side {
+      for x in left..left + side {
+        for (sum, channel) in sums.iter_mut().zip(drawn.get_pixel(x, y).0) {
+          *sum += u32::from(channel);
+        }
+      }
+    }
+
+    let [red, green, blue, opacity]: [u32; 4] = sums;
+    let pixels: u32 = side * side;
+
+    if opacity == 0 {
+      return [0; 4];
+    }
+
+    // No channel is brighter than its pixel is opaque, so none passes the whole.
+    let straighten = |sum: u32| -> u8 { ((sum * 255 + opacity / 2) / opacity) as u8 };
+
+    [
+      straighten(red),
+      straighten(green),
+      straighten(blue),
+      ((opacity + pixels / 2) / pixels) as u8,
+    ]
+  }
+}

@@ -19,6 +19,7 @@ impl WeatherLighting {
     RenderLighting {
       sun_direction: EngineSpace::mirror(Vec3::from(mix.sun_direction)),
       sun_color: Vec3::from(mix.sun_color),
+      directional_lights: Vec::new(),
       hemisphere_color: Vec3::new(mix.hemi_color[0], mix.hemi_color[1], mix.hemi_color[2]),
       ambient_color: Vec3::from(mix.ambient_color),
       sky_irradiance: RenderLighting::default().sky_irradiance,

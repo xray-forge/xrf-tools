@@ -15,6 +15,7 @@ use crate::lighting::lamp::light_animation::get_animated_color;
 use crate::lighting::srgb::{anchored_light, authored_light};
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::lights::level_lights::LevelLights;
+use crate::scene::level::lights::light_key::LightKey;
 use crate::scene::level::lights::light_volume_textures::LightVolumeTextures;
 
 /// What a light's falloff reaches zero at, a share of its range: `L_R` (`r3_rendertarget_accum_point.cpp`).
@@ -54,7 +55,11 @@ impl LightsFeature {
       self.set_excess(asks.excess);
 
       for it in &asks.in_view {
-        let Some(light) = lights.get(it.key) else {
+        let light: Option<&LightDescription> = match it.key {
+          LightKey::Directional(index) => asks.directional.get(index),
+          key => lights.get(key),
+        };
+        let Some(light) = light else {
           continue;
         };
         // Only a level light is shadowed: a placed one stands unshadowed.
@@ -81,7 +86,11 @@ impl LightsFeature {
           get_light_specular(authored, false)
         };
         let jittered: f32 = Self::roll_frame_range(light, || self.next_random());
-        let range: f32 = jittered * it.share * FALLOFF_RANGE;
+        // A directional light is as bright everywhere, its falloff reaching zero nowhere.
+        let range: f32 = match it.key {
+          LightKey::Directional(_) => f32::INFINITY,
+          _ => jittered * it.share * FALLOFF_RANGE,
+        };
         // Under the inverse square a light's intensity follows its range squared: its strength is held to its own
         // range, so an idle light's jitter strays only the window's edge, as under the engine's falloff, rather than
         // flash the whole pool each frame by the square of its stray.

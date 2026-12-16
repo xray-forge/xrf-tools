@@ -529,7 +529,8 @@ impl RenderThread {
       ..
     } = viewport.split();
     let scene_id: RenderSceneId = scene_id?;
-    let capture: &mut CaptureJob = capture?;
+    // One asked of the scene coming next waits for it.
+    let capture: &mut CaptureJob = capture.filter(|capture| capture.get_scene() == scene_id)?;
     let shot: CaptureShot = capture.get_drawn_shot()?;
     let view: CameraView = shot.get_view();
     let look: RenderViewOptions = if capture.is_metering() {

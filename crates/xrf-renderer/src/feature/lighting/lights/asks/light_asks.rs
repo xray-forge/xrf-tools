@@ -1,7 +1,7 @@
-use xrf_math::EPS_L;
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::CameraFrustum;
-use xrf_visual::LightSource;
+use xrf_math::{EPS_L, Vector3d};
+use xrf_renderer_contract::{CameraFrustum, RenderDirectionalLight};
+use xrf_visual::{LightDescription, LightKind, LightSource};
 
 use crate::feature::lighting::lights::asks::light_gates::LightGates;
 use crate::feature::lighting::lights::asks::light_in_view::{LightFades, LightInView};
@@ -9,11 +9,17 @@ use crate::feature::lighting::lights::asks::lights_frame::LightsFrame;
 use crate::feature::lighting::lights::lights_feature::LightsFeature;
 use crate::lighting::lamp::light_basis::LightBasis;
 use crate::scene::level::lights::level_lights::LevelLights;
+use crate::scene::level::lights::light_key::LightKey;
 
 /// Metres from the eye to a shadowed light's reach within which, out of view, its faces are kept ready for a turn, and
 /// how many such lights are.
 const WARM_REACH: f32 = 3.0;
 const WARM_MOST: usize = 8;
+
+/// Metres from the eye a directional light is lit from, its rays as good as parallel over what a view shows of so near,
+/// and how far it is binned over.
+const DIRECTIONAL_DISTANCE: f32 = 1_000.0;
+const DIRECTIONAL_REACH: f32 = 100_000.0;
 
 /// What a view asks of its scene's local lights this frame, picked by its camera (`pick`): the lights it sees, nearest
 /// first, as many as its records hold, and the shadowed ones out of view kept ready near the eye, with the frame it
@@ -29,6 +35,8 @@ pub(crate) struct LightAsks {
   pub ready: Vec<LightInView>,
   /// The lights it sees past those its records hold.
   pub excess: u32,
+  /// The lights it is lit by from afar (`LightKey::Directional`), each as a point standing far from its eye.
+  pub directional: Vec<LightDescription>,
 }
 
 impl LightAsks {
@@ -55,6 +63,61 @@ impl LightAsks {
       in_view,
       ready,
       excess,
+      directional: Vec::new(),
+    }
+  }
+
+  /// The same, lit from afar by `lights` too, ahead of every other: none while the view draws no lights.
+  pub(crate) fn with_directional(mut self, lights: &[RenderDirectionalLight]) -> Self {
+    if !self.frame.settings.is_enabled || lights.is_empty() {
+      return self;
+    }
+
+    let eye: Vec3 = self.frame.camera.position;
+
+    self.directional = lights.iter().map(|light| Self::stand_directional(light, eye)).collect();
+
+    let directional = self.directional.iter().enumerate().map(|(index, light)| {
+      let basis: LightBasis = LightBasis::of(light);
+
+      LightInView {
+        distance: 0.0,
+        is_seen: true,
+        key: LightKey::Directional(index),
+        bound: basis.get_bound(light),
+        basis,
+        fades: LightFades::WHOLE,
+        share: 1.0,
+      }
+    });
+
+    self.in_view.splice(0..0, directional);
+    self.excess += self.in_view.len().saturating_sub(LightsFeature::MAX_LIGHTS) as u32;
+    self.in_view.truncate(LightsFeature::MAX_LIGHTS);
+
+    self
+  }
+
+  /// A directional light as the point of the same colour it is lit as, standing against its direction from `eye`.
+  fn stand_directional(light: &RenderDirectionalLight, eye: Vec3) -> LightDescription {
+    let position: Vec3 = eye - light.direction * DIRECTIONAL_DISTANCE;
+
+    LightDescription {
+      kind: LightKind::Point,
+      position: Vector3d::new(position.x, position.y, position.z),
+      direction: Vector3d::new(0.0, -1.0, 0.0),
+      right: Vector3d::new(1.0, 0.0, 0.0),
+      color: light.color.to_array(),
+      range: DIRECTIONAL_REACH,
+      range_jitter: 0.0,
+      cone: 0.0,
+      near: 0.0,
+      projector: None,
+      animator: None,
+      animator_scale: 1.0,
+      is_shadowed: false,
+      source: LightSource::Lamp,
+      volumetric: None,
     }
   }
 

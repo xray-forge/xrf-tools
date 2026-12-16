@@ -219,7 +219,8 @@ impl SceneView {
         slow_zones: &scene.slow_zones,
         is_detector_hidden_lit: scene.is_detector_hidden_lit,
       },
-    );
+    )
+    .with_directional(&lighting.directional_lights);
 
     self.shared.camera = *view;
     self.shared.sun_direction = lighting.get_sun_direction();

@@ -304,6 +304,14 @@ impl RenderThread {
       let asked: Option<RenderSceneId> = viewport.get_world().scene;
       let shown: Option<RenderSceneId> = viewport.get_shown_scene();
 
+      // One still waiting for a scene asked for no more would wait for ever.
+      if viewport
+        .get_capture()
+        .is_some_and(|capture| ![asked, shown].contains(&Some(capture.get_scene())))
+      {
+        viewport.stop_capture("The viewport no longer asks for the scene the capture was asked of");
+      }
+
       if asked == shown {
         continue;
       }
@@ -357,6 +365,7 @@ impl RenderThread {
   fn keep_textures(&mut self, now: Instant, encoder: &mut FrameEncoder) {
     self.sweep_textures(now);
 
+    let held_time: Option<Duration> = self.viewports.values().find_map(RenderViewport::get_held_time);
     let Some(RunningGpu { gpu, .. }) = &mut self.running else {
       return;
     };
@@ -371,7 +380,12 @@ impl RenderThread {
       TextureUploadPace::of(is_opening),
     );
     // todo: play the sequences by each scene's level clock, so a host's pause holds them as it holds the rest.
-    gpu.textures.play(encoder, self.drawn_at);
+    // Every scene shares them, so a capture holding its time holds them all for its few frames.
+    let played_at: Instant = held_time
+      .and_then(|time| gpu.textures.get_sequences_start().checked_add(time))
+      .unwrap_or(self.drawn_at);
+
+    gpu.textures.play(encoder, played_at);
     gpu.weather_textures.update(&gpu.context.device, &gpu.context.queue);
   }
 

@@ -8,6 +8,7 @@ use crate::lighting::lamp::light_specular::get_light_specular;
 use crate::lighting::luminance::luminance;
 use crate::lighting::sun::sun_direction::get_renderer_sun_direction;
 use crate::lighting::weather::render_clouds::RenderClouds;
+use crate::lighting::weather::render_directional_light::RenderDirectionalLight;
 use crate::lighting::weather::render_fog::RenderFog;
 use crate::lighting::weather::render_rainfall::RenderRainfall;
 use crate::lighting::weather::render_sky::RenderSky;
@@ -30,6 +31,8 @@ pub struct RenderLighting {
   pub sun_direction: Vec3,
   /// `sun_color`.
   pub sun_color: Vec3,
+  /// What lights the scene from afar beside the sun; none in a level's weather.
+  pub directional_lights: Vec<RenderDirectionalLight>,
   /// `hemisphere_color`.
   pub hemisphere_color: Vec3,
   /// `ambient_color`.
@@ -131,6 +134,7 @@ impl Default for RenderLighting {
     Self {
       sun_direction: get_renderer_sun_direction(-68.999985, -30.0),
       sun_color: Vec3::new(0.905882, 0.839216, 0.694118),
+      directional_lights: Vec::new(),
       hemisphere_color: Vec3::new(0.470588, 0.368627, 0.329412),
       ambient_color: Vec3::splat(0.02),
       sky_irradiance: Vec3::new(0.5, 0.511, 0.548),

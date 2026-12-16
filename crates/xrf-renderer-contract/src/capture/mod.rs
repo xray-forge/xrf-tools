@@ -1,3 +1,4 @@
+pub(crate) mod object;
 pub(crate) mod render_capture;
 pub(crate) mod render_cube_capture;
 pub(crate) mod render_map_capture;

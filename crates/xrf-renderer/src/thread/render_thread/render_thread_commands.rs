@@ -120,6 +120,11 @@ impl RenderThread {
 
         self.begin_capture(id, events, |_| CapturePlan::new_map(capture, most));
       }
+      RenderCommand::CaptureObject { id, capture, events } => {
+        let most: u32 = self.get_most_texture();
+
+        self.begin_capture(id, events, |_| CapturePlan::new_object(capture, most));
+      }
       RenderCommand::CaptureCube { id, capture, events } => {
         let most: u32 = self.get_most_texture();
 
@@ -231,7 +236,7 @@ impl RenderThread {
 
   /// The scene a viewport asks to show now, as its world says it, ahead of the frame that catches up with it: so a poll
   /// after a switch never reads the scene before as the one asked for.
-  fn get_asked_scene(&self, viewport: RenderViewportId) -> Option<RenderSceneId> {
+  pub(super) fn get_asked_scene(&self, viewport: RenderViewportId) -> Option<RenderSceneId> {
     self
       .world
       .lock()

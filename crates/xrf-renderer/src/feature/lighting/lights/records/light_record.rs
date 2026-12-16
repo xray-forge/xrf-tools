@@ -12,7 +12,8 @@ use crate::scene::texture::texture_cache::TextureCache;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable, ShaderStruct)]
 pub(crate) struct LightRecord {
-  /// Its position, then `1 / L_R²`, the falloff reaching zero at 95% of the range.
+  /// Its position, then `1 / L_R²`, the falloff reaching zero at 95% of the range; zero for a directional light, which
+  /// falls off nowhere.
   pub position: Vec4,
   /// Its colour, then its specular weight.
   pub color: Vec4,

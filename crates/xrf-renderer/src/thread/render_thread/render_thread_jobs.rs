@@ -1,7 +1,7 @@
 use std::sync::mpsc::Sender;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_renderer_contract::{RenderSequenceCapture, RenderViewportId, RenderViewportJob};
+use xrf_renderer_contract::{RenderSceneId, RenderSequenceCapture, RenderViewportId, RenderViewportJob};
 
 use super::RenderThread;
 use crate::capture::capture_event::CaptureEvent;
@@ -69,13 +69,16 @@ impl RenderThread {
     events: Sender<CaptureEvent>,
     plan: impl FnOnce(&RenderViewport) -> XrfResult<CapturePlan>,
   ) {
-    let planned: XrfResult<CapturePlan> = self
-      .find_idle_viewport(id)
-      .and_then(|viewport| Self::require_level(viewport, "capture"))
-      .and_then(plan);
+    // A model swapped is shown once it can be drawn whole: the capture is of the one asked for, not the one before.
+    let asked: Option<RenderSceneId> = self.get_asked_scene(id);
+    let planned: XrfResult<(CapturePlan, RenderSceneId)> = self.find_idle_viewport(id).and_then(|viewport| {
+      let shown: RenderSceneId = Self::require_level(viewport, "capture")?;
+
+      Ok((plan(viewport)?, asked.unwrap_or(shown)))
+    });
 
     match (planned, self.viewports.get_mut(&id)) {
-      (Ok(plan), Some(viewport)) => viewport.start_capture(CaptureJob::new(plan, events)),
+      (Ok((plan, scene)), Some(viewport)) => viewport.start_capture(CaptureJob::new(plan, scene, events)),
       (Err(error), _) => {
         let _ = events.send(CaptureEvent::Stopped { error });
       }
@@ -92,7 +95,7 @@ impl RenderThread {
       })
   }
 
-  /// The viewport `id`, for a long job (recording, sequence, map or cubemap capture) to start in.
+  /// The viewport `id`, for a long job (recording, sequence, map, cubemap or object capture) to start in.
   ///
   /// One long job runs at a time over all viewports: a sequence paces every scene's clock and a capture replaces its
   /// viewport's frames. Screenshots run beside any.
@@ -112,7 +115,7 @@ impl RenderThread {
         None => continue,
         Some(RenderViewportJob::Recording) => format!("Viewport {id} is being recorded"),
         Some(RenderViewportJob::Sequence) => format!("Viewport {id} draws a sequence"),
-        Some(RenderViewportJob::Capture) => format!("Viewport {id} captures a level map or cubemap"),
+        Some(RenderViewportJob::Capture) => format!("Viewport {id} captures a level map, a cubemap or an object"),
       };
 
       return Err(XrfError::invalid(running));
@@ -121,15 +124,14 @@ impl RenderThread {
     Ok(viewport)
   }
 
-  /// `viewport` where it shows a level.
+  /// The level `viewport` shows.
   ///
   /// # Errors
   ///
   /// Returns an error where it shows none, naming what it was asked to do with it (`work`).
-  fn require_level<'v>(viewport: &'v RenderViewport, work: &str) -> XrfResult<&'v RenderViewport> {
+  fn require_level(viewport: &RenderViewport, work: &str) -> XrfResult<RenderSceneId> {
     viewport
       .get_shown_scene()
-      .map(|_| viewport)
       .ok_or_else(|| XrfError::invalid(format!("Viewport {} shows no level to {work}", viewport.get_id().0)))
   }
 }

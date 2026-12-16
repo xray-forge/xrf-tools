@@ -25,7 +25,6 @@ impl TextureCache {
   }
 
   /// When the sequences' clock began, which a frame's time is counted from.
-  #[cfg(test)]
   pub(crate) fn get_sequences_start(&self) -> Instant {
     self.started
   }

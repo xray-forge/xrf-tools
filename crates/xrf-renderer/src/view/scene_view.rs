@@ -32,6 +32,7 @@ use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::level_time::LevelTime;
 use crate::scene::level::page::helpers::view::helper_marks_pass::HelperMarksPass;
 use crate::scene::level::scene_asks::SceneAsks;
+use crate::scene::level::view_time::ViewTime;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::weather_texture_cache::WeatherTextureCache;
 use crate::view::record::lighting_recorded::LightingRecorded;
@@ -71,6 +72,8 @@ pub(crate) struct SceneView {
   clock: FrameClock,
   /// Level time of the last frame, which units step from; none before the first frame and after a motion restart.
   last_time: Option<LevelTime>,
+  /// The level's time its frames stand still at; none for the level's own.
+  held_time: Option<LevelTime>,
   /// How far it has caught up with its camera's cuts.
   settle: ViewSettle,
   /// How far this frame fades to black, as its camera's host covers a jump (`CameraFrame::fade`).
@@ -88,6 +91,7 @@ impl SceneView {
       stages: ViewStages::new(),
       clock: FrameClock::default(),
       last_time: None,
+      held_time: None,
       settle: ViewSettle::default(),
       fade: 0.0,
     }
@@ -171,7 +175,15 @@ impl SceneView {
       self.features.statics.fit(frame.device, (width, height));
     }
 
-    let level: LevelPrepare = LevelPrepare::of(scene, frame.view, self.last_time.replace(scene.get_time()));
+    let time: LevelTime = self.held_time.unwrap_or_else(|| scene.get_time());
+    let level: LevelPrepare = LevelPrepare::of(
+      scene,
+      frame.view,
+      ViewTime {
+        now: time,
+        previous: self.last_time.replace(time),
+      },
+    );
     let now: Instant = self.clock.tick(scene.get_now());
 
     self.decide(frame, now);

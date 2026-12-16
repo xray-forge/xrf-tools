@@ -168,11 +168,12 @@ impl LevelLights {
       )
   }
 
-  /// The light `key` names, while it stands.
+  /// The light `key` names, while it stands; none for one that is the view's rather than the scene's.
   pub(crate) fn get(&self, key: LightKey) -> Option<&LightDescription> {
     match key {
       LightKey::Level(handle) => self.lights.get(handle),
       LightKey::Placed(handle) => self.placed.get(handle).map(|placed| &placed.light),
+      LightKey::Directional(_) => None,
     }
   }
 

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use xrf_error::XrfError;
 use xrf_renderer_contract::RenderViewportJob;
 
@@ -53,7 +55,7 @@ impl RenderViewport {
     }
   }
 
-  /// The level map or cubemap it captures, while one runs.
+  /// The level map, cubemap or object it captures, while one runs.
   pub(crate) fn get_capture(&self) -> Option<&CaptureJob> {
     self.capture.as_ref().filter(|capture| !capture.is_ended())
   }
@@ -74,13 +76,22 @@ impl RenderViewport {
     }
   }
 
-  /// Whether it captures a level map or cubemap, drawn in place of its own frames.
+  /// The time the capture it draws holds all that is animated at; none while it draws none, the capture's scene yet to
+  /// be shown, or one moving by the level's clock.
+  pub(crate) fn get_held_time(&self) -> Option<Duration> {
+    self
+      .get_capture()
+      .filter(|capture| self.get_shown_scene() == Some(capture.get_scene()))?
+      .get_held_time()
+  }
+
+  /// Whether it captures a level map, a cubemap or an object, drawn in place of its own frames.
   pub(crate) fn is_capturing(&self) -> bool {
     self.get_capture().is_some()
   }
 
-  /// Whether its own picture is drawn this frame, which a capture or screenshot of it needs: neither while it captures a
-  /// map or cubemap in its place, nor while its sequence waits for frames on their way back.
+  /// Whether its own picture is drawn this frame, which a capture or screenshot of it needs: neither while it captures
+  /// in its place, nor while its sequence waits for frames on their way back.
   pub(crate) fn is_drawing_own_picture(&self) -> bool {
     !self.is_capturing() && self.get_sequence().is_none_or(SequenceJob::is_drawing)
   }

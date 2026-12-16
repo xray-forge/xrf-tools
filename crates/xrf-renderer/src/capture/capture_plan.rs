@@ -1,17 +1,21 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_contract::{
-  CameraFrame, RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCubeCapture, RenderMapCapture,
+  CameraFrame, RENDER_CUBE_MOST_PIXELS, RENDER_CUBE_MOST_SUPERSAMPLING, RenderCapture, RenderCubeCapture,
+  RenderMapCapture, RenderObjectCapture,
 };
 
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::cube::cube_face::CubeFace;
 use crate::capture::map::map_tile_plan::MapTilePlan;
+use crate::capture::object::object_shot::ObjectShot;
 
-/// What a capture draws: views metered in turn until their exposure settles, then each of its shots in order, the
-/// exposure held for all of them.
+/// What a capture draws: views metered in turn until their exposure settles, or a framing view its one shot is fitted
+/// by; then each of its shots in order, the exposure held for all of them.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct CapturePlan {
   pub shots: Vec<CaptureShot>,
+  /// The framing view of an object, whose shot is planned once it is read back (`CapturePlan::frame`).
+  pub framing: Option<ObjectShot>,
   /// The views its exposure is metered over, one a frame in turn.
   pub meters: Vec<CaptureShot>,
   /// Frames metered before the first shot.
@@ -42,6 +46,7 @@ impl CapturePlan {
     Ok(Self {
       meters: vec![CaptureShot::Tile(plan.get_meter())],
       shots: plan.tiles.iter().copied().map(CaptureShot::Tile).collect(),
+      framing: None,
       meter_frames: Self::MAP_METER_FRAMES,
       settle_frames: capture.settle_frames,
     })
@@ -99,12 +104,46 @@ impl CapturePlan {
       shots: (0..CubeFace::COUNT)
         .map(|index| face(index, size, supersampling))
         .collect(),
+      framing: None,
       meters: (0..CubeFace::COUNT)
         .map(|index| face(index, Self::CUBE_METER.min(size), 1))
         .collect(),
       meter_frames: Self::CUBE_METER_FRAMES,
       settle_frames,
     })
+  }
+
+  /// An object's picture, after a view of its whole sphere it is fitted by.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where [`ObjectShot::new_framing`] does.
+  pub(crate) fn new_object(capture: RenderObjectCapture, most_texture: u32) -> XrfResult<Self> {
+    Ok(Self {
+      shots: Vec::new(),
+      framing: Some(ObjectShot::new_framing(capture, most_texture)?),
+      meters: Vec::new(),
+      meter_frames: 0,
+      settle_frames: capture.settle_frames,
+    })
+  }
+
+  /// Plans the shot its framing view is for, from what that `framed`; nothing for a plan without one.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where the framing view showed nothing.
+  pub(crate) fn frame(&mut self, framed: &RenderCapture) -> XrfResult {
+    if let Some(framing) = self.framing.take() {
+      self.shots.push(CaptureShot::Object(framing.fit(framed)?));
+    }
+
+    Ok(())
+  }
+
+  /// How many shots it draws, one still to be framed among them.
+  pub(crate) fn get_shot_count(&self) -> u32 {
+    self.shots.len() as u32 + u32::from(self.framing.is_some())
   }
 
   /// The view metered on the `frame`th metering frame.

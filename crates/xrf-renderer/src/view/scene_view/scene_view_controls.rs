@@ -7,6 +7,7 @@ use xrf_renderer_contract::{CameraJumps, CameraView, RenderViewOptions};
 use crate::feature::view::view_feature::ViewFeature;
 use crate::feature::view::view_restart::ViewRestart;
 use crate::pass::view::view_motion::ViewMotion;
+use crate::scene::level::level_time::LevelTime;
 use crate::view::scene_view::SceneView;
 use crate::view::view_settle::ViewSettle;
 
@@ -20,6 +21,11 @@ impl SceneView {
   /// over its frames moves by it.
   pub(crate) fn step_clock(&mut self, step: Option<Duration>) {
     self.clock.set_step(step);
+  }
+
+  /// Draws its next frames with all that moves by the level's clock standing still at `time`.
+  pub(crate) fn hold_time(&mut self, time: LevelTime) {
+    self.held_time = Some(time);
   }
 
   /// Restarts everything carried between frames: the last frame's time and each unit's clocks, easings, noise and

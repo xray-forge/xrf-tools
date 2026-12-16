@@ -4419,7 +4419,10 @@ export type RenderViewportEvent =
 /** One viewport of the renderer, numbered by the renderer as it is attached. */
 export type RenderViewportId = number;
 
-/** A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map or cubemap capture. */
+/**
+ * A viewport's long job, one at a time across all viewports: a recording, a sequence, or a map, cubemap or object
+ * capture.
+ */
 export enum ERenderViewportJob {
   RECORDING = "recording",
   SEQUENCE = "sequence",

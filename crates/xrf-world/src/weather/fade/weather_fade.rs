@@ -22,6 +22,7 @@ impl WeatherFade {
     RenderLighting {
       sun_direction: from.sun_direction.lerp(to.sun_direction, t).normalize_or_zero(),
       sun_color: from.sun_color.lerp(to.sun_color, t),
+      directional_lights: to.directional_lights.clone(),
       hemisphere_color: from.hemisphere_color.lerp(to.hemisphere_color, t),
       ambient_color: from.ambient_color.lerp(to.ambient_color, t),
       sky_irradiance: from.sky_irradiance.lerp(to.sky_irradiance, t),

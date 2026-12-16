@@ -35,7 +35,7 @@ fn faces(plan: &CapturePlan) -> Vec<CubeFace> {
     .iter()
     .map(|shot| match shot {
       CaptureShot::Face(face) => *face,
-      CaptureShot::Tile(_) => panic!("a cubemap planned a map's tile"),
+      shot => panic!("a cubemap planned {shot:?}"),
     })
     .collect()
 }

@@ -1,4 +1,5 @@
 pub(crate) mod render_clouds;
+pub(crate) mod render_directional_light;
 pub(crate) mod render_fog;
 pub(crate) mod render_lighting;
 pub(crate) mod render_rainfall;
