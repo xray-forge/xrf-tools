@@ -9,7 +9,7 @@ use xrf_game_collision::{Obstacles, ShellCache, ShellSource};
 use xrf_game_movement::{CollisionMaterials, FlyMode, MovementConfig, MovementLadder, MovementModes};
 use xrf_game_navigation::NavigationConfig;
 use xrf_game_objects::ObjectRegistry;
-use xrf_game_sound::MaterialSoundTable;
+use xrf_game_sound::{MaterialSoundTable, SoundRangeCache, SoundRangeSource};
 use xrf_game_weapons::WeaponConfigs;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
@@ -31,8 +31,9 @@ use crate::time::game_time::GameTime;
 
 impl GameState {
   /// Builds a new game's state from its `start` and `parts`: the firearms timed by the hands, the bodies of online
-  /// creatures and the shells of online props read ahead, and the player stood where the spawn placed it, so the loop's
-  /// first frame counts the start as every later one does.
+  /// creatures, the shells of online props and how far every sound its configs and materials name carries read ahead,
+  /// and the player stood where the spawn placed it, so the loop's first frame counts the start as every later one
+  /// does.
   ///
   /// # Errors
   ///
@@ -44,6 +45,7 @@ impl GameState {
       mover,
       configs,
       materials,
+      sounds,
       visuals,
       physics,
       map,
@@ -56,6 +58,14 @@ impl GameState {
       locomotion: Arc::new(start.locomotion),
     };
     let weapons: Arc<WeaponConfigs> = Arc::new(GameWeaponConfigs::read(&*configs, &*visuals.skeletons));
+    let sound_ranges: SoundRangeCache = Self::read_sound_ranges(
+      weapons
+        .list_sounds()
+        .chain(start.items.list_sounds())
+        .chain(sound_table.list_sounds()),
+      sounds,
+      pool,
+    );
     let GameLevelVisuals { skeletons, shells } = visuals;
     let hit_boxes: HitBoxCache = Self::read_hit_boxes(&start.objects, skeletons, materials, pool);
     let shells: ShellCache = Self::read_shells(&start.objects, shells, pool);
@@ -109,7 +119,7 @@ impl GameState {
         characters: start.characters,
         engine: start.engine,
       }),
-      caches: GameCaches::new(hit_boxes, shells, start.custom_data),
+      caches: GameCaches::new(hit_boxes, shells, sound_ranges, start.custom_data),
       level: GameLevelState {
         name: start.level,
         physics,
@@ -197,5 +207,30 @@ impl GameState {
     );
 
     shells
+  }
+
+  /// The cache of how far sounds carry over what `sounds` reads, with every one of `references` read at once on `pool`,
+  /// so the steps read only a sound no config or material names.
+  fn read_sound_ranges<'a>(
+    references: impl Iterator<Item = &'a str> + Send,
+    sounds: Arc<dyn SoundRangeSource>,
+    pool: &Arc<ThreadPool>,
+  ) -> SoundRangeCache {
+    let started: Instant = Instant::now();
+    let mut sound_ranges: SoundRangeCache = SoundRangeCache::new(sounds);
+
+    pool.install(|| {
+      xrf_profiler::scope!("load sound ranges");
+      sound_ranges.prefetch(references);
+    });
+
+    log::info!(
+      "{} sounds read for how far creatures hear them, {} not reading, in {:.1?}",
+      sound_ranges.count_read(),
+      sound_ranges.count_refused(),
+      started.elapsed()
+    );
+
+    sound_ranges
   }
 }

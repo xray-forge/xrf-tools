@@ -51,6 +51,15 @@ impl MaterialSoundTable {
     self.sets.get(&material)
   }
 
+  /// Returns every sound of the table, one named by several pairs each time.
+  pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
+    self
+      .sets
+      .values()
+      .flat_map(|set| set.steps.iter().chain(&set.collides))
+      .map(String::as_str)
+  }
+
   fn split(list: &str) -> Vec<String> {
     GameMtlPair::split_list(list).into_iter().map(String::from).collect()
   }

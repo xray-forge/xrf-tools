@@ -526,8 +526,8 @@ the tools naming the bridge's wire, or one below the server naming a crate that 
 
 **Behaviour**, naming foundation, vocabulary and system crates, never another behaviour crate or the state:
 
-- [xrf-game-behaviour](crates/xrf-game-behaviour/README.md): what creatures remember of who struck them, and
-  what they decide to do: the fixed attack controller.
+- [xrf-game-behaviour](crates/xrf-game-behaviour/README.md): what creatures remember of who struck them and whom they
+  heard, and what they decide to do: the fixed attack controller.
 
 **Composition**, naming the four tiers above:
 

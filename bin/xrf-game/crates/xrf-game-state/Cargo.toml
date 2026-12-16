@@ -61,6 +61,7 @@ xrf-visual = { workspace = true }
 [dev-dependencies]
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
+xrf-game-sound = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-level = { workspace = true }
 xrf-ltx = { workspace = true }
@@ -68,7 +69,7 @@ xrf-ltx = { workspace = true }
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns
 # this on.
-fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures", "dep:xrf-level", "dep:xrf-ltx"]
+fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures", "xrf-game-sound/fixtures", "dep:xrf-level", "dep:xrf-ltx"]
 
 [lints]
 workspace = true

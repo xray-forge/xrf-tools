@@ -57,6 +57,21 @@ impl VorbisStream {
     })
   }
 
+  /// Reads the comment header alone, behind an identification header that reads, so `reader` needs only the pages those
+  /// two end on.
+  pub(crate) fn read_comment<R: Read + Seek>(reader: &mut PacketReader<R>) -> Result<VorbisComment, String> {
+    let identification: OggPacket = Self::read_header_packet(reader, "identification")?;
+    let comment: OggPacket = Self::read_header_packet(reader, "comment")?;
+
+    VorbisIdentification::read(&identification.data)?;
+
+    if comment.stream_serial() != identification.stream_serial() {
+      return Err(String::from("Vorbis headers belong to different Ogg streams"));
+    }
+
+    VorbisComment::read(&comment.data)
+  }
+
   /// Decodes every audio packet after the headers, which is what proves the payload playable.
   pub(crate) fn decode<R: Read + Seek>(&self, reader: &mut PacketReader<R>) -> Result<(), String> {
     let mut decoder: Box<dyn AudioDecoder> = self.make_decoder()?;

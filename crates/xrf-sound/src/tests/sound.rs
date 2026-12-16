@@ -4,7 +4,10 @@ use xrf_error::XrfResult;
 
 use crate::sound_file::SoundFile;
 use crate::sound_metadata::SoundMetadata;
-use crate::tests::fixtures::{SAMPLES_COUNT, audio_packets, comment, identification, sound, sound_of, xray_comment};
+use crate::tests::fixtures::{
+  SAMPLES_COUNT, SERIAL, audio_packets, comment, identification, sound, sound_of, xray_comment,
+};
+use crate::vorbis::ogg_page_header::OggPageHeader;
 use crate::xray::xray_sound_comment_version::XraySoundCommentVersion;
 use crate::xray::xray_sound_game_type::XraySoundGameType;
 use crate::xray::xray_sound_parameters::XraySoundParameters;
@@ -131,4 +134,28 @@ fn refuses_to_write_parameters_the_engine_does_not_load() {
   };
 
   assert!(SoundFile::write_parameters(&sound(&[]), &parameters).is_err());
+}
+
+#[test]
+fn reads_the_parameters_from_the_pages_its_headers_end_on_alone() -> XrfResult {
+  let whole: Vec<u8> = sound(&[xray_comment(2.0, 80.0, 0.5, 0x0800_0080, 40.0)]);
+  let end: usize = OggPageHeader::find(&whole, 1, SERIAL).expect("the comment's page").end;
+
+  assert!(end < whole.len());
+  assert_eq!(
+    SoundFile::read_parameters_from_head(&whole[..end])?,
+    SoundFile::read_from_bytes(&whole)?.metadata.get_parameters()
+  );
+  assert_eq!(
+    SoundFile::read_parameters_from_head(&sound(&[]))?,
+    XraySoundParameters::default(),
+    "the engine's own for a sound carrying none"
+  );
+  assert!(
+    SoundFile::read_parameters_from_head(&whole[..end - 1]).is_err(),
+    "a head ending inside the comment's page"
+  );
+  assert!(SoundFile::read_parameters_from_head(b"no sound").is_err());
+
+  Ok(())
 }

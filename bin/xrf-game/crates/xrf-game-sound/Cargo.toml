@@ -13,6 +13,10 @@ path = "src/lib.rs"
 [package.metadata.xrf]
 tier = "system"
 
+[features]
+# How far sounds carry by reference for a dependent crate's tests. Nothing in a normal build turns this on.
+fixtures = []
+
 [dependencies]
 log = { workspace = true }
 xrf-error = { workspace = true }
@@ -24,8 +28,12 @@ xrf-game-loop = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
+xrf-job = { workspace = true }
 xrf-math = { workspace = true }
 xrf-random = { workspace = true }
+
+[dev-dependencies]
+xrf-job = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

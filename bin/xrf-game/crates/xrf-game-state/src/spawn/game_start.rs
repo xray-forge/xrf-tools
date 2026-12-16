@@ -62,7 +62,7 @@ pub struct GameStart {
   pub(crate) ballistics: BallisticsConfig,
   /// What every creature section gives its hits.
   pub(crate) health: HealthConfigs,
-  /// How much each creature section remembers.
+  /// What each creature section remembers and hears.
   pub(crate) perception: PerceptionConfigs,
   /// The form each creature section stands in for the player to collide with.
   pub(crate) creature_shapes: CreatureShapes,

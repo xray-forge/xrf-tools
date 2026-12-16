@@ -3,6 +3,10 @@
 pub(crate) mod contact;
 pub(crate) mod hooks;
 pub(crate) mod material;
+pub(crate) mod range;
+
+#[cfg(any(test, feature = "fixtures"))]
+pub mod fixtures;
 
 #[cfg(test)]
 mod tests;
@@ -16,3 +20,5 @@ pub use crate::material::material_sound_table::MaterialSoundTable;
 pub use crate::material::material_sounds::MaterialSounds;
 pub use crate::material::material_sounds_config::MaterialSoundsConfig;
 pub use crate::material::material_sounds_context::MaterialSoundsContext;
+pub use crate::range::sound_range_cache::SoundRangeCache;
+pub use crate::range::sound_range_source::SoundRangeSource;

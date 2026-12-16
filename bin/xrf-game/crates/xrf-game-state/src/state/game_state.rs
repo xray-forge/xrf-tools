@@ -373,8 +373,8 @@ impl LoopState for GameState {
   /// layers from goal to place, physics bodies, game time and A-Life, which sees the player and creatures after this
   /// tick's moves, the visuals of objects near the player read ahead, the creatures' motions,
   /// by every move of the tick and with those A-Life brought online, and the bodies of creatures come online; then
-  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them; last the
-  /// channels handed out as events. Their names are [`GameSystem::get_span`]'s.
+  /// scripts' binders update, the last that may kill a creature, and those living remember who struck them and
+  /// whom they heard; last the channels handed out as events. Their names are [`GameSystem::get_span`]'s.
   const SYSTEMS: &'static [GameSystem] = &[
     GameSystem::Intake,
     GameSystem::Think,

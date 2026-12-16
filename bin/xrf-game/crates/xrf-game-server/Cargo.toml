@@ -50,6 +50,7 @@ xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-save = { workspace = true }
+xrf-game-sound = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
@@ -64,6 +65,7 @@ xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-session = { workspace = true }
+xrf-sound = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
 xrf-text = { workspace = true }
@@ -76,6 +78,7 @@ xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
+xrf-sound = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }
 
 [lints]

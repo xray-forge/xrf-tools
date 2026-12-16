@@ -21,17 +21,29 @@ state's think and perceive phases hand it. It may read the systems' rows, such a
 ## Perception
 
 - **`CreatureMemory`** is what a creature remembers of those it met, as `Stimulus` facts: the subject, the `Sense` it
-  was met by, the tick, where it stood then, and how strong it was. The memory holds one stimulus a subject and sense:
-  a newer one replaces it, and within a tick the strongest stays. It judges nothing: who is an enemy, or how old a fact
-  may be, is for its reader. The state keeps the memories as a store, saved and digested. A creature has a row from its
-  first stimulus until it dies or goes offline; the player never has one. The inspector panel shows it, and `game_read`
-  `object` as `memory`, the newest first.
-- **`Perception`** turns the tick's hits into stimuli, as X-Ray's `CHitMemoryManager` does, after the scripts that may
-  still kill and before the tick's channels are emptied. The strength is the hit's power as the before-hit guards left
-  it, whatever health it took. A creature's hit on itself, as a fall, and a hit by no creature are not remembered; a
-  striker dead by then is.
-- **`PerceptionConfigs`** are read once from the system config: how many strikers each section remembers
-  (`DynamicHitCount`), one where a section names none, as X-Ray defaults. At the cap the oldest leaves.
+  was met by, the tick, where it stood then, and how strong it was. The memory holds one stimulus a subject and sense,
+  each kind of sound a sense of its own, so a step never hides a shot: a newer one replaces it, and within a tick the
+  strongest stays. It judges nothing: who is an enemy, or how old a fact may be, is for its reader. The state keeps the
+  memories as a store, saved and digested. A creature has a row from its first stimulus until it dies or goes offline;
+  the player never has one. The inspector panel shows it, and `game_read` `object` as `memory`, the newest first.
+- **`Perception`** turns the tick's hits and sounds into stimuli, after the scripts that may still kill and before the
+  tick's channels are emptied. What was heard is worked out whole before any of it is remembered.
+- **Hits** follow X-Ray's `CHitMemoryManager`. The strength is the hit's power as the before-hit guards left it,
+  whatever health it took. A creature's hit on itself, as a fall, and a hit by no creature are not remembered; a striker
+  dead by then is.
+- **Sounds** are the tick's cues. Every living online creature but the player and the maker, itself a creature, hears
+  one within its range times its volume, the volume counted up to 1. The strength is `(1 - distance / range) * volume`,
+  then weighed by the listener (`CreatureHearing`):
+  - a stalker multiplies it by the factor of each family the sound is of (`weapon`, `item`, `npc`, `world`), read from
+    the section its `sound_perceive_section` names, and keeps it at `sound_threshold` or over. A draw and a holster are
+    of both `weapon` and `item`;
+  - a monster, a section naming `SoundThreshold`, hears nothing past `max_hear_dist`, takes a shot at full strength and
+    keeps a sound at `SoundThreshold` or over.
+
+  Walls muffle nothing, and no one is left out for being a friend.
+- **`PerceptionConfigs`** are read once from the system config: how each section hears, and how many hits
+  (`DynamicHitCount`) and sounds of every kind together (`DynamicSoundsCount`) it remembers, 32 of each where it names
+  none, as monsters do. At a cap the oldest of those it counts leaves.
 
 ## Checks
 

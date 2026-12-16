@@ -1,5 +1,5 @@
 //! A new game started from configs given as text and a spawn built in memory, with no tree on disk: the game a tree's
-//! opening opens from the same configs and spawn.
+//! opening opens from the same configs and spawn. It opens with how far every sound it may make carries read.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,6 +8,7 @@ use xrf_character::Characters;
 use xrf_engine_target::XrayEngine;
 use xrf_game_config::ConfigIssues;
 use xrf_game_movement::{MovementCamera, MovementMode, Mover};
+use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
@@ -26,9 +27,9 @@ use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::level::game_level_map::GameLevelMap;
 
-#[test]
-fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() {
-  let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(SYSTEM, &[]));
+/// Starts the test spawn's game from `system`, its sounds read through `sounds`.
+fn start(system: &str, sounds: Arc<FixtureSoundRanges>) -> GameState {
+  let configs: Arc<TextConfigSource> = Arc::new(TextConfigSource::new(system, &[]));
   let start: GameStart = GameStart::read(GameStartParts {
     spawn: spawn_start(SPAWN_GUID),
     configs: &*configs,
@@ -41,7 +42,8 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
     seed: SEED,
   })
   .expect("the start reads");
-  let state: GameState = GameState::of_start(
+
+  GameState::of_start(
     start,
     GameStateParts {
       seed: SEED,
@@ -49,6 +51,7 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
       mover: Mover::new(MovementCamera::looking_at(START, START + Vec3::Z), MovementMode::Walk),
       configs,
       materials: &GameMtlFile::new(Vec::new(), Vec::new()),
+      sounds,
       visuals: fixture_visuals(),
       physics: PhysicsWorld::new().expect("a world"),
       map: GameLevelMap {
@@ -58,7 +61,27 @@ fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() 
       pool: &Arc::new(create_test_pool(1)),
     },
   )
-  .expect("the game starts");
+  .expect("the game starts")
+}
+
+#[test]
+fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() {
+  let state: GameState = start(SYSTEM, Arc::default());
 
   assert_pinned(&GameStateDigests::of(0, &state), "OPENED", OPENED, OPENED_FIELDS);
+}
+
+#[test]
+fn opens_with_how_far_each_sound_its_configs_name_carries_read() {
+  let sounds: Arc<FixtureSoundRanges> = Arc::new(FixtureSoundRanges::new([("shot", 90.0), ("eat", 10.0)]));
+  let mut state: GameState = start(
+    "[wpn_ak74]\nclass = WP_AK74\nsnd_shoot = shot\nsnd_empty = missing\n[bread]\nclass = II_FOOD\nuse_sound = eat\n",
+    Arc::clone(&sounds),
+  );
+
+  assert_eq!(sounds.count_reads(), 3);
+  assert_eq!(state.caches.sound_ranges_mut().find_or_read("shot"), Ok(90.0));
+  assert_eq!(state.caches.sound_ranges_mut().find_or_read("eat"), Ok(10.0));
+  assert!(state.caches.sound_ranges_mut().find_or_read("missing").is_err());
+  assert_eq!(sounds.count_reads(), 3, "nothing read again once needed");
 }

@@ -1,6 +1,9 @@
 use xrf_game_loop::LoopTime;
-use xrf_game_objects::ObjectRecord;
+use xrf_game_objects::{ObjectId, ObjectRecord};
+use xrf_game_world::{Online, Store};
 
+use crate::perception::creature_memory::CreatureMemory;
+use crate::perception::hearing::heard_sound::HeardSound;
 use crate::perception::perception_context::PerceptionContext;
 use crate::perception::sense::Sense;
 use crate::perception::stimulus::Stimulus;
@@ -11,27 +14,36 @@ pub struct Perception;
 
 impl Perception {
   /// Forgets what each of the dead remembered, then has each living online creature but the player remember who struck
-  /// it at the tick of `time`, where they stood and the hit's power, whatever health it took. A hit by the creature
+  /// it and whom it heard at the tick of `time`, and where they stood. What it heard is worked out whole before any of
+  /// it is remembered.
+  pub fn step(time: &LoopTime, mut context: PerceptionContext<'_>) {
+    for creature in context.dead {
+      if !context.objects.is_alive(*creature) {
+        context.memories.remove(*creature);
+      }
+    }
+
+    Self::remember_hits(time.tick, &mut context);
+
+    let heard: Vec<HeardSound<'_>> = Self::hear(time.tick, &mut context);
+
+    Self::remember_heard(&heard, context.memories);
+  }
+
+  /// Has each creature struck remember its striker and the hit's power, whatever health it took. A hit by the creature
   /// itself, as a fall, or by no creature is not remembered (`CHitMemoryManager::add`); one by a striker dead since is.
-  pub fn step(
-    time: &LoopTime,
-    PerceptionContext {
+  fn remember_hits(tick: u64, context: &mut PerceptionContext<'_>) {
+    let PerceptionContext {
       configs,
       objects,
       player,
       hits,
-      dead,
       memories,
-    }: PerceptionContext<'_>,
-  ) {
-    for creature in dead {
-      if !objects.is_alive(*creature) {
-        memories.remove(*creature);
-      }
-    }
+      ..
+    } = context;
 
-    for hit in hits {
-      let is_remembered: bool = hit.target != player
+    for hit in *hits {
+      let is_remembered: bool = hit.target != *player
         && hit.target != hit.owner
         && objects.is_alive(hit.target)
         && objects.is_online(hit.target)
@@ -47,23 +59,28 @@ impl Perception {
       ) else {
         continue;
       };
-      let cap: usize = configs.get(&target.section).hits;
+      let stimulus: Stimulus = Stimulus {
+        subject: hit.owner,
+        sense: Sense::Hit,
+        tick,
+        position: striker.position,
+        strength: hit.power,
+      };
 
-      // Checked before the row is made, so a section remembering no hit holds none.
-      if cap == 0 {
-        continue;
-      }
+      Self::remember((hit.target, stimulus), configs.get(&target.section).hits, memories);
+    }
+  }
 
-      memories.get_mut_or_default(hit.target, time.tick).remember(
-        Stimulus {
-          subject: hit.owner,
-          sense: Sense::Hit,
-          tick: time.tick,
-          position: striker.position,
-          strength: hit.power,
-        },
-        cap,
-      );
+  /// Has `creature` remember `stimulus`, up to `cap` of its sense. A creature remembering none by it gets no row.
+  pub(crate) fn remember(
+    (creature, stimulus): (ObjectId, Stimulus),
+    cap: usize,
+    memories: &mut Store<CreatureMemory, Online>,
+  ) {
+    if cap > 0 {
+      memories
+        .get_mut_or_default(creature, stimulus.tick)
+        .remember(stimulus, cap);
     }
   }
 }

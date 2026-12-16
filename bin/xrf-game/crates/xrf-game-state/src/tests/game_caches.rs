@@ -1,6 +1,6 @@
 //! A game stepping on from fresh caches, as a load in a new process opens with, steps as the game keeping its caches:
 //! what play reads as it asks is read again when asked, a loaded creature's health visual among it. A game moving to
-//! another level reads its visuals through that level's.
+//! another level reads its visuals through that level's and keeps how far its sounds carry.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,11 +9,13 @@ use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_collision::fixtures::fixture_shells::FixtureShells;
 use xrf_game_loop::{LoopOutcome, LoopState, LoopStepper};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectVisual};
+use xrf_game_sound::SoundRangeCache;
+use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 use xrf_visual::AnimatedSkeleton;
 
-use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter_at, arm, armed_state, run};
+use crate::fixtures::combat_fixtures::{ATTACK_TICKS, SHOT, add_shooter_at, arm, armed_state, run};
 use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::state::digest::game_state_digest::GameStateDigest;
@@ -154,6 +156,12 @@ fn a_game_stepping_on_from_fresh_caches_steps_as_the_game_keeping_them() {
 #[test]
 fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
   let mut game: GameState = travel_state();
+  let sounds: Arc<FixtureSoundRanges> = Arc::new(FixtureSoundRanges::new([(SHOT, 60.0)]));
+
+  game
+    .caches
+    .set_sound_ranges(SoundRangeCache::new(Arc::clone(&sounds) as _));
+  assert_eq!(game.caches.sound_ranges_mut().find_or_read(SHOT), Ok(60.0));
 
   game.caches.enter_level(GameLevelVisuals {
     skeletons: Arc::new(FixtureSkeletons::default()),
@@ -191,4 +199,6 @@ fn a_game_moving_to_another_level_reads_the_visuals_only_that_level_holds() {
       .is_ok(),
     "the stalker's hitbox set is read again through the level entered"
   );
+  assert_eq!(game.caches.sound_ranges_mut().find_or_read(SHOT), Ok(60.0));
+  assert_eq!(sounds.count_reads(), 1, "a sound reads alike on every level");
 }

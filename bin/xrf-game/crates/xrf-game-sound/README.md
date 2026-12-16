@@ -24,6 +24,16 @@ volumes are static data.
 contact and the default cues and returns the cues to play, so a script can keep, swap, rescale or silence them. An empty
 list is silence.
 
+## How far sounds carry
+
+`SoundRangeCache` holds how far each sound carries to creatures, its file's `max_ai_distance`, by the sound's reference.
+It reads through the `SoundRangeSource` it is given, which the server answers from the start of the file. A new game
+reads every sound its configs and materials name before its first step; any other is read when it is first made. What a
+step gets is the same either way. A sound that does not read is warned of once and heard by no one. The cache is neither
+saved nor digested, and a game keeps it through a travel.
+
+The `fixtures` feature builds `FixtureSoundRanges`, a fixed set for a dependent crate's tests.
+
 ## Checks
 
 Run `cargo test --locked -p xrf-game-sound` from the repository root.

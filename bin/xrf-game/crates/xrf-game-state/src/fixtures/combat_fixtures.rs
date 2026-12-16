@@ -26,8 +26,8 @@ use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// A rifle drawn in half a second and fired at 600 rounds a minute, its two ammo types, and the stalker section every
-/// fixture creature names, whose immunity takes a bullet whole.
+/// A rifle drawn in half a second and fired at 600 rounds a minute with the sound [`SHOT`], its two ammo types, and the
+/// stalker section every fixture creature names, whose immunity takes a bullet whole.
 const SYSTEM: &str = "\
 [wpn_ak74]
 class = WP_AK74
@@ -50,6 +50,7 @@ cam_dispersion_inc = 0.1
 cam_max_angle = 2
 cam_max_angle_horz = 50
 cam_step_angle_horz = 1
+snd_shoot = weapons\\ak74_shot
 
 [wpn_ak74_hud]
 anm_idle = hand_idle
@@ -75,6 +76,10 @@ class = AI_STL_S
 immunities_sect = creature_immunities
 condition_sect = stalker_condition
 ";
+
+/// The sound the rifle fires with, which no creature hears until a test gives it a range.
+#[cfg(test)]
+pub(crate) const SHOT: &str = "weapons\\ak74_shot";
 
 /// Ticks to run an attack: a draw, then six pulls.
 pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;

@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_game_config::ConfigSource;
 use xrf_game_movement::Mover;
+use xrf_game_sound::SoundRangeSource;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
@@ -11,8 +12,8 @@ use crate::state::level::game_level_map::GameLevelMap;
 use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// What a new game's state is built from beside its start: the seed its draws are keyed by, the rules it is played by,
-/// the player's mover, the run's configs and materials, the level's visuals, physics and map, and the pool bodies and
-/// shells are read ahead on.
+/// the player's mover, the run's configs and materials, its sounds, the level's visuals, physics and map, and the pool
+/// bodies, shells and sounds are read on.
 pub struct GameStateParts<'a> {
   pub seed: u64,
   pub rules: GameRules,
@@ -22,6 +23,8 @@ pub struct GameStateParts<'a> {
   pub configs: Arc<dyn ConfigSource>,
   /// The run's game materials.
   pub materials: &'a GameMtlFile,
+  /// Where it is read how far the run's sounds carry to creatures.
+  pub sounds: Arc<dyn SoundRangeSource>,
   /// The level's visuals, for the bodies, the props' shells and the hands' model.
   pub visuals: GameLevelVisuals,
   pub physics: PhysicsWorld,

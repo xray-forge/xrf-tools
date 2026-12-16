@@ -16,6 +16,7 @@ pub struct Stimulus {
   pub tick: u64,
   /// Where the subject stood at that tick.
   pub position: Vec3,
-  /// How strong it was in its sense's own measure: a hit's power as the guards left it, before any armour.
+  /// How strong it was in its sense's own measure: a hit's power as the guards left it, before any armour, or
+  /// a sound's share of its volume left at the listener, weighed by the listener's hearing.
   pub strength: f32,
 }

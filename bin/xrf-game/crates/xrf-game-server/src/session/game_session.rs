@@ -9,6 +9,7 @@ use xrf_game_state::{GamePauseReason, GameState, GameStateParts};
 use xrf_job::parallel::ThreadPool;
 
 use crate::host::game_configs::GameConfigs;
+use crate::host::game_host::GameHost;
 use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_load::GameSaveLoad;
@@ -82,6 +83,7 @@ impl GameSession {
         mover: Mover::new(camera, request.mode),
         configs: Arc::<GameConfigs>::clone(host.get_configs()),
         materials: host.get_materials(),
+        sounds: Arc::<GameHost>::clone(&host),
         visuals,
         physics,
         map,

@@ -1,6 +1,6 @@
 //! Holds what creatures remember through the tick's whole step: a stalker the player shoots remembers the shot's hit as
 //! its guards left it until it dies, by a hit or by a script, or goes offline, a save keeps it, and a tick that strikes
-//! no one leaves it as it was.
+//! no one leaves it as it was. One standing near hears the shot, and steps on alike from caches cold or warm.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,13 +8,16 @@ use std::time::Duration;
 use xrf_game_archive::StateReadNote;
 use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
-use xrf_game_contract::{Hit, WeaponCommand};
+use xrf_game_contract::{Hit, SoundKind, WeaponCommand};
 use xrf_game_health::CreatureDamage;
 use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectPlace, ObjectVisual, TeleportCause};
+use xrf_game_sound::SoundRangeCache;
+use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
+use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 
-use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_state, run};
+use crate::fixtures::combat_fixtures::{SHOT, add_shooter, add_shooter_at, arm, armed_state, run};
 use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id};
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::resolved_hooks::ResolvedHooks;
@@ -55,6 +58,34 @@ fn facing_stalker(module: &ScriptModule) -> (LoopStepper<GameState>, ObjectId) {
   run(&mut stepper, Vec::new(), 60);
 
   (stepper, stalker)
+}
+
+/// Metres the rifle's shot carries to creatures in these tests.
+const SHOT_RANGE: f32 = 60.0;
+
+/// The armed player, its rifle drawn and its shot carrying [`SHOT_RANGE`], firing at nothing with a stalker 30 m aside
+/// and another 80 m; the shot's range read before it where `is_warm`. Answers the game after the shot, and the two.
+fn hear_shot(is_warm: bool) -> (LoopStepper<GameState>, ObjectId, ObjectId) {
+  let mut game: GameState = armed_state();
+  let near: ObjectId = add_shooter_at(&mut game, 30.0);
+  let far: ObjectId = add_shooter_at(&mut game, 80.0);
+  let mut ranges: SoundRangeCache = SoundRangeCache::new(Arc::new(FixtureSoundRanges::new([(SHOT, SHOT_RANGE)])));
+
+  if is_warm {
+    create_test_pool(1).install(|| ranges.prefetch([SHOT]));
+  }
+
+  arm(&mut game, (player_id(), 30));
+  game.caches.set_sound_ranges(ranges);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let pull = |is_down: bool| vec![player_control(GameControl::Weapon(WeaponCommand::Fire { is_down }))];
+
+  run(&mut stepper, Vec::new(), 60);
+  run(&mut stepper, pull(true), 1);
+  run(&mut stepper, pull(false), 10);
+
+  (stepper, near, far)
 }
 
 /// Pulls the player's trigger once and steps to the end of the tick its bullet strikes `stalker` in, answering that
@@ -188,11 +219,49 @@ fn forgets_in_the_tick_a_binder_kills_it() {
 }
 
 #[test]
-fn a_save_keeps_what_a_creature_remembers() {
-  let (mut stepper, stalker): (LoopStepper<GameState>, ObjectId) = facing_stalker(&ScriptModule::default());
+fn a_stalker_near_the_player_hears_its_shot_and_one_far_off_does_not() {
+  let (stepper, near, far): (LoopStepper<GameState>, ObjectId, ObjectId) = hear_shot(true);
+  let [heard]: [Stimulus; 1] = recall(&stepper, near)
+    .expect("a memory")
+    .stimuli
+    .clone()
+    .try_into()
+    .expect("the shot alone");
+  // Ten times what is left of the volume at its 30 m and little more, by the factor of weapons' sounds.
+  assert!((4.8..5.0).contains(&heard.strength), "{heard:?}");
+  assert_eq!(
+    (heard.subject, heard.sense, heard.position),
+    (player_id(), Sense::Sound(SoundKind::WeaponShot), Vec3::ZERO)
+  );
+  assert_eq!(recall(&stepper, far), None);
+}
 
-  shoot(&mut stepper, stalker);
+#[test]
+fn hears_alike_from_ranges_read_before_and_as_the_sound_is_made() {
+  let (warm, near, _): (LoopStepper<GameState>, ObjectId, ObjectId) = hear_shot(true);
+  let (cold, ..): (LoopStepper<GameState>, ObjectId, ObjectId) = hear_shot(false);
 
+  assert!(recall(&warm, near).is_some());
+  assert_eq!(
+    GameStateDigest::of(warm.get_time().tick, warm.get_state()),
+    GameStateDigest::of(cold.get_time().tick, cold.get_state())
+  );
+}
+
+#[test]
+fn a_save_keeps_what_a_creature_was_struck_by_and_heard() {
+  let (mut struck, stalker): (LoopStepper<GameState>, ObjectId) = facing_stalker(&ScriptModule::default());
+
+  shoot(&mut struck, stalker);
+  assert_saved(struck, stalker);
+
+  let (heard, near, _): (LoopStepper<GameState>, ObjectId, ObjectId) = hear_shot(true);
+
+  assert_saved(heard, near);
+}
+
+/// Saves `stepper`'s game, has `stalker` forget, and checks the save loaded back gives what it remembered.
+fn assert_saved(mut stepper: LoopStepper<GameState>, stalker: ObjectId) {
   let tick: u64 = stepper.get_time().tick;
   let digest: GameStateDigest = GameStateDigest::of(tick, stepper.get_state());
   let memory: CreatureMemory = recall(&stepper, stalker).expect("a memory").clone();

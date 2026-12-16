@@ -50,7 +50,7 @@ pub struct GameStaticData {
   pub(crate) bullet_materials: BulletMaterials,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
-  /// How much each creature section remembers.
+  /// What each creature section remembers and hears.
   pub(crate) perception: PerceptionConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
   pub attributes: AttributeRegistry,

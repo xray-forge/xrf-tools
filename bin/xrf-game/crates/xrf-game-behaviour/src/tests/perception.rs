@@ -1,132 +1,13 @@
 //! Holds what a step makes creatures remember of the tick's hits: who may remember and be remembered, one entry a
 //! subject, and the oldest leaving at the section's cap.
 
-use std::time::Duration;
-
-use xrf_game_config::ConfigFile;
-use xrf_game_contract::{Hit, HitKind};
-use xrf_game_loop::LoopTime;
-use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching};
-use xrf_game_world::{Online, Store};
+use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
-use xrf_spawn::ClsId;
 
 use crate::perception::creature_memory::CreatureMemory;
-use crate::perception::perception::Perception;
-use crate::perception::perception_configs::PerceptionConfigs;
-use crate::perception::perception_context::PerceptionContext;
 use crate::perception::sense::Sense;
 use crate::perception::stimulus::Stimulus;
-
-/// Creatures of a section remembering two strikers, the first the player, each standing as many metres along `+x` as
-/// its place; every one lives and is online.
-struct Scene {
-  configs: PerceptionConfigs,
-  objects: ObjectRegistry,
-  memories: Store<CreatureMemory, Online>,
-}
-
-impl Scene {
-  const PLAYER: u32 = 0;
-
-  const SIZE: u16 = 6;
-
-  fn new() -> Self {
-    let mut objects: ObjectRegistry = ObjectRegistry::default();
-
-    for index in 0..Self::SIZE {
-      let id: ObjectId = Self::create(&mut objects, index);
-
-      objects.set_creature(id, ObjectCreature { health: 1.0 });
-    }
-
-    Self {
-      configs: PerceptionConfigs::read(
-        &ConfigFile::parse(
-          "system.ltx",
-          "[stalker]\nDynamicHitCount = 2\n[numb]\nDynamicHitCount = 0\n",
-        )
-        .expect("the configs"),
-      ),
-      objects,
-      memories: Store::default(),
-    }
-  }
-
-  /// Makes an online object of the scene's section with no creature row, `index` metres along `+x`.
-  fn create(objects: &mut ObjectRegistry, index: u16) -> ObjectId {
-    let id: ObjectId = objects
-      .create(
-        ObjectRecord {
-          section: String::from("stalker"),
-          name: format!("object_{index}"),
-          class: ClsId::AiStlS,
-          position: Vec3::X * f32::from(index),
-          direction: Vec3::ZERO,
-          game_vertex: None,
-          level_vertex: None,
-          story_id: None,
-          spawn_id: index,
-          switching: ObjectSwitching::ByDistance,
-        },
-        None,
-      )
-      .expect("a free id");
-
-    objects.bring_online(id, 0);
-
-    id
-  }
-
-  /// Steps perception at `tick` over `hits`, each its striker, its target and its power, with `dead` told dead.
-  fn step(&mut self, tick: u64, hits: &[(u32, u32, f32)], dead: &[u32]) {
-    let hits: Vec<Hit> = hits
-      .iter()
-      .map(|(owner, target, power)| Hit {
-        target: ObjectId::of_index(*target),
-        owner: ObjectId::of_index(*owner),
-        weapon: None,
-        bone: None,
-        kind: HitKind::Strike,
-        power: *power,
-        armor_piercing: 0.0,
-      })
-      .collect();
-    let dead: Vec<ObjectId> = dead.iter().copied().map(ObjectId::of_index).collect();
-
-    Perception::step(
-      &LoopTime {
-        tick,
-        step: Duration::from_millis(10),
-      },
-      PerceptionContext {
-        configs: &self.configs,
-        objects: &self.objects,
-        player: ObjectId::of_index(Self::PLAYER),
-        hits: &hits,
-        dead: &dead,
-        memories: &mut self.memories,
-      },
-    );
-  }
-
-  fn kill(&mut self, creature: u32) {
-    self
-      .objects
-      .set_creature(ObjectId::of_index(creature), ObjectCreature { health: 0.0 });
-  }
-
-  /// Lists what `creature` remembers: each subject, its tick and its strength; `None` for one with no row.
-  fn recall(&self, creature: u32) -> Option<Vec<(u32, u64, f32)>> {
-    self.memories.get(ObjectId::of_index(creature)).map(|memory| {
-      memory
-        .stimuli
-        .iter()
-        .map(|known| (known.subject.get_index(), known.tick, known.strength))
-        .collect()
-    })
-  }
-}
+use crate::tests::fixtures::Scene;
 
 #[test]
 fn remembers_who_struck_when_where_and_how_hard() {
@@ -156,32 +37,11 @@ fn gives_no_row_to_the_player_the_dead_the_offline_or_a_section_remembering_none
   scene.kill(2);
   scene.objects.take_offline(ObjectId::of_index(3));
 
-  let numb: ObjectId = scene
-    .objects
-    .create(
-      ObjectRecord {
-        section: String::from("numb"),
-        ..scene
-          .objects
-          .get_records()
-          .get(ObjectId::of_index(1))
-          .expect("a record")
-          .clone()
-      },
-      None,
-    )
-    .expect("a free id");
+  let numb: u32 = scene.add("numb", 1);
 
-  scene.objects.set_creature(numb, ObjectCreature { health: 1.0 });
-  scene.objects.bring_online(numb, 0);
   scene.step(
     1,
-    &[
-      (4, Scene::PLAYER, 1.0),
-      (4, 2, 1.0),
-      (4, 3, 1.0),
-      (4, numb.get_index(), 1.0),
-    ],
+    &[(4, Scene::PLAYER, 1.0), (4, 2, 1.0), (4, 3, 1.0), (4, numb, 1.0)],
     &[],
   );
 
@@ -191,7 +51,7 @@ fn gives_no_row_to_the_player_the_dead_the_offline_or_a_section_remembering_none
 #[test]
 fn remembers_a_dead_striker_but_neither_itself_nor_what_is_no_creature() {
   let mut scene: Scene = Scene::new();
-  let anomaly: ObjectId = Scene::create(&mut scene.objects, Scene::SIZE);
+  let anomaly: ObjectId = Scene::create(&mut scene.objects, "stalker", Scene::SIZE);
 
   scene.step(1, &[(1, 1, 1.0), (anomaly.get_index(), 1, 1.0)], &[]);
 

@@ -134,6 +134,16 @@ impl WeaponConfigs {
     self.huds.get(name)
   }
 
+  /// Returns every sound the firearms' lines may play, one several name each time.
+  pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
+    self
+      .weapons
+      .values()
+      .flat_map(|config| config.sounds.values())
+      .flat_map(|sound| sound.layers.iter().flatten())
+      .map(|variant| variant.reference.as_str())
+  }
+
   pub fn len(&self) -> usize {
     self.weapons.len()
   }

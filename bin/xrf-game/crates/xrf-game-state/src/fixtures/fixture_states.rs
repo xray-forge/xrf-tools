@@ -30,7 +30,8 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopObserver, LoopSession, L
 use xrf_game_movement::{MovementCamera, MovementConfig, MovementInput, MovementMode, Mover, WalkMode, WalkStance};
 use xrf_game_navigation::{LocomotionConfig, NavigationConfig, NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports};
-use xrf_game_sound::MaterialSoundsConfig;
+use xrf_game_sound::fixtures::fixture_sound_ranges::FixtureSoundRanges;
+use xrf_game_sound::{MaterialSoundsConfig, SoundRangeCache};
 use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
@@ -306,6 +307,7 @@ fn state_on(physics: PhysicsWorld, mover: Mover) -> GameState {
     caches: GameCaches::new(
       HitBoxCache::new(Arc::new(FixtureSkeletons::of_fixture()), BTreeMap::new()),
       ShellCache::new(Arc::new(FixtureShells::of_fixture())),
+      SoundRangeCache::new(Arc::new(FixtureSoundRanges::default())),
       GameCustomData::default(),
     ),
     level: GameLevelState {

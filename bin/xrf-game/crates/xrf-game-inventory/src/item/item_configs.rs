@@ -76,6 +76,14 @@ impl ItemConfigs {
     self.items.get(section).map(|(class, _)| class)
   }
 
+  /// Returns every sound the items' uses make, one several name each time.
+  pub fn list_sounds(&self) -> impl Iterator<Item = &str> {
+    self
+      .items
+      .values()
+      .filter_map(|(_, config)| config.usage.as_ref()?.sound.as_deref())
+  }
+
   pub fn len(&self) -> usize {
     self.items.len()
   }

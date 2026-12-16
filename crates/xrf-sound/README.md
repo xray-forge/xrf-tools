@@ -41,6 +41,7 @@ For an archive entry, pass the bytes the VFS reads to `read_from_bytes`; nothing
 | Methods                                               | Work performed                                          |
 | ----------------------------------------------------- | ------------------------------------------------------- |
 | `read_from_path`, `read_from_bytes`                   | Read Vorbis headers, length and X-Ray metadata          |
+| `read_parameters_from_head`                           | Read the X-Ray parameters from the sound's first 8 KB   |
 | `read_strictly_from_path`, `read_strictly_from_bytes` | Also decode the audio stream to detect payload failures |
 
 A header-only read proves that libvorbis would open the headers:

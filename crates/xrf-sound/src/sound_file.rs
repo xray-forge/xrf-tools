@@ -25,6 +25,10 @@ pub struct SoundFile {
 }
 
 impl SoundFile {
+  /// Bytes from a sound's start [`Self::read_parameters_from_head`] needs: its first two Ogg pages, the second ending
+  /// within 4.3 KB in every sound of the game.
+  pub const PARAMETERS_HEAD_SIZE: usize = 8 * 1024;
+
   /// Read the Ogg/Vorbis headers and X-Ray metadata of a sound file.
   ///
   /// Successful reads guarantee Ogg/Vorbis headers libvorbis opens. Sounds without a recognized X-Ray comment use the
@@ -39,6 +43,19 @@ impl SoundFile {
   /// Read the headers and X-Ray metadata of a sound held in memory.
   pub fn read_from_bytes(bytes: &[u8]) -> XrfResult<Self> {
     Self::read_from(Cursor::new(bytes), false).map_err(Self::new_memory_error)
+  }
+
+  /// Read the parameters the engine plays a sound with from the sound's first [`Self::PARAMETERS_HEAD_SIZE`] bytes, or
+  /// the whole of a shorter one, as [`SoundMetadata::get_parameters`] gives them.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `head` ends before the page holding the comment header does, or the headers do not read.
+  pub fn read_parameters_from_head(head: &[u8]) -> XrfResult<XraySoundParameters> {
+    VorbisStream::read_comment(&mut PacketReader::new(Cursor::new(head)))
+      .and_then(|comment| SoundMetadata::read(&comment))
+      .map(|metadata| metadata.get_parameters())
+      .map_err(|error| XrfError::invalid(format!("Failed to read sound parameters: {error}")))
   }
 
   /// Read and fully decode an X-Ray Ogg/Vorbis sound file.

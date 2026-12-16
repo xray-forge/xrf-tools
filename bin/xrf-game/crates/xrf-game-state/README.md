@@ -47,8 +47,8 @@ them, and writes and loads their save files.
 - **Creatures' decisions** are [xrf-game-behaviour](../xrf-game-behaviour/README.md)'s, which cannot reach `GameState`:
   think hands its attack controller the stores it reads and the `CreatureIntent` and `CreatureRequests` rows
   ([xrf-game-contract](../xrf-game-contract/README.md)) it writes, and the attack command gives the orders it follows.
-- **Creatures' memories** (`GameStores::memories`) are the same crate's: perceive hands it the tick's hits and the dead,
-  after the scripts' update and before publish empties the channels.
+- **Creatures' memories** (`GameStores::memories`) are the same crate's: perceive hands it the tick's hits, its sounds and
+  the dead, after the scripts' update and before publish empties the channels.
 - **Hits** (`hit/`) adapt the creature crates to the bullets' targets and the health visuals; **scripts** (`script/`)
   are the resolved hooks, callbacks and the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
@@ -59,9 +59,10 @@ them, and writes and loads their save files.
 - **A new game's start** (`spawn/`): `GameSpawnStart` is a read spawn as a new game places it, and `GameStart::read`
   makes the start from it, a `ConfigSource`, the characters already read (`GameStartCharacters`), the engine and the
   seed (`GameStartParts`). `GameState::of_start` builds the state from that start and what its caller gives besides
-  (`GameStateParts`): the player's mover, the level's physics, AI map (`GameLevelMap`) and visuals, and the thread pool.
-  Neither reads a tree, so the server hands in what it read of the tree and a test text configs and a spawn in memory.
-  The crate reads no build identity and never reaches for a thread pool it was not given.
+  (`GameStateParts`): the player's mover, the level's physics, AI map (`GameLevelMap`) and visuals, how far sounds carry
+  (`SoundRangeSource`), and the thread pool. Neither reads a tree, so the server hands in what it read of the tree and a
+  test text configs and a spawn in memory. The crate reads no build identity and never reaches for a thread pool it was
+  not given.
 - **Runs** (`run/`): `GameState::start_loop` starts the loop over a state from its tick at the game's rate, as every
   run starts it.
 
@@ -74,10 +75,11 @@ a type none names but a public item shows is `pub` alone. What a script defines 
 The crate names no crate that opens a tree, its configs or a level of it: not `xrf-vfs`, `xrf-ltx-project`,
 `xrf-level-source` or `xrf-session`, which the game's tier test refuses. What it keeps of the tree's data is handed to
 it read, and a visual or config it needs later it asks of the source given (`SkeletonSource`, `ShellSource`,
-`ConfigSource`). It never names a window, input, renderer, world, level presentation, audio, overlay, UI, settings,
-console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`,
-`xrf-level-presentation`, `xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`,
-`xrf-game-console`, `xrf-game-devtools` or `xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
+`SoundRangeSource`, `ConfigSource`). It never names a window, input, renderer, world, level presentation, audio,
+overlay, UI, settings, console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`,
+`xrf-renderer*`, `xrf-world`, `xrf-level-presentation`, `xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`,
+`xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or `xrf-game-endpoint`. Its thread pool comes through
+`xrf-job`.
 
 ## Fixtures
 
