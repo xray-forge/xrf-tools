@@ -12,9 +12,11 @@ use crate::read::inspect::game_inspect_damage_model::GameInspectDamageModel;
 use crate::read::inspect::game_inspect_inventory::GameInspectInventory;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
+use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 
 /// Object copied from the registry by the inspect read between two ticks: record, level, online tick, relations, and
-/// schedule and concern rows, and what weighs a creature's hits. It formats the lines both the inspector and the console show, so the two cannot drift.
+/// schedule and concern rows, what weighs a creature's hits and what it remembers. It formats the lines both the
+/// inspector and the console show, so the two cannot drift.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameInspectObject {
   pub id: ObjectId,
@@ -34,6 +36,8 @@ pub struct GameInspectObject {
   pub(crate) creature: Option<ObjectCreature>,
   /// What weighs the creature's hits; `None` for an object hits do not harm.
   pub(crate) damage_model: Option<GameInspectDamageModel>,
+  /// What the creature remembers, the newest first; `None` for an object with no memory.
+  pub(crate) memory: Option<Vec<GameInspectStimulus>>,
   /// The cycle the creature plays; `None` for an object that does not walk.
   pub(crate) motion: Option<CreatureMotion>,
   pub(crate) trader: Option<ObjectTrader>,
@@ -225,6 +229,16 @@ impl GameInspectObject {
       (Some(_), None) => vec![String::from("no creature section: hits dropped")],
       (Some(_), Some(model)) => model.describe(),
     }
+  }
+
+  /// Returns the memory lines, two a stimulus, the newest first; none for an object with no memory.
+  pub fn describe_memory(&self) -> Vec<String> {
+    self
+      .memory
+      .iter()
+      .flatten()
+      .flat_map(GameInspectStimulus::describe)
+      .collect()
   }
 
   /// Returns the motion line: the cycle and its rate, or the death motion, and the tick it began on.

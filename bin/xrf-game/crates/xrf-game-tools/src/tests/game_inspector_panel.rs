@@ -3,6 +3,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
+use xrf_game_behaviour::{CreatureMemory, Sense, Stimulus};
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsInspector};
 use xrf_game_loop::{GameLoop, LoopSession};
 use xrf_game_objects::ObjectId;
@@ -10,7 +11,7 @@ use xrf_game_overlay::OverlayViewClick;
 use xrf_game_presentation::{GameFrameTimes, GamePickView};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::fixtures::fixture_states::{player_id, start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{RenderLevelHit, RenderPick};
 
@@ -92,7 +93,23 @@ fn says_nothing_is_inspected_before_a_pick_or_an_ask() {
 
 #[test]
 fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_it_through_the_console() {
-  let game: GameLoop<GameState> = start_loop(state(), LoopSession::default());
+  let mut struck: GameState = state();
+
+  struck.world.stores.memories.insert(
+    ObjectId::of_index(3),
+    CreatureMemory {
+      stimuli: vec![Stimulus {
+        subject: player_id(),
+        sense: Sense::Hit,
+        tick: 0,
+        position: Vec3::ZERO,
+        strength: 0.5,
+      }],
+    },
+    0,
+  );
+
+  let game: GameLoop<GameState> = start_loop(struck, LoopSession::default());
   let lending: Lending = Lending::new();
   let view: PickedView = PickedView {
     hit: Some(RenderLevelHit::Spawn {
@@ -123,6 +140,7 @@ fn picks_a_drawn_object_reading_its_slot_to_the_id_standing_there_and_inspects_i
   assert_eq!(inspector.picked.as_deref(), Some("Picked 3 in slot 3"));
   assert_eq!(inspector.object[0], "3 stalker_3: stalker, class AI_STL_S");
   assert_eq!(inspector.place[0], "at x 0.00 y 0.00 z 60.00");
+  assert_eq!(inspector.memory[1], "  strength 0.50, at x 0.00 y 0.00 z 0.00, tick 0");
   assert_eq!(inspector.absent, None);
   assert!(matches!(inspector.answer, Some(DevtoolsAnswerAge::Answered { .. })));
   assert_eq!(asks, [GamePanelAsk::Console(String::from("inspect 3"))]);

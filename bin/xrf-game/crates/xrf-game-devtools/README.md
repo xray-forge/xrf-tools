@@ -69,7 +69,7 @@ clickable rows). Panels report requests through `take_asked`, and the game appli
 | `DevtoolsGraphicsPanel`  | Frame times, ticks, main thread, GPU passes, sizes, counts, memory, render graph, settings. |
 | `DevtoolsWeatherPanel`   | Day and weather, cycles, effects, pause and step, time of day and time factor.              |
 | `DevtoolsAlifePanel`     | A-Life state, nearest online objects and squads, the last update and events.                |
-| `DevtoolsInspectorPanel` | The picked object's details, and a creature's health.                                       |
+| `DevtoolsInspectorPanel` | The picked object's details, and a creature's health and memory.                            |
 | `DevtoolsAudioPanel`     | Audio settings, level sound, voices, music track, ambient channels, mixer and acoustics.    |
 | `DevtoolsItemsPanel`     | Every item by category with its picture, name and brief, a filter, and Give with a count.   |
 

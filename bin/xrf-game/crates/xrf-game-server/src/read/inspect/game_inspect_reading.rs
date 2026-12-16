@@ -7,6 +7,7 @@ use crate::read::inspect::game_inspect_motion_reading::GameInspectMotionReading;
 use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
+use crate::read::inspect::game_inspect_stimulus_reading::GameInspectStimulusReading;
 
 /// Inspected object as agents read it: identity, position in engine space, spawn angles in degrees, bounded relations,
 /// and schedule and concern rows. A view because the objects crate has no serde, keeps angles in radians and names
@@ -64,6 +65,8 @@ pub struct GameInspectReading<'a> {
   pub(crate) health: Option<f32>,
   /// What weighs the creature's hits; null for an object hits do not harm.
   pub(crate) damage_model: Option<GameInspectDamageModelReading<'a>>,
+  /// What the creature remembers, the newest first; null for an object with no memory.
+  pub(crate) memory: Option<Vec<GameInspectStimulusReading<'a>>>,
   /// The cycle a walking creature plays; null for an object that does not walk.
   pub(crate) motion: Option<GameInspectMotionReading<'a>>,
   /// Trader profile; null for a non-trader.
@@ -119,6 +122,10 @@ impl<'a> GameInspectReading<'a> {
       schedule_updated_tick: object.schedule.and_then(|schedule| schedule.updated),
       health: object.creature.map(|creature| creature.health),
       damage_model: object.damage_model.as_ref().map(GameInspectDamageModelReading::of),
+      memory: object
+        .memory
+        .as_ref()
+        .map(|memory| memory.iter().map(GameInspectStimulusReading::of).collect()),
       motion: object.motion.as_ref().map(GameInspectMotionReading::of),
       profile: object.trader.as_ref().map(|trader| trader.profile.as_str()),
       character: object.trader.as_ref().and_then(|trader| trader.character.as_deref()),

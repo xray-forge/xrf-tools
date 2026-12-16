@@ -213,7 +213,7 @@ The menu bar runs console lines:
 | `graphics`  | Frame, loop and main-thread timings, render passes, memory, and editable render settings.                                |
 | `alife`     | A-Life state, the 50 nearest online objects and squads, and the 50 newest events. Click a row to inspect it.             |
 | `weather`   | Day and weather, cycle and effect controls, pause and step, time of day and time factor.                                 |
-| `inspector` | One object as the registry holds it; for a creature, also what weighs its hits.                                          |
+| `inspector` | One object as the registry holds it; for a creature, also what weighs its hits and what it remembers.                    |
 | `audio`     | Audio settings (volumes, background share), listener, voices, music track choice, ambient channels, mixer and acoustics. |
 
 In tools mode, a left click on the view selects the object under the cursor in the inspector.

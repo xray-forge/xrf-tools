@@ -43,6 +43,7 @@ fn create_object() -> DevtoolsInspector {
     schedule: vec![String::from("a creature, under direct control")],
     concerns: vec![String::from("health 1.00")],
     health: vec![String::from("loses 0.50 of a hit's power as health")],
+    memory: vec![String::from("hit, 0.3 s ago: 40 actor, online")],
   }
 }
 
@@ -59,9 +60,22 @@ fn shows_how_fresh_it_is_what_the_pick_met_and_every_section_of_the_object_open(
     "a creature, under direct control",
     "health 1.00",
     "loses 0.50 of a hit's power as health",
+    "Memory",
+    "hit, 0.3 s ago: 40 actor, online",
   ] {
     assert!(painted.iter().any(|painted| painted == text), "'{text}' in {painted:?}");
   }
+}
+
+#[test]
+fn shows_no_memory_section_for_an_object_with_no_memory() {
+  let painted: Vec<String> = paint(DevtoolsInspector {
+    memory: Vec::new(),
+    ..create_object()
+  });
+
+  assert!(painted.iter().any(|painted| painted == "Health"), "{painted:?}");
+  assert!(!painted.iter().any(|painted| painted == "Memory"), "{painted:?}");
 }
 
 #[test]

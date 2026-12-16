@@ -6,6 +6,7 @@ mod game_carry_limit;
 mod game_configs;
 mod game_file_system;
 mod game_inspect_damage_model;
+mod game_inspect_memory;
 mod game_inspect_read;
 mod game_inventory_report;
 mod game_level_played;

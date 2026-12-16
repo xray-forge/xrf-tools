@@ -24,7 +24,8 @@ state's think and perceive phases hand it. It may read the systems' rows, such a
   was met by, the tick, where it stood then, and how strong it was. The memory holds one stimulus a subject and sense:
   a newer one replaces it, and within a tick the strongest stays. It judges nothing: who is an enemy, or how old a fact
   may be, is for its reader. The state keeps the memories as a store, saved and digested. A creature has a row from its
-  first stimulus until it dies or goes offline; the player never has one.
+  first stimulus until it dies or goes offline; the player never has one. The inspector panel shows it, and `game_read`
+  `object` as `memory`, the newest first.
 - **`Perception`** turns the tick's hits into stimuli, as X-Ray's `CHitMemoryManager` does, after the scripts that may
   still kill and before the tick's channels are emptied. The strength is the hit's power as the before-hit guards left
   it, whatever health it took. A creature's hit on itself, as a fall, and a hit by no creature are not remembered; a

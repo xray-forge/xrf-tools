@@ -201,6 +201,7 @@ impl GameInspectorPanel {
     inspector.schedule = object.map_or_else(Vec::new, GameInspectObject::describe_schedule);
     inspector.concerns = object.map_or_else(Vec::new, GameInspectObject::describe_concerns);
     inspector.health = object.map_or_else(Vec::new, GameInspectObject::describe_health);
+    inspector.memory = object.map_or_else(Vec::new, GameInspectObject::describe_memory);
   }
 
   /// Returns the age of `shown`'s data: waiting before the first read, lost once the loop stopped.

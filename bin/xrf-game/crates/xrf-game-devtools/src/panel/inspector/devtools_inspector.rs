@@ -22,4 +22,6 @@ pub struct DevtoolsInspector {
   pub concerns: Vec<String>,
   /// What weighs a creature's hits: condition, last chance, rank, immunities and armour; empty for a non-creature.
   pub health: Vec<String>,
+  /// What a creature remembers, the newest first; empty for an object with no memory.
+  pub memory: Vec<String>,
 }

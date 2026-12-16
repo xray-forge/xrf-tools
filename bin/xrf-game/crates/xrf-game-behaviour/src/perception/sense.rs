@@ -7,3 +7,12 @@ pub enum Sense {
   #[archived(tag = 0)]
   Hit,
 }
+
+impl Sense {
+  /// Returns its printed name, which the developer tools show and agents match on.
+  pub fn get_name(self) -> &'static str {
+    match self {
+      Self::Hit => "hit",
+    }
+  }
+}

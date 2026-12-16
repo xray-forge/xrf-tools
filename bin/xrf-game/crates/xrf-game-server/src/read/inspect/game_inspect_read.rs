@@ -15,6 +15,7 @@ use crate::read::inspect::game_inspect_object::GameInspectObject;
 use crate::read::inspect::game_inspect_relative::GameInspectRelative;
 use crate::read::inspect::game_inspect_relatives::GameInspectRelatives;
 use crate::read::inspect::game_inspect_report::GameInspectReport;
+use crate::read::inspect::game_inspect_stimulus::GameInspectStimulus;
 use crate::read::inspect::game_inspect_target::GameInspectTarget;
 
 /// Inspect read of one registry object by id or slot, with relations, schedule and concern rows, and bounded children
@@ -38,9 +39,10 @@ impl GameInspectRead {
       .filter(|id| id.get_index() == slot)
   }
 
-  /// Copies object `id` from `state`'s registry, with its place in a holder's inventory and its own, its carry limit as
-  /// stamina weighs it; `None` when there is no such object.
-  fn copy(state: &GameState, id: ObjectId) -> Option<GameInspectObject> {
+  /// Copies object `id` from the registry of `stepper`'s state, with its place in a holder's inventory and its own, its
+  /// carry limit as stamina weighs it, and its memory aged by the loop's tick; `None` when there is no such object.
+  fn copy(stepper: &LoopStepper<GameState>, id: ObjectId) -> Option<GameInspectObject> {
+    let state: &GameState = stepper.get_state();
     let objects: &ObjectRegistry = &state.world.objects;
     let inventory: Inventory<'_> = state.get_inventory();
     let health: Health<'_> = Health::new(
@@ -73,6 +75,14 @@ impl GameInspectRead {
       damage_model: health
         .get_damage_model(id, (objects, &GameCreatureEquipment { inventory }))
         .map(|model| GameInspectDamageModel::of(&model, (objects, health.get_wounds(id)))),
+      memory: state.world.stores.memories.get(id).map(|memory| {
+        memory
+          .stimuli
+          .iter()
+          .rev()
+          .map(|stimulus| GameInspectStimulus::of(stimulus, objects, stepper.get_time()))
+          .collect()
+      }),
       motion: motions.get(id).cloned(),
       trader: objects.get_traders().get(id).cloned(),
       ammo: objects.get_ammo().get(id).copied(),
@@ -91,8 +101,7 @@ impl GameRead for GameInspectRead {
   type Report = GameInspectReport;
 
   fn read(self, stepper: &LoopStepper<GameState>) -> GameInspectReport {
-    let state: &GameState = stepper.get_state();
-    let objects: &ObjectRegistry = &state.world.objects;
+    let objects: &ObjectRegistry = &stepper.get_state().world.objects;
     let id: Option<ObjectId> = match self.target {
       GameInspectTarget::Id(id) => Some(id),
       GameInspectTarget::Slot(slot) => Self::find_in_slot(objects, slot),
@@ -100,7 +109,7 @@ impl GameRead for GameInspectRead {
 
     GameInspectReport {
       target: self.target,
-      object: id.and_then(|id| Self::copy(state, id)),
+      object: id.and_then(|id| Self::copy(stepper, id)),
     }
   }
 

@@ -5,8 +5,8 @@ use crate::panel::devtools_section::DevtoolsSection;
 use crate::panel::inspector::devtools_inspector::DevtoolsInspector;
 
 /// Inspector panel: read freshness, last pick and absence reason, then collapsible sections, initially open, for
-/// identity, placement, relations, schedule and concern tables. It draws a game-filled `DevtoolsInspector` and holds
-/// no state.
+/// identity, placement, relations, schedule, concern tables, health and memory. It draws a game-filled
+/// `DevtoolsInspector` and holds no state.
 #[derive(Debug, Default)]
 pub struct DevtoolsInspectorPanel {
   inspector: DevtoolsInspector,
@@ -62,6 +62,10 @@ impl DevtoolsPanel for DevtoolsInspectorPanel {
 
     if !inspector.health.is_empty() {
       DevtoolsSection::show(ui, "Health", true, |ui| Self::show_lines(ui, &inspector.health));
+    }
+
+    if !inspector.memory.is_empty() {
+      DevtoolsSection::show(ui, "Memory", true, |ui| Self::show_lines(ui, &inspector.memory));
     }
   }
 }
