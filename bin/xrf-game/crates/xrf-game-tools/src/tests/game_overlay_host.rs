@@ -3,7 +3,7 @@
 
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer};
 use xrf_game_overlay::{OverlayBuild, OverlayHolds, OverlayHost, OverlayLoading};
-use xrf_game_presentation::{GameExtensions, GameOverlayContent, GameOverlayTools, GamePlayerOverlay};
+use xrf_game_presentation::{GameOverlayContent, GameOverlayTools, GamePlayerOverlay};
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiMainMenuItem, UiSearch};
 use xrf_renderer_contract::RenderUiOverlayVertex;
 
@@ -203,7 +203,7 @@ fn builds_the_hud_the_inventory_and_the_search_window_with_no_tools() {
   };
 
   assert_eq!(
-    tools.hold(screen, &GameExtensions::default()),
+    tools.hold(screen),
     screen,
     "no drawer, no tools mode: the game's holds alone"
   );

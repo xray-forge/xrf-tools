@@ -128,11 +128,7 @@ impl GamePanelSource for GameGraphicsPanel {
     graphics.set_ticks(context.game_loop.map_or_else(DevtoolsTable::default, |game_loop| {
       GameTickTimes::read(game_loop).create_table()
     }));
-    graphics.set_main(
-      context
-        .main_times
-        .map_or_else(DevtoolsTable::default, GameMainTimesText::create_table),
-    );
+    graphics.set_main(GameMainTimesText::create_table(context.main_times));
 
     if self.gpus.follow(context.device.as_ref(), context.now) || self.shown.as_ref() != Some(store.get()) {
       graphics.set_settings(GamePanelSettings::list(store, &Self::GROUPS, |list| {

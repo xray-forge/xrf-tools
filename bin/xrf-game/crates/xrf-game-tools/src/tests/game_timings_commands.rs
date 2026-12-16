@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::{GameLoop, LoopSession};
-use xrf_game_presentation::{GameFrameTimes, GameMainLap, GameMainTimes};
+use xrf_game_presentation::{GameFrameTimes, GameMainLap};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::fixtures::fixture_states::CommandCount;
 use xrf_game_state::{GamePauseReason, GameState, GameStateDigest};
@@ -176,11 +176,7 @@ fn answers_the_main_threads_times_at_once_with_no_game_and_with_one() {
   let mut lap: GameMainLap = GameMainLap::begin(Instant::now());
 
   lap.end_wait();
-  running
-    .extensions
-    .get_mut::<GameMainTimes>()
-    .expect("the assembly inserts the main thread times")
-    .record_iteration(&lap);
+  running.main_times.record_iteration(&lap);
 
   let answer: ConsoleAnswer = running.run("timings main");
   let cells: Vec<&str> = answer.lines[1].split_whitespace().collect();

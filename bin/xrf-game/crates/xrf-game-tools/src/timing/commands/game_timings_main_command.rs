@@ -1,12 +1,13 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameMainTimes};
 
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::timing::game_main_times_text::GameMainTimesText;
 
 /// `timings main`, a verb of the timings group: what the main thread's work cost over the last second, answered at
-/// once from the record the game is assembled with (`GameMainTimes`), also during loading.
+/// once from the record play keeps (`GameMainTimes`), also during loading.
 pub(crate) struct GameTimingsMainCommand;
 
 impl CommandDeclaration for GameTimingsMainCommand {
@@ -21,12 +22,10 @@ impl CommandDeclaration for GameTimingsMainCommand {
   type Arguments = CommandNoArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsMainCommand {
-  fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    ConsoleReply::Now(
-      state.with_extension(&Self::signature().format_name(), |times: &mut GameMainTimes| {
-        ConsoleAnswer::succeed(GameMainTimesText::describe(times))
-      }),
-    )
+impl ConsoleDeclaration<GameToolsFamily> for GameTimingsMainCommand {
+  fn run(line: &mut GameToolsLine<'_>, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(ConsoleAnswer::succeed(GameMainTimesText::describe(
+      line.console.get_main_times(),
+    )))
   }
 }

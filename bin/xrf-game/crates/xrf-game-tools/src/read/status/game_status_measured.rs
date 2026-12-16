@@ -1,6 +1,6 @@
 use xrf_game_presentation::{GameLayerContext, GameMainTimes, GameRunning};
 
-use crate::memory::game_memory_watch::GameMemoryWatch;
+use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_memory_reading::GameMemoryReading;
 use crate::timing::game_tick_times::GameTickTimes;
 
@@ -17,22 +17,16 @@ pub(crate) struct GameStatusMeasured {
 }
 
 impl GameStatusMeasured {
-  /// Reads the current measurements from `context`: memory with the latest frame report, the last published tick times
-  /// and the last recorded main thread times.
-  pub(crate) fn read(context: &GameLayerContext<'_>) -> Self {
+  /// Reads the current measurements from `context` and the tools' `tools`: memory with the latest frame report, the
+  /// last published tick times and the last recorded main thread times.
+  pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState) -> Self {
     Self {
-      memory: GameMemoryReading::of(
-        context
-          .extensions
-          .get::<GameMemoryWatch>()
-          .and_then(GameMemoryWatch::get_last),
-        context.view.get_frame_report().as_deref(),
-      ),
+      memory: GameMemoryReading::of(tools.memory.get_last(), context.view.get_frame_report().as_deref()),
       tick_times: context
         .flow
         .get_running()
         .map(|running: &GameRunning| GameTickTimes::read(running.get_loop())),
-      main_times: context.extensions.get::<GameMainTimes>().cloned().unwrap_or_default(),
+      main_times: context.main_times.clone(),
     }
   }
 }

@@ -13,8 +13,7 @@ use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::GameState;
 use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 
-use crate::devtools::game_panels::GamePanels;
-use crate::memory::game_memory_watch::GameMemoryWatch;
+use crate::game_tools_state::GameToolsState;
 use crate::memory::game_process_memory::GameProcessMemory;
 
 /// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running loop
@@ -56,8 +55,8 @@ pub(crate) struct GamePanelContext<'a> {
   pub(crate) inspected: Option<ObjectId>,
   /// Process memory, at most a second old; `None` before the first read or after a failure.
   pub(crate) process_memory: Option<GameProcessMemory>,
-  /// Main thread iteration and layer build costs as last recorded; `None` in a game assembled without them.
-  pub(crate) main_times: Option<&'a GameMainTimes>,
+  /// Main thread iteration and layer build costs as last recorded.
+  pub(crate) main_times: &'a GameMainTimes,
   /// The tree's item catalog; `None` before a load mounted a tree.
   pub(crate) items: Option<&'a Arc<GameItemCatalog>>,
   /// Item pictures the overlay keeps; `None` outside an overlay build.
@@ -67,9 +66,9 @@ pub(crate) struct GamePanelContext<'a> {
 }
 
 impl<'a> GamePanelContext<'a> {
-  /// Creates the lent state from `context` at `now`, including the latest frame report; click and pace come from the
-  /// build's presentation status.
-  pub(crate) fn of(context: &'a GameLayerContext<'_>, now: Instant) -> Self {
+  /// Creates the lent state from `context` and the tools' `tools` at `now`, including the latest frame report; click and
+  /// pace come from the build's presentation status.
+  pub(crate) fn of(context: &'a GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
 
     Self {
@@ -87,15 +86,9 @@ impl<'a> GamePanelContext<'a> {
       frame_report: context.view.get_frame_report(),
       device: context.view.get_device(),
       click: None,
-      inspected: context
-        .extensions
-        .get::<GamePanels>()
-        .and_then(GamePanels::get_inspected),
-      process_memory: context
-        .extensions
-        .get::<GameMemoryWatch>()
-        .and_then(GameMemoryWatch::get_last),
-      main_times: context.extensions.get::<GameMainTimes>(),
+      inspected: tools.panels.get_inspected(),
+      process_memory: tools.memory.get_last(),
+      main_times: &context.main_times,
       items: context.flow.get_host().map(|host| host.get_items()),
       item_icons: None,
       now,

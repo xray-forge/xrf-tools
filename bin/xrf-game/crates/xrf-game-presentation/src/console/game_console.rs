@@ -17,16 +17,18 @@ use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_console_tools::GameConsoleTools;
 use crate::play::game_flow_stage::GameFlowStage;
 
-/// Game console: commands plus the effects lines ask of play, the server's and the work presentation's own lines leave
-/// to it. Variables are the settings store's, which play lends per line together with window input and the extensions
-/// the game is assembled with (`GameConsolePlay`) and the running game (`execute`); the drawer and the bridge enter
-/// lines alike. Commands live in a `ConsoleRegistry`, the hook point for scripts: the server's (`GameServerCommands`)
-/// wrapped, then the menu's and one registrar per system (`console/commands/`) and the assembly's for what it adds, the
-/// tools' among them (`with_commands`).
+/// Game console: the commands its lines run on, plus the effects lines ask of play, the server's and the work
+/// presentation's own lines leave to it. Variables are the settings store's, which play lends per line together with
+/// window input and the main thread's times (`GameConsolePlay`) and the running game (`execute`); the drawer and the
+/// bridge enter lines alike. Commands live in a `ConsoleRegistry`, the hook point for scripts: presentation's
+/// (`create_registry`), the server's wrapped among them, run as they are or wrapped by the tools the game is assembled
+/// with, who lend each line their own state (`GameConsoleTools`).
 pub struct GameConsole {
-  registry: ConsoleRegistry<GameConsoleFamily>,
+  /// The commands lines run on: presentation's registry, or the tools' wrapping it.
+  tools: Box<dyn GameConsoleTools>,
   /// Effects the server's lines ask of play.
   server_effects: Vec<GameServerEffect>,
   /// Work presentation's own lines leave to play.
@@ -36,9 +38,20 @@ pub struct GameConsole {
 }
 
 impl GameConsole {
-  /// Creates the console with the game's commands, the server's wrapped into presentation's; `log level` sets
-  /// `log_levels`, the process logger's.
-  pub fn new(log_levels: Arc<LogLevels>) -> Self {
+  /// Creates the console running its lines on `tools`: presentation's registry alone (`create_registry`), or the
+  /// developer tools' wrapping it; `log level` sets `log_levels`, the process logger's.
+  pub fn new(log_levels: Arc<LogLevels>, tools: Box<dyn GameConsoleTools>) -> Self {
+    Self {
+      tools,
+      server_effects: Vec::new(),
+      deferred: Vec::new(),
+      log_levels,
+    }
+  }
+
+  /// Creates presentation's commands: the server's (`GameServerCommands`) wrapped, then the menu's and one registrar
+  /// per system (`console/commands/`).
+  pub fn create_registry() -> ConsoleRegistry<GameConsoleFamily> {
     let mut registry: ConsoleRegistry<GameConsoleFamily> = GameServerCommands::create().wrap();
 
     registry.register(ConsoleCommand::of::<GameMenuCommand>());
@@ -49,49 +62,32 @@ impl GameConsole {
     GameWeatherCommands::register(&mut registry);
     GameMusicCommands::register(&mut registry);
 
-    Self {
-      registry,
-      server_effects: Vec::new(),
-      deferred: Vec::new(),
-      log_levels,
-    }
-  }
-
-  /// Registers the commands `register` adds, as the assembly adds the tools'; a name registered again is overridden.
-  pub fn with_commands(mut self, register: impl FnOnce(&mut ConsoleRegistry<GameConsoleFamily>)) -> Self {
-    register(&mut self.registry);
-    self
+    registry
   }
 
   /// Every command a line runs, as declared, by whole name (`ConsoleRegistry::list_infos`), as the game describes its
   /// console.
   pub fn list_infos(&self) -> Vec<ConsoleCommandInfo> {
-    self.registry.list_infos()
+    self.tools.list_infos()
   }
 
   /// The signature of the command `name` runs by its whole name (`ConsoleRegistry::find_signature`), which a call's
   /// values are read against.
   pub fn find_signature(&self, name: &str) -> Option<CommandSignature> {
-    self.registry.find_signature(name)
-  }
-
-  /// Lists the registered commands by name, for tests to read what each declares.
-  #[cfg(any(test, feature = "fixtures"))]
-  pub fn list_commands(&self) -> impl Iterator<Item = &ConsoleCommand<GameConsoleFamily>> {
-    self.registry.list_commands()
+    self.tools.find_signature(name)
   }
 
   /// Which builds hold the command line `text` runs, for tests to hold the lines the game sends to their builds.
   #[cfg(any(test, feature = "fixtures"))]
   pub fn find_availability(&self, text: &str) -> Option<xrf_game_command::CommandAvailability> {
-    self.registry.find_availability(text)
+    self.tools.find_availability(text)
   }
 
   /// Runs line `text` against `play` and the running `game`, `None` while it opens; lines reading the game answer
   /// later.
   pub fn execute(&mut self, play: GameConsolePlay<'_>, game: Option<GameConsoleGame<'_>>, text: &str) -> ConsoleReply {
-    self.registry.execute(
-      &mut Self::lend(
+    self.tools.execute(
+      Self::lend(
         &mut self.server_effects,
         &mut self.deferred,
         &self.log_levels,
@@ -111,8 +107,8 @@ impl GameConsole {
     name: &str,
     values: &CommandValues,
   ) -> ConsoleReply {
-    self.registry.execute_values(
-      &mut Self::lend(
+    self.tools.execute_values(
+      Self::lend(
         &mut self.server_effects,
         &mut self.deferred,
         &self.log_levels,
@@ -126,8 +122,8 @@ impl GameConsole {
 
   /// Completes the name `line` starts, as Tab does, including settings paths from `play`; no game is needed.
   pub(crate) fn complete(&mut self, play: GameConsolePlay<'_>, line: &str) -> ConsoleCompletion {
-    self.registry.complete(
-      &Self::lend(
+    self.tools.complete(
+      Self::lend(
         &mut self.server_effects,
         &mut self.deferred,
         &self.log_levels,
@@ -151,7 +147,7 @@ impl GameConsole {
     let GameConsolePlay {
       settings,
       window_input,
-      extensions,
+      main_times,
       flow,
       levels,
       is_development,
@@ -168,7 +164,7 @@ impl GameConsole {
       },
       settings,
       window_input,
-      extensions,
+      main_times,
       flow,
       deferred,
       game,

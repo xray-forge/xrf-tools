@@ -1,5 +1,4 @@
 use std::any::Any;
-use std::marker::PhantomData;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -23,8 +22,8 @@ use crate::console::game_console::GameConsole;
 use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
+use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
@@ -33,14 +32,11 @@ use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
 
-/// What a played console is assembled from: its commands and the extensions lent to each line, presentation's alone
-/// or with what an assembly adds, the tools' among them.
-pub trait GamePlayedAssembly {
+/// What a played console is assembled from: presentation's commands alone, or with what an assembly adds and keeps
+/// beside them, the tools' and their state among them, which a test then reads.
+pub trait GamePlayedAssembly: Default {
   /// Creates the console the lines run in.
-  fn create_console() -> GameConsole;
-
-  /// Creates the extensions lent to each line.
-  fn create_extensions() -> GameExtensions;
+  fn create_console(&self) -> GameConsole;
 }
 
 /// Screenshot a console line asked of play: kind and filing place.
@@ -52,8 +48,9 @@ pub struct GameScreenshotAskedFixture {
   pub place: GameScreenshotPlace,
 }
 
-/// Console and settings store lent per line, as play holds them, plus the server's game and the weather when a game
-/// runs, in a development run unless `is_release`, assembled by `A`.
+/// Console and settings store lent per line, as play holds them, with window input and the main thread's times, plus
+/// the server's game and the weather when a game runs, in a development run unless `is_release`, assembled by
+/// `assembly`.
 pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub store: GameSettingsStore,
   pub console: GameConsole,
@@ -61,26 +58,28 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub weather: GameWeather,
   pub frame_times: Mutex<GameFrameTimes>,
   pub window_input: GameWindowInput,
-  pub extensions: GameExtensions,
+  pub main_times: GameMainTimes,
   pub camera_manager: Arc<GameCameraManager>,
   pub is_release: bool,
-  pub assembly: PhantomData<A>,
+  pub assembly: A,
 }
 
 impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
   /// Creates a store over `settings` saving to `files`, and the console with no game running.
   pub fn new(settings: GameSettings, files: Vec<PathBuf>) -> Self {
+    let assembly: A = A::default();
+
     Self {
       store: GameSettingsStore::new(settings, files),
-      console: A::create_console(),
+      console: assembly.create_console(),
       server: GameServerFixture::default(),
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
       window_input: GameWindowInput::default(),
-      extensions: A::create_extensions(),
+      main_times: GameMainTimes::default(),
       camera_manager: Arc::new(GameCameraManager::default()),
       is_release: false,
-      assembly: PhantomData,
+      assembly,
     }
   }
 
@@ -101,7 +100,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     }
   }
 
-  /// Runs `run` on the console with the store, window input and extensions lent, and the game when one runs.
+  /// Runs `run` on the console with the store, window input and main thread times lent, and the game when one runs.
   fn lend<R>(
     &mut self,
     run: impl for<'a> FnOnce(&'a mut GameConsole, GameConsolePlay<'a>, Option<GameConsoleGame<'a>>) -> R,
@@ -124,7 +123,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       GameConsolePlay {
         settings: &mut self.store,
         window_input: &mut self.window_input,
-        extensions: &mut self.extensions,
+        main_times: &self.main_times,
         flow,
         levels,
         is_development: !self.is_release,

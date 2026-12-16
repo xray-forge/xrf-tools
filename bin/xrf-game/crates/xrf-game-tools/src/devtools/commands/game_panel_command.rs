@@ -2,8 +2,9 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_devtools::DevtoolsPanelKind;
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 
 /// What `panel` takes: the panel to open or shut, and which, switched with none.
@@ -16,8 +17,8 @@ pub(crate) struct GamePanelArguments {
   pub(crate) switch: Option<bool>,
 }
 
-/// `panel [name] [on|off]`: lists the developer panels, or opens or shuts one, on the open panels the game is assembled
-/// with (`GamePanels`). It belongs to presentation, so it works without a game and during replays; the Panels menu
+/// `panel [name] [on|off]`: lists the developer panels, or opens or shuts one, on the tools' open panels
+/// (`GamePanels`). It belongs to presentation, so it works without a game and during replays; the Panels menu
 /// runs it as lines.
 pub(crate) struct GamePanelCommand;
 
@@ -89,10 +90,8 @@ impl CommandDeclaration for GamePanelCommand {
   type Arguments = GamePanelArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GamePanelCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GamePanelArguments) -> ConsoleReply {
-    state.with_extension(Self::NAME, |panels: &mut GamePanels| {
-      ConsoleReply::Now(Self::switch(panels, arguments))
-    })
+impl ConsoleDeclaration<GameToolsFamily> for GamePanelCommand {
+  fn run(line: &mut GameToolsLine<'_>, arguments: GamePanelArguments) -> ConsoleReply {
+    ConsoleReply::Now(Self::switch(line.panels, arguments))
   }
 }

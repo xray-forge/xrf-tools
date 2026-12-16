@@ -4,6 +4,7 @@ use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_presentation::{GameFlowStage, GameLayerContext};
 use xrf_game_state::GameFrame;
 
+use crate::game_tools_state::GameToolsState;
 use crate::read::presentation_status::game_presentation_status_game::GamePresentationStatusGame;
 use crate::read::presentation_status::game_presentation_status_tools::GamePresentationStatusTools;
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
@@ -37,8 +38,8 @@ pub(crate) struct GamePresentationStatus {
 }
 
 impl GamePresentationStatus {
-  /// Reads the state of `context` at `now`.
-  pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
+  /// Reads the state of `context` and the tools' `tools` at `now`.
+  pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     Self {
       at: now,
       flow: context.flow.get_stage(),
@@ -47,8 +48,8 @@ impl GamePresentationStatus {
         .flow
         .get_running()
         .map(|running| GamePresentationStatusGame::read(running, now)),
-      view: GamePresentationStatusView::read(context, now),
-      tools: GamePresentationStatusTools::read(&context.extensions),
+      view: GamePresentationStatusView::read(context, &tools.panels, now),
+      tools: GamePresentationStatusTools::of(&tools.panels),
       is_window_input: context.window_input.is_playing(),
       is_background: context.background.is_background(&context.window_input),
       is_drawn_hidden: context.view.is_drawn_hidden(),

@@ -146,7 +146,7 @@ impl GameOverlay {
       is_menu: context.flow.is_menu_open(),
     };
 
-    self.tools.hold(holds, &context.extensions)
+    self.tools.hold(holds)
   }
 
   /// Reads what holds input now and returns the reply to the change from what held it when last read: seized or let

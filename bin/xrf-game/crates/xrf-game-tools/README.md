@@ -4,13 +4,18 @@ The developer tools the game is assembled with: the control endpoint's side in p
 and debug views, timing, process memory, the screenshot writer, the overlay's developer half and the reads only they
 answer. It names presentation and the simulation's crates, the wire and the other tools crates
 ([xrf-game-devtools](../xrf-game-devtools/README.md), [xrf-game-endpoint](../xrf-game-endpoint/README.md)), never the
-game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)). The game lends the tools its state
-through `GameExtensions`, deferred console effects and its overlay's hooks (`GameOverlayTools`).
+game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)). Presentation holds the tools as
+trait objects naming no tool: their console (`GameConsoleTools`), their overlay half (`GameOverlayTools`) and the
+screenshot taker (`GameScreenshotTaker`), and lends them its state, with deferred console effects for work after a line.
 
-`GameTools` is the one place the root assembles them from: `start` fills the extensions every run holds, `register`
-adds the tools' console commands to presentation's console, and `overlay` gives the developer half in a development run
-and `()` in a release run. The root keeps the run's assembly: it builds the console (`GameRun::create_console`), starts
-the endpoint and pushes `GameControl` as the topmost layer, and fills `GameScreenshotDirectories` from its directories.
+The tools' own state (`GameToolsState`: open panels, process memory) is typed and theirs. `GameTools` holds it and is
+the one place the root assembles the tools from, every part it creates sharing that state on the main thread:
+`create_console` wraps presentation's commands into the tools' family (`GameToolsFamily`, whose line lends the panels
+beside presentation's) with the tools' own beside them, in every run, so a release run lists every command;
+`start_screenshots` gives the screenshot taker and `create_control` the endpoint's layer; `create_overlay` gives the
+developer half in a development run and `()` in a release run. The root keeps the run's assembly: it builds the console,
+starts the endpoint and pushes `GameControl` as the topmost layer, and fills `GameScreenshotDirectories` from its
+directories.
 
 ## Parts
 
@@ -18,13 +23,14 @@ Each part keeps the module path it had below the root's `tools/` (`crate::devtoo
 
 | Module          | Holds                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------- |
-| `game_tools.rs` | `GameTools`: the tools' extensions, console commands and overlay half, as the root assembles them.      |
+| `game_tools.rs` | `GameTools`: the tools' state (`game_tools_state.rs`) and every part the root assembles over it.        |
+| `console/`      | The tools' console family over presentation's, its line, and the console holding the registry.          |
 | `control/`      | The control endpoint's layer: the bridge's reads, input, waits, captures and console lines in play.     |
 | `devtools/`     | The panels and the menu bar over `xrf-game-devtools`, their sources, asks and commands.                 |
 | `draw/`         | Drawing A-Life and the level into the view, the renderer's debug views and their commands.              |
 | `overlay/`      | The overlay's developer half: the drawer, the tools' keys, readouts, panels and menu bar.               |
 | `read/`         | Reads only the tools answer: the status, the presentation's status, the frame, drawing and the weather. |
-| `screenshot/`   | The screenshot writer: jobs off the main thread, file names, PNG with its metadata, the directories.    |
+| `screenshot/`   | The screenshot taker and writer: jobs off the main thread, file names, PNG with metadata, directories.  |
 | `timing/`       | The loop's tick times, the main thread's times as text and the `timings` commands.                      |
 | `memory/`       | The process's memory, watched for the status and the graphics panel.                                    |
 
@@ -41,12 +47,12 @@ wire's, with the other facts the wire restates.
 
 ## Fixtures
 
-The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_tools`): the extensions `GameTools::start`
-fills and a saved screenshot with its metadata. It turns on presentation's fixtures, which it builds on, and with them
+The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_tools`): a saved screenshot with its
+metadata. It turns on presentation's fixtures, which it builds on, and with them
 the server's. Nothing in a normal build turns it on.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-tools` from the repository root. The tools' tests play presentation's console with
-the tools' commands and extensions (presentation's `GamePlayedFixture`); tests of the run's assembled console, the
-description or the launch plan stay in the root's `src/tests/`.
+the tools' commands and state (presentation's `GamePlayedFixture` over `GameTools`); tests of the run's assembled
+console, the description or the launch plan stay in the root's `src/tests/`.

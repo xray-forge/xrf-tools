@@ -7,7 +7,7 @@ use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsWeather, DevtoolsWeatherRequest};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_presentation::{
-  GameConsole, GameExtensions, GameFrameTimes, GameWeather, GameWeatherNames, GameWeatherView, GameWindowInput,
+  GameConsole, GameFrameTimes, GameWeather, GameWeatherNames, GameWeatherView, GameWindowInput,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
@@ -18,7 +18,7 @@ use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::devtools::game_weather_panel::GameWeatherPanel;
-use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, names};
+use crate::tests::fixtures::{StubView, console, create_lent, lend_play, names};
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.
 const WAIT: Duration = Duration::from_secs(5);
@@ -266,7 +266,6 @@ fn refuses_a_cycle_no_line_takes_under_the_pickers_until_one_is_taken() {
 fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
   let mut panel: GameWeatherPanel = GameWeatherPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   panel
@@ -275,11 +274,9 @@ fn has_the_console_refuse_the_time_with_no_game_as_it_refuses_a_typed_line() {
     .ask(DevtoolsWeatherRequest::TimeOfDay(String::from("21:00")));
 
   for GamePanelAsk::Console(line) in panel.take_asks() {
-    let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
-      None,
-      &line,
-    ) else {
+    let ConsoleReply::Now(answer) =
+      console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, &line)
+    else {
       panic!("'{line}' answered later");
     };
 

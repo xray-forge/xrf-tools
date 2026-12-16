@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_draw_kind::GameDrawKind;
 
@@ -16,8 +17,8 @@ pub(crate) struct GameDrawArguments {
   pub(crate) switch: Option<bool>,
 }
 
-/// `draw [kind] [on|off]`: lists what the view can draw of A-Life and the level, or draws one, kept with the open
-/// panels the game is assembled with (`GamePanels`). It belongs to presentation: never saved, recorded or sent to the
+/// `draw [kind] [on|off]`: lists what the view can draw of A-Life and the level, or draws one, kept with the tools'
+/// open panels (`GamePanels`). It belongs to presentation: never saved, recorded or sent to the
 /// loop, and works without a game, while paused and during replays. The View menu runs it as lines.
 pub(crate) struct GameDrawCommand;
 
@@ -81,10 +82,8 @@ impl CommandDeclaration for GameDrawCommand {
   type Arguments = GameDrawArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameDrawCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameDrawArguments) -> ConsoleReply {
-    state.with_extension(Self::NAME, |panels: &mut GamePanels| {
-      ConsoleReply::Now(Self::switch(panels, arguments))
-    })
+impl ConsoleDeclaration<GameToolsFamily> for GameDrawCommand {
+  fn run(line: &mut GameToolsLine<'_>, arguments: GameDrawArguments) -> ConsoleReply {
+    ConsoleReply::Now(Self::switch(line.panels, arguments))
   }
 }

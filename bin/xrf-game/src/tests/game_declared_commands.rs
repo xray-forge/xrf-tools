@@ -1,11 +1,10 @@
 use xrf_game_command::CommandAvailability;
-use xrf_game_presentation::GameConsole;
 
 use crate::tests::fixtures::console;
 
-/// Every registered command, each declared, by its whole name with the availability it states, the console's and the
-/// tools' alike.
-const DECLARED: [(&str, CommandAvailability); 70] = [
+/// Every command a line runs, each declared, by its whole name with the availability it states, the console's own
+/// `help`, the systems' and the tools' alike.
+const DECLARED: [(&str, CommandAvailability); 71] = [
   ("alife", CommandAvailability::Development),
   ("alife events", CommandAvailability::Development),
   ("alife status", CommandAvailability::Development),
@@ -16,6 +15,7 @@ const DECLARED: [(&str, CommandAvailability); 70] = [
   ("camera pose", CommandAvailability::Development),
   ("draw", CommandAvailability::Development),
   ("find", CommandAvailability::Development),
+  ("help", CommandAvailability::Release),
   ("hooks", CommandAvailability::Development),
   ("inspect", CommandAvailability::Development),
   ("inventory", CommandAvailability::Development),
@@ -80,18 +80,17 @@ const DECLARED: [(&str, CommandAvailability); 70] = [
 
 #[test]
 fn declares_every_registered_command_with_the_availability_it_states() {
-  let console: GameConsole = console();
-  let registered: Vec<(&str, CommandAvailability)> = console
-    .list_commands()
-    .map(|command| (command.name.as_str(), command.availability))
+  let registered: Vec<(String, CommandAvailability)> = console()
+    .list_infos()
+    .into_iter()
+    .map(|info| (info.signature.format_name(), info.signature.availability))
+    .collect();
+  let declared: Vec<(String, CommandAvailability)> = DECLARED
+    .into_iter()
+    .map(|(name, availability)| (String::from(name), availability))
     .collect();
 
-  assert_eq!(registered, DECLARED);
-  assert_eq!(
-    console.find_availability("help"),
-    Some(CommandAvailability::Release),
-    "the console's own help is declared too"
-  );
+  assert_eq!(registered, declared);
 }
 
 /// A command is exposed by its declaration alone, registered by its own system with the call it names: no list kept
@@ -100,11 +99,13 @@ fn declares_every_registered_command_with_the_availability_it_states() {
 #[test]
 fn registers_each_exposed_command_with_the_call_its_declaration_names_by_its_own_system() {
   let exposed: Vec<String> = console()
-    .list_commands()
-    .filter_map(|command| {
-      command
+    .list_infos()
+    .into_iter()
+    .filter_map(|info| {
+      info
+        .signature
         .exposure
-        .map(|exposure| format!("{} as {}", command.name, exposure.call))
+        .map(|exposure| format!("{} as {}", info.signature.format_name(), exposure.call))
     })
     .collect();
 

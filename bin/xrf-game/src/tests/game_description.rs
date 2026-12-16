@@ -24,7 +24,11 @@ fn find_command<'a>(description: &'a GameDescription, name: &str) -> &'a GameCon
 #[test]
 fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each_time() {
   let description: GameDescription = GameDescriber::describe();
-  let mut registered: Vec<String> = console().list_commands().map(|command| command.name.clone()).collect();
+  let registered: Vec<String> = console()
+    .list_infos()
+    .into_iter()
+    .map(|info| info.signature.format_name())
+    .collect();
   let described: Vec<&str> = description
     .console
     .commands
@@ -32,12 +36,9 @@ fn describes_every_command_a_console_line_runs_and_each_launch_option_alike_each
     .map(|command| command.name.as_str())
     .collect();
 
-  registered.push(String::from("help"));
-  registered.sort();
-
   assert_eq!(
     described, registered,
-    "every registered command and the console's own help, by name"
+    "every command a line runs, the console's own help among them, by name"
   );
   assert_eq!(
     find_command(&description, "help").availability,

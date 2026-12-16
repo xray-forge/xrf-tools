@@ -1,8 +1,5 @@
-use std::sync::Arc;
-
 use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments};
 use xrf_game_server::fixtures::fixture_server::read_back;
-use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
@@ -22,8 +19,8 @@ use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
 use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
 use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
-use crate::console::game_console::GameConsole;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
+use crate::tests::fixtures::console;
 
 #[test]
 fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
@@ -102,13 +99,14 @@ fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
 /// `camera pose` is the camera group's, so a console assembled without the tools exposes it too.
 #[test]
 fn exposes_the_camera_pose_from_the_camera_group() {
-  let console: GameConsole = GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives())));
-  let exposed: Vec<String> = console
-    .list_commands()
-    .filter_map(|command| {
-      command
+  let exposed: Vec<String> = console()
+    .list_infos()
+    .into_iter()
+    .filter_map(|info| {
+      info
+        .signature
         .exposure
-        .map(|exposure| format!("{} as {}", command.name, exposure.call))
+        .map(|exposure| format!("{} as {}", info.signature.format_name(), exposure.call))
     })
     .collect();
 

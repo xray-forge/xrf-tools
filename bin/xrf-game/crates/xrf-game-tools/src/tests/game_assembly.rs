@@ -1,22 +1,21 @@
 //! What a run is assembled with by its level: a release run's overlay has no tools half and keeps the player's keys
-//! (the screenshot, Pause, the quick keys and the takeover chord); a development run's keeps the tools whole. Both
-//! start every extension, so where the game stands reads the same in each.
+//! (the screenshot, Pause, the quick keys and the takeover chord); a development run's keeps the tools whole. Both hold
+//! the tools' console and state, which every part the tools create shares, so where the game stands reads the same in
+//! each.
 
 use std::sync::Arc;
 
 use log::Level;
+use xrf_game_command::CommandAvailability;
+use xrf_game_console::ConsoleAnswer;
 use xrf_game_overlay::{OverlayHolds, OverlaySetup};
-use xrf_game_presentation::{
-  GameBindingPress, GameExtensions, GameMainTimes, GameOverlay, GameOverlayTools, GameScreenshotTaker,
-  GameWindowTakeover,
-};
+use xrf_game_presentation::{GameBindingPress, GameOverlay, GameOverlayTools, GameWindowTakeover};
+use xrf_game_settings::GameSettings;
 use xrf_logging::LogTail;
 
-use crate::devtools::game_panels::GamePanels;
 use crate::game_tools::GameTools;
-use crate::memory::game_memory_watch::GameMemoryWatch;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
-use crate::tests::fixtures::extensions;
+use crate::tests::fixtures::{Played, panels_mut};
 
 /// Nothing of the game's holding input.
 const NONE: OverlayHolds = OverlayHolds {
@@ -26,27 +25,24 @@ const NONE: OverlayHolds = OverlayHolds {
   is_menu: false,
 };
 
-/// Creates the overlay's tools half a run at `is_development` is assembled with.
-fn overlay(is_development: bool) -> Box<dyn GameOverlayTools> {
-  GameTools::overlay(Arc::new(LogTail::new(Level::Info, 10)), is_development)
+/// Creates the overlay's tools half a run at `is_development` is assembled with over `tools`.
+fn overlay(tools: &GameTools, is_development: bool) -> Box<dyn GameOverlayTools> {
+  tools.create_overlay(Arc::new(LogTail::new(Level::Info, 10)), is_development)
 }
 
-/// Creates the extensions with tools mode switched on, as a `tools on` line would leave them.
-fn extensions_in_tools_mode() -> GameExtensions {
-  let mut extensions: GameExtensions = extensions();
+/// Creates the tools with tools mode switched on, as a `tools on` line would leave them.
+fn in_tools_mode() -> GameTools {
+  let tools: GameTools = GameTools::default();
 
-  extensions
-    .get_mut::<GamePanels>()
-    .expect("the assembly inserts the panels")
-    .set_tools(true);
-  extensions
+  panels_mut(&tools).set_tools(true);
+  tools
 }
 
 #[test]
 fn assembles_a_release_run_with_no_tools_half_and_a_development_run_with_the_whole() {
-  let in_tools_mode: GameExtensions = extensions_in_tools_mode();
-  let mut release: Box<dyn GameOverlayTools> = overlay(false);
-  let mut development: Box<dyn GameOverlayTools> = overlay(true);
+  let in_tools_mode: GameTools = in_tools_mode();
+  let mut release: Box<dyn GameOverlayTools> = overlay(&in_tools_mode, false);
+  let mut development: Box<dyn GameOverlayTools> = overlay(&in_tools_mode, true);
 
   assert_eq!(
     release.get_setup(),
@@ -54,27 +50,43 @@ fn assembles_a_release_run_with_no_tools_half_and_a_development_run_with_the_who
     "no console key to leave untyped"
   );
   assert_eq!(
-    release.hold(NONE, &in_tools_mode),
+    release.hold(NONE),
     NONE,
     "no drawer and no tools mode hold input, whatever the panels hold"
   );
   assert!(release.lend().is_none(), "no readouts, menu bar or panels to build");
 
   assert_eq!(development.get_setup(), GameToolsDrawer::SETUP);
-  assert!(development.hold(NONE, &in_tools_mode).is_tools);
+  assert!(development.hold(NONE).is_tools);
   assert!(development.lend().is_some());
 }
 
+/// The tools' console and their overlay half read one state: a `tools on` line run through the console shows in the
+/// overlay's hold. A release run's console holds the tools' commands too, listed and refused as development ones.
 #[test]
-fn starts_every_extension_whatever_the_runs_level() {
-  let extensions: GameExtensions = extensions();
+fn shares_the_tools_state_between_their_console_and_overlay_whatever_the_runs_level() {
+  let mut played: Played = Played::new(GameSettings::default(), Vec::new());
+  let development: Box<dyn GameOverlayTools> = overlay(&played.assembly, true);
 
-  assert!(extensions.get::<GamePanels>().is_some());
-  assert!(extensions.get::<GameMemoryWatch>().is_some());
-  assert!(extensions.get::<GameMainTimes>().is_some());
+  assert!(!development.hold(NONE).is_tools);
+  assert_eq!(played.run("tools on").lines, ["tools on"]);
   assert!(
-    extensions.get::<Box<dyn GameScreenshotTaker>>().is_some(),
-    "the writer takes every run's shots"
+    development.hold(NONE).is_tools,
+    "the line's change, read by the overlay"
+  );
+
+  let mut release: Played = Played {
+    is_release: true,
+    ..Played::new(GameSettings::default(), Vec::new())
+  };
+
+  assert_eq!(
+    release.console.find_availability("tools on"),
+    Some(CommandAvailability::Development)
+  );
+  assert_eq!(
+    release.run("tools on"),
+    ConsoleAnswer::fail("'tools' is a development command; this run started without --development")
   );
 }
 
@@ -83,9 +95,9 @@ fn starts_every_extension_whatever_the_runs_level() {
 /// the tools in tools mode.
 #[test]
 fn sends_the_players_key_lines_in_a_release_run_and_a_tools_shot_in_tools_mode() {
-  let in_tools_mode: GameExtensions = extensions_in_tools_mode();
-  let is_release_tools: bool = overlay(false).hold(NONE, &in_tools_mode).is_tools;
-  let is_development_tools: bool = overlay(true).hold(NONE, &in_tools_mode).is_tools;
+  let in_tools_mode: GameTools = in_tools_mode();
+  let is_release_tools: bool = overlay(&in_tools_mode, false).hold(NONE).is_tools;
+  let is_development_tools: bool = overlay(&in_tools_mode, true).hold(NONE).is_tools;
   let line = |press: GameBindingPress, is_tools: bool| GameOverlay::create_key_line(press, is_tools);
 
   assert_eq!(

@@ -1,11 +1,13 @@
 #![doc = include_str!("../README.md")]
 
+pub(crate) mod console;
 pub(crate) mod control;
 pub(crate) mod devtools;
 pub(crate) mod draw;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
 pub(crate) mod game_tools;
+pub(crate) mod game_tools_state;
 pub(crate) mod memory;
 pub(crate) mod overlay;
 pub(crate) mod read;

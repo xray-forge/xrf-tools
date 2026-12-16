@@ -10,8 +10,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_endpoint::GameEndpoint;
 use xrf_game_platform::PlatformWaker;
 use xrf_game_presentation::{
-  GameConsole, GameExtensions, GameFlow, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer,
-  GameQuitReason, GameRunEnd, GameSaves, GameStartup, GameWindowInput,
+  GameConsole, GameFlow, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GameQuitReason,
+  GameRunEnd, GameSaves, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
@@ -121,11 +121,14 @@ impl GameRun {
       flow.start(request, true, !plan.run.is_attended())?;
     }
 
-    let console: GameConsole = Self::create_console(log.levels);
+    // Every part the tools create shares their state: the console, the endpoint's layer, the screenshot taker and the
+    // overlay's half.
+    let tools: GameTools = GameTools::default();
+    let console: GameConsole = tools.create_console(log.levels);
     // It answers once the game started at launch stands ready, or the first frame is drawn with none started.
     let control: Option<GameControl> =
       Self::start_endpoint(window, directories, &console, waker.to_waker())?.map(|endpoint| {
-        GameControl::new(
+        tools.create_control(
           endpoint,
           is_starting,
           GameWaitLog {
@@ -135,11 +138,13 @@ impl GameRun {
         )
       });
 
-    let screenshots: GameScreenshotDirectories = GameScreenshotDirectories {
-      screenshots: directories.get_screenshots_directory(),
-      captures: directories.get_captures_directory(),
-    };
-    let extensions: GameExtensions = GameTools::start(screenshots, waker.to_waker())?;
+    let screenshot_taker: Box<dyn GameScreenshotTaker> = tools.start_screenshots(
+      GameScreenshotDirectories {
+        screenshots: directories.get_screenshots_directory(),
+        captures: directories.get_captures_directory(),
+      },
+      waker.to_waker(),
+    )?;
 
     let mut app: GameApp = GameApp::start(&settings, directories, &pool, &waker)?;
 
@@ -163,7 +168,7 @@ impl GameRun {
         layers.push(control);
       }
 
-      layers.push(GameOverlay::new(GameTools::overlay(log.tail, window.is_development)));
+      layers.push(GameOverlay::new(tools.create_overlay(log.tail, window.is_development)));
       layers.push(GamePlayerLayer::default());
 
       let mut play: GamePlay<'_> = GamePlay::new(
@@ -176,7 +181,7 @@ impl GameRun {
           Self::get_window_input(window.window_input),
           console,
           // Ends with play, before the app stops the renderer the screenshot writer's jobs wait on.
-          extensions,
+          screenshot_taker,
         )
         .with_saves(GameSaves::new(directories.get_saves_directory()))
         .with_development(window.is_development),
@@ -201,10 +206,11 @@ impl GameRun {
     played.unwrap_or_else(|payload| panic::resume_unwind(payload))
   }
 
-  /// Creates the console the game is assembled with: every system's commands and the tools', `log level` setting
-  /// `log_levels`. It needs no game, window or data, so the game describes its console from it before anything starts.
+  /// Creates the console a run is assembled with (`GameTools::create_console`), over tools state of its own: every
+  /// system's commands and the tools', `log level` setting `log_levels`. It needs no game, window or data, so the game
+  /// describes its console from it before anything starts.
   pub(crate) fn create_console(log_levels: Arc<LogLevels>) -> GameConsole {
-    GameConsole::new(log_levels).with_commands(GameTools::register)
+    GameTools::default().create_console(log_levels)
   }
 
   /// Writes the shaders compiled into the game under `directory`, telling the terminal where.

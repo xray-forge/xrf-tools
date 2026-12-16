@@ -14,7 +14,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | Module        | Holds                                                                                                            |
 | ------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
-| `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.     |
+| `layer/`      | The layers each frame runs in order, their shared context and the player's input.                                |
 | `console/`    | The game console over the server's, presentation's own commands, the lends a line runs against, lines in flight. |
 | `read/`       | The camera's readings.                                                                                           |
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
@@ -47,10 +47,10 @@ wait leaves out, and window input switched, `xrf_game::control`, the bridge's se
 
 The `fixtures` feature serves a dependent crate's tests: view doubles, window events, a silent audio server and an
 emptied temporary directory (`fixtures::fixture_presentation`), the console's lends, answers, the lines the player's
-screens send and a line run against default lends (`fixtures::fixture_console`), a console played over the test game
-as play holds it, over the server's test game, its commands and extensions named by its user's assembly
-(`fixtures::fixture_played`), and the console's reads of its registry (`GameConsole::list_commands`). It turns on the
-server's fixtures, whose test game the played console runs and whose waits and read-backs its users take, and
+screens send and a line run against default lends (`fixtures::fixture_console`), a console played over the test game as
+play holds it, over the server's test game, its commands named by its user's assembly, which a test reads back
+(`fixtures::fixture_played`), and the console's reads of its registry (`GameConsole::find_availability`). It turns on
+the server's fixtures, whose test game the played console runs and whose waits and read-backs its users take, and
 `xrf-game-state`'s and `xrf-logging`'s, whose rules its log commands start from. Nothing in a normal build turns it on.
 
 ## Checks

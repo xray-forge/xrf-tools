@@ -4,9 +4,10 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState, GameFrameTimes, GameFrameTimesSummary};
+use xrf_game_presentation::{GameFrameTimes, GameFrameTimesSummary};
 
-use crate::devtools::game_panels::GamePanels;
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 
 /// What `timings frame` takes: the seconds of frames to read back.
@@ -51,8 +52,8 @@ impl CommandDeclaration for GameTimingsFrameCommand {
   type Arguments = GameTimingsFrameArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsFrameCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameTimingsFrameArguments) -> ConsoleReply {
+impl ConsoleDeclaration<GameToolsFamily> for GameTimingsFrameCommand {
+  fn run(line: &mut GameToolsLine<'_>, arguments: GameTimingsFrameArguments) -> ConsoleReply {
     // The declared bounds are the kept history's, so a span past them is refused before here.
     let span: Option<Duration> = arguments.seconds.map_or(Some(Self::SPAN), GameFrameTimes::check_span);
     let Some(span) = span else {
@@ -61,10 +62,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsFrameCommand {
         arguments.seconds.unwrap_or_default()
       )));
     };
-    let drawing: Vec<String> = state
-      .find_extension::<GamePanels>()
-      .map_or_else(Vec::new, GamePanels::describe_drawn);
+    let drawing: Vec<String> = line.panels.describe_drawn();
 
-    ConsoleReply::Now(state.with_frame_times(|frame_times| Self::describe(frame_times, span, drawing)))
+    ConsoleReply::Now(
+      line
+        .console
+        .with_frame_times(|frame_times| Self::describe(frame_times, span, drawing)),
+    )
   }
 }

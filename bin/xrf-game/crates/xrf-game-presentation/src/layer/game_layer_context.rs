@@ -21,19 +21,20 @@ use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::game_running::GameRunning;
+use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_view::GameView;
 use crate::save::game_load_flight::GameLoadFlight;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
+use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
 /// Shared presentation layer state: window and view, run settings, flow (load, game, control rotation), window input,
-/// whether the game is in the background, the extensions the game is assembled with (the tools' state), the console and
-/// whether the run is a development one. Play owns it and lends it to each layer in turn, so no layer holds another.
+/// whether the game is in the background, the main thread's times, the screenshot taker, the console and whether the
+/// run is a development one. Play owns it and lends it to each layer in turn, so no layer holds another.
 pub struct GameLayerContext<'a> {
   pub window: &'a mut PlatformWindow,
   pub view: &'a GameView,
@@ -47,9 +48,10 @@ pub struct GameLayerContext<'a> {
   /// Whether the game is in the background, followed by play from every window event and told to the renderer and the
   /// running game's mixer on change.
   pub background: GameBackground,
-  /// State kept for what the game is assembled with, one value per type: the tools' open panels, process memory, main
-  /// thread times and screenshot writer, lent to console lines and read by the layers that name them; ended with play.
-  pub extensions: GameExtensions,
+  /// What the main thread's work cost, recorded by play and the overlay's builds, lent to console lines.
+  pub main_times: GameMainTimes,
+  /// Takes the shots play is asked for: the screenshot writer the game is assembled with, ended with play.
+  pub screenshot_taker: Box<dyn GameScreenshotTaker>,
   /// Saves written and loads on their way.
   saves: GameSaves,
   console: GameConsole,
@@ -63,8 +65,8 @@ pub struct GameLayerContext<'a> {
 }
 
 impl<'a> GameLayerContext<'a> {
-  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and the
-  /// `extensions` the game is assembled with, keeping no saves until given a store (`with_saves`), and a release run
+  /// Creates the context for `window` and `view` with `settings`, `flow`, initial `window_input`, `console` and
+  /// `screenshot_taker`, nothing timed yet, keeping no saves until given a store (`with_saves`), and a release run
   /// until given the run's level (`with_development`), so a context never given it refuses development commands.
   pub fn new(
     window: &'a mut PlatformWindow,
@@ -73,7 +75,7 @@ impl<'a> GameLayerContext<'a> {
     flow: GameFlow,
     window_input: GameWindowInput,
     console: GameConsole,
-    extensions: GameExtensions,
+    screenshot_taker: Box<dyn GameScreenshotTaker>,
   ) -> Self {
     let background: GameBackground = GameBackground::of_window(window);
 
@@ -84,7 +86,8 @@ impl<'a> GameLayerContext<'a> {
       flow,
       window_input,
       background,
-      extensions,
+      main_times: GameMainTimes::default(),
+      screenshot_taker,
       saves: GameSaves::new(None),
       console,
       console_flights: GameConsoleFlights::default(),
@@ -157,7 +160,7 @@ impl<'a> GameLayerContext<'a> {
       GameConsolePlay {
         settings: &mut self.settings,
         window_input: &mut self.window_input,
-        extensions: &mut self.extensions,
+        main_times: &self.main_times,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
         is_development: self.is_development,
@@ -332,7 +335,7 @@ impl<'a> GameLayerContext<'a> {
       GameConsolePlay {
         settings: &mut self.settings,
         window_input: &mut self.window_input,
-        extensions: &mut self.extensions,
+        main_times: &self.main_times,
         flow: self.flow.get_stage(),
         levels: self.flow.list_levels(),
         is_development: self.is_development,

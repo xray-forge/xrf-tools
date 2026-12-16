@@ -31,8 +31,8 @@ const TOOLS: Layer = Layer {
   crates: &["xrf_game_tools", "xrf_game_devtools", "xrf_game_endpoint"],
   homes: &["run/", "main.rs"],
   fixes: "move the code into `xrf-game-tools`; have the run's assembly pass the file what it needs from the tools; \
-          take the tool's state through `GameExtensions`, which `GameTools` fills; or have the tool answer through a \
-          deferred console effect",
+          take the tool's state through a part `GameTools` creates; or have the tool answer through a deferred console \
+          effect",
 };
 
 /// The layers, each a row; a new layer is one more.

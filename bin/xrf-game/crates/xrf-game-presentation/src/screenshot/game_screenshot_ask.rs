@@ -5,7 +5,6 @@ use crate::layer::game_layer_context::GameLayerContext;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
-use crate::screenshot::game_screenshot_taker::GameScreenshotTaker;
 
 /// Screenshot request to play: kind, filing place and the reply channel for the result. A console line leaves it to
 /// play as deferred work; the bridge's capture takes it at once.
@@ -20,19 +19,12 @@ pub struct GameScreenshotAsk {
 }
 
 impl GameScreenshotAsk {
-  /// Refusal of a game assembled without a screenshot taker.
-  pub(crate) const NOT_BUILT_IN: &'static str = "the screenshot writer is not built in this game";
-
   /// Log target of every shot asked, saved or refused.
   pub const TARGET: &'static str = "xrf_game_presentation::screenshot";
 
-  /// Takes the shot of the current view through the taker the game is assembled with (`GameScreenshotTaker`), or
-  /// refuses it at once where there is none.
+  /// Takes the shot of the current view through the taker the game is assembled with (`GameScreenshotTaker`).
   pub fn take(self, context: &GameLayerContext<'_>) {
-    match context.extensions.get::<Box<dyn GameScreenshotTaker>>() {
-      Some(taker) => taker.take(self, context),
-      None => Self::refuse(&self.reply, String::from(Self::NOT_BUILT_IN)),
-    }
+    context.screenshot_taker.take(self, context);
   }
 
   /// Refuses a shot for `reason` on `reply` and logs it.

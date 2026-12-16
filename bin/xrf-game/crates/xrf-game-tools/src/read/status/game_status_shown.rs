@@ -2,6 +2,7 @@ use std::time::Instant;
 
 use xrf_game_presentation::GameLayerContext;
 
+use crate::game_tools_state::GameToolsState;
 use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::read::status::game_status_measured::GameStatusMeasured;
 
@@ -16,11 +17,11 @@ pub(crate) struct GameStatusShown {
 }
 
 impl GameStatusShown {
-  /// Reads what `context` shows at `now`.
-  pub(crate) fn read(context: &GameLayerContext<'_>, now: Instant) -> Self {
+  /// Reads what `context` and the tools' `tools` show at `now`.
+  pub(crate) fn read(context: &GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     Self {
-      presentation_status: GamePresentationStatus::read(context, now),
-      measured: GameStatusMeasured::read(context),
+      presentation_status: GamePresentationStatus::read(context, tools, now),
+      measured: GameStatusMeasured::read(context, tools),
     }
   }
 }

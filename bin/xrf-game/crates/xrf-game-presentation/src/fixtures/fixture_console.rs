@@ -20,7 +20,6 @@ use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -37,24 +36,23 @@ pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::defau
 /// Empty A-Life history for lends that read nothing of it.
 pub static NOTHING_TOLD: LazyLock<GameAlifeHistory> = LazyLock::new(GameAlifeHistory::default);
 
-/// Creates the play lend for a console line over `settings`, `extensions` and `window_input`, with a game played in a
+/// Creates the play lend for a console line over `settings` and `window_input`, nothing timed, with a game played in a
 /// development run.
 pub fn lend_play<'a>(
   settings: &'a mut GameSettingsStore,
-  extensions: &'a mut GameExtensions,
   window_input: &'a mut GameWindowInput,
 ) -> GameConsolePlay<'a> {
   GameConsolePlay {
     settings,
     window_input,
-    extensions,
+    main_times: &UNTIMED,
     flow: GameFlowStage::Playing,
     levels: Vec::new(),
     is_development: true,
   }
 }
 
-/// Runs `line` in `console` with default settings, window input and no extension, plus `game_loop` with still weather
+/// Runs `line` in `console` with default settings and window input, nothing timed, plus `game_loop` with still weather
 /// and music and `camera_manager` when it runs.
 pub fn run_line(
   console: &mut GameConsole,
@@ -81,7 +79,7 @@ pub fn run_values(
   })
 }
 
-/// Runs `execute` against default settings, window input and no extension, plus `game_loop` with still weather and
+/// Runs `execute` against default settings and window input, nothing timed, plus `game_loop` with still weather and
 /// music and `camera_manager` when it runs.
 fn run_lent(
   game_loop: Option<&GameLoop<GameState>>,
@@ -89,13 +87,12 @@ fn run_lent(
   execute: impl FnOnce(GameConsolePlay<'_>, Option<GameConsoleGame<'_>>) -> ConsoleReply,
 ) -> ConsoleReply {
   let mut settings: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = GameExtensions::default();
   let mut window_input: GameWindowInput = GameWindowInput::default();
   let mut weather: GameWeather = GameWeather::default();
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
 
   execute(
-    lend_play(&mut settings, &mut extensions, &mut window_input),
+    lend_play(&mut settings, &mut window_input),
     game_loop.map(|game_loop| GameConsoleGame {
       server: GameServerGame {
         game_loop,

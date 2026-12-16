@@ -1,8 +1,9 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 use xrf_game_server::GameServerLine;
 
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::timing::commands::game_timings_commands::GameTimingsCommands;
 use crate::timing::game_tick_times::GameTickTimes;
 
@@ -21,9 +22,9 @@ impl CommandDeclaration for GameTimingsTickCommand {
   type Arguments = CommandNoArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameTimingsTickCommand {
-  fn run(state: &mut GameConsoleState<'_>, _: CommandNoArguments) -> ConsoleReply {
-    ConsoleReply::Now(match state.server.get_loop() {
+impl ConsoleDeclaration<GameToolsFamily> for GameTimingsTickCommand {
+  fn run(line: &mut GameToolsLine<'_>, _: CommandNoArguments) -> ConsoleReply {
+    ConsoleReply::Now(match line.console.server.get_loop() {
       Some(game_loop) => ConsoleAnswer::succeed(GameTickTimes::read(game_loop).describe()),
       None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     })

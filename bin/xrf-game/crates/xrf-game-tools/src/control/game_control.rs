@@ -1,3 +1,5 @@
+use std::cell::{Ref, RefCell};
+use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
@@ -25,6 +27,7 @@ use crate::control::game_wait::GameWait;
 use crate::control::game_wait_goal::GameWaitGoal;
 use crate::control::game_wait_log::GameWaitLog;
 use crate::devtools::game_panel_context::GamePanelContext;
+use crate::game_tools_state::GameToolsState;
 use crate::read::status::game_status_shown::GameStatusShown;
 
 /// Control endpoint handler, the topmost presentation layer: panel reads, the game's description, exposed commands,
@@ -48,6 +51,8 @@ pub struct GameControl {
   waits: Vec<GameControlWait>,
   /// Log watched by waits.
   log: GameWaitLog,
+  /// The tools' state, read into panel and status reads.
+  tools: Rc<RefCell<GameToolsState>>,
 }
 
 impl GameControl {
@@ -61,8 +66,13 @@ impl GameControl {
   const ENDED: &'static str = "the game ended before it answered";
 
   /// Creates a handler for `endpoint`, ready once a game started at launch stands ready when `is_starting`, its waits
-  /// watching `log`.
-  pub fn new(endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> Self {
+  /// watching `log`, its reads reading the tools' state `tools`.
+  pub(crate) fn new(
+    endpoint: GameEndpoint,
+    is_starting: bool,
+    log: GameWaitLog,
+    tools: Rc<RefCell<GameToolsState>>,
+  ) -> Self {
     Self {
       endpoint,
       is_starting,
@@ -71,6 +81,7 @@ impl GameControl {
       input: GameControlInput::default(),
       waits: Vec::new(),
       log,
+      tools,
     }
   }
 
@@ -161,11 +172,12 @@ impl GameControl {
       },
       GameRequestKind::Wait(request) => self.wait(id, request, context),
       GameRequestKind::Read { subject } => {
-        let panel_context: GamePanelContext<'_> = GamePanelContext::of(context, now);
+        let tools: Ref<'_, GameToolsState> = self.tools.borrow();
+        let panel_context: GamePanelContext<'_> = GamePanelContext::of(context, &tools, now);
 
         match self
           .read
-          .read(subject, &panel_context, || GameStatusShown::read(context, now))
+          .read(subject, &panel_context, || GameStatusShown::read(context, &tools, now))
         {
           GameReadReply::Now(Ok(result)) => self.endpoint.answer(&GameResponse::succeed(&id, result)),
           GameReadReply::Now(Err(reason)) => self.endpoint.answer(&GameResponse::fail(&id, reason)),

@@ -19,7 +19,6 @@ use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_console::{ACTOR_VIEW, NOTHING_TOLD, lend_play};
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::render::game_frame_times::GameFrameTimes;
 use crate::sound::game_sound_view::GameSoundView;
 use crate::tests::fixtures::console;
@@ -72,7 +71,6 @@ impl GameSoundView for MusicView {
 struct Played {
   store: GameSettingsStore,
   console: GameConsole,
-  extensions: GameExtensions,
   game: Option<GameLoop<GameState>>,
   weather: GameWeather,
   frame_times: Mutex<GameFrameTimes>,
@@ -89,7 +87,6 @@ impl Played {
     Self {
       store: GameSettingsStore::new(GameSettings::default(), Vec::new()),
       console: console(),
-      extensions: GameExtensions::default(),
       game,
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
@@ -114,11 +111,10 @@ impl Played {
       camera_manager: &ACTOR_VIEW,
     });
 
-    match self.console.execute(
-      lend_play(&mut self.store, &mut self.extensions, &mut GameWindowInput::default()),
-      game,
-      line,
-    ) {
+    match self
+      .console
+      .execute(lend_play(&mut self.store, &mut GameWindowInput::default()), game, line)
+    {
       ConsoleReply::Now(answer) => answer,
       ConsoleReply::Later(_) => panic!("'{line}' answered later"),
     }

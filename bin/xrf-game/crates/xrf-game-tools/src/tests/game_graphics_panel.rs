@@ -7,9 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_devtools::{
   DevtoolsGraphics, DevtoolsGraphicsRequest, DevtoolsProcessMemory, DevtoolsSetting, DevtoolsSettingChoice,
 };
-use xrf_game_presentation::{
-  GameConsole, GameExtensions, GameFrameTimes, GameMainTimes, GameMemoryView, GameWindowInput,
-};
+use xrf_game_presentation::{GameConsole, GameFrameTimes, GameMainTimes, GameMemoryView, GameWindowInput};
 use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
 use xrf_renderer_contract::{RenderFrameReport, RenderMemoryReport};
 use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
@@ -20,7 +18,7 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_settings::GamePanelSettings;
 use crate::devtools::game_panel_source::GamePanelSource;
 use crate::memory::game_process_memory::GameProcessMemory;
-use crate::tests::fixtures::{console, create_lent, extensions, lend_play};
+use crate::tests::fixtures::{console, create_lent, lend_play};
 use crate::timing::game_main_times_text::GameMainTimesText;
 
 /// Returns the value `graphics` shows for the setting at `path`; `None` when absent or unset.
@@ -369,7 +367,7 @@ fn fills_the_main_threads_table_from_its_times_with_every_part_listed() {
   let times: GameMainTimes = GameMainTimes::default();
 
   panel.fill(&GamePanelContext {
-    main_times: Some(&times),
+    main_times: &times,
     ..lend(&store, &frame_times, None)
   });
 
@@ -412,7 +410,6 @@ fn lists_the_settings_again_only_once_the_store_changed() {
 fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
   let graphics: &mut DevtoolsGraphics = panel.get_view_mut().get_graphics_mut();
 
@@ -439,16 +436,12 @@ fn sets_what_the_panel_asks_through_the_console_with_its_refusals() {
 
   let answers: Vec<ConsoleAnswer> = lines
     .iter()
-    .map(|line| {
-      match console.execute(
-        lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
-        None,
-        line,
-      ) {
+    .map(
+      |line| match console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, line) {
         ConsoleReply::Now(answer) => answer,
         ConsoleReply::Later(_) => panic!("'{line}' answered later"),
-      }
-    })
+      },
+    )
     .collect();
 
   assert!(!answers[0].is_failed && !answers[1].is_failed);
@@ -463,7 +456,6 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
   let frame_times: Mutex<GameFrameTimes> = Mutex::new(GameFrameTimes::default());
-  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   store
@@ -493,11 +485,9 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 
   assert_eq!(lines, ["render.frame_rate.limit none"]);
 
-  let ConsoleReply::Now(answer) = console.execute(
-    lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
-    None,
-    &lines[0],
-  ) else {
+  let ConsoleReply::Now(answer) =
+    console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, &lines[0])
+  else {
     panic!("'{}' answered later", lines[0]);
   };
 
@@ -521,7 +511,6 @@ fn lists_an_optional_setting_unset_as_holding_none_and_unsets_one_the_panel_asks
 fn carries_a_value_holding_spaces_to_the_setting_whole() {
   let mut panel: GameGraphicsPanel = GameGraphicsPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   panel
@@ -533,11 +522,9 @@ fn carries_a_value_holding_spaces_to_the_setting_whole() {
     });
 
   for line in take_lines(&mut panel) {
-    let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
-      None,
-      &line,
-    ) else {
+    let ConsoleReply::Now(answer) =
+      console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, &line)
+    else {
       panic!("'{line}' answered later");
     };
 

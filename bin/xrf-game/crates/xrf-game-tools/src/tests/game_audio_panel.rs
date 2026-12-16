@@ -6,9 +6,7 @@ use xrf_audio_scene::AudioVolumes;
 use xrf_error::XrfResult;
 use xrf_game_console::ConsoleReply;
 use xrf_game_devtools::{DevtoolsAnswerAge, DevtoolsAudio, DevtoolsAudioRequest};
-use xrf_game_presentation::{
-  GameConsole, GameExtensions, GameFrameTimes, GameSoundServer, GameSoundView, GameWindowInput,
-};
+use xrf_game_presentation::{GameConsole, GameFrameTimes, GameSoundServer, GameSoundView, GameWindowInput};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_renderer_contract::RenderSceneId;
 use xrf_setting_schema::{SettingKind, SettingValue};
@@ -21,7 +19,7 @@ use crate::devtools::game_audio_panel::GameAudioPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_source::GamePanelSource;
-use crate::tests::fixtures::{StubView, console, create_lent, extensions, lend_play, silent_audio};
+use crate::tests::fixtures::{StubView, console, create_lent, lend_play, silent_audio};
 
 /// View double showing scene 1 playing `voices` at 09:30 game time, with a track, a channel, a refusal and the last
 /// joined audio side.
@@ -305,7 +303,6 @@ fn refuses_a_track_no_line_takes_under_the_list_until_one_is_taken() {
 fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes_it_without_a_game() {
   let mut panel: GameAudioPanel = GameAudioPanel::default();
   let mut store: GameSettingsStore = GameSettingsStore::new(GameSettings::default(), Vec::new());
-  let mut extensions: GameExtensions = extensions();
   let mut console: GameConsole = console();
 
   for (path, value) in [("audio.volumes.music", 0.25), ("audio.background", 0.33)] {
@@ -325,11 +322,8 @@ fn makes_each_setting_let_go_the_console_line_that_sets_it_and_the_console_takes
   assert!(panel.take_asks().is_empty(), "taken once");
 
   for line in &lines {
-    let ConsoleReply::Now(answer) = console.execute(
-      lend_play(&mut store, &mut extensions, &mut GameWindowInput::default()),
-      None,
-      line,
-    ) else {
+    let ConsoleReply::Now(answer) = console.execute(lend_play(&mut store, &mut GameWindowInput::default()), None, line)
+    else {
       panic!("'{line}' answered later");
     };
 

@@ -2,7 +2,6 @@ use std::collections::BTreeSet;
 
 use xrf_game_devtools::DevtoolsPanelKind;
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::GameExtensions;
 
 use crate::devtools::game_panels::GamePanels;
 
@@ -20,12 +19,6 @@ pub(crate) struct GamePresentationStatusTools {
 }
 
 impl GamePresentationStatusTools {
-  /// Reads the tools state from the open panels among `extensions`; tools off and nothing open in a game assembled
-  /// without them.
-  pub(crate) fn read(extensions: &GameExtensions) -> Self {
-    extensions.get::<GamePanels>().map(Self::of).unwrap_or_default()
-  }
-
   /// Returns the tools state `panels` hold.
   pub(crate) fn of(panels: &GamePanels) -> Self {
     Self {

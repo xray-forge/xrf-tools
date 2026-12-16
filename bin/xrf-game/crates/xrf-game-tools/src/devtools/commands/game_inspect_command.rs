@@ -2,10 +2,10 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_objects::ObjectId;
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 use xrf_game_server::{GameInspectRead, GameInspectTarget, GameServerLine};
 
-use crate::devtools::game_panels::GamePanels;
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 
 /// What `inspect` takes: the object to show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
@@ -15,8 +15,7 @@ pub(crate) struct GameInspectArguments {
 }
 
 /// `inspect <id>`: shows an object of the running game in the inspector panel, opening it, and reads who it is between
-/// two ticks; refused for an id no object can have or with no game, and not built in without the panels. The A-Life
-/// and inspector panels run it as lines.
+/// two ticks; refused for an id no object can have or with no game. The A-Life and inspector panels run it as lines.
 pub(crate) struct GameInspectCommand;
 
 impl GameInspectCommand {
@@ -39,12 +38,8 @@ impl CommandDeclaration for GameInspectCommand {
   type Arguments = GameInspectArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameInspectCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameInspectArguments) -> ConsoleReply {
-    if state.find_extension::<GamePanels>().is_none() {
-      return ConsoleReply::Now(GameConsoleState::describe_not_built_in(Self::NAME));
-    }
-
+impl ConsoleDeclaration<GameToolsFamily> for GameInspectCommand {
+  fn run(line: &mut GameToolsLine<'_>, arguments: GameInspectArguments) -> ConsoleReply {
     let Some(id) = ObjectId::of_raw(arguments.id) else {
       return ConsoleReply::Now(ConsoleAnswer::fail(format!(
         "'{}' is no object id: give its number, as the A-Life and inspector panels write it",
@@ -52,15 +47,12 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameInspectCommand {
       )));
     };
 
-    if state.server.get_loop().is_none() {
+    if line.console.server.get_loop().is_none() {
       return ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME));
     }
 
-    if let Some(panels) = state.find_extension_mut::<GamePanels>() {
-      panels.inspect(id);
-    }
-
-    state.server.ask(GameInspectRead {
+    line.panels.inspect(id);
+    line.console.server.ask(GameInspectRead {
       target: GameInspectTarget::Id(id),
     })
   }

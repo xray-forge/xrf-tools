@@ -1,4 +1,6 @@
+use std::cell::{Ref, RefCell};
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
@@ -6,8 +8,8 @@ use xrf_game_devtools::{DevtoolsBuild, DevtoolsPanelKind, DevtoolsProcessMemory,
 use xrf_game_overlay::{OverlayContent, OverlayHold, OverlayHolds, OverlaySetup};
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::{
-  GameConsoleShown, GameConsoleSource, GameExtensions, GameFrameTimesSummary, GameItemIcons, GameLayerContext,
-  GameMainTimes, GameOverlayBuilt, GameOverlayLent, GameOverlayTools, GameRunning, GameViewTarget,
+  GameConsoleShown, GameConsoleSource, GameFrameTimesSummary, GameItemIcons, GameLayerContext, GameOverlayBuilt,
+  GameOverlayLent, GameOverlayTools, GameRunning, GameViewTarget,
 };
 use xrf_logging::LogTail;
 
@@ -16,11 +18,10 @@ use crate::devtools::game_menu_bar::GameMenuBar;
 use crate::devtools::game_menu_bar_context::GameMenuBarContext;
 use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panel_sources::GamePanelSources;
-use crate::devtools::game_panels::GamePanels;
 use crate::devtools::game_readout_lines::GameReadoutLines;
 use crate::draw::game_draw_context::GameDrawContext;
 use crate::draw::game_drawing::GameDrawing;
-use crate::memory::game_memory_watch::GameMemoryWatch;
+use crate::game_tools_state::GameToolsState;
 use crate::memory::game_process_memory::GameProcessMemory;
 use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
@@ -32,10 +33,12 @@ use crate::timing::game_tick_times::GameTickTimes;
 
 /// The developer tools' half of the game's overlay in a development run, lent to it through its hooks: the console
 /// drawer and the tools' keys (`GameToolsDrawer`), the readouts, the open panels, the menu bar in tools mode and what
-/// the tools draw into the view. Tools mode is the open panels' (`GamePanels`), read from the extensions when asked;
+/// the tools draw into the view. Tools mode is the open panels' (`GamePanels`), read from the tools' state when asked;
 /// each build reads where the game stands once (`GamePresentationStatus`) and shows every part from it, and times
-/// itself into `GameMainTimes`.
+/// itself into play's `GameMainTimes`.
 pub(crate) struct GameToolsOverlay {
+  /// The tools' state, shared with their console, borrowed for one step at a time and never while a line runs.
+  state: Rc<RefCell<GameToolsState>>,
   drawer: GameToolsDrawer,
   /// Log records the drawer shows.
   log: Arc<LogTail>,
@@ -56,9 +59,10 @@ pub(crate) struct GameToolsOverlay {
 }
 
 impl GameToolsOverlay {
-  /// Creates the tools' half with the drawer shut, showing `log`.
-  pub(crate) fn new(log: Arc<LogTail>) -> Self {
+  /// Creates the tools' half over the tools' `state` with the drawer shut, showing `log`.
+  pub(crate) fn new(log: Arc<LogTail>, state: Rc<RefCell<GameToolsState>>) -> Self {
     Self {
+      state,
       drawer: GameToolsDrawer::default(),
       log,
       sources: GamePanelSources::default(),
@@ -71,9 +75,9 @@ impl GameToolsOverlay {
     }
   }
 
-  /// Returns whether tools mode is on, as the open panels among `extensions` hold it.
-  fn is_tools(extensions: &GameExtensions) -> bool {
-    extensions.get::<GamePanels>().is_some_and(GamePanels::is_tools)
+  /// Returns whether tools mode is on, as the open panels hold it.
+  fn is_tools(&self) -> bool {
+    self.state.borrow().panels.is_tools()
   }
 
   /// Runs the `tools` line turning tools mode on where `is_tools`, else off, as a key's.
@@ -86,11 +90,9 @@ impl GameToolsOverlay {
     }
   }
 
-  /// Mirrors the drawer into the open panels among `extensions`, for whoever reads where the game stands.
-  fn mirror_drawer(&self, extensions: &mut GameExtensions) {
-    if let Some(panels) = extensions.get_mut::<GamePanels>() {
-      panels.set_drawer_open(self.drawer.is_open());
-    }
+  /// Mirrors the drawer into the open panels, for whoever reads where the game stands.
+  fn mirror_drawer(&self) {
+    self.state.borrow_mut().panels.set_drawer_open(self.drawer.is_open());
   }
 
   /// Creates the frame readout's lines: the view's latest frame report, the 1% low over the span the `timings frame`
@@ -118,7 +120,7 @@ impl GameToolsOverlay {
         .game_loop
         .map(|game_loop| GameTickTimes::read(game_loop).create_readout_line()),
     );
-    lines.extend(panel_context.main_times.map(GameMainTimesText::create_readout_line));
+    lines.push(GameMainTimesText::create_readout_line(panel_context.main_times));
 
     lines
   }
@@ -129,9 +131,9 @@ impl GameOverlayTools for GameToolsOverlay {
     GameToolsDrawer::SETUP
   }
 
-  fn hold(&self, holds: OverlayHolds, extensions: &GameExtensions) -> OverlayHolds {
+  fn hold(&self, holds: OverlayHolds) -> OverlayHolds {
     self.drawer.hold(OverlayHolds {
-      is_tools: Self::is_tools(extensions),
+      is_tools: self.is_tools(),
       ..holds
     })
   }
@@ -144,10 +146,14 @@ impl GameOverlayTools for GameToolsOverlay {
     match self.drawer.take_key(event, host) {
       GameToolsTaken::Passed => return false,
       GameToolsTaken::Kept => {}
-      GameToolsTaken::ToolsAsked => Self::run_tools_line(context, !Self::is_tools(&context.extensions)),
+      GameToolsTaken::ToolsAsked => {
+        let is_tools: bool = self.is_tools();
+
+        Self::run_tools_line(context, !is_tools);
+      }
     }
 
-    self.mirror_drawer(&mut context.extensions);
+    self.mirror_drawer();
 
     true
   }
@@ -159,7 +165,7 @@ impl GameOverlayTools for GameToolsOverlay {
     match hold {
       OverlayHold::Drawer => {
         self.drawer.set_open(false, host);
-        self.mirror_drawer(&mut context.extensions);
+        self.mirror_drawer();
       }
       OverlayHold::Tools => Self::run_tools_line(context, false),
       OverlayHold::Screen | OverlayHold::Menu => {}
@@ -177,17 +183,16 @@ impl GameOverlayTools for GameToolsOverlay {
   fn prepare(&mut self, lent: GameOverlayLent<'_, '_>, item_icons: &GameItemIcons, now: Instant) {
     let GameOverlayLent { host, context } = lent;
 
-    if let Some(memory) = context.extensions.get_mut::<GameMemoryWatch>() {
-      memory.read_if_due(now, GameProcessMemory::read);
-    }
+    self.state.borrow_mut().memory.read_if_due(now, GameProcessMemory::read);
 
     let context: &GameLayerContext<'_> = context;
-    let status: GamePresentationStatus = GamePresentationStatus::read(context, now);
+    let state: Ref<'_, GameToolsState> = self.state.borrow();
+    let status: GamePresentationStatus = GamePresentationStatus::read(context, &state, now);
     let panel_context: GamePanelContext<'_> = GamePanelContext {
       click: host.take_view_click(),
       pace: status.get_sim_state().cloned(),
       item_icons: Some(item_icons),
-      ..GamePanelContext::of(context, now)
+      ..GamePanelContext::of(context, &state, now)
     };
 
     self.frame = Self::create_frame_lines(&status, &panel_context);
@@ -216,7 +221,7 @@ impl GameOverlayTools for GameToolsOverlay {
     );
 
     // The menu bar is filled only while tools mode shows it.
-    self.is_tools = Self::is_tools(&context.extensions);
+    self.is_tools = status.tools.is_on;
 
     if self.is_tools {
       self.menu_bar.fill(&GameMenuBarContext {
@@ -252,9 +257,9 @@ impl GameOverlayTools for GameToolsOverlay {
   fn finish(&mut self, lent: GameOverlayLent<'_, '_>, built: GameOverlayBuilt) -> bool {
     let GameOverlayLent { host, context } = lent;
 
-    if let Some(panels) = context.extensions.get_mut::<GamePanels>() {
-      panels.close(self.drawer.get_layer_mut().get_panels_mut().take_closed());
-    }
+    let closed: Vec<DevtoolsPanelKind> = self.drawer.get_layer_mut().get_panels_mut().take_closed();
+
+    self.state.borrow_mut().panels.close(closed);
 
     for ask in self.sources.take_asks().into_iter().chain(self.menu_bar.take_asks()) {
       ask.run(context);
@@ -268,9 +273,9 @@ impl GameOverlayTools for GameToolsOverlay {
       context.window.get_clipboard_mut().write(&text);
     }
 
-    if let Some(main_times) = context.extensions.get_mut::<GameMainTimes>() {
-      main_times.record_build(built.began, built.game_side, host.get_build_times());
-    }
+    context
+      .main_times
+      .record_build(built.began, built.game_side, host.get_build_times());
 
     is_changed
   }

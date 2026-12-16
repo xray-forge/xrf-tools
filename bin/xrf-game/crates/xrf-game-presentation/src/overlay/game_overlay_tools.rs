@@ -5,7 +5,6 @@ use xrf_game_platform::PlatformEvent;
 
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::console::flight::game_console_shown::GameConsoleShown;
-use crate::layer::game_extensions::GameExtensions;
 use crate::overlay::game_overlay_built::GameOverlayBuilt;
 use crate::overlay::game_overlay_lent::GameOverlayLent;
 
@@ -20,9 +19,8 @@ pub trait GameOverlayTools {
     OverlaySetup::default()
   }
 
-  /// Returns `holds`, the game's, with the tools' own as they stand: the drawer, and tools mode as `extensions` hold
-  /// it.
-  fn hold(&self, holds: OverlayHolds, _extensions: &GameExtensions) -> OverlayHolds {
+  /// Returns `holds`, the game's, with the tools' own as they stand: the drawer, and tools mode.
+  fn hold(&self, holds: OverlayHolds) -> OverlayHolds {
     holds
   }
 

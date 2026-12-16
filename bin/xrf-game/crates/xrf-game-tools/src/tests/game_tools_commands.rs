@@ -7,10 +7,9 @@ use xrf_game_devtools::{DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_loop::LoopSession;
 use xrf_game_objects::ObjectId;
 use xrf_game_presentation::{
-  GameCameraFreeArguments, GameCameraFreeCommand, GameConsoleMusic, GameExtensions, GameMusicSetCommand,
-  GameScreenshotCommand, GameScreenshotKind, GameSettingsSaveCommand, GameWeather, GameWeatherFxArguments,
-  GameWeatherFxCommand, GameWeatherNames, GameWeatherSetArguments, GameWeatherSetCommand, GameWindowInputArguments,
-  GameWindowInputCommand,
+  GameCameraFreeArguments, GameCameraFreeCommand, GameConsoleMusic, GameMusicSetCommand, GameScreenshotCommand,
+  GameScreenshotKind, GameSettingsSaveCommand, GameWeather, GameWeatherFxArguments, GameWeatherFxCommand,
+  GameWeatherNames, GameWeatherSetArguments, GameWeatherSetCommand, GameWindowInputArguments, GameWindowInputCommand,
 };
 use xrf_game_server::{
   GamePauseArguments, GamePauseCommand, GameQuitCommand, GameStepArguments, GameStepCommand, GameTimeFactorArguments,
@@ -28,7 +27,7 @@ use crate::draw::commands::game_draw_command::GameDrawCommand;
 use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::tests::fixtures::{Played, extensions, list_screen_lines, panels, panels_mut, screenshot_saved, wait_line};
+use crate::tests::fixtures::{Played, list_screen_lines, panels, panels_mut, screenshot_saved, wait_line};
 
 #[test]
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
@@ -64,7 +63,7 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ]
   );
   assert_eq!(played.run("panel graphics").lines, vec!["panel graphics open"]);
-  assert!(panels(&played.extensions).is_open(DevtoolsPanelKind::Graphics));
+  assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
   assert_eq!(
     played.run("panel GRAPHICS").lines,
     vec!["panel graphics shut"],
@@ -78,16 +77,16 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
     ConsoleAnswer::fail("'frame' is no name: one of graphics, alife, weather, inspector, audio, items")
   );
   assert!(played.run("panel graphics maybe").is_failed);
-  assert!(!panels(&played.extensions).is_open(DevtoolsPanelKind::Graphics));
+  assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
 
   // Each panel opens on its own.
   assert_eq!(played.run("panel alife on").lines, vec!["panel alife open"]);
-  assert!(panels(&played.extensions).is_open(DevtoolsPanelKind::Alife));
-  assert!(!panels(&played.extensions).is_open(DevtoolsPanelKind::Graphics));
+  assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Alife));
+  assert!(!panels(&played.assembly).is_open(DevtoolsPanelKind::Graphics));
 
   // A close button shuts it as play hands back what it shut.
   played.run("panel graphics on");
-  panels_mut(&mut played.extensions).close([DevtoolsPanelKind::Graphics]);
+  panels_mut(&played.assembly).close([DevtoolsPanelKind::Graphics]);
 
   assert_eq!(
     played.run("panel").lines,
@@ -103,51 +102,18 @@ fn lists_opens_and_shuts_the_developer_panels_whether_a_game_runs_or_not() {
 }
 
 #[test]
-fn answers_that_a_tools_command_is_not_built_in_while_its_extension_is_missing() {
-  let mut played: Played = Played::running(LoopSession::default());
-
-  played.extensions = GameExtensions::default();
-
-  for (line, command) in [
-    ("panel graphics on", "panel"),
-    ("tools on", "tools"),
-    ("inspect 3", "inspect"),
-    ("draw squads on", "draw"),
-    ("view debug albedo", "view debug"),
-    ("timings main", "timings main"),
-  ] {
-    let answer: ConsoleAnswer = played.run(line);
-
-    assert!(answer.is_failed, "'{line}' refused");
-    assert_eq!(
-      answer.lines,
-      [format!("'{command}' is not built in this game")],
-      "'{line}'"
-    );
-  }
-
-  played.extensions = extensions();
-
-  assert!(
-    !played.run("panel graphics on").is_failed,
-    "each answers once its extension is in"
-  );
-  assert!(!played.run("timings main").is_failed);
-}
-
-#[test]
 fn switches_tools_mode_on_and_off_whether_a_game_runs_or_not() {
   let mut played: Played = Played::new(GameSettings::default(), Vec::new());
 
-  assert!(!panels(&played.extensions).is_tools());
+  assert!(!panels(&played.assembly).is_tools());
   assert_eq!(played.run("tools").lines, ["tools on"]);
-  assert!(panels(&played.extensions).is_tools());
+  assert!(panels(&played.assembly).is_tools());
   assert_eq!(played.run("tools ON").lines, ["tools on"]);
   assert_eq!(played.run("tools off").lines, ["tools off"]);
-  assert!(!panels(&played.extensions).is_tools());
+  assert!(!panels(&played.assembly).is_tools());
   assert_eq!(played.run("tools").lines, ["tools on"]);
   assert!(played.run("tools maybe").is_failed);
-  assert!(panels(&played.extensions).is_tools(), "a refusal changes nothing");
+  assert!(panels(&played.assembly).is_tools(), "a refusal changes nothing");
 }
 
 #[test]
@@ -159,7 +125,7 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
     ConsoleAnswer::fail("No game runs: wait for the one opening, or start one with 'start <spawn>'")
   );
   assert!(
-    !panels(&played.extensions).is_open(DevtoolsPanelKind::Inspector),
+    !panels(&played.assembly).is_open(DevtoolsPanelKind::Inspector),
     "nothing to inspect"
   );
 
@@ -167,13 +133,13 @@ fn inspects_an_object_by_its_id_opening_the_inspector_and_says_who_it_is() {
 
   assert!(played.run("inspect").is_failed);
   assert!(played.run("inspect stalker_3").is_failed);
-  assert_eq!(panels(&played.extensions).get_inspected(), None);
+  assert_eq!(panels(&played.assembly).get_inspected(), None);
 
   let answer: ConsoleAnswer = wait_line(&mut played.ask("inspect 3"));
 
   assert_eq!(answer.lines, ["3 stalker_3: stalker, class AI_STL_S"]);
-  assert!(panels(&played.extensions).is_open(DevtoolsPanelKind::Inspector));
-  assert_eq!(panels(&played.extensions).get_inspected(), Some(ObjectId::of_index(3)));
+  assert!(panels(&played.assembly).is_open(DevtoolsPanelKind::Inspector));
+  assert_eq!(panels(&played.assembly).get_inspected(), Some(ObjectId::of_index(3)));
 
   let gone: ConsoleAnswer = wait_line(&mut played.ask("inspect 9999"));
 
@@ -200,7 +166,7 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
     "a view's name in any case, as consoles read a word"
   );
   assert!(played.run("view debug ai_links").lines[0].starts_with("Showing ai_links: "));
-  assert_eq!(panels(&played.extensions).get_debug_view(), GameDebugView::AiLinks);
+  assert_eq!(panels(&played.assembly).get_debug_view(), GameDebugView::AiLinks);
   assert!(played.run("view debug").lines[1].starts_with("ai_links (shown) - "));
   assert_eq!(
     played.run("view debug wireframe"),
@@ -211,7 +177,7 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
   );
   assert!(played.run("view debug albedo now").is_failed);
   assert_eq!(
-    panels(&played.extensions).get_debug_view(),
+    panels(&played.assembly).get_debug_view(),
     GameDebugView::AiLinks,
     "a refused line changes nothing"
   );
@@ -220,7 +186,7 @@ fn lists_and_shows_the_debug_views_whether_a_game_runs_or_not_refusing_a_view_no
     ["Debug view off: the finished frame, every pass applied"],
     "the normal picture answers as the view going back to it"
   );
-  assert_eq!(panels(&played.extensions).get_debug_view(), GameDebugView::Final);
+  assert_eq!(panels(&played.assembly).get_debug_view(), GameDebugView::Final);
 }
 
 #[test]
@@ -244,7 +210,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   assert_eq!(played.run("draw smarts on").lines, ["draw smarts on"]);
   assert_eq!(played.run("draw graph off").lines, ["draw graph off"]);
   assert_eq!(
-    panels(&played.extensions)
+    panels(&played.assembly)
       .get_drawn()
       .iter()
       .copied()
@@ -262,7 +228,7 @@ fn lists_and_switches_the_drawings_whether_a_game_runs_or_not_refusing_a_kind_no
   );
   assert!(played.run("draw smarts off now").is_failed);
   assert_eq!(
-    panels(&played.extensions)
+    panels(&played.assembly)
       .get_drawn()
       .iter()
       .copied()

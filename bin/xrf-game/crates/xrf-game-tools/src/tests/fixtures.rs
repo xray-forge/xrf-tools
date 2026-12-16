@@ -2,6 +2,7 @@
 //! screenshots and the tools' half of the overlay on its host, over this crate's shared fixtures, presentation's and
 //! the server's, which it passes on.
 
+use std::cell::{Ref, RefMut};
 use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
@@ -22,8 +23,8 @@ pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
 use xrf_game_presentation::{
-  GameConsole, GameExtensions, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer,
-  GameScreenshotKind, GameScreenshotPlace, GameViewTarget,
+  GameConsole, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer, GameScreenshotKind,
+  GameScreenshotPlace, GameViewTarget,
 };
 pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
 use xrf_game_settings::GameSettingsStore;
@@ -34,7 +35,7 @@ use crate::devtools::game_panel_context::GamePanelContext;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
-pub(crate) use crate::fixtures::fixture_tools::{extensions, screenshot_metadata, screenshot_saved};
+pub(crate) use crate::fixtures::fixture_tools::{screenshot_metadata, screenshot_saved};
 use crate::game_tools::GameTools;
 use crate::overlay::game_tools_content::GameToolsContent;
 use crate::overlay::game_tools_drawer::GameToolsDrawer;
@@ -73,7 +74,7 @@ pub(crate) fn create_lent<'a>(
     click: None,
     inspected: None,
     process_memory: None,
-    main_times: Some(&UNTIMED),
+    main_times: &UNTIMED,
     items: None,
     item_icons: None,
     now: Instant::now(),
@@ -121,39 +122,35 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
   }
 }
 
-/// Creates the game console with the tools' commands and log commands from the default rules, installed nowhere, as
-/// the root's run assembles it (`GameRun::create_console`).
-pub(crate) fn console() -> GameConsole {
-  GameConsole::new(Arc::new(LogLevels::new(LogFilter::without_directives()))).with_commands(GameTools::register)
+/// Creates the game console of `tools`, their commands with presentation's and log commands from the default rules,
+/// installed nowhere, as the root's run assembles it (`GameTools::create_console`).
+pub(crate) fn tools_console(tools: &GameTools) -> GameConsole {
+  tools.create_console(Arc::new(LogLevels::new(LogFilter::without_directives())))
 }
 
-/// The console played as the root's run assembles it: presentation's commands and the tools', over the extensions the
-/// tools start.
-pub(crate) struct GameToolsAssembly;
+/// Creates the game console as `tools_console` does, over tools state no test reads.
+pub(crate) fn console() -> GameConsole {
+  tools_console(&GameTools::default())
+}
 
-impl GamePlayedAssembly for GameToolsAssembly {
-  fn create_console() -> GameConsole {
-    console()
-  }
-
-  fn create_extensions() -> GameExtensions {
-    extensions()
+/// The console played as the root's run assembles it: presentation's commands and the tools', over the tools' state.
+impl GamePlayedAssembly for GameTools {
+  fn create_console(&self) -> GameConsole {
+    tools_console(self)
   }
 }
 
 /// A console played with the tools' commands and state.
-pub(crate) type Played = GamePlayedFixture<GameToolsAssembly>;
+pub(crate) type Played = GamePlayedFixture<GameTools>;
 
-/// Returns the open panels among `extensions`, which the assembly always inserts.
-pub(crate) fn panels(extensions: &GameExtensions) -> &GamePanels {
-  extensions.get::<GamePanels>().expect("the assembly inserts the panels")
+/// Returns the open panels of `tools`, borrowed until dropped.
+pub(crate) fn panels(tools: &GameTools) -> Ref<'_, GamePanels> {
+  Ref::map(tools.state.borrow(), |state| &state.panels)
 }
 
-/// Returns the open panels among `extensions`, to change.
-pub(crate) fn panels_mut(extensions: &mut GameExtensions) -> &mut GamePanels {
-  extensions
-    .get_mut::<GamePanels>()
-    .expect("the assembly inserts the panels")
+/// Returns the open panels of `tools`, to change, borrowed until dropped.
+pub(crate) fn panels_mut(tools: &GameTools) -> RefMut<'_, GamePanels> {
+  RefMut::map(tools.state.borrow_mut(), |state| &mut state.panels)
 }
 
 /// Creates a `kind` screenshot job filed at `place` on `zaton` at 14:03:22 on 30 November 2026, asked now, with its

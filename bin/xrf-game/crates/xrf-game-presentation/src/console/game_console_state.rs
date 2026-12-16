@@ -1,4 +1,3 @@
-use std::any::Any;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -20,20 +19,20 @@ use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
 use crate::input::game_window_input::GameWindowInput;
-use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
+use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
 
 /// State one console line runs against: the server's line (the running loop, the run's level, the levels a game can
 /// move to, the logger's levels and the server's effects), the settings store (the console's variables), window input,
-/// the extensions the game is assembled with (the tools' state), the flow stage, the work left to play and the lent
-/// running game (weather, music, view, and the loop the server's line holds too), absent while it opens.
+/// the main thread's times, the flow stage, the work left to play and the lent running game (weather, music, view, and
+/// the loop the server's line holds too), absent while it opens.
 pub struct GameConsoleState<'a> {
   /// The line the server's commands run in, wrapped into this console's.
   pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
-  pub(crate) extensions: &'a mut GameExtensions,
+  pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
   /// Work a line leaves to play, applied once it ran.
   pub(crate) deferred: &'a mut Vec<Box<dyn GameConsoleDeferred>>,
@@ -47,27 +46,9 @@ impl GameConsoleState<'_> {
   /// Note on when a window setting takes effect.
   const WINDOW_NEXT_START: &'static str = "The window takes it the next time the game starts";
 
-  /// Answers that `command` is not built in: the game was assembled without the extension it runs on.
-  pub fn describe_not_built_in(command: &str) -> ConsoleAnswer {
-    ConsoleAnswer::fail(format!("'{command}' is not built in this game"))
-  }
-
-  /// Returns the extension of type `T` the game is assembled with; `None` where it was assembled without it.
-  pub fn find_extension<T: Any>(&self) -> Option<&T> {
-    self.extensions.get::<T>()
-  }
-
-  /// Returns the extension of type `T` the game is assembled with, to change; `None` where it was assembled without it.
-  pub fn find_extension_mut<T: Any>(&mut self) -> Option<&mut T> {
-    self.extensions.get_mut::<T>()
-  }
-
-  /// Runs `act` on the extension of type `T` that `command` runs on, or answers that `command` is not built in.
-  pub fn with_extension<T: Any, R: From<ConsoleAnswer>>(&mut self, command: &str, act: impl FnOnce(&mut T) -> R) -> R {
-    match self.find_extension_mut::<T>() {
-      Some(extension) => act(extension),
-      None => Self::describe_not_built_in(command).into(),
-    }
+  /// Returns what the main thread's work cost, as play last recorded it.
+  pub fn get_main_times(&self) -> &GameMainTimes {
+    self.main_times
   }
 
   /// Runs `act` on what the view follows, answering now or later, or answers that no game runs.

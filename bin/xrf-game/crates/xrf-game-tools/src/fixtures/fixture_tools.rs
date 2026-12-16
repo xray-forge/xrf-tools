@@ -1,19 +1,10 @@
 use std::path::PathBuf;
-use std::task::Waker;
 
 use xrf_game_movement::MovementCamera;
-use xrf_game_presentation::{GameCameraReading, GameExtensions, GameScreenshotKind, GameScreenshotSaved};
+use xrf_game_presentation::{GameCameraReading, GameScreenshotKind, GameScreenshotSaved};
 
 use crate::draw::game_draw_kind::GameDrawKind;
-use crate::game_tools::GameTools;
-use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
 use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
-
-/// Creates the extensions the game is assembled with (`GameTools::start`): nothing open, nothing timed and a screenshot
-/// writer filing nowhere, which no console test reaches, as each takes the asks itself.
-pub fn extensions() -> GameExtensions {
-  GameTools::start(GameScreenshotDirectories::default(), Waker::noop().clone()).expect("the tools start")
-}
 
 /// Creates the metadata of a `kind` shot on `zaton` at tick 597 with no frame reported: every field set, or null when
 /// unknown.

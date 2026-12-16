@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Development};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
-use xrf_game_presentation::{GameConsoleFamily, GameConsoleState};
 
+use crate::console::game_tools_family::GameToolsFamily;
+use crate::console::game_tools_line::GameToolsLine;
 use crate::devtools::game_panels::GamePanels;
 use crate::draw::commands::game_draw_commands::GameDrawCommands;
 use crate::draw::game_debug_view::GameDebugView;
@@ -16,7 +17,7 @@ pub(crate) struct GameViewDebugArguments {
 }
 
 /// `view debug [view|off]`, a verb of the view group beside the `view.` settings: lists the renderer's debug views, or
-/// shows one in place of the normal picture, kept with the open panels the game is assembled with (`GamePanels`). It
+/// shows one in place of the normal picture, kept with the tools' open panels (`GamePanels`). It
 /// belongs to presentation, so it works without a game, while paused and during replays; the View menu runs it as
 /// lines.
 pub(crate) struct GameViewDebugCommand;
@@ -73,10 +74,8 @@ impl CommandDeclaration for GameViewDebugCommand {
   type Arguments = GameViewDebugArguments;
 }
 
-impl ConsoleDeclaration<GameConsoleFamily> for GameViewDebugCommand {
-  fn run(state: &mut GameConsoleState<'_>, arguments: GameViewDebugArguments) -> ConsoleReply {
-    state.with_extension(&Self::signature().format_name(), |panels: &mut GamePanels| {
-      ConsoleReply::Now(Self::show(panels, arguments.view))
-    })
+impl ConsoleDeclaration<GameToolsFamily> for GameViewDebugCommand {
+  fn run(line: &mut GameToolsLine<'_>, arguments: GameViewDebugArguments) -> ConsoleReply {
+    ConsoleReply::Now(Self::show(line.panels, arguments.view))
   }
 }

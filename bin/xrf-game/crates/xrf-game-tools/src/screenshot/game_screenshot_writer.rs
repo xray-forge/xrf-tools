@@ -3,24 +3,17 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::task::Waker;
 use std::thread::{self, JoinHandle};
-use std::time::Instant;
 
-use xrf_error::XrfResult;
-use xrf_game_presentation::{GameLayerContext, GameScreenshotAnswer, GameScreenshotAsk, GameScreenshotTaker};
-use xrf_renderer_contract::RenderCapture;
+use xrf_game_presentation::{GameScreenshotAnswer, GameScreenshotAsk};
 
-use crate::read::presentation_status::game_presentation_status::GamePresentationStatus;
 use crate::screenshot::file::game_screenshot_directories::GameScreenshotDirectories;
-use crate::screenshot::file::game_screenshot_name::GameScreenshotName;
-use crate::screenshot::file::game_screenshot_time::GameScreenshotTime;
 use crate::screenshot::game_screenshot_job::GameScreenshotJob;
-use crate::screenshot::game_screenshot_metadata::GameScreenshotMetadata;
 
 /// Single thread writing every screenshot, so frame waits and encoding (about two seconds for a 4K player shot, tens of
 /// milliseconds for a capture) never hold the main thread. Jobs run in request order with at most
 /// [`Self::MOST_PENDING`] unanswered, each holding a 4K frame; more are refused, never queued. Each job is answered on
 /// its reply, waking the main thread, and logged; on drop, jobs without a frame are refused, the rest written, and the
-/// thread ends before the game. It is the game's screenshot taker in every run (`GameScreenshotTaker`).
+/// thread ends before the game. The game's screenshot taker hands it each shot (`GameScreenshots`).
 #[derive(Debug)]
 pub(crate) struct GameScreenshotWriter {
   /// Job channel to the thread; `None` once told to end.
@@ -123,44 +116,6 @@ impl GameScreenshotWriter {
       ),
       Err(reason) => log::warn!(target: GameScreenshotAsk::TARGET, "Screenshot not saved: {reason}"),
     }
-  }
-}
-
-impl GameScreenshotTaker for GameScreenshotWriter {
-  /// Takes the shot of the current view: where the game stands read into the metadata now, the frame provided by the
-  /// renderer (`GameView::screenshot` for clean, the presented frame with tools) and saved by the writer's thread, or
-  /// refused at once when the writer has no room.
-  fn take(&self, ask: GameScreenshotAsk, context: &GameLayerContext<'_>) {
-    let GameScreenshotAsk { kind, place, reply } = ask;
-
-    // Refused before the renderer is asked, so a burst past the writer's room draws nothing more.
-    if let Some(reason) = self.check_room() {
-      return GameScreenshotAsk::refuse(&reply, reason);
-    }
-
-    let asked: Instant = Instant::now();
-    let metadata: GameScreenshotMetadata = GameScreenshotMetadata::of(
-      &GamePresentationStatus::read(context, asked),
-      context.view.get_frame_report().as_deref(),
-      kind,
-    );
-    let frame: Receiver<XrfResult<RenderCapture>> = if kind.is_tools() {
-      context.view.capture()
-    } else {
-      context.view.screenshot()
-    };
-
-    self.write(GameScreenshotJob {
-      frame,
-      name: GameScreenshotName {
-        place,
-        time: GameScreenshotTime::read_local(),
-        level: metadata.level.clone(),
-      },
-      metadata,
-      asked,
-      reply,
-    });
   }
 }
 
