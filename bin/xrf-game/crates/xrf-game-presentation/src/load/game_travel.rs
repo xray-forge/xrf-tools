@@ -6,13 +6,12 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
-use xrf_game_server::{GameLoadProgress, GameLoadStage};
+use xrf_game_server::{GameLoadParts, GameLoadProgress, GameLoadStage};
 use xrf_game_state::{GameFileSystem, GameLevel, GameLevelEntry, GameLevelLoader, GameLevelState};
-use xrf_level_presentation::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
-use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::load::game_travel_request::GameTravelRequest;
 use crate::load::game_travelled::GameTravelled;
@@ -59,12 +58,8 @@ impl GameTravel {
             waker.wake_by_ref();
           }
         };
-        let image: Option<OverlayImage> = levels
-          .get_host()
-          .get_file_system()
-          .search()
-          .ok()
-          .and_then(|search| GameLoadingPicture::read(&search, &name, seed));
+        let image: Option<OverlayImage> =
+          GamePresentationLoad::read_picture(levels.get_host().get_file_system(), &name, seed);
 
         if let Some(image) = image {
           tell(GameTravelled::Picture(image));
@@ -131,14 +126,7 @@ impl GameTravel {
     let level: GameLevel = level?;
     // A simulated part that does not read ends the change before the world's source is built for nothing.
     let entry: Option<GameLevelEntry> = state?.map(|state| GameLevelEntry::new(state, &level, tree));
-    let source: Arc<dyn WorldLevelSource> = Arc::new(pool.install(|| {
-      xrf_profiler::scope!("travel level source");
-      LevelRenderSource::new(
-        Arc::clone(level.get_snapshot()),
-        Arc::clone(tree.get_host()),
-        host.get_audio().clone(),
-      )
-    }));
+    let source: Arc<dyn WorldLevelSource> = Arc::new(GamePresentationLoad::read_level(host, tree, &level, pool));
 
     Ok(GameTravelLevel {
       name,
