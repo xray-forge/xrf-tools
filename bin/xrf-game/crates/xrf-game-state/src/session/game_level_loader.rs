@@ -14,10 +14,10 @@ use xrf_physics::{PhysicsLevel, PhysicsWorld};
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::level::game_level::GameLevel;
-use crate::session::game_level_map::GameLevelMap;
 use crate::spawn::game_ladders::GameLadders;
-use crate::state::game_level_entry::GameLevelEntry;
-use crate::state::game_level_state::GameLevelState;
+use crate::state::level::game_level_entry::GameLevelEntry;
+use crate::state::level::game_level_map::GameLevelMap;
+use crate::state::level::game_level_state::GameLevelState;
 
 /// Reads the simulated part of a level by name, beside the loop: its physics world and navigation grid, on the game
 /// graph level of that name, with its ladders from the spawn, and the visuals the caches read through on it. A game's
@@ -78,7 +78,7 @@ impl GameLevelLoader {
 
   /// Opens level `name` and reads its state at once, ready for the loop to enter: for a replay, which builds each
   /// level it enters as its file is read, before any is drawn. A travel that draws the level enters the state read by
-  /// [`Self::read_state`] with the level it opened for the world (`GameLevelEntry::new`).
+  /// [`Self::read_state`] with the visuals of the level it opened for the world (`GameLevelEntry::new`).
   ///
   /// # Errors
   ///
@@ -89,7 +89,7 @@ impl GameLevelLoader {
       xrf_job::parallel::join(|| GameLevel::open(tree, name, &self.pool), || self.read_state(name));
     let level: GameLevelState = level?;
 
-    Ok(GameLevelEntry::new(level, &opened?, tree))
+    Ok(GameLevelEntry::new(level, opened?.create_visuals(tree)))
   }
 
   /// Reads level `name`'s physics world and navigation grid at once.

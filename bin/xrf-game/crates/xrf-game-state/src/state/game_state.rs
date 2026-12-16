@@ -28,9 +28,6 @@ use crate::state::game_error::GameError;
 use crate::state::game_event::GameEvent;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_hand_frame::GameHandFrame;
-use crate::state::game_level_entry::GameLevelEntry;
-use crate::state::game_level_error::GameLevelError;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_pose::GamePose;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
@@ -38,6 +35,9 @@ use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_system::GameSystem;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_entry::GameLevelEntry;
+use crate::state::level::game_level_error::GameLevelError;
+use crate::state::level::game_level_state::GameLevelState;
 
 /// Composition root of the game systems that the loop steps: each command goes to its system, systems step in fixed
 /// phases, and each gets its context from here rather than looking it up. Data lives for the game (`world`,

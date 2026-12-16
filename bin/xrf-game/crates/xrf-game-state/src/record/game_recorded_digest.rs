@@ -1,7 +1,7 @@
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::UrlBase64;
 
-use crate::record::game_state_digests::GameStateDigests;
+use crate::state::digest::game_state_digests::GameStateDigests;
 
 /// A state digest as a recording keeps it: the whole state's, as sixteen hexadecimal digits, and the 32-bit value of
 /// each field ([`GameStateDigests::get_value`]) in the order the recording's header names them, none in a recording

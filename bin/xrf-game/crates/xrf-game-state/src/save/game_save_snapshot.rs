@@ -2,8 +2,8 @@ use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SavePlayer};
 
-use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_context::GameSaveContext;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 

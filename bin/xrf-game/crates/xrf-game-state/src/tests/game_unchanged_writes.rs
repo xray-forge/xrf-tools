@@ -12,7 +12,7 @@ use xrf_game_objects::{ObjectId, ObjectRegistry};
 
 use crate::fixtures::combat_fixtures::{add_shooter, arm, armed_walking_state};
 use crate::fixtures::fixture_states::{STEP, player_id};
-use crate::record::game_state_digests::GameStateDigests;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_state::GameState;
 
 /// Ticks stepped before any is checked: the player lands on the floor, both draw their rifles and the stalker's

@@ -211,7 +211,7 @@ impl<P: GameLoadParts> GameTravel<P> {
     );
     let level: GameLevel = level?;
     // A simulated part that does not read ends the change before the level's shown parts are read for nothing.
-    let entry: Option<GameLevelEntry> = state?.map(|state| GameLevelEntry::new(state, &level, tree));
+    let entry: Option<GameLevelEntry> = state?.map(|state| GameLevelEntry::new(state, level.create_visuals(tree)));
 
     Ok(GameTravelLevel {
       name,

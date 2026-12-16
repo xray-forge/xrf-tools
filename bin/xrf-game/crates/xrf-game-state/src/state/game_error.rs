@@ -6,8 +6,8 @@ use xrf_game_navigation::PatrolError;
 
 use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_control_error::GameControlError;
-use crate::state::game_level_error::GameLevelError;
 use crate::state::game_spawn_error::GameSpawnError;
+use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_error::GameTimeError;
 
 /// Reason the game state refuses a command, by refusing system, in that system's words.

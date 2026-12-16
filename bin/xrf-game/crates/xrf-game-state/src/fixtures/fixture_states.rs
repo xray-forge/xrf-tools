@@ -46,7 +46,6 @@ use xrf_spawn::{
 };
 
 use crate::host::game_host::GameHost;
-use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::save::game_save_context::GameSaveContext;
@@ -62,13 +61,14 @@ use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;
 use crate::state::game_frame::GameFrame;
 use crate::state::game_hand_frame::GameHandFrame;
-use crate::state::game_level_entry::GameLevelEntry;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
+use crate::state::level::game_level_entry::GameLevelEntry;
+use crate::state::level::game_level_state::GameLevelState;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 

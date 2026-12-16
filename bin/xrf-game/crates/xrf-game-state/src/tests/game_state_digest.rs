@@ -37,17 +37,17 @@ use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,
   static_data_mut, walker_id,
 };
-use crate::record::game_state_digest::GameStateDigest;
-use crate::record::game_state_digests::GameStateDigests;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_state::GameLevelState;
 use crate::tests::fixtures::assert_pinned;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;

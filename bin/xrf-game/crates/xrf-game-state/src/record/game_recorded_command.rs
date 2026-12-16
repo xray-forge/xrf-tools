@@ -4,7 +4,7 @@ use xrf_error::XrfResult;
 
 use crate::record::game_recorded_level::GameRecordedLevel;
 use crate::state::game_command::GameCommand;
-use crate::state::game_level_entry::GameLevelEntry;
+use crate::state::level::game_level_entry::GameLevelEntry;
 
 /// Command as a recording keeps it: a level replacement by its level's name, which a replay builds again.
 pub(crate) type GameRecordedCommand = GameCommand<GameRecordedLevel>;

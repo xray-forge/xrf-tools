@@ -22,8 +22,8 @@ use crate::record::game_replay_verdict::GameReplayVerdictSlot;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::state::game_command::GameCommand;
-use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_state::GameState;
+use crate::state::level::game_level_entry::GameLevelEntry;
 
 /// Recording read back for replay: the session start, a new game or the save it opened from, the commands by tick and
 /// state digests recorded from it, then each load the session took with those recorded after it.

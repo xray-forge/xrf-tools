@@ -10,7 +10,7 @@ use xrf_testing::GeneratedTree;
 
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
-use crate::session::game_weapon_configs::GameWeaponConfigs;
+use crate::spawn::game_weapon_configs::GameWeaponConfigs;
 
 /// A rifle whose hud names the hands' draw and idle motions.
 const RIFLE: &str = "\

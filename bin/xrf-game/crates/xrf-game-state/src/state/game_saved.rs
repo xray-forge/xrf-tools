@@ -4,13 +4,13 @@ use xrf_game_world::GameWorld;
 
 use crate::state::game_progress::GameProgress;
 use crate::state::game_rules::GameRules;
-use crate::state::game_saved_level::GameSavedLevel;
 use crate::state::game_stores::GameStores;
+use crate::state::level::game_saved_level::GameSavedLevel;
 
 /// The parts of the game's state a save keeps, copied from the running game between ticks: what a save encodes and
 /// writes off the loop's thread, and what a load reads and puts in place. It writes as
 /// [`GameState::write_saved`](crate::state::game_state::GameState::write_saved) does, which a test pins, so its digest
-/// ([`GameStateDigest::of_saved`](crate::record::game_state_digest::GameStateDigest::of_saved)) is the game's.
+/// ([`GameStateDigest::of_saved`](crate::state::digest::game_state_digest::GameStateDigest::of_saved)) is the game's.
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct GameSaved {
   #[archived(required)]

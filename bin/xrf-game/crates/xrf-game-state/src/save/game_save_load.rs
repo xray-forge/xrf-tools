@@ -2,9 +2,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{StateKeys, StateReadNote};
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
 
-use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_proof::GameSaveProof;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 

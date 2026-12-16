@@ -5,8 +5,8 @@ use xrf_game_loop::{LoopObserver, LoopStepper};
 
 use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
-use crate::record::game_state_digest::GameStateDigest;
-use crate::record::game_state_digests::GameStateDigests;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 

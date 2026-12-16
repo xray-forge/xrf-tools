@@ -18,11 +18,11 @@ use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_error::GameError;
 use crate::state::game_frame::GameFrame;
-use crate::state::game_level_error::GameLevelError;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_error::GameLevelError;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

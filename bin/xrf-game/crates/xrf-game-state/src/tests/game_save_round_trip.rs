@@ -9,9 +9,9 @@ use xrf_game_contract::ViewState;
 use xrf_game_loop::LoopRoundTrip;
 
 use crate::fixtures::fixture_states::{player_id, save_context, walking_state};
-use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;
 
 /// A round trip of `state` every `every` ticks over a replay whose parts step over `parts`.

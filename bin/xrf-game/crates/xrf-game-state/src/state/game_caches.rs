@@ -9,8 +9,8 @@ use xrf_game_objects::ObjectRecord;
 
 use crate::hit::game_health_visuals::GameHealthVisuals;
 use crate::host::game_configs::GameConfigs;
-use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::spawn::game_custom_data::GameCustomData;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// What the game reads from the tree as play asks for it, kept for the game beside the configs and left out of saves
 /// and digests. The rule, after `xrf_job::ReadAhead`: an entry depends only on the tree, the played level and its key,

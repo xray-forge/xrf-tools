@@ -11,6 +11,12 @@ game, record it and replay it without presentation.
   read once, the level played, the tick's channels, and the script hooks. `GameCommand` is everything that changes it,
   and `GameFrame` what a tick publishes for presentation to draw: what moves every tick, the firearm in hand's motion
   (`GameHandFrame`) among it.
+- **Digests** (`state/digest/`): `GameStateDigest` is the state hashed at a tick, which a save's load is proved by and a
+  replay is checked against; `GameStateDigests` takes it and the state's fields to depth 3 (`tick`,
+  `world.stores.intents`) in one walk.
+- **The level held** (`state/level/`): `GameLevelState` is the played level as it is stepped, `GameLevelVisuals` the
+  sources its bodies' skeletons and props' shells are read through, and `GameLevelEntry` the two handed to the loop
+  together on a level change.
 - **Models** (`model/`) are what presentation subscribes to beside the frame (`GameLoop::subscribe`), each a
   `LoopModelRead`: `GameWeaponModelRead` (rounds, ammo, fire mode), `GameConditionModelRead`,
   `GameInventoryModelRead { owner }` and `GameSearchModelRead { owner, holder }`, which runs the search rule each tick
@@ -39,8 +45,7 @@ game, record it and replay it without presentation.
   the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
 - **Recording** (`record/`): `GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back
-  and `GameReplayCheck` compares each `GameStateDigest`, ending in a `GameReplayVerdict`. `GameStateDigests` takes the
-  whole digest and the state's fields to depth 3 (`tick`, `world.stores.intents`) in one walk: the header names the
+  and `GameReplayCheck` compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's
   fields, each digest line keeps their 32-bit values, and a parting names the fields that moved.
 - **Saves** (`save/`): `GameSaveContext` is the origin a session's saves name, `GameSaveSnapshot` the copy taken
   between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), and the round trip that saves and
@@ -51,10 +56,10 @@ game, record it and replay it without presentation.
   `GameSession` opens the state, its loop session and recording over that read; `GameSessionOpening` is the one opening
   every run makes, reading the level beside that read and answering a `GameLevelSession`; `GameLevelLoader` builds each
   later level's physics and map.
-- **The played level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
-  player start and weather; `GameLevel::list_levels` names the tree's levels. `GameSessionParts::of_level` builds a
-  session's parts from it: the start camera, and one visual source for bodies' skeletons and props' shells that reads
-  through the level's `LevelSpawnVisualsPart`, the cache the level's drawn source reads through too.
+- **The opened level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
+  player start and weather; `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds its
+  `GameLevelVisuals`, one source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the
+  cache the level's drawn source reads through too; `GameSessionParts::of_level` takes them with the start camera.
 - **Runs** (`run/`): `GameState::start_loop` starts the loop over a state from its tick at the game's rate, as every
   run starts it.
 

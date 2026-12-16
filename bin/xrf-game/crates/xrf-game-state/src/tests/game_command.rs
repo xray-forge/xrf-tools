@@ -9,7 +9,7 @@ use xrf_game_movement::MovementInput;
 use xrf_game_objects::ObjectId;
 
 use crate::fixtures::fixture_states::{player_id, state};
-use crate::record::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;

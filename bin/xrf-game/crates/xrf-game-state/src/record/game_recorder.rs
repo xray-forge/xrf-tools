@@ -9,9 +9,9 @@ use crate::record::game_recorded_digest::GameRecordedDigest;
 use crate::record::game_recorder_end::GameRecorderEnd;
 use crate::record::game_recording_file::GameRecordingFile;
 use crate::record::game_recording_line::GameRecordingLine;
-use crate::record::game_state_digest::GameStateDigest;
-use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_codec::GameSaveCodec;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_state::GameState;
 

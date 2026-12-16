@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::state::game_control_command::GameControlCommand;
-use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_entry::GameLevelEntry;
 
 /// External change to the game state, routed to its system, by what it does: a creature's controller told what to do,
 /// or a change of the world no controller makes. `L` is what a level replacement carries: the level built beside the

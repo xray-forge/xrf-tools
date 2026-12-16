@@ -7,7 +7,6 @@ use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
 use crate::session::game_level_loader::GameLevelLoader;
-use crate::session::game_level_map::GameLevelMap;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::read::game_session_read_context::GameSessionReadContext;
@@ -15,6 +14,7 @@ use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::session::read::game_session_recording::GameSessionRecording;
 use crate::spawn::game_spawn_start::GameSpawnStart;
 use crate::spawn::game_start::GameStart;
+use crate::state::level::game_level_map::GameLevelMap;
 
 /// What the simulation read to open a session from a spawn's start, before the session is put together: the request,
 /// the run's host, the replay and recording it asked for, the new game's start, and the level's physics and AI map.

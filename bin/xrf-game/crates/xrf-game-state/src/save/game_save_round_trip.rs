@@ -8,9 +8,9 @@ use xrf_game_archive::{Archived, FieldDigests, StateKeys, StateReadNote};
 use xrf_game_loop::LoopRoundTrip;
 use xrf_game_save::{SaveFile, SaveStore};
 
-use crate::record::game_state_digest::GameStateDigest;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_load::GameSaveLoad;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 

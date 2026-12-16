@@ -21,7 +21,7 @@ use crate::record::game_recorder::GameRecorder;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay_check::GameReplayCheck;
-use crate::record::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;

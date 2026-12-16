@@ -9,11 +9,11 @@ use xrf_game_movement::{MovementInput, WalkStance};
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SavePlayer};
 
 use crate::fixtures::fixture_states::{patrol_state, player_control, save_context, squad_state, walking_state};
-use crate::record::game_state_digest::GameStateDigest;
-use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_load::GameSaveLoad;
 use crate::save::game_save_proof::GameSaveProof;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_rules::GameRules;

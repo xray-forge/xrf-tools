@@ -4,8 +4,8 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_navigation::PatrolCommand;
 
 use crate::state::game_attack_command::GameAttackCommand;
-use crate::state::game_level_entry::GameLevelEntry;
 use crate::state::game_spawn_command::GameSpawnCommand;
+use crate::state::level::game_level_entry::GameLevelEntry;
 use crate::time::game_time_command::GameTimeCommand;
 
 /// Change of the world past any creature's controller, as a developer, a script or the game's flow makes it. `L` is

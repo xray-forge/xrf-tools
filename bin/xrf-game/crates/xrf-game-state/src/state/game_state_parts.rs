@@ -5,9 +5,9 @@ use xrf_job::parallel::ThreadPool;
 use xrf_physics::PhysicsWorld;
 
 use crate::host::game_host::GameHost;
-use crate::level::game_level_visuals::GameLevelVisuals;
-use crate::session::game_level_map::GameLevelMap;
 use crate::state::game_rules::GameRules;
+use crate::state::level::game_level_map::GameLevelMap;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// What a new game's state is built from beside its start: the seed its draws are keyed by, the rules it is played by,
 /// the player's mover, the run's configs and materials, the level's visuals, physics and map, and the pool bodies and

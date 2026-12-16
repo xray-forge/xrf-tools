@@ -4,11 +4,11 @@ use xrf_game_movement::Movement;
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_saved::GameSaved;
-use crate::state::game_saved_level::GameSavedLevel;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
+use crate::state::level::game_level_state::GameLevelState;
+use crate::state::level::game_saved_level::GameSavedLevel;
 
 impl GameState {
   /// Writes the parts of the game's state a save keeps and the digest covers, in order: the world, the game's progress,

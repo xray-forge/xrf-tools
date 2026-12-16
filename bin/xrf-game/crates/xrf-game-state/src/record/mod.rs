@@ -15,5 +15,3 @@ pub(crate) mod game_replay_outcome;
 pub(crate) mod game_replay_part;
 pub(crate) mod game_replay_session;
 pub(crate) mod game_replay_verdict;
-pub(crate) mod game_state_digest;
-pub(crate) mod game_state_digests;

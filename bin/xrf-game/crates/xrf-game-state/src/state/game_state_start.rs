@@ -16,18 +16,18 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 
 use crate::host::game_configs::GameConfigs;
-use crate::level::game_level_visuals::GameLevelVisuals;
 use crate::phase::game_channels::GameChannels;
 use crate::script::script_callbacks::ScriptCallbacks;
-use crate::session::game_weapon_configs::GameWeaponConfigs;
 use crate::spawn::game_start::GameStart;
+use crate::spawn::game_weapon_configs::GameWeaponConfigs;
 use crate::state::game_caches::GameCaches;
-use crate::state::game_level_state::GameLevelState;
 use crate::state::game_progress::GameProgress;
 use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
+use crate::state::level::game_level_state::GameLevelState;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 use crate::time::game_time::GameTime;
 
 impl GameState {

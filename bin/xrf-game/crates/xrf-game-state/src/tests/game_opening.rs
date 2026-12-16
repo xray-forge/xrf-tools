@@ -18,7 +18,6 @@ use crate::fixtures::fixture_states::LEVEL;
 use crate::host::game_file_system::GameFileSystem;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
-use crate::record::game_state_digests::GameStateDigests;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
@@ -26,6 +25,7 @@ use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
 use crate::session::game_session::GameSession;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::tests::fixtures::{

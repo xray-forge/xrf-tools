@@ -13,6 +13,8 @@ use xrf_vfs::{XrayRevision, XraySearch};
 use xrf_visual::convert_vector;
 
 use crate::host::game_file_system::GameFileSystem;
+use crate::level::game_visual_source::GameVisualSource;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {
@@ -99,6 +101,20 @@ impl GameLevel {
   /// Returns the environment, if it was read.
   pub fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
     self.environment.as_ref()
+  }
+
+  /// Creates the level's visuals, for skeletons and shells alike, read through the host of `tree`, which the level was
+  /// opened from, and the level's one cache of its visuals, which its drawn source reads too.
+  pub fn create_visuals(&self, tree: &GameFileSystem) -> GameLevelVisuals {
+    let visuals: Arc<GameVisualSource> = Arc::new(GameVisualSource {
+      level: Arc::clone(&self.snapshot),
+      host: Arc::clone(tree.get_host()),
+    });
+
+    GameLevelVisuals {
+      skeletons: Arc::<GameVisualSource>::clone(&visuals),
+      shells: visuals,
+    }
   }
 
   /// Returns the player's start camera in engine space: the level start (an arrival or the actor's eye under open sky),

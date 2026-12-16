@@ -1,6 +1,6 @@
 use xrf_game_archive::{Archived, FieldDigests, StateWriter};
 
-use crate::record::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;
 
 /// The state's digest and its fields' beside it, taken in one walk: the tick as the field `tick`, then each part

@@ -30,8 +30,6 @@ use crate::fixtures::fixture_states::{
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
-use crate::record::game_state_digest::GameStateDigest;
-use crate::record::game_state_digests::GameStateDigests;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
@@ -45,6 +43,8 @@ use crate::session::read::game_session_read_observer::GameSessionReadObserver;
 use crate::session::read::game_session_read_stage::GameSessionReadStage;
 use crate::spawn::game_spawn::GameSpawn;
 use crate::spawn::game_spawn_start::GameSpawnStart;
+use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_control_command::GameControlCommand;

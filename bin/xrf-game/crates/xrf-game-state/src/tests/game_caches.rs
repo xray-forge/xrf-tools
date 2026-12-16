@@ -19,13 +19,13 @@ use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter_at, arm, armed_
 use crate::fixtures::fixture_states::{LEVEL, NEXT_LEVEL, STALKERS, next_level, record, static_data_mut, travel_state};
 use crate::host::game_configs::GameConfigs;
 use crate::host::game_file_system::GameFileSystem;
-use crate::level::game_level_visuals::GameLevelVisuals;
-use crate::record::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_event::GameEvent;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
+use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// The visual the target wears, the fixtures' skeleton carrying [`VEST_USER_DATA`].
 const VEST_VISUAL: &str = "actors\\stalker_vest\\stalker_vest_1";

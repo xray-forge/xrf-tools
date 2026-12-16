@@ -18,7 +18,7 @@ use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{LEVEL, STEP, player_control, player_id, record, state_in, static_data_mut};
 use crate::phase::simulate_system::SimulateSystem;
-use crate::record::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
