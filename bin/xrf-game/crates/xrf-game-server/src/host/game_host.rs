@@ -15,7 +15,7 @@ pub struct GameHost {
 
 impl GameHost {
   /// Creates the host of `tree` with its `configs` and `materials`.
-  pub fn new(tree: GameFileSystem, configs: GameConfigs, materials: GameMtlFile) -> Self {
+  pub(crate) fn new(tree: GameFileSystem, configs: GameConfigs, materials: GameMtlFile) -> Self {
     Self {
       tree,
       configs: Arc::new(configs),
@@ -31,7 +31,7 @@ impl GameHost {
     &self.configs
   }
 
-  pub fn get_materials(&self) -> &Arc<GameMtlFile> {
+  pub(crate) fn get_materials(&self) -> &Arc<GameMtlFile> {
     &self.materials
   }
 }

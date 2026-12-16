@@ -1,10 +1,10 @@
 # xrf-game-state
 
 The game's simulation, composed: the state every system steps, the commands that change it, the tick's phases, a new
-game's start, the form a save holds of it, and the tree and level a game is read from. It builds and runs with no
-window, renderer, world, level presentation, audio, overlay or UI, so a test or another binary can step a game without
-presentation. [xrf-game-server](../xrf-game-server/README.md) opens games over it, records and replays them, and writes
-and loads their save files.
+game's start, and the form a save holds of it. It reads no file and mounts no tree. It builds and runs with no window,
+renderer, world, level presentation, audio, overlay or UI, so a test or another binary can step a game without
+presentation. [xrf-game-server](../xrf-game-server/README.md) mounts the tree, opens games over it, records and replays
+them, and writes and loads their save files.
 
 ## Parts
 
@@ -49,27 +49,24 @@ and loads their save files.
   copies them between ticks, `GameSaved::encode` writes them as a save's body, `GameState::read_saved` reads a body with
   the game's key tables and hitbox sets, and `GameState::load_saved` puts what was read in place. The save file around a
   body, its origin and the proof of its digest are the server's.
-- **The tree** (`host/`): `GameHost` holds the tree (`GameFileSystem::mount`), its configs and materials.
 - **A new game's start** (`spawn/`): `GameSpawnStart` is a read spawn as a new game places it, and `GameStart::read`
-  makes the start from it, a `ConfigSource`, the characters already read, the engine and the seed (`GameStartParts`).
-  `GameState::of_start` builds the state from that start and what its caller gives besides (`GameStateParts`): the
-  player's mover, the level's physics, AI map (`GameLevelMap`) and visuals, and the thread pool. Neither reads a tree,
-  so a test starts a game from text configs and a spawn in memory. The crate reads no build identity and never reaches
-  for a thread pool it was not given.
-- **The opened level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
-  player start and weather; `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds its
-  `GameLevelVisuals`, one source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the
-  cache the level's drawn source reads through too.
+  makes the start from it, a `ConfigSource`, the characters already read (`GameStartCharacters`), the engine and the
+  seed (`GameStartParts`). `GameState::of_start` builds the state from that start and what its caller gives besides
+  (`GameStateParts`): the player's mover, the level's physics, AI map (`GameLevelMap`) and visuals, and the thread pool.
+  Neither reads a tree, so the server hands in what it read of the tree and a test text configs and a spawn in memory.
+  The crate reads no build identity and never reaches for a thread pool it was not given.
 - **Runs** (`run/`): `GameState::start_loop` starts the loop over a state from its tick at the game's rate, as every
   run starts it.
 
 ## Dependencies
 
-The crate reads a level's data through `xrf-level-source` and its session parts through `xrf-session`. It never names
-a window, input, renderer, world, level presentation, audio, overlay, UI, settings, console or developer tools crate:
-not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`, `xrf-level-presentation`,
-`xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools`
-or `xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
+The crate names no crate that opens a tree, its configs or a level of it: not `xrf-vfs`, `xrf-ltx-project`,
+`xrf-level-source` or `xrf-session`. What it keeps of the tree's data is handed to it read, and a visual or config it
+needs later it asks of the source given (`SkeletonSource`, `ShellSource`, `ConfigSource`). It never names a window,
+input, renderer, world, level presentation, audio, overlay, UI, settings, console or developer tools crate: not `wgpu`,
+`naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`, `xrf-level-presentation`,
+`xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or
+`xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
 
 ## Fixtures
 

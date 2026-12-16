@@ -14,13 +14,14 @@ use xrf_game_state::fixtures::fixture_starts::{
   LEVEL_NAME, OPENED, OPENED_FIELDS, SEED, SPAWN, SPAWN_GUID, START, spawn_start,
 };
 use xrf_game_state::fixtures::fixture_states::LEVEL;
-use xrf_game_state::{GameFileSystem, GameRules, GameState, GameStateDigests};
+use xrf_game_state::{GameRules, GameState, GameStateDigests};
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::LevelCformFile;
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
-use crate::save::game_save_codec::GameSaveCodec;
+use crate::host::game_file_system::GameFileSystem;
+use crate::save::file::game_save_codec::GameSaveCodec;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;

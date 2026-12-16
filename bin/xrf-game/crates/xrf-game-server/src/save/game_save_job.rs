@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 
 use xrf_game_save::{QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveName, SaveSlot, SaveStore};
 
+use crate::save::file::game_save_context::GameSaveContext;
+use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_listing::GameSaveListing;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_written::GameSaveWritten;
 
 /// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame a run showing the game

@@ -1,8 +1,8 @@
 use std::num::NonZeroU64;
 
 use xrf_game_movement::MovementMode;
-use xrf_game_server::{GameStartArguments as GameStartWords, GameStartCommand};
-use xrf_game_state::{GameFileSystem, GameRules};
+use xrf_game_server::{GameFileSystem, GameStartArguments as GameStartWords, GameStartCommand};
+use xrf_game_state::GameRules;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::arguments::game_verb_argument::GameVerbArgument;

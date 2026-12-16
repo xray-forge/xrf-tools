@@ -1,6 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_game_config::{ConfigIssueLog, ConfigIssues, ConfigSource};
-use xrf_game_state::{GameConfigs, GameHost, GameSpawnStart};
+use xrf_game_server::{GameConfigs, GameHost};
+use xrf_game_state::GameSpawnStart;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;

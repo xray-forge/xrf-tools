@@ -4,12 +4,12 @@ use std::time::Instant;
 use xrf_character::{CharacterListedFiles, Characters};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigSource};
+use xrf_game_state::GameStartCharacters;
 use xrf_ltx::{Ltx, LtxResolution, LtxResolveRequest};
 use xrf_ltx_project::LtxProject;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::host::game_text_source::GameTextSource;
-use crate::spawn::game_start_characters::GameStartCharacters;
 
 /// Tree configs kept for the run: `configs\system.ltx` resolved once and other configs on request, in the tree's
 /// dialect, loose or archived. Systems read them through `xrf-game-config`, and failures become issues, never silent
@@ -34,7 +34,7 @@ impl GameConfigs {
   /// # Errors
   ///
   /// Returns an error when `system.ltx` does not resolve.
-  pub fn open(project: LtxProject) -> XrfResult<Self> {
+  pub(crate) fn open(project: LtxProject) -> XrfResult<Self> {
     let system: ConfigFile = ConfigFile::of_resolution(Self::SYSTEM_FILE, project.system_ltx()?);
 
     Ok(Self { project, system })
@@ -48,7 +48,7 @@ impl GameConfigs {
 
   /// Reads NPC profiles and specific characters from the files `[profiles]` lists, as a new game's start takes them;
   /// unreadable files and repeated ids become its issues.
-  pub fn read_characters(&self) -> GameStartCharacters {
+  pub(crate) fn read_characters(&self) -> GameStartCharacters {
     let started: Instant = Instant::now();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let characters: Characters = self.read_listed_characters(&mut issues);

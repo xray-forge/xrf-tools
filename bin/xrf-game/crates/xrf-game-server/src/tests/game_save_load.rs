@@ -8,10 +8,10 @@ use xrf_game_state::fixtures::fixture_states::{STEP, squad_state};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::fixtures::fixture_saves::save_context;
-use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_load::GameSaveLoad;
-use crate::save::game_save_proof::GameSaveProof;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
+use crate::save::file::game_save_context::GameSaveContext;
+use crate::save::file::game_save_load::GameSaveLoad;
+use crate::save::file::game_save_proof::GameSaveProof;
+use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 
 /// A save's body loads through the proof a load runs: read with the game's key tables and hitbox sets, compared with
 /// the game's origin and digested, then put in place. The digest reads back as recorded, proven or, from a build with

@@ -529,8 +529,8 @@ the five simulation tiers whose normal dependencies reach a windowed crate (rend
 
 **Server**, naming the four tiers above and server crates, with no window and no transport:
 
-- [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: games opened, recorded,
-  replayed and saved, the reads of the running game every caller asks, and the A-Life history.
+- [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: the tree mounted, games
+  opened, recorded, replayed and saved, the reads of the running game every caller asks, and the A-Life history.
 
 **Presentation**, naming the simulation's tiers and presentation crates:
 

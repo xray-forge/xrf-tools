@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
-use xrf_game_state::GameHost;
-
+use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
 
 /// The run's host, built by its first load and kept for every later game: the game's own (the tree, configs and

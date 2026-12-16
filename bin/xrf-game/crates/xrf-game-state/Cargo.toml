@@ -2,7 +2,7 @@
 name = "xrf-game-state"
 version = "0.1.0"
 publish = false
-description = "XRF game: the simulation's composition: state, phases, commands, a new game's start, its saved form, the tree and level a game is read from"
+description = "XRF game: the simulation's composition: state, phases, commands, a new game's start, its saved form"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -18,9 +18,7 @@ log = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
 xrf-character = { workspace = true }
-xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
-xrf-dltx = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-error = { workspace = true }
 xrf-game-alife = { workspace = true }
@@ -51,23 +49,18 @@ xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
-xrf-level-source = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-random = { workspace = true }
-xrf-session = { workspace = true }
 xrf-spawn = { workspace = true }
-xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 
 [dev-dependencies]
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
-xrf-testing = { workspace = true }
 
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns

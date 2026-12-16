@@ -20,8 +20,8 @@ use xrf_game_state::{
 };
 
 use crate::fixtures::fixture_saves::save_context;
-use crate::save::game_save_codec::GameSaveCodec;
-use crate::save::game_save_round_trip::GameSaveRoundTrip;
+use crate::save::file::game_save_codec::GameSaveCodec;
+use crate::save::file::game_save_round_trip::GameSaveRoundTrip;
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::{GameRecordedCommand, GameRecordedLevel};
 use crate::session::record::game_recorder::GameRecorder;

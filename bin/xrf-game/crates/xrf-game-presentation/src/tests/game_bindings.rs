@@ -5,8 +5,8 @@ use xrf_game_config::ConfigIssues;
 use xrf_game_contract::{MovementAction, MovementInputKind, MovementLean, WeaponCommand};
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformPointer, PlatformScancode};
+use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_game_settings::{GameInputSettings, GameSettings};
-use xrf_game_state::{GameConfigs, GameFileSystem};
 use xrf_testing::GeneratedTree;
 
 use crate::input::game_action::GameAction;

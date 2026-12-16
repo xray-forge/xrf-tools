@@ -1,9 +1,12 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
+use xrf_game_state::{GameLevelMap, GameSpawnStart, GameStart, GameStartParts};
 use xrf_physics::PhysicsWorld;
 
+use crate::host::game_configs::GameConfigs;
+use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;

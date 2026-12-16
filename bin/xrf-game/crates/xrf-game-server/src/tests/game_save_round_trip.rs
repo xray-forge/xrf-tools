@@ -11,8 +11,8 @@ use xrf_game_state::fixtures::fixture_states::{player_id, walking_state};
 use xrf_game_state::{GameState, GameStateDigest};
 
 use crate::fixtures::fixture_saves::save_context;
-use crate::save::game_save_codec::GameSaveCodec;
-use crate::save::game_save_round_trip::GameSaveRoundTrip;
+use crate::save::file::game_save_codec::GameSaveCodec;
+use crate::save::file::game_save_round_trip::GameSaveRoundTrip;
 
 /// A round trip of `state` every `every` ticks over a replay whose parts step over `parts`.
 fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRoundTrip {

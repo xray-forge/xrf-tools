@@ -3,7 +3,7 @@ use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SavePlayer};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
-use crate::save::game_save_context::GameSaveContext;
+use crate::save::file::game_save_context::GameSaveContext;
 
 /// What a save copies from the loop between ticks: the tick, the parts the body keeps, and what its header says of the
 /// moment, the player, the seed and the level. Taken on the loop's thread, written on another.

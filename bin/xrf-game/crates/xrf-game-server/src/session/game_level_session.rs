@@ -1,5 +1,4 @@
-use xrf_game_state::GameLevel;
-
+use crate::level::game_level::GameLevel;
 use crate::session::game_session::GameSession;
 
 /// A session `GameSessionOpening` opened, with the level it opened on, which the caller presents the session by.

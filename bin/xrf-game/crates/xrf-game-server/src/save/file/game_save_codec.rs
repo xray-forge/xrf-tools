@@ -4,9 +4,9 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveCompression, SaveFile, SaveName};
 use xrf_game_state::GameState;
 
-use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_load::GameSaveLoad;
-use crate::save::game_save_snapshot::GameSaveSnapshot;
+use crate::save::file::game_save_context::GameSaveContext;
+use crate::save::file::game_save_load::GameSaveLoad;
+use crate::save::file::game_save_snapshot::GameSaveSnapshot;
 
 /// Writes the state as the whole save file a player's save writes, without its thumbnail, and loads one back, for saves
 /// kept beside the game rather than in its store: the loads a recording keeps and the save-load round trip.

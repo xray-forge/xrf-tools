@@ -6,11 +6,15 @@ use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
-use xrf_game_state::{GameFileSystem, GameHost, GameLadders, GameLevel, GameLevelEntry, GameLevelMap, GameLevelState};
+use xrf_game_state::{GameLadders, GameLevelEntry, GameLevelMap, GameLevelState};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
+
+use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
+use crate::level::game_level::GameLevel;
 
 /// Reads the simulated part of a level by name, beside the loop: its physics world and navigation grid, on the game
 /// graph level of that name, with its ladders from the spawn, and the visuals the caches read through on it. A game's

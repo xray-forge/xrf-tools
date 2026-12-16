@@ -3,7 +3,7 @@ use std::time::Instant;
 use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
-use xrf_game_state::GameConfigs;
+use xrf_game_server::GameConfigs;
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_translation::TranslationTable;
 use xrf_vfs::XraySearch;

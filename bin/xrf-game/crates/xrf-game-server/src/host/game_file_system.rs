@@ -7,6 +7,7 @@ use xrf_dltx::DltxDialect;
 use xrf_engine_target::{XrayEngine, XrayEngineChoice, XrayEngineDetector, XrayEngineResolution};
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_graph::{GameGraph, GamePatrols};
+use xrf_game_state::GameSpawn;
 use xrf_gamemtl::GameMtlFile;
 use xrf_level::{LevelAiFile, LevelCformFile, LevelCformGeometry};
 use xrf_level_source::LevelSource;
@@ -16,7 +17,6 @@ use xrf_spawn::{SpawnFile, SpawnHeaderChunk, SpawnPatrolsChunk};
 use xrf_vfs::{XrayAssetType, XrayCachePolicy, XrayMountMode, XrayRoots, XraySearch, XrayVfs, XrayVfsHost};
 
 use crate::host::game_configs::GameConfigs;
-use crate::spawn::game_spawn::GameSpawn;
 
 /// Mounted X-Ray game tree: roots mounted as the tools mount them (installation, volumes or loose files), the file
 /// system host for every read, and the target engine.
@@ -39,13 +39,13 @@ impl GameFileSystem {
   const SPAWN_EXTENSION: &'static str = "spawn";
 
   /// Longest spawn name in characters.
-  pub const LONGEST_SPAWN_NAME: usize = 128;
+  const LONGEST_SPAWN_NAME: usize = 128;
 
   /// Config directory.
   const CONFIGS_DIRECTORY: &'static str = "configs";
 
   /// Directory the levels are kept under, each in its own by name.
-  pub const LEVELS_DIRECTORY: &'static str = "levels";
+  const LEVELS_DIRECTORY: &'static str = "levels";
 
   /// Mounts the tree at `root`, detecting its kind and engine, and logs the engine found.
   ///
@@ -72,7 +72,7 @@ impl GameFileSystem {
     Ok(Self { roots, host, engine })
   }
 
-  pub fn get_roots(&self) -> &XrayRoots {
+  pub(crate) fn get_roots(&self) -> &XrayRoots {
     &self.roots
   }
 
@@ -80,7 +80,7 @@ impl GameFileSystem {
     &self.host
   }
 
-  pub fn get_engine(&self) -> &XrayEngineResolution {
+  pub(crate) fn get_engine(&self) -> &XrayEngineResolution {
     &self.engine
   }
 
@@ -94,7 +94,7 @@ impl GameFileSystem {
   }
 
   /// Returns the config dialect: DLTX for extended engines (Anomaly), else standard.
-  pub fn get_dialect(&self) -> Arc<dyn LtxDialect> {
+  pub(crate) fn get_dialect(&self) -> Arc<dyn LtxDialect> {
     DltxDialect::select(self.engine.engine == XrayEngine::Extended)
   }
 
@@ -125,7 +125,7 @@ impl GameFileSystem {
   /// # Errors
   ///
   /// Returns an error when `name` is no spawn name, or the spawn is missing or its chunks or graph do not read.
-  pub fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
+  pub(crate) fn read_spawn(&self, name: &str) -> XrfResult<GameSpawn> {
     if let Some(reason) = Self::check_spawn_name(name) {
       return Err(XrfError::invalid(reason));
     }
@@ -172,7 +172,7 @@ impl GameFileSystem {
   /// # Errors
   ///
   /// Returns an error when the form is missing or does not parse.
-  pub fn read_collision(&self, name: &str) -> XrfResult<LevelCformGeometry> {
+  pub(crate) fn read_collision(&self, name: &str) -> XrfResult<LevelCformGeometry> {
     LevelCformFile::read_geometry_from_bytes(self.search()?.read(&format!(
       "{}\\{name}\\{}",
       Self::LEVELS_DIRECTORY,
@@ -186,12 +186,12 @@ impl GameFileSystem {
   /// # Errors
   ///
   /// Returns an error when the tree cannot be searched, or the map is refused or does not read.
-  pub fn read_ai_map(&self, name: &str) -> XrfResult<Option<Vec<u8>>> {
+  pub(crate) fn read_ai_map(&self, name: &str) -> XrfResult<Option<Vec<u8>>> {
     Self::create_level_source(name).read_optional_file(&self.search()?, LevelAiFile::FILE_NAME)
   }
 
   /// Returns where level `name` of the tree is read from, `levels\<name>`, whose files the level's reads name.
-  pub fn create_level_source(name: &str) -> LevelSource {
+  pub(crate) fn create_level_source(name: &str) -> LevelSource {
     LevelSource::Asset {
       logical_path: format!("{}\\{name}", Self::LEVELS_DIRECTORY),
     }
@@ -202,7 +202,7 @@ impl GameFileSystem {
   /// # Errors
   ///
   /// Returns an error when the library is missing or does not parse.
-  pub fn read_materials(&self) -> XrfResult<GameMtlFile> {
+  pub(crate) fn read_materials(&self) -> XrfResult<GameMtlFile> {
     GameMtlFile::read_from_bytes(self.search()?.read(GameMtlFile::FILE_NAME)?)
   }
 }

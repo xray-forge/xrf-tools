@@ -3,7 +3,7 @@ use std::sync::Arc;
 use xrf_build_info::{BuildInfo, BuildKind};
 use xrf_game_state::GameStaticData;
 
-use crate::save::game_save_context::GameSaveContext;
+use crate::save::file::game_save_context::GameSaveContext;
 
 /// Returns the build identity the tests' saves name: a clean local build of version 0.1.0 at a fixed commit, so a
 /// save's origin reads the same whatever checkout and profile the tests run from.

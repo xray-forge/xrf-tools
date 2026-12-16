@@ -3,8 +3,8 @@ use xrf_game_archive::StateReadNote;
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
-use crate::save::game_save_context::GameSaveContext;
-use crate::save::game_save_proof::GameSaveProof;
+use crate::save::file::game_save_context::GameSaveContext;
+use crate::save::file::game_save_proof::GameSaveProof;
 
 /// A save's body put in place of the game's state: read with the game's key tables and hitbox sets, its origin compared
 /// with the game's, its digest proven where nothing differed, then loaded between ticks.

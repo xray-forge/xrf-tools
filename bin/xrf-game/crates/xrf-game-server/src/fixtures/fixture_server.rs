@@ -20,10 +20,10 @@ use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_saves::save_context;
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::save::file::game_save_context::GameSaveContext;
+use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_loaded::GameSaveLoaded;
-use crate::save::game_save_proof::GameSaveProof;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 

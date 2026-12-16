@@ -1,6 +1,9 @@
 use xrf_build_info::BuildInfo;
 use xrf_game_movement::MovementCamera;
-use xrf_game_state::{GameFileSystem, GameLevel, GameLevelVisuals};
+use xrf_game_state::GameLevelVisuals;
+
+use crate::host::game_file_system::GameFileSystem;
+use crate::level::game_level::GameLevel;
 
 /// What a session opens from that only its caller can give, besides what the simulation read (`GameSessionRead`):
 /// where the level starts the camera, the level's visuals, and the build the session's saves name.

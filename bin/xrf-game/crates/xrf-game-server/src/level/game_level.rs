@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_movement::MovementCamera;
+use xrf_game_state::GameLevelVisuals;
 use xrf_job::parallel::ThreadPool;
 use xrf_level_source::{
   LevelEntry, LevelEnvironment, LevelEnvironmentPart, LevelSource, LevelStart, LevelStartPart, OpenedLevel,
@@ -14,7 +15,6 @@ use xrf_visual::convert_vector;
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::level::game_visual_source::GameVisualSource;
-use crate::state::level::game_level_visuals::GameLevelVisuals;
 
 /// Opened game tree level: world data, player start and environment (weather configs and offered cycles), if readable.
 pub struct GameLevel {
@@ -32,7 +32,7 @@ impl GameLevel {
   /// # Errors
   ///
   /// Returns an error when the levels cannot be listed.
-  pub fn list_levels(tree: &GameFileSystem) -> XrfResult<Vec<String>> {
+  pub(crate) fn list_levels(tree: &GameFileSystem) -> XrfResult<Vec<String>> {
     let mut names: Vec<String> = LevelEntry::list(&tree.search()?)?
       .into_iter()
       .filter(|entry| entry.has_geometry)
@@ -49,7 +49,7 @@ impl GameLevel {
   /// # Errors
   ///
   /// Returns an error when the level is unknown or its files do not read.
-  pub fn open(tree: &GameFileSystem, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
+  pub(crate) fn open(tree: &GameFileSystem, name: &str, pool: &ThreadPool) -> XrfResult<Self> {
     let levels: Vec<String> = Self::list_levels(tree)?;
 
     if !levels.iter().any(|level| level == name) {
@@ -99,13 +99,13 @@ impl GameLevel {
   }
 
   /// Returns the environment, if it was read.
-  pub fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
+  pub(crate) fn get_environment(&self) -> Option<&Arc<LevelEnvironment>> {
     self.environment.as_ref()
   }
 
   /// Creates the level's visuals, for skeletons and shells alike, read through the host of `tree`, which the level was
   /// opened from, and the level's one cache of its visuals, which its drawn source reads too.
-  pub fn create_visuals(&self, tree: &GameFileSystem) -> GameLevelVisuals {
+  pub(crate) fn create_visuals(&self, tree: &GameFileSystem) -> GameLevelVisuals {
     let visuals: Arc<GameVisualSource> = Arc::new(GameVisualSource {
       level: Arc::clone(&self.snapshot),
       host: Arc::clone(tree.get_host()),
@@ -119,7 +119,7 @@ impl GameLevel {
 
   /// Returns the player's start camera in engine space: the level start (an arrival or the actor's eye under open sky),
   /// else above the origin looking along `+z`.
-  pub fn get_start_camera(&self) -> MovementCamera {
+  pub(crate) fn get_start_camera(&self) -> MovementCamera {
     let Some(start) = &self.start else {
       return MovementCamera::looking_at(
         Vec3::Y * Self::FALLBACK_HEIGHT,

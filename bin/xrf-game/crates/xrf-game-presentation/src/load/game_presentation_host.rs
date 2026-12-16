@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_game_state::{GameConfigs, GameFileSystem};
+use xrf_game_server::{GameConfigs, GameFileSystem};
 use xrf_level_presentation::LevelAudio;
 use xrf_renderer::EmbeddedShaders;
 use xrf_renderer_host::ShaderOverrides;

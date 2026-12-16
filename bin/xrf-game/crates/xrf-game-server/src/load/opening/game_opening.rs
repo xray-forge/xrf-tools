@@ -3,9 +3,12 @@ use std::task::Waker;
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
+use xrf_game_state::GameSpawnStart;
 use xrf_job::parallel::ThreadPool;
 
+use crate::host::game_configs::GameConfigs;
+use crate::host::game_file_system::GameFileSystem;
+use crate::host::game_host::GameHost;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;

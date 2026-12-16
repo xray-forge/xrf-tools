@@ -9,8 +9,8 @@ use xrf_game_loop::LoopRoundTrip;
 use xrf_game_save::{SaveFile, SaveStore};
 use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
-use crate::save::game_save_codec::GameSaveCodec;
-use crate::save::game_save_load::GameSaveLoad;
+use crate::save::file::game_save_codec::GameSaveCodec;
+use crate::save::file::game_save_load::GameSaveLoad;
 
 /// The heavy check of saving (`--save-every`), after Factorio's save-load tests: every `every` ticks of a replay to its
 /// end, through each part a load of its recording starts, the state is written as a whole save file in memory, read
