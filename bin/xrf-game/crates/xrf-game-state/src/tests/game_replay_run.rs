@@ -1,12 +1,12 @@
-//! A walk recorded on a game opened from a tree the test writes, replayed fast-forwarded through the run that waits for
-//! its verdict with nothing presenting it, as a check of a recording runs with no window, by the rules its header
-//! names.
+//! A walk recorded on a game opened from a tree the test writes, replayed fast-forwarded by the loop its session opens
+//! to the verdict at its end, by the rules its header names.
 
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_contract::Difficulty;
-use xrf_game_loop::{LoopObserver, LoopStepper};
+use xrf_game_loop::{GameLoop, LoopObserver, LoopStepper};
 use xrf_game_objects::ObjectId;
 
 use crate::fixtures::fixture_states::STEP;
@@ -14,9 +14,8 @@ use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_recording_line::GameRecordingLine;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_replay_outcome::GameReplayOutcome;
-use crate::record::game_replay_verdict::GameReplayVerdict;
+use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 use crate::record::game_state_digest::GameStateDigest;
-use crate::run::game_state_run::GameStateRun;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -26,6 +25,9 @@ use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 use crate::tests::fixtures::{OpeningTree, SEED, SPAWN_GUID, request, spawn_start, walk_at};
+
+/// Upper bound for a replay's wait, so a broken contract fails rather than hangs.
+const WAIT: Duration = Duration::from_secs(10);
 
 /// Length of the recorded walk in ticks.
 const TICKS: u64 = 400;
@@ -81,22 +83,41 @@ fn fast_replay(file: &Path, save_every: Option<u64>) -> GameRecordingRequest {
   }
 }
 
-/// Opens `tree`'s game as `recording` asks and runs it to the replay's verdict.
+/// Opens `tree`'s game replaying as `recording` asks and runs it to the replay's verdict.
 ///
 /// # Errors
 ///
-/// Returns the opening's error, the loop's, or the run's refusal.
-fn run(tree: &OpeningTree, recording: Option<GameRecordingRequest>) -> XrfResult<GameReplayVerdict> {
-  run_request(tree, &request(tree, recording))
+/// Returns the opening's error.
+fn run(tree: &OpeningTree, recording: GameRecordingRequest) -> XrfResult<GameReplayVerdict> {
+  run_request(tree, &request(tree, Some(recording)))
 }
 
-/// Opens `tree`'s game as `request` asks and runs it to the replay's verdict.
+/// Opens `tree`'s game as the replay `request` asks and runs its loop to the replay's verdict, failing after [`WAIT`].
 ///
 /// # Errors
 ///
-/// Returns the opening's error, the loop's, or the run's refusal.
+/// Returns the opening's error.
 fn run_request(tree: &OpeningTree, request: &GameLoadRequest) -> XrfResult<GameReplayVerdict> {
-  GameStateRun::start(tree.open(request, spawn_start(SPAWN_GUID))?)?.wait_verdict()
+  let GameSession {
+    state,
+    loop_session,
+    replay_verdict,
+    tick,
+    ..
+  } = tree.open(request, spawn_start(SPAWN_GUID))?;
+  let verdict: GameReplayVerdictSlot = replay_verdict.expect("a replay has a verdict");
+  let game: GameLoop<GameState> = state.start_loop(tick, loop_session)?;
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    if let Some(verdict) = verdict.get() {
+      return Ok(verdict.clone());
+    }
+
+    game.get_snapshots().get_status().check().expect("the loop steps");
+    assert!(Instant::now() < deadline, "the replay never ended");
+    std::thread::sleep(Duration::from_millis(1));
+  }
 }
 
 /// Writes a copy of the recording `file` to `copy` with the digest at [`CHANGED_AT`] changed.
@@ -125,13 +146,13 @@ fn write_parted_copy(file: &Path, copy: &Path) {
 }
 
 #[test]
-fn replays_a_recorded_walk_fast_forwarded_through_the_run_to_every_digest() {
+fn replays_a_recorded_walk_fast_forwarded_to_every_digest() {
   let tree: OpeningTree = OpeningTree::write("run-walk");
   let file: PathBuf = tree.get_recording("walk");
 
   record_walk(&tree, &file);
 
-  let verdict: GameReplayVerdict = run(&tree, Some(fast_replay(&file, None))).expect("the replay runs to its verdict");
+  let verdict: GameReplayVerdict = run(&tree, fast_replay(&file, None)).expect("the replay runs to its verdict");
 
   assert_eq!(
     verdict,
@@ -156,8 +177,7 @@ fn says_where_a_copy_of_the_walk_with_one_digest_changed_parted() {
   record_walk(&tree, &file);
   write_parted_copy(&file, &parted);
 
-  let verdict: GameReplayVerdict =
-    run(&tree, Some(fast_replay(&parted, None))).expect("the replay runs to its verdict");
+  let verdict: GameReplayVerdict = run(&tree, fast_replay(&parted, None)).expect("the replay runs to its verdict");
 
   // The digest before the changed one matched, and nothing is compared past it.
   assert_eq!(verdict.parted_at, Some(CHANGED_AT));
@@ -169,14 +189,13 @@ fn says_where_a_copy_of_the_walk_with_one_digest_changed_parted() {
 }
 
 #[test]
-fn replays_the_walk_through_the_run_with_its_state_saved_and_loaded_back_every_70_ticks() {
+fn replays_the_walk_with_its_state_saved_and_loaded_back_every_70_ticks() {
   let tree: OpeningTree = OpeningTree::write("run-save-every");
   let file: PathBuf = tree.get_recording("walk");
 
   record_walk(&tree, &file);
 
-  let verdict: GameReplayVerdict =
-    run(&tree, Some(fast_replay(&file, Some(70)))).expect("the replay runs to its verdict");
+  let verdict: GameReplayVerdict = run(&tree, fast_replay(&file, Some(70))).expect("the replay runs to its verdict");
 
   assert_eq!(verdict.parted_at, None);
   assert_eq!(verdict.matched, DIGESTS);
@@ -230,15 +249,4 @@ fn replays_a_walk_recorded_at_the_veterans_difficulty_by_the_rules_its_header_na
       .contains(r#"names the rules {"difficulty":"veteran"}, and the game it opens plays by {"difficulty":"stalker"}"#),
     "{refusal}"
   );
-}
-
-#[test]
-fn refuses_to_wait_for_the_verdict_of_a_session_replaying_nothing() {
-  let tree: OpeningTree = OpeningTree::write("run-live");
-  let refusal: String = run(&tree, None)
-    .err()
-    .map(|error| error.to_string())
-    .unwrap_or_default();
-
-  assert!(refusal.contains("the session replays no recording"), "{refusal}");
 }

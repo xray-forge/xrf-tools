@@ -42,7 +42,6 @@ pub use crate::record::game_replay_outcome::GameReplayOutcome;
 pub use crate::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 pub use crate::record::game_state_digest::GameStateDigest;
 pub use crate::record::game_state_digests::GameStateDigests;
-pub use crate::run::game_state_run::GameStateRun;
 pub use crate::save::game_save_context::GameSaveContext;
 pub use crate::save::game_save_load::GameSaveLoad;
 pub use crate::save::game_save_proof::GameSaveProof;

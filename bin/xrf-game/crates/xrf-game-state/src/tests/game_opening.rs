@@ -10,13 +10,12 @@ use xrf_game_movement::MovementCamera;
 use xrf_game_objects::ObjectPlace;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_gamemtl::GameMtlFile;
-use xrf_job::testing::create_test_pool;
 use xrf_level::LevelCformFile;
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
 use crate::fixtures::fixture_states::LEVEL;
-use crate::host::game_host::GameHost;
+use crate::host::game_file_system::GameFileSystem;
 use crate::record::game_recording_header::GameRecordingHeader;
 use crate::record::game_replay::GameReplay;
 use crate::record::game_state_digests::GameStateDigests;
@@ -486,28 +485,13 @@ fn opens_a_game_and_its_level_through_the_one_opening() {
   }
 }
 
-/// A host opened from the tree as a run with no window opens one, mounted and then its configs read beside its
-/// materials, opens the game the tree's own host does.
 #[test]
-fn opens_a_host_from_a_tree_to_the_game_at_the_pinned_digest() {
-  let tree: OpeningTree = OpeningTree::write("host");
-  let host: GameHost = GameHost::open(&tree.root, &tree.pool).expect("the host opens");
-  let opened: OpeningTree = OpeningTree {
-    host: Arc::new(host),
-    ..tree
-  };
-  let session: GameSession = opened
-    .open(&request(&opened, None), spawn_start(SPAWN_GUID))
-    .expect("the game opens");
-
-  assert_eq!(digest(&session), OPENED);
-}
-
-#[test]
-fn refuses_a_host_of_a_tree_without_its_material_library_naming_it() {
-  let root: PathBuf = GeneratedTree::fill("game/opening-host-no-materials/tree", &[("configs/system.ltx", "")])
-    .expect("the tree is written");
-  let refusal: String = GameHost::open(&root, &create_test_pool(1))
+fn refuses_the_materials_of_a_tree_without_its_material_library_naming_it() {
+  let root: PathBuf =
+    GeneratedTree::fill("game/opening-no-materials/tree", &[("configs/system.ltx", "")]).expect("the tree is written");
+  let refusal: String = GameFileSystem::mount(&root)
+    .expect("the tree mounts")
+    .read_materials()
     .err()
     .map(|error| error.to_string())
     .unwrap_or_default();

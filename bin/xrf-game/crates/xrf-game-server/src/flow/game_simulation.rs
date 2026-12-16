@@ -3,7 +3,7 @@ use std::sync::mpsc::Receiver;
 
 use xrf_error::XrfResult;
 use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace};
+use xrf_game_loop::{GameLoop, LoopError, LoopEvent, LoopFrame, LoopPace, LoopStatus};
 use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
@@ -284,13 +284,9 @@ impl GameSimulation {
     }))
   }
 
-  /// Checks that the loop still steps.
-  ///
-  /// # Errors
-  ///
-  /// Returns the fault a step met, or the thread end (`LoopStatus::check`).
-  pub(crate) fn check(&self) -> XrfResult<()> {
-    self.game_loop.get_snapshots().get_status().check()
+  /// Returns whether the loop steps, or how it ended.
+  pub(crate) fn get_status(&self) -> LoopStatus {
+    self.game_loop.get_snapshots().get_status()
   }
 
   /// Lends the game to a line of the server's commands: its loop, A-Life history and save context.

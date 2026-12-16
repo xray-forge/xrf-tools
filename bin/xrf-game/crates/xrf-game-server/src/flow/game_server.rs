@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_build_info::BuildInfo;
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_loop::LoopEvent;
+use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::SaveOrigin;
 use xrf_game_state::{GameEvent, GameLoadRequest, GameLoadSource, GamePauseReason};
@@ -285,7 +285,8 @@ impl<P: GameLoadParts> GameServer<P> {
   ///
   /// # Errors
   ///
-  /// Returns an error when a game whose failure is fatal did not open, or a loop did not start or stopped stepping.
+  /// Returns an error when a game whose failure is fatal did not open, or a loop did not start or stopped stepping with
+  /// no verdict to tell.
   pub fn pump(&mut self) -> XrfResult<()> {
     let reads: Vec<GameSaveRead> = self.saves.as_ref().map(GameServerSaves::take_reads).unwrap_or_default();
 
@@ -324,11 +325,14 @@ impl<P: GameLoadParts> GameServer<P> {
       return Ok(());
     };
 
-    if let Some(verdict) = simulation.take_ended_replay() {
-      self.notices.push(GameServerNotice::Replayed(verdict));
-    }
+    // Read before the verdict: a loop that stopped set its verdict first, if it reached one.
+    let status: LoopStatus = simulation.get_status();
 
-    simulation.check()?;
+    match simulation.take_ended_replay() {
+      // The run ends with it, so a fault met in the ticks past the recording's end waits for the next pump.
+      Some(verdict) => self.notices.push(GameServerNotice::Replayed(verdict)),
+      None => status.check()?,
+    }
 
     let events: Vec<LoopEvent<GameEvent>> = simulation.take_events();
 

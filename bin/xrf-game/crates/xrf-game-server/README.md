@@ -6,7 +6,8 @@ showing the game reads beside each load, moves the game played between levels (`
 in its pump), puts a save a load read in place of the game settled on its spawn and level, or opens it from its spawn,
 holds each load unsettled until the server's part ended and its view released it, in either order, stops
 games joining their loops, and tells its owner in notices (`GameServerNotice`) taken after each line's effects and once
-a frame after its pump; `wait` blocks a run with no window until it has news. It runs the
+a frame after its pump; `wait` blocks a run with no window until it has news, as the root's `verify` waits for the
+verdict of its replay (`Replayed`). It runs the
 game's simulation (`GameSimulation`: its loop, level, seed, recording, save context and the gameplay log and A-Life
 history kept from the loop's events, which the server hands on for a run that shows the game to play), the server's
 console family (`GameServerFamily`, its line `GameServerLine`: the running game's loop and A-Life history

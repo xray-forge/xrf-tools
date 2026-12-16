@@ -1,14 +1,13 @@
 use std::sync::Arc;
+use std::task::Waker;
+use std::time::Duration;
 
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_error::XrfResult;
 use xrf_game_presentation::GameRunEnd;
-use xrf_game_server::{GameLoadProgress, GameLoadStage};
-use xrf_game_state::{
-  GameHost, GameLevelSession, GameLoadRequest, GameReplayVerdict, GameSessionOpening, GameSessionReadContext,
-  GameSpawnStart, GameStateRun,
-};
+use xrf_game_server::{GameServer, GameServerNotice};
+use xrf_game_state::GameLoadRequest;
 use xrf_job::ExecutionRequest;
 
 use crate::launch::game_launch_plan::GameLaunchPlan;
@@ -16,9 +15,29 @@ use crate::launch::game_replay_plan::GameReplayPlan;
 use crate::run::game_run::GameRun;
 
 impl GameRun {
-  /// Replays `replay` to its end on `plan`'s tree with nothing presenting it (`verify`): the host opened from the
-  /// tree, the recording's spawn read, the simulation opened on the pool a windowed run builds, then run until the
-  /// replay's verdict, each stage of the load timed in the log as a windowed load times it.
+  /// Longest wait for the server's news before a replay's run looks again: the loop wakes its reader after publishing
+  /// a frame, before its observer sets the verdict, so the wake of a recording's last tick can come before it.
+  const VERDICT_WAIT: Duration = Duration::from_millis(50);
+
+  /// Creates the server of a run with no window on `plan`'s tree, waking nothing but its own waits.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no tree is found, or the pool cannot be built.
+  pub(crate) fn create_headless_server(plan: &GameLaunchPlan) -> XrfResult<GameServer<()>> {
+    let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
+
+    Ok(GameServer::new(
+      plan.read_tree()?,
+      plan.run.get_mode(),
+      build_info!(),
+      pool,
+      Waker::noop().clone(),
+    ))
+  }
+
+  /// Replays `replay` to its end on `plan`'s tree with nothing presenting it (`verify`): its game opened and run by the
+  /// server every run plays on, until the replay's verdict, however long the recording is.
   ///
   /// # Errors
   ///
@@ -26,31 +45,19 @@ impl GameRun {
   /// before the recording's end.
   pub(crate) fn run_headless(plan: &GameLaunchPlan, replay: &GameReplayPlan) -> XrfResult<GameRunEnd> {
     let request: GameLoadRequest = replay.read_start(plan.read_tree()?, true, false)?;
-    let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
-    let progress: GameLoadProgress = GameLoadProgress::new(&[
-      GameLoadStage::Spawn,
-      GameLoadStage::Game,
-      GameLoadStage::Level,
-      GameLoadStage::Physics,
-    ]);
-    let host: Arc<GameHost> = Arc::new(GameHost::open(&request.tree, &pool)?);
-    let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
-      xrf_profiler::scope!("load spawn");
-      GameSpawnStart::read(host.get_file_system(), &request.spawn)
-    })?;
-    // The level is read for the session's start camera and visuals alone, and let go before the run starts.
-    let GameLevelSession { session, .. } = GameSessionOpening {
-      request: &request,
-      host,
-      spawn,
-      build: build_info!(),
-    }
-    .open(GameSessionReadContext {
-      pool: &pool,
-      observer: &progress,
-    })?;
-    let verdict: GameReplayVerdict = GameStateRun::start(session)?.wait_verdict()?;
+    let mut server: GameServer<()> = Self::create_headless_server(plan)?;
 
-    Ok(GameRunEnd::Replayed(verdict))
+    server.start(request, true)?;
+
+    loop {
+      server.wait(Self::VERDICT_WAIT);
+      server.pump()?;
+
+      for notice in server.take_notices() {
+        if let GameServerNotice::Replayed(verdict) = notice {
+          return Ok(GameRunEnd::Replayed(verdict));
+        }
+      }
+    }
   }
 }

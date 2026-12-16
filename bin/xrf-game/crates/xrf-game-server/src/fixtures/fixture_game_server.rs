@@ -55,6 +55,15 @@ pub fn create_server<P: GameLoadParts>(tree: PathBuf) -> GameServer<P> {
 /// level, its levels read from the tree: a start built the run's host before failing on the missing spawn, and the
 /// game opened with that host, its notices taken.
 pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str) -> GameServer<P> {
+  create_played_server_with(name, |_| {})
+}
+
+/// Creates a server playing the travel test game as [`create_played_server`] does, its session changed by `change`
+/// before its loop starts.
+pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>>(
+  name: &str,
+  change: impl FnOnce(&mut GameSession),
+) -> GameServer<P> {
   let mut server: GameServer<P> = create_server(hosted_tree(name));
   let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
 
@@ -68,7 +77,7 @@ pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str
   // One name for the session and its state, as an opening reads both from the spawn.
   state.level.name.clone_from(&level);
 
-  let session: GameSession = GameSession {
+  let mut session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),
     state,
     loop_session: LoopSession::default(),
@@ -78,6 +87,8 @@ pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str
     levels: level_loader(Arc::clone(&host.game), Arc::new(create_test_pool(1))),
     tick: 0,
   };
+
+  change(&mut session);
 
   server
     .open(GameOpenedSession {

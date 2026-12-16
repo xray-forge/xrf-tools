@@ -59,14 +59,7 @@ impl GameRun {
         saves,
         is_development,
       } => {
-        let pool: Arc<ThreadPool> = Arc::new(ExecutionRequest::Auto.resolve().build_pool()?);
-        let mut server: GameServer<()> = GameServer::new(
-          plan.read_tree()?,
-          plan.run.get_mode(),
-          build_info!(),
-          pool,
-          Waker::noop().clone(),
-        );
+        let mut server: GameServer<()> = Self::create_headless_server(plan)?;
 
         if let Some(directory) = saves {
           server = server.with_saves(GameServerSaves::new(directory.clone()));

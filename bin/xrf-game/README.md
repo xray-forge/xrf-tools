@@ -380,8 +380,8 @@ cargo make run-game verify session.jsonl --root <tree>
 - `replay <old> --record <new>` records a replay again with this build's digests. Use it after a change that moves
   the digests on purpose.
 - With `--paused`, the replay starts held and you step it with `step`.
-- `verify <file>` checks a recording with the simulation alone: no window, renderer, audio, settings or control
-  endpoint, so none of presentation's own log lines (a creature's death, a shot) appear. It opens the recording's game,
+- `verify <file>` checks a recording with the simulation alone, on the server every run plays on: no window, renderer,
+  audio, settings or control endpoint, so none of presentation's own log lines appear. It opens the recording's game,
   steps it back to back to the recording's end and exits with the verdict's code, as a windowed `replay` with
   `--exit-at-end` does. `--record` and `--save-every` go with it.
 - `--save-every <ticks>` checks saving, as Factorio's save-load tests do. Every so many ticks to the replay's end, the
