@@ -5,7 +5,7 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_platform::{Platform, PlatformEvent, PlatformEventKind, PlatformScancode};
 use xrf_game_settings::{GameSettingsChanges, GameSettingsGroup};
 
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::input::game_window_takeover::GameWindowTakeover;
 use crate::layer::game_layer_context::GameLayerContext;

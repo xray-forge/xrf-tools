@@ -3,10 +3,10 @@ use std::collections::BTreeSet;
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_devtools::{DevtoolsMenu, DevtoolsMenuBar, DevtoolsMenuItem, DevtoolsPanelKind, DevtoolsWeatherPanel};
 use xrf_game_presentation::{
-  GameCameraFreeArguments, GameCameraFreeCommand, GameQuitCommand, GameScreenshotCommand, GameScreenshotKind,
-  GameSettingsSaveCommand, GameWindowInputArguments, GameWindowInputCommand,
+  GameCameraFreeArguments, GameCameraFreeCommand, GameScreenshotCommand, GameScreenshotKind, GameSettingsSaveCommand,
+  GameWindowInputArguments, GameWindowInputCommand,
 };
-use xrf_game_server::{GamePauseArguments, GamePauseCommand, GameStepArguments, GameStepCommand};
+use xrf_game_server::{GamePauseArguments, GamePauseCommand, GameQuitCommand, GameStepArguments, GameStepCommand};
 use xrf_game_state::GamePauseReason;
 
 use crate::devtools::commands::game_panel_command::GamePanelCommand;

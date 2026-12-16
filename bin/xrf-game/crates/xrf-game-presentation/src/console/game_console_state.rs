@@ -7,7 +7,6 @@ use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue
 use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 
-use crate::console::commands::play::game_travel_command::GameTravelCommand;
 use crate::console::commands::settings::game_bind_command::GameBindCommand;
 use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
@@ -16,7 +15,7 @@ use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::console::game_console_effect::GameConsoleEffect;
+use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
@@ -25,10 +24,10 @@ use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::render::game_frame_times::GameFrameTimes;
 
-/// State one console line runs against: the server's line (the running loop, the run's level and the logger's levels),
-/// the settings store (the console's variables), window input, the extensions the game is assembled with (the tools'
-/// state), the flow stage, the levels a game can move to, the effects queue and the lent running game (weather, music,
-/// view, and the loop the server's line holds too), absent while it opens.
+/// State one console line runs against: the server's line (the running loop, the run's level, the levels a game can
+/// move to, the logger's levels and the server's effects), the settings store (the console's variables), window input,
+/// the extensions the game is assembled with (the tools' state), the flow stage, the work left to play and the lent
+/// running game (weather, music, view, and the loop the server's line holds too), absent while it opens.
 pub struct GameConsoleState<'a> {
   /// The line the server's commands run in, wrapped into this console's.
   pub server: GameServerLine<'a>,
@@ -36,9 +35,8 @@ pub struct GameConsoleState<'a> {
   pub(crate) window_input: &'a mut GameWindowInput,
   pub(crate) extensions: &'a mut GameExtensions,
   pub(crate) flow: GameFlowStage,
-  /// Game graph level names of the game running; empty with none.
-  pub(crate) levels: Vec<String>,
-  pub(crate) effects: &'a mut Vec<GameConsoleEffect>,
+  /// Work a line leaves to play, applied once it ran.
+  pub(crate) deferred: &'a mut Vec<Box<dyn GameConsoleDeferred>>,
   pub(crate) game: Option<GameConsoleGame<'a>>,
 }
 
@@ -260,14 +258,10 @@ impl ConsoleContext for GameConsoleState<'_> {
     Some(lines)
   }
 
-  /// Lists the game graph's levels while a game runs, and every bindable action with what it does, else the server
-  /// line's lists, for the server's commands; the tree's spawns are listed nowhere yet, so a spawn's word is play's to
-  /// check.
+  /// Lists every bindable action with what it does, else the server line's lists (the game graph's levels), which
+  /// `help` and completion of the server's commands read here.
   fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
     match list {
-      GameTravelCommand::LEVELS => {
-        (!self.levels.is_empty()).then(|| self.levels.iter().map(|level| ConsoleValue::new(level, "")).collect())
-      }
       GameBindCommand::ACTIONS => Some(
         GameAction::ALL
           .into_iter()

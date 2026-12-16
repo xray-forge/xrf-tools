@@ -2,16 +2,15 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
 use xrf_game_overlay::{OverlayImageLease, OverlayImages};
+use xrf_game_server::{
+  GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSaveListing, GameSavesDeleteArguments,
+  GameSavesDeleteCommand, GameSavesListed,
+};
 use xrf_game_ui::{UiSaves, UiSavesAction, UiSavesRow};
 
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
-use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::save::game_save_entry::GameSaveEntry;
-use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_saves::GameSaves;
-use crate::save::game_saves_listed::GameSavesListed;
 
 /// Game side of the saves window the main menu opens: lists the saves off the main thread as it opens and again
 /// whenever a save was written or deleted since, leases the thumbnails of the saves listed for as long as they are, and
@@ -20,7 +19,7 @@ use crate::save::game_saves_listed::GameSavesListed;
 pub(crate) struct GameSavesWindow {
   saves: UiSaves,
   /// The listing on its way.
-  listing: Option<Receiver<GameSavesListed>>,
+  listing: Option<Receiver<GameSavesListed<GameSaveEntry>>>,
   /// The saves' revision the last listing asked was taken at.
   listed: Option<u64>,
   /// The thumbnails of the saves listed, let go with the window or the next listing.
@@ -48,9 +47,12 @@ impl GameSavesWindow {
     let revision: u64 = saves.get_revision();
 
     if self.listing.is_none() && self.listed != Some(revision) {
-      let (reply, listing): (Sender<GameSavesListed>, Receiver<GameSavesListed>) = mpsc::channel();
+      let (reply, listing): (
+        Sender<GameSavesListed<GameSaveEntry>>,
+        Receiver<GameSavesListed<GameSaveEntry>>,
+      ) = mpsc::channel();
 
-      saves.list(true, reply);
+      saves.list(reply, GameSaves::create_entry);
       self.listing = Some(listing);
       self.listed = Some(revision);
     }
@@ -116,7 +118,7 @@ impl GameSavesWindow {
 
   /// Shows a listing's saves, each thumbnail leased from `images` in place of the last listing's, or why it failed over
   /// the rows kept.
-  fn show(&mut self, listed: GameSavesListed, images: &OverlayImages) {
+  fn show(&mut self, listed: GameSavesListed<GameSaveEntry>, images: &OverlayImages) {
     match listed {
       Ok(entries) => {
         let now: u64 = GameSaveListing::get_now_unix_ms();

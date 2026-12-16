@@ -13,7 +13,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::ObjectId;
-use xrf_game_server::{GameServerGame, GameServerLine};
+use xrf_game_server::{GameServerEffect, GameServerGame, GameServerLine, GameStopCommand};
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id};
 use xrf_game_state::{
@@ -21,12 +21,10 @@ use xrf_game_state::{
 };
 use xrf_math::glam::Vec3;
 
-use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::console::game_console_effect::GameConsoleEffect;
 use crate::fixtures::fixture_console::wait_line;
 use crate::fixtures::fixture_played::WAIT;
 use crate::fixtures::fixture_presentation::StubView;
@@ -200,8 +198,8 @@ fn quits_as_an_effect_and_says_a_game_command_is_not_taken_while_no_game_runs() 
   played.run("quit");
 
   assert!(matches!(
-    played.console.take_effects().as_slice(),
-    [GameConsoleEffect::Quit]
+    played.console.take_server_effects().as_slice(),
+    [GameServerEffect::Quit]
   ));
 }
 
@@ -220,14 +218,14 @@ fn starts_a_game_from_a_spawn_by_its_seed_or_a_clock_seed_and_stops_it_as_effect
   played.run(&GameStopCommand::create_line(&CommandNoArguments {}).expect("the stop line"));
 
   assert!(matches!(
-    played.console.take_effects().as_slice(),
+    played.console.take_server_effects().as_slice(),
     [
-      GameConsoleEffect::Start {
+      GameServerEffect::Start {
         spawn,
         game: GameLoadSource::New { seed: 7, rules },
       },
-      GameConsoleEffect::Start { .. },
-      GameConsoleEffect::Stop,
+      GameServerEffect::Start { .. },
+      GameServerEffect::Stop,
     ] if spawn == "all" && *rules == GameRules::default()
   ));
 }
@@ -249,10 +247,10 @@ fn starts_a_game_at_the_difficulty_named_after_its_seed_or_alone() {
 
   let started: Vec<(u64, GameRules)> = played
     .console
-    .take_effects()
+    .take_server_effects()
     .into_iter()
     .filter_map(|effect| match effect {
-      GameConsoleEffect::Start {
+      GameServerEffect::Start {
         game: GameLoadSource::New { seed, rules },
         ..
       } => Some((seed, rules)),
@@ -344,7 +342,7 @@ fn refuses_a_start_with_no_spawn_name_a_seed_that_is_no_number_or_extra_words_as
     assert!(answer.lines.concat().starts_with(refusal), "{line}: {answer:?}");
   }
 
-  assert!(played.console.take_effects().is_empty());
+  assert!(played.console.take_server_effects().is_empty());
 }
 
 #[test]
@@ -355,8 +353,8 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
   assert!(!moved.is_failed, "{moved:?}");
   assert_eq!(moved.lines, ["Moving to level 'jupiter'"]);
   assert!(matches!(
-    played.console.take_effects().as_slice(),
-    [GameConsoleEffect::JumpToLevel { level }] if level == "jupiter"
+    played.console.take_server_effects().as_slice(),
+    [GameServerEffect::JumpToLevel { level }] if level == "jupiter"
   ));
 
   // Completed and listed from the game's own levels, a word none is refused naming them.
@@ -381,7 +379,7 @@ fn asks_play_to_travel_to_a_level_of_its_graph_named_in_any_case() {
 
   for played in [&mut replaying, &mut idle] {
     assert!(played.run("travel jupiter").is_failed);
-    assert!(played.console.take_effects().is_empty());
+    assert!(played.console.take_server_effects().is_empty());
   }
 
   assert_eq!(

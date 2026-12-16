@@ -5,16 +5,19 @@ use xrf_game_contract::Difficulty;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_server::{
   GameAlifeCommand, GameAlifeEventsArguments, GameAlifeEventsCommand, GameAlifeEventsReading, GameAlifeStatusCommand,
-  GameAttackArguments, GameAttackCommand, GameFindArguments, GameFindCommand, GameFindRead, GameInventoryArguments,
-  GameInventoryCommand, GameInventoryDropArguments, GameInventoryDropCommand, GameInventoryGiveArguments,
-  GameInventoryGiveCommand, GameInventoryMoveArguments, GameInventoryMoveCommand, GameInventoryPutArguments,
-  GameInventoryPutCommand, GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+  GameAttackArguments, GameAttackCommand, GameFindArguments, GameFindCommand, GameFindRead, GameHooksCommand,
+  GameInventoryArguments, GameInventoryCommand, GameInventoryDropArguments, GameInventoryDropCommand,
+  GameInventoryGiveArguments, GameInventoryGiveCommand, GameInventoryMoveArguments, GameInventoryMoveCommand,
+  GameInventoryPutArguments, GameInventoryPutCommand, GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
   GameInventoryQuickUseArguments, GameInventoryQuickUseCommand, GameInventoryTakeArguments, GameInventoryTakeCommand,
   GameInventoryUseArguments, GameInventoryUseCommand, GameInventoryWieldArguments, GameInventoryWieldCommand,
-  GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GameNoclipCommand, GamePatrolListArguments,
-  GamePatrolListCommand, GamePatrolListRead, GamePatrolWalkArguments, GamePatrolWalkCommand, GamePauseArguments,
-  GamePauseCommand, GameServerPace, GameSpawnArguments, GameSpawnCommand, GameStateCheckCommand, GameStepArguments,
-  GameStepCommand, GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
+  GameLoadArguments, GameLoadCommand, GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GameNoclipCommand,
+  GamePatrolListArguments, GamePatrolListCommand, GamePatrolListRead, GamePatrolWalkArguments, GamePatrolWalkCommand,
+  GamePauseArguments, GamePauseCommand, GameQuitCommand, GameRulesDifficultyArguments, GameRulesDifficultyCommand,
+  GameSaveArguments, GameSaveCommand, GameSavesCommand, GameSavesDeleteArguments, GameSavesDeleteCommand,
+  GameServerPace, GameSpawnArguments, GameSpawnCommand, GameStartArguments, GameStartCommand, GameStateCheckCommand,
+  GameStatusCommand, GameStepArguments, GameStepCommand, GameStopCommand, GameTimeFactorArguments,
+  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand, GameTravelArguments, GameTravelCommand,
   GameWeaponAimCommand, GameWeaponAmmoCommand, GameWeaponCommand, GameWeaponFireCommand, GameWeaponLowerCommand,
   GameWeaponModeNextCommand, GameWeaponModePrevCommand, GameWeaponReleaseCommand, GameWeaponReloadCommand,
 };
@@ -24,23 +27,10 @@ use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeA
 use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
 use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::music::game_music_command::GameMusicCommand;
 use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
 use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
-use crate::console::commands::play::game_hooks_command::GameHooksCommand;
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
-use crate::console::commands::play::game_status_command::GameStatusCommand;
-use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::play::game_travel_command::{GameTravelArguments, GameTravelCommand};
-use crate::console::commands::rules::game_rules_difficulty_command::{
-  GameRulesDifficultyArguments, GameRulesDifficultyCommand,
-};
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
-use crate::console::commands::save::game_saves_command::GameSavesCommand;
-use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
 use crate::console::commands::screenshot::game_screenshot_command::{GameScreenshotArguments, GameScreenshotCommand};
 use crate::console::commands::settings::game_bind_command::{GameBindArguments, GameBindCommand};
 use crate::console::commands::settings::game_settings_list_command::{

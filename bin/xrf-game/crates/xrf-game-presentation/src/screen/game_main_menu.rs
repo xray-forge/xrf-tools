@@ -1,14 +1,13 @@
 use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal};
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
+use xrf_game_server::{
+  GameLoadArguments, GameLoadCommand, GameQuitCommand, GameRulesDifficultyCommand, GameStartArguments,
+  GameStartCommand, GameStopCommand,
+};
 use xrf_game_ui::{UiMainMenu, UiMainMenuAsk, UiMainMenuItem, UiSaves};
 
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::play::game_quit_command::GameQuitCommand;
-use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
-use crate::console::commands::play::game_stop_command::GameStopCommand;
-use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::save::game_saves::GameSaves;
 use crate::screen::game_saves_window::GameSavesWindow;
 

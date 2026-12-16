@@ -7,12 +7,11 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleReply;
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
+use xrf_game_server::{GameServerEffect, GameStartCommand};
 use xrf_game_state::{GameLoadSource, GameRules};
 use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
 
-use crate::console::commands::play::game_start_command::GameStartCommand;
 use crate::console::game_console::GameConsole;
-use crate::console::game_console_effect::GameConsoleEffect;
 use crate::fixtures::fixture_console::run_line;
 use crate::save::game_saves::GameSaves;
 use crate::screen::game_main_menu::GameMainMenu;
@@ -112,8 +111,8 @@ fn runs_its_start_through_the_console_at_the_difficulty_named() {
     assert!(!answer.is_failed, "{start}: {answer:?}");
     assert!(
       matches!(
-        console.take_effects().as_slice(),
-        [GameConsoleEffect::Start {
+        console.take_server_effects().as_slice(),
+        [GameServerEffect::Start {
           game: GameLoadSource::New { rules, .. },
           ..
         }] if *rules == GameRules { difficulty }

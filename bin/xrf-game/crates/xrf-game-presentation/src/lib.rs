@@ -33,8 +33,6 @@ pub use crate::console::commands::input::game_window_input_command::{
   GameWindowInputArguments, GameWindowInputCommand,
 };
 pub use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
-pub use crate::console::commands::play::game_quit_command::GameQuitCommand;
-pub use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
 pub use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 pub use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
 pub use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};

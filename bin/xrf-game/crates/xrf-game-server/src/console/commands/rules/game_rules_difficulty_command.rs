@@ -1,0 +1,61 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use xrf_game_command::{CommandArguments, CommandDeclaration, Release};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_contract::Difficulty;
+use xrf_game_state::{GameCommand, GameWorldCommand};
+
+use crate::console::commands::rules::game_rules_command::GameRulesCommand;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::read::rules::game_rules_difficulty_read::GameRulesDifficultyRead;
+
+/// What `rules difficulty` takes: the difficulty to play at, shown with none.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameRulesDifficultyArguments {
+  /// The difficulty the running game plays at from the next tick; shown with none
+  #[argument(choice)]
+  pub difficulty: Option<Difficulty>,
+}
+
+/// `rules difficulty [difficulty]`, a verb of the rules group and X-Ray's `g_game_difficulty`: shows the difficulty
+/// the running game plays at, or sets it through the loop, recorded, refused during replays and kept by the game's
+/// next save. A difficulty is the game's, never the player's settings': a new game takes its own from `start`.
+pub struct GameRulesDifficultyCommand;
+
+impl GameRulesDifficultyCommand {
+  /// Returns the name a line gives `difficulty` (`veteran`), the one serde reads it by.
+  pub fn name_value(difficulty: Difficulty) -> String {
+    match serde_json::to_value(difficulty) {
+      Ok(Value::String(name)) => name,
+      _ => format!("{difficulty:?}"),
+    }
+  }
+
+  /// Returns the line showing that the game plays at `difficulty` (`rules difficulty = veteran`).
+  pub(crate) fn describe_value(difficulty: Difficulty) -> String {
+    format!("{} = {}", Self::signature().format_name(), Self::name_value(difficulty))
+  }
+}
+
+impl CommandDeclaration for GameRulesDifficultyCommand {
+  const NAME: &'static str = "difficulty";
+  const GROUP: Option<&'static str> = Some(GameRulesCommand::NAME);
+  const ABOUT: &'static str = "shows or sets the running game's difficulty, which its saves keep, as X-Ray's \
+    g_game_difficulty: the hit power of the player's shots and the counts of a dead stalker's drops";
+
+  type Availability = Release;
+  type Arguments = GameRulesDifficultyArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameRulesDifficultyCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameRulesDifficultyArguments) -> ConsoleReply {
+    match arguments.difficulty {
+      None => line.ask(GameRulesDifficultyRead),
+      Some(difficulty) => line.send(
+        GameCommand::World(GameWorldCommand::SetDifficulty(difficulty)),
+        &Self::describe_value(difficulty),
+      ),
+    }
+  }
+}

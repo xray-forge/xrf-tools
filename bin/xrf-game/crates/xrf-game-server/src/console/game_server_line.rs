@@ -1,43 +1,43 @@
 use std::fmt::Display;
 
-use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleVariable, Pending};
+use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable, Pending};
 use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_state::{GameCommand, GameError, GameState};
 use xrf_logging::LogLevels;
 
+use crate::console::commands::play::game_travel_command::GameTravelCommand;
+use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_pace::GameServerPace;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 
 /// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
-/// game runs, the run's level and the process logger's levels. It holds no variables: those are presentation's
+/// game runs, the run's level, what play tells of the game (whether it is played, its game graph's levels), the
+/// process logger's levels and the effects lines ask of play. It holds no variables: those are presentation's
 /// settings.
 pub struct GameServerLine<'a> {
-  game: Option<GameServerGame<'a>>,
+  /// The running game's simulation; `None` while no game runs.
+  pub game: Option<GameServerGame<'a>>,
   /// Whether the run is a development one, in the menu as in a game: development commands run only then.
-  is_development: bool,
-  pub(crate) log_levels: &'a LogLevels,
+  pub is_development: bool,
+  /// Whether a game is played: open, with no load's view over it.
+  pub is_played: bool,
+  /// Game graph level names of the game running, in graph order; empty with none.
+  pub levels: Vec<String>,
+  /// The process logger's levels, which `log level` shows and sets.
+  pub log_levels: &'a LogLevels,
+  /// Effects lines ask of play, applied once the line ran, in order.
+  pub effects: &'a mut Vec<GameServerEffect>,
 }
 
-impl<'a> GameServerLine<'a> {
+impl GameServerLine<'_> {
   /// Answer to game reads while no game runs, also shown by panels for such controls.
   pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
   /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
   pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
-  /// Lends one line the running `game`, `None` while none runs, the run's level and the logger's `log_levels`.
-  pub fn new(game: Option<GameServerGame<'a>>, is_development: bool, log_levels: &'a LogLevels) -> Self {
-    Self {
-      game,
-      is_development,
-      log_levels,
-    }
-  }
-}
-
-impl GameServerLine<'_> {
   /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
   /// when no game runs.
   pub fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
@@ -145,5 +145,16 @@ impl ConsoleContext for GameServerLine<'_> {
 
   fn set_variable(&mut self, name: &str, _: &str) -> ConsoleAnswer {
     ConsoleAnswer::fail(format!("No variable is named '{name}'"))
+  }
+
+  /// Lists the game graph's levels while a game runs; the tree's spawns are listed nowhere yet, so a spawn's word is
+  /// play's to check.
+  fn list_supplied(&self, list: &str) -> Option<Vec<ConsoleValue>> {
+    match list {
+      GameTravelCommand::LEVELS => {
+        (!self.levels.is_empty()).then(|| self.levels.iter().map(|level| ConsoleValue::new(level, "")).collect())
+      }
+      _ => None,
+    }
   }
 }

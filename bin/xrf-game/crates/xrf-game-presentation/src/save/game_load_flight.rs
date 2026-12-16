@@ -1,8 +1,8 @@
 use std::sync::mpsc::{Receiver, Sender};
 
 use xrf_error::XrfResult;
+use xrf_game_server::GameLoadAnswer;
 
-use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_save_read_answer::GameSaveReadAnswer;
 use crate::save::game_save_restored::GameSaveRestored;
 

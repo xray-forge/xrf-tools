@@ -7,6 +7,7 @@ use xrf_game_command::{CommandSignature, CommandValues};
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_platform::PlatformWindow;
 use xrf_game_save::SaveRead;
+use xrf_game_server::{GameLoadAnswer, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameServerEffect};
 use xrf_game_settings::GameSettingsStore;
 use xrf_game_state::{GameControl, GameLoadRequest, GameLoadSource};
 use xrf_renderer_contract::RenderCapture;
@@ -18,7 +19,6 @@ use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
-use crate::console::game_console_effect::GameConsoleEffect;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
@@ -26,12 +26,7 @@ use crate::play::game_flow::GameFlow;
 use crate::play::game_quit_reason::GameQuitReason;
 use crate::play::game_running::GameRunning;
 use crate::render::game_view::GameView;
-use crate::save::game_load_answer::GameLoadAnswer;
-use crate::save::game_load_ask::GameLoadAsk;
 use crate::save::game_load_flight::GameLoadFlight;
-use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_ask::GameSaveAsk;
-use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::save::game_saves::GameSaves;
@@ -148,8 +143,8 @@ impl<'a> GameLayerContext<'a> {
     })
   }
 
-  /// Runs `execute` on the console against settings and the running game, applying the effects it asks of play and
-  /// keeping its reply, line `text` from `source`, until answered.
+  /// Runs `execute` on the console against settings and the running game, applying the effects it asks of play, the
+  /// server's then presentation's work, and keeping its reply, line `text` from `source`, until answered.
   fn run_console_by(
     &mut self,
     text: &str,
@@ -170,24 +165,27 @@ impl<'a> GameLayerContext<'a> {
       self.flow.get_running_mut().map(|running| running.lend_console(view)),
     );
 
-    for effect in self.console.take_effects() {
+    for effect in self.console.take_server_effects() {
       match effect {
-        GameConsoleEffect::Quit => self.quit(GameQuitReason::Console(source)),
-        GameConsoleEffect::Start { spawn, game } => self.start_game(&spawn, game),
-        GameConsoleEffect::Stop => {
+        GameServerEffect::Quit => self.quit(GameQuitReason::Console(source)),
+        GameServerEffect::Start { spawn, game } => self.start_game(&spawn, game),
+        GameServerEffect::Stop => {
           self.flow.stop(view);
         }
-        GameConsoleEffect::JumpToLevel { level } => {
+        GameServerEffect::JumpToLevel { level } => {
           if let Err(error) = self.flow.jump_to_level(&level) {
             log::error!("The game did not move to level '{level}': {error}");
           }
         }
-        GameConsoleEffect::Deferred(work) => work.apply(self),
-        GameConsoleEffect::Save(ask) => self.save_game(ask),
-        GameConsoleEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
-        GameConsoleEffect::ListSaves(reply) => self.saves.list(false, reply),
-        GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
+        GameServerEffect::Save(ask) => self.save_game(ask),
+        GameServerEffect::Load(GameLoadAsk { name, reply }) => self.saves.read(name, reply),
+        GameServerEffect::ListSaves(reply) => self.saves.list(reply, |listing| listing),
+        GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => self.saves.delete(name, reply),
       }
+    }
+
+    for work in self.console.take_deferred() {
+      work.apply(self);
     }
 
     self.console_flights.begin(text, reply, source, Instant::now())

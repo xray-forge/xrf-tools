@@ -6,17 +6,14 @@ use std::thread;
 
 use xrf_game_overlay::OverlayImage;
 use xrf_game_save::{SaveListing, SaveName, SaveRead, SaveStore};
+use xrf_game_server::{GameLoadAnswer, GameSaveAnswer, GameSaveDeleteAnswer, GameSavesListed};
 
-use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_flight::GameLoadFlight;
-use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 use crate::save::game_save_entry::GameSaveEntry;
 use crate::save::game_save_job::GameSaveJob;
 use crate::save::game_save_read_answer::GameSaveReadAnswer;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::save::game_save_writing::GameSaveWriting;
-use crate::save::game_saves_listed::GameSavesListed;
 
 /// Presentation's saves: the store they are written to, the one save being written, how many writes and deletions
 /// finished, which a listing shown is told stale by, and the loads on their way, which play settles each frame. Every
@@ -95,9 +92,14 @@ impl GameSaves {
     }
   }
 
-  /// Lists every save, newest first, on a thread of its own, answering through `reply`, with each thumbnail decoded
-  /// when `is_pictured`.
-  pub(crate) fn list(&self, is_pictured: bool, reply: Sender<GameSavesListed>) {
+  /// Lists every save, newest first, on a thread of its own, answering through `reply` with the entry `create` makes
+  /// of each listing there: the listing itself for the console, with its thumbnail decoded for the saves window
+  /// (`create_entry`).
+  pub(crate) fn list<T: Send + 'static>(
+    &self,
+    reply: Sender<GameSavesListed<T>>,
+    create: impl Fn(SaveListing) -> T + Send + 'static,
+  ) {
     let Some(store) = self.store.clone() else {
       let _ = reply.send(Err(String::from(Self::NO_STORE)));
 
@@ -105,14 +107,9 @@ impl GameSaves {
     };
 
     Self::spawn("game saves list", move || {
-      let listed: GameSavesListed = store
+      let listed: GameSavesListed<T> = store
         .list()
-        .map(|listings: Vec<SaveListing>| {
-          listings
-            .into_iter()
-            .map(|listing: SaveListing| Self::create_entry(listing, is_pictured))
-            .collect()
-        })
+        .map(|listings: Vec<SaveListing>| listings.into_iter().map(&create).collect())
         .map_err(|error| format!("the saves did not list: {error}"));
 
       let _ = reply.send(listed);
@@ -148,11 +145,11 @@ impl GameSaves {
     std::mem::take(&mut self.flights)
   }
 
-  /// Creates the entry of `listing`, with its thumbnail decoded when `is_pictured` and it has one that decodes; one
-  /// that does not is logged and left out, its row still listed.
-  fn create_entry(listing: SaveListing, is_pictured: bool) -> GameSaveEntry {
+  /// Creates the saves window's entry of `listing`, with its thumbnail decoded where it has one that decodes; one that
+  /// does not is logged and left out, its row still listed.
+  pub(crate) fn create_entry(listing: SaveListing) -> GameSaveEntry {
     let thumbnail: Option<OverlayImage> = match &listing.summary {
-      Ok(summary) if is_pictured && !summary.thumbnail.is_empty() => GameSaveThumbnail::decode(&summary.thumbnail)
+      Ok(summary) if !summary.thumbnail.is_empty() => GameSaveThumbnail::decode(&summary.thumbnail)
         .inspect_err(|reason| log::warn!("Save '{}' shows no thumbnail: {reason}", listing.get_name()))
         .ok(),
       _ => None,

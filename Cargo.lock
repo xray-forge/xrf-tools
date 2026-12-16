@@ -9857,6 +9857,7 @@ dependencies = [
  "xrf-game-movement",
  "xrf-game-navigation",
  "xrf-game-objects",
+ "xrf-game-save",
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-game-world",

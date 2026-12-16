@@ -9,7 +9,7 @@ use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_server::{GameAlifeHistory, GameServerGame};
+use xrf_game_server::{GameAlifeHistory, GameSaveLoaded, GameServerGame};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
@@ -32,7 +32,6 @@ use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::render::game_view::GameView;
-use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::screen::game_screen::GameScreen;
 use crate::sound::game_sound_cues::GameSoundCues;

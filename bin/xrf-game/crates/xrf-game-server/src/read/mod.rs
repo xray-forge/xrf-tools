@@ -13,4 +13,5 @@ pub(crate) mod inspect;
 pub(crate) mod inventory;
 pub(crate) mod movement;
 pub(crate) mod patrol;
+pub(crate) mod rules;
 pub(crate) mod weapon;

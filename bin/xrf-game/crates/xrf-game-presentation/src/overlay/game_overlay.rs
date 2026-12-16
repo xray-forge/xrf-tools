@@ -10,7 +10,9 @@ use xrf_game_overlay::{
   OverlayView,
 };
 use xrf_game_platform::{PlatformEvent, PlatformSize, PlatformWindow};
-use xrf_game_server::{GamePauseArguments, GamePauseCommand};
+use xrf_game_server::{
+  GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameSaveArguments, GameSaveCommand,
+};
 use xrf_game_state::{
   GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
 };
@@ -18,9 +20,7 @@ use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;

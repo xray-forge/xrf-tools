@@ -5,7 +5,6 @@ use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, Rel
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_server::GameServerLine;
 
-use crate::console::game_console_effect::GameConsoleEffect;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
@@ -63,13 +62,11 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameScreenshotCommand {
 
     let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-    state
-      .effects
-      .push(GameConsoleEffect::Deferred(Box::new(GameScreenshotAsk {
-        kind: arguments.kind.unwrap_or_default(),
-        place: GameScreenshotPlace::Screenshots,
-        reply,
-      })));
+    state.deferred.push(Box::new(GameScreenshotAsk {
+      kind: arguments.kind.unwrap_or_default(),
+      place: GameScreenshotPlace::Screenshots,
+      reply,
+    }));
 
     ConsoleReply::later(answer, Self::describe)
   }

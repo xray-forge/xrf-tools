@@ -8,7 +8,10 @@ use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_save::SaveName;
-use xrf_game_server::{GameAlifeHistory, GameServerGame, GameServerLine};
+use xrf_game_server::{
+  GameAlifeHistory, GameLoadAsk, GameLoadOutcome, GameSaveAsk, GameSaveDeleteAsk, GameSaveLoaded, GameSaveWritten,
+  GameServerEffect, GameServerGame, GameServerLine,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GameCommand, GameSaveProof, GameState};
@@ -19,19 +22,12 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::console::game_console_effect::GameConsoleEffect;
-use crate::console::game_console_state::GameConsoleState;
+use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
 use crate::layer::game_extensions::GameExtensions;
 use crate::play::game_flow_stage::GameFlowStage;
 use crate::render::game_frame_times::GameFrameTimes;
-use crate::save::game_load_ask::GameLoadAsk;
-use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_ask::GameSaveAsk;
-use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
-use crate::save::game_save_loaded::GameSaveLoaded;
-use crate::save::game_save_written::GameSaveWritten;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
@@ -190,24 +186,13 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     &mut self,
     answer: impl Fn(GameScreenshotKind) -> GameScreenshotAnswer,
   ) -> Vec<GameScreenshotAskedFixture> {
-    self
-      .console
-      .take_effects()
-      .into_iter()
-      .filter_map(|effect| match effect {
-        GameConsoleEffect::Deferred(work) => {
-          let any: Box<dyn Any> = work;
-          let GameScreenshotAsk { kind, place, reply } = *any.downcast::<GameScreenshotAsk>().expect("a screenshot");
-
-          reply.send(answer(kind)).expect("the line awaits it");
-
-          Some(GameScreenshotAskedFixture { kind, place })
-        }
-        GameConsoleEffect::Quit
-        | GameConsoleEffect::Start { .. }
-        | GameConsoleEffect::Stop
-        | GameConsoleEffect::JumpToLevel { .. } => None,
-        GameConsoleEffect::Save(GameSaveAsk { name, reply }) => {
+    for effect in self.console.take_server_effects() {
+      match effect {
+        GameServerEffect::Quit
+        | GameServerEffect::Start { .. }
+        | GameServerEffect::Stop
+        | GameServerEffect::JumpToLevel { .. } => {}
+        GameServerEffect::Save(GameSaveAsk { name, reply }) => {
           let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
 
           reply
@@ -220,20 +205,14 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
               elapsed: Duration::ZERO,
             }))
             .expect("the line awaits it");
-
-          None
         }
-        GameConsoleEffect::ListSaves(reply) => {
+        GameServerEffect::ListSaves(reply) => {
           reply.send(Ok(Vec::new())).expect("the line awaits it");
-
-          None
         }
-        GameConsoleEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => {
+        GameServerEffect::DeleteSave(GameSaveDeleteAsk { name, reply }) => {
           reply.send(Ok(name.to_string())).expect("the line awaits it");
-
-          None
         }
-        GameConsoleEffect::Load(GameLoadAsk { name, reply }) => {
+        GameServerEffect::Load(GameLoadAsk { name, reply }) => {
           let name: SaveName = name.unwrap_or_else(|| SaveName::quick(1));
 
           reply
@@ -246,50 +225,42 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
               backup_reason: None,
             })))
             .expect("the line awaits it");
-
-          None
         }
+      }
+    }
+
+    self
+      .console
+      .take_deferred()
+      .into_iter()
+      .map(|work: Box<dyn GameConsoleDeferred>| {
+        let any: Box<dyn Any> = work;
+        let GameScreenshotAsk { kind, place, reply } = *any.downcast::<GameScreenshotAsk>().expect("a screenshot");
+
+        reply.send(answer(kind)).expect("the line awaits it");
+
+        GameScreenshotAskedFixture { kind, place }
       })
       .collect()
   }
 
   /// Sends `command` to the running game as a console line does, answering `done` once taken.
   pub fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
-    let mut effects: Vec<GameConsoleEffect> = Vec::new();
-    let flow: GameFlowStage = self.get_flow();
-    let levels: Vec<String> = self.list_levels();
+    let mut effects: Vec<GameServerEffect> = Vec::new();
     let log_levels: LogLevels = LogLevels::new(LogFilter::without_directives());
-    let state: GameConsoleState<'_> = GameConsoleState {
-      server: GameServerLine::new(
-        self.game.as_ref().map(|game_loop| GameServerGame {
-          game_loop,
-          alife_history: &self.alife_history,
-        }),
-        !self.is_release,
-        &log_levels,
-      ),
-      settings: &mut self.store,
-      window_input: &mut self.window_input,
-      extensions: &mut self.extensions,
-      flow,
-      levels,
-      effects: &mut effects,
-      game: self.game.as_ref().map(|game_loop| GameConsoleGame {
-        server: GameServerGame {
-          game_loop,
-          alife_history: &self.alife_history,
-        },
-        weather: GameConsoleWeather {
-          weather: &mut self.weather,
-          view: &StubView,
-        },
-        music: GameConsoleMusic { view: &StubView },
-        frame_times: &self.frame_times,
-        camera_manager: &self.camera_manager,
+    let line: GameServerLine<'_> = GameServerLine {
+      game: self.game.as_ref().map(|game_loop| GameServerGame {
+        game_loop,
+        alife_history: &self.alife_history,
       }),
+      is_development: !self.is_release,
+      is_played: self.get_flow() == GameFlowStage::Playing,
+      levels: self.list_levels(),
+      log_levels: &log_levels,
+      effects: &mut effects,
     };
 
-    state.server.send(command, done)
+    line.send(command, done)
   }
 
   /// Returns the running loop.

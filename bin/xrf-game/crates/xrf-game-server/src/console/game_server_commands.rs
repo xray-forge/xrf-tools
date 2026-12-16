@@ -6,6 +6,9 @@ use crate::console::commands::log::game_log_commands::GameLogCommands;
 use crate::console::commands::movement::game_movement_commands::GameMovementCommands;
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
 use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
+use crate::console::commands::play::game_play_commands::GamePlayCommands;
+use crate::console::commands::rules::game_rules_commands::GameRulesCommands;
+use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::commands::state::game_state_commands::GameStateCommands;
 use crate::console::commands::time::game_time_commands::GameTimeCommands;
 use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
@@ -19,6 +22,9 @@ impl GameServerCommands {
   pub fn create() -> ConsoleRegistry<GameServerFamily> {
     let mut registry: ConsoleRegistry<GameServerFamily> = ConsoleRegistry::default();
 
+    GamePlayCommands::register(&mut registry);
+    GameRulesCommands::register(&mut registry);
+    GameSaveCommands::register(&mut registry);
     GameTimeCommands::register(&mut registry);
     GamePaceCommands::register(&mut registry);
     GameStateCommands::register(&mut registry);

@@ -16,7 +16,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
 | `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.     |
 | `console/`    | The game console over the server's, presentation's own commands, the lends a line runs against, lines in flight. |
-| `read/`       | The camera's readings, and the reads the console's time and rules commands answer from.                          |
+| `read/`       | The camera's readings.                                                                                           |
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
 | `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |
 | `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.             |
@@ -25,7 +25,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
 | `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
 | `level/`      | The played level's loading picture.                                                                              |
-| `save/`       | Saves and loads as play asks for them: the job writing a save off the loop's thread, the listing, asks, answers. |
+| `save/`       | Saves and loads as the server's lines ask: the job writing a save off the loop's thread, loads, the listing.     |
 | `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                           |
 | `weather/`    | The level's weather cycle and effects, played into the world, with their readings.                               |
 | `visual/`     | Visuals of online objects, the provider standing them in the world scene, and the first-person hands.            |

@@ -6,16 +6,15 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal, C
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
-use xrf_game_server::{GameAlifeHistory, GameServerGame};
+use xrf_game_server::{
+  GameAlifeHistory, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSavesCommand,
+  GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
+};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_ui::UiMainMenuAsk;
 
-use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
-use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
-use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
-use crate::console::commands::save::game_saves_command::GameSavesCommand;
-use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
+use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;

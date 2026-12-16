@@ -1,0 +1,23 @@
+use xrf_game_command::{CommandDeclaration, CommandNoArguments, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::read::game_status_read::GameStatusRead;
+
+/// `status`: where the game stands, read between two ticks. A read, so a development run's.
+pub struct GameStatusCommand;
+
+impl CommandDeclaration for GameStatusCommand {
+  const NAME: &'static str = "status";
+  const ABOUT: &'static str = "where the game stands: its tick and day, the camera, the objects";
+
+  type Availability = Development;
+  type Arguments = CommandNoArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameStatusCommand {
+  fn run(line: &mut GameServerLine<'_>, _: CommandNoArguments) -> ConsoleReply {
+    line.ask(GameStatusRead)
+  }
+}

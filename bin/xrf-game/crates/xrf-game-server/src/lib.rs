@@ -2,6 +2,7 @@
 
 pub(crate) mod console;
 pub(crate) mod read;
+pub(crate) mod save;
 #[cfg(test)]
 mod tests;
 
@@ -47,6 +48,19 @@ pub use crate::console::commands::pace::game_pause_command::{GamePauseArguments,
 pub use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
 pub use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
 pub use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
+pub use crate::console::commands::play::game_hooks_command::GameHooksCommand;
+pub use crate::console::commands::play::game_quit_command::GameQuitCommand;
+pub use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};
+pub use crate::console::commands::play::game_status_command::GameStatusCommand;
+pub use crate::console::commands::play::game_stop_command::GameStopCommand;
+pub use crate::console::commands::play::game_travel_command::{GameTravelArguments, GameTravelCommand};
+pub use crate::console::commands::rules::game_rules_difficulty_command::{
+  GameRulesDifficultyArguments, GameRulesDifficultyCommand,
+};
+pub use crate::console::commands::save::game_load_command::{GameLoadArguments, GameLoadCommand};
+pub use crate::console::commands::save::game_save_command::{GameSaveArguments, GameSaveCommand};
+pub use crate::console::commands::save::game_saves_command::GameSavesCommand;
+pub use crate::console::commands::save::game_saves_delete_command::{GameSavesDeleteArguments, GameSavesDeleteCommand};
 pub use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 pub use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 pub use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
@@ -61,6 +75,7 @@ pub use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWea
 pub use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
 pub use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
 pub use crate::console::game_server_commands::GameServerCommands;
+pub use crate::console::game_server_effect::GameServerEffect;
 pub use crate::console::game_server_family::GameServerFamily;
 pub use crate::console::game_server_game::GameServerGame;
 pub use crate::console::game_server_line::GameServerLine;
@@ -99,3 +114,14 @@ pub use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 pub use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 pub use crate::read::weapon::game_weapon_read::GameWeaponRead;
 pub use crate::read::weapon::game_weapon_report::GameWeaponReport;
+pub use crate::save::game_load_answer::GameLoadAnswer;
+pub use crate::save::game_load_ask::GameLoadAsk;
+pub use crate::save::game_load_outcome::GameLoadOutcome;
+pub use crate::save::game_save_answer::GameSaveAnswer;
+pub use crate::save::game_save_ask::GameSaveAsk;
+pub use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
+pub use crate::save::game_save_delete_ask::GameSaveDeleteAsk;
+pub use crate::save::game_save_listing::GameSaveListing;
+pub use crate::save::game_save_loaded::GameSaveLoaded;
+pub use crate::save::game_save_written::GameSaveWritten;
+pub use crate::save::game_saves_listed::GameSavesListed;

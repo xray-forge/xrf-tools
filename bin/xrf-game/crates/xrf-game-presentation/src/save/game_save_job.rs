@@ -5,13 +5,11 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_save::{QuickSaves, SaveCompression, SaveFile, SaveHeader, SaveName, SaveSlot, SaveStore};
+use xrf_game_server::{GameSaveAnswer, GameSaveListing, GameSaveWritten};
 use xrf_game_state::{GameSaveContext, GameSaveSnapshot};
 use xrf_renderer_contract::RenderCapture;
 
-use crate::save::game_save_answer::GameSaveAnswer;
-use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
-use crate::save::game_save_written::GameSaveWritten;
 
 /// A save written off the loop's thread: the snapshot the loop takes between ticks, the frame shown for its thumbnail,
 /// the session's context, and the store and name it is written under, the next quick save with none.
