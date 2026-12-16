@@ -1,9 +1,14 @@
 use xrf_game_console::ConsoleRegistry;
 
+use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
 use crate::console::commands::log::game_log_commands::GameLogCommands;
+use crate::console::commands::movement::game_movement_commands::GameMovementCommands;
 use crate::console::commands::pace::game_pace_commands::GamePaceCommands;
+use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::state::game_state_commands::GameStateCommands;
 use crate::console::commands::time::game_time_commands::GameTimeCommands;
+use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::game_server_family::GameServerFamily;
 
 /// The server's console commands, registered by one registrar per system; presentation wraps them into its own.
@@ -18,6 +23,11 @@ impl GameServerCommands {
     GamePaceCommands::register(&mut registry);
     GameStateCommands::register(&mut registry);
     GameLogCommands::register(&mut registry);
+    GameMovementCommands::register(&mut registry);
+    GameAlifeCommands::register(&mut registry);
+    GamePatrolCommands::register(&mut registry);
+    GameInventoryCommands::register(&mut registry);
+    GameWeaponCommands::register(&mut registry);
 
     registry
   }

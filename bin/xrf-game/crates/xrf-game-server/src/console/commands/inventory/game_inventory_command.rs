@@ -1,0 +1,34 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::read::inventory::game_inventory_read::GameInventoryRead;
+
+/// What `inventory` takes: the owner whose inventory it lists.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameInventoryArguments {
+  /// The owner's id, as find shows it; the player unless given
+  pub owner: Option<u64>,
+}
+
+/// `inventory [owner]`, the inventory group's own command: lists what an owner holds, the player unless an id is
+/// given, read between ticks. A read of any owner's, so a development run's.
+pub struct GameInventoryCommand;
+
+impl CommandDeclaration for GameInventoryCommand {
+  const NAME: &'static str = GameInventoryCommands::INVENTORY;
+  const ABOUT: &'static str = "lists what an owner holds, the player unless an id is given: each item's id, section, \
+    place and weight, with the weight carried against the carry limit";
+
+  type Availability = Development;
+  type Arguments = GameInventoryArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameInventoryCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameInventoryArguments) -> ConsoleReply {
+    line.ask(GameInventoryRead { owner: arguments.owner })
+  }
+}

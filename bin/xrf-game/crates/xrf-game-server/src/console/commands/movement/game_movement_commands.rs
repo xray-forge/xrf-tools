@@ -1,0 +1,14 @@
+use xrf_game_console::{ConsoleCommand, ConsoleRegistry};
+
+use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
+use crate::console::game_server_family::GameServerFamily;
+
+/// Console commands for player movement, each sent through the loop so it is recorded and replayed.
+pub(crate) struct GameMovementCommands;
+
+impl GameMovementCommands {
+  /// Registers movement commands.
+  pub(crate) fn register(registry: &mut ConsoleRegistry<GameServerFamily>) {
+    registry.register(ConsoleCommand::of::<GameNoclipCommand>());
+  }
+}

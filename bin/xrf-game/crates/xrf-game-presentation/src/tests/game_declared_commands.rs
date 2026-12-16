@@ -4,55 +4,29 @@ use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, Command
 use xrf_game_contract::Difficulty;
 use xrf_game_navigation::PatrolRouteType;
 use xrf_game_server::{
-  GameAlifeEventsReading, GameFindRead, GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GamePatrolListRead,
-  GamePauseArguments, GamePauseCommand, GameServerPace, GameStateCheckCommand, GameStepArguments, GameStepCommand,
-  GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
+  GameAlifeCommand, GameAlifeEventsArguments, GameAlifeEventsCommand, GameAlifeEventsReading, GameAlifeStatusCommand,
+  GameAttackArguments, GameAttackCommand, GameFindArguments, GameFindCommand, GameFindRead, GameInventoryArguments,
+  GameInventoryCommand, GameInventoryDropArguments, GameInventoryDropCommand, GameInventoryGiveArguments,
+  GameInventoryGiveCommand, GameInventoryMoveArguments, GameInventoryMoveCommand, GameInventoryPutArguments,
+  GameInventoryPutCommand, GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand, GameInventoryTakeArguments, GameInventoryTakeCommand,
+  GameInventoryUseArguments, GameInventoryUseCommand, GameInventoryWieldArguments, GameInventoryWieldCommand,
+  GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GameNoclipCommand, GamePatrolListArguments,
+  GamePatrolListCommand, GamePatrolListRead, GamePatrolWalkArguments, GamePatrolWalkCommand, GamePauseArguments,
+  GamePauseCommand, GameServerPace, GameSpawnArguments, GameSpawnCommand, GameStateCheckCommand, GameStepArguments,
+  GameStepCommand, GameTimeFactorArguments, GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand,
+  GameWeaponAimCommand, GameWeaponAmmoCommand, GameWeaponCommand, GameWeaponFireCommand, GameWeaponLowerCommand,
+  GameWeaponModeNextCommand, GameWeaponModePrevCommand, GameWeaponReleaseCommand, GameWeaponReloadCommand,
 };
 use xrf_logging::{LogFilter, LogLevels};
 
-use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
-use crate::console::commands::alife::game_alife_events_command::{GameAlifeEventsArguments, GameAlifeEventsCommand};
-use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
-use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
-use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
 use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
-use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
-use crate::console::commands::inventory::game_inventory_drop_command::{
-  GameInventoryDropArguments, GameInventoryDropCommand,
-};
-use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
-};
-use crate::console::commands::inventory::game_inventory_move_command::{
-  GameInventoryMoveArguments, GameInventoryMoveCommand,
-};
-use crate::console::commands::inventory::game_inventory_put_command::{
-  GameInventoryPutArguments, GameInventoryPutCommand,
-};
-use crate::console::commands::inventory::game_inventory_quick_slot_command::{
-  GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
-};
-use crate::console::commands::inventory::game_inventory_quick_use_command::{
-  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
-};
-use crate::console::commands::inventory::game_inventory_take_command::{
-  GameInventoryTakeArguments, GameInventoryTakeCommand,
-};
-use crate::console::commands::inventory::game_inventory_use_command::{
-  GameInventoryUseArguments, GameInventoryUseCommand,
-};
-use crate::console::commands::inventory::game_inventory_wield_command::{
-  GameInventoryWieldArguments, GameInventoryWieldCommand,
-};
-use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::console::commands::music::game_music_command::GameMusicCommand;
 use crate::console::commands::music::game_music_list_command::GameMusicListCommand;
 use crate::console::commands::music::game_music_set_command::{GameMusicSetArguments, GameMusicSetCommand};
-use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
-use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 use crate::console::commands::play::game_hooks_command::GameHooksCommand;
 use crate::console::commands::play::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::play::game_quit_command::GameQuitCommand;
@@ -73,16 +47,6 @@ use crate::console::commands::settings::game_settings_list_command::{
   GameSettingsListArguments, GameSettingsListCommand,
 };
 use crate::console::commands::settings::game_settings_save_command::GameSettingsSaveCommand;
-use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
-use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
-use crate::console::commands::weapon::game_weapon_ammo_command::GameWeaponAmmoCommand;
-use crate::console::commands::weapon::game_weapon_command::GameWeaponCommand;
-use crate::console::commands::weapon::game_weapon_fire_command::GameWeaponFireCommand;
-use crate::console::commands::weapon::game_weapon_lower_command::GameWeaponLowerCommand;
-use crate::console::commands::weapon::game_weapon_mode_next_command::GameWeaponModeNextCommand;
-use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWeaponModePrevCommand;
-use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
-use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
 use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
 use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};

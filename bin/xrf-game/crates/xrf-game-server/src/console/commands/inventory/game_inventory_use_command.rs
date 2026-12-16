@@ -1,0 +1,37 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_inventory::InventoryCommand;
+
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+
+/// What `inventory use` takes: the held item, and the owner using it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameInventoryUseArguments {
+  /// The held item's id, as inventory shows it
+  pub item: u64,
+  /// The owner's id, as find shows it; the player unless given
+  pub owner: Option<u64>,
+}
+
+/// `inventory use <item> [owner]`, a verb of the inventory group: has a living owner eat, drink or apply a held item
+/// through the loop, recorded and refused during replays.
+pub struct GameInventoryUseCommand;
+
+impl CommandDeclaration for GameInventoryUseCommand {
+  const NAME: &'static str = "use";
+  const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
+  const ABOUT: &'static str = "has a living owner eat, drink or apply a held item at the next tick: one of its uses \
+    taken, its effects put on, an item spent released where its section says so";
+
+  type Availability = Development;
+  type Arguments = GameInventoryUseArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameInventoryUseCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameInventoryUseArguments) -> ConsoleReply {
+    GameInventoryCommands::send(line, arguments.owner, InventoryCommand::Use { item: arguments.item })
+  }
+}

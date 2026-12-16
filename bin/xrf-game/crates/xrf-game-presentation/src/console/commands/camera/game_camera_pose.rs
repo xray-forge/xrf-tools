@@ -54,7 +54,7 @@ impl GameCameraPose {
       Some(target) => MovementCamera::looking_at(position, Vec3::from(target)),
       None => MovementCamera::facing(
         position,
-        Self::get_view_heading(game.game_loop, game.camera_manager, now),
+        Self::get_view_heading(game.server.game_loop, game.camera_manager, now),
       ),
     };
 

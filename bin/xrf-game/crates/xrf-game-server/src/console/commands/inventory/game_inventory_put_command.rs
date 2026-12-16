@@ -1,0 +1,46 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_inventory::InventoryCommand;
+
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+
+/// What `inventory put` takes: the box or body put into, the item, and the owner putting it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameInventoryPutArguments {
+  /// The open inventory box's or dead stalker's id, as find shows it
+  pub holder: u64,
+  /// The held item's id, as inventory shows it
+  pub item: u64,
+  /// The owner's id, as find shows it; the player unless given
+  pub owner: Option<u64>,
+}
+
+/// `inventory put <holder> <item> [owner]`, a verb of the inventory group: has a living owner put a held item into a
+/// box or a body through the loop, recorded and refused during replays.
+pub struct GameInventoryPutCommand;
+
+impl CommandDeclaration for GameInventoryPutCommand {
+  const NAME: &'static str = "put";
+  const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
+  const ABOUT: &'static str = "has a living owner put a held item into an open inventory box or a dead stalker's \
+    body, a body's ruck; a box that takes nothing in and a quest item are refused";
+
+  type Availability = Development;
+  type Arguments = GameInventoryPutArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameInventoryPutCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameInventoryPutArguments) -> ConsoleReply {
+    GameInventoryCommands::send(
+      line,
+      arguments.owner,
+      InventoryCommand::Put {
+        holder: arguments.holder,
+        item: arguments.item,
+      },
+    )
+  }
+}

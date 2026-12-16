@@ -32,9 +32,6 @@ pub use crate::console::commands::camera::game_camera_free_command::{GameCameraF
 pub use crate::console::commands::input::game_window_input_command::{
   GameWindowInputArguments, GameWindowInputCommand,
 };
-pub use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
-};
 pub use crate::console::commands::music::game_music_set_command::GameMusicSetCommand;
 pub use crate::console::commands::play::game_quit_command::GameQuitCommand;
 pub use crate::console::commands::play::game_start_command::{GameStartArguments, GameStartCommand};

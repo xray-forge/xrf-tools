@@ -32,6 +32,7 @@ xrf-game-hooks = { workspace = true }
 xrf-game-inventory = { workspace = true }
 xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }
+xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }

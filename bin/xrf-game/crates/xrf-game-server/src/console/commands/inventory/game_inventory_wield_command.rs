@@ -1,0 +1,41 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_inventory::InventoryCommand;
+
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+
+/// What `inventory wield` takes: the slot, and the owner wielding it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameInventoryWieldArguments {
+  /// The slot to take in hand by its number, put away when in hand already; 0 puts everything away
+  pub slot: u8,
+  /// The owner's id, as find shows it; the player unless given
+  pub owner: Option<u64>,
+}
+
+/// `inventory wield <slot> [owner]`, a verb of the inventory group and the slot keys' act (`CInventory::Action`'s
+/// `kWPN_1` to `kWPN_6`): takes a slot's item in hand, or puts it away, through the loop, recorded and refused during
+/// replays.
+pub struct GameInventoryWieldCommand;
+
+impl CommandDeclaration for GameInventoryWieldCommand {
+  const NAME: &'static str = "wield";
+  const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
+  const ABOUT: &'static str = "takes a slot in hand, or puts it away when in hand already; slot 0 puts everything away";
+
+  type Availability = Development;
+  type Arguments = GameInventoryWieldArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameInventoryWieldCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameInventoryWieldArguments) -> ConsoleReply {
+    GameInventoryCommands::send(
+      line,
+      arguments.owner,
+      InventoryCommand::Activate { slot: arguments.slot },
+    )
+  }
+}

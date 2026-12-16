@@ -1,0 +1,44 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
+
+use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
+
+/// What `alife events` takes: how many of the newest events to show.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameAlifeEventsArguments {
+  /// The events to show, newest first; 50 unless given, 200 at most
+  #[argument(max = GameAlifeEventsReading::MOST_ROWS)]
+  pub count: Option<u64>,
+}
+
+/// `alife events [count]`, a verb of the A-Life group: lists the newest events of the history presentation keeps,
+/// within the bridge `events` read's bounds. A read, so a development run's.
+pub struct GameAlifeEventsCommand;
+
+impl CommandDeclaration for GameAlifeEventsCommand {
+  const NAME: &'static str = "events";
+  const GROUP: Option<&'static str> = Some(GameAlifeCommands::ALIFE);
+  const ABOUT: &'static str = "what A-Life told, the newest first, an event a line with the tick that told it and its \
+    object's id: 50 unless counted, 200 at most, of the last 5000 the game keeps";
+
+  type Availability = Development;
+  type Arguments = GameAlifeEventsArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameAlifeEventsCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameAlifeEventsArguments) -> ConsoleReply {
+    let rows: usize = arguments.count.map_or(GameAlifeEventsReading::ROWS, |rows| {
+      usize::try_from(rows).unwrap_or(usize::MAX)
+    });
+
+    ConsoleReply::Now(
+      line.with_alife_history(|history| {
+        ConsoleAnswer::succeed(GameAlifeEventsReading::of(history, None, rows).describe())
+      }),
+    )
+  }
+}

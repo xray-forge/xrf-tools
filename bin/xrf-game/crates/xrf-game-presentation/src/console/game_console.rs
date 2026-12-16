@@ -5,19 +5,14 @@ use xrf_game_console::{ConsoleCommandInfo, ConsoleCompletion, ConsoleRegistry, C
 use xrf_game_server::{GameServerCommands, GameServerLine};
 use xrf_logging::LogLevels;
 
-use crate::console::commands::alife::game_alife_commands::GameAlifeCommands;
 use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
 use crate::console::commands::input::game_input_commands::GameInputCommands;
-use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
-use crate::console::commands::movement::game_movement_commands::GameMovementCommands;
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
-use crate::console::commands::patrol::game_patrol_commands::GamePatrolCommands;
 use crate::console::commands::play::game_play_commands::GamePlayCommands;
 use crate::console::commands::rules::game_rules_commands::GameRulesCommands;
 use crate::console::commands::save::game_save_commands::GameSaveCommands;
 use crate::console::commands::screenshot::game_screenshot_commands::GameScreenshotCommands;
 use crate::console::commands::settings::game_settings_commands::GameSettingsCommands;
-use crate::console::commands::weapon::game_weapon_commands::GameWeaponCommands;
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
@@ -46,13 +41,8 @@ impl GameConsole {
     GamePlayCommands::register(&mut registry);
     GameRulesCommands::register(&mut registry);
     GameSettingsCommands::register(&mut registry);
-    GameMovementCommands::register(&mut registry);
     GameCameraCommands::register(&mut registry);
     GameInputCommands::register(&mut registry);
-    GameAlifeCommands::register(&mut registry);
-    GamePatrolCommands::register(&mut registry);
-    GameInventoryCommands::register(&mut registry);
-    GameWeaponCommands::register(&mut registry);
     GameSaveCommands::register(&mut registry);
     GameScreenshotCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
@@ -127,7 +117,7 @@ impl GameConsole {
   }
 
   /// Lends one line `play`, `game` and the logger's `log_levels`, collecting its effects in `effects`: the run's level,
-  /// the logger's levels and the game's loop go to the server's line.
+  /// the logger's levels and the game's simulation go to the server's line.
   fn lend<'a>(
     effects: &'a mut Vec<GameConsoleEffect>,
     log_levels: &'a LogLevels,
@@ -144,7 +134,7 @@ impl GameConsole {
     } = play;
 
     GameConsoleState {
-      server: GameServerLine::new(game.as_ref().map(|game| game.game_loop), is_development, log_levels),
+      server: GameServerLine::new(game.as_ref().map(|game| game.server), is_development, log_levels),
       settings,
       window_input,
       extensions,

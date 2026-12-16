@@ -1,9 +1,10 @@
 # xrf-game-server
 
 The simulation's side of the game with no window, as X-Ray's in-process `xrServer` is to its client: nothing here is
-networked. It holds the server's console family (`GameServerFamily`, its line `GameServerLine`: the running loop, the
-run's level and the logger's levels) with the commands of the loop's pace, game time, the state's check and the log,
-which presentation wraps into its own console (`GameServerCommands::create`); the reads of the running game the
+networked. It holds the server's console family (`GameServerFamily`, its line `GameServerLine`: the running game's loop
+and A-Life history (`GameServerGame`), the run's level and the logger's levels) with the commands of the loop's pace,
+game time, the state's check, the log, A-Life, inventories, weapons, movement and patrols, which presentation wraps
+into its own console (`GameServerCommands::create`); the reads of the running game the
 console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories, weapons, patrols,
 hooks and the state's archive, and `GamePanelRead`); and the A-Life history play keeps from the events it takes
 (`GameAlifeHistory`). It names the simulation's crates and the
@@ -14,7 +15,7 @@ state, never a window, presentation, the tools, the control endpoint's wire or t
 
 | Module     | Holds                                                                                                      |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `console/` | The server's console family and line, the loop's pace lent to its commands, and its commands by system.    |
+| `console/` | The server's console family and line, the running game and the loop's pace lent to it, and its commands.  |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools` or their tests need it; those are `pub` and

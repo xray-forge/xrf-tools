@@ -8,7 +8,7 @@ use xrf_game_command::CommandValues;
 use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopPace, LoopSession, LoopStepper};
 use xrf_game_save::SaveName;
-use xrf_game_server::{GameAlifeHistory, GameServerLine};
+use xrf_game_server::{GameAlifeHistory, GameServerGame, GameServerLine};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::state;
 use xrf_game_state::{GameCommand, GameSaveProof, GameState};
@@ -133,8 +133,10 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     let flow: GameFlowStage = self.get_flow();
     let levels: Vec<String> = self.list_levels();
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
-      game_loop,
-      alife_history: &self.alife_history,
+      server: GameServerGame {
+        game_loop,
+        alife_history: &self.alife_history,
+      },
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view: &StubView,
@@ -258,7 +260,14 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
     let levels: Vec<String> = self.list_levels();
     let log_levels: LogLevels = LogLevels::new(LogFilter::without_directives());
     let state: GameConsoleState<'_> = GameConsoleState {
-      server: GameServerLine::new(self.game.as_ref(), !self.is_release, &log_levels),
+      server: GameServerLine::new(
+        self.game.as_ref().map(|game_loop| GameServerGame {
+          game_loop,
+          alife_history: &self.alife_history,
+        }),
+        !self.is_release,
+        &log_levels,
+      ),
       settings: &mut self.store,
       window_input: &mut self.window_input,
       extensions: &mut self.extensions,
@@ -266,8 +275,10 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       levels,
       effects: &mut effects,
       game: self.game.as_ref().map(|game_loop| GameConsoleGame {
-        game_loop,
-        alife_history: &self.alife_history,
+        server: GameServerGame {
+          game_loop,
+          alife_history: &self.alife_history,
+        },
         weather: GameConsoleWeather {
           weather: &mut self.weather,
           view: &StubView,

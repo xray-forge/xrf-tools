@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopClock, LoopCommandLog, LoopSession, LoopStepper};
+use xrf_game_server::GameServerGame;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, state};
 use xrf_game_state::{GameCommand, GameState};
@@ -100,8 +101,10 @@ impl Played {
     let weather: &mut GameWeather = &mut self.weather;
     let frame_times: &Mutex<GameFrameTimes> = &self.frame_times;
     let game: Option<GameConsoleGame<'_>> = self.game.as_ref().map(|game_loop| GameConsoleGame {
-      game_loop,
-      alife_history: &NOTHING_TOLD,
+      server: GameServerGame {
+        game_loop,
+        alife_history: &NOTHING_TOLD,
+      },
       weather: GameConsoleWeather {
         weather,
         view: &StubView,

@@ -13,7 +13,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::ObjectId;
-use xrf_game_server::GameServerLine;
+use xrf_game_server::{GameServerGame, GameServerLine};
 use xrf_game_settings::{GamePreset, GameSettings, GameSettingsGroup};
 use xrf_game_state::fixtures::fixture_states::{CommandCount, NEXT_LEVEL, STALKERS, next_level, player_id};
 use xrf_game_state::{
@@ -591,8 +591,10 @@ fn says_no_answer_came_once_the_loop_stopped_before_reading() {
   let mut played: Played = Played::running(LoopSession::default());
   let game: GameLoop<GameState> = played.game.take().expect("a game runs");
   let running: GameConsoleGame<'_> = GameConsoleGame {
-    game_loop: &game,
-    alife_history: &played.alife_history,
+    server: GameServerGame {
+      game_loop: &game,
+      alife_history: &played.alife_history,
+    },
     weather: GameConsoleWeather {
       weather: &mut played.weather,
       view: &StubView,

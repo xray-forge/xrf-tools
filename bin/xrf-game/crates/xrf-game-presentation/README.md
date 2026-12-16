@@ -15,7 +15,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | ------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `play/`       | The play cycle: the flow between no game, the menu, a load and a game, the running game, the frame loop, timing. |
 | `layer/`      | The layers each frame runs in order, the player's input and the extensions the assembly fills for the tools.     |
-| `console/`    | The game console, every system's commands, the lends a line runs against, and agents' lines in flight.           |
+| `console/`    | The game console over the server's, presentation's own commands, the lends a line runs against, lines in flight. |
 | `read/`       | The camera's readings, and the reads the console's time and rules commands answer from.                          |
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
 | `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |

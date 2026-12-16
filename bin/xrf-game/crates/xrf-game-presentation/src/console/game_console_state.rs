@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use xrf_game_command::CommandDeclaration;
 use xrf_game_console::{ConsoleAnswer, ConsoleContext, ConsoleReply, ConsoleValue, ConsoleVariable};
-use xrf_game_server::{GameAlifeHistory, GameServerLine};
+use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameSettingEntry, GameSettingHelp, GameSettingsStore};
 
 use crate::console::commands::play::game_travel_command::GameTravelCommand;
@@ -80,7 +80,7 @@ impl GameConsoleState<'_> {
     match self.game.as_ref() {
       Some(game) => act(&GameConsoleCamera {
         camera_manager: game.camera_manager,
-        game_loop: game.game_loop,
+        game_loop: game.server.game_loop,
       })
       .into(),
       None => ConsoleReply::Now(ConsoleAnswer::fail(GameServerLine::NO_GAME)),
@@ -110,14 +110,6 @@ impl GameConsoleState<'_> {
   pub fn with_frame_times(&self, act: impl FnOnce(&Mutex<GameFrameTimes>) -> ConsoleAnswer) -> ConsoleAnswer {
     match self.game.as_ref() {
       Some(game) => act(game.frame_times),
-      None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
-    }
-  }
-
-  /// Runs `act` on the A-Life history, or answers that no game runs.
-  pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
-    match self.game.as_ref() {
-      Some(game) => act(game.alife_history),
       None => ConsoleAnswer::fail(GameServerLine::NO_GAME),
     }
   }

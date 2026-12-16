@@ -4,9 +4,9 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments};
 use xrf_game_contract::MovementInputKind;
 use xrf_game_movement::MovementInput;
 use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_server::GameNoclipCommand;
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
-use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_player_act::GamePlayerAct;

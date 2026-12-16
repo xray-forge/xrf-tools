@@ -1,0 +1,42 @@
+use serde::{Deserialize, Serialize};
+use xrf_game_command::{CommandArguments, CommandDeclaration, Development};
+use xrf_game_console::{ConsoleDeclaration, ConsoleReply};
+use xrf_game_inventory::{InventoryCommand, QuickSlots};
+
+use crate::console::commands::inventory::game_inventory_commands::GameInventoryCommands;
+use crate::console::game_server_family::GameServerFamily;
+use crate::console::game_server_line::GameServerLine;
+
+/// What `inventory quick_use` takes: the quick slot, and the owner using what it names.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
+pub struct GameInventoryQuickUseArguments {
+  /// The quick slot by its number, as its quick_use key numbers it
+  #[argument(min = 1, max = QuickSlots::COUNT, usage = "<1-4>")]
+  pub slot: u8,
+  /// The owner's id, as find shows it; the player unless given
+  pub owner: Option<u64>,
+}
+
+/// `inventory quick_use <1-4> [owner]`, a verb of the inventory group and the `quick_use_N` keys' act: uses what a
+/// quick slot names through the loop, recorded and refused during replays.
+pub struct GameInventoryQuickUseCommand;
+
+impl CommandDeclaration for GameInventoryQuickUseCommand {
+  const NAME: &'static str = "quick_use";
+  const GROUP: Option<&'static str> = Some(GameInventoryCommands::INVENTORY);
+  const ABOUT: &'static str = "uses what a quick slot names as its quick_use key does: the first of its section with \
+    a use left on the belt, then in the ruck, at the next tick";
+
+  type Availability = Development;
+  type Arguments = GameInventoryQuickUseArguments;
+}
+
+impl ConsoleDeclaration<GameServerFamily> for GameInventoryQuickUseCommand {
+  fn run(line: &mut GameServerLine<'_>, arguments: GameInventoryQuickUseArguments) -> ConsoleReply {
+    GameInventoryCommands::send(
+      line,
+      arguments.owner,
+      InventoryCommand::UseQuick { slot: arguments.slot },
+    )
+  }
+}

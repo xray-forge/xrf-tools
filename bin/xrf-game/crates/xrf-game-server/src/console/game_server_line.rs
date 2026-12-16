@@ -5,13 +5,16 @@ use xrf_game_loop::{GameLoop, LoopAnswer, LoopError, LoopOutcome};
 use xrf_game_state::{GameCommand, GameError, GameState};
 use xrf_logging::LogLevels;
 
+use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_pace::GameServerPace;
+use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::read::game_read::GameRead;
 
-/// State one line of the server's commands runs against: the running loop, absent while no game runs, the run's level
-/// and the process logger's levels. It holds no variables: those are presentation's settings.
+/// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
+/// game runs, the run's level and the process logger's levels. It holds no variables: those are presentation's
+/// settings.
 pub struct GameServerLine<'a> {
-  game_loop: Option<&'a GameLoop<GameState>>,
+  game: Option<GameServerGame<'a>>,
   /// Whether the run is a development one, in the menu as in a game: development commands run only then.
   is_development: bool,
   pub(crate) log_levels: &'a LogLevels,
@@ -24,10 +27,10 @@ impl<'a> GameServerLine<'a> {
   /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
   pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
-  /// Lends one line the running `game_loop`, `None` while none runs, the run's level and the logger's `log_levels`.
-  pub fn new(game_loop: Option<&'a GameLoop<GameState>>, is_development: bool, log_levels: &'a LogLevels) -> Self {
+  /// Lends one line the running `game`, `None` while none runs, the run's level and the logger's `log_levels`.
+  pub fn new(game: Option<GameServerGame<'a>>, is_development: bool, log_levels: &'a LogLevels) -> Self {
     Self {
-      game_loop,
+      game,
       is_development,
       log_levels,
     }
@@ -38,7 +41,7 @@ impl GameServerLine<'_> {
   /// Asks the running game `read`, answered once the loop reads it between ticks and wakes the main thread; at once
   /// when no game runs.
   pub fn ask<Q: GameRead>(&self, read: Q) -> ConsoleReply {
-    let Some(game) = self.game_loop else {
+    let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
@@ -61,7 +64,7 @@ impl GameServerLine<'_> {
     command: GameCommand,
     taken: impl FnOnce(Option<u64>) -> ConsoleAnswer + 'static,
   ) -> ConsoleReply {
-    let Some(game) = self.game_loop else {
+    let Some(game) = self.get_loop() else {
       return ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME));
     };
 
@@ -101,16 +104,24 @@ impl GameServerLine<'_> {
 
   /// Runs `act` on the running game's pace, or answers that no game runs.
   pub fn with_pace(&self, act: impl FnOnce(&GameServerPace<'_>) -> ConsoleReply) -> ConsoleReply {
-    match self.game_loop {
+    match self.get_loop() {
       Some(game_loop) => act(&GameServerPace { game_loop }),
       None => ConsoleReply::Now(ConsoleAnswer::fail(Self::NO_GAME)),
+    }
+  }
+
+  /// Runs `act` on the A-Life history, or answers that no game runs.
+  pub(crate) fn with_alife_history(&self, act: impl FnOnce(&GameAlifeHistory) -> ConsoleAnswer) -> ConsoleAnswer {
+    match self.game {
+      Some(game) => act(game.alife_history),
+      None => ConsoleAnswer::fail(Self::NO_GAME),
     }
   }
 
   /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
   pub fn find_player(&self) -> Option<u64> {
     self
-      .game_loop?
+      .get_loop()?
       .get_snapshots()
       .get_latest()
       .map(|frame| frame.state.player.get_raw())
@@ -118,7 +129,7 @@ impl GameServerLine<'_> {
 
   /// Returns the running game's loop, `None` while no game runs.
   pub fn get_loop(&self) -> Option<&GameLoop<GameState>> {
-    self.game_loop
+    self.game.map(|game| game.game_loop)
   }
 }
 

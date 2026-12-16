@@ -9,7 +9,7 @@ use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_server::GameAlifeHistory;
+use xrf_game_server::{GameAlifeHistory, GameServerGame};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
 use xrf_game_state::{
   GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
@@ -494,12 +494,14 @@ impl GameRunning {
     &self.alife_history
   }
 
-  /// Lends the running game to a console line: loop, weather and level music through `view`, recent frame times, view
-  /// view target and A-Life history.
+  /// Lends the running game to a console line: loop and A-Life history, weather and level music through `view`,
+  /// recent frame times and view target.
   pub(crate) fn lend_console<'a>(&'a mut self, view: &'a GameView) -> GameConsoleGame<'a> {
     GameConsoleGame {
-      game_loop: &self.game_loop,
-      alife_history: &self.alife_history,
+      server: GameServerGame {
+        game_loop: &self.game_loop,
+        alife_history: &self.alife_history,
+      },
       weather: GameConsoleWeather {
         weather: &mut self.weather,
         view,

@@ -5,15 +5,64 @@ pub(crate) mod read;
 #[cfg(test)]
 mod tests;
 
+pub use crate::console::commands::alife::game_alife_command::GameAlifeCommand;
+pub use crate::console::commands::alife::game_alife_events_command::{
+  GameAlifeEventsArguments, GameAlifeEventsCommand,
+};
+pub use crate::console::commands::alife::game_alife_status_command::GameAlifeStatusCommand;
+pub use crate::console::commands::alife::game_find_command::{GameFindArguments, GameFindCommand};
+pub use crate::console::commands::alife::game_spawn_command::{GameSpawnArguments, GameSpawnCommand};
+pub use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
+pub use crate::console::commands::inventory::game_inventory_drop_command::{
+  GameInventoryDropArguments, GameInventoryDropCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_give_command::{
+  GameInventoryGiveArguments, GameInventoryGiveCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_move_command::{
+  GameInventoryMoveArguments, GameInventoryMoveCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_put_command::{
+  GameInventoryPutArguments, GameInventoryPutCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_quick_slot_command::{
+  GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_quick_use_command::{
+  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_take_command::{
+  GameInventoryTakeArguments, GameInventoryTakeCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_use_command::{
+  GameInventoryUseArguments, GameInventoryUseCommand,
+};
+pub use crate::console::commands::inventory::game_inventory_wield_command::{
+  GameInventoryWieldArguments, GameInventoryWieldCommand,
+};
 pub use crate::console::commands::log::game_log_level::GameLogLevel;
 pub use crate::console::commands::log::game_log_level_command::{GameLogLevelArguments, GameLogLevelCommand};
+pub use crate::console::commands::movement::game_noclip_command::GameNoclipCommand;
 pub use crate::console::commands::pace::game_pause_command::{GamePauseArguments, GamePauseCommand};
 pub use crate::console::commands::pace::game_step_command::{GameStepArguments, GameStepCommand};
+pub use crate::console::commands::patrol::game_patrol_list_command::{GamePatrolListArguments, GamePatrolListCommand};
+pub use crate::console::commands::patrol::game_patrol_walk_command::{GamePatrolWalkArguments, GamePatrolWalkCommand};
 pub use crate::console::commands::state::game_state_check_command::GameStateCheckCommand;
 pub use crate::console::commands::time::game_time_factor_command::{GameTimeFactorArguments, GameTimeFactorCommand};
 pub use crate::console::commands::time::game_time_of_day_command::{GameTimeOfDayArguments, GameTimeOfDayCommand};
+pub use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
+pub use crate::console::commands::weapon::game_weapon_aim_command::GameWeaponAimCommand;
+pub use crate::console::commands::weapon::game_weapon_ammo_command::GameWeaponAmmoCommand;
+pub use crate::console::commands::weapon::game_weapon_command::GameWeaponCommand;
+pub use crate::console::commands::weapon::game_weapon_fire_command::GameWeaponFireCommand;
+pub use crate::console::commands::weapon::game_weapon_lower_command::GameWeaponLowerCommand;
+pub use crate::console::commands::weapon::game_weapon_mode_next_command::GameWeaponModeNextCommand;
+pub use crate::console::commands::weapon::game_weapon_mode_prev_command::GameWeaponModePrevCommand;
+pub use crate::console::commands::weapon::game_weapon_release_command::GameWeaponReleaseCommand;
+pub use crate::console::commands::weapon::game_weapon_reload_command::GameWeaponReloadCommand;
 pub use crate::console::game_server_commands::GameServerCommands;
 pub use crate::console::game_server_family::GameServerFamily;
+pub use crate::console::game_server_game::GameServerGame;
 pub use crate::console::game_server_line::GameServerLine;
 pub use crate::console::game_server_pace::GameServerPace;
 pub use crate::read::alife::game_alife_lists::GameAlifeLists;

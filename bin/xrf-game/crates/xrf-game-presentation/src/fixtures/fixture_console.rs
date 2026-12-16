@@ -6,7 +6,7 @@ use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal, C
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
-use xrf_game_server::GameAlifeHistory;
+use xrf_game_server::{GameAlifeHistory, GameServerGame};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
 use xrf_game_ui::UiMainMenuAsk;
@@ -100,8 +100,10 @@ fn run_lent(
   execute(
     lend_play(&mut settings, &mut extensions, &mut window_input),
     game_loop.map(|game_loop| GameConsoleGame {
-      game_loop,
-      alife_history: &NOTHING_TOLD,
+      server: GameServerGame {
+        game_loop,
+        alife_history: &NOTHING_TOLD,
+      },
       weather: GameConsoleWeather {
         weather: &mut weather,
         view: &StubView,

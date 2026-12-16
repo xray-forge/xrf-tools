@@ -2,32 +2,12 @@ use std::fmt::Debug;
 
 use xrf_game_command::{CommandDeclaration, CommandValues};
 use xrf_game_inventory::{InventoryCommand, ItemPlace};
-
-use crate::console::commands::inventory::game_inventory_command::{GameInventoryArguments, GameInventoryCommand};
-use crate::console::commands::inventory::game_inventory_drop_command::{
-  GameInventoryDropArguments, GameInventoryDropCommand,
-};
-use crate::console::commands::inventory::game_inventory_give_command::{
-  GameInventoryGiveArguments, GameInventoryGiveCommand,
-};
-use crate::console::commands::inventory::game_inventory_move_command::{
-  GameInventoryMoveArguments, GameInventoryMoveCommand,
-};
-use crate::console::commands::inventory::game_inventory_put_command::{
-  GameInventoryPutArguments, GameInventoryPutCommand,
-};
-use crate::console::commands::inventory::game_inventory_quick_slot_command::{
-  GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
-};
-use crate::console::commands::inventory::game_inventory_quick_use_command::{
-  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand,
-};
-use crate::console::commands::inventory::game_inventory_take_command::{
-  GameInventoryTakeArguments, GameInventoryTakeCommand,
-};
-use crate::console::commands::inventory::game_inventory_use_command::GameInventoryUseCommand;
-use crate::console::commands::inventory::game_inventory_wield_command::{
-  GameInventoryWieldArguments, GameInventoryWieldCommand,
+use xrf_game_server::{
+  GameInventoryArguments, GameInventoryCommand, GameInventoryDropArguments, GameInventoryDropCommand,
+  GameInventoryGiveArguments, GameInventoryGiveCommand, GameInventoryMoveArguments, GameInventoryMoveCommand,
+  GameInventoryPutArguments, GameInventoryPutCommand, GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
+  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand, GameInventoryTakeArguments, GameInventoryTakeCommand,
+  GameInventoryUseCommand, GameInventoryWieldArguments, GameInventoryWieldCommand,
 };
 
 /// The arguments `C` reads from `words`, the words after its name, or its refusal's words.
