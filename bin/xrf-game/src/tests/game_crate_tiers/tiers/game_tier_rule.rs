@@ -8,23 +8,30 @@ const ALLOWED: &[&str] = &[
   "vocabulary -> foundation",
   "system -> foundation",
   "system -> vocabulary",
+  "behaviour -> foundation",
+  "behaviour -> vocabulary",
+  "behaviour -> system",
   "composition -> foundation",
   "composition -> vocabulary",
   "composition -> system",
+  "composition -> behaviour",
   "server -> foundation",
   "server -> vocabulary",
   "server -> system",
+  "server -> behaviour",
   "server -> composition",
   "server -> server",
   "presentation -> foundation",
   "presentation -> vocabulary",
   "presentation -> system",
+  "presentation -> behaviour",
   "presentation -> composition",
   "presentation -> server",
   "presentation -> presentation",
   "tools -> foundation",
   "tools -> vocabulary",
   "tools -> system",
+  "tools -> behaviour",
   "tools -> composition",
   "tools -> server",
   "tools -> presentation",
@@ -32,6 +39,7 @@ const ALLOWED: &[&str] = &[
   "root -> foundation",
   "root -> vocabulary",
   "root -> system",
+  "root -> behaviour",
   "root -> composition",
   "root -> server",
   "root -> presentation",
@@ -127,7 +135,7 @@ fn names_the_manifest_table_edge_rule_and_fixes_of_a_refused_edge() {
     graph.list_violations(),
     vec![
       "crates/xrf-game-weapons/Cargo.toml [dev-dependencies]: xrf-game-weapons (system) -> xrf-game-inventory (system)
-  A system names foundation and vocabulary crates, never another system. Fix it by, in order:
+  A system names foundation and vocabulary crates, never another system or a behaviour crate. Fix it by, in order:
   1. rows or messages in `xrf-game-contract`;
   2. a small trait the calling crate owns and the state answers, as `HolderInventory`;
   3. merging the two crates, if they always change together."
@@ -151,9 +159,9 @@ fn refuses_a_crate_with_no_tier_or_an_unknown_one_and_leaves_its_edges_to_it() {
     graph.list_violations(),
     vec![
       "crates/xrf-game-alpha/Cargo.toml: declares no tier; add [package.metadata.xrf] with tier = \"<tier>\", one of: \
-       foundation, vocabulary, system, composition, server, presentation, tools, root",
+       foundation, vocabulary, system, behaviour, composition, server, presentation, tools, root",
       "crates/xrf-game-beta/Cargo.toml [package.metadata.xrf]: tier \"middle\" is none of: foundation, vocabulary, \
-       system, composition, server, presentation, tools, root",
+       system, behaviour, composition, server, presentation, tools, root",
     ]
   );
 }

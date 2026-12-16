@@ -1,7 +1,7 @@
+use xrf_game_behaviour::{AttackContext, AttackController};
 use xrf_game_inventory::Inventory;
 use xrf_game_loop::LoopTime;
 
-use crate::creature::attack_controller::AttackController;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
 
@@ -23,8 +23,14 @@ impl GameState {
     };
 
     AttackController::think(
-      (attacks, &self.world.objects, inventory),
-      (intents, requests, time.tick),
+      time,
+      AttackContext {
+        orders: attacks,
+        objects: &self.world.objects,
+        inventory,
+        intents,
+        requests,
+      },
     );
   }
 }

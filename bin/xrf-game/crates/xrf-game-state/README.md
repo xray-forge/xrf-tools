@@ -44,10 +44,11 @@ them, and writes and loads their save files.
 - **Requests** (`GameStores::requests`) are what creatures are asked once. Interact, weapons and uses each take their
   own part, and a row left empty is removed, so a tick that took everything leaves no trace in the digest. One made
   after its system stepped, as a script's callback may, waits for the next tick, through a save too.
-- **Creatures** (`creature/`) are the attack orders and the attack controller, which writes them into the creatures'
-  `CreatureIntent` and `CreatureRequests` rows ([xrf-game-contract](../xrf-game-contract/README.md)); **hits** (`hit/`)
-  adapt the creature crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved
-  hooks, callbacks and the object API a script sees.
+- **Creatures' decisions** are [xrf-game-behaviour](../xrf-game-behaviour/README.md)'s, which cannot reach `GameState`:
+  think hands its attack controller the stores it reads and the `CreatureIntent` and `CreatureRequests` rows
+  ([xrf-game-contract](../xrf-game-contract/README.md)) it writes, and the attack command gives the orders it follows.
+- **Hits** (`hit/`) adapt the creature crates to the bullets' targets and the health visuals; **scripts** (`script/`)
+  are the resolved hooks, callbacks and the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
 - **Saved form** (`state/game_saved.rs`): `GameSaved` is the parts of the state a save holds. `GameState::take_saved`
   copies them between ticks, `GameSaved::encode` writes them as a save's body, `GameState::read_saved` reads a body with

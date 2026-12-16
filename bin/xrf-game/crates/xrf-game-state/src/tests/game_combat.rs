@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use xrf_game_ballistics::BulletHit;
+use xrf_game_behaviour::AttackController;
 use xrf_game_contract::{Hit, MovementAction, Shot, SoundCueKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
@@ -16,7 +17,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
 
-use crate::creature::attack_controller::AttackController;
 use crate::fixtures::combat_fixtures::{
   add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack, run,
 };

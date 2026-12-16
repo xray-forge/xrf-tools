@@ -9445,6 +9445,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-game-behaviour"
+version = "0.1.0"
+dependencies = [
+ "xrf-game-archive",
+ "xrf-game-contract",
+ "xrf-game-inventory",
+ "xrf-game-loop",
+ "xrf-game-objects",
+ "xrf-game-world",
+ "xrf-math",
+]
+
+[[package]]
 name = "xrf-game-body"
 version = "0.1.0"
 dependencies = [
@@ -9951,6 +9964,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-ballistics",
+ "xrf-game-behaviour",
  "xrf-game-body",
  "xrf-game-collision",
  "xrf-game-config",

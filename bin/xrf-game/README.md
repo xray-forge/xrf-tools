@@ -477,7 +477,7 @@ Data lives for one of three spans:
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
 `tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, one of the
-five simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui), one below
+six simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui), one below
 the tools naming the bridge's wire, or one below the server naming a crate that opens a tree (`xrf-vfs`,
 `xrf-ltx-project`, `xrf-level-source`, `xrf-session`).
 
@@ -505,7 +505,7 @@ the tools naming the bridge's wire, or one below the server naming a crate that 
   cues.
 - [xrf-game-attributes](crates/xrf-game-attributes/README.md): creature attributes with modifiers.
 
-**System**, naming foundation and vocabulary crates, never another system:
+**System**, naming foundation and vocabulary crates, never another system or a behaviour crate:
 
 - [xrf-game-alife](crates/xrf-game-alife/README.md): online and offline switching, the offline schedule.
 - [xrf-game-simulation](crates/xrf-game-simulation/README.md): start squads, smart terrains, character picks.
@@ -524,12 +524,16 @@ the tools naming the bridge's wire, or one below the server naming a crate that 
 - [xrf-game-sound](crates/xrf-game-sound/README.md): footstep, jump and landing sounds.
 - [xrf-game-script](crates/xrf-game-script/README.md): per-object script data.
 
-**Composition**, naming the three tiers above:
+**Behaviour**, naming foundation, vocabulary and system crates, never another behaviour crate or the state:
+
+- [xrf-game-behaviour](crates/xrf-game-behaviour/README.md): what creatures decide to do: the fixed attack controller.
+
+**Composition**, naming the four tiers above:
 
 - [xrf-game-state](crates/xrf-game-state/README.md): the simulation composed: state, phases, a new game's start, its
   saved form.
 
-**Server**, naming the four tiers above and server crates, with no window and no transport:
+**Server**, naming the five tiers above and server crates, with no window and no transport:
 
 - [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: the tree mounted, games
   opened, recorded, replayed and saved, the reads of the running game every caller asks, and the A-Life history.

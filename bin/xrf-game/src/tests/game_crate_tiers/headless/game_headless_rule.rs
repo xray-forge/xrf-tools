@@ -22,6 +22,7 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
   let graph: CrateGraph = CrateGraph {
     crates: vec![
       CrateNode::fixture("xrf-game-alpha", Some("system")),
+      CrateNode::fixture("xrf-game-beta", Some("behaviour")),
       CrateNode::fixture("xrf-game-state", Some("composition")),
       CrateNode::fixture("xrf-game-server", Some("server")),
       CrateNode::fixture("xrf-game-view", Some("presentation")),
@@ -30,6 +31,7 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
   let dependencies: DependencyGraph = DependencyGraph {
     packages: vec![
       DependencyNode::fixture("xrf-game-alpha", &["xrf-shared"]),
+      DependencyNode::fixture("xrf-game-beta", &["xrf-game-alpha"]),
       DependencyNode::fixture("xrf-game-state", &["xrf-game-alpha", "xrf-plain"]),
       DependencyNode::fixture("xrf-game-server", &["xrf-plain", "egui"]),
       DependencyNode::fixture("xrf-game-view", &["egui"]),
@@ -42,6 +44,9 @@ fn names_the_whole_path_from_each_headless_crate_to_a_windowed_one() {
     graph.list_windowed(&dependencies),
     vec![
       "xrf-game-alpha (system) -> xrf-shared -> egui
+  The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
+       crate that names no window.",
+      "xrf-game-beta (behaviour) -> xrf-game-alpha -> xrf-shared -> egui
   The simulation builds with no window: move the piece that needs it into presentation, or split its data into a \
        crate that names no window.",
       "xrf-game-state (composition) -> xrf-game-alpha -> xrf-shared -> egui

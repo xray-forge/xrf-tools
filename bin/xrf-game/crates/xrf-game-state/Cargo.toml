@@ -26,6 +26,7 @@ xrf-game-animation = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-attributes = { workspace = true }
 xrf-game-ballistics = { workspace = true }
+xrf-game-behaviour = { workspace = true }
 xrf-game-body = { workspace = true }
 xrf-game-collision = { workspace = true }
 xrf-game-config = { workspace = true }

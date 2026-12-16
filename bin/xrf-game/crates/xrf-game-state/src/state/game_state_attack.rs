@@ -1,7 +1,7 @@
+use xrf_game_behaviour::AttackOrder;
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_weapons::WeaponHolder;
 
-use crate::creature::attack_order::AttackOrder;
 use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_attack_error::GameAttackError;
 use crate::state::game_state::GameState;

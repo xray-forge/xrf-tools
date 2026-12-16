@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use xrf_game_behaviour::AttackController;
 use xrf_game_body::fixtures::fixture_skeletons::FixtureSkeletons;
 use xrf_game_config::ConfigFile;
 use xrf_game_health::HealthConfigs;
@@ -15,7 +16,6 @@ use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::creature::attack_controller::AttackController;
 use crate::fixtures::fixture_states::{
   LEVEL, STALKERS, edit_inventory, fixture_visuals, player_id, record, state, static_data_mut, walking_state,
 };

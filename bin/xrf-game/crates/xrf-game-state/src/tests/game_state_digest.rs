@@ -7,6 +7,7 @@ use xrf_game_alife::{Alife, AlifeContext, AlifeEvent, AlifeHooks};
 use xrf_game_animation::{CreatureMotions, CreatureMotionsContext};
 use xrf_game_attributes::{AttributeId, CreatureAttributes};
 use xrf_game_ballistics::{Ballistics, BallisticsContext};
+use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::CreatureBodiesContext;
 use xrf_game_contract::{Difficulty, MovementAction, MovementHeading, Shot, ShotAim, WeaponCommand};
 use xrf_game_effects::{
@@ -32,7 +33,6 @@ use xrf_math::glam::Vec3;
 use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
 
-use crate::creature::attack_order::AttackOrder;
 use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,

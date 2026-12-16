@@ -4,6 +4,7 @@ use xrf_game_animation::AnimationStores;
 use xrf_game_archive::Archived;
 use xrf_game_attributes::CreatureAttributes;
 use xrf_game_ballistics::Bullet;
+use xrf_game_behaviour::AttackOrder;
 use xrf_game_body::CreatureBodies;
 use xrf_game_contract::{CreatureIntent, CreatureRequests, ViewState};
 use xrf_game_death::Corpses;
@@ -19,8 +20,6 @@ use xrf_game_sound::LastStepSound;
 use xrf_game_vitals::Stamina;
 use xrf_game_weapons::{WeaponHolder, WeaponStores};
 use xrf_game_world::{Online, Persistent, RowMut, Store};
-
-use crate::creature::attack_order::AttackOrder;
 
 /// The game's per-object stores beside the registry, grouped by domain: what creatures' controllers hold and ask, their
 /// moving bodies and stamina, the firearms and their holders, the bullets in flight, creatures' condition, their

@@ -33,7 +33,7 @@ pub(crate) const TIERS: &[Tier] = &[
   Tier {
     name: "system",
     names: &["foundation", "vocabulary"],
-    rule: "A system names foundation and vocabulary crates, never another system.",
+    rule: "A system names foundation and vocabulary crates, never another system or a behaviour crate.",
     fixes: &[
       "rows or messages in `xrf-game-contract`;",
       "a small trait the calling crate owns and the state answers, as `HolderInventory`;",
@@ -42,10 +42,22 @@ pub(crate) const TIERS: &[Tier] = &[
     headless: true,
   },
   Tier {
-    name: "composition",
+    name: "behaviour",
     names: &["foundation", "vocabulary", "system"],
-    rule: "The composition names foundation, vocabulary and system crates, never the server, presentation, tools \
-           or the root.",
+    rule: "A behaviour crate names foundation, vocabulary and system crates, never another behaviour crate or the \
+           state.",
+    fixes: &[
+      "taking the stores it reads and writes from the state's step, as `AttackController`;",
+      "rows or messages in `xrf-game-contract`;",
+      "merging the two crates, if they always change together.",
+    ],
+    headless: true,
+  },
+  Tier {
+    name: "composition",
+    names: &["foundation", "vocabulary", "system", "behaviour"],
+    rule: "The composition names foundation, vocabulary, system and behaviour crates, never the server, \
+           presentation, tools or the root.",
     fixes: &[
       "moving what both read into a vocabulary or foundation crate;",
       "having the server, presentation, tools or the root read the state, never the state them.",
@@ -54,7 +66,14 @@ pub(crate) const TIERS: &[Tier] = &[
   },
   Tier {
     name: "server",
-    names: &["foundation", "vocabulary", "system", "composition", "server"],
+    names: &[
+      "foundation",
+      "vocabulary",
+      "system",
+      "behaviour",
+      "composition",
+      "server",
+    ],
     rule: "A server crate names the composition, the tiers below it and server crates, never presentation, tools \
            or the root.",
     fixes: &[
@@ -69,6 +88,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "foundation",
       "vocabulary",
       "system",
+      "behaviour",
       "composition",
       "server",
       "presentation",
@@ -86,6 +106,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "foundation",
       "vocabulary",
       "system",
+      "behaviour",
       "composition",
       "server",
       "presentation",
@@ -104,6 +125,7 @@ pub(crate) const TIERS: &[Tier] = &[
       "foundation",
       "vocabulary",
       "system",
+      "behaviour",
       "composition",
       "server",
       "presentation",
