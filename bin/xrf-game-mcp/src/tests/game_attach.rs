@@ -159,8 +159,9 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
   // A stranger's first line is no token: turned away, its request never reaching the game.
   let mut stranger: TcpStream = TcpStream::connect((Ipv4Addr::LOCALHOST, attach.port)).expect("connected");
 
-  writeln!(stranger, "guess\n{{\"id\":\"9\",\"kind\":\"quit\"}}").expect("written");
+  // Set before writing: macOS refuses a timeout on a socket the game has already closed.
   stranger.set_read_timeout(Some(WAIT)).expect("a timeout");
+  writeln!(stranger, "guess\n{{\"id\":\"9\",\"kind\":\"quit\"}}").expect("written");
 
   let mut closed: String = String::new();
   // Turned away is the connection closed with nothing answered: its end, or a reset where the endpoint let go with
