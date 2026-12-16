@@ -29,7 +29,7 @@ pub struct GameTime {
 
 impl GameTime {
   /// Creates the time of a starting game with its day run by `clock`.
-  pub fn new(clock: GameClock) -> Self {
+  pub(crate) fn new(clock: GameClock) -> Self {
     Self {
       clock,
       elapsed: 0,
@@ -39,20 +39,20 @@ impl GameTime {
   }
 
   /// The loop's tick now, between two steps: the one the last step advanced to.
-  pub fn get_tick(&self) -> u64 {
+  pub(crate) fn get_tick(&self) -> u64 {
     self.tick
   }
 
   /// The loop's time now, between two steps: the tick a command lands at and the tick length, as a creature's motion
   /// is timed by.
-  pub fn get_loop_time(&self) -> LoopTime {
+  pub(crate) fn get_loop_time(&self) -> LoopTime {
     LoopTime {
       tick: self.tick,
       step: self.step,
     }
   }
 
-  pub fn get_clock(&self) -> &GameClock {
+  pub(crate) fn get_clock(&self) -> &GameClock {
     &self.clock
   }
 
@@ -68,7 +68,7 @@ impl GameTime {
 
   /// Advances by the game time a simulated `step` covers at the clock factor, rounded to the millisecond. Exact at Call
   /// of Pripyat 10 ms ticks and factor ten.
-  pub fn advance(&mut self, step: Duration) {
+  pub(crate) fn advance(&mut self, step: Duration) {
     let game: f64 = step.as_secs_f64() * f64::from(self.clock.factor) * 1000.0;
 
     self.elapsed = self.elapsed.saturating_add(game.round() as u64);

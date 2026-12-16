@@ -4,7 +4,7 @@ use crate::state::digest::game_state_digest::GameStateDigest;
 use crate::state::game_state::GameState;
 
 /// The state's digest and its fields' beside it, taken in one walk: the tick as the field `tick`, then each part
-/// [`GameState::write_saved`] writes, by its path to [`GameStateDigests::DEPTH`] field names (`world.stores.intents`,
+/// [`GameState::write_saved`] writes, by its path to three field names at most (`world.stores.intents`,
 /// `level.graph_level`). Every state names the same fields in the same order, so a recording names them once and keeps
 /// a value of each beside each digest, and a replay parting from it tells which fields moved.
 #[derive(Debug)]
@@ -17,7 +17,7 @@ pub struct GameStateDigests {
 
 impl GameStateDigests {
   /// Most field names a field's path holds: the world's stores and tables one by one, the rest by part.
-  pub const DEPTH: usize = 3;
+  const DEPTH: usize = 3;
 
   /// Computes the digests of `state` at `tick`.
   pub fn of(tick: u64, state: &GameState) -> Self {

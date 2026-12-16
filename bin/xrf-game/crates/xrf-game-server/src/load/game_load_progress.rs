@@ -29,7 +29,7 @@ impl GameLoadProgress {
   }
 
   /// Runs `work` as `stage`, beginning and ending it around the call.
-  pub fn run<T>(&self, stage: GameLoadStage, work: impl FnOnce() -> T) -> T {
+  pub(crate) fn run<T>(&self, stage: GameLoadStage, work: impl FnOnce() -> T) -> T {
     self.begin(stage);
 
     let done: T = work();

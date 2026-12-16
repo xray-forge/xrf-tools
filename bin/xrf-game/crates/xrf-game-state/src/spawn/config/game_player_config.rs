@@ -6,9 +6,9 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 /// (the section its `condition_sect` names).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GamePlayerConfig {
-  pub walk: WalkMode,
-  pub stamina: StaminaConfig,
-  pub metabolism: MetabolismConfig,
+  pub(crate) walk: WalkMode,
+  pub(crate) stamina: StaminaConfig,
+  pub(crate) metabolism: MetabolismConfig,
 }
 
 impl GamePlayerConfig {

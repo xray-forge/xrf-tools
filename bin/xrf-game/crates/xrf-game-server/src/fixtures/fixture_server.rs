@@ -23,7 +23,7 @@ use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 
@@ -38,9 +38,9 @@ pub struct GameServerFixture {
   /// The running game's loop; `None` while no game runs.
   pub game: Option<GameLoop<GameState>>,
   /// A-Life events kept since the game began, as the simulation keeps them from the loop.
-  pub alife_history: GameAlifeHistory,
+  pub(crate) alife_history: GameAlifeHistory,
   /// The running game's context its saves are written in; `None` while no game runs.
-  pub save_context: Option<Arc<GameSaveContext>>,
+  pub(crate) save_context: Option<Arc<GameSaveContext>>,
   /// The run's saves; `None` while it keeps none.
   pub saves: Option<GameServerSaves>,
 }
@@ -52,7 +52,7 @@ impl GameServerFixture {
   }
 
   /// Creates the fixture over `state` stepped by a loop in `session`.
-  pub fn over(state: GameState, session: LoopSession<GameState>) -> Self {
+  pub(crate) fn over(state: GameState, session: LoopSession<GameState>) -> Self {
     Self {
       save_context: Some(Arc::new(save_context(&state.static_data))),
       game: Some(start_loop(state, session)),
@@ -71,7 +71,7 @@ impl GameServerFixture {
   pub fn answer_loads(&self) {
     for GameSaveRead { name, reply, .. } in self.saves.iter().flat_map(GameServerSaves::take_reads) {
       reply
-        .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
+        .send(Ok(GameLoadOutcome::Loaded(GameSaveLoadReport {
           name,
           tick: 0,
           differences: Vec::new(),
@@ -112,7 +112,11 @@ impl GameServerFixture {
 
   /// Lends one line of the server's commands the running game, `log_levels` and `effects`, which collect what the line
   /// asks of play.
-  pub fn lend<'a>(&'a self, log_levels: &'a LogLevels, effects: &'a mut Vec<GameServerEffect>) -> GameServerLine<'a> {
+  pub(crate) fn lend<'a>(
+    &'a self,
+    log_levels: &'a LogLevels,
+    effects: &'a mut Vec<GameServerEffect>,
+  ) -> GameServerLine<'a> {
     GameServerLine {
       game: self.lend_game(),
       saves: self.saves.as_ref(),

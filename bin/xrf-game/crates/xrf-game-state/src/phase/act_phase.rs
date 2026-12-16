@@ -21,7 +21,7 @@ use crate::state::game_stores::GameStores;
 
 /// The act phase as the writer of its channels: only its step holds one, so no other phase writes them.
 #[derive(Debug)]
-pub struct ActPhase {
+pub(crate) struct ActPhase {
   _private: (),
 }
 

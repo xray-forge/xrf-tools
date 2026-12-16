@@ -77,7 +77,7 @@ condition_sect = stalker_condition
 ";
 
 /// Ticks to run an attack: a draw, then six pulls.
-pub const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;
+pub(crate) const ATTACK_TICKS: u64 = 60 + 6 * AttackController::PERIOD;
 
 /// The fixture's game armed: the rifle's configs and items, the fixture's skeletons, the stalker section's health, and
 /// the player a creature at full health wearing the fixture's visual, standing unturned at the origin.
@@ -176,7 +176,7 @@ pub fn arm(game: &mut GameState, (owner, rounds): (ObjectId, u16)) {
 }
 
 /// Steps `stepper` `count` ticks taking `commands` at the first, answering every event told.
-pub fn run(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>, count: u64) -> Vec<GameEvent> {
+pub(crate) fn run(stepper: &mut LoopStepper<GameState>, commands: Vec<GameCommand>, count: u64) -> Vec<GameEvent> {
   let mut events: Vec<GameEvent> = stepper.step(commands).expect("a step");
 
   for _ in 1..count {
@@ -193,7 +193,7 @@ pub fn add_shooter(game: &mut GameState) -> ObjectId {
 }
 
 /// Stands an online stalker at full health as [`add_shooter`] does, `aside` metres to the side; answers its id.
-pub fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
+pub(crate) fn add_shooter_at(game: &mut GameState, aside: f32) -> ObjectId {
   let stalker: ObjectId = game
     .world
     .objects

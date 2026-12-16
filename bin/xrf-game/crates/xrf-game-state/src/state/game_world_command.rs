@@ -37,7 +37,7 @@ pub enum GameWorldCommand<L = Box<GameLevelEntry>> {
 
 impl<L> GameWorldCommand<L> {
   /// Returns the command with its level replacement's level borrowed, every other command copied.
-  pub fn borrow_level(&self) -> GameWorldCommand<&L> {
+  pub(crate) fn borrow_level(&self) -> GameWorldCommand<&L> {
     match self {
       Self::Pose(camera) => GameWorldCommand::Pose(*camera),
       Self::Noclip => GameWorldCommand::Noclip,
@@ -59,7 +59,7 @@ impl<L> GameWorldCommand<L> {
   /// # Errors
   ///
   /// Returns `turn`'s error.
-  pub fn try_map_level<M, E>(self, turn: impl FnOnce(L) -> Result<M, E>) -> Result<GameWorldCommand<M>, E> {
+  pub(crate) fn try_map_level<M, E>(self, turn: impl FnOnce(L) -> Result<M, E>) -> Result<GameWorldCommand<M>, E> {
     Ok(match self {
       Self::Pose(camera) => GameWorldCommand::Pose(camera),
       Self::Noclip => GameWorldCommand::Noclip,

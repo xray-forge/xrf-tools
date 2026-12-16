@@ -31,11 +31,11 @@ pub struct GameObjectApi<'w> {
 
 impl<'w> GameObjectApi<'w> {
   /// Random domain of every script draw.
-  pub const RANDOM_DOMAIN: u64 = RandomAddress::domain("scripts");
+  const RANDOM_DOMAIN: u64 = RandomAddress::domain("scripts");
 
   /// Opens `world` to scripts at `tick`, with the item sections created objects are made by, and the `hooks` and
   /// `callbacks` scripts bind binders and set callbacks with.
-  pub fn new(
+  pub(crate) fn new(
     (world, items): (&'w mut GameWorld<GameStores>, &'w ItemConfigs),
     (hooks, callbacks): (&'w ResolvedHooks, &'w mut ScriptCallbacks),
     tick: u64,
@@ -55,12 +55,12 @@ impl<'w> GameObjectApi<'w> {
   }
 
   /// Runs the next script for `subject`, which draws from its own stream.
-  pub fn enter(&mut self, subject: ObjectId) {
+  pub(crate) fn enter(&mut self, subject: ObjectId) {
     self.subject = subject;
     self.random = None;
   }
 
-  pub fn get_subject(&self) -> ObjectId {
+  pub(crate) fn get_subject(&self) -> ObjectId {
     self.subject
   }
 
@@ -81,7 +81,7 @@ impl<'w> GameObjectApi<'w> {
   }
 
   /// Fires `event` on `object`: its own callback of the event's kind, then every global one in registration order.
-  pub fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
+  pub(crate) fn fire(&mut self, object: ObjectId, event: &ScriptEvent) {
     let kind: CallbackKind = event.get_kind();
     let own: Option<Arc<ScriptCallback>> = self.callbacks.get(object, kind);
     let hooks: &ResolvedHooks = self.hooks;
@@ -99,7 +99,7 @@ impl<'w> GameObjectApi<'w> {
 
   /// Ends the yield: every item created in it is filled as every made item is ([`ItemConfigs::fill_made`]: new, in its
   /// visual, full) and comes online, as a spawn queued during a script is spawned once the script returns.
-  pub fn close(self) {
+  pub(crate) fn close(self) {
     let Self {
       world,
       items,

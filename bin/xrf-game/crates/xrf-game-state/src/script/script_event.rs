@@ -20,7 +20,7 @@ pub enum ScriptEvent {
 
 impl ScriptEvent {
   /// Returns the callback kind the event fires.
-  pub fn get_kind(&self) -> CallbackKind {
+  pub(crate) fn get_kind(&self) -> CallbackKind {
     match self {
       Self::Hit { .. } => CallbackKind::Hit,
       Self::Death { .. } => CallbackKind::Death,

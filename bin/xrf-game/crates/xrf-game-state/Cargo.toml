@@ -48,8 +48,8 @@ xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
 xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
-xrf-level = { workspace = true }
-xrf-ltx = { workspace = true }
+xrf-level = { workspace = true, optional = true }
+xrf-ltx = { workspace = true, optional = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
@@ -61,11 +61,13 @@ xrf-visual = { workspace = true }
 xrf-game-body = { workspace = true, features = ["fixtures"] }
 xrf-game-collision = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true, features = ["testing"] }
+xrf-level = { workspace = true }
+xrf-ltx = { workspace = true }
 
 [features]
 # Test games, their builders and the shared test helpers for a dependent crate's tests. Nothing in a normal build turns
 # this on.
-fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures"]
+fixtures = ["xrf-game-body/fixtures", "xrf-game-collision/fixtures", "dep:xrf-level", "dep:xrf-ltx"]
 
 [lints]
 workspace = true

@@ -26,12 +26,12 @@ impl ScriptModule {
   }
 
   /// Returns every global function with its name, in name order.
-  pub fn get_functions(&self) -> &BTreeMap<String, ScriptFunction> {
+  pub(crate) fn get_functions(&self) -> &BTreeMap<String, ScriptFunction> {
     &self.functions
   }
 
   /// Returns every global callback with its kind's name, in registration order.
-  pub fn get_callbacks(&self) -> &[(String, Arc<ScriptCallback>)] {
+  pub(crate) fn get_callbacks(&self) -> &[(String, Arc<ScriptCallback>)] {
     &self.callbacks
   }
 }

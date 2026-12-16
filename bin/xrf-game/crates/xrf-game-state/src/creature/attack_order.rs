@@ -6,6 +6,6 @@ use xrf_game_objects::ObjectId;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Archived)]
 pub struct AttackOrder {
   #[archived(required)]
-  pub target: ObjectId,
-  pub since: u64,
+  pub(crate) target: ObjectId,
+  pub(crate) since: u64,
 }

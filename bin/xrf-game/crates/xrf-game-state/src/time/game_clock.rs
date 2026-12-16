@@ -8,9 +8,9 @@ use xrf_game_config::ConfigReader;
 #[derive(Clone, Copy, Debug, PartialEq, Archived)]
 pub struct GameClock {
   /// Seconds since midnight.
-  pub start_time: f32,
+  pub(crate) start_time: f32,
   /// Game seconds per simulated second.
-  pub factor: f32,
+  pub(crate) factor: f32,
 }
 
 impl Default for GameClock {
@@ -25,13 +25,13 @@ impl Default for GameClock {
 
 impl GameClock {
   /// Seconds in a game day.
-  pub const DAY: f32 = 24.0 * 60.0 * 60.0;
+  pub(crate) const DAY: f32 = 24.0 * 60.0 * 60.0;
 
   /// Milliseconds in a game day.
-  pub const DAY_MILLISECONDS: u32 = 24 * 60 * 60 * 1000;
+  pub(crate) const DAY_MILLISECONDS: u32 = 24 * 60 * 60 * 1000;
 
   /// Returns the start time of day in whole milliseconds since midnight.
-  pub fn get_start_milliseconds(&self) -> u64 {
+  pub(crate) fn get_start_milliseconds(&self) -> u64 {
     (f64::from(self.start_time) * 1000.0).round() as u64
   }
 
@@ -44,7 +44,7 @@ impl GameClock {
 
   /// Reads the `[alife]` clock as `CALifeTimeManager::init` does: `start_time` (`hours:minutes:seconds`) and
   /// `time_factor`. A missing or malformed value is an issue and keeps the Call of Pripyat default.
-  pub fn read(section: &mut ConfigReader<'_, '_>) -> Self {
+  pub(crate) fn read(section: &mut ConfigReader<'_, '_>) -> Self {
     let defaults: Self = Self::default();
 
     Self {
@@ -56,7 +56,7 @@ impl GameClock {
   }
 
   /// Returns seconds since midnight after `elapsed` game seconds since the start.
-  pub fn get_time_of_day(&self, elapsed: f64) -> f32 {
+  pub(crate) fn get_time_of_day(&self, elapsed: f64) -> f32 {
     (f64::from(self.start_time) + elapsed).rem_euclid(f64::from(Self::DAY)) as f32
   }
 }

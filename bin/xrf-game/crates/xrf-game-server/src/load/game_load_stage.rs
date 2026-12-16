@@ -27,7 +27,7 @@ impl GameLoadStage {
 
   /// Lists a level change's stages in start order: the level for the world and its collision when the game enters it
   /// (`is_entering`, not when a replay entered it already).
-  pub fn list_travel(is_entering: bool) -> Vec<Self> {
+  pub(crate) fn list_travel(is_entering: bool) -> Vec<Self> {
     [Self::Level, Self::Physics]
       .into_iter()
       .filter(|stage| is_entering || *stage != Self::Physics)

@@ -14,10 +14,10 @@ pub(crate) type BeforeHitGuard = dyn Fn(&mut GameObjectApi<'_>, &mut Hit) -> boo
 /// (`Actor.cpp:686`), a stalker's (`ai_stalker_fire.cpp:413`) and a monster's (`base_monster.cpp:474`). Each holds a
 /// guard letting every hit through until a script replaces it.
 #[derive(Clone, Debug)]
-pub struct BeforeHitGuards {
-  pub actor: Hook<BeforeHitGuard>,
-  pub stalker: Hook<BeforeHitGuard>,
-  pub monster: Hook<BeforeHitGuard>,
+pub(crate) struct BeforeHitGuards {
+  pub(crate) actor: Hook<BeforeHitGuard>,
+  stalker: Hook<BeforeHitGuard>,
+  monster: Hook<BeforeHitGuard>,
 }
 
 impl Default for BeforeHitGuards {
@@ -34,7 +34,7 @@ impl Default for BeforeHitGuards {
 
 impl BeforeHitGuards {
   /// Returns the guard for a creature of `class`; `None` for a class no guard covers.
-  pub fn find(&self, class: AlifeClass) -> Option<&Hook<BeforeHitGuard>> {
+  pub(crate) fn find(&self, class: AlifeClass) -> Option<&Hook<BeforeHitGuard>> {
     match class {
       AlifeClass::SeActor | AlifeClass::ClearSkySeActor => Some(&self.actor),
       AlifeClass::SeStalker | AlifeClass::ClearSkySeStalker => Some(&self.stalker),
@@ -44,18 +44,18 @@ impl BeforeHitGuards {
   }
 
   /// Returns the guard monolith calls by global `name`; `None` for a name no guard has.
-  pub fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<BeforeHitGuard>> {
+  pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<BeforeHitGuard>> {
     [&mut self.actor, &mut self.stalker, &mut self.monster]
       .into_iter()
       .find(|hook| hook.get_name() == name)
   }
 
   /// Returns whether every guard still lets every hit through, so the seam need not open the world to scripts.
-  pub fn is_default(&self) -> bool {
+  pub(crate) fn is_default(&self) -> bool {
     self.actor.is_default() && self.stalker.is_default() && self.monster.is_default()
   }
 
-  pub fn list(&self) -> Vec<HookListing> {
+  pub(crate) fn list(&self) -> Vec<HookListing> {
     vec![
       self.actor.get_listing(),
       self.stalker.get_listing(),

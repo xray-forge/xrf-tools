@@ -14,7 +14,7 @@ use crate::flow::game_level_entered::GameLevelEntered;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_load::GameSaveLoad;
-use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_restored::GameSaveRestored;
 use crate::session::game_level_loader::GameLevelLoader;
 use crate::session::game_recording_request::GameRecordingRequest;
@@ -251,7 +251,7 @@ impl GameSimulation {
       let load: GameSaveLoad = GameSaveLoad::apply(state, &header, &body, &context)?;
 
       Ok(GameSaveRestored {
-        loaded: GameSaveLoaded {
+        loaded: GameSaveLoadReport {
           name,
           tick,
           differences: load.differences.iter().map(ToString::to_string).collect(),
@@ -270,7 +270,7 @@ impl GameSimulation {
   /// # Errors
   ///
   /// Returns why the loop refused it, a replay running or the loop stopped; the command is dropped.
-  pub fn send(&self, command: GameCommand) -> Result<(), LoopError> {
+  pub(crate) fn send(&self, command: GameCommand) -> Result<(), LoopError> {
     self.game_loop.send(command)
   }
 
@@ -279,7 +279,7 @@ impl GameSimulation {
   ///
   /// # Errors
   ///
-  /// Returns why the loop refused it, as [`Self::send`].
+  /// Returns why the loop refused it, a replay running or the loop stopped; the control is dropped.
   pub fn send_player(&self, control: GameControl) -> Result<(), LoopError> {
     self.send(GameCommand::Control(GameControlCommand {
       creature: self.player.get_raw(),
@@ -336,7 +336,7 @@ impl GameSimulation {
   }
 
   /// Returns how many levels the game's level came after.
-  pub fn get_entered(&self) -> u32 {
+  pub(crate) fn get_entered(&self) -> u32 {
     self.entered
   }
 

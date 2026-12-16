@@ -476,8 +476,10 @@ Data lives for one of three spans:
 - **The level:** the physics world, obstacles, navigation grid and the level view. `travel` replaces it.
 
 The game's crates, in `crates/`, by tier. Each crate declares its tier in its manifest as `[package.metadata.xrf]`
-`tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, or one of
-the five simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui).
+`tier`, and `src/tests/game_crate_tiers/` fails on a crate with no tier, one naming a tier its own may not, one of the
+five simulation tiers whose normal dependencies reach a windowed crate (renderer, audio, the window, egui), one below
+the tools naming the bridge's wire, or one below the server naming a crate that opens a tree (`xrf-vfs`,
+`xrf-ltx-project`, `xrf-level-source`, `xrf-session`).
 
 **Foundation**, naming only foundation crates:
 

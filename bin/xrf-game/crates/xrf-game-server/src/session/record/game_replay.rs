@@ -54,7 +54,7 @@ impl GameReplay {
   ///
   /// Returns an error for a header this build cannot replay, an unreadable line, lines out of tick order within a part,
   /// a digest holding another count of field values than the header names fields, or a load whose save is not Base64.
-  pub fn read(file: &Path) -> XrfResult<Self> {
+  pub(crate) fn read(file: &Path) -> XrfResult<Self> {
     let mut lines = Self::read_lines(file)?;
     let header: GameRecordingHeader = Self::take_header(file, &mut lines)?;
     // A recording starts a new game at its first tick, or a save opened there.
@@ -162,7 +162,7 @@ impl GameReplay {
     })
   }
 
-  pub fn get_header(&self) -> &GameRecordingHeader {
+  pub(crate) fn get_header(&self) -> &GameRecordingHeader {
     &self.header
   }
 
@@ -173,7 +173,7 @@ impl GameReplay {
   }
 
   /// Returns the tick the session starts at: 0 for a new game, else the tick of the save it opened.
-  pub fn get_start(&self) -> u64 {
+  pub(crate) fn get_start(&self) -> u64 {
     self.first.start
   }
 
@@ -184,7 +184,7 @@ impl GameReplay {
 
   /// Lists the ticks each part steps over: from the tick it starts at to the tick it ends at, the next part's load or
   /// the recording's end.
-  pub fn list_spans(&self) -> Vec<Range<u64>> {
+  pub(crate) fn list_spans(&self) -> Vec<Range<u64>> {
     let starts = std::iter::once(self.first.start).chain(self.loads.iter().map(|load| load.after.start));
     let ends = self.loads.iter().map(|load| load.tick).chain(std::iter::once(self.end));
 

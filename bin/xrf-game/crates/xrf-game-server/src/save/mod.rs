@@ -10,7 +10,7 @@ pub(crate) mod game_save_delete_answer;
 pub(crate) mod game_save_frame;
 pub(crate) mod game_save_job;
 pub(crate) mod game_save_listing;
-pub(crate) mod game_save_loaded;
+pub(crate) mod game_save_load_report;
 pub(crate) mod game_save_read;
 pub(crate) mod game_save_restored;
 pub(crate) mod game_save_writing;

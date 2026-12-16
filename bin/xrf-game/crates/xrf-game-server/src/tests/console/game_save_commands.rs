@@ -18,7 +18,7 @@ use crate::fixtures::fixture_server::{WAIT, wait_line, write_save};
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_frame::GameSaveFrame;
-use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::tests::fixtures::ServerConsole;
@@ -94,7 +94,7 @@ fn reads_a_loads_save_for_the_server_and_answers_one_missing_at_once() {
   // Answered as the server does once the save is in place.
   read
     .reply
-    .send(Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
+    .send(Ok(GameLoadOutcome::Loaded(GameSaveLoadReport {
       name: read.name.clone(),
       tick: 0,
       differences: Vec::new(),

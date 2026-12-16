@@ -16,7 +16,7 @@ use crate::state::game_state::GameState;
 
 /// The resolve phase as the writer of its channels: only its step holds one, so no other phase writes them.
 #[derive(Debug)]
-pub struct ResolvePhase {
+pub(crate) struct ResolvePhase {
   _private: (),
 }
 

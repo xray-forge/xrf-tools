@@ -8,11 +8,13 @@
 //! the workspace's packages, so a third-party crate is seen only where a workspace package declares it: one pulled in
 //! by another third-party crate alone is not seen.
 //!
-//! Below the tools no crate names a transport crate, the control endpoint's connection format (`xrf-game-wire`), by
-//! any edge: the game keeps its own facts, and tools or the root map them to the wire's values.
+//! Two families of crates from outside the tiers are named, by any edge, only by the tiers their row allows: the
+//! transport (`xrf-game-wire`) by tools and the root, so the game keeps its own facts and they map them to the wire's
+//! values; the crates that open a tree, its configs or a level by the server and the tiers above it, so the game below
+//! takes what it needs already read.
 
+mod families;
 mod fixtures;
 mod headless;
 mod metadata;
 mod tiers;
-mod transport;

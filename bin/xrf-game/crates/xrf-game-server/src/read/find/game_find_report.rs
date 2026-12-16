@@ -8,7 +8,7 @@ use crate::read::find::game_find_row::GameFindRow;
 #[serde(rename_all = "camelCase")]
 pub struct GameFindReport {
   /// Search text as asked.
-  pub text: String,
+  pub(crate) text: String,
   /// Actor graph level; null without one or without an actor record.
   pub(crate) actor_level: Option<u8>,
   /// Found objects, at most as many as asked.

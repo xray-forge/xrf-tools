@@ -11,7 +11,7 @@ pub struct GameServerPace<'a> {
 
 impl GameServerPace<'_> {
   /// Maximum ticks per step: one game hour at 100 ticks per second.
-  pub const MOST_TICKS: u64 = 360_000;
+  pub(crate) const MOST_TICKS: u64 = 360_000;
 
   /// Note added to commands sent while paused.
   pub(crate) const TAKEN_LATER: &'static str = "Taken once the game steps again";

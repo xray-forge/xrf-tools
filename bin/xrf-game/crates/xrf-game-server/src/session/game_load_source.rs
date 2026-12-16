@@ -25,7 +25,7 @@ impl GameLoadSource {
   }
 
   /// Returns the seed every draw of the game is keyed by: the new game's, or the one the save's file holds.
-  pub fn get_seed(&self) -> u64 {
+  pub(crate) fn get_seed(&self) -> u64 {
     match self {
       Self::New { seed, rules: _ } => *seed,
       Self::Saved { name: _, read } => read.file.header.seed,
@@ -34,7 +34,7 @@ impl GameLoadSource {
 
   /// Returns the rules the game's state is built with: the new game's, or the default ones for a save, whose body
   /// holds the rules it was played by and puts them in place as it loads.
-  pub fn get_start_rules(&self) -> GameRules {
+  pub(crate) fn get_start_rules(&self) -> GameRules {
     match self {
       Self::New { seed: _, rules } => *rules,
       Self::Saved { .. } => GameRules::default(),
@@ -42,7 +42,7 @@ impl GameLoadSource {
   }
 
   /// Returns the save the game opens from; `None` for a new game.
-  pub fn get_saved(&self) -> Option<&Arc<SaveRead>> {
+  pub(crate) fn get_saved(&self) -> Option<&Arc<SaveRead>> {
     match self {
       Self::New { .. } => None,
       Self::Saved { name: _, read } => Some(read),
@@ -50,7 +50,7 @@ impl GameLoadSource {
   }
 
   /// Returns the seed a loading picture is picked by: the new game's, 0 for a save, whose seed its file holds.
-  pub fn get_picture_seed(&self) -> u64 {
+  pub(crate) fn get_picture_seed(&self) -> u64 {
     match self {
       Self::New { seed, rules: _ } => *seed,
       Self::Saved { .. } => 0,
@@ -58,7 +58,7 @@ impl GameLoadSource {
   }
 
   /// Creates a seed from wall clock nanoseconds, the only clock read for a new game.
-  pub fn create_seed() -> u64 {
+  pub(crate) fn create_seed() -> u64 {
     SystemTime::now()
       .duration_since(UNIX_EPOCH)
       .map_or(0, |since| since.as_nanos() as u64)

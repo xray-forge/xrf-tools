@@ -17,7 +17,7 @@ use crate::state::game_stores::GameStores;
 
 /// The simulate phase as the writer of its channels: only its step holds one, so no other phase writes them.
 #[derive(Debug)]
-pub struct SimulatePhase {
+pub(crate) struct SimulatePhase {
   _private: (),
 }
 

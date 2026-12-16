@@ -58,15 +58,19 @@ them, and writes and loads their save files.
 - **Runs** (`run/`): `GameState::start_loop` starts the loop over a state from its tick at the game's rate, as every
   run starts it.
 
+An item is `pub` and exported at the crate root once another crate's code or test names it, and `pub(crate)` otherwise;
+a type none names but a public item shows is `pub` alone. What a script defines and calls (`ScriptModule`,
+`GameObjectApi`) is `pub` too, though only the crate's own tests call it.
+
 ## Dependencies
 
 The crate names no crate that opens a tree, its configs or a level of it: not `xrf-vfs`, `xrf-ltx-project`,
-`xrf-level-source` or `xrf-session`. What it keeps of the tree's data is handed to it read, and a visual or config it
-needs later it asks of the source given (`SkeletonSource`, `ShellSource`, `ConfigSource`). It never names a window,
-input, renderer, world, level presentation, audio, overlay, UI, settings, console or developer tools crate: not `wgpu`,
-`naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`, `xrf-level-presentation`,
-`xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`, `xrf-game-console`, `xrf-game-devtools` or
-`xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
+`xrf-level-source` or `xrf-session`, which the game's tier test refuses. What it keeps of the tree's data is handed to
+it read, and a visual or config it needs later it asks of the source given (`SkeletonSource`, `ShellSource`,
+`ConfigSource`). It never names a window, input, renderer, world, level presentation, audio, overlay, UI, settings,
+console or developer tools crate: not `wgpu`, `naga`, `sdl3`, `egui`, `cpal`, `xrf-audio`, `xrf-renderer*`, `xrf-world`,
+`xrf-level-presentation`, `xrf-game-platform`, `xrf-game-overlay`, `xrf-game-ui`, `xrf-game-settings`,
+`xrf-game-console`, `xrf-game-devtools` or `xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
 
 ## Fixtures
 

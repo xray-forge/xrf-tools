@@ -22,7 +22,7 @@ impl GameLoadStageState {
   }
 
   /// Begins the stage; ignored when repeated.
-  pub fn begin(&mut self) {
+  pub(crate) fn begin(&mut self) {
     self.began.get_or_insert_with(Instant::now);
   }
 

@@ -13,9 +13,9 @@ pub(crate) type MovementListener = dyn Fn(&mut GameObjectApi<'_>, &MovementEvent
 /// and on a landing, told its speed (`CActor_on_land`, `Actor_Movement.cpp`). Each does nothing until a script
 /// replaces it.
 #[derive(Clone, Debug)]
-pub struct MovementListeners {
-  pub on_jump: Hook<MovementListener>,
-  pub on_land: Hook<MovementListener>,
+pub(crate) struct MovementListeners {
+  on_jump: Hook<MovementListener>,
+  on_land: Hook<MovementListener>,
 }
 
 impl Default for MovementListeners {
@@ -31,7 +31,7 @@ impl Default for MovementListeners {
 
 impl MovementListeners {
   /// Returns the listener told `event`; `None` for a step, which no listener hears.
-  pub fn find(&self, event: &MovementEvent) -> Option<&Hook<MovementListener>> {
+  pub(crate) fn find(&self, event: &MovementEvent) -> Option<&Hook<MovementListener>> {
     match event {
       MovementEvent::Jump(_) => Some(&self.on_jump),
       MovementEvent::Landing(_) => Some(&self.on_land),
@@ -40,18 +40,18 @@ impl MovementListeners {
   }
 
   /// Returns the listener monolith calls by global `name`; `None` for a name no listener has.
-  pub fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<MovementListener>> {
+  pub(crate) fn find_by_name(&mut self, name: &str) -> Option<&mut Hook<MovementListener>> {
     [&mut self.on_jump, &mut self.on_land]
       .into_iter()
       .find(|hook| hook.get_name() == name)
   }
 
   /// Returns whether every listener still does nothing, so the seam need not open the world to scripts.
-  pub fn is_default(&self) -> bool {
+  pub(crate) fn is_default(&self) -> bool {
     self.on_jump.is_default() && self.on_land.is_default()
   }
 
-  pub fn list(&self) -> Vec<HookListing> {
+  pub(crate) fn list(&self) -> Vec<HookListing> {
     vec![self.on_jump.get_listing(), self.on_land.get_listing()]
   }
 }

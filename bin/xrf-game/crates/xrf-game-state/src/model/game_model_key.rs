@@ -9,16 +9,16 @@
 /// key's, which a step always moves on, so the flag turns, and any later write moves the tick itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameModelKey {
-  pub stamps: Vec<u64>,
-  pub values: Vec<u64>,
-  pub rows: Vec<Option<u64>>,
-  pub is_fresh: bool,
+  stamps: Vec<u64>,
+  values: Vec<u64>,
+  rows: Vec<Option<u64>>,
+  is_fresh: bool,
 }
 
 impl GameModelKey {
   /// The key of tables stamped `stamps` and rows changed at `rows`, found at game tick `tick`, with no value read
   /// straight.
-  pub fn new(stamps: Vec<u64>, rows: Vec<Option<u64>>, tick: u64) -> Self {
+  pub(crate) fn new(stamps: Vec<u64>, rows: Vec<Option<u64>>, tick: u64) -> Self {
     let is_fresh: bool = rows.iter().flatten().any(|changed| *changed >= tick);
 
     Self {
@@ -30,7 +30,7 @@ impl GameModelKey {
   }
 
   /// The key with `values` read straight.
-  pub fn with_values(self, values: Vec<u64>) -> Self {
+  pub(crate) fn with_values(self, values: Vec<u64>) -> Self {
     Self { values, ..self }
   }
 }

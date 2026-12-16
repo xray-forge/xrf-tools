@@ -44,7 +44,7 @@ impl GameObjectApi<'_> {
   }
 
   /// Returns object `id`'s server class; `None` for no such object.
-  pub fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
+  pub(crate) fn get_class(&self, id: ObjectId) -> Option<AlifeClass> {
     self
       .world
       .objects

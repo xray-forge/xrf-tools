@@ -4,7 +4,7 @@ use crate::save::file::game_save_proof::GameSaveProof;
 /// its origin differs from the game's, what the tolerant read skipped, defaulted or dropped, what its digest says, and
 /// why its backup was read.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct GameSaveLoaded {
+pub(crate) struct GameSaveLoadReport {
   /// The name it is shown by.
   pub(crate) name: String,
   pub(crate) tick: u64,
@@ -14,7 +14,7 @@ pub(crate) struct GameSaveLoaded {
   pub(crate) backup_reason: Option<String>,
 }
 
-impl GameSaveLoaded {
+impl GameSaveLoadReport {
   /// Describes the load as a console answer's lines: what was loaded first, as a toast shows it alone, then why the
   /// backup was read, each difference and each note.
   pub(crate) fn describe(&self) -> Vec<String> {

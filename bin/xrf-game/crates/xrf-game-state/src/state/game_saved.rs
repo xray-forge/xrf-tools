@@ -14,11 +14,11 @@ use crate::state::level::game_saved_level::GameSavedLevel;
 #[derive(Clone, Debug, PartialEq, Archived)]
 pub struct GameSaved {
   #[archived(required)]
-  pub world: GameWorld<GameStores>,
+  pub(crate) world: GameWorld<GameStores>,
   #[archived(required)]
-  pub progress: GameProgress,
+  pub(crate) progress: GameProgress,
   /// Not required: a save from before the game kept its rules plays by the default ones, said by a read note.
-  pub rules: GameRules,
+  pub(crate) rules: GameRules,
   #[archived(required)]
   pub level: GameSavedLevel,
 }

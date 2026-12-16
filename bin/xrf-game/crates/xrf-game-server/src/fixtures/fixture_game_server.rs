@@ -28,7 +28,7 @@ use crate::session::game_session::GameSession;
 
 /// Writes the tree named `name`, which mounts as a run's host, holding the configs and a material library of none, and
 /// no spawn or level: a game started on it fails once its host is built, and a level change on it reads nothing.
-pub fn hosted_tree(name: &str) -> PathBuf {
+fn hosted_tree(name: &str) -> PathBuf {
   let mut materials: ChunkWriter = ChunkWriter::new();
 
   GameMtlFile::new(Vec::new(), Vec::new())
@@ -118,7 +118,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
 }
 
 /// Waits on `server` and pumps it until its load fails, returning why, failing after [`WAIT`].
-pub fn wait_failure<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
+pub(crate) fn wait_failure<P: GameLoadParts>(server: &mut GameServer<P>) -> String {
   let deadline: Instant = Instant::now() + WAIT;
 
   loop {

@@ -25,21 +25,21 @@ use crate::script::script_module::ScriptModule;
 #[derive(Clone, Default)]
 pub struct ResolvedHooks {
   pub alife: AlifeHooks,
-  pub characters: CharacterHooks,
-  pub death: DeathHooks,
+  pub(crate) characters: CharacterHooks,
+  pub(crate) death: DeathHooks,
   /// Condlist conditions by name, which condlists look up as they are read.
-  pub functions: SimulationFunctions,
-  pub health: HealthHooks,
+  pub(crate) functions: SimulationFunctions,
+  pub(crate) health: HealthHooks,
   pub inventory: InventoryHooks,
   /// The actor's jump and landing listeners, by monolith's global names.
-  pub movement: MovementListeners,
-  pub sound: SoundHooks,
-  pub weapons: WeaponHooks,
-  pub before_hit: BeforeHitGuards,
+  pub(crate) movement: MovementListeners,
+  pub(crate) sound: SoundHooks,
+  pub(crate) weapons: WeaponHooks,
+  pub(crate) before_hit: BeforeHitGuards,
   /// Callbacks told every object's events of a kind, in registration order.
-  pub callbacks: BTreeMap<CallbackKind, Vec<Arc<ScriptCallback>>>,
+  pub(crate) callbacks: BTreeMap<CallbackKind, Vec<Arc<ScriptCallback>>>,
   /// Binder classes' updates by class name, looked up only when an object is bound.
-  pub binders: BTreeMap<String, Arc<BinderUpdate>>,
+  pub(crate) binders: BTreeMap<String, Arc<BinderUpdate>>,
 }
 
 impl ResolvedHooks {
@@ -126,7 +126,7 @@ impl ResolvedHooks {
   }
 
   /// Returns whether any global callback is registered.
-  pub fn has_callbacks(&self) -> bool {
+  pub(crate) fn has_callbacks(&self) -> bool {
     !self.callbacks.is_empty()
   }
 }

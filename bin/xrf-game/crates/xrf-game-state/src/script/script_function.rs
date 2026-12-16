@@ -19,7 +19,7 @@ pub enum ScriptFunction {
 
 impl ScriptFunction {
   /// Returns the shape's name, for errors.
-  pub fn get_shape(&self) -> &'static str {
+  pub(crate) fn get_shape(&self) -> &'static str {
     match self {
       Self::BeforeHit(_) => "before-hit guard",
       Self::Movement(_) => "movement listener",

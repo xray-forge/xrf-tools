@@ -4,5 +4,5 @@ use xrf_game_archive::Archived;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct GameSavedLevel {
   pub graph_level: Option<u8>,
-  pub entered: u32,
+  pub(crate) entered: u32,
 }

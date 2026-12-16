@@ -15,11 +15,11 @@ use crate::session::game_load_request::GameLoadRequest;
 #[serde(deny_unknown_fields)]
 pub struct GameRecordingHeader {
   /// Recording format version; other versions are refused.
-  pub version: u32,
+  pub(crate) version: u32,
   /// Spawn name in the tree, the level being its actor's.
   pub spawn: String,
   /// The spawn's own GUID, as its header carries it: the tree's identity, as X-Ray matches a save to its spawn.
-  pub spawn_guid: Uuid,
+  pub(crate) spawn_guid: Uuid,
   /// New game seed.
   pub seed: u64,
   /// The rules the session opened with: the new game's, or those of the save it started from. Required, so a header
@@ -28,22 +28,22 @@ pub struct GameRecordingHeader {
   /// Player movement mode at the session start.
   pub mode: MovementMode,
   /// Loop ticks per second.
-  pub tick_rate: u32,
+  pub(crate) tick_rate: u32,
   /// The state's fields by path ([`xrf_game_state::GameStateDigests`]), whose values each digest line holds in this
   /// order; none in a recording made before fields were named, whose parting names no field.
   #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  pub fields: Vec<String>,
+  pub(crate) fields: Vec<String>,
 }
 
 impl GameRecordingHeader {
   /// Format version this build writes and replays. A recording is a debugging aid, not a save: before the first
   /// release the format stays at 1 and makes no compatibility promise, so a recording may not replay on later builds.
-  pub const VERSION: u32 = 1;
+  pub(crate) const VERSION: u32 = 1;
 
   /// Creates the header of the session `request` opens as a new game of `seed` from the spawn of `spawn_guid`, at the
   /// default loop rate, naming no fields and the rules the state is built with until its recorder names the opened
   /// state's (`with_opened`): a save's rules are read only as it loads.
-  pub fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
+  pub(crate) fn of(request: &GameLoadRequest, seed: u64, spawn_guid: Uuid) -> Self {
     Self {
       version: Self::VERSION,
       spawn: request.spawn.clone(),
@@ -57,7 +57,7 @@ impl GameRecordingHeader {
   }
 
   /// Returns the header naming the opened state's `fields` and the `rules` it plays by, as its recording writes it.
-  pub fn with_opened(self, fields: Vec<String>, rules: GameRules) -> Self {
+  pub(crate) fn with_opened(self, fields: Vec<String>, rules: GameRules) -> Self {
     Self { rules, fields, ..self }
   }
 
@@ -66,7 +66,7 @@ impl GameRecordingHeader {
   /// # Errors
   ///
   /// Returns an invalid error for a different format version or tick rate.
-  pub fn check(&self) -> XrfResult<()> {
+  pub(crate) fn check(&self) -> XrfResult<()> {
     if self.version != Self::VERSION {
       return Err(XrfError::invalid(format!(
         "the recording is of format {}, and this build replays format {}",
@@ -92,7 +92,7 @@ impl GameRecordingHeader {
   /// # Errors
   ///
   /// Returns an invalid error naming both for other rules, a header saying the game played by rules it did not.
-  pub fn check_rules(&self, file: &Path, rules: GameRules) -> XrfResult<()> {
+  pub(crate) fn check_rules(&self, file: &Path, rules: GameRules) -> XrfResult<()> {
     if self.rules != rules {
       return Err(XrfError::invalid(format!(
         "line 1 of the recording '{}' names the rules {}, and the game it opens plays by {}",
@@ -115,7 +115,7 @@ impl GameRecordingHeader {
   /// # Errors
   ///
   /// Returns an invalid error for a recording of another spawn, which its states would part from at the first digest.
-  pub fn check_spawn(&self, spawn_guid: Uuid) -> XrfResult<()> {
+  pub(crate) fn check_spawn(&self, spawn_guid: Uuid) -> XrfResult<()> {
     if self.spawn_guid != spawn_guid {
       return Err(XrfError::invalid(format!(
         "the recording was made from spawn '{}' of GUID {}, and this tree's is {spawn_guid}",

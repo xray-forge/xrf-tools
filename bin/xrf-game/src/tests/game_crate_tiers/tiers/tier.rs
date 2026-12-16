@@ -1,12 +1,11 @@
-/// A tier's row: the tiers its crates may name, the rule it keeps, the fixes for an edge it refuses, best first,
-/// whether its crates build with no window, and whether they may name a transport crate.
+/// A tier's row: the tiers its crates may name, the rule it keeps, the fixes for an edge it refuses, best first, and
+/// whether its crates build with no window.
 pub(crate) struct Tier {
   pub(crate) name: &'static str,
   pub(super) names: &'static [&'static str],
   pub(super) rule: &'static str,
   pub(super) fixes: &'static [&'static str],
   pub(crate) headless: bool,
-  pub(crate) names_transport: bool,
 }
 
 /// The tiers, each a row; a new tier is one more.
@@ -20,7 +19,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "declaring the crate in the tier of what it names, once it is no longer foundation.",
     ],
     headless: true,
-    names_transport: false,
   },
   Tier {
     name: "vocabulary",
@@ -31,7 +29,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "merging the two crates, if they always change together.",
     ],
     headless: true,
-    names_transport: false,
   },
   Tier {
     name: "system",
@@ -43,7 +40,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "merging the two crates, if they always change together.",
     ],
     headless: true,
-    names_transport: false,
   },
   Tier {
     name: "composition",
@@ -55,7 +51,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "having the server, presentation, tools or the root read the state, never the state them.",
     ],
     headless: true,
-    names_transport: false,
   },
   Tier {
     name: "server",
@@ -67,7 +62,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "having presentation hand it in through a type the server crate owns.",
     ],
     headless: true,
-    names_transport: false,
   },
   Tier {
     name: "presentation",
@@ -85,7 +79,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "having the root hand it in through a type the presentation crate owns.",
     ],
     headless: false,
-    names_transport: false,
   },
   Tier {
     name: "tools",
@@ -104,7 +97,6 @@ pub(crate) const TIERS: &[Tier] = &[
       "having the root hand it in through a type the tools crate owns.",
     ],
     headless: false,
-    names_transport: true,
   },
   Tier {
     name: "root",
@@ -121,7 +113,6 @@ pub(crate) const TIERS: &[Tier] = &[
     rule: "The root names every tier.",
     fixes: &[],
     headless: false,
-    names_transport: true,
   },
 ];
 

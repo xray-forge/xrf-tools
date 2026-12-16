@@ -2,6 +2,7 @@ use std::fmt::{self, Display, Formatter};
 
 use crate::tests::game_crate_tiers::tiers::crate_edge::CrateEdge;
 use crate::tests::game_crate_tiers::tiers::crate_node::CrateNode;
+use crate::tests::game_crate_tiers::tiers::edge_rule::EdgeRule;
 use crate::tests::game_crate_tiers::tiers::tier::{TIER_TABLE, Tier};
 
 /// A manifest breaking the tiers.
@@ -39,23 +40,20 @@ impl Display for TierViolation<'_> {
         edge,
         tier,
         named,
-      } => {
-        write!(
-          formatter,
-          "{} {}: {} ({}) -> {} ({})\n  {}",
-          from.manifest, edge.table, from.name, tier.name, edge.name, named.name, tier.rule
-        )?;
-
-        if !tier.fixes.is_empty() {
-          write!(formatter, " Fix it by, in order:")?;
+      } => write!(
+        formatter,
+        "{} {}: {} ({}) -> {} ({})\n  {}",
+        from.manifest,
+        edge.table,
+        from.name,
+        tier.name,
+        edge.name,
+        named.name,
+        EdgeRule {
+          rule: tier.rule,
+          fixes: tier.fixes
         }
-
-        for (index, fix) in tier.fixes.iter().enumerate() {
-          write!(formatter, "\n  {}. {fix}", index + 1)?;
-        }
-
-        Ok(())
-      }
+      ),
     }
   }
 }

@@ -16,39 +16,39 @@ use crate::phase::simulate_phase::SimulatePhase;
 /// What a tick's phases hand later phases, each channel naming the one phase that writes it: handed out as events and
 /// emptied as the tick ends, so empty between ticks. A faulted tick leaves them filled, and a fault stops the loop.
 #[derive(Debug, Default)]
-pub struct GameChannels {
+pub(crate) struct GameChannels {
   /// The holders creatures' use keys met, each to search.
-  pub searches: TickChannel<HolderSearch, ActPhase>,
+  pub(crate) searches: TickChannel<HolderSearch, ActPhase>,
   /// Movers' steps, jumps and landings.
-  pub movement_events: TickChannel<MoverEvent, ActPhase>,
+  pub(crate) movement_events: TickChannel<MoverEvent, ActPhase>,
   /// What each mover's step cost in stamina.
-  pub exertions: TickChannel<StaminaExertion, ActPhase>,
+  pub(crate) exertions: TickChannel<StaminaExertion, ActPhase>,
   /// What holders' firearms did: drawn, fired, jammed, reloaded, a mode switched.
-  pub weapon_events: TickChannel<WeaponEvent, ActPhase>,
+  pub(crate) weapon_events: TickChannel<WeaponEvent, ActPhase>,
   /// Rounds the firearms fired, which ballistics flies.
-  pub shots: TickChannel<Shot, ActPhase>,
+  pub(crate) shots: TickChannel<Shot, ActPhase>,
   /// The firearms' sounds.
-  pub cues: TickChannel<SoundCue, ActPhase>,
+  pub(crate) cues: TickChannel<SoundCue, ActPhase>,
   /// Bullets meeting a level face or a body's bone.
-  pub bullet_hits: TickChannel<BulletHit, ResolvePhase>,
+  pub(crate) bullet_hits: TickChannel<BulletHit, ResolvePhase>,
   /// What strikes creatures this tick: bullets on bodies and movers' crashes.
-  pub hits: TickChannel<Hit, ResolvePhase>,
+  pub(crate) hits: TickChannel<Hit, ResolvePhase>,
   /// The items creatures used.
-  pub item_uses: TickChannel<ItemUse, ResolvePhase>,
+  pub(crate) item_uses: TickChannel<ItemUse, ResolvePhase>,
   /// The sounds of the items used.
-  pub use_cues: TickChannel<SoundCue, ResolvePhase>,
+  pub(crate) use_cues: TickChannel<SoundCue, ResolvePhase>,
   /// Instant changes effects made to attributes health and vitals keep, for each to take its own.
-  pub attribute_changes: TickChannel<CreatureAttributeChange, ResolvePhase>,
+  pub(crate) attribute_changes: TickChannel<CreatureAttributeChange, ResolvePhase>,
   /// What became of the effects on creatures: put on, replaced, run out.
-  pub effect_events: TickChannel<EffectEvent, ResolvePhase>,
+  pub(crate) effect_events: TickChannel<EffectEvent, ResolvePhase>,
   /// The health each hit took.
-  pub damages: TickChannel<CreatureDamage, ResolvePhase>,
+  pub(crate) damages: TickChannel<CreatureDamage, ResolvePhase>,
   /// Each creature the tick took from alive to dead.
-  pub deaths: TickChannel<CreatureDeath, ResolvePhase>,
+  pub(crate) deaths: TickChannel<CreatureDeath, ResolvePhase>,
   /// The sounds of the materials movers' steps, jumps and landings met.
-  pub contact_cues: TickChannel<SoundCue, SimulatePhase>,
+  pub(crate) contact_cues: TickChannel<SoundCue, SimulatePhase>,
   /// What A-Life did to objects, its hooks having heard it.
-  pub alife_events: TickChannel<AlifeEvent, SimulatePhase>,
+  pub(crate) alife_events: TickChannel<AlifeEvent, SimulatePhase>,
 }
 
 impl GameChannels {

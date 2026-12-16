@@ -61,12 +61,12 @@ pub struct GameState {
   pub level: GameLevelState,
   /// The creatures whose use key was pressed since the last step, in the order told, for its interact to resolve
   /// against what each looks at then: filled by commands between ticks and emptied by the next step.
-  pub use_asks: Vec<ObjectId>,
+  pub(crate) use_asks: Vec<ObjectId>,
   /// What the tick's phases hand later phases.
-  pub channels: GameChannels,
+  pub(crate) channels: GameChannels,
   pub hooks: ResolvedHooks,
   /// The functions scripts set on objects, beside what the world's script stores save of them.
-  pub script_callbacks: ScriptCallbacks,
+  pub(crate) script_callbacks: ScriptCallbacks,
 }
 
 impl GameState {

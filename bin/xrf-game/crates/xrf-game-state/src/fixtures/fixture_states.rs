@@ -219,7 +219,7 @@ pub fn state() -> GameState {
 }
 
 /// Creates the same new game flying at the origin over `physics`'s level.
-pub fn state_in(physics: PhysicsWorld) -> GameState {
+pub(crate) fn state_in(physics: PhysicsWorld) -> GameState {
   state_on(physics, Mover::new(MovementCamera::default(), MovementMode::Fly))
 }
 
@@ -341,10 +341,10 @@ pub fn hooked_state() -> GameState {
 }
 
 /// Patrol the patrol state's stalker walks: a fork by stalker 1, whose two ends each lead back.
-pub const PATROL: &str = "walk";
+pub(crate) const PATROL: &str = "walk";
 
 /// Stalker the patrol state walks, 20 m along the field.
-pub fn walker_id() -> ObjectId {
+pub(crate) fn walker_id() -> ObjectId {
   ObjectId::of_index(1)
 }
 
@@ -473,12 +473,12 @@ pub fn navigation_grid(height: u16) -> NavigationGrid {
 }
 
 /// Squad of the squad state, created after the player.
-pub fn squad_id() -> ObjectId {
+pub(crate) fn squad_id() -> ObjectId {
   ObjectId::of_index(u32::from(STALKERS) + 1)
 }
 
 /// Members of the squad state's squad in order: the walker, its commander, then stalkers 2 and 3.
-pub fn squad_members() -> [ObjectId; 3] {
+pub(crate) fn squad_members() -> [ObjectId; 3] {
   [walker_id(), ObjectId::of_index(2), ObjectId::of_index(3)]
 }
 
@@ -513,13 +513,13 @@ pub fn squad_state() -> GameState {
 }
 
 /// Where the test graph arrives on the next level, [`NEXT_LEVEL`], in that level's space.
-pub const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
+pub(crate) const ARRIVAL: Vec3 = Vec3::new(30.0, 4.0, -7.0);
 
 /// Graph level joined to the test level by the test graph's one edge.
 pub const NEXT_LEVEL: u8 = LEVEL + 1;
 
 /// AI map node of the test graph's arrival vertex.
-pub const ARRIVAL_NODE: u32 = 7;
+pub(crate) const ARRIVAL_NODE: u32 = 7;
 
 /// Creates the test game over the test graph, from whose vertex on the test level an edge leads to [`ARRIVAL`] on
 /// [`NEXT_LEVEL`].
@@ -576,7 +576,7 @@ fn graph() -> GameGraph {
 
 /// Creates a game graph of a vertex at the origin of the test level, named `level`, and one at [`ARRIVAL`] on
 /// [`NEXT_LEVEL`], named `next_level`, joined by a kilometre-long edge.
-pub fn graph_named(level: &str, next_level: &str) -> GameGraph {
+pub(crate) fn graph_named(level: &str, next_level: &str) -> GameGraph {
   let vertex = |level_id: u8, level_point: Vec3, game_x: f32, level_vertex_id: u32| GraphVertex {
     level_point: Vector3d::new(level_point.x, level_point.y, level_point.z),
     game_point: Vector3d::new(game_x, 0.0, 0.0),
@@ -676,7 +676,7 @@ pub fn characters(characters: &str, profiles: &str) -> Arc<Characters> {
 }
 
 /// Lends `game`'s inventory for a change at its current tick, beside the registry the change writes.
-pub fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
+pub(crate) fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectRegistry) {
   let inventory: InventoryMut<'_> = InventoryMut {
     config: &game.static_data.inventory,
     items: &game.static_data.items,

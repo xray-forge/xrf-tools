@@ -43,7 +43,7 @@ impl GameServerLine<'_> {
   pub const NO_GAME: &'static str = "No game runs: wait for the one opening, or start one with 'start <spawn>'";
 
   /// Answer to a command acting for the player, its owner unnamed, while no game runs to have one.
-  pub const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
+  pub(crate) const NO_PLAYER: &'static str = "No game runs, so there is no player to act for";
 
   /// Why the save commands refuse in a run that keeps no saves.
   pub const NO_SAVES: &'static str = "this run keeps no saves";
@@ -58,18 +58,17 @@ impl GameServerLine<'_> {
     ConsoleReply::Later(read.ask(game, Q::describe, ConsoleReply::LOST))
   }
 
-  /// Sends `command` to the loop, answering `done` once its tick takes it or `Not taken: <why>` when the state refuses.
-  /// Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused it
-  /// answers `done` at once with a note, the command then followed for its runner to tell a refusal
-  /// ([`GameServerEffect::Follow`]).
-  pub fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
+  /// Sends `command` as [`Self::send_taken`] does, answering `done`.
+  pub(crate) fn send(&mut self, command: GameCommand, done: &str) -> ConsoleReply {
     let done: String = String::from(done);
 
     self.send_taken(command, move |_| ConsoleAnswer::succeed(vec![done.clone()]))
   }
 
-  /// Sends `command` as [`Self::send`] does, answering `taken` of the tick that took it, or of none at once while
-  /// paused, where the next step takes it, its lines then closed by a note.
+  /// Sends `command` to the loop, answering `taken` of the tick that took it or `Not taken: <why>` when the state
+  /// refuses. Refused at once with no game or when the loop refuses (`GameLoop::send`: replay or stopped). While paused
+  /// it answers `taken` of no tick at once, its lines closed by a note as the next step takes the command, which is
+  /// then followed for its runner to tell a refusal ([`GameServerEffect::Follow`]).
   pub fn send_taken(
     &mut self,
     command: GameCommand,
@@ -134,7 +133,7 @@ impl GameServerLine<'_> {
   }
 
   /// Returns the player's raw id as the latest frame names it; `None` with no game or before its first frame.
-  pub fn find_player(&self) -> Option<u64> {
+  pub(crate) fn find_player(&self) -> Option<u64> {
     self
       .get_loop()?
       .get_snapshots()

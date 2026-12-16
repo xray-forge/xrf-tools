@@ -27,26 +27,26 @@ use xrf_game_weapons::WeaponConfigs;
 /// configs here.
 pub struct GameStaticData {
   /// How movers fly and walk, and the materials they crash on.
-  pub movement: MovementConfig,
+  pub(crate) movement: MovementConfig,
   /// What creatures' stamina costs and allows.
   pub stamina: StaminaConfig,
   /// How the actor hungers and sobers.
-  pub metabolism: MetabolismConfig,
+  pub(crate) metabolism: MetabolismConfig,
   /// How owners carry: slots, belt and weights.
-  pub inventory: InventoryConfig,
+  pub(crate) inventory: InventoryConfig,
   /// Every item section as the inventory reads it, shared with scripts' objects.
   pub items: Arc<ItemConfigs>,
   /// The form each creature section stands in for the player to collide with.
-  pub creature_shapes: CreatureShapes,
+  pub(crate) creature_shapes: CreatureShapes,
   /// The run's configs, which a visual's user data resolves against and a spawn reads its section from; `None` for a
   /// game opened over none, whose visuals then change no hit and which spawns nothing.
-  pub configs: Option<Arc<dyn ConfigSource>>,
+  pub(crate) configs: Option<Arc<dyn ConfigSource>>,
   /// Every firearm section, ammo type and HUD, shared with the player's HUD.
   pub weapons: Arc<WeaponConfigs>,
   /// The bullets' flight numbers.
-  pub ballistics: BallisticsConfig,
+  pub(crate) ballistics: BallisticsConfig,
   /// The level's materials as bullets meet them.
-  pub bullet_materials: BulletMaterials,
+  pub(crate) bullet_materials: BulletMaterials,
   /// What each creature section gives its hits and condition.
   pub health: HealthConfigs,
   /// Every attribute creatures have, the built-in ones alone until scripts declare more.
@@ -54,28 +54,28 @@ pub struct GameStaticData {
   /// Every effect the game knows and what each eatable item puts on.
   pub effects: EffectDefinitions,
   /// The speeds walking creatures' cycles are chosen by and the death motions they draw from.
-  pub animation: AnimationConfig,
+  pub(crate) animation: AnimationConfig,
   /// The spawn's game graph: its levels, vertices and edges, shared with the level loader.
   pub graph: Arc<GameGraph>,
   /// The spawn's patrol paths by name.
   pub patrols: GamePatrols,
   /// Creatures' walking speeds and turn rates.
-  pub navigation: NavigationConfig,
+  pub(crate) navigation: NavigationConfig,
   /// A-Life's `[alife]` settings: the switch distances, the objects updated at once and the update interval.
   pub alife: AlifeSettings,
   /// The sounds of each material pair objects meet.
-  pub sound_table: Arc<MaterialSoundTable>,
+  pub(crate) sound_table: Arc<MaterialSoundTable>,
   /// The volumes material sounds play at.
-  pub material_sounds: MaterialSoundsConfig,
+  pub(crate) material_sounds: MaterialSoundsConfig,
   /// What a dead stalker's body keeps and what its community drops.
-  pub death_loot: DeathLootConfig,
+  pub(crate) death_loot: DeathLootConfig,
   /// How many corpses lie at once, how long and how near the player they stay.
-  pub body_release: BodyReleaseConfig,
+  pub(crate) body_release: BodyReleaseConfig,
   /// Every specific character and profile: what a creature made in play is picked as and supplied with, and the
   /// community that names a dead stalker's drops.
-  pub characters: Arc<Characters>,
+  pub(crate) characters: Arc<Characters>,
   /// The engine whose rules a character is picked by.
-  pub engine: XrayEngine,
+  pub(crate) engine: XrayEngine,
 }
 
 impl GameStaticData {

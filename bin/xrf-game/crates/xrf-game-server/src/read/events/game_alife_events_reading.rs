@@ -12,13 +12,13 @@ pub struct GameAlifeEventsReading {
   /// Events, newest first.
   pub events: Vec<GameAlifeEventReading>,
   /// Events dropped since start to stay within capacity.
-  pub dropped: u64,
+  pub(crate) dropped: u64,
   /// Oldest held tick; null when empty.
-  pub oldest_tick: Option<u64>,
+  pub(crate) oldest_tick: Option<u64>,
   /// Newest held tick; null when empty.
-  pub newest_tick: Option<u64>,
+  pub(crate) newest_tick: Option<u64>,
   /// Further matching events beyond those listed.
-  pub more_matched: usize,
+  pub(crate) more_matched: usize,
 }
 
 impl GameAlifeEventsReading {
@@ -29,7 +29,7 @@ impl GameAlifeEventsReading {
   pub const MOST_ROWS: u64 = GameAlifeRead::MOST_ROWS;
 
   /// Console answer while the history is empty.
-  pub const NOTHING_TOLD: &'static str = "A-Life told nothing since the game began";
+  pub(crate) const NOTHING_TOLD: &'static str = "A-Life told nothing since the game began";
 
   /// Creates a page of the newest `rows` events of `history` after `after_tick`, or of all when `None`.
   pub fn of(history: &GameAlifeHistory, after_tick: Option<u64>, rows: usize) -> Self {
@@ -50,7 +50,7 @@ impl GameAlifeEventsReading {
 
   /// Describes the page as console lines: one per event, newest first, then further and dropped counts, or that nothing
   /// was told.
-  pub fn describe(&self) -> Vec<String> {
+  pub(crate) fn describe(&self) -> Vec<String> {
     if self.newest_tick.is_none() {
       return vec![String::from(Self::NOTHING_TOLD)];
     }

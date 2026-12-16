@@ -245,7 +245,7 @@ impl<P: GameLoadParts> GameServer<P> {
   ///
   /// Returns an error unless the game is settled (played, with no load holding it), or when the reading thread cannot
   /// start.
-  pub fn travel(&mut self, level: &str) -> XrfResult<()> {
+  pub(crate) fn travel(&mut self, level: &str) -> XrfResult<()> {
     if self.get_stage() != GameFlowStage::Playing {
       return Err(XrfError::invalid(
         "a level changes only in a game played, with no load running",

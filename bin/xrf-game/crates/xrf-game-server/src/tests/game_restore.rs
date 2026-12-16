@@ -26,7 +26,7 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::save::file::game_save_proof::GameSaveProof;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_outcome::GameLoadOutcome;
-use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_load_report::GameSaveLoadReport;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::session::game_load_source::GameLoadSource;
@@ -149,7 +149,7 @@ fn wait_restored<P: GameLoadParts>(server: &mut GameServer<P>) {
 fn assert_loaded(answer: &Receiver<GameLoadAnswer>, tick: u64) {
   assert_eq!(
     answer.try_recv().expect("the asker is answered"),
-    Ok(GameLoadOutcome::Loaded(GameSaveLoaded {
+    Ok(GameLoadOutcome::Loaded(GameSaveLoadReport {
       name: String::from(NAME),
       tick,
       differences: Vec::new(),
