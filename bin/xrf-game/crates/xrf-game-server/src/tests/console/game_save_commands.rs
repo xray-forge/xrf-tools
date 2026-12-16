@@ -11,7 +11,6 @@ use std::time::{Duration, Instant};
 
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopSession;
-use xrf_game_state::GameSaveProof;
 
 use crate::console::commands::save::game_save_command::GameSaveCommand;
 use crate::console::game_server_line::GameServerLine;
@@ -19,6 +18,7 @@ use crate::fixtures::fixture_server::{WAIT, wait_line, write_save};
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_proof::GameSaveProof;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::tests::fixtures::ServerConsole;

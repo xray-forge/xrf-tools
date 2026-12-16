@@ -10,17 +10,20 @@ use xrf_game_save::{
   SaveBuild, SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SaveOrigin, SavePlayer, SaveSlot,
   SaveStore,
 };
-use xrf_game_state::fixtures::fixture_states::{save_context, start_loop, state};
-use xrf_game_state::{GameCommand, GameSaveContext, GameSaveProof, GameState};
+use xrf_game_state::fixtures::fixture_states::{start_loop, state};
+use xrf_game_state::{GameCommand, GameState};
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_testing::GeneratedResources;
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
+use crate::fixtures::fixture_saves::save_context;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::game_load_outcome::GameLoadOutcome;
+use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_proof::GameSaveProof;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 

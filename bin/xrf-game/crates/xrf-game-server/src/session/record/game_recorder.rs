@@ -2,9 +2,10 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_loop::{LoopObserver, LoopStepper};
-use xrf_game_state::{GameCommand, GameSaveCodec, GameState, GameStateDigest, GameStateDigests};
+use xrf_game_state::{GameCommand, GameState, GameStateDigest, GameStateDigests};
 use xrf_text::UrlBase64;
 
+use crate::save::game_save_codec::GameSaveCodec;
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::GameRecordedLevel;
 use crate::session::record::game_recorder_end::GameRecorderEnd;

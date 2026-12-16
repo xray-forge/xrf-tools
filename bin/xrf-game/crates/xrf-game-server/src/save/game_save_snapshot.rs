@@ -1,32 +1,30 @@
 use xrf_game_loop::LoopStepper;
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveHeader, SaveLevel, SaveMoment, SaveName, SavePart, SavePlayer};
+use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::game_save_context::GameSaveContext;
-use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_saved::GameSaved;
-use crate::state::game_state::GameState;
 
 /// What a save copies from the loop between ticks: the tick, the parts the body keeps, and what its header says of the
 /// moment, the player, the seed and the level. Taken on the loop's thread, written on another.
 #[derive(Debug)]
-pub struct GameSaveSnapshot {
+pub(crate) struct GameSaveSnapshot {
   /// The tick the state stands at, between the step that reached it and the next.
-  pub tick: u64,
-  pub saved: GameSaved,
+  pub(crate) tick: u64,
+  pub(crate) saved: GameSaved,
   /// Game milliseconds since the game's start.
-  pub game_ms: u64,
+  pub(crate) game_ms: u64,
   /// Game seconds since midnight.
-  pub time_of_day_s: f32,
-  pub player: SavePlayer,
-  pub seed: u64,
+  pub(crate) time_of_day_s: f32,
+  pub(crate) player: SavePlayer,
+  pub(crate) seed: u64,
   /// The level the state stands on: its name and identity, the hash of its AI map.
-  pub level: SaveLevel,
+  pub(crate) level: SaveLevel,
 }
 
 impl GameSaveSnapshot {
   /// Copies what a save keeps from `stepper`, between two ticks.
-  pub fn take(stepper: &LoopStepper<GameState>) -> Self {
+  pub(crate) fn take(stepper: &LoopStepper<GameState>) -> Self {
     Self::of(stepper.get_time().tick, stepper.get_state())
   }
 
@@ -64,7 +62,7 @@ impl GameSaveSnapshot {
 
   /// Returns the header of a save of this snapshot named `name`, made by a session of `context` and written at
   /// `written_unix_ms`, with the digest of the state it keeps.
-  pub fn create_header(&self, context: &GameSaveContext, name: &SaveName, written_unix_ms: u64) -> SaveHeader {
+  pub(crate) fn create_header(&self, context: &GameSaveContext, name: &SaveName, written_unix_ms: u64) -> SaveHeader {
     SaveHeader {
       name: name.to_string(),
       origin: context.create_origin(self.level.clone()),

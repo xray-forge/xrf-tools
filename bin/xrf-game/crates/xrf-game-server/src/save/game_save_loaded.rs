@@ -1,4 +1,4 @@
-use xrf_game_state::GameSaveProof;
+use crate::save::game_save_proof::GameSaveProof;
 
 /// A save put in place of the game played: its name, the tick the game went back to, and what the load says of it: how
 /// its origin differs from the game's, what the tolerant read skipped, defaulted or dropped, what its digest says, and

@@ -34,7 +34,7 @@ endpoint's wire or the game's root, as its tier says ([crate tiers](../../README
 | `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
 | `load/`    | A load's progress, hold, thread and parts: an opening, a level change, a save put in place (`restore/`).   |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
-| `save/`    | The run's saves, the save job and its frame, the save commands' answers, how a save is told to a person.   |
+| `save/`    | Save files: origin, codec, load and proof, round trip; the run's saves, the save job, their answers.       |
 | `session/` | A game's session opened from a load's request (`read/`), its recording and replay (`record/`), its levels. |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
@@ -63,19 +63,30 @@ levels are read by `GameLevelLoader`, whether the game travels or a replay enter
 compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's fields, each digest line
 keeps their 32-bit values, and a parting names the fields that moved.
 
+## Save files
+
+The state turns itself into a saved form and back (`GameSaved`); `save/` turns that form into a file and back.
+`GameSaveSnapshot` is the copy taken between ticks and writes the header, `GameSaveContext` the origin a session's saves
+name, `GameSaveCodec` the whole save files a recording and a round trip keep. `GameSaveLoad::apply` reads a body
+(`GameState::read_saved`), compares its origin and proves its digest (`GameSaveProof`), and only then puts it in place,
+so a body refused leaves the running game as it was. `GameSaveRoundTrip` saves and loads a replay's state in place
+(`--save-every`).
+
 ## Fixtures
 
 The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_server`): a test game run with no window,
 its loop and A-Life history, which lends the server's line and the game to presentation's lends, with the loop's tick,
 pace and first frame read and waited for; a reply polled until answered; and a command's built line read back to its
 arguments. `fixtures::fixture_game_server` adds a server on a generated tree playing that test game, adopted with no
-spawn read, and the wait for a load's failure. It turns on `xrf-game-state`'s fixtures, whose test game it runs, and
-the generated tree's crates. Nothing in a normal build turns it on.
+spawn read, and the wait for a load's failure. `fixtures::fixture_saves` is the save context of a test session, made
+with an explicit test build. The feature turns on `xrf-game-state`'s fixtures, whose test game it runs, and the
+generated tree's crates. Nothing in a normal build turns it on.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-server` from the repository root. Its tests run each read over a test game from
-`xrf-game-state`'s fixtures, and its commands through its own registry over that game with no window
-(`tests/console/`). Sessions are opened from a generated tree, recorded and replayed in `tests/session/`, a new game at
-the digest `xrf-game-state` pins. Tests of how presentation wraps them, forwards their supplied lists or applies their
+`xrf-game-state`'s fixtures, and its commands through its own registry over that game with no window (`tests/console/`).
+Sessions are opened from a generated tree, recorded and replayed in `tests/session/`, a new game at the digest
+`xrf-game-state` pins. A save's body is loaded, proved and refused in `tests/game_save_load.rs`, and a round trip runs
+in `tests/game_save_round_trip.rs`. Tests of how presentation wraps them, forwards their supplied lists or applies their
 effects stay in presentation.

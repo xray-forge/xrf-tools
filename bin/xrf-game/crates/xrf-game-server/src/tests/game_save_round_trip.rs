@@ -7,12 +7,12 @@ use std::sync::Arc;
 
 use xrf_game_contract::ViewState;
 use xrf_game_loop::LoopRoundTrip;
+use xrf_game_state::fixtures::fixture_states::{player_id, walking_state};
+use xrf_game_state::{GameState, GameStateDigest};
 
-use crate::fixtures::fixture_states::{player_id, save_context, walking_state};
+use crate::fixtures::fixture_saves::save_context;
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_round_trip::GameSaveRoundTrip;
-use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_state::GameState;
 
 /// A round trip of `state` every `every` ticks over a replay whose parts step over `parts`.
 fn round_trip(state: &GameState, every: u64, parts: &[Range<u64>]) -> GameSaveRoundTrip {

@@ -47,7 +47,7 @@ impl GameSaved {
   /// # Errors
   ///
   /// When the body is damaged or lacks a part no default stands for.
-  pub fn decode(
+  pub(crate) fn decode(
     body: &[u8],
     keys: &StateKeys<'_>,
     resources: &mut dyn StateResources,

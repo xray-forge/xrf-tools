@@ -1,0 +1,29 @@
+use std::sync::Arc;
+
+use xrf_build_info::{BuildInfo, BuildKind};
+use xrf_game_state::GameStaticData;
+
+use crate::save::game_save_context::GameSaveContext;
+
+/// Returns the build identity the tests' saves name: a clean local build of version 0.1.0 at a fixed commit, so a
+/// save's origin reads the same whatever checkout and profile the tests run from.
+pub(crate) fn test_build() -> BuildInfo {
+  BuildInfo {
+    version: "0.1.0",
+    kind: BuildKind::Local,
+    commit: Some("0123456789abcdef0123456789abcdef01234567"),
+    reference: Some("test"),
+    is_dirty: false,
+    built_at: None,
+    target: None,
+    rustc: None,
+    profile: Some("test"),
+    optimization: None,
+    run_id: None,
+  }
+}
+
+/// Creates the context a session started from spawn `all` saves `static_data` with, run by the test build.
+pub fn save_context(static_data: &Arc<GameStaticData>) -> GameSaveContext {
+  GameSaveContext::new(String::from("all"), static_data, &test_build())
+}

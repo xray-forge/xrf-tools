@@ -83,6 +83,7 @@ pub use crate::read::patrol::game_patrol_list_report::GamePatrolListReport;
 pub use crate::read::weapon::game_weapon_read::GameWeaponRead;
 pub use crate::read::weapon::game_weapon_report::GameWeaponReport;
 pub use crate::save::game_save_answer::GameSaveAnswer;
+pub use crate::save::game_save_context::GameSaveContext;
 pub use crate::save::game_save_delete_answer::GameSaveDeleteAnswer;
 pub use crate::save::game_save_frame::GameSaveFrame;
 pub use crate::save::game_save_listing::GameSaveListing;

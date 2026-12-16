@@ -1,9 +1,10 @@
 # xrf-game-state
 
 The game's simulation, composed: the state every system steps, the commands that change it, the tick's phases, a new
-game's start, the save codec, and the tree and level a game is read from. It builds and runs with no window, renderer,
-world, level presentation, audio, overlay or UI, so a test or another binary can step a game without presentation.
-[xrf-game-server](../xrf-game-server/README.md) opens games over it, records them and replays them.
+game's start, the form a save holds of it, and the tree and level a game is read from. It builds and runs with no
+window, renderer, world, level presentation, audio, overlay or UI, so a test or another binary can step a game without
+presentation. [xrf-game-server](../xrf-game-server/README.md) opens games over it, records and replays them, and writes
+and loads their save files.
 
 ## Parts
 
@@ -44,16 +45,17 @@ world, level presentation, audio, overlay or UI, so a test or another binary can
   crates to the bullets' targets and the health visuals; **scripts** (`script/`) are the resolved hooks, callbacks and
   the object API a script sees.
 - **Time** (`time/`) is the game's clock, run by the ticks and set by `GameTimeCommand`.
-- **Saves** (`save/`): `GameSaveContext` is the origin a session's saves name, `GameSaveSnapshot` the copy taken
-  between ticks, `GameSaveLoad` the load that proves its digest (`GameSaveProof`), `GameSaveCodec` the whole save files
-  a recording keeps, and `GameSaveRoundTrip` the saves and loads of a replay's state in place.
+- **Saved form** (`state/game_saved.rs`): `GameSaved` is the parts of the state a save holds. `GameState::take_saved`
+  copies them between ticks, `GameSaved::encode` writes them as a save's body, `GameState::read_saved` reads a body with
+  the game's key tables and hitbox sets, and `GameState::load_saved` puts what was read in place. The save file around a
+  body, its origin and the proof of its digest are the server's.
 - **The tree** (`host/`): `GameHost` holds the tree (`GameFileSystem::mount`), its configs and materials.
 - **A new game's start** (`spawn/`): `GameSpawnStart` is a read spawn as a new game places it, and `GameStart::read`
   makes the start from it, a `ConfigSource`, the characters already read, the engine and the seed (`GameStartParts`).
   `GameState::of_start` builds the state from that start and what its caller gives besides (`GameStateParts`): the
   player's mover, the level's physics, AI map (`GameLevelMap`) and visuals, and the thread pool. Neither reads a tree,
-  so a test starts a game from text configs and a spawn in memory. The crate reads no build identity of its own
-  (`GameSaveContext::new` takes it) and never reaches for a thread pool it was not given.
+  so a test starts a game from text configs and a spawn in memory. The crate reads no build identity and never reaches
+  for a thread pool it was not given.
 - **The opened level** (`level/`): `GameLevel` opens a level of the tree as `xrf-level-source` reads it, with its
   player start and weather; `GameLevel::list_levels` names the tree's levels. `GameLevel::create_visuals` builds its
   `GameLevelVisuals`, one source for skeletons and shells that reads through the level's `LevelSpawnVisualsPart`, the
@@ -73,13 +75,12 @@ or `xrf-game-endpoint`. Its thread pool comes through `xrf-job`.
 
 The `fixtures` feature builds `fixtures`: test games on a field of stalkers (flying, walking, on a patrol, in a squad,
 over a travel graph), an armed game for combat, configs from text, a new game's spawn in memory with the digest it opens
-at, the walk the digest and recording tests step, the checks of digests, the loop started over a game, the save context
-of a test session with an explicit test build, and the helpers the game's tests share. Dependent crates' tests turn it
-on; nothing in a normal build does.
+at, the walk the digest and recording tests step, the checks of digests, the loop started over a game, and the helpers
+the game's tests share. Dependent crates' tests turn it on; nothing in a normal build does.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-state` from the repository root. Its tests pin the state's digest: a fixed
 flight's digest (`src/tests/game_state_digest.rs`), a game started from text configs (`src/tests/game_start.rs`), the
 walk's tripwires (`src/tests/game_walk_digest.rs`), the parts a save names (`src/tests/game_state_archive.rs`), and
-saves loaded back in place (`src/tests/game_saved.rs`, `src/tests/game_save_round_trip.rs`).
+saves loaded back in place (`src/tests/game_saved.rs`).

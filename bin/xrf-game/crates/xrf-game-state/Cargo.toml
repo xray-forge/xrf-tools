@@ -2,7 +2,7 @@
 name = "xrf-game-state"
 version = "0.1.0"
 publish = false
-description = "XRF game: the simulation's composition: state, phases, commands, a new game's start, the save codec, the tree and level a game is read from"
+description = "XRF game: the simulation's composition: state, phases, commands, a new game's start, its saved form, the tree and level a game is read from"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -17,7 +17,6 @@ tier = "composition"
 log = { workspace = true }
 serde = { workspace = true }
 uuid = { workspace = true, features = ["serde"] }
-xrf-build-info = { workspace = true }
 xrf-character = { workspace = true }
 xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
@@ -43,7 +42,6 @@ xrf-game-loop = { workspace = true }
 xrf-game-movement = { workspace = true }
 xrf-game-navigation = { workspace = true }
 xrf-game-objects = { workspace = true }
-xrf-game-save = { workspace = true }
 xrf-game-script = { workspace = true }
 xrf-game-simulation = { workspace = true }
 xrf-game-sound = { workspace = true }

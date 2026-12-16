@@ -7,12 +7,13 @@ use xrf_build_info::build_info;
 use xrf_chunk::ChunkWriter;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::MovementMode;
-use xrf_game_state::fixtures::fixture_states::{save_context, travel_state};
+use xrf_game_state::fixtures::fixture_states::travel_state;
 use xrf_game_state::{GameRules, GameState};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_testing::GeneratedTree;
 
+use crate::fixtures::fixture_saves::save_context;
 use crate::fixtures::fixture_server::WAIT;
 use crate::flow::game_flow_stage::GameFlowStage;
 use crate::flow::game_server::GameServer;

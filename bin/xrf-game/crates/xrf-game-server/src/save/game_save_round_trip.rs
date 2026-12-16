@@ -4,15 +4,13 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, FieldDigests, StateKeys, StateReadNote};
+use xrf_game_archive::{Archived, FieldDigests, StateReadNote};
 use xrf_game_loop::LoopRoundTrip;
 use xrf_game_save::{SaveFile, SaveStore};
+use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::game_save_codec::GameSaveCodec;
 use crate::save::game_save_load::GameSaveLoad;
-use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_saved::GameSaved;
-use crate::state::game_state::GameState;
 
 /// The heavy check of saving (`--save-every`), after Factorio's save-load tests: every `every` ticks of a replay to its
 /// end, through each part a load of its recording starts, the state is written as a whole save file in memory, read
@@ -21,7 +19,7 @@ use crate::state::game_state::GameState;
 /// the file reads back, the reader skips, defaults and drops nothing, the save names the game's own origin, and the
 /// state loaded digests as the state saved. A failed one keeps its file beside the recording, to be loaded and looked
 /// at, and faults the loop, so a check exiting at the replay's end fails.
-pub struct GameSaveRoundTrip {
+pub(crate) struct GameSaveRoundTrip {
   /// Ticks from one round trip to the next, at each tick they divide.
   every: u64,
   /// How many round trips the replay's parts hold, past which no digest tells how the game stepped on.
@@ -39,7 +37,7 @@ impl GameSaveRoundTrip {
 
   /// Plans a round trip every `every` ticks over the replay of `recording`, whose parts step over the ticks of `parts`,
   /// each from the tick it starts at to the tick it ends at, saving as `codec` does.
-  pub fn new(every: u64, parts: &[Range<u64>], codec: GameSaveCodec, recording: PathBuf) -> Self {
+  pub(crate) fn new(every: u64, parts: &[Range<u64>], codec: GameSaveCodec, recording: PathBuf) -> Self {
     let planned: u64 = parts
       .iter()
       .map(|part| {
@@ -60,12 +58,12 @@ impl GameSaveRoundTrip {
   }
 
   /// Returns how many round trips the replay runs to its end.
-  pub fn count(&self) -> u64 {
+  pub(crate) fn count(&self) -> u64 {
     self.planned
   }
 
   /// Returns where the save of a round trip failed at `tick` is kept: beside the recording, named after it and the tick.
-  pub fn get_kept_path(&self, tick: u64) -> PathBuf {
+  pub(crate) fn get_kept_path(&self, tick: u64) -> PathBuf {
     let stem: String = self
       .recording
       .file_stem()
@@ -125,10 +123,7 @@ impl GameSaveRoundTrip {
     let Ok(file) = SaveFile::decode(bytes) else {
       return String::new();
     };
-    let keys: StateKeys<'_> = state.static_data.get_state_keys();
-    let Ok((saved, _)): XrfResult<(GameSaved, Vec<StateReadNote>)> =
-      GameSaved::decode(&file.body, &keys, state.caches.hit_boxes_mut())
-    else {
+    let Ok((saved, _)): XrfResult<(GameSaved, Vec<StateReadNote>)> = state.read_saved(&file.body) else {
       return String::new();
     };
     let mut written: FieldDigests = FieldDigests::default();

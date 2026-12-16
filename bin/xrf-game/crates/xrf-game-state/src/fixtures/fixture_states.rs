@@ -1,5 +1,5 @@
-//! The simulation's test fixtures: the test games and their builders, the loop over one, what a test session's saves
-//! name it by, and the helpers the simulation's tests share. They name no window, presentation or tools type.
+//! The simulation's test fixtures: the test games and their builders, the loop over one, and the helpers the
+//! simulation's tests share. They name no window, presentation or tools type.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -7,7 +7,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use uuid::Uuid;
-use xrf_build_info::{BuildInfo, BuildKind};
 use xrf_character::{CharacterFileKind, CharacterFinding, Characters};
 use xrf_engine_target::XrayEngine;
 use xrf_error::{XrfError, XrfResult};
@@ -46,7 +45,6 @@ use xrf_spawn::{
 
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
-use crate::save::game_save_context::GameSaveContext;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
 use crate::spawn::game_custom_data::GameCustomData;
@@ -689,24 +687,6 @@ pub fn edit_inventory(game: &mut GameState) -> (InventoryMut<'_>, &mut ObjectReg
   (inventory, &mut game.world.objects)
 }
 
-/// Returns the build identity the tests' saves name: a clean local build of version 0.1.0 at a fixed commit, so a
-/// save's origin reads the same whatever checkout and profile the tests run from.
-pub fn test_build() -> BuildInfo {
-  BuildInfo {
-    version: "0.1.0",
-    kind: BuildKind::Local,
-    commit: Some("0123456789abcdef0123456789abcdef01234567"),
-    reference: Some("test"),
-    is_dirty: false,
-    built_at: None,
-    target: None,
-    rustc: None,
-    profile: Some("test"),
-    optimization: None,
-    run_id: None,
-  }
-}
-
 /// Lends `state`'s configs to change, as a test sets its game up before anything shares them.
 ///
 /// # Panics
@@ -714,9 +694,4 @@ pub fn test_build() -> BuildInfo {
 /// Panics when the configs are shared already, as with a save context made from them.
 pub fn static_data_mut(state: &mut GameState) -> &mut GameStaticData {
   Arc::get_mut(&mut state.static_data).expect("the test game's configs, shared with nothing yet")
-}
-
-/// Creates the context a session started from spawn `all` saves `static_data` with, run by the test build.
-pub fn save_context(static_data: &Arc<GameStaticData>) -> GameSaveContext {
-  GameSaveContext::new(String::from("all"), static_data, &test_build())
 }

@@ -1,23 +1,21 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{StateKeys, StateReadNote};
+use xrf_game_archive::StateReadNote;
 use xrf_game_save::{SaveDifference, SaveHeader, SaveLevel, SaveOrigin};
+use xrf_game_state::{GameSaved, GameState, GameStateDigest};
 
 use crate::save::game_save_context::GameSaveContext;
 use crate::save::game_save_proof::GameSaveProof;
-use crate::state::digest::game_state_digest::GameStateDigest;
-use crate::state::game_saved::GameSaved;
-use crate::state::game_state::GameState;
 
 /// A save's body put in place of the game's state: read with the game's key tables and hitbox sets, its origin compared
 /// with the game's, its digest proven where nothing differed, then loaded between ticks.
 #[derive(Debug)]
-pub struct GameSaveLoad {
+pub(crate) struct GameSaveLoad {
   /// How the save's origin differs from the game's, as warnings.
-  pub differences: Vec<SaveDifference>,
+  pub(crate) differences: Vec<SaveDifference>,
   /// What the tolerant read skipped, defaulted or dropped.
-  pub notes: Vec<StateReadNote>,
+  pub(crate) notes: Vec<StateReadNote>,
   /// What the digest says of the state read.
-  pub proof: GameSaveProof,
+  pub(crate) proof: GameSaveProof,
 }
 
 impl GameSaveLoad {
@@ -30,19 +28,19 @@ impl GameSaveLoad {
   ///
   /// Returns an error, with the state as it was, when the body does not read, a provable save reads back to another
   /// digest, or the save stands on another level of the game graph; and when the physics world refuses an actor.
-  pub fn apply(state: &mut GameState, header: &SaveHeader, body: &[u8], context: &GameSaveContext) -> XrfResult<Self> {
+  pub(crate) fn apply(
+    state: &mut GameState,
+    header: &SaveHeader,
+    body: &[u8],
+    context: &GameSaveContext,
+  ) -> XrfResult<Self> {
     let current: SaveOrigin = context.create_origin(SaveLevel {
       name: state.level.name.clone(),
       identity: state.level.identity,
     });
     let differences: Vec<SaveDifference> = header.origin.compare(&current);
     let is_provable: bool = header.origin.is_provable_by(&current);
-    let (saved, notes): (GameSaved, Vec<StateReadNote>) = {
-      let keys: StateKeys<'_> = state.static_data.get_state_keys();
-
-      GameSaved::decode(body, &keys, state.caches.hit_boxes_mut())?
-    };
-
+    let (saved, notes): (GameSaved, Vec<StateReadNote>) = state.read_saved(body)?;
     let digest: GameStateDigest = GameStateDigest::of_saved(header.moment.tick, &saved);
     let mut proof: GameSaveProof = match (is_provable, digest.get_value() == header.digest) {
       (true, true) => GameSaveProof::Proven,

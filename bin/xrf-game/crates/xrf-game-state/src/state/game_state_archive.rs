@@ -1,5 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
-use xrf_game_archive::{Archived, StateWriter};
+use xrf_game_archive::{Archived, StateKeys, StateReadNote, StateWriter};
 use xrf_game_movement::Movement;
 use xrf_game_world::GameWorld;
 
@@ -81,6 +81,20 @@ impl GameState {
         entered: self.level.entered,
       },
     }
+  }
+
+  /// Reads a save's body ([`GameSaved::encode`]) tolerantly, its game data found again by this game's key tables and
+  /// its creatures' hitbox sets through the caches, with what the reading passed over: fields added or removed since,
+  /// and entries naming data gone. Only [`Self::load_saved`] puts what was read in place: here, read or refused, the
+  /// body changes nothing but the caches, which keep a hitbox set read for it as they keep one read for a step.
+  ///
+  /// # Errors
+  ///
+  /// When the body is damaged or lacks a part no default stands for.
+  pub fn read_saved(&mut self, body: &[u8]) -> XrfResult<(GameSaved, Vec<StateReadNote>)> {
+    let keys: StateKeys<'_> = self.static_data.get_state_keys();
+
+    GameSaved::decode(body, &keys, self.caches.hit_boxes_mut())
   }
 
   /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers

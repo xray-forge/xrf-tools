@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use xrf_game_loop::GameLoop;
-use xrf_game_state::{GameSaveContext, GameState};
+use xrf_game_state::GameState;
 
 use crate::read::events::game_alife_history::GameAlifeHistory;
+use crate::save::game_save_context::GameSaveContext;
 
 /// The running game's simulation lent to one line of the server's commands: its loop, the A-Life history it keeps
 /// beside it and the session's context its saves are written in (`GameSimulation::lend_console`).

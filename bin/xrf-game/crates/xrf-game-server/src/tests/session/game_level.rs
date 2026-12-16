@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use xrf_game_movement::MovementCamera;
-use xrf_game_state::fixtures::fixture_states::test_build;
 use xrf_game_state::{GameFileSystem, GameLevel};
 use xrf_job::parallel::ThreadPool;
 use xrf_job::testing::create_test_pool;
@@ -13,6 +12,7 @@ use xrf_level_source::{LevelSpawnVisualsPart, SpawnVisuals};
 use xrf_math::glam::Vec3;
 use xrf_testing::GeneratedTree;
 
+use crate::fixtures::fixture_saves::test_build;
 use crate::session::game_session_parts::GameSessionParts;
 use crate::tests::session::fixtures::{geometry_bytes, level_bytes};
 

@@ -6,9 +6,11 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopReplay, LoopSession};
-use xrf_game_state::{GameCommand, GameLevelEntry, GameSaveCodec, GameSaveLoad, GameState};
+use xrf_game_state::{GameCommand, GameLevelEntry, GameState};
 use xrf_text::UrlBase64;
 
+use crate::save::game_save_codec::GameSaveCodec;
+use crate::save::game_save_load::GameSaveLoad;
 use crate::session::record::game_recorded_digest::GameRecordedDigest;
 use crate::session::record::game_recorded_level::{GameRecordedCommand, GameRecordedLevel};
 use crate::session::record::game_recorded_load::GameRecordedLoad;

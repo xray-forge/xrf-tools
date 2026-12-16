@@ -14,6 +14,7 @@ mod game_replay;
 mod game_restore;
 mod game_save_job;
 mod game_save_load;
+mod game_save_round_trip;
 mod game_server;
 mod game_state_check_read;
 mod game_weapon_report;

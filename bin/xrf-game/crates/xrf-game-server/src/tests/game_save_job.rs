@@ -7,12 +7,14 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
 use xrf_game_save::{SaveLevel, SaveName, SavePlayer, SaveRead, SaveSlot, SaveStore};
-use xrf_game_state::fixtures::fixture_states::{save_context, squad_state};
-use xrf_game_state::{GameSaveSnapshot, GameState};
+use xrf_game_state::GameState;
+use xrf_game_state::fixtures::fixture_states::squad_state;
 
+use crate::fixtures::fixture_saves::save_context;
 use crate::fixtures::fixture_server::saves_directory;
 use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_save_job::GameSaveJob;
+use crate::save::game_save_snapshot::GameSaveSnapshot;
 use crate::save::game_save_written::GameSaveWritten;
 
 /// Runs a job saving `game` into `store` under `name`, its thumbnail made by `frame`.

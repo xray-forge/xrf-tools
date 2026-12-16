@@ -2,7 +2,7 @@
 name = "xrf-game-server"
 version = "0.1.0"
 publish = false
-description = "XRF game: the simulation's side of the game with no window: games opened, recorded and replayed, the reads of the running game every caller asks, and the A-Life history"
+description = "XRF game: the simulation's side of the game with no window: games opened, recorded, replayed and saved, the reads of the running game every caller asks, and the A-Life history"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true

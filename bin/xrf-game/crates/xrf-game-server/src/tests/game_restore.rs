@@ -8,7 +8,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
 use xrf_game_state::fixtures::fixture_states::{LEVEL, next_level};
-use xrf_game_state::{GameCommand, GameLevelEntry, GamePauseReason, GameRules, GameSaveProof, GameWorldCommand};
+use xrf_game_state::{GameCommand, GameLevelEntry, GamePauseReason, GameRules, GameWorldCommand};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::save::game_save_command::GameSaveCommand;
@@ -26,6 +26,7 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::save::game_load_answer::GameLoadAnswer;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_loaded::GameSaveLoaded;
+use crate::save::game_save_proof::GameSaveProof;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
 use crate::session::game_load_source::GameLoadSource;

@@ -9,7 +9,7 @@ use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
 use xrf_game_movement::{MovementCamera, MovementMode};
 use xrf_game_state::fixtures::fixture_starts::{LEVEL_NAME, SEED, SPAWN, START, SYSTEM};
-use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry, test_build};
+use xrf_game_state::fixtures::fixture_states::{fixture_visuals, floor_geometry};
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameRules, GameSpawnStart, GameStateDigest};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::parallel::ThreadPool;
@@ -21,6 +21,7 @@ use xrf_level::{
 use xrf_math::glam::Vec3;
 use xrf_testing::{GeneratedResources, GeneratedTree};
 
+use crate::fixtures::fixture_saves::test_build;
 use crate::session::game_level_session::GameLevelSession;
 use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;

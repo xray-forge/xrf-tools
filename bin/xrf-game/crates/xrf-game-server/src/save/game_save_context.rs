@@ -3,8 +3,7 @@ use std::sync::Arc;
 use xrf_build_info::BuildInfo;
 use xrf_game_archive::StateKeys;
 use xrf_game_save::{SaveBuild, SaveKeySpace, SaveLevel, SaveOrigin};
-
-use crate::state::game_static_data::GameStaticData;
+use xrf_game_state::GameStaticData;
 
 /// What a session's saves name the game by, kept from its start: the build, the spawn it started from and the key
 /// spaces its game data is named by, whose tables a save off the loop's thread encodes with. The key spaces are the
@@ -18,7 +17,7 @@ pub struct GameSaveContext {
 
 impl GameSaveContext {
   /// Creates the context of a session started from `spawn` with `static_data`, run by the binary `build` names.
-  pub fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
+  pub(crate) fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),
@@ -31,12 +30,12 @@ impl GameSaveContext {
   }
 
   /// Returns the spawn the session started from.
-  pub fn get_spawn(&self) -> &str {
+  pub(crate) fn get_spawn(&self) -> &str {
     &self.spawn
   }
 
   /// Returns the key tables a save names game data by, in the order the state's own name them.
-  pub fn get_keys(&self) -> StateKeys<'_> {
+  pub(crate) fn get_keys(&self) -> StateKeys<'_> {
     self.static_data.get_state_keys()
   }
 
