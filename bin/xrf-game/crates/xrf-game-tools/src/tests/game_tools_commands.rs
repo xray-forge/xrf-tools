@@ -32,8 +32,8 @@ use crate::tests::fixtures::{Played, extensions, list_screen_lines, panels, pane
 
 #[test]
 fn hands_the_bridge_a_states_refusal_as_the_games_by_its_reason() {
-  let mut played: Played = Played::running(LoopSession::default());
-  let refused: ConsoleAnswer = wait_line(&mut played.send(
+  let played: Played = Played::running(LoopSession::default());
+  let refused: ConsoleAnswer = wait_line(&mut played.server.send(
     GameCommand::World(GameWorldCommand::Time(GameTimeCommand::SetFactor {
       factor: f32::INFINITY,
     })),
@@ -282,7 +282,7 @@ fn takes_every_line_the_tools_keys_and_panels_build_none_refused_for_how_it_is_w
     cycles: vec![String::from("w_clear1")],
     effects: vec![String::from("fx_surge_day_3")],
   });
-  played.wait_frame();
+  played.server.wait_frame();
 
   let switches: [Option<bool>; 3] = [Some(true), Some(false), None];
   let mut lines: Vec<String> = switches

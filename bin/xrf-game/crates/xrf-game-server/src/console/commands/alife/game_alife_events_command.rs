@@ -9,15 +9,15 @@ use crate::read::events::game_alife_events_reading::GameAlifeEventsReading;
 
 /// What `alife events` takes: how many of the newest events to show.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameAlifeEventsArguments {
+pub(crate) struct GameAlifeEventsArguments {
   /// The events to show, newest first; 50 unless given, 200 at most
   #[argument(max = GameAlifeEventsReading::MOST_ROWS)]
-  pub count: Option<u64>,
+  pub(crate) count: Option<u64>,
 }
 
 /// `alife events [count]`, a verb of the A-Life group: lists the newest events of the history presentation keeps,
 /// within the bridge `events` read's bounds. A read, so a development run's.
-pub struct GameAlifeEventsCommand;
+pub(crate) struct GameAlifeEventsCommand;
 
 impl CommandDeclaration for GameAlifeEventsCommand {
   const NAME: &'static str = "events";

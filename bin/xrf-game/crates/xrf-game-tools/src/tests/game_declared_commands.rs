@@ -1,6 +1,6 @@
 use xrf_game_command::{CommandKind, CommandNoArguments};
 use xrf_game_devtools::DevtoolsPanelKind;
-use xrf_game_presentation::fixtures::fixture_console::read_back;
+use xrf_game_server::fixtures::fixture_server::read_back;
 
 use crate::devtools::commands::game_inspect_command::{GameInspectArguments, GameInspectCommand};
 use crate::devtools::commands::game_panel_command::{GamePanelArguments, GamePanelCommand};

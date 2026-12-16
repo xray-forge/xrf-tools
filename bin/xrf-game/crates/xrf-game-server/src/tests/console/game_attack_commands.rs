@@ -1,5 +1,6 @@
 use xrf_game_command::{CommandDeclaration, CommandValues};
-use xrf_game_server::{GameAttackArguments, GameAttackCommand};
+
+use crate::console::commands::weapon::game_attack_command::{GameAttackArguments, GameAttackCommand};
 
 /// The order `attack` reads from `words` for player 1, or its refusal's words.
 fn read(words: &str) -> Result<xrf_game_state::GameAttackCommand, String> {

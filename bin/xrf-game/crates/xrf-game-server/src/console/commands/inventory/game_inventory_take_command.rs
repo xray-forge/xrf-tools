@@ -9,16 +9,16 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `inventory take` takes: the item, and the owner taking it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryTakeArguments {
+pub(crate) struct GameInventoryTakeArguments {
   /// The item's id, as find or inventory shows it
-  pub item: u64,
+  pub(crate) item: u64,
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory take <item> [owner]`, a verb of the inventory group: has an owner take an item through the loop,
 /// recorded and refused during replays.
-pub struct GameInventoryTakeCommand;
+pub(crate) struct GameInventoryTakeCommand;
 
 impl CommandDeclaration for GameInventoryTakeCommand {
   const NAME: &'static str = "take";

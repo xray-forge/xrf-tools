@@ -8,14 +8,14 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `spawn` takes: the section of the creature to create.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameSpawnArguments {
+pub(crate) struct GameSpawnArguments {
   /// The monster's or stalker's section
-  pub section: String,
+  pub(crate) section: String,
 }
 
 /// `spawn <section>`, X-Ray's `g_spawn`: creates a monster or stalker online ahead of the player through the loop,
 /// recorded and refused during replays.
-pub struct GameSpawnCommand;
+pub(crate) struct GameSpawnCommand;
 
 impl CommandDeclaration for GameSpawnCommand {
   const NAME: &'static str = "spawn";

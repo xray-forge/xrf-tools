@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 
 /// `weapon aim`, a verb of the weapon group: raises the drawn firearm's sights as its aim key held down does, held
 /// until `weapon lower`, through the loop.
-pub struct GameWeaponAimCommand;
+pub(crate) struct GameWeaponAimCommand;
 
 impl CommandDeclaration for GameWeaponAimCommand {
   const NAME: &'static str = "aim";

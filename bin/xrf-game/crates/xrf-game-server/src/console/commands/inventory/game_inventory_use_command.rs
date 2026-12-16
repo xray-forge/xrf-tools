@@ -9,16 +9,16 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `inventory use` takes: the held item, and the owner using it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryUseArguments {
+pub(crate) struct GameInventoryUseArguments {
   /// The held item's id, as inventory shows it
-  pub item: u64,
+  pub(crate) item: u64,
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory use <item> [owner]`, a verb of the inventory group: has a living owner eat, drink or apply a held item
 /// through the loop, recorded and refused during replays.
-pub struct GameInventoryUseCommand;
+pub(crate) struct GameInventoryUseCommand;
 
 impl CommandDeclaration for GameInventoryUseCommand {
   const NAME: &'static str = "use";

@@ -9,14 +9,14 @@ use crate::read::inventory::game_inventory_read::GameInventoryRead;
 
 /// What `inventory` takes: the owner whose inventory it lists.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryArguments {
+pub(crate) struct GameInventoryArguments {
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory [owner]`, the inventory group's own command: lists what an owner holds, the player unless an id is
 /// given, read between ticks. A read of any owner's, so a development run's.
-pub struct GameInventoryCommand;
+pub(crate) struct GameInventoryCommand;
 
 impl CommandDeclaration for GameInventoryCommand {
   const NAME: &'static str = GameInventoryCommands::INVENTORY;

@@ -9,17 +9,17 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `inventory quick_use` takes: the quick slot, and the owner using what it names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryQuickUseArguments {
+pub(crate) struct GameInventoryQuickUseArguments {
   /// The quick slot by its number, as its quick_use key numbers it
   #[argument(min = 1, max = QuickSlots::COUNT, usage = "<1-4>")]
-  pub slot: u8,
+  pub(crate) slot: u8,
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory quick_use <1-4> [owner]`, a verb of the inventory group and the `quick_use_N` keys' act: uses what a
 /// quick slot names through the loop, recorded and refused during replays.
-pub struct GameInventoryQuickUseCommand;
+pub(crate) struct GameInventoryQuickUseCommand;
 
 impl CommandDeclaration for GameInventoryQuickUseCommand {
   const NAME: &'static str = "quick_use";

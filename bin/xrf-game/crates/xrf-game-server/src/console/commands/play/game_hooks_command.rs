@@ -7,7 +7,7 @@ use crate::read::hooks::game_hooks_read::GameHooksRead;
 
 /// `hooks`: every hook point the game registered and whether it was replaced, read between two ticks. A read, so a
 /// development run's.
-pub struct GameHooksCommand;
+pub(crate) struct GameHooksCommand;
 
 impl CommandDeclaration for GameHooksCommand {
   const NAME: &'static str = "hooks";

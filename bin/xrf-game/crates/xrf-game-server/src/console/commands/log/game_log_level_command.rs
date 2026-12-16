@@ -11,19 +11,19 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `log level` takes: a target prefix, a level, both, or neither.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameLogLevelArguments {
+pub(crate) struct GameLogLevelArguments {
   /// The start of a module path whose records it shows or sets, as xrf_world; a level alone sets every target's
   #[argument(most = GameLogLevelCommand::LONGEST_TARGET)]
-  pub target: Option<String>,
+  pub(crate) target: Option<String>,
   /// The level to set, default taking the startup rule back; the target's shown with none
   #[argument(choice, usage = "[error|warn|info|debug|trace|off|default]")]
-  pub level: Option<GameLogLevel>,
+  pub(crate) level: Option<GameLogLevel>,
 }
 
 /// `log level [target] [level]`, a verb of the log group: shows the log's level, from `RUST_LOG` at the start, or sets
 /// it for every target or a target prefix, at run time. A lone word naming a level is the level, so a level alone sets
 /// every target's.
-pub struct GameLogLevelCommand;
+pub(crate) struct GameLogLevelCommand;
 
 impl GameLogLevelCommand {
   /// Maximum target name length.
@@ -31,7 +31,7 @@ impl GameLogLevelCommand {
 
   /// `arguments` as they are run: a lone target naming a level is that level, as a line naming a level alone reads
   /// into a target, so `log level debug` sets every target's.
-  pub fn settle(arguments: GameLogLevelArguments) -> GameLogLevelArguments {
+  pub(crate) fn settle(arguments: GameLogLevelArguments) -> GameLogLevelArguments {
     match (
       arguments.target.as_deref().and_then(GameLogLevel::of_name),
       arguments.level,

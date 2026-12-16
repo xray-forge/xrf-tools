@@ -1,3 +1,5 @@
+mod console;
+mod fixtures;
 mod game_alife_read;
 mod game_alife_reading;
 mod game_carry_limit;
@@ -7,7 +9,6 @@ mod game_inventory_report;
 mod game_level_played;
 mod game_panel_read;
 mod game_state_check_read;
-mod game_time_commands;
 mod game_weapon_report;
 mod history;
 mod reads;

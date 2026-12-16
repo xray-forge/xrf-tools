@@ -8,7 +8,7 @@ use crate::read::alife::game_alife_read::GameAlifeRead;
 
 /// `alife status`, a verb of the A-Life group: shows where A-Life stands, read between ticks. A read, so a development
 /// build's.
-pub struct GameAlifeStatusCommand;
+pub(crate) struct GameAlifeStatusCommand;
 
 impl CommandDeclaration for GameAlifeStatusCommand {
   const NAME: &'static str = "status";

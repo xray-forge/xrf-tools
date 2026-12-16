@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 
 /// `weapon fire`, a verb of the weapon group: pulls the drawn firearm's trigger as its fire key held down does, held
 /// until `weapon release`, through the loop.
-pub struct GameWeaponFireCommand;
+pub(crate) struct GameWeaponFireCommand;
 
 impl CommandDeclaration for GameWeaponFireCommand {
   const NAME: &'static str = "fire";

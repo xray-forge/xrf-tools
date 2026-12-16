@@ -5,7 +5,7 @@ use serde_json::Value;
 /// A level `log level` sets, by the name its line writes: one of the logger's, or the startup rule taken back.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum GameLogLevel {
+pub(crate) enum GameLogLevel {
   /// Errors alone.
   Error,
   /// Warnings and above.

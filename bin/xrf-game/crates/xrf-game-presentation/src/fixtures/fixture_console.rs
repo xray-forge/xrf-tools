@@ -1,14 +1,12 @@
-use std::fmt::Debug;
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, Instant};
 
-use xrf_game_command::{CommandDeclaration, CommandNoArguments, CommandRefusal, CommandValues};
-use xrf_game_console::{ConsoleAnswer, ConsoleReply};
+use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
+use xrf_game_console::ConsoleReply;
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
 use xrf_game_server::{
-  GameAlifeHistory, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSavesCommand,
-  GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
+  GameAlifeHistory, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand, GameSavesDeleteArguments,
+  GameSavesDeleteCommand, GameServerGame,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
@@ -114,22 +112,8 @@ fn run_lent(
   )
 }
 
-/// Polls `reply` until answered, as play does each frame, failing after five seconds.
-pub fn wait_line(reply: &mut ConsoleReply) -> ConsoleAnswer {
-  let deadline: Instant = Instant::now() + Duration::from_secs(5);
-
-  loop {
-    if let Some(answer) = reply.try_answer(Instant::now()) {
-      return answer.clone();
-    }
-
-    assert!(Instant::now() < deadline, "the reply never came");
-    std::thread::sleep(Duration::from_millis(1));
-  }
-}
-
 /// Lists every line the player's screens and keys send: the main menu's buttons over a game and over none, its Start
-/// and New game at each difficulty, the menu key's switches, and the saves window's save, load, deletion and listing.
+/// and New game at each difficulty, the menu key's switches, and the saves window's save, load and deletion.
 pub fn list_screen_lines() -> Vec<String> {
   let menu: Vec<String> = [true, false]
     .into_iter()
@@ -145,7 +129,7 @@ pub fn list_screen_lines() -> Vec<String> {
     .collect();
   let switches: [Result<String, CommandRefusal>; 3] =
     [Some(true), Some(false), None].map(|switch| GameMenuCommand::create_line(&GameMenuArguments { switch }));
-  let saves: [Result<String, CommandRefusal>; 4] = [
+  let saves: [Result<String, CommandRefusal>; 3] = [
     GameSaveCommand::create_line(&GameSaveArguments {
       name: Some(String::from("menu test")),
     }),
@@ -155,7 +139,6 @@ pub fn list_screen_lines() -> Vec<String> {
     GameSavesDeleteCommand::create_line(&GameSavesDeleteArguments {
       name: String::from("menu test"),
     }),
-    GameSavesCommand::create_line(&CommandNoArguments {}),
   ];
 
   menu
@@ -167,21 +150,4 @@ pub fn list_screen_lines() -> Vec<String> {
         .map(|line| line.expect("a menu or save line in its bounds")),
     )
     .collect()
-}
-
-/// Builds `C`'s line with `arguments` as the tools do, then reads the words after its name back against its signature
-/// into its arguments, which are `arguments` again.
-pub fn read_back<C: CommandDeclaration>(arguments: &C::Arguments)
-where
-  C::Arguments: Debug + PartialEq,
-{
-  let line: String = C::create_line(arguments).expect("a line in its bounds");
-  let name: String = C::signature().format_name();
-  let words: &str = line
-    .strip_prefix(name.as_str())
-    .unwrap_or_else(|| panic!("'{line}' starts with {name}"));
-  let values: CommandValues = CommandValues::read_words(&C::signature(), words)
-    .unwrap_or_else(|refusal| panic!("'{line}' is refused: {refusal}"));
-
-  assert_eq!(&C::read_arguments(&values).expect("its arguments"), arguments, "{line}");
 }

@@ -1,6 +1,6 @@
 //! The tools' test fixtures: lends of panels, the console with the tools' commands, the presentation status,
-//! screenshots and the tools' half of the overlay on its host, over this crate's shared fixtures and presentation's,
-//! which it passes on.
+//! screenshots and the tools' half of the overlay on its host, over this crate's shared fixtures, presentation's and
+//! the server's, which it passes on.
 
 use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -15,9 +15,9 @@ use xrf_game_overlay::{
 };
 use xrf_game_platform::PlatformEvent;
 use xrf_game_presentation::fixtures::fixture_console::UNTIMED;
-pub(crate) use xrf_game_presentation::fixtures::fixture_console::{lend_play, list_screen_lines, run_line, wait_line};
+pub(crate) use xrf_game_presentation::fixtures::fixture_console::{lend_play, list_screen_lines, run_line};
+pub(crate) use xrf_game_presentation::fixtures::fixture_played::GameScreenshotAskedFixture;
 use xrf_game_presentation::fixtures::fixture_played::{GamePlayedAssembly, GamePlayedFixture};
-pub(crate) use xrf_game_presentation::fixtures::fixture_played::{GameScreenshotAskedFixture, WAIT};
 pub(crate) use xrf_game_presentation::fixtures::fixture_presentation::{
   StubView, micros, names, screenshot_frame, silent_audio, temporary_directory,
 };
@@ -25,6 +25,7 @@ use xrf_game_presentation::{
   GameConsole, GameExtensions, GameFlowStage, GameFrameTimes, GameOverlayContent, GameScreenshotAnswer,
   GameScreenshotKind, GameScreenshotPlace, GameViewTarget,
 };
+pub(crate) use xrf_game_server::fixtures::fixture_server::{WAIT, wait_line};
 use xrf_game_settings::GameSettingsStore;
 use xrf_logging::{LogFilter, LogLevels};
 use xrf_renderer_contract::RenderCapture;

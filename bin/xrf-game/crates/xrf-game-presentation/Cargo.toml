@@ -15,9 +15,9 @@ tier = "presentation"
 
 [features]
 # Shared test helpers for a dependent crate's tests: view doubles, window events, a silent audio server, an emptied
-# temporary directory, the console's lends and a console played over the test game, plus the console's test reads of
-# its registry. Nothing in a normal build turns this on.
-fixtures = ["xrf-game-state/fixtures", "xrf-logging/fixtures"]
+# temporary directory, the console's lends and a console played over the server's test game, plus the console's test
+# reads of its registry. Nothing in a normal build turns this on.
+fixtures = ["xrf-game-server/fixtures", "xrf-game-state/fixtures", "xrf-logging/fixtures"]
 
 [dependencies]
 egui = { workspace = true }
@@ -77,6 +77,7 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-game-navigation = { workspace = true }
+xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }

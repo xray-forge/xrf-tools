@@ -120,7 +120,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
 fn takes_every_value_completion_offers_past_a_commands_name() {
   let mut played: Played = Played::running(LoopSession::default());
 
-  played.wait_frame();
+  played.server.wait_frame();
 
   // Every command, as completion offers the names each letter starts.
   let names: Vec<String> = ('a'..='z')

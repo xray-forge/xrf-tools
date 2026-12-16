@@ -3,11 +3,12 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandSignature, CommandValues};
 use xrf_game_console::ConsoleAnswer;
+use xrf_game_server::fixtures::fixture_server::wait_line;
 
 use crate::console::commands::camera::game_camera_pose::GameCameraPose;
 use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
 use crate::console::game_console::GameConsole;
-use crate::fixtures::fixture_console::{run_line, wait_line};
+use crate::fixtures::fixture_console::run_line;
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 

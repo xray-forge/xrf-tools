@@ -1,0 +1,89 @@
+//! The server's test fixtures: its commands run over a test game with no window, as presentation lends them a line.
+
+use xrf_game_console::{ConsoleAnswer, ConsoleCompletion, ConsoleRegistry, ConsoleReply};
+use xrf_game_loop::{GameLoop, LoopSession};
+use xrf_game_state::GameState;
+use xrf_logging::{LogFilter, LogLevels};
+
+use crate::console::game_server_commands::GameServerCommands;
+use crate::console::game_server_effect::GameServerEffect;
+use crate::console::game_server_family::GameServerFamily;
+use crate::fixtures::fixture_server::GameServerFixture;
+
+/// The server's commands run over a test game with no window: its registry, the game, the logger's levels and the
+/// effects its lines asked of play. Its default runs no game, its levels set by no rule.
+pub(crate) struct ServerConsole {
+  /// The server's commands, as presentation wraps them.
+  pub(crate) registry: ConsoleRegistry<GameServerFamily>,
+  /// The game each line runs over.
+  pub(crate) server: GameServerFixture,
+  /// The process logger's levels lent to each line.
+  pub(crate) log_levels: LogLevels,
+  /// Effects the lines asked of play since the last take, in order.
+  pub(crate) effects: Vec<GameServerEffect>,
+}
+
+impl Default for ServerConsole {
+  fn default() -> Self {
+    Self::over_server(GameServerFixture::default())
+  }
+}
+
+impl ServerConsole {
+  /// Creates the console over the test field stepped by a loop in `session`.
+  pub(crate) fn running(session: LoopSession<GameState>) -> Self {
+    Self::over_server(GameServerFixture::running(session))
+  }
+
+  /// Creates the console over `game`, a loop already running.
+  pub(crate) fn over(game: GameLoop<GameState>) -> Self {
+    Self::over_server(GameServerFixture::over(game))
+  }
+
+  /// Creates the console over `server`.
+  fn over_server(server: GameServerFixture) -> Self {
+    Self {
+      registry: GameServerCommands::create(),
+      server,
+      log_levels: LogLevels::new(LogFilter::without_directives()),
+      effects: Vec::new(),
+    }
+  }
+
+  /// Runs `line` against the game, returning its reply.
+  pub(crate) fn ask(&mut self, line: &str) -> ConsoleReply {
+    let Self {
+      registry,
+      server,
+      log_levels,
+      effects,
+    } = self;
+
+    registry.execute(&mut server.lend(log_levels, effects), line)
+  }
+
+  /// Runs `line`, which answers at once.
+  pub(crate) fn run(&mut self, line: &str) -> ConsoleAnswer {
+    match self.ask(line) {
+      ConsoleReply::Now(answer) => answer,
+      ConsoleReply::Later(_) => panic!("'{line}' answered later"),
+    }
+  }
+
+  /// Completes `line` as Tab does in the drawer.
+  pub(crate) fn complete(&mut self, line: &str) -> ConsoleCompletion {
+    let Self {
+      registry,
+      server,
+      log_levels,
+      effects,
+    } = self;
+
+    registry.complete(&server.lend(log_levels, effects), line)
+  }
+
+  /// Takes the effects the lines asked since the last take, in order.
+  pub(crate) fn take_effects(&mut self) -> Vec<GameServerEffect> {
+    std::mem::take(&mut self.effects)
+  }
+}

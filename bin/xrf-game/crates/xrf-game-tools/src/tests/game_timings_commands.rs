@@ -119,7 +119,7 @@ fn answers_the_loops_tick_times_by_span_as_lines_at_once() {
   // Running, once a second of ticks ran: a figure in every cell, and what the window covered.
   let mut played: Played = Played::running(LoopSession::default());
   let deadline: Instant = Instant::now() + WAIT;
-  let game: &GameLoop<GameState> = played.game.as_ref().expect("a game runs");
+  let game: &GameLoop<GameState> = played.server.get_loop();
 
   while game.get_snapshots().get_timings().window.is_none() {
     assert!(Instant::now() < deadline, "no second of ticks ended");
@@ -199,7 +199,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
     observer: Some(Box::new(CommandCount(Arc::clone(&seen)))),
     ..LoopSession::default()
   });
-  let tick: u64 = played.read_tick();
+  let tick: u64 = played.server.read_tick();
 
   for _ in 0..3 {
     assert!(!played.run("timings main").is_failed);
@@ -209,7 +209,7 @@ fn reads_the_threads_times_sending_a_recorded_session_nothing() {
   let deadline: Instant = Instant::now() + WAIT;
 
   // Some ticks pass, each seen by the observer a recording writes through.
-  while played.read_tick() < tick + 5 {
+  while played.server.read_tick() < tick + 5 {
     assert!(Instant::now() < deadline, "the loop never stepped");
     std::thread::sleep(Duration::from_millis(5));
   }
@@ -226,15 +226,14 @@ fn reads_the_tick_times_without_moving_the_state() {
   });
   let digest = |played: &Played| {
     played
-      .game
-      .as_ref()
-      .expect("a game runs")
+      .server
+      .get_loop()
       .snapshot(|stepper| GameStateDigest::of(stepper.get_time().tick, stepper.get_state()))
       .recv_timeout(WAIT)
       .expect("the loop answers")
   };
   let before: GameStateDigest = digest(&played);
-  let tick: u64 = played.read_tick();
+  let tick: u64 = played.server.read_tick();
 
   for _ in 0..3 {
     assert!(!played.run("timings tick").is_failed);
@@ -242,6 +241,6 @@ fn reads_the_tick_times_without_moving_the_state() {
     assert!(!wait_line(&mut played.ask("status")).is_failed);
   }
 
-  assert_eq!(played.read_tick(), tick);
+  assert_eq!(played.server.read_tick(), tick);
   assert_eq!(digest(&played), before);
 }

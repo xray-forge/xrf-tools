@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 
 /// `weapon mode_prev`, a verb of the weapon group: turns the drawn firearm's fire mode back, as its key does, through
 /// the loop.
-pub struct GameWeaponModePrevCommand;
+pub(crate) struct GameWeaponModePrevCommand;
 
 impl CommandDeclaration for GameWeaponModePrevCommand {
   const NAME: &'static str = "mode_prev";

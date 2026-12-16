@@ -93,7 +93,7 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
     ..LoopSession::default()
   });
 
-  played.wait_frame();
+  played.server.wait_frame();
 
   let shoot = |played: &mut Played| {
     let mut reply: ConsoleReply = played.ask("screenshot tools");
@@ -106,11 +106,11 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
   shoot(&mut played);
   wait_line(&mut played.ask("pause on"));
 
-  let tick: u64 = played.wait_still();
+  let tick: u64 = played.server.wait_still();
 
   shoot(&mut played);
   wait_line(&mut played.ask("step 10"));
-  assert_eq!(played.wait_still(), tick + 10);
+  assert_eq!(played.server.wait_still(), tick + 10);
   assert_eq!(taken.load(Ordering::SeqCst), 0, "no tick took a command from a shot");
 
   let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
@@ -122,7 +122,7 @@ fn a_screenshot_sends_the_loop_nothing_running_paused_or_replaying() {
     ..LoopSession::default()
   });
 
-  replaying.wait_frame();
+  replaying.server.wait_frame();
   assert!(replaying.run("noclip").is_failed, "a live command is let go");
   shoot(&mut replaying);
 }

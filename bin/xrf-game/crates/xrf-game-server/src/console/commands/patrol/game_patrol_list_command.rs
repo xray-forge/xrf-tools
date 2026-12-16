@@ -9,15 +9,15 @@ use crate::read::patrol::game_patrol_list_read::GamePatrolListRead;
 
 /// What `patrol list` takes: how many patrols to list, nearest first.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GamePatrolListArguments {
+pub(crate) struct GamePatrolListArguments {
   /// The patrols to list, nearest first; 50 unless given, 200 at most
   #[argument(min = 1, max = GamePatrolListRead::MAX_ROWS)]
-  pub count: Option<usize>,
+  pub(crate) count: Option<usize>,
 }
 
 /// `patrol list [count]`, a verb of the patrol group: lists the spawn patrols of the actor's level, the nearest first,
 /// with their points. A development run's, as it names the patrols `patrol walk` takes.
-pub struct GamePatrolListCommand;
+pub(crate) struct GamePatrolListCommand;
 
 impl CommandDeclaration for GamePatrolListCommand {
   const NAME: &'static str = "list";

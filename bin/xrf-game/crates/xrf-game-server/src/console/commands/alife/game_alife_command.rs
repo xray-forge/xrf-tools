@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 
 /// `alife`, the A-Life group's own command: shows where A-Life stands, as `alife status` does, a group's name alone
 /// showing its state. A read, so a development run's.
-pub struct GameAlifeCommand;
+pub(crate) struct GameAlifeCommand;
 
 impl CommandDeclaration for GameAlifeCommand {
   const NAME: &'static str = GameAlifeCommands::ALIFE;

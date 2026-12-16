@@ -48,12 +48,13 @@ wait leaves out, and window input switched, `xrf_game::control`, the bridge's se
 The `fixtures` feature serves a dependent crate's tests: view doubles, window events, a silent audio server and an
 emptied temporary directory (`fixtures::fixture_presentation`), the console's lends, answers, the lines the player's
 screens send and a line run against default lends (`fixtures::fixture_console`), a console played over the test game
-as play holds it, its commands and extensions named by its user's assembly (`fixtures::fixture_played`), and the
-console's reads of its registry (`GameConsole::list_commands`). It turns on `xrf-game-state`'s fixtures, whose test game
-the played console runs, and `xrf-logging`'s, whose rules its log commands start from. Nothing in a normal build turns it on.
+as play holds it, over the server's test game, its commands and extensions named by its user's assembly
+(`fixtures::fixture_played`), and the console's reads of its registry (`GameConsole::list_commands`). It turns on the
+server's fixtures, whose test game the played console runs and whose waits and read-backs its users take, and
+`xrf-game-state`'s and `xrf-logging`'s, whose rules its log commands start from. Nothing in a normal build turns it on.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-presentation` from the repository root. Presentation's tests play its console
-alone; tests that compose presentation with the tools are `xrf-game-tools`'; those of the assembled console's help, the
+alone, its own commands and how it wraps the server's, whose behaviour the server's tests hold; tests that compose presentation with the tools are `xrf-game-tools`'; those of the assembled console's help, the
 description or the run's assembly stay in the root's `src/tests/`.

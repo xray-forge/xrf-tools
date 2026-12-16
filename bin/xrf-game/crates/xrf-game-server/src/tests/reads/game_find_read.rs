@@ -1,16 +1,19 @@
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use xrf_game_loop::LoopStepper;
+use xrf_game_console::ConsoleAnswer;
+use xrf_game_loop::{LoopSession, LoopStepper};
 use xrf_game_objects::{ObjectId, ObjectRecord, ObjectRegistry};
 use xrf_game_state::GameState;
-use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, state};
+use xrf_game_state::fixtures::fixture_states::{LEVEL, player_id, record, start_loop, state};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
+use crate::fixtures::fixture_server::wait_line;
 use crate::read::find::game_find_read::GameFindRead;
 use crate::read::find::game_find_report::GameFindReport;
 use crate::read::game_read::GameRead;
+use crate::tests::fixtures::ServerConsole;
 
 /// Level the actor is not on.
 const ELSEWHERE: u8 = 7;
@@ -224,4 +227,18 @@ fn writes_the_report_in_camel_case_every_field_present_positions_and_distances_i
   assert_eq!(elsewhere["positionM"], json!([9.0, 1.0, 9.0]));
   assert_eq!(elsewhere["storyId"], 4242);
   assert_eq!(report["actorLevel"], LEVEL);
+}
+
+#[test]
+fn answers_the_console_a_row_a_line_from_the_running_game() {
+  let Field { state, artefact, .. } = field();
+  let mut console: ServerConsole = ServerConsole::over(start_loop(state, LoopSession::default()));
+  let answer: ConsoleAnswer = wait_line(&mut console.ask("find medusa"));
+
+  assert_eq!(
+    answer,
+    ConsoleAnswer::succeed(vec![format!(
+      "{artefact} medusa_on_the_bridge: af_medusa, class ARTEFACT, 30.0 m off"
+    )])
+  );
 }

@@ -8,7 +8,7 @@ use crate::console::game_server_line::GameServerLine;
 
 /// `weapon ammo`, a verb of the weapon group: reloads the drawn firearm with the next ammo type it takes, as its ammo
 /// key does, through the loop.
-pub struct GameWeaponAmmoCommand;
+pub(crate) struct GameWeaponAmmoCommand;
 
 impl CommandDeclaration for GameWeaponAmmoCommand {
   const NAME: &'static str = "ammo";

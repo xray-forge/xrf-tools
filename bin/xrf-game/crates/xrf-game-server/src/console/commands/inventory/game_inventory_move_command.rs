@@ -9,19 +9,19 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `inventory move` takes: the held item, where it goes, and the owner moving it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryMoveArguments {
+pub(crate) struct GameInventoryMoveArguments {
   /// The held item's id, as inventory shows it
-  pub item: u64,
+  pub(crate) item: u64,
   /// Where it goes: a slot by its number from 1, belt or ruck
   #[argument(usage = "<slot|belt|ruck>")]
-  pub place: String,
+  pub(crate) place: String,
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory move <item> <slot|belt|ruck> [owner]`, a verb of the inventory group: moves a held item to a slot, the
 /// belt or the ruck through the loop, as dragging it in the inventory does, recorded and refused during replays.
-pub struct GameInventoryMoveCommand;
+pub(crate) struct GameInventoryMoveCommand;
 
 impl GameInventoryMoveCommand {
   /// The word naming the belt as a place.
@@ -31,7 +31,7 @@ impl GameInventoryMoveCommand {
   const RUCK: &'static str = "ruck";
 
   /// Reads `word` as a place: a slot number from 1, `belt` or `ruck`, or says why it is none.
-  pub fn read_place(word: &str) -> Result<ItemPlace, String> {
+  pub(crate) fn read_place(word: &str) -> Result<ItemPlace, String> {
     match word {
       Self::BELT => Ok(ItemPlace::Belt),
       Self::RUCK => Ok(ItemPlace::Ruck),

@@ -15,7 +15,7 @@ use crate::read::rules::game_rules_difficulty_read::GameRulesDifficultyRead;
 pub struct GameRulesDifficultyArguments {
   /// The difficulty the running game plays at from the next tick; shown with none
   #[argument(choice)]
-  pub difficulty: Option<Difficulty>,
+  pub(crate) difficulty: Option<Difficulty>,
 }
 
 /// `rules difficulty [difficulty]`, a verb of the rules group and X-Ray's `g_game_difficulty`: shows the difficulty

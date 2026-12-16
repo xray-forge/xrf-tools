@@ -21,15 +21,23 @@ state, never a window, presentation, the tools, the control endpoint's wire or t
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The save commands' asks and answers, and how a listed save is told to a person.                            |
 
-Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or their tests need it; those are `pub` and
-re-exported at the crate root (`GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console family, line and effects,
-the commands whose lines presentation, the tools and the root build, the save asks and answers presentation applies,
-and the reads and reports they name).
+Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
+`pub` and re-exported at the crate root (`GameRead`, `GamePanelRead`, `GameAlifeHistory`, the console family, line and
+effects, the commands whose lines presentation, the tools and the root build, the save asks and answers presentation
+applies, and the reads and reports they name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).
+
+## Fixtures
+
+The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_server`): a test game run with no window,
+its loop and A-Life history, which lends the server's line and the game to presentation's lends, with the loop's tick,
+pace and first frame read and waited for; a reply polled until answered; and a command's built line read back to its
+arguments. It turns on `xrf-game-state`'s fixtures, whose test game it runs. Nothing in a normal build turns it on.
 
 ## Checks
 
 Run `cargo test --locked -p xrf-game-server` from the repository root. Its tests run each read over a test game from
-`xrf-game-state`'s fixtures; tests of a read or a command through the console stay with the console's commands in
-presentation.
+`xrf-game-state`'s fixtures, and its commands through its own registry over that game with no window
+(`tests/console/`); tests of how presentation wraps them, forwards their supplied lists or applies their effects stay
+in presentation.

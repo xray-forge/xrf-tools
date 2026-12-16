@@ -12,7 +12,7 @@ use crate::save::game_save_listing::GameSaveListing;
 use crate::save::game_saves_listed::GameSavesListed;
 
 /// `saves`, the saves group's own command: asks play to list the saves, newest first, answering a line each.
-pub struct GameSavesCommand;
+pub(crate) struct GameSavesCommand;
 
 impl CommandDeclaration for GameSavesCommand {
   const NAME: &'static str = GameSaveCommands::SAVES;

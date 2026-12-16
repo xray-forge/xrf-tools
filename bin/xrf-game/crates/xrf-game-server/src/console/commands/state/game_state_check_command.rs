@@ -7,7 +7,7 @@ use crate::read::archive::game_state_check_read::GameStateCheckRead;
 
 /// `state_check`: writes each archived part of the world as a save would and reads it back strictly, between ticks
 /// (`GameStateCheckRead`). A developer's check, so a development run's.
-pub struct GameStateCheckCommand;
+pub(crate) struct GameStateCheckCommand;
 
 impl CommandDeclaration for GameStateCheckCommand {
   const NAME: &'static str = "state_check";

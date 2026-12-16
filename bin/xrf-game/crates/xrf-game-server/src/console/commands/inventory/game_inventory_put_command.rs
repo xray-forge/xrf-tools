@@ -9,18 +9,18 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `inventory put` takes: the box or body put into, the item, and the owner putting it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameInventoryPutArguments {
+pub(crate) struct GameInventoryPutArguments {
   /// The open inventory box's or dead stalker's id, as find shows it
-  pub holder: u64,
+  pub(crate) holder: u64,
   /// The held item's id, as inventory shows it
-  pub item: u64,
+  pub(crate) item: u64,
   /// The owner's id, as find shows it; the player unless given
-  pub owner: Option<u64>,
+  pub(crate) owner: Option<u64>,
 }
 
 /// `inventory put <holder> <item> [owner]`, a verb of the inventory group: has a living owner put a held item into a
 /// box or a body through the loop, recorded and refused during replays.
-pub struct GameInventoryPutCommand;
+pub(crate) struct GameInventoryPutCommand;
 
 impl CommandDeclaration for GameInventoryPutCommand {
   const NAME: &'static str = "put";

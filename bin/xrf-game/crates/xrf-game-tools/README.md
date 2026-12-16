@@ -42,8 +42,8 @@ wire's, with the other facts the wire restates.
 ## Fixtures
 
 The `fixtures` feature serves a dependent crate's tests (`fixtures::fixture_tools`): the extensions `GameTools::start`
-fills and a saved screenshot with its metadata. It turns on presentation's fixtures, which it builds on. Nothing in a
-normal build turns it on.
+fills and a saved screenshot with its metadata. It turns on presentation's fixtures, which it builds on, and with them
+the server's. Nothing in a normal build turns it on.
 
 ## Checks
 

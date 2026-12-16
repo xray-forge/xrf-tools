@@ -8,17 +8,17 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `attack` takes: the creature attacking, and its target or `off` to stop it.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameAttackArguments {
+pub(crate) struct GameAttackArguments {
   /// The attacking creature's id, as find shows it
-  pub creature: u64,
+  pub(crate) creature: u64,
   /// The target's id, as find shows it, or off to stop the attack; the player unless given
   #[argument(usage = "[target|off]")]
-  pub target: Option<String>,
+  pub(crate) target: Option<String>,
 }
 
 /// `attack <creature> [target|off]`: orders a creature to attack a target with the firearm in its hands, or stop,
 /// through the loop, recorded and refused during replays.
-pub struct GameAttackCommand;
+pub(crate) struct GameAttackCommand;
 
 impl GameAttackCommand {
   /// The word that ends an attack in place of a target.
@@ -28,7 +28,7 @@ impl GameAttackCommand {
   const NO_PLAYER: &'static str = "No game runs, so there is no player to attack";
 
   /// The loop's order for `arguments`, the target `player` when unnamed, or why the target does not read.
-  pub fn create_order(
+  pub(crate) fn create_order(
     arguments: &GameAttackArguments,
     player: Option<u64>,
   ) -> Result<xrf_game_state::GameAttackCommand, String> {

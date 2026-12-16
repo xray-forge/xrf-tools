@@ -13,6 +13,11 @@ path = "src/lib.rs"
 [package.metadata.xrf]
 tier = "server"
 
+[features]
+# Shared test helpers for a dependent crate's tests: a test game run with no window, the line it lends the server's
+# commands, and the waits and read-backs of the lines they answer. Nothing in a normal build turns this on.
+fixtures = ["xrf-game-state/fixtures"]
+
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }

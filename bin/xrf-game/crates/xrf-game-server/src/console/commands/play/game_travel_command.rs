@@ -9,16 +9,16 @@ use crate::console::game_server_line::GameServerLine;
 
 /// What `travel` takes: the level of the game graph to move to.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]
-pub struct GameTravelArguments {
+pub(crate) struct GameTravelArguments {
   /// A level of the game graph of the game played, by its name in any case
   #[argument(supplied = GameTravelCommand::LEVELS)]
-  pub level: String,
+  pub(crate) level: String,
 }
 
 /// `travel <level>`, X-Ray's `jump_to_level`: asks play to move the game played to a level of its game graph, its word
 /// held to the graph's levels the server's line lists while a game runs. Refused with no game played and while one replays
 /// a recording, which enters its own levels.
-pub struct GameTravelCommand;
+pub(crate) struct GameTravelCommand;
 
 impl GameTravelCommand {
   /// The supplied list of the game graph's levels, which the server's line lists while a game runs.

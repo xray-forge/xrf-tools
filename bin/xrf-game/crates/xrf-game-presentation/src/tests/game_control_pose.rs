@@ -7,6 +7,7 @@ use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_movement::MovementCamera;
 use xrf_game_server::GameServerLine;
+use xrf_game_server::fixtures::fixture_server::wait_line;
 use xrf_game_state::fixtures::fixture_states::{start_loop, state};
 use xrf_game_state::{GameCommand, GamePauseReason, GameState};
 use xrf_math::glam::Vec3;
@@ -14,7 +15,7 @@ use xrf_math::glam::Vec3;
 use crate::console::commands::camera::game_camera_pose_answer::GameCameraPoseAnswer;
 use crate::console::commands::camera::game_camera_pose_command::GameCameraPoseCommand;
 use crate::console::game_console::GameConsole;
-use crate::fixtures::fixture_console::{run_line, run_values, wait_line};
+use crate::fixtures::fixture_console::{run_line, run_values};
 use crate::tests::fixtures::console;
 use crate::view::game_camera_manager::GameCameraManager;
 

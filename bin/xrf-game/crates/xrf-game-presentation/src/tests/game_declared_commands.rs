@@ -1,26 +1,7 @@
 use std::sync::Arc;
 
-use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments, CommandValues};
-use xrf_game_contract::Difficulty;
-use xrf_game_navigation::PatrolRouteType;
-use xrf_game_server::{
-  GameAlifeCommand, GameAlifeEventsArguments, GameAlifeEventsCommand, GameAlifeEventsReading, GameAlifeStatusCommand,
-  GameAttackArguments, GameAttackCommand, GameFindArguments, GameFindCommand, GameFindRead, GameHooksCommand,
-  GameInventoryArguments, GameInventoryCommand, GameInventoryDropArguments, GameInventoryDropCommand,
-  GameInventoryGiveArguments, GameInventoryGiveCommand, GameInventoryMoveArguments, GameInventoryMoveCommand,
-  GameInventoryPutArguments, GameInventoryPutCommand, GameInventoryQuickSlotArguments, GameInventoryQuickSlotCommand,
-  GameInventoryQuickUseArguments, GameInventoryQuickUseCommand, GameInventoryTakeArguments, GameInventoryTakeCommand,
-  GameInventoryUseArguments, GameInventoryUseCommand, GameInventoryWieldArguments, GameInventoryWieldCommand,
-  GameLoadArguments, GameLoadCommand, GameLogLevel, GameLogLevelArguments, GameLogLevelCommand, GameNoclipCommand,
-  GamePatrolListArguments, GamePatrolListCommand, GamePatrolListRead, GamePatrolWalkArguments, GamePatrolWalkCommand,
-  GamePauseArguments, GamePauseCommand, GameQuitCommand, GameRulesDifficultyArguments, GameRulesDifficultyCommand,
-  GameSaveArguments, GameSaveCommand, GameSavesCommand, GameSavesDeleteArguments, GameSavesDeleteCommand,
-  GameServerPace, GameSpawnArguments, GameSpawnCommand, GameStartArguments, GameStartCommand, GameStateCheckCommand,
-  GameStatusCommand, GameStepArguments, GameStepCommand, GameStopCommand, GameTimeFactorArguments,
-  GameTimeFactorCommand, GameTimeOfDayArguments, GameTimeOfDayCommand, GameTravelArguments, GameTravelCommand,
-  GameWeaponAimCommand, GameWeaponAmmoCommand, GameWeaponCommand, GameWeaponFireCommand, GameWeaponLowerCommand,
-  GameWeaponModeNextCommand, GameWeaponModePrevCommand, GameWeaponReleaseCommand, GameWeaponReloadCommand,
-};
+use xrf_game_command::{CommandDeclaration, CommandExposure, CommandKind, CommandNoArguments};
+use xrf_game_server::fixtures::fixture_server::read_back;
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
@@ -42,36 +23,10 @@ use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxAr
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
 use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
 use crate::console::game_console::GameConsole;
-use crate::fixtures::fixture_console::read_back;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 
 #[test]
-fn reads_every_declared_commands_built_line_back_to_its_arguments() {
-  for switch in [Some(true), Some(false), None] {
-    read_back::<GamePauseCommand>(&GamePauseArguments { switch });
-  }
-
-  for ticks in [Some(1), Some(100), Some(GameServerPace::MOST_TICKS), None] {
-    read_back::<GameStepCommand>(&GameStepArguments { ticks });
-  }
-
-  for factor in [
-    Some(0.1),
-    Some(6.0),
-    Some(1_000.0),
-    Some(f32::MIN_POSITIVE),
-    Some(f32::MAX),
-    None,
-  ] {
-    read_back::<GameTimeFactorCommand>(&GameTimeFactorArguments { factor });
-  }
-
-  for time in [Some("22:00"), Some("9:05"), None] {
-    read_back::<GameTimeOfDayCommand>(&GameTimeOfDayArguments {
-      time: time.map(String::from),
-    });
-  }
-
+fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
   for switch in [Some(true), Some(false), None] {
     read_back::<GameMenuCommand>(&GameMenuArguments { switch });
     read_back::<GameCameraFreeCommand>(&GameCameraFreeArguments { switch });
@@ -99,67 +54,6 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     }
   }
 
-  for (target, level) in [
-    (Some("xrf_world"), Some(GameLogLevel::Trace)),
-    (Some("xrf_world::alife"), Some(GameLogLevel::Default)),
-    (Some("xrf_world"), None),
-    (None, None),
-  ] {
-    read_back::<GameLogLevelCommand>(&GameLogLevelArguments {
-      target: target.map(String::from),
-      level,
-    });
-  }
-
-  // A lone level reads into the target first, then settles as every target's level.
-  let every: GameLogLevelArguments = GameLogLevelArguments {
-    target: None,
-    level: Some(GameLogLevel::Off),
-  };
-  let line: String = GameLogLevelCommand::create_line(&every).expect("a log line in its bounds");
-  let values: CommandValues =
-    CommandValues::read_words(&GameLogLevelCommand::signature(), "off").expect("a lone level read");
-
-  assert_eq!(line, "log level off");
-  assert_eq!(
-    GameLogLevelCommand::read_arguments(&values).map(GameLogLevelCommand::settle),
-    Ok(every)
-  );
-
-  for count in [Some(1), Some(GameFindRead::MOST_ROWS), None] {
-    read_back::<GameFindCommand>(&GameFindArguments {
-      text: String::from("medusa"),
-      count,
-    });
-  }
-
-  for seed in [Some(0), Some(7), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
-    for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
-      read_back::<GameStartCommand>(&GameStartArguments {
-        spawn: String::from(GameStartCommand::MENU_SPAWN),
-        seed,
-        difficulty,
-      });
-    }
-  }
-
-  for difficulty in Difficulty::ALL.map(Some).into_iter().chain([None]) {
-    read_back::<GameRulesDifficultyCommand>(&GameRulesDifficultyArguments { difficulty });
-  }
-
-  for name in [Some("first light"), Some("quicksave_1"), None] {
-    read_back::<GameSaveCommand>(&GameSaveArguments {
-      name: name.map(String::from),
-    });
-    read_back::<GameLoadCommand>(&GameLoadArguments {
-      name: name.map(String::from),
-    });
-  }
-
-  read_back::<GameSavesDeleteCommand>(&GameSavesDeleteArguments {
-    name: String::from("first light"),
-  });
-
   for part in [Some("view.shadows."), None] {
     read_back::<GameSettingsListCommand>(&GameSettingsListArguments {
       part: part.map(String::from),
@@ -177,10 +71,6 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
       key: key.map(String::from),
       second,
     });
-  }
-
-  for count in [Some(0), Some(50), Some(GameAlifeEventsReading::MOST_ROWS), None] {
-    read_back::<GameAlifeEventsCommand>(&GameAlifeEventsArguments { count });
   }
 
   for all in [true, false] {
@@ -203,98 +93,10 @@ fn reads_every_declared_commands_built_line_back_to_its_arguments() {
     });
   }
 
-  for count in [Some(1), Some(GamePatrolListRead::MAX_ROWS), None] {
-    read_back::<GamePatrolListCommand>(&GamePatrolListArguments { count });
-  }
-
-  for (patrol, route) in [
-    (Some("walk"), Some(PatrolRouteType::Stop)),
-    (Some("walk"), Some(PatrolRouteType::Continue)),
-    (Some("walk"), None),
-    (None, None),
-  ] {
-    read_back::<GamePatrolWalkCommand>(&GamePatrolWalkArguments {
-      id: 12,
-      patrol: patrol.map(String::from),
-      route,
-    });
-  }
-
-  for owner in [Some(40), Some(CommandKind::MOST_WHOLE.unsigned_abs()), None] {
-    read_back::<GameInventoryCommand>(&GameInventoryArguments { owner });
-    read_back::<GameInventoryGiveCommand>(&GameInventoryGiveArguments {
-      section: String::from("wpn_ak74"),
-      owner,
-    });
-    read_back::<GameInventoryTakeCommand>(&GameInventoryTakeArguments { item: 12, owner });
-    read_back::<GameInventoryPutCommand>(&GameInventoryPutArguments {
-      holder: 30,
-      item: 12,
-      owner,
-    });
-    read_back::<GameInventoryDropCommand>(&GameInventoryDropArguments { item: 12, owner });
-    read_back::<GameInventoryUseCommand>(&GameInventoryUseArguments { item: 12, owner });
-
-    for place in ["3", "belt", "ruck"] {
-      read_back::<GameInventoryMoveCommand>(&GameInventoryMoveArguments {
-        item: 12,
-        place: String::from(place),
-        owner,
-      });
-    }
-
-    for slot in [0, 3, u8::MAX] {
-      read_back::<GameInventoryWieldCommand>(&GameInventoryWieldArguments { slot, owner });
-    }
-
-    for slot in [1, 4] {
-      read_back::<GameInventoryQuickUseCommand>(&GameInventoryQuickUseArguments { slot, owner });
-
-      for section in ["bread", "none"] {
-        read_back::<GameInventoryQuickSlotCommand>(&GameInventoryQuickSlotArguments {
-          slot,
-          section: String::from(section),
-          owner,
-        });
-      }
-    }
-  }
-
-  for target in [Some("7"), Some("off"), None] {
-    read_back::<GameAttackCommand>(&GameAttackArguments {
-      creature: 12,
-      target: target.map(String::from),
-    });
-  }
-
-  read_back::<GameSpawnCommand>(&GameSpawnArguments {
-    section: String::from("bloodsucker_normal"),
-  });
-  read_back::<GameTravelCommand>(&GameTravelArguments {
-    level: String::from("jupiter"),
-  });
-  read_back::<GameWeaponCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponFireCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponReleaseCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponAimCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponLowerCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponReloadCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponAmmoCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponModeNextCommand>(&CommandNoArguments {});
-  read_back::<GameWeaponModePrevCommand>(&CommandNoArguments {});
-  read_back::<GameAlifeCommand>(&CommandNoArguments {});
-  read_back::<GameAlifeStatusCommand>(&CommandNoArguments {});
   read_back::<GameMusicCommand>(&CommandNoArguments {});
   read_back::<GameMusicListCommand>(&CommandNoArguments {});
   read_back::<GameWeatherCommand>(&CommandNoArguments {});
-  read_back::<GameQuitCommand>(&CommandNoArguments {});
-  read_back::<GameStopCommand>(&CommandNoArguments {});
-  read_back::<GameSavesCommand>(&CommandNoArguments {});
   read_back::<GameSettingsSaveCommand>(&CommandNoArguments {});
-  read_back::<GameNoclipCommand>(&CommandNoArguments {});
-  read_back::<GameStatusCommand>(&CommandNoArguments {});
-  read_back::<GameStateCheckCommand>(&CommandNoArguments {});
-  read_back::<GameHooksCommand>(&CommandNoArguments {});
 }
 
 /// `camera pose` is the camera group's, so a console assembled without the tools exposes it too.
