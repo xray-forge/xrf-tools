@@ -105,7 +105,7 @@ fn parse_subject(line: &str) -> Option<GameReadSubject> {
 fn parses_each_read_subject_with_its_arguments() {
   assert_eq!(
     parse_subject(r#"{"id":"1","kind":"read","what":"status"}"#),
-    Some(GameReadSubject::Status)
+    Some(GameReadSubject::Status {})
   );
   assert_eq!(
     parse_subject(r#"{"id":"2","kind":"read","what":"alife"}"#),
@@ -128,7 +128,7 @@ fn parses_each_read_subject_with_its_arguments() {
   );
   assert_eq!(
     parse_subject(r#"{"id":"6","kind":"read","what":"weather"}"#),
-    Some(GameReadSubject::Weather)
+    Some(GameReadSubject::Weather {})
   );
   assert_eq!(
     parse_subject(r#"{"id":"7","kind":"read","what":"sound","voices":18446744073709551615}"#)
@@ -231,6 +231,61 @@ fn refuses_a_read_of_an_unknown_subject() {
   );
 }
 
+/// Returns why the game cannot read `line`, which carries an id, so it is answered.
+fn refuse_line(line: &str) -> String {
+  GameRequest::read(line)
+    .expect_err("no request")
+    .and_then(|refused| refused.error)
+    .expect("a refusal in words")
+}
+
+#[test]
+fn refuses_an_argument_another_read_subject_takes_naming_it_and_those_this_one_does() {
+  for (arguments, refusal) in [
+    (
+      r#""what":"status","rows":5"#,
+      "unknown field `rows`, there are no fields",
+    ),
+    (
+      r#""what":"weather","seconds":1"#,
+      "unknown field `seconds`, there are no fields",
+    ),
+    (
+      r#""what":"alife","voices":5"#,
+      "unknown field `voices`, expected `rows`",
+    ),
+    (
+      r#""what":"events","text":"a""#,
+      "unknown field `text`, expected `after_tick` or `rows`",
+    ),
+    (
+      r#""what":"object","object_id":1,"rows":5"#,
+      "unknown field `rows`, expected `object_id`",
+    ),
+    (
+      r#""what":"find","text":"a","after_tick":1"#,
+      "unknown field `after_tick`, expected `text` or `rows`",
+    ),
+    (
+      r#""what":"frame","rows":5"#,
+      "unknown field `rows`, expected `sections` or `seconds`",
+    ),
+    (r#""what":"sound","rows":5"#, "unknown field `rows`, expected `voices`"),
+  ] {
+    // The request's own id and kind stand on the same line, and neither is ever the unknown one.
+    for line in [
+      format!(r#"{{"id":"1","kind":"read",{arguments}}}"#),
+      format!(r#"{{{arguments},"kind":"read","id":"1"}}"#),
+    ] {
+      assert_eq!(
+        refuse_line(&line),
+        format!("a 'read' request is not one this game takes: {refusal}"),
+        "{line}"
+      );
+    }
+  }
+}
+
 #[test]
 fn writes_a_read_with_its_subject_beside_its_kind() {
   let line: String = serde_json::to_string(&GameRequest {
@@ -242,6 +297,20 @@ fn writes_a_read_with_its_subject_beside_its_kind() {
   .expect("it serializes");
 
   assert_eq!(line, r#"{"id":"9","kind":"read","what":"alife","rows":10}"#);
+
+  for (subject, name) in [
+    (GameReadSubject::Status {}, "status"),
+    (GameReadSubject::Weather {}, "weather"),
+  ] {
+    let request: GameRequest = GameRequest {
+      id: String::from("9"),
+      kind: GameRequestKind::Read { subject },
+    };
+    let line: String = serde_json::to_string(&request).expect("it serializes");
+
+    assert_eq!(line, format!(r#"{{"id":"9","kind":"read","what":"{name}"}}"#));
+    assert_eq!(GameRequest::parse(&line), Some(request));
+  }
 }
 
 #[test]
@@ -349,6 +418,15 @@ fn reads_input_steps_by_type_with_optional_fields_defaulted() {
   assert_eq!(
     GameRequest::parse(r#"{"id":"7","kind":"input","inputs":[{"type":"jump"}]}"#),
     None
+  );
+}
+
+#[test]
+fn refuses_an_argument_an_input_step_of_its_type_does_not_take() {
+  assert_eq!(
+    refuse_line(r#"{"id":"1","kind":"input","inputs":[{"type":"press","key":"W","ms":2000}]}"#),
+    "a 'input' request is not one this game takes: unknown field `ms`, expected `key`",
+    "a press is a tap, never a hold of the time asked"
   );
 }
 

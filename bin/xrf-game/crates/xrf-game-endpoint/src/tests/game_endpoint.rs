@@ -52,7 +52,7 @@ fn reads_each_request_skips_what_is_none_and_says_its_input_ended_waking_the_gam
       GameEndpointMessage::Request(GameRequest {
         id: String::from("1"),
         kind: GameRequestKind::Read {
-          subject: GameReadSubject::Status,
+          subject: GameReadSubject::Status {},
         },
       }),
       GameEndpointMessage::Request(GameRequest {

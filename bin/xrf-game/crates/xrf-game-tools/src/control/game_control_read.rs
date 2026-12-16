@@ -65,7 +65,7 @@ impl GameControlRead {
     show: impl FnOnce() -> GameStatusShown,
   ) -> GameReadReply {
     match subject {
-      GameReadSubject::Status => {
+      GameReadSubject::Status {} => {
         let shown: GameStatusShown = show();
 
         // With no loop to read, where play stands is all there is to tell: the menu, or a game still opening.
@@ -109,7 +109,7 @@ impl GameControlRead {
         |report| Self::encode(&report),
       ),
       GameReadSubject::Frame { sections, seconds } => Self::read_frame(context, sections, seconds),
-      GameReadSubject::Weather => GameReadReply::Now(Self::read_weather(context)),
+      GameReadSubject::Weather {} => GameReadReply::Now(Self::read_weather(context)),
       GameReadSubject::Sound { voices } => GameReadReply::Now(self.read_sound(context, voices)),
     }
   }

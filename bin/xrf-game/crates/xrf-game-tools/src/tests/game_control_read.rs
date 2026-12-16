@@ -202,7 +202,7 @@ fn answer(reply: GameReadReply) -> Result<Value, String> {
 fn read_status(game: &GameLoop<GameState>, shown: &GameStatusShown) -> Value {
   let lending: Lending = Lending::new();
 
-  answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(Some(game)), || shown.clone()))
+  answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(Some(game)), || shown.clone()))
     .expect("a status")
 }
 
@@ -530,7 +530,7 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
       sections: None,
       seconds: None,
     },
-    GameReadSubject::Weather,
+    GameReadSubject::Weather {},
     GameReadSubject::Sound { voices: None },
   ] {
     // Answered or refused alike: what matters is what the read assembled.
@@ -539,7 +539,7 @@ fn assembles_the_status_reads_presentation_for_a_status_read_alone() {
 
   assert_eq!(assembled.get(), 0, "no other subject assembles it");
 
-  answer(read.read(GameReadSubject::Status, &lending.lend(Some(&game)), show)).expect("a status");
+  answer(read.read(GameReadSubject::Status {}, &lending.lend(Some(&game)), show)).expect("a status");
 
   assert_eq!(assembled.get(), 1, "a status read assembles it once");
 }
@@ -1039,7 +1039,7 @@ fn answers_the_status_read_with_no_game_with_where_play_stands_alone() {
   shown.presentation_status.is_development = false;
 
   let status: Value =
-    answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(None), || shown.clone()))
+    answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(None), || shown.clone()))
       .expect("a status with no game");
 
   assert_eq!(
@@ -1075,7 +1075,10 @@ fn fails_a_read_of_what_no_running_game_holds() {
     assert_eq!(fail(subject).as_deref(), Some(GameControlRead::NO_LOOP));
   }
 
-  assert_eq!(fail(GameReadSubject::Weather).as_deref(), Some(GameServerLine::NO_GAME));
+  assert_eq!(
+    fail(GameReadSubject::Weather {}).as_deref(),
+    Some(GameServerLine::NO_GAME)
+  );
   assert_eq!(
     fail(GameReadSubject::Sound { voices: None }).as_deref(),
     Some(GameServerLine::NO_GAME)
@@ -1108,7 +1111,7 @@ fn fails_a_loop_read_whose_loop_stopped_before_answering() {
   let lending: Lending = Lending::new();
 
   assert_eq!(
-    answer(GameControlRead::default().read(GameReadSubject::Status, &lending.lend(Some(&game)), show_nothing,))
+    answer(GameControlRead::default().read(GameReadSubject::Status {}, &lending.lend(Some(&game)), show_nothing,))
       .err()
       .as_deref(),
     Some(GameControlRead::LOST)

@@ -7,9 +7,10 @@ use crate::line::game_request_kind::GameRequestKind;
 /// Input step an agent plays into the game as the window would deliver it, named by its `type`. Keys use SDL scancode
 /// names (`W`, `Grave` for the console, `Return`, `Left Shift`); buttons are `left`, `right` or `middle`; places are
 /// window coordinates. Steps without waits between them arrive in one frame, where a press and release is no drag, so
-/// `mouse_down`, moves and `mouse_up` need waits, which `drag` and `press` add themselves.
+/// `mouse_down`, moves and `mouse_up` need waits, which `drag` and `press` add themselves. An argument the step's type
+/// does not take is refused as the line is read.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameInput {
   /// Taps a key long enough for the next tick to take it; later steps run after release. A movement tap moves the actor
   /// a few centimetres; a walk is `down`, `wait`, `up`.

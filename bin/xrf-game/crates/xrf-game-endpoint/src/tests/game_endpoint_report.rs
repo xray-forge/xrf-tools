@@ -26,7 +26,7 @@ fn logs_what_changes_the_game_at_info_and_reads_and_plain_waits_at_debug() {
   assert_eq!(GameEndpointReport::get_level(&wait(None)), Level::Debug);
   assert_eq!(
     GameEndpointReport::get_level(&GameRequestKind::Read {
-      subject: GameReadSubject::Status
+      subject: GameReadSubject::Status {}
     }),
     Level::Debug
   );

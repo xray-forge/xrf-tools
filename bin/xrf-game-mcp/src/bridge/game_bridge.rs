@@ -353,7 +353,7 @@ impl GameBridge {
       .channel
       .request(
         GameRequestKind::Read {
-          subject: GameReadSubject::Status,
+          subject: GameReadSubject::Status {},
         },
         GameRequest::ANSWER_WAIT,
       )

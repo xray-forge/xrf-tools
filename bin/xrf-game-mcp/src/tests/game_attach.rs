@@ -51,7 +51,7 @@ fn play(mut endpoint: GameEndpoint, taken: &Sender<GameEndpointMessage>, stop: &
         if let GameEndpointMessage::Request(GameRequest { id, kind }) = &message {
           endpoint.answer(&match kind {
             GameRequestKind::Read {
-              subject: GameReadSubject::Status,
+              subject: GameReadSubject::Status {},
             } => GameResponse::succeed(id, json!({ "level": "zaton" })),
             GameRequestKind::Describe => GameResponse::succeed(id, json!(endpoint.get_described())),
             GameRequestKind::Command { name, .. } if name == "camera pose" => {
@@ -184,7 +184,7 @@ fn a_bridge_attaches_by_the_token_written_beside_the_game_and_a_stranger_does_no
       // Past the token wait a silent connection before it may hold the listener for.
       .request(
         GameRequestKind::Read {
-          subject: GameReadSubject::Status,
+          subject: GameReadSubject::Status {},
         },
         WAIT,
       )
@@ -265,7 +265,7 @@ fn checks_the_game_it_attaches_to_by_reading_its_status() {
     game.take(),
     GameEndpointMessage::Request(GameRequest {
       kind: GameRequestKind::Read {
-        subject: GameReadSubject::Status
+        subject: GameReadSubject::Status {}
       },
       ..
     })

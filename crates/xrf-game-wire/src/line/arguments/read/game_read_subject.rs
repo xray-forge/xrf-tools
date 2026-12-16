@@ -3,12 +3,13 @@ use serde::{Deserialize, Serialize};
 use crate::line::arguments::read::game_frame_section::GameFrameSection;
 
 /// Read subject answered as JSON, named by `what`, through the developer panel's own read. Omitted counts take the
-/// panel's default; counts past bounds are refused (`check`).
+/// panel's default; counts past bounds are refused (`check`). An argument of another subject is refused as the line is
+/// read; a subject taking none is an empty struct variant, since serde lets unknown fields past a unit one.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "what", rename_all = "snake_case")]
+#[serde(tag = "what", rename_all = "snake_case", deny_unknown_fields)]
 pub enum GameReadSubject {
   /// Game status: level, tick, time of day and factor, camera, A-Life counts, replay state and presentation state.
-  Status,
+  Status {},
   /// A-Life state, last update, and up to `rows` online objects and squads nearest the player.
   Alife {
     /// Rows of objects and squads, at most [`Self::MOST_ROWS`].
@@ -49,7 +50,7 @@ pub enum GameReadSubject {
     seconds: Option<f32>,
   },
   /// Current weather, the view's report of it, and time of day.
-  Weather,
+  Weather {},
   /// Level sound state and up to `voices` voices, loudest first.
   Sound {
     /// Voices listed, at most [`Self::MOST_ROWS`].

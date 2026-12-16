@@ -485,6 +485,35 @@ fn refuses_an_argument_a_tools_schema_does_not_name_naming_those_it_does() {
 }
 
 #[test]
+fn refuses_an_argument_the_read_or_input_step_does_not_take_before_a_game_is_asked() {
+  let mut server: McpServer = server();
+
+  for (name, arguments, refusal) in [
+    (
+      "game_read",
+      r#"{"what":"sound","rows":5}"#,
+      "unknown field `rows`, expected `voices`",
+    ),
+    (
+      "game_read",
+      r#"{"what":"status","rows":5}"#,
+      "unknown field `rows`, there are no fields",
+    ),
+    (
+      "game_input",
+      r#"{"inputs":[{"type":"press","key":"W","ms":2000}]}"#,
+      "unknown field `ms`, expected `key`",
+    ),
+  ] {
+    assert_eq!(
+      refuse(&mut server, name, arguments),
+      format!("{}the arguments do not read: {refusal}", GameFailure::BRIDGE),
+      "{name} {arguments}"
+    );
+  }
+}
+
+#[test]
 fn refuses_input_out_of_bounds_before_a_game_is_asked() {
   let mut server: McpServer = server();
 
