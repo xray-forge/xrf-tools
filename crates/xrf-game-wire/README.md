@@ -83,8 +83,8 @@ line the console takes whole crosses the wire; the game's tests, which link both
 - **`read`** answers a developer panel as JSON by `what` (`GameReadSubject`):
   `{"id":"7","kind":"read","what":"alife","rows":50}`. Subjects are `status`, `alife` (`rows`), `events`
   (`after_tick`, `rows`, newest first), `object` (`object_id`), `find` (`text`, `rows`), `frame` (`sections` from
-  `GameFrameSection`, all but `groups` and `graph` by default, and `seconds`), `weather` and `sound` (`voices`).
-  Omitted counts take the panel default of 50. What a reading holds is the game's rule
+  `GameFrameSection`, all but `groups`, `graph` and `intervals` by default, and `seconds`), `weather` and `sound`
+  (`voices`). Omitted counts take the panel default of 50. What a reading holds is the game's rule
   ([xrf-game](../../bin/xrf-game/README.md)).
 - **`command`** runs a command the game's description exposes (its `exposure`) by its whole `name` with `values`, its
   arguments by name, which the game reads against the command's signature, refusing in the console's words

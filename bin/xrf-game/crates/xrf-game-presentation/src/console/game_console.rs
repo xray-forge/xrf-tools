@@ -22,9 +22,9 @@ use crate::console::game_console_tools::GameConsoleTools;
 /// Game console: the commands its lines run on, plus the effects lines ask of play, the server's and the work
 /// presentation's own lines leave to it. Variables are the settings store's, which play lends per line together with
 /// window input and the main thread's times (`GameConsolePlay`) and the running game (`execute`); the drawer and the
-/// bridge enter lines alike. Commands live in a `ConsoleRegistry`, the hook point for scripts: presentation's
-/// (`create_registry`), the server's wrapped among them, run as they are or wrapped by the tools the game is assembled
-/// with, who lend each line their own state (`GameConsoleTools`).
+/// bridge enter lines alike. Commands live in a `ConsoleRegistry`: presentation's (`create_registry`), the server's
+/// wrapped among them, run as they are or wrapped by the tools the game is assembled with, who lend each line their own
+/// state (`GameConsoleTools`).
 pub struct GameConsole {
   /// The commands lines run on: presentation's registry, or the tools' wrapping it.
   tools: Box<dyn GameConsoleTools>,

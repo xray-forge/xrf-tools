@@ -422,45 +422,22 @@ impl McpTools {
       },
       {
         "name": "game_read",
-        "description": "Read, as JSON, what a developer panel shows: `status` (`flow`: `menu` with no game, `loading` \
-          or `playing`, `menuOpen`: whether the menu shows, over a game it holds paused (`menu`); with no game loop \
-          only these, `windowInput`, `drawHidden` and `development`; then level, tick, time of day and factor, the \
-          actor's camera, `view` (`actor` or `free`) and `freeCamera` while one flies, A-Life's counts, whether a \
-          replay plays, `windowInput` `on` or `off`, `drawHidden`: whether the window is drawn while covered, or \
-          minimised on macOS, so captures answer then, `development`: whether the run is a development one \
-          (`--development`), running the development commands, `drawn`: what `draw` draws into the view, `debugView`: the picture \
-          `view debug` shows, `off` for the normal one, `simState`: `kind` `running`, `paused` or `stepping`, \
-          `pauseReasons` the names of the reasons that pause it (`developer`, `menu`), `untilTick` the tick a step \
-          holds still at, `seed`, `weatherCycle`, `gameElapsedMs` (as of the latest frame), `tools`: `isOn` (tools mode), `panels` \
-          open, `inspectedId` the object the open inspector shows, `isDrawerOpen`, `recording`: `recordPath` and \
-          `replayPath`, `movement`: the player's as of the loop's latest frame, `mode` `walk` or `fly`, `isNoclip`, \
-          `stance` (`standing`, `crouching`, `crouchingLow`) and `gait` (`walk`, `run`, `sprint`, `crouch`) and \
-          `isOnGround` while walking (null in flight), `speedMPerS` the feet's distance between the last two frames \
-          over the ticks between them (null with `speedAbsent` where it cannot be told), `held` the movement actions \
-          the loop holds; null with `movementAbsent` before the first frame, `memory`: the readout's bytes, the \
-          process's own commit and private working set, the GPU's memory used against its budget, and the bytes the \
-          renderer allocated and the buffers and textures it holds (`rendererResources`), `loop`: what the \
-          loop's ticks cost, `spans` (`tick` with its sleep left out, `step`, each system in it, `frame`) each with \
-          its `lastUs`, and its `meanUs` and `worstUs` over the last `windowTicks` (a second), the `lateness` of a \
-          tick's start after its due time, and `lateTicks` begun more than `tickLengthUs` late), `main`: what the main \
-          thread's work costs, `spans` (`iteration` with its wait for events left out, then its `events`, `flow`, \
-          `console`, `layers update`, `draw`) and `builds` (the overlay's `build`, its `game side`, `egui \
-          run`, `tessellation`) each with `lastUs`, `meanUs`, `worstUs` over the last second, and `wakeupsPerS` and \
-          `buildsPerS`), `alife` (status, last update, the online objects and squads nearest the player), `events` \
-          (A-Life's events the game keeps, the last 5000 at most, as the A-Life panel's Events and `alife events` show \
-          them: those told after `after_tick` (all unless given), the newest first, each with its `tick`, `objectId`, \
-          `kind` (`switched`, with `direction` `online` or `offline`); `dropped` how many the history let go since the \
-          game began, `oldestTick` and `newestTick` of all it keeps (null while empty), `moreMatched` past `rows`; \
-          poll with `after_tick` the last `newestTick`), `object` (one record by id, as `inspect` takes it), `find` \
-          (the objects whose name, section, class or story id holds `text`, ignoring case, or whose id it is, on any \
-          level, online or not: those on the actor's level nearest it first with `distanceM`, then the rest in id \
-          order, `moreMatched` past `rows`), `frame` (the frame times summed, the frame report's sections), `weather` \
-          (cycle, effect, offered lists, the view's report and its mix) or `sound` (heard or why not, listener, voices \
-          loudest first, music, mixer, acoustics). Positions in engine space. Every number names its unit or is a \
-          count, an id or a ratio. A value not known is `null` and present, a list is always present, and why something is \
-          absent is a named string field beside it: nothing is left out. Reads of the loop (status, alife, object, \
-          find) answer between two of its ticks, paused or not. Works with no panel open. A count or span past its \
-          bound is refused.",
+        "description": "Read the running game as JSON, changing nothing, paused or not. `what`: `status`, where the \
+          game stands: its flow (`menu`, `loading` or `playing`), tick, time, cameras, pace, movement, what is drawn, \
+          tools, recording, memory and what its loop and main thread cost; with no game loop, only its flow, menu, \
+          window and run fields. `alife`, its state and the online objects and squads nearest the player. `events`, \
+          A-Life's events, newest first, from the last 5000 kept: to poll, pass the last `newestTick` as `after_tick`. \
+          `find`, objects by text or id on any level, those on the actor's level first, by distance. `object`, one \
+          record, by the id `find` and `alife` give. `frame`, frame times and the frame report's `sections`. \
+          `weather`, the cycle, effect and current mix. `sound`, the listener, voices, music, mixer and acoustics, \
+          read at most four times a second (`ageMs`). In `status`, `simState.kind` is `running`, `paused` or \
+          `stepping`; `view` `actor` or `free`; `stance` `standing`, `crouching` or `crouchingLow`; `gait` `walk`, \
+          `run`, `sprint` or `crouch`. `camera` is the actor's even while a free camera flies, whose own is \
+          `freeCamera`. `meanUs` and `worstUs` cover the last second; `tick` leaves out its sleep, `iteration` its \
+          wait for events. A number's name carries its unit unless it is a count, an id or a ratio, but the weather's \
+          mix keeps keyframe names (`fog_distance`, `wind_speed`). Positions are in engine space. No field is left \
+          out: a value not known, or of a `frame` section not asked for, is `null`, and an `...Absent` field says why \
+          where there is a reason. An argument of another `what`, or a value past its bound, is refused.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -472,8 +449,11 @@ impl McpTools {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_ROWS,
-              "description": "alife: rows of online objects and of squads; events: events listed, the newest first; \
-                find: objects found; 50 unless given, 200 at most"
+              "description": format!(
+                "alife: rows of online objects and of squads; events: events listed, the newest first; find: objects \
+                 found; 50 unless given, {} at most",
+                GameReadSubject::MOST_ROWS
+              )
             },
             "after_tick": {
               "type": "integer",
@@ -507,13 +487,19 @@ impl McpTools {
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": GameReadSubject::MOST_SECONDS,
-              "description": "frame: how far back the frame times are summed and listed, 5 unless given, 10 at most"
+              "description": format!(
+                "frame: how far back the frame times are summed and listed, 5 unless given, {} at most",
+                GameReadSubject::MOST_SECONDS
+              )
             },
             "voices": {
               "type": "integer",
               "minimum": 0,
               "maximum": GameReadSubject::MOST_ROWS,
-              "description": "sound: voices listed, the loudest first, 50 unless given, 200 at most"
+              "description": format!(
+                "sound: voices listed, the loudest first, 50 unless given, {} at most",
+                GameReadSubject::MOST_ROWS
+              )
             }
           },
           "required": ["what"],

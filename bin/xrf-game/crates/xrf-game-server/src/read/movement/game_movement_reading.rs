@@ -28,8 +28,8 @@ pub struct GameMovementReading {
   pub(crate) speed_m_per_s: Option<f32>,
   /// Reason the speed is null; null when it was measured.
   pub(crate) speed_absent: Option<&'static str>,
-  /// Held movement actions in the order `forward`, `back`, `left`, `right`, `up`, `down`, `accel`, `sprint`; empty when
-  /// none.
+  /// Held movement actions in the order `forward`, `back`, `left`, `right`, `up`, `down`, `accel`, `sprint`,
+  /// `lean_left`, `lean_right`; empty when none.
   pub(crate) held: Vec<MovementAction>,
 }
 
