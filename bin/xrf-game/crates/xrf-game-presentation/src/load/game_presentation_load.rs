@@ -1,0 +1,52 @@
+use std::sync::Arc;
+
+use rayon::ThreadPool;
+use xrf_error::XrfResult;
+use xrf_game_overlay::OverlayImage;
+use xrf_game_server::GameLoadParts;
+use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameLevel, GameSpawnStart};
+use xrf_level_presentation::LevelRenderSource;
+
+use crate::level::game_loading_picture::GameLoadingPicture;
+use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_start::GamePresentationStart;
+
+/// What the windowed game reads beside each load: its host, the loading picture, a new game's start and the level's
+/// drawn source.
+pub(crate) struct GamePresentationLoad;
+
+impl GameLoadParts for GamePresentationLoad {
+  const HAS_VIEW: bool = true;
+
+  type Host = GamePresentationHost;
+  type Picture = OverlayImage;
+  type Start = GamePresentationStart;
+  type Level = LevelRenderSource;
+
+  fn read_host(tree: &GameFileSystem, configs: &GameConfigs) -> XrfResult<Self::Host> {
+    GamePresentationHost::read(tree, configs)
+  }
+
+  fn read_picture(tree: &GameFileSystem, level: &str, seed: u64) -> Option<Self::Picture> {
+    tree
+      .search()
+      .ok()
+      .and_then(|search| GameLoadingPicture::read(&search, level, seed))
+  }
+
+  fn read_start(game: &GameHost, spawn: &GameSpawnStart) -> XrfResult<Self::Start> {
+    GamePresentationStart::read(game, spawn)
+  }
+
+  /// The level's drawn source shares the visuals the session's bodies and shells read through.
+  fn read_level(host: &Self::Host, tree: &GameFileSystem, level: &GameLevel, pool: &ThreadPool) -> Self::Level {
+    pool.install(|| {
+      xrf_profiler::scope!("load level source");
+      LevelRenderSource::new(
+        Arc::clone(level.get_snapshot()),
+        Arc::clone(tree.get_host()),
+        host.get_audio().clone(),
+      )
+    })
+  }
+}

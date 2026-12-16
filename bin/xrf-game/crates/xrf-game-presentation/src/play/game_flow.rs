@@ -12,7 +12,7 @@ use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_settings::GameSettings;
-use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
+use xrf_game_state::{GameCommand, GameHost, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
 use crate::load::game_arrival::GameArrival;
 use crate::load::game_loading::GameLoading;
@@ -21,6 +21,7 @@ use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening::GameOpening;
 use crate::load::game_opening_request::GameOpeningRequest;
 use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_run_host::GameRunHost;
 use crate::load::game_travel::GameTravel;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::load::game_travel_request::GameTravelRequest;
@@ -46,7 +47,7 @@ pub struct GameFlow {
   /// Whether a level change holds the running game's loop, released once its level streamed in or the change failed.
   is_held_for_travel: bool,
   /// Run's host: the mounted tree, configs, materials and audio, kept from the first load that built it.
-  host: Option<Arc<GamePresentationHost>>,
+  host: Option<GameRunHost>,
   /// Tree every game of the run is started on.
   tree: PathBuf,
   /// Movement mode a game started by name plays in.
@@ -418,9 +419,14 @@ impl GameFlow {
     self.running.as_mut()
   }
 
-  /// Returns the run's host once a load built it, kept over the menu and every later game.
-  pub fn get_host(&self) -> Option<&Arc<GamePresentationHost>> {
-    self.host.as_ref()
+  /// Returns presentation's part of the run's host once a load built it, kept over the menu and every later game.
+  pub fn get_presentation_host(&self) -> Option<&Arc<GamePresentationHost>> {
+    self.host.as_ref().map(|host| &host.presentation)
+  }
+
+  /// Returns the game's own part of the run's host once a load built it: the tree, configs and materials.
+  pub(crate) fn get_game_host(&self) -> Option<&Arc<GameHost>> {
+    self.host.as_ref().map(|host| &host.game)
   }
 
   /// Returns the game played when it is settled on its level: no load running and no level change on its way, so a
@@ -446,7 +452,7 @@ impl GameFlow {
     for event in opened {
       match event {
         GameOpened::Host(host) => {
-          view.override_shaders(host.get_shader_overrides().clone());
+          view.override_shaders(host.presentation.get_shader_overrides().clone());
           self.host = Some(host);
         }
         GameOpened::Picture(image) => self.loading_picture = Some(image),

@@ -43,6 +43,7 @@ xrf-game-save = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
+xrf-job = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
 xrf-physics = { workspace = true }

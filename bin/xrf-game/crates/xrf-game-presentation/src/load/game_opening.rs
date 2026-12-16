@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::task::Waker;
@@ -7,19 +6,16 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
-use xrf_game_server::{GameLoadProgress, GameLoadStage};
+use xrf_game_server::{GameLoadParts, GameLoadProgress, GameLoadStage};
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
-use xrf_level_presentation::LevelAudio;
 
-use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::level::game_loading_picture::GameLoadingPicture;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening_request::GameOpeningRequest;
 use crate::load::game_opening_start::GameOpeningStart;
-use crate::load::game_presentation_host::GamePresentationHost;
+use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
-use crate::sound::game_sound::GameSound;
+use crate::load::game_run_host::GameRunHost;
 
 /// Game opening on its own thread while the main thread draws the loading view: builds the run's host unless one is
 /// handed over (sending it at once), reads the spawn and the actor's level, sends the level's picture, then opens the
@@ -97,7 +93,8 @@ impl GameOpening {
 
   /// Returns the run's host, the request's or one built from its tree and sent through `tell`, with its spawn read,
   /// then the level's loading picture, sent through `tell`, read beside presentation's start, and the request's build.
-  /// Building a host mounts the tree, then opens its configs and materials while the spawn reads.
+  /// Building a host mounts the tree, then opens its configs, then reads its materials beside presentation's host, all
+  /// while the spawn reads.
   fn open_host(
     request: &GameOpeningRequest,
     pool: &ThreadPool,
@@ -110,18 +107,11 @@ impl GameOpening {
       build,
     } = request;
     // Presentation's start reads the spawn as it placed its objects, before the simulation's read takes them.
-    let start = |host: Arc<GamePresentationHost>, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart> {
+    let start = |host: GameRunHost, spawn: GameSpawnStart| -> XrfResult<GameOpeningStart> {
       let seed: u64 = request.game.get_picture_seed();
       let (image, presentation): (Option<OverlayImage>, XrfResult<GamePresentationStart>) = pool.join(
-        || {
-          host
-            .get_host()
-            .get_file_system()
-            .search()
-            .ok()
-            .and_then(|search| GameLoadingPicture::read(&search, &spawn.level.name, seed))
-        },
-        || GamePresentationStart::read(host.get_host().get_configs(), &spawn),
+        || GamePresentationLoad::read_picture(host.game.get_file_system(), &spawn.level.name, seed),
+        || GamePresentationLoad::read_start(&host.game, &spawn),
       );
 
       if let Some(image) = image {
@@ -138,7 +128,7 @@ impl GameOpening {
 
     if let Some(host) = host.clone() {
       let spawn: GameSpawnStart = progress.run(GameLoadStage::Spawn, || {
-        GameSpawnStart::read(host.get_host().get_file_system(), &request.spawn)
+        GameSpawnStart::read(host.game.get_file_system(), &request.spawn)
       })?;
 
       return start(host, spawn);
@@ -150,30 +140,12 @@ impl GameOpening {
       || {
         xrf_profiler::scope!("load host");
         let configs: GameConfigs = tree.open_configs()?;
-
-        // Overrides that do not read leave the game drawing with the embedded shaders.
-        let shaders: BTreeMap<String, String> =
-          GamePresentationHost::read_shader_overrides(&tree).unwrap_or_else(|error| {
-            log::warn!("The shader overrides did not read, so the embedded shaders draw: {error}");
-            BTreeMap::new()
-          });
-
-        // The item catalog reads the configs and string tables while the materials read.
-        let (materials, items) = pool.join(
+        let (materials, presentation) = pool.join(
           || tree.read_materials(),
-          || {
-            xrf_profiler::scope!("load item catalog");
-            tree
-              .search()
-              .map(|search| GameItemCatalog::read(&configs, &search))
-              .unwrap_or_else(|error| {
-                log::warn!("The tree's items cannot be listed, so screens show none: {error}");
-                GameItemCatalog::default()
-              })
-          },
+          || GamePresentationLoad::read_host(&tree, &configs),
         );
 
-        XrfResult::Ok((configs, materials?, items, shaders))
+        XrfResult::Ok((configs, materials?, presentation?))
       },
       || {
         progress.run(GameLoadStage::Spawn, || {
@@ -182,19 +154,14 @@ impl GameOpening {
         })
       },
     );
-    let (configs, materials, items, shaders) = host_parts?;
-    let audio: LevelAudio = {
-      xrf_profiler::scope!("load audio");
-      GameSound::start()?
+    let (configs, materials, presentation) = host_parts?;
+    let host: GameRunHost = GameRunHost {
+      game: Arc::new(GameHost::new(tree, configs, materials)),
+      presentation: Arc::new(presentation),
     };
-    let host: Arc<GamePresentationHost> = Arc::new(
-      GamePresentationHost::new(Arc::new(GameHost::new(tree, configs, materials)), audio)
-        .with_shader_overrides(shaders)
-        .with_items(items),
-    );
 
     // Kept by the flow before the spawn is looked at, so a spawn that does not read leaves the host for the next start.
-    tell(GameOpened::Host(Arc::clone(&host)));
+    tell(GameOpened::Host(host.clone()));
 
     start(host, spawn?)
   }

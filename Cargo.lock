@@ -9861,6 +9861,7 @@ dependencies = [
  "xrf-game-state",
  "xrf-game-weapons",
  "xrf-game-world",
+ "xrf-job",
  "xrf-logging",
  "xrf-math",
  "xrf-physics",

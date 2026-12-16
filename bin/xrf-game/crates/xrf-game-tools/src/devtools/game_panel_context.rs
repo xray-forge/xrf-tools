@@ -89,7 +89,7 @@ impl<'a> GamePanelContext<'a> {
       inspected: tools.panels.get_inspected(),
       process_memory: tools.memory.get_last(),
       main_times: &context.main_times,
-      items: context.flow.get_host().map(|host| host.get_items()),
+      items: context.flow.get_presentation_host().map(|host| host.get_items()),
       item_icons: None,
       now,
     }

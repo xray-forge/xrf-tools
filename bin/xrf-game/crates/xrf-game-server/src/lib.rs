@@ -32,6 +32,7 @@ pub use crate::console::game_server_family::GameServerFamily;
 pub use crate::console::game_server_game::GameServerGame;
 pub use crate::console::game_server_line::GameServerLine;
 pub use crate::console::game_server_pace::GameServerPace;
+pub use crate::load::game_load_parts::GameLoadParts;
 pub use crate::load::game_load_progress::GameLoadProgress;
 pub use crate::load::game_load_stage::GameLoadStage;
 pub use crate::load::game_load_stage_state::GameLoadStageState;

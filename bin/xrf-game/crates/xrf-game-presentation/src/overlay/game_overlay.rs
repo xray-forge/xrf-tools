@@ -369,11 +369,16 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
     // Item pictures the last build drew, asked of the worker or leased as decoded, for the tools and screens alike.
     {
-      let host: Option<&Arc<GamePresentationHost>> = context.flow.get_host();
+      let host: Option<&Arc<GamePresentationHost>> = context.flow.get_presentation_host();
 
       self.item_icons.update(
         host.map(|host| host.get_items()),
-        || host.and_then(|host| host.get_host().get_file_system().search().ok()),
+        || {
+          context
+            .flow
+            .get_game_host()
+            .and_then(|game| game.get_file_system().search().ok())
+        },
         self.host.get_images(),
       );
     }
@@ -390,7 +395,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     // The main menu is filled only while it shows: with no game, or over one it holds.
     let holds: OverlayHolds = self.read_holds(context);
     let is_menu: bool = holds.is_menu;
-    let host: Option<&Arc<GamePresentationHost>> = context.flow.get_host();
+    let host: Option<&Arc<GamePresentationHost>> = context.flow.get_presentation_host();
     let running: Option<&GameRunning> = context.flow.get_running();
     let is_over_game: bool = running.is_some();
 
