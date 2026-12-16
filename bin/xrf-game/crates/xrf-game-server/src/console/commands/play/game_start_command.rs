@@ -2,12 +2,13 @@ use serde::{Deserialize, Serialize};
 use xrf_game_command::{CommandArguments, CommandDeclaration, CommandRefusal, CommandValues, Release};
 use xrf_game_console::{ConsoleAnswer, ConsoleDeclaration, ConsoleReply};
 use xrf_game_contract::Difficulty;
-use xrf_game_state::{GameFileSystem, GameLoadSource, GameRules};
+use xrf_game_state::{GameFileSystem, GameRules};
 
 use crate::console::commands::rules::game_rules_difficulty_command::GameRulesDifficultyCommand;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_family::GameServerFamily;
 use crate::console::game_server_line::GameServerLine;
+use crate::session::game_load_source::GameLoadSource;
 
 /// What `start` takes: the spawn to start from, the seed of its random draws and the difficulty it is played at.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, CommandArguments)]

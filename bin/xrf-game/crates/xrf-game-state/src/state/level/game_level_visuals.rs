@@ -9,9 +9,9 @@ use xrf_game_collision::ShellSource;
 /// the level played (`GameCaches::enter_level`).
 pub struct GameLevelVisuals {
   /// Skeletons of the bodies' visuals and the hands' model.
-  pub(crate) skeletons: Arc<dyn SkeletonSource>,
+  pub skeletons: Arc<dyn SkeletonSource>,
   /// Visuals props' shells are built from.
-  pub(crate) shells: Arc<dyn ShellSource>,
+  pub shells: Arc<dyn ShellSource>,
 }
 
 impl Debug for GameLevelVisuals {

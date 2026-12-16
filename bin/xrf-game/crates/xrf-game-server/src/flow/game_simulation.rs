@@ -8,8 +8,7 @@ use xrf_game_movement::{MovementEvent, MoverEvent};
 use xrf_game_objects::ObjectId;
 use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::{
-  GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameLevelLoader, GameRecordingRequest,
-  GameReplayVerdict, GameReplayVerdictSlot, GameSaveContext, GameSaveLoad, GameSession, GameState,
+  GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameSaveContext, GameSaveLoad, GameState,
 };
 
 use crate::console::game_server_game::GameServerGame;
@@ -17,6 +16,10 @@ use crate::flow::game_level_entered::GameLevelEntered;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::game_save_loaded::GameSaveLoaded;
 use crate::save::game_save_restored::GameSaveRestored;
+use crate::session::game_level_loader::GameLevelLoader;
+use crate::session::game_recording_request::GameRecordingRequest;
+use crate::session::game_session::GameSession;
+use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
 /// The running game's simulation, with no window: its loop over the state, the level it stands on and the levels it
 /// moves to, the recording it writes or replays, what its saves name it by, and the gameplay log and A-Life history
@@ -50,7 +53,7 @@ impl GameSimulation {
   /// # Errors
   ///
   /// Returns an error when the loop thread cannot be started.
-  pub fn start(session: GameSession) -> XrfResult<Self> {
+  pub(crate) fn start(session: GameSession) -> XrfResult<Self> {
     let GameSession {
       state,
       loop_session,

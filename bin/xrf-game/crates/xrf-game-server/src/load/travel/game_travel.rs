@@ -5,8 +5,7 @@ use std::task::Waker;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_state::{
-  GameCommand, GameFileSystem, GameLevel, GameLevelEntry, GameLevelLoader, GameLevelState, GamePauseReason,
-  GameWorldCommand,
+  GameCommand, GameFileSystem, GameLevel, GameLevelEntry, GameLevelState, GamePauseReason, GameWorldCommand,
 };
 use xrf_job::parallel::ThreadPool;
 
@@ -21,6 +20,7 @@ use crate::load::travel::game_arrival::GameArrival;
 use crate::load::travel::game_travel_level::GameTravelLevel;
 use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::load::travel::game_travelled::GameTravelled;
+use crate::session::game_level_loader::GameLevelLoader;
 
 /// Level change of the running game: reads on its own thread while the loop holds, the level for the world and, when
 /// the game enters it, its simulated part (`GameLevelLoader::read_state`), each on the pool at once, the part entered

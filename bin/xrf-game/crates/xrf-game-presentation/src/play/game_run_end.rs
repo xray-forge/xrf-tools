@@ -1,4 +1,4 @@
-use xrf_game_state::GameReplayVerdict;
+use xrf_game_server::GameReplayVerdict;
 
 use crate::play::game_quit_reason::GameQuitReason;
 

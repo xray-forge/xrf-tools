@@ -48,7 +48,7 @@ impl GameConfigs {
 
   /// Reads NPC profiles and specific characters from the files `[profiles]` lists, as a new game's start takes them;
   /// unreadable files and repeated ids become its issues.
-  pub(crate) fn read_characters(&self) -> GameStartCharacters {
+  pub fn read_characters(&self) -> GameStartCharacters {
     let started: Instant = Instant::now();
     let mut issues: ConfigIssues = ConfigIssues::default();
     let characters: Characters = self.read_listed_characters(&mut issues);

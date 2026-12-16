@@ -2,9 +2,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
-use xrf_game_server::{GameLoadId, GameLoadKind, GameServer, GameServerNotice, GameSimulation};
+use xrf_game_server::{GameLoadId, GameLoadKind, GameReplayVerdict, GameServer, GameServerNotice, GameSimulation};
 use xrf_game_settings::GameSettings;
-use xrf_game_state::GameReplayVerdict;
 
 use crate::load::game_loading::GameLoading;
 use crate::load::game_presentation_load::GamePresentationLoad;

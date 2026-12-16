@@ -1,5 +1,6 @@
 use xrf_game_console::{ConsoleAnswer, Pending};
-use xrf_game_state::GameLoadSource;
+
+use crate::session::game_load_source::GameLoadSource;
 
 /// Effect a line of the server's commands asks of play beyond the running game, applied by the console's runner once
 /// the line ran, in the order asked: the line borrows the running game, which a start or a stop within it would end.

@@ -14,9 +14,8 @@ use xrf_game_presentation::{
   GameConsole, GameLayerContext, GameLayers, GameOverlay, GamePlay, GamePlayerLayer, GamePresentationLoad,
   GameQuitReason, GameRunEnd, GameScreenshotTaker, GameStartup, GameWindowInput,
 };
-use xrf_game_server::{GameLoadId, GameServer, GameServerSaves};
+use xrf_game_server::{GameLoadId, GameLoadRequest, GameReplayOutcome, GameServer, GameServerSaves};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_game_state::{GameLoadRequest, GameReplayOutcome};
 use xrf_game_tools::{GameControlLayer, GameScreenshotDirectories, GameTools, GameWaitLog};
 use xrf_game_wire::{GameDescribeResult, GameLaunch};
 use xrf_job::ExecutionRequest;

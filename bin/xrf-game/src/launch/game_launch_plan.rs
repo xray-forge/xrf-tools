@@ -8,7 +8,8 @@ use clap::{CommandFactory, Parser};
 use xrf_directories::InstallLayout;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_save::{SaveFile, SaveRead};
-use xrf_game_state::{GameFileSystem, GameLoadRequest, GameLoadSource, GameRecordingRequest};
+use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
+use xrf_game_state::GameFileSystem;
 
 use crate::arguments::game_arguments::GameArguments;
 use crate::launch::game_launch_run::GameLaunchRun;

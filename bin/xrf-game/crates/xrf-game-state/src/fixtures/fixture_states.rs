@@ -1,5 +1,5 @@
-//! The simulation's test fixtures: the test games and their builders, the loop over one, the recorder and save codec
-//! of a test session, and the helpers the simulation's tests share. They name no window, presentation or tools type.
+//! The simulation's test fixtures: the test games and their builders, the loop over one, what a test session's saves
+//! name it by, and the helpers the simulation's tests share. They name no window, presentation or tools type.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -35,7 +35,6 @@ use xrf_game_vitals::{MetabolismConfig, StaminaConfig};
 use xrf_game_weapons::WeaponHand;
 use xrf_game_world::{GameWorld, RandomStreams};
 use xrf_gamemtl::GameMtlFile;
-use xrf_job::parallel::ThreadPool;
 use xrf_level::{LevelAiHeader, LevelAiNode, LevelAiNodes, LevelAiVersion, LevelCformFace, LevelCformGeometry};
 use xrf_math::glam::Vec3;
 use xrf_math::{Aabb, Vector3d};
@@ -45,15 +44,12 @@ use xrf_spawn::{
   SpawnPatrolsChunk, U32Bytes,
 };
 
-use crate::host::game_host::GameHost;
 use crate::model::weapon::game_weapon_model::GameWeaponModel;
 use crate::phase::game_channels::GameChannels;
 use crate::save::game_save_context::GameSaveContext;
 use crate::script::resolved_hooks::ResolvedHooks;
 use crate::script::script_callbacks::ScriptCallbacks;
-use crate::session::game_level_loader::GameLevelLoader;
 use crate::spawn::game_custom_data::GameCustomData;
-use crate::spawn::game_ladders::GameLadders;
 use crate::spawn::game_start::GameStart;
 use crate::state::game_caches::GameCaches;
 use crate::state::game_command::GameCommand;
@@ -568,17 +564,11 @@ pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGri
 }
 
 /// Returns visuals read through the fixtures' skeletons and shells, as the fixture state's caches read them.
-pub(crate) fn fixture_visuals() -> GameLevelVisuals {
+pub fn fixture_visuals() -> GameLevelVisuals {
   GameLevelVisuals {
     skeletons: Arc::new(FixtureSkeletons::of_fixture()),
     shells: Arc::new(FixtureShells::of_fixture()),
   }
-}
-
-/// Creates the reader a session of [`travel_state`] moves between levels with: the test graph's levels, with no ladder,
-/// read from `host`'s tree on `pool`.
-pub fn level_loader(host: Arc<GameHost>, pool: Arc<ThreadPool>) -> GameLevelLoader {
-  GameLevelLoader::new(host, Arc::new(graph()), Arc::new(GameLadders::default()), pool)
 }
 
 /// Creates the test graph with its levels named as the travel tests name them.

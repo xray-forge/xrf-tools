@@ -7,8 +7,8 @@ use xrf_game_command::CommandDeclaration;
 use xrf_game_console::ConsoleReply;
 use xrf_game_contract::Difficulty;
 use xrf_game_overlay::OverlayImages;
-use xrf_game_server::{GameServerEffect, GameStartCommand};
-use xrf_game_state::{GameLoadSource, GameRules};
+use xrf_game_server::{GameLoadSource, GameServerEffect, GameStartCommand};
+use xrf_game_state::GameRules;
 use xrf_game_ui::{UiMainMenuAsk, UiMainMenuItem};
 
 use crate::console::game_console::GameConsole;

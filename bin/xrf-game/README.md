@@ -524,12 +524,12 @@ the five simulation tiers whose normal dependencies reach a windowed crate (rend
 
 **Composition**, naming the three tiers above:
 
-- [xrf-game-state](crates/xrf-game-state/README.md): the simulation composed: state, phases, recording, saves.
+- [xrf-game-state](crates/xrf-game-state/README.md): the simulation composed: state, phases, a new game's start, saves.
 
 **Server**, naming the four tiers above and server crates, with no window and no transport:
 
-- [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: the reads of the running
-  game every caller asks, and the A-Life history.
+- [xrf-game-server](crates/xrf-game-server/README.md): the simulation's side with no window: games opened, recorded
+  and replayed, the reads of the running game every caller asks, and the A-Life history.
 
 **Presentation**, naming the simulation's tiers and presentation crates:
 

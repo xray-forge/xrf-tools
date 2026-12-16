@@ -1,33 +1,19 @@
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::time::Duration;
-
-use uuid::Uuid;
 use xrf_game_animation::{CreatureCycle, CreatureMotion};
-use xrf_game_loop::{LoopCommandLog, LoopObserver, LoopState, LoopStepper};
-use xrf_game_movement::MovementMode;
+use xrf_game_loop::{LoopState, LoopStepper};
 use xrf_game_navigation::{NavigationGrid, PatrolCommand, PatrolRouteType};
 use xrf_game_objects::ObjectPlace;
 use xrf_math::glam::{Vec3, Vec3Swizzles};
 
-use crate::fixtures::fixture_recording::recorder;
+use crate::fixtures::fixture_digests::{assert_same_digests, take_digests};
 use crate::fixtures::fixture_states::{
-  PATROL, follow_patrol, load_next_level, navigation_grid, patrol_state, squad_id, squad_members, squad_state,
-  walker_id,
+  PATROL, STEP, follow_patrol, navigation_grid, patrol_state, squad_id, squad_members, squad_state, walker_id,
 };
-use crate::record::game_recorded_command::GameRecordedCommand;
-use crate::record::game_recorded_digest::GameRecordedDigest;
-use crate::record::game_recorder::GameRecorder;
-use crate::record::game_recording_header::GameRecordingHeader;
-use crate::record::game_recording_line::GameRecordingLine;
-use crate::record::game_replay_check::GameReplayCheck;
-use crate::state::digest::game_state_digest::GameStateDigest;
+use crate::state::digest::game_state_digests::GameStateDigests;
 use crate::state::game_command::GameCommand;
-use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
-/// Length of the recorded session in ticks.
+/// Length of a session in ticks.
 const TICKS: u64 = 1_000;
 
 /// Tick the walk starts at.
@@ -44,19 +30,6 @@ fn commands_at(tick: u64) -> Vec<GameCommand> {
       object: walker_id().get_raw(),
     }))],
     _ => Vec::new(),
-  }
-}
-
-fn header() -> GameRecordingHeader {
-  GameRecordingHeader {
-    version: GameRecordingHeader::VERSION,
-    spawn: String::from("all"),
-    spawn_guid: Uuid::nil(),
-    seed: 7,
-    rules: GameRules::default(),
-    mode: MovementMode::Fly,
-    tick_rate: 100,
-    fields: Vec::new(),
   }
 }
 
@@ -87,100 +60,35 @@ fn squad_commands_at(tick: u64) -> Vec<GameCommand> {
   }
 }
 
-/// A session recorded to a file and the same game stepped again from the file's lines.
-struct Replayed {
-  recorded: LoopStepper<GameState>,
-  replayed: LoopStepper<GameState>,
-  /// Patrol commands the file holds, in order.
-  patrols: Vec<PatrolCommand>,
+/// A session stepped to its end, with its state's digests on the way.
+struct Session {
+  stepper: LoopStepper<GameState>,
+  digests: Vec<GameStateDigests>,
 }
 
-/// Records [`TICKS`] ticks of the game `create` makes taking the commands of `commands_at`, showing `observe` each
-/// step, then steps a new such game through the file's lines, checking it meets every digest.
-fn record_and_replay(
-  create: fn() -> GameState,
+/// Steps `game` [`TICKS`] ticks taking the commands of `commands_at`, showing `observe` each step.
+fn step_session(
+  game: GameState,
   commands_at: fn(u64) -> Vec<GameCommand>,
   mut observe: impl FnMut(u64, &LoopStepper<GameState>),
-) -> Replayed {
-  let file: PathBuf = std::env::temp_dir().join(format!(
-    "xrf-game-patrol-{}-{:?}.jsonl",
-    std::process::id(),
-    std::thread::current().id()
-  ));
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), create());
+) -> Session {
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+  let mut digests: Vec<GameStateDigests> = Vec::new();
 
-  {
-    let mut recorder: GameRecorder = recorder(&file, &header());
-
-    for tick in 0..TICKS {
-      let commands: Vec<GameCommand> = commands_at(tick);
-
-      recorder.on_commands(tick, &commands);
-      stepper.step(commands).expect("a step");
-      recorder.on_step(&stepper);
-      observe(tick, &stepper);
-    }
-    // Dropped, the recorder writes where the session ended.
+  for tick in 0..TICKS {
+    stepper.step(commands_at(tick)).expect("a step");
+    digests.extend(take_digests(&stepper));
+    observe(tick, &stepper);
   }
 
-  let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
-  let mut digests: BTreeMap<u64, GameRecordedDigest> = BTreeMap::new();
-  let mut fields: Vec<String> = Vec::new();
-  let mut patrols: Vec<PatrolCommand> = Vec::new();
-
-  for line in std::fs::read_to_string(&file).expect("the recording reads").lines() {
-    match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-      GameRecordingLine::Header(read) => {
-        fields.clone_from(&read.fields);
-        assert_eq!(read, header().with_opened(fields.clone(), GameRules::default()));
-      }
-      GameRecordingLine::Command { tick, command } => {
-        if let GameRecordedCommand::World(GameWorldCommand::Patrol(command)) = &command {
-          patrols.push(command.clone());
-        }
-
-        log
-          .push(tick, command.into_command(&mut load_next_level).expect("a command"))
-          .expect("in order");
-      }
-      GameRecordingLine::Digest { tick, digest, fields } => {
-        digests.insert(
-          tick,
-          GameRecordedDigest::read(digest, &fields).expect("the fields read"),
-        );
-      }
-      GameRecordingLine::Load { tick, .. } => panic!("the patrol loads at tick {tick}, which it never does"),
-      GameRecordingLine::End { tick } => log.end_at(tick),
-    }
-  }
-
-  assert_eq!(digests.len() as u64, TICKS / GameStateDigest::INTERVAL);
-
-  // Stepped again from the same game through the file's own lines, the state follows the recording digest for digest.
-  let mut replayed: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), create());
-  let mut check: GameReplayCheck = GameReplayCheck::new(digests.clone(), TICKS, fields);
-
-  for tick in 0..log.get_end() {
-    replayed.step(log.take_at(tick)).expect("a step");
-    check.compare(replayed.get_time().tick, replayed.get_state());
-  }
-
-  assert_eq!(check.get_parted_at(), None);
-  assert_eq!(check.count_matched(), digests.len());
-  std::fs::remove_file(&file).expect("the recording is removed");
-
-  Replayed {
-    recorded: stepper,
-    replayed,
-    patrols,
-  }
+  Session { stepper, digests }
 }
 
 #[test]
-fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
-  let start: Vec3 = walker_at(&LoopStepper::new(Duration::from_millis(10), squad_state()));
+fn walks_a_squads_follow_and_stop_to_the_same_digests_every_time() {
+  let start: Vec3 = walker_at(&LoopStepper::new(STEP, squad_state()));
   let mut followers_walked: bool = false;
-  let replayed: Replayed = record_and_replay(squad_state, squad_commands_at, |tick, stepper| {
+  let walked: Session = step_session(squad_state(), squad_commands_at, |tick, stepper| {
     let state: &GameState = stepper.get_state();
 
     if tick == STOPPED - 1 {
@@ -221,64 +129,41 @@ fn records_a_squads_follow_and_stop_and_replays_them_to_every_digest() {
   });
 
   assert!(followers_walked, "the followers came up behind their commander");
-  assert!(walker_at(&replayed.recorded).distance(start) > 3.0);
-  assert!(replayed.recorded.get_state().world.stores.navigation.slots.is_empty());
-  assert!(
-    replayed
-      .recorded
-      .get_state()
-      .world
-      .stores
-      .navigation
-      .requests
-      .is_empty()
-  );
-  assert_eq!(
-    replayed.patrols,
-    [
-      PatrolCommand::Follow {
-        object: squad_id().get_raw(),
-        patrol: String::from(PATROL),
-        route_type: PatrolRouteType::Continue,
-      },
-      PatrolCommand::Stop {
-        object: squad_id().get_raw()
-      }
-    ]
-  );
-  assert_eq!(walker_at(&replayed.replayed), walker_at(&replayed.recorded));
+  assert!(walker_at(&walked.stepper).distance(start) > 3.0);
+  assert!(walked.stepper.get_state().world.stores.navigation.slots.is_empty());
+  assert!(walked.stepper.get_state().world.stores.navigation.requests.is_empty());
+
+  let again: Session = step_session(squad_state(), squad_commands_at, |_, _| {});
+
+  assert_same_digests(&walked.digests, &again.digests, TICKS);
+  assert_eq!(walker_at(&again.stepper), walker_at(&walked.stepper));
 }
 
 #[test]
-fn records_a_follow_and_a_stop_and_replays_them_to_every_digest() {
-  let start: Vec3 = walker_at(&LoopStepper::new(Duration::from_millis(10), patrol_state()));
+fn walks_a_follow_and_a_stop_to_the_same_digests_every_time() {
+  let start: Vec3 = walker_at(&LoopStepper::new(STEP, patrol_state()));
   let mut stopped_at: Vec3 = start;
-  let replayed: Replayed = record_and_replay(patrol_state, commands_at, |tick, stepper| {
+  let walked: Session = step_session(patrol_state(), commands_at, |tick, stepper| {
     if tick == STOPPED {
       stopped_at = walker_at(stepper);
     }
   });
-  let stepper: &LoopStepper<GameState> = &replayed.recorded;
+  let stepper: &LoopStepper<GameState> = &walked.stepper;
 
   // The walker walked several metres while it followed, and stood where the stop found it.
   assert!(stopped_at.distance(start) > 3.0, "{start} to {stopped_at}");
   assert_eq!(walker_at(stepper), stopped_at);
   assert!(stepper.get_state().world.stores.navigation.routes.is_empty());
-  assert_eq!(
-    replayed.patrols,
-    [
-      follow_patrol(),
-      PatrolCommand::Stop {
-        object: walker_id().get_raw()
-      }
-    ]
-  );
-  assert_eq!(walker_at(&replayed.replayed), stopped_at);
+
+  let again: Session = step_session(patrol_state(), commands_at, |_, _| {});
+
+  assert_same_digests(&walked.digests, &again.digests, TICKS);
+  assert_eq!(walker_at(&again.stepper), stopped_at);
 }
 
 #[test]
 fn a_following_creature_plays_its_walk_from_the_tick_it_set_off() {
-  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), patrol_state());
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, patrol_state());
   let motion_at = |stepper: &LoopStepper<GameState>| -> CreatureMotion {
     stepper
       .get_state()
@@ -321,7 +206,7 @@ fn walks_a_creature_on_the_levels_ai_map_and_toward_its_points_on_a_level_withou
 
     state.level.navigation_grid = navigation_grid;
 
-    let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), state);
+    let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, state);
 
     stepper
       .step([GameCommand::World(GameWorldCommand::Patrol(follow_patrol()))])

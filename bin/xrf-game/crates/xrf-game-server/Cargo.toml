@@ -2,7 +2,7 @@
 name = "xrf-game-server"
 version = "0.1.0"
 publish = false
-description = "XRF game: the simulation's side of the game with no window: the reads of the running game every caller asks, and the A-Life history"
+description = "XRF game: the simulation's side of the game with no window: games opened, recorded and replayed, the reads of the running game every caller asks, and the A-Life history"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -17,12 +17,13 @@ tier = "server"
 # Shared test helpers for a dependent crate's tests: a test game run with no window, the line it lends the server's
 # commands, the waits and read-backs of the lines they answer, and a server on a generated tree playing the test game.
 # Nothing in a normal build turns this on.
-fixtures = ["xrf-game-state/fixtures", "xrf-job/testing", "xrf-logging/fixtures", "dep:xrf-chunk", "dep:xrf-gamemtl", "dep:xrf-testing"]
+fixtures = ["xrf-game-state/fixtures", "xrf-job/testing", "xrf-logging/fixtures", "dep:xrf-chunk", "dep:xrf-testing"]
 
 [dependencies]
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
 xrf-build-info = { workspace = true }
 xrf-chunk = { workspace = true, optional = true }
 xrf-collections = { workspace = true }
@@ -31,6 +32,7 @@ xrf-game-alife = { workspace = true }
 xrf-game-animation = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-game-body = { workspace = true }
+xrf-game-collision = { workspace = true }
 xrf-game-command = { workspace = true }
 xrf-game-console = { workspace = true }
 xrf-game-contract = { workspace = true }
@@ -46,8 +48,9 @@ xrf-game-save = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-weapons = { workspace = true }
 xrf-game-world = { workspace = true }
-xrf-gamemtl = { workspace = true, optional = true }
+xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true }
+xrf-level = { workspace = true }
 xrf-level-source = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
@@ -55,6 +58,7 @@ xrf-physics = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-spawn = { workspace = true }
 xrf-testing = { workspace = true, optional = true }
+xrf-text = { workspace = true }
 
 [dev-dependencies]
 xrf-chunk = { workspace = true }
@@ -62,7 +66,6 @@ xrf-game-attributes = { workspace = true }
 xrf-game-config = { workspace = true }
 xrf-game-effects = { workspace = true }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
-xrf-gamemtl = { workspace = true }
 xrf-job = { workspace = true, features = ["testing"] }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 xrf-testing = { workspace = true }

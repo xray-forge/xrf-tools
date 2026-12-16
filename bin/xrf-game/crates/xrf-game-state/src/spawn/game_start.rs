@@ -37,11 +37,11 @@ use crate::time::game_clock::GameClock;
 /// New game start read from the tree spawn and the run's configs while the level opens: spawn objects and the player,
 /// the game graph and patrols, A-Life's settings, resolved hooks, start graph level, every level's ladders, and player,
 /// sound, bullet, creature, attribute and effect configs.
-pub(crate) struct GameStart {
-  pub(crate) objects: ObjectRegistry,
+pub struct GameStart {
+  pub objects: ObjectRegistry,
   pub(crate) player: ObjectId,
   /// The spawn's game graph, shared with the level loader and the game's static data.
-  pub(crate) graph: Arc<GameGraph>,
+  pub graph: Arc<GameGraph>,
   /// The spawn's patrol paths by name.
   pub(crate) patrols: GamePatrols,
   /// A-Life's settings from `[alife]`.
@@ -53,7 +53,7 @@ pub(crate) struct GameStart {
   pub(crate) level: String,
   pub(crate) graph_level: Option<u8>,
   /// Every level's ladders, shared with the levels the game moves to.
-  pub(crate) ladders: Arc<GameLadders>,
+  pub ladders: Arc<GameLadders>,
   pub(crate) player_config: GamePlayerConfig,
   /// Collide sound volumes from `[sound]`.
   pub(crate) material_sounds: MaterialSoundsConfig,
@@ -100,7 +100,7 @@ impl GameStart {
   /// # Errors
   ///
   /// Returns an error when the hooks do not resolve.
-  pub(crate) fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
+  pub fn read(parts: GameStartParts<'_>) -> XrfResult<Self> {
     let GameStartParts {
       spawn: GameSpawnStart {
         spawn,

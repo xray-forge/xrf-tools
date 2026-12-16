@@ -7,6 +7,7 @@ pub(crate) mod flow;
 pub(crate) mod load;
 pub(crate) mod read;
 pub(crate) mod save;
+pub(crate) mod session;
 #[cfg(test)]
 mod tests;
 
@@ -88,3 +89,12 @@ pub use crate::save::game_save_listing::GameSaveListing;
 pub use crate::save::game_save_written::GameSaveWritten;
 pub use crate::save::game_saves_listed::GameSavesListed;
 pub use crate::save::game_server_saves::GameServerSaves;
+pub use crate::session::game_load_request::GameLoadRequest;
+pub use crate::session::game_load_source::GameLoadSource;
+pub use crate::session::game_recording_request::GameRecordingRequest;
+pub use crate::session::read::game_session_read_observer::GameSessionReadObserver;
+pub use crate::session::read::game_session_read_stage::GameSessionReadStage;
+pub use crate::session::record::game_recording_header::GameRecordingHeader;
+pub use crate::session::record::game_replay::GameReplay;
+pub use crate::session::record::game_replay_outcome::GameReplayOutcome;
+pub use crate::session::record::game_replay_verdict::GameReplayVerdict;

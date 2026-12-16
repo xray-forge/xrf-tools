@@ -2,8 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_overlay::OverlayLoading;
-use xrf_game_server::{GameLoadProgress, GameLoadStage};
-use xrf_game_state::{GameSessionReadObserver, GameSessionReadStage};
+use xrf_game_server::{GameLoadProgress, GameLoadStage, GameSessionReadObserver, GameSessionReadStage};
 use xrf_renderer_contract::{RenderLoadReport, RenderSettleReport};
 
 use crate::load::game_loading::GameLoading;

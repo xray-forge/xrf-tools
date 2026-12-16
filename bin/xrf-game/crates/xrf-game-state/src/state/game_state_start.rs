@@ -37,7 +37,7 @@ impl GameState {
   /// # Errors
   ///
   /// Returns an internal error when the game holds no record of its player.
-  pub(crate) fn of_start(start: GameStart, parts: GameStateParts<'_>) -> XrfResult<Self> {
+  pub fn of_start(start: GameStart, parts: GameStateParts<'_>) -> XrfResult<Self> {
     let GameStateParts {
       seed,
       rules,

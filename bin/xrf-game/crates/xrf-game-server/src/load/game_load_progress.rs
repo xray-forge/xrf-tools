@@ -1,10 +1,11 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use xrf_collections::OrderedMap;
-use xrf_game_state::{GameSessionReadObserver, GameSessionReadStage};
 
 use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_load_stage_state::GameLoadStageState;
+use crate::session::read::game_session_read_observer::GameSessionReadObserver;
+use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
 /// The simulation's load progress by stage, shared between the load's threads and whoever shows it. Stages begin and
 /// end, each an equal share as in X-Ray's loading screen; each stage's time is logged when it ends.

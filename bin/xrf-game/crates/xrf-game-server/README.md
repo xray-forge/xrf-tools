@@ -22,9 +22,9 @@ deletions, and the saves loads read, which the server's pump puts in place or op
 the console, the panels and the bridge ask (`GameRead`, the reads of A-Life, objects, finds, inventories, weapons,
 patrols, hooks, the rules and the state's archive, and `GamePanelRead`); the A-Life history the simulation keeps from
 the events it takes (`GameAlifeHistory`); and a load's progress by the simulation's stages (`GameLoadProgress`), which
-presentation's loading view follows beside its own. It names the simulation's crates and the state, never a window,
-presentation, the tools, the control endpoint's wire or the game's root, as its tier says ([crate
-tiers](../../README.md#how-it-fits-together)).
+presentation's loading view follows beside its own. It opens every game's session and records and replays it
+(`session/`). It names the simulation's crates and the state, never a window, presentation, the tools, the control
+endpoint's wire or the game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)).
 
 ## Parts
 
@@ -35,15 +35,33 @@ tiers](../../README.md#how-it-fits-together)).
 | `load/`    | A load's progress, hold, thread and parts: an opening, a level change, a save put in place (`restore/`).   |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The run's saves, the save job and its frame, the save commands' answers, how a save is told to a person.   |
+| `session/` | A game's session opened from a load's request (`read/`), its recording and replay (`record/`), its levels. |
 
 Every item is `pub(crate)` unless presentation, `xrf-game-tools`, the root or the `fixtures` feature need it; those are
 `pub` and re-exported at the crate root (`GameServer`, its notices, the game it opened and the level it entered, the
 flow stage, the load's id and kind, the run's host, `GameSimulation`, `GameRead`, `GamePanelRead`, `GameAlifeHistory`,
 the console family, line and effects, the commands whose lines presentation, the tools and the root build, the run's saves,
-the frame a save takes as its thumbnail and the save answers, the load progress, its stages and the stage state presentation times its own stages with,
-and the reads and reports they name).
+the frame a save takes as its thumbnail and the save answers, the load's request with its game and recording, a
+recording's header, replay and verdict, the load progress, its stages and the stage state presentation times its own
+stages with, the stages and observer of the session's read, and the reads and reports they name).
 A read's console lines are its own (`GameRead::describe`); the weapon report names a fire mode as the HUD shows it
 (`GameWeaponReport::format_fire_mode`).
+
+## Opening a session
+
+A load opens a session in two calls, on the run's host: `GameSpawnStart::of_spawn` over the spawn it read
+(`GameFileSystem::read_spawn`), then `GameSessionOpening::open` with the request, the host, the spawn's start and the
+run's build, on a `GameSessionReadContext` (the pool it reads on and the observer of its stages). It reads the actor's
+`GameLevel` beside `GameSessionRead::read` and opens `GameSession::open` over both with `GameSessionParts::of_level`
+(the start camera, the visuals bodies and shells read through, and the build the saves name), answering the session and
+the level the caller presents it by (`GameLevelSession`). The recording opens first, so one that does not read or write
+stops the read before any of the simulation's level files is read; the start then reads beside the level's physics and
+AI map. The read's error is told before the level's. Tests open a session over the same read with fixture parts. Later
+levels are read by `GameLevelLoader`, whether the game travels or a replay enters them.
+
+`GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back and `GameReplayCheck`
+compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's fields, each digest line
+keeps their 32-bit values, and a parting names the fields that moved.
 
 ## Fixtures
 
@@ -58,5 +76,6 @@ the generated tree's crates. Nothing in a normal build turns it on.
 
 Run `cargo test --locked -p xrf-game-server` from the repository root. Its tests run each read over a test game from
 `xrf-game-state`'s fixtures, and its commands through its own registry over that game with no window
-(`tests/console/`); tests of how presentation wraps them, forwards their supplied lists or applies their effects stay
-in presentation.
+(`tests/console/`). Sessions are opened from a generated tree, recorded and replayed in `tests/session/`, a new game at
+the digest `xrf-game-state` pins. Tests of how presentation wraps them, forwards their supplied lists or applies their
+effects stay in presentation.

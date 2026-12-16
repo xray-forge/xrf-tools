@@ -9,7 +9,7 @@ use xrf_spawn::{AlifeObjectInherited, Shape, SpawnPlacedObjects};
 /// Ladders of the spawn's climbable objects by game graph level, read once as a new game starts and handed to each
 /// level the game enters. Climbables are always online and never move, so a level's ladders are fixed.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct GameLadders {
+pub struct GameLadders {
   levels: BTreeMap<u8, Arc<[MovementLadder]>>,
 }
 
@@ -54,7 +54,7 @@ impl GameLadders {
   }
 
   /// Returns the ladders of graph level `level`, none for a level without any or off the graph.
-  pub(crate) fn get(&self, level: Option<u8>) -> Arc<[MovementLadder]> {
+  pub fn get(&self, level: Option<u8>) -> Arc<[MovementLadder]> {
     level
       .and_then(|level| self.levels.get(&level))
       .map_or_else(|| Arc::from([]), Arc::clone)

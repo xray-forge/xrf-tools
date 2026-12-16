@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use xrf_game_movement::MovementMode;
 use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, next_level};
-use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameRules, GameWorldCommand};
+use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameWorldCommand};
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{create_played_server, create_server, wait_failure};
@@ -17,6 +17,8 @@ use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_load_stage::GameLoadStage;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ShownParts;
 
 /// Upper bound for every wait, so a broken contract fails rather than hangs.

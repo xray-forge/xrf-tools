@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_game_contract::MovementHeading;
-use xrf_game_state::GameReplayVerdict;
 
 use crate::flow::game_server_entered::GameServerEntered;
 use crate::flow::game_server_opened::GameServerOpened;
@@ -10,6 +9,7 @@ use crate::load::game_load_id::GameLoadId;
 use crate::load::game_load_kind::GameLoadKind;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
+use crate::session::record::game_replay_verdict::GameReplayVerdict;
 
 /// News of the server's flow for whoever shows the game, taken in order after each line's effects and once a frame
 /// after the server's pump (`GameServer::take_notices`).

@@ -7,8 +7,8 @@ use xrf_build_info::build_info;
 use xrf_chunk::ChunkWriter;
 use xrf_game_loop::LoopSession;
 use xrf_game_movement::MovementMode;
-use xrf_game_state::fixtures::fixture_states::{level_loader, save_context, travel_state};
-use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRules, GameSession, GameState};
+use xrf_game_state::fixtures::fixture_states::{save_context, travel_state};
+use xrf_game_state::{GameRules, GameState};
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::testing::create_test_pool;
 use xrf_testing::GeneratedTree;
@@ -20,6 +20,10 @@ use crate::flow::game_server_notice::GameServerNotice;
 use crate::load::game_load_parts::GameLoadParts;
 use crate::load::opening::game_opened_session::GameOpenedSession;
 use crate::load::opening::game_run_host::GameRunHost;
+use crate::session::game_level_loader::GameLevelLoader;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
+use crate::session::game_session::GameSession;
 
 /// Writes the tree named `name`, which mounts as a run's host, holding the configs and a material library of none, and
 /// no spawn or level: a game started on it fails once its host is built, and a level change on it reads nothing.
@@ -77,6 +81,12 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
   // One name for the session and its state, as an opening reads both from the spawn.
   state.level.name.clone_from(&level);
 
+  let levels: GameLevelLoader = GameLevelLoader::new(
+    Arc::clone(&host.game),
+    Arc::clone(&state.static_data.graph),
+    Arc::default(),
+    Arc::new(create_test_pool(1)),
+  );
   let mut session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),
     state,
@@ -84,7 +94,7 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
     recording: None,
     replay_verdict: None,
     level,
-    levels: level_loader(Arc::clone(&host.game), Arc::new(create_test_pool(1))),
+    levels,
     tick: 0,
   };
 

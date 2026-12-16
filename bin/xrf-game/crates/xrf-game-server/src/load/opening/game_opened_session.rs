@@ -2,7 +2,6 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::XrfResult;
-use xrf_game_state::{GameLevelSession, GameLoadRequest, GameSession, GameSessionOpening, GameSessionReadContext};
 use xrf_job::parallel::ThreadPool;
 use xrf_level_source::LevelEnvironment;
 
@@ -10,6 +9,11 @@ use crate::load::game_load_parts::GameLoadParts;
 use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::opening::game_opening_start::GameOpeningStart;
 use crate::load::opening::game_run_host::GameRunHost;
+use crate::session::game_level_session::GameLevelSession;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_session::GameSession;
+use crate::session::game_session_opening::GameSessionOpening;
+use crate::session::read::game_session_read_context::GameSessionReadContext;
 
 /// A session opened with the parts a run showing it reads beside it: the run's host, the parts' start, what the level
 /// is shown by and the level's environment.

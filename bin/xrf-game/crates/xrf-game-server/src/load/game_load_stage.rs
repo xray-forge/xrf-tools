@@ -1,4 +1,4 @@
-use xrf_game_state::GameSessionReadStage;
+use crate::session::read::game_session_read_stage::GameSessionReadStage;
 
 /// The simulation's load stage, named by a loading view and timed in the log. Each load lists its stages: only the
 /// run's first mounts the tree. A run that shows the game adds the stages of its own after these.

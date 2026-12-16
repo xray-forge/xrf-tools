@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use xrf_game_state::GameLevelLoader;
-
 use crate::load::game_load_parts::GameLoadParts;
+use crate::session::game_level_loader::GameLevelLoader;
 
 /// A level change asked of the running game: graph level `name`, read with the game's `levels` and the parts' run
 /// `host`, its simulated part too unless the loop `entered` it already, its loading picture picked by `seed`.

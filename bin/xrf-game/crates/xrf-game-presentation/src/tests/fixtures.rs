@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use xrf_game_server::fixtures::fixture_game_server::create_server;
-use xrf_game_server::{GameLoadId, GameServer, GameServerNotice};
-use xrf_game_state::{GameLoadSource, GameRules};
+use xrf_game_server::{GameLoadId, GameLoadSource, GameServer, GameServerNotice};
+use xrf_game_state::GameRules;
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::game_console::GameConsole;

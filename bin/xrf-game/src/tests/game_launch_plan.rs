@@ -6,7 +6,8 @@ use clap::error::ErrorKind;
 use serde_json::{Value, json};
 use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementMode;
-use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingRequest, GameRules};
+use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
+use xrf_game_state::GameRules;
 use xrf_game_wire::GameLaunch;
 use xrf_testing::SnapshotFile;
 

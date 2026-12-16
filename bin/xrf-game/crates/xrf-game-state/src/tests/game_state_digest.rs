@@ -33,6 +33,7 @@ use xrf_physics::CharacterControllerSettings;
 use xrf_spawn::ClsId;
 
 use crate::creature::attack_order::AttackOrder;
+use crate::fixtures::fixture_digests::assert_pinned;
 use crate::fixtures::fixture_states::{
   LEVEL, PATROL, edit_inventory, follow_patrol, patrol_state, player_control, press, squad_id, squad_state, state,
   static_data_mut, walker_id,
@@ -48,7 +49,6 @@ use crate::state::game_static_data::GameStaticData;
 use crate::state::game_stores::GameStores;
 use crate::state::game_world_command::GameWorldCommand;
 use crate::state::level::game_level_state::GameLevelState;
-use crate::tests::fixtures::assert_pinned;
 use crate::time::game_clock::GameClock;
 use crate::time::game_time::GameTime;
 use crate::time::game_time_command::GameTimeCommand;

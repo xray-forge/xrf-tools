@@ -9837,6 +9837,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "uuid",
  "xrf-build-info",
  "xrf-chunk",
  "xrf-collections",
@@ -9846,6 +9847,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-game-attributes",
  "xrf-game-body",
+ "xrf-game-collision",
  "xrf-game-command",
  "xrf-game-config",
  "xrf-game-console",
@@ -9865,6 +9867,7 @@ dependencies = [
  "xrf-game-world",
  "xrf-gamemtl",
  "xrf-job",
+ "xrf-level",
  "xrf-level-source",
  "xrf-logging",
  "xrf-math",
@@ -9872,6 +9875,7 @@ dependencies = [
  "xrf-profiler",
  "xrf-spawn",
  "xrf-testing",
+ "xrf-text",
 ]
 
 [[package]]
@@ -9929,7 +9933,6 @@ version = "0.1.0"
 dependencies = [
  "log",
  "serde",
- "serde_json",
  "uuid",
  "xrf-build-info",
  "xrf-character",
@@ -9977,7 +9980,6 @@ dependencies = [
  "xrf-session",
  "xrf-spawn",
  "xrf-testing",
- "xrf-text",
  "xrf-vfs",
  "xrf-visual",
 ]

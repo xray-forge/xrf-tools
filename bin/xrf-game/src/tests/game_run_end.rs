@@ -2,7 +2,7 @@
 //! ended, exiting 0 when it passed and with the wire's parted code when it parted.
 
 use xrf_game_presentation::{GameConsoleSource, GameQuitReason, GameRunEnd};
-use xrf_game_state::GameReplayVerdict;
+use xrf_game_server::GameReplayVerdict;
 use xrf_game_wire::GameLaunch;
 
 use crate::run::game_run::GameRun;

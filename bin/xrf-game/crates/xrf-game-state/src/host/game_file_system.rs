@@ -191,7 +191,7 @@ impl GameFileSystem {
   }
 
   /// Returns where level `name` of the tree is read from, `levels\<name>`, whose files the level's reads name.
-  pub(crate) fn create_level_source(name: &str) -> LevelSource {
+  pub fn create_level_source(name: &str) -> LevelSource {
     LevelSource::Asset {
       logical_path: format!("{}\\{name}", Self::LEVELS_DIRECTORY),
     }

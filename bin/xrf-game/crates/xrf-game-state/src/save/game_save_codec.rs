@@ -11,7 +11,7 @@ use crate::state::game_state::GameState;
 /// Writes the state as the whole save file a player's save writes, without its thumbnail, and loads one back, for saves
 /// kept beside the game rather than in its store: the loads a recording keeps and the save-load round trip.
 #[derive(Clone)]
-pub(crate) struct GameSaveCodec {
+pub struct GameSaveCodec {
   /// What the session's saves name the game by.
   pub context: Arc<GameSaveContext>,
 }
@@ -26,7 +26,7 @@ impl GameSaveCodec {
   /// # Errors
   ///
   /// Returns an error for a name a save cannot take, or a state or file that does not encode.
-  pub(crate) fn encode(&self, tick: u64, state: &GameState, name: &str) -> XrfResult<Vec<u8>> {
+  pub fn encode(&self, tick: u64, state: &GameState, name: &str) -> XrfResult<Vec<u8>> {
     let snapshot: GameSaveSnapshot = GameSaveSnapshot::of(tick, state);
     let name: SaveName = SaveName::new(name)?;
 
@@ -45,7 +45,7 @@ impl GameSaveCodec {
   ///
   /// Returns an error, with the state as it was, for a file that does not read, a save of another tick, or a load
   /// refused (`GameSaveLoad::apply`).
-  pub(crate) fn load(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<GameSaveLoad> {
+  pub fn load(&self, tick: u64, state: &mut GameState, bytes: &[u8]) -> XrfResult<GameSaveLoad> {
     let SaveFile {
       header,
       thumbnail: _,

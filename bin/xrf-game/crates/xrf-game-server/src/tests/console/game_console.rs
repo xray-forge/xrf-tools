@@ -10,15 +10,14 @@ use xrf_game_contract::Difficulty;
 use xrf_game_loop::{GameLoop, LoopCommandLog, LoopSession};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, STALKERS, next_level, player_id};
-use xrf_game_state::{
-  GameCommand, GameLoadSource, GamePauseReason, GameRules, GameState, GameTimeCommand, GameWorldCommand,
-};
+use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameState, GameTimeCommand, GameWorldCommand};
 
 use crate::console::commands::play::game_stop_command::GameStopCommand;
 use crate::console::game_server_effect::GameServerEffect;
 use crate::console::game_server_game::GameServerGame;
 use crate::console::game_server_line::GameServerLine;
 use crate::fixtures::fixture_server::{WAIT, wait_line};
+use crate::session::game_load_source::GameLoadSource;
 use crate::tests::fixtures::ServerConsole;
 
 #[test]

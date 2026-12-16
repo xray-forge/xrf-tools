@@ -1,31 +1,23 @@
 //! Holds that scripts reach the world at its seams as monolith's do: a before-hit guard vetoes and rewrites the hit
 //! in place, reads its own writes, kills by setting health and creates an object whose id and position it reads at
 //! once; what scripts keep per object moves the digest; callbacks fire on shots, hits and deaths, binders update each
-//! tick, and a session with script data records and replays to the same digests.
+//! tick, and a session with script data steps to the same digests every time.
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use uuid::Uuid;
 use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
-use xrf_game_loop::{LoopObserver, LoopStepper};
-use xrf_game_movement::{MovementEvent, MovementInput, MovementMode};
+use xrf_game_loop::LoopStepper;
+use xrf_game_movement::{MovementEvent, MovementInput};
 use xrf_game_objects::ObjectId;
 use xrf_game_script::{CallbackKind, ScriptBinder, ScriptValue};
 use xrf_game_world::{Persistent, Store};
 use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{ATTACK_TICKS, add_shooter, arm, armed_state, attack, run};
-use crate::fixtures::fixture_recording::recorder;
+use crate::fixtures::fixture_digests::{assert_same_digests, take_digests};
 use crate::fixtures::fixture_states::{player_control, player_id, walking_state};
-use crate::record::game_recorded_digest::GameRecordedDigest;
-use crate::record::game_recorder::GameRecorder;
-use crate::record::game_recording_header::GameRecordingHeader;
-use crate::record::game_recording_line::GameRecordingLine;
-use crate::record::game_replay_check::GameReplayCheck;
 use crate::script::before_hit_guards::BeforeHitGuard;
 use crate::script::game_object_api::GameObjectApi;
 use crate::script::movement_listeners::MovementListener;
@@ -40,7 +32,6 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
-use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -380,11 +371,6 @@ fn refuses_a_function_no_hook_of_its_shape_takes() {
   assert!(ResolvedHooks::resolve(&unknown_kind).is_err(), "no such callback kind");
 }
 
-/// Returns a recording file unique to the test and run.
-fn recording_file(name: &str) -> PathBuf {
-  std::env::temp_dir().join(format!("xrf-game-scripts-{}-{name}.jsonl", std::process::id()))
-}
-
 /// The attack order the scripted sessions take at their first tick.
 fn attack_order(stalker: ObjectId) -> Vec<GameCommand> {
   vec![GameCommand::World(GameWorldCommand::Attack(GameAttackCommand {
@@ -393,73 +379,25 @@ fn attack_order(stalker: ObjectId) -> Vec<GameCommand> {
   }))]
 }
 
-/// Records the stalker's attack under the binding module to `file`, as the loop thread would, answering its digests.
-fn record_binding(file: &Path) -> BTreeMap<u64, GameRecordedDigest> {
-  let header: GameRecordingHeader = GameRecordingHeader {
-    version: GameRecordingHeader::VERSION,
-    spawn: String::from("all"),
-    spawn_guid: Uuid::nil(),
-    seed: 7,
-    rules: GameRules::default(),
-    mode: MovementMode::Walk,
-    tick_rate: 100,
-    fields: Vec::new(),
-  };
-  let mut recorder: GameRecorder = recorder(file, &header);
+/// Steps the stalker's attack under the binding module, returning its state's digests on the way.
+fn step_binding() -> Vec<GameStateDigests> {
   let (game, stalker): (GameState, ObjectId) = scripted(&binding());
   let mut stepper: LoopStepper<GameState> = new_stepper(game);
+  let mut digests: Vec<GameStateDigests> = Vec::new();
 
   for tick in 0..ATTACK_TICKS {
     let commands: Vec<GameCommand> = if tick == 0 { attack_order(stalker) } else { Vec::new() };
 
-    recorder.on_commands(tick, &commands);
     stepper.step(commands).expect("a step");
-    recorder.on_step(&stepper);
+    digests.extend(take_digests(&stepper));
   }
-
-  drop(recorder);
-
-  let digests: BTreeMap<u64, GameRecordedDigest> = std::fs::read_to_string(file)
-    .expect("the recording reads")
-    .lines()
-    .filter_map(
-      |line| match serde_json::from_str::<GameRecordingLine>(line).expect("a recording's line") {
-        GameRecordingLine::Digest { tick, digest, fields } => Some((
-          tick,
-          GameRecordedDigest::read(digest, &fields).expect("the fields read"),
-        )),
-        _ => None,
-      },
-    )
-    .collect();
-
-  std::fs::remove_file(file).expect("the recording is removed");
 
   digests
 }
 
 #[test]
-fn records_a_session_with_script_data_twice_to_the_same_digests_and_replays_it() {
-  let first: BTreeMap<u64, GameRecordedDigest> = record_binding(&recording_file("first"));
-  let second: BTreeMap<u64, GameRecordedDigest> = record_binding(&recording_file("second"));
-  let fields: Vec<String> = GameStateDigests::of(0, &walking_state()).list_fields();
-  let mut check: GameReplayCheck = GameReplayCheck::new(first.clone(), ATTACK_TICKS, fields);
-  let (game, stalker): (GameState, ObjectId) = scripted(&binding());
-  let mut stepper: LoopStepper<GameState> = new_stepper(game);
-
-  assert_eq!(first.len() as u64, ATTACK_TICKS / GameStateDigest::INTERVAL);
-  assert_eq!(first, second, "two recordings of one scripted session");
-
-  run(&mut stepper, attack_order(stalker), 1);
-  check.compare(stepper.get_time().tick, stepper.get_state());
-
-  for _ in 1..ATTACK_TICKS {
-    stepper.step([]).expect("a step");
-    check.compare(stepper.get_time().tick, stepper.get_state());
-  }
-
-  assert_eq!(check.get_parted_at(), None);
-  assert_eq!(check.count_matched(), first.len());
+fn steps_a_session_with_script_data_to_the_same_digests_every_time() {
+  assert_same_digests(&step_binding(), &step_binding(), ATTACK_TICKS);
 }
 
 /// Counts each actor movement event a listener hears under `name` in the actor's script value `name`.

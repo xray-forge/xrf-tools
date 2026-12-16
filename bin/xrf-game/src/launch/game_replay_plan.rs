@@ -2,7 +2,7 @@ use std::num::NonZeroU64;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay};
+use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingHeader, GameRecordingRequest, GameReplay};
 
 use crate::launch::game_replay_mode::GameReplayMode;
 

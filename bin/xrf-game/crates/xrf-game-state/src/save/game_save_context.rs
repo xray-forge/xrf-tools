@@ -18,7 +18,7 @@ pub struct GameSaveContext {
 
 impl GameSaveContext {
   /// Creates the context of a session started from `spawn` with `static_data`, run by the binary `build` names.
-  pub(crate) fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
+  pub fn new(spawn: String, static_data: &Arc<GameStaticData>, build: &BuildInfo) -> Self {
     Self {
       build: SaveBuild {
         version: build.version.to_owned(),

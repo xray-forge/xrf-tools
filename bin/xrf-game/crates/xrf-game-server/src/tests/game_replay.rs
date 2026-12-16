@@ -7,14 +7,15 @@ use std::time::{Duration, Instant};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopObserver, LoopRoundTrip, LoopStatus, LoopStepper};
-use xrf_game_state::{
-  GameCommand, GameRecordingRequest, GameReplayVerdict, GameReplayVerdictSlot, GameSession, GameState,
-};
+use xrf_game_state::{GameCommand, GameState};
 
 use crate::fixtures::fixture_game_server::create_played_server_with;
 use crate::fixtures::fixture_server::WAIT;
 use crate::flow::game_server::GameServer;
 use crate::flow::game_server_notice::GameServerNotice;
+use crate::session::game_recording_request::GameRecordingRequest;
+use crate::session::game_session::GameSession;
+use crate::session::record::game_replay_verdict::{GameReplayVerdict, GameReplayVerdictSlot};
 
 /// Tick the test replay's recording ends at.
 const END: u64 = 4;

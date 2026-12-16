@@ -13,6 +13,8 @@ use xrf_job::testing::create_test_pool;
 use xrf_math::glam::Vec3;
 use xrf_physics::PhysicsWorld;
 
+use crate::fixtures::fixture_digests::assert_pinned;
+use crate::fixtures::fixture_starts::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, spawn_start};
 use crate::fixtures::fixture_states::fixture_visuals;
 use crate::fixtures::text_config_source::TextConfigSource;
 use crate::spawn::game_start::GameStart;
@@ -23,7 +25,6 @@ use crate::state::game_rules::GameRules;
 use crate::state::game_state::GameState;
 use crate::state::game_state_parts::GameStateParts;
 use crate::state::level::game_level_map::GameLevelMap;
-use crate::tests::fixtures::{OPENED, OPENED_FIELDS, SEED, SPAWN_GUID, START, SYSTEM, assert_pinned, spawn_start};
 
 #[test]
 fn starts_a_game_from_text_configs_and_a_spawn_in_memory_at_the_pinned_digest() {

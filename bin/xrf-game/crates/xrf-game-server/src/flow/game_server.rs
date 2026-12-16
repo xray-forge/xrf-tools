@@ -8,7 +8,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopEvent, LoopStatus};
 use xrf_game_movement::MovementMode;
 use xrf_game_save::SaveOrigin;
-use xrf_game_state::{GameEvent, GameLoadRequest, GameLoadSource, GamePauseReason};
+use xrf_game_state::{GameEvent, GamePauseReason};
 use xrf_job::parallel::ThreadPool;
 
 use crate::console::game_server_effect::GameServerEffect;
@@ -35,6 +35,8 @@ use crate::load::travel::game_travel_request::GameTravelRequest;
 use crate::save::game_load_outcome::GameLoadOutcome;
 use crate::save::game_save_read::GameSaveRead;
 use crate::save::game_server_saves::GameServerSaves;
+use crate::session::game_load_request::GameLoadRequest;
+use crate::session::game_load_source::GameLoadSource;
 
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
 /// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
