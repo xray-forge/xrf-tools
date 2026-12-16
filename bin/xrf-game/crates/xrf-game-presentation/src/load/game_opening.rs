@@ -7,13 +7,12 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
+use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_state::{GameConfigs, GameFileSystem, GameHost, GameSpawnStart};
 use xrf_level_presentation::LevelAudio;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::level::game_loading_picture::GameLoadingPicture;
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
 use crate::load::game_opening_request::GameOpeningRequest;

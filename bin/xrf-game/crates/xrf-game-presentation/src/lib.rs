@@ -56,8 +56,6 @@ pub use crate::layer::game_player_act::GamePlayerAct;
 pub use crate::layer::game_player_input::GamePlayerInput;
 pub use crate::layer::game_player_layer::GamePlayerLayer;
 pub use crate::layer::game_player_situation::GamePlayerSituation;
-pub use crate::load::game_load_progress::GameLoadProgress;
-pub use crate::load::game_load_stage::GameLoadStage;
 pub use crate::overlay::game_overlay::GameOverlay;
 pub use crate::overlay::game_overlay_built::GameOverlayBuilt;
 pub use crate::overlay::game_overlay_content::GameOverlayContent;

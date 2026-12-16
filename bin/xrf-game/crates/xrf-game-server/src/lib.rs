@@ -3,6 +3,7 @@
 pub(crate) mod console;
 #[cfg(any(test, feature = "fixtures"))]
 pub mod fixtures;
+pub(crate) mod load;
 pub(crate) mod read;
 pub(crate) mod save;
 #[cfg(test)]
@@ -31,6 +32,9 @@ pub use crate::console::game_server_family::GameServerFamily;
 pub use crate::console::game_server_game::GameServerGame;
 pub use crate::console::game_server_line::GameServerLine;
 pub use crate::console::game_server_pace::GameServerPace;
+pub use crate::load::game_load_progress::GameLoadProgress;
+pub use crate::load::game_load_stage::GameLoadStage;
+pub use crate::load::game_load_stage_state::GameLoadStageState;
 pub use crate::read::alife::game_alife_lists::GameAlifeLists;
 pub use crate::read::alife::game_alife_near_object::GameAlifeNearObject;
 pub use crate::read::alife::game_alife_near_squad::GameAlifeNearSquad;

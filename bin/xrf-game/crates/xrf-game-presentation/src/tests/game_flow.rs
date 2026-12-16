@@ -7,10 +7,9 @@ use std::time::{Duration, Instant};
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use xrf_build_info::build_info;
 use xrf_game_movement::MovementMode;
+use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_state::{GameLoadRequest, GameLoadSource, GameRules};
 
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opening::GameOpening;
 use crate::load::game_opening_request::GameOpeningRequest;
@@ -80,29 +79,6 @@ fn loads_a_started_game_with_none_running_while_it_opens() {
 }
 
 #[test]
-fn lists_the_tree_stages_only_for_the_runs_first_load_and_the_renderer_only_at_launch() {
-  let first: Vec<GameLoadStage> = GameLoadStage::list(true, true);
-  let later: Vec<GameLoadStage> = GameLoadStage::list(false, false);
-
-  assert!(first.contains(&GameLoadStage::Tree) && first.contains(&GameLoadStage::Renderer));
-  assert!(!later.contains(&GameLoadStage::Tree) && !later.contains(&GameLoadStage::Renderer));
-  assert!(first.contains(&GameLoadStage::Spawn) && later.contains(&GameLoadStage::Spawn));
-}
-
-#[test]
-fn lists_a_level_changes_collision_only_when_the_game_enters_it() {
-  assert_eq!(
-    GameLoadStage::list_travel(true),
-    [GameLoadStage::Level, GameLoadStage::Physics, GameLoadStage::Streaming]
-  );
-  assert_eq!(
-    GameLoadStage::list_travel(false),
-    [GameLoadStage::Level, GameLoadStage::Streaming],
-    "a replay entered it already"
-  );
-}
-
-#[test]
 fn moves_no_game_to_a_level_while_none_is_played() {
   let mut flow: GameFlow = flow();
 
@@ -123,7 +99,7 @@ fn moves_no_game_to_a_level_while_none_is_played() {
 
 #[test]
 fn tells_why_a_game_did_not_open() {
-  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true, false)));
+  let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(true)));
   let woken: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
   let opening: GameOpening = GameOpening::start(
     GameOpeningRequest {

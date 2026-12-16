@@ -4,6 +4,7 @@ use std::time::Instant;
 use rayon::ThreadPool;
 use xrf_error::XrfResult;
 use xrf_game_config::ConfigSource;
+use xrf_game_server::GameLoadProgress;
 use xrf_game_state::{
   GameConfigs, GameFileSystem, GameHost, GameLevelSession, GameLoadRequest, GameSession, GameSessionOpening,
   GameSessionReadContext,
@@ -14,7 +15,6 @@ use xrf_world::WorldLevelSource;
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::input::game_controls::GameControls;
-use crate::load::game_load_progress::GameLoadProgress;
 use crate::load::game_opening_start::GameOpeningStart;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::sound::game_sound_cues::GameSoundCues;

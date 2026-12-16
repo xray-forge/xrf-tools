@@ -10,12 +10,11 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopAnswer, LoopOutcome};
 use xrf_game_movement::MovementMode;
 use xrf_game_overlay::{OverlayImage, OverlayLoading};
+use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_settings::GameSettings;
 use xrf_game_state::{GameCommand, GameLoadRequest, GameLoadSource, GamePauseReason, GameWorldCommand};
 
 use crate::load::game_arrival::GameArrival;
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_opened::GameOpened;
 use crate::load::game_opened_session::GameOpenedSession;
@@ -120,14 +119,15 @@ impl GameFlow {
     is_renderer_starting: bool,
     is_failure_fatal: bool,
   ) -> XrfResult<()> {
-    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(
-      self.host.is_none(),
-      is_renderer_starting,
-    )));
+    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&GameLoadStage::list(self.host.is_none())));
 
     log::info!("Starting a new game from spawn '{}'", request.spawn);
 
-    self.loading = Some(GameLoading::new(&request.spawn, Arc::clone(&progress)));
+    self.loading = Some(GameLoading::new(
+      &request.spawn,
+      Arc::clone(&progress),
+      is_renderer_starting,
+    ));
     self.opening = Some(GameOpening::start(
       GameOpeningRequest {
         load: request,
@@ -140,10 +140,6 @@ impl GameFlow {
     )?);
     self.is_failure_fatal = is_failure_fatal;
     self.failure = None;
-
-    if is_renderer_starting {
-      progress.begin(GameLoadStage::Renderer);
-    }
 
     Ok(())
   }
@@ -194,7 +190,8 @@ impl GameFlow {
   /// Shows the loading view over the level played while save `name` is put in place, until the cut declared for it,
   /// a restore cut past `before`, settles: every save load shows it, one in place too.
   pub(crate) fn begin_restore(&mut self, name: &str, before: u64) {
-    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&[GameLoadStage::Streaming]));
+    // A save put in place reads no stage of the simulation's: the view's streaming alone shows.
+    let progress: Arc<GameLoadProgress> = Arc::new(GameLoadProgress::new(&[]));
 
     self.loading = Some(GameLoading::restoring(name, progress, before));
   }
@@ -242,7 +239,7 @@ impl GameFlow {
     drop(running.get_loop().pause(GamePauseReason::LOAD));
     self.is_held_for_travel = true;
     self.travel = Some(travel);
-    self.loading = Some(GameLoading::new(&name, progress));
+    self.loading = Some(GameLoading::new(&name, progress, false));
     self.failure = None;
 
     Ok(())

@@ -3,7 +3,8 @@ use std::sync::Arc;
 use rayon::ThreadPool;
 use xrf_build_info::build_info;
 use xrf_error::XrfResult;
-use xrf_game_presentation::{GameLoadProgress, GameLoadStage, GameRunEnd};
+use xrf_game_presentation::GameRunEnd;
+use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_state::{
   GameHost, GameLevelSession, GameLoadRequest, GameReplayVerdict, GameSessionOpening, GameSessionReadContext,
   GameSpawnStart, GameStateRun,

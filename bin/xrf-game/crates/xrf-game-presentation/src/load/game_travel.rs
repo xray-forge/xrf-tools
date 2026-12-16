@@ -6,13 +6,12 @@ use std::thread;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
+use xrf_game_server::{GameLoadProgress, GameLoadStage};
 use xrf_game_state::{GameFileSystem, GameLevel, GameLevelEntry, GameLevelLoader, GameLevelState};
 use xrf_level_presentation::LevelRenderSource;
 use xrf_world::WorldLevelSource;
 
 use crate::level::game_loading_picture::GameLoadingPicture;
-use crate::load::game_load_progress::GameLoadProgress;
-use crate::load::game_load_stage::GameLoadStage;
 use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_travel_level::GameTravelLevel;
 use crate::load::game_travel_request::GameTravelRequest;

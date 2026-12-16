@@ -7,6 +7,7 @@ mod game_inspect_damage_model;
 mod game_inspect_read;
 mod game_inventory_report;
 mod game_level_played;
+mod game_load_progress;
 mod game_panel_read;
 mod game_state_check_read;
 mod game_weapon_report;

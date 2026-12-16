@@ -20,7 +20,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
 | `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |
 | `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.             |
-| `load/`       | Opening a game and travelling between levels off the main thread, with the loading view.                         |
+| `load/`       | Opening a game and travelling between levels off the main thread, with the loading view and its own stages.      |
 | `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                    |
 | `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
 | `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
