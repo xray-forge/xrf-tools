@@ -39,7 +39,7 @@ impl LightHemisphere {
   ) -> Vec<f32> {
     let face_normals: Vec<Vector3d> = mesh
       .faces
-      .iter()
+      .par_iter()
       .map(|face| GeometryNormals::get_face_normal(&face.get_corners(&mesh.vertices)))
       .collect();
     let mut adjacent: Vec<Vec<u32>> = vec![Vec::new(); mesh.vertices.len()];
@@ -79,7 +79,7 @@ impl LightHemisphere {
     }
 
     let circles: Vec<Vec<u32>> = adjacent
-      .iter()
+      .par_iter()
       .map(|faces| {
         let mut circle: Vec<u32> = faces
           .iter()
@@ -94,7 +94,7 @@ impl LightHemisphere {
 
     for _ in 0..Self::SMOOTHING_ROUNDS {
       terms = circles
-        .iter()
+        .par_iter()
         .map(|circle| {
           let sum: f32 = circle.iter().map(|vertex| terms[*vertex as usize]).sum();
 

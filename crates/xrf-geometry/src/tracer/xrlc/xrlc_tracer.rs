@@ -7,6 +7,7 @@ use crate::ray::ray::Ray;
 use crate::tracer::face_walk::FaceWalk;
 use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
+use crate::tracer::walk_stack::WalkStack;
 use crate::tracer::xrlc::xrlc_child::XrlcChild;
 use crate::tracer::xrlc::xrlc_node::XrlcNode;
 use crate::triangle::triangle::Triangle;
@@ -63,18 +64,19 @@ impl XrlcTracer {
 }
 
 impl FaceWalk for XrlcTracer {
-  fn get_triangles(&self) -> &[Triangle] {
-    &self.triangles
-  }
-
   /// `_stab`, its box test `_box_sse` with the reach the query's `rRange`: a node is tested when the walk comes to it,
   /// so a hit in its first side narrows the test of its second.
-  fn walk(&self, ray: &Ray, mut visit: impl FnMut(u32, &mut f32) -> bool) {
+  fn walk(&self, ray: &Ray, facing: Facing, mut visit: impl FnMut(TraceHit, &mut f32) -> bool) {
     let mut reach: f32 = ray.range;
+    let mut visit_face = |face: u32, reach: &mut f32| {
+      self.triangles[face as usize]
+        .cross(ray, facing)
+        .is_some_and(|crossing| visit(TraceHit::new(face, crossing), reach))
+    };
 
     if self.nodes.is_empty() {
       if !self.triangles.is_empty() {
-        visit(0, &mut reach);
+        visit_face(0, &mut reach);
       }
 
       return;
@@ -82,14 +84,12 @@ impl FaceWalk for XrlcTracer {
 
     // `ray_collider::_init`: each component's inverse as single precision division gives it, a zero's infinite.
     let inverse: Vec3A = Vec3A::ONE / ray.direction;
-    let mut stack: Vec<XrlcChild> = Vec::with_capacity(64);
-
-    stack.push(XrlcChild::Node(0));
+    let mut stack: WalkStack<XrlcChild> = WalkStack::new(XrlcChild::Node(0));
 
     while let Some(child) = stack.pop() {
       match child {
         XrlcChild::Face(face) => {
-          if visit(face, &mut reach) {
+          if visit_face(face, &mut reach) {
             return;
           }
         }
@@ -141,9 +141,7 @@ impl Tracer for XrlcTracer {
     }
 
     let (low, high) = (Vec3A::from(center - half), Vec3A::from(center + half));
-    let mut stack: Vec<XrlcChild> = Vec::with_capacity(64);
-
-    stack.push(XrlcChild::Node(0));
+    let mut stack: WalkStack<XrlcChild> = WalkStack::new(XrlcChild::Node(0));
 
     while let Some(child) = stack.pop() {
       match child {

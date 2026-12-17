@@ -1,5 +1,7 @@
 use std::time::Instant;
 
+use xrf_job::parallel;
+
 use crate::compile::level_compile_phase::LevelCompilePhase;
 
 /// The phases of a step as it runs them, each timed and marked for a profiler while it runs.
@@ -27,6 +29,24 @@ impl LevelCompilePhases {
     });
 
     value
+  }
+
+  /// Runs `first` and `second` side by side, neither reading what the other makes, and keeps the phases `first` times
+  /// and then those `second` does. Their durations overlap, so a step's phases may add up to more than the step.
+  ///
+  /// `first` is the longer one: it runs on the calling thread, which takes on any waiting job once done if `second` is
+  /// not, and answers only when that job ends.
+  pub(crate) fn join<A: Send, B: Send>(
+    &mut self,
+    first: impl FnOnce(&mut Self) -> A + Send,
+    second: impl FnOnce(&mut Self) -> B + Send,
+  ) -> (A, B) {
+    let (mut first_phases, mut second_phases) = (Self::default(), Self::default());
+    let values: (A, B) = parallel::join(|| first(&mut first_phases), || second(&mut second_phases));
+
+    self.extend(first_phases.into_phases());
+    self.extend(second_phases.into_phases());
+    values
   }
 
   /// Adds `phases`, the ones a part of the step ran on its own, after those run so far.

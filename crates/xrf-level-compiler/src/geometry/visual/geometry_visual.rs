@@ -1,8 +1,6 @@
-use xrf_error::{XrfError, XrfResult};
 use xrf_geometry::{ProgressiveMesh, ProgressivePoint, ProgressiveWindow};
-use xrf_math::{EPS_L, Vector2d, Vector3d};
+use xrf_math::{Vector2d, Vector3d};
 
-use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual_light::GeometryVisualLight;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 
@@ -133,139 +131,6 @@ impl GeometryVisual {
     placed.into_iter().flatten().collect()
   }
 
-  /// `OGF::_BuildFace`: each corner welded to the first similar vertex ([`Self::is_similar`]) or added. A degenerate
-  /// face drops the vertices it added; a repeated one is left out, its vertices kept. `texel` is one texel of each
-  /// coordinate channel's texture.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for a 65,536th vertex, past the 16-bit indices, where xrLC wraps onto another vertex; a visual of
-  /// at most [`Self::FACE_LIMIT`] faces never reaches it.
-  pub fn add_face(
-    &mut self,
-    corners: [GeometryVisualVertex; 3],
-    texel: &[Vector2d],
-    fast_path: GeometryFastPath,
-  ) -> XrfResult {
-    let held: usize = self.vertices.len();
-    let [first, second, third] = corners;
-    let face: [u16; 3] = [
-      self.weld(first, texel)?,
-      self.weld(second, texel)?,
-      self.weld(third, texel)?,
-    ];
-
-    if Self::is_degenerate(&face) {
-      self.vertices.truncate(held);
-      return Ok(());
-    }
-
-    if self.faces.iter().any(|other| Self::is_same(other, &face)) {
-      return Ok(());
-    }
-
-    self.faces.push(face);
-
-    if fast_path == GeometryFastPath::Joined {
-      self.add_fast_face(corners.map(|corner| corner.position))?;
-    }
-
-    Ok(())
-  }
-
-  /// `OGF::x_BuildFace`: the corners welded within `EPS_L`, a degenerate face dropping the vertices it added.
-  fn add_fast_face(&mut self, [first, second, third]: [Vector3d; 3]) -> XrfResult {
-    let held: usize = self.fast_vertices.len();
-    let face: [u16; 3] = [self.weld_fast(first)?, self.weld_fast(second)?, self.weld_fast(third)?];
-
-    if Self::is_degenerate(&face) {
-      self.fast_vertices.truncate(held);
-    } else {
-      self.fast_faces.push(face);
-    }
-
-    Ok(())
-  }
-
-  /// `OGF::_BuildVertex`.
-  fn weld(&mut self, corner: GeometryVisualVertex, texel: &[Vector2d]) -> XrfResult<u16> {
-    match self
-      .vertices
-      .iter()
-      .position(|vertex| Self::is_similar(vertex, &corner, texel))
-    {
-      Some(index) => self.get_index(index),
-      None => {
-        let index: u16 = self.get_index(self.vertices.len())?;
-
-        self.vertices.push(corner);
-        Ok(index)
-      }
-    }
-  }
-
-  /// `OGF::x_BuildVertex`: the fast path's vertex within `EPS_L` of `corner`, or `corner` added.
-  fn weld_fast(&mut self, corner: Vector3d) -> XrfResult<u16> {
-    match self
-      .fast_vertices
-      .iter()
-      .position(|vertex| vertex.similar(&corner, EPS_L))
-    {
-      Some(index) => self.get_index(index),
-      None => {
-        let index: u16 = self.get_index(self.fast_vertices.len())?;
-
-        self.fast_vertices.push(corner);
-        Ok(index)
-      }
-    }
-  }
-
-  /// A vertex's place as the visual's 16-bit indices hold it: at most 65,535 vertices, the count a 16-bit field holds.
-  fn get_index(&self, index: usize) -> XrfResult<u16> {
-    u16::try_from(index)
-      .ok()
-      .filter(|index| *index < u16::MAX)
-      .ok_or_else(|| {
-        XrfError::invalid(format!(
-          "A visual of material {} ({}) welds more than 65,535 vertices, past what its 16-bit indices reach",
-          self.material, self.shader
-        ))
-      })
-  }
-
-  /// `OGF_Vertex::similar`: position and normal within `EPS_L`, the basis within a step, each coordinate within a
-  /// texel, all strictly.
-  fn is_similar(first: &GeometryVisualVertex, second: &GeometryVisualVertex, texel: &[Vector2d]) -> bool {
-    let near = |one: &Vector2d, other: &Vector2d, texel: &Vector2d| {
-      (one.x - other.x).abs() < texel.x && (one.y - other.y).abs() < texel.y
-    };
-
-    first.position.similar(&second.position, EPS_L)
-      && first.normal.similar(&second.normal, EPS_L)
-      && first.basis.is_similar(&second.basis)
-      && near(&first.texture_coordinate, &second.texture_coordinate, &texel[0])
-      && match (first.lightmap_coordinate, second.lightmap_coordinate) {
-        (Some(one), Some(other)) => near(&one, &other, &texel[1]),
-        _ => true,
-      }
-  }
-
-  /// `OGF_Face::Degenerate`.
-  fn is_degenerate([first, second, third]: &[u16; 3]) -> bool {
-    first == second || first == third || second == third
-  }
-
-  /// `OGF_Face::Equal`: the same three vertices in any order.
-  fn is_same(first: &[u16; 3], second: &[u16; 3]) -> bool {
-    let mut one: [u16; 3] = *first;
-    let mut other: [u16; 3] = *second;
-
-    one.sort_unstable();
-    other.sort_unstable();
-    one == other
-  }
-
   /// `OGF::Optimize` for a compiler shader that optimizes coordinates: each group of faces joined by shared vertices
   /// has its base coordinates moved by the whole tiles nearest the middle of their span. The span's upper end starts
   /// from the smallest positive float, as xrLC's does.
@@ -320,11 +185,12 @@ impl GeometryVisual {
         continue;
       }
 
-      if !group.is_empty() && !face.iter().any(|vertex| group.contains(vertex)) {
+      let is_first: bool = group.is_empty();
+
+      // A vertex taken is this group's: an earlier group took every face sharing one of its own.
+      if !is_first && !face.iter().any(|vertex| is_vertex_taken[usize::from(*vertex)]) {
         continue;
       }
-
-      let is_first: bool = group.is_empty();
 
       is_face_taken[index] = true;
 

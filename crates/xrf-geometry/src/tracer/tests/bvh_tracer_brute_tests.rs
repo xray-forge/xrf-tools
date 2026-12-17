@@ -2,7 +2,7 @@ use xrf_math::glam::Vec3;
 
 use crate::ray::ray::Ray;
 use crate::tests::test_random::TestRandom;
-use crate::tracer::bvh_tracer::BvhTracer;
+use crate::tracer::bvh::bvh_tracer::BvhTracer;
 use crate::tracer::tests::fixtures::{BruteTracer, every_hit, faces_in_box, sorted, soup, town};
 use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;

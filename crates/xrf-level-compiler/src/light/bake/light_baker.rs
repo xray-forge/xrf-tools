@@ -81,20 +81,41 @@ impl LightBaker {
       })
     };
     let mut phases: LevelCompilePhases = LevelCompilePhases::default();
-    let welded: BuildCformFile = phases.time("welded ray model", || {
-      GeometryRayModel::build_welded(mesh, project, shaders)
-    })?;
-    let hemispheres: Vec<f32> = phases.time("hemispheres", || -> XrfResult<Vec<f32>> {
-      Ok(LightHemisphere::of(
-        mesh,
-        &sources.hemi,
-        &welded.build_tracer(),
-        &load(&welded.raycast_faces)?,
-      ))
-    })?;
+    let (hemispheres, (scene, GeometryCut { splits, charts })) = phases.join(
+      |phases| -> XrfResult<Vec<f32>> {
+        let welded: BuildCformFile = phases.time("welded ray model", || {
+          GeometryRayModel::build_welded(mesh, project, shaders)
+        })?;
 
-    drop(welded);
+        phases.time("hemispheres", || {
+          Ok(LightHemisphere::of(
+            mesh,
+            &sources.hemi,
+            &welded.build_tracer(),
+            &load(&welded.raycast_faces)?,
+          ))
+        })
+      },
+      |phases| {
+        let scene: LightChartScene<'_> = phases.time("chart scene", || {
+          LightChartScene::of(
+            mesh,
+            normals,
+            project,
+            shaders,
+            level.textures,
+            level
+              .quality
+              .get_pixels_per_meter(project.params.lightmap_pixels_per_meter),
+            level.quality.get_jitter_samples(project.params.lightmap_jitter_samples),
+          )
+        });
+        let cut: GeometryCut = phases.time("charts", || GeometrySplits::cut(mesh, shaders, Some(&scene)));
 
+        (scene, cut)
+      },
+    );
+    let hemispheres: Vec<f32> = hemispheres?;
     let shadows: ShadowMaterials = load(&ray_model.raycast_faces)?;
 
     level.job.check_cancelled()?;
@@ -105,20 +126,7 @@ impl LightBaker {
     });
 
     level.job.check_cancelled()?;
-    let scene: LightChartScene<'_> = phases.time("chart scene", || {
-      LightChartScene::of(
-        mesh,
-        normals,
-        project,
-        shaders,
-        level.textures,
-        level
-          .quality
-          .get_pixels_per_meter(project.params.lightmap_pixels_per_meter),
-        level.quality.get_jitter_samples(project.params.lightmap_jitter_samples),
-      )
-    });
-    let GeometryCut { splits, charts } = phases.time("charts", || GeometrySplits::cut(mesh, shaders, Some(&scene)));
+
     let ray_faces: Vec<Option<u32>> = GeometryRayModel::get_static_faces(mesh, normals, shaders);
     let lighter: LightChartLighter<'_> = LightChartLighter {
       scene: &scene,
@@ -152,30 +160,39 @@ impl LightBaker {
     level.job.check_cancelled()?;
 
     let lit: Vec<LitChart> = phases.time("chart light", || backend.light_charts(&lighter, &charts, level.job))?;
-    let atlas: LightmapAtlas = phases.time("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
-    let lightmaps: LightmapImages = phases.time("pages", || atlas.compose_all(&lit));
+    // The atlas packs on one thread while the implicit maps mostly wait for the device.
+    let ((atlas, lightmaps), implicit_maps) = phases.join(
+      |phases| {
+        let atlas: LightmapAtlas = phases.time("atlas", || LightmapAtlas::pack(&charts, &lit, &scene));
+        let lightmaps: LightmapImages = phases.time("pages", || atlas.compose_all(&lit));
 
-    drop(lit);
+        drop(lit);
 
-    // xrLC lights no texture implicitly at draft quality (`ImplicitLighting`).
-    let implicit_maps: Vec<ImplicitMap> = if project.params.is_draft() {
-      Vec::new()
-    } else {
-      phases.time("implicit maps", || {
-        Self::get_implicit_maps(
-          &backend,
-          &ImplicitLighter {
-            lighter: &lighter,
-            coordinates: &coordinates.faces,
-            job: level.job,
-          },
-          mesh,
-          project,
-          level.textures,
-          level.texture_files,
-        )
-      })?
-    };
+        (atlas, lightmaps)
+      },
+      |phases| -> XrfResult<Vec<ImplicitMap>> {
+        // xrLC lights no texture implicitly at draft quality (`ImplicitLighting`).
+        if project.params.is_draft() {
+          return Ok(Vec::new());
+        }
+
+        phases.time("implicit maps", || {
+          Self::get_implicit_maps(
+            &backend,
+            &ImplicitLighter {
+              lighter: &lighter,
+              coordinates: &coordinates.faces,
+              job: level.job,
+            },
+            mesh,
+            project,
+            level.textures,
+            level.texture_files,
+          )
+        })
+      },
+    );
+    let implicit_maps: Vec<ImplicitMap> = implicit_maps?;
     let stats: LightBakeStats = LightBakeStats {
       charts: charts.len(),
       lightmaps: atlas.pages,

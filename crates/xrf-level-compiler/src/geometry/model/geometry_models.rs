@@ -18,6 +18,7 @@ use crate::geometry::surface::geometry_basis::GeometryBasis;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual::GeometryVisual;
+use crate::geometry::visual::geometry_visual_builder::GeometryVisualBuilder;
 use crate::geometry::visual::geometry_visual_light::GeometryVisualLight;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 use crate::input::compiler_shaders::CompilerShaders;
@@ -246,15 +247,19 @@ impl GeometryModels {
             material.shader
           ))
         })?;
-      let texel: [Vector2d; 1] = [Vector2d::new(1.0 / texture.width as f32, 1.0 / texture.height as f32)];
+      let texel: Vec<Vector2d> = vec![Vector2d::new(1.0 / texture.width as f32, 1.0 / texture.height as f32)];
 
       for part in GeometrySplits::cut_by_count(&mesh, run, GeometryVisual::FACE_LIMIT) {
-        let mut visual: GeometryVisual = GeometryVisual::new(
-          material_index,
-          0,
-          vec![texture.name.clone()],
-          format!("{}/{}", render_shader.name.value, texture.name),
-          GeometryVisualLight::Tree,
+        let mut builder: GeometryVisualBuilder = GeometryVisualBuilder::new(
+          GeometryVisual::new(
+            material_index,
+            0,
+            vec![texture.name.clone()],
+            format!("{}/{}", render_shader.name.value, texture.name),
+            GeometryVisualLight::Tree,
+          ),
+          texel.clone(),
+          GeometryFastPath::Left,
         );
 
         for face in part.iter().map(|face| *face as usize) {
@@ -271,10 +276,12 @@ impl GeometryModels {
             }
           });
 
-          visual
-            .add_face(corners, &texel, GeometryFastPath::Left)
+          builder
+            .add_face(corners)
             .map_err(|error| XrfError::invalid(format!("Multi-use model '{}': {error}", model.name)))?;
         }
+
+        let mut visual: GeometryVisual = builder.build();
 
         if shader.optimizes_uv() {
           visual.shift_texture_coordinates();

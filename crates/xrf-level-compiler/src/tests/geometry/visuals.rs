@@ -9,6 +9,7 @@ use crate::geometry::split::geometry_splits::GeometrySplits;
 use crate::geometry::surface::geometry_basis::GeometryBasis;
 use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual::GeometryVisual;
+use crate::geometry::visual::geometry_visual_builder::GeometryVisualBuilder;
 use crate::geometry::visual::geometry_visual_light::GeometryVisualLight;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 use crate::input::compiler_shaders::CompilerShaders;
@@ -135,91 +136,74 @@ fn corner(position: [f32; 3], coordinate: [f32; 2], tangent: u8) -> GeometryVisu
   }
 }
 
+fn builder(fast_path: GeometryFastPath) -> GeometryVisualBuilder {
+  GeometryVisualBuilder::new(
+    GeometryVisual::new(
+      7,
+      0,
+      vec![String::from("ground")],
+      String::from("default/ground"),
+      GeometryVisualLight::Vertex,
+    ),
+    vec![Vector2d::new(1.0 / 256.0, 1.0 / 256.0)],
+    fast_path,
+  )
+}
+
 #[test]
 fn welds_a_visuals_corners_drops_closed_and_repeated_faces_and_keeps_an_opaque_fast_path() -> XrfResult {
-  let texel: [Vector2d; 1] = [Vector2d::new(1.0 / 256.0, 1.0 / 256.0)];
-  let mut visual: GeometryVisual = GeometryVisual::new(
-    0,
-    0,
-    vec![String::from("ground")],
-    String::new(),
-    GeometryVisualLight::Vertex,
-  );
   let a = corner([0.0, 0.0, 0.0], [0.0, 0.0], 255);
   let b = corner([1.0, 0.0, 0.0], [1.0, 0.0], 255);
   let c = corner([1.0, 0.0, 1.0], [1.0, 1.0], 255);
   let d = corner([0.0, 0.0, 1.0], [0.0, 1.0], 255);
+  let mut opaque: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
-  visual.add_face([a, c, b], &texel, GeometryFastPath::Joined)?;
+  opaque.add_face([a, c, b])?;
   // Shares `a` and `c`, one within a basis step and a coordinate texel of the first `a`.
-  visual.add_face(
-    [corner([0.0005, 0.0, 0.0], [0.003, 0.0], 254), d, c],
-    &texel,
-    GeometryFastPath::Joined,
-  )?;
-
-  assert_eq!(visual.vertices.len(), 4);
-  assert_eq!(visual.faces, vec![[0, 1, 2], [0, 3, 1]]);
-
+  opaque.add_face([corner([0.0005, 0.0, 0.0], [0.003, 0.0], 254), d, c])?;
   // A repeat in another order is left out; a face closing on itself takes no vertex.
-  visual.add_face([b, a, c], &texel, GeometryFastPath::Joined)?;
-  visual.add_face(
-    [a, corner([3.0, 0.0, 0.0], [5.0, 5.0], 0), a],
-    &texel,
-    GeometryFastPath::Joined,
-  )?;
+  opaque.add_face([b, a, c])?;
+  opaque.add_face([a, corner([3.0, 0.0, 0.0], [5.0, 5.0], 0), a])?;
 
-  assert_eq!((visual.vertices.len(), visual.faces.len()), (4, 2));
-  assert_eq!((visual.fast_vertices.len(), visual.fast_faces.len()), (4, 2));
+  let opaque: GeometryVisual = opaque.build();
+
+  assert_eq!(opaque.vertices.len(), 4);
+  assert_eq!(opaque.faces, vec![[0, 1, 2], [0, 3, 1]]);
+  assert_eq!((opaque.fast_vertices.len(), opaque.fast_faces.len()), (4, 2));
 
   // A corner a basis step and a half off, or a texel off, is a vertex of its own; a face with alpha has no fast path.
-  visual.add_face(
-    [corner([0.0, 0.0, 0.0], [0.0, 0.0], 252), b, c],
-    &texel,
-    GeometryFastPath::Left,
-  )?;
-  visual.add_face(
-    [corner([0.0, 0.0, 0.0], [0.004, 0.0], 255), d, c],
-    &texel,
-    GeometryFastPath::Left,
-  )?;
+  let mut alpha: GeometryVisualBuilder = builder(GeometryFastPath::Left);
 
-  assert_eq!(visual.vertices.len(), 6);
-  assert_eq!(visual.fast_faces.len(), 2);
+  alpha.add_face([a, c, b])?;
+  alpha.add_face([corner([0.0, 0.0, 0.0], [0.0, 0.0], 252), b, c])?;
+  alpha.add_face([corner([0.0, 0.0, 0.0], [0.004, 0.0], 255), d, c])?;
+
+  let alpha: GeometryVisual = alpha.build();
+
+  assert_eq!((alpha.vertices.len(), alpha.faces.len()), (6, 3));
+  assert!(alpha.fast_faces.is_empty());
 
   Ok(())
 }
 
 #[test]
 fn shifts_each_joined_groups_coordinates_by_the_whole_tiles_at_its_middle() -> XrfResult {
-  let texel: [Vector2d; 1] = [Vector2d::new(1.0 / 256.0, 1.0 / 256.0)];
-  let mut visual: GeometryVisual = GeometryVisual::new(
-    0,
-    0,
-    vec![String::from("ground")],
-    String::new(),
-    GeometryVisualLight::Vertex,
-  );
+  let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
   // One face mapped from 3 to 4 tiles along u, another apart from it from -2 to -1.
-  visual.add_face(
-    [
-      corner([0.0, 0.0, 0.0], [3.0, 0.0], 255),
-      corner([1.0, 0.0, 1.0], [4.0, 1.0], 255),
-      corner([1.0, 0.0, 0.0], [4.0, 0.0], 255),
-    ],
-    &texel,
-    GeometryFastPath::Joined,
-  )?;
-  visual.add_face(
-    [
-      corner([5.0, 0.0, 0.0], [-2.0, 0.0], 255),
-      corner([6.0, 0.0, 1.0], [-1.0, 1.0], 255),
-      corner([6.0, 0.0, 0.0], [-1.0, 0.0], 255),
-    ],
-    &texel,
-    GeometryFastPath::Joined,
-  )?;
+  builder.add_face([
+    corner([0.0, 0.0, 0.0], [3.0, 0.0], 255),
+    corner([1.0, 0.0, 1.0], [4.0, 1.0], 255),
+    corner([1.0, 0.0, 0.0], [4.0, 0.0], 255),
+  ])?;
+  builder.add_face([
+    corner([5.0, 0.0, 0.0], [-2.0, 0.0], 255),
+    corner([6.0, 0.0, 1.0], [-1.0, 1.0], 255),
+    corner([6.0, 0.0, 0.0], [-1.0, 0.0], 255),
+  ])?;
+
+  let mut visual: GeometryVisual = builder.build();
+
   visual.shift_texture_coordinates();
 
   // The first group's middle is 3.5 along u, and it moves 3 tiles. The second's span reaches up from the smallest
@@ -232,31 +216,30 @@ fn shifts_each_joined_groups_coordinates_by_the_whole_tiles_at_its_middle() -> X
 }
 
 #[test]
-fn refuses_a_vertex_past_what_the_visuals_16_bit_indices_reach() {
-  let texel: [Vector2d; 1] = [Vector2d::new(1.0 / 256.0, 1.0 / 256.0)];
-  let mut visual: GeometryVisual = GeometryVisual::new(
-    7,
-    0,
-    vec![String::from("ground")],
-    String::from("default/ground"),
-    GeometryVisualLight::Vertex,
-  );
+fn refuses_a_vertex_past_what_the_visuals_16_bit_indices_reach() -> XrfResult {
+  let mut builder: GeometryVisualBuilder = builder(GeometryFastPath::Joined);
 
-  // The most vertices a visual holds, 65,535, already taken by vertices far from the face's.
-  visual.vertices = vec![corner([-100.0, 0.0, 0.0], [0.0, 0.0], 255); usize::from(u16::MAX)];
+  // The most vertices a visual holds, 65,535, taken by faces far from the last one and from each other.
+  for face in 0..u16::MAX / 3 {
+    let z: f32 = f32::from(face);
 
-  let error: String = visual
-    .add_face(
-      [
-        corner([0.0, 0.0, 0.0], [0.0, 0.0], 255),
-        corner([1.0, 0.0, 0.0], [1.0, 0.0], 255),
-        corner([1.0, 0.0, 1.0], [1.0, 1.0], 255),
-      ],
-      &texel,
-      GeometryFastPath::Joined,
-    )
+    builder.add_face([
+      corner([-100.0, 0.0, z], [0.0, 0.0], 255),
+      corner([-101.0, 0.0, z], [0.0, 0.0], 255),
+      corner([-102.0, 0.0, z], [0.0, 0.0], 255),
+    ])?;
+  }
+
+  let error: String = builder
+    .add_face([
+      corner([0.0, 0.0, 0.0], [0.0, 0.0], 255),
+      corner([1.0, 0.0, 0.0], [1.0, 0.0], 255),
+      corner([1.0, 0.0, 1.0], [1.0, 1.0], 255),
+    ])
     .expect_err("a vertex past the indices is refused")
     .to_string();
 
   assert!(error.contains("material 7 (default/ground)"), "{error}");
+
+  Ok(())
 }

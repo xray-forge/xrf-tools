@@ -1,4 +1,5 @@
 use xrf_collections::HashMap;
+use xrf_job::parallel::prelude::*;
 use xrf_math::{EPS_S, Vector3d};
 
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
@@ -80,18 +81,24 @@ impl GeometrySplits {
   fn chart(splits: &mut Vec<ChartedSplit>, charts: &mut Vec<Option<LightChart>>, scene: &LightChartScene<'_>) {
     let mut kept: Vec<ChartedSplit> = Vec::with_capacity(splits.len());
     let mut charted: Vec<ChartedSplit> = Vec::new();
+    // Each split's charts, none for one of a material that takes no lightmap.
+    let cut: Vec<Option<Vec<LightChart>>> = splits
+      .par_iter()
+      .map(|split| {
+        let material: u16 = split
+          .faces
+          .first()
+          .map_or(0, |face| scene.mesh.faces[*face as usize].material);
 
-    for ChartedSplit { faces: split, chart } in splits.drain(..) {
-      let material: u16 = split
-        .first()
-        .map_or(0, |face| scene.mesh.faces[*face as usize].material);
+        scene.is_charted(material).then(|| LightChart::cut(&split.faces, scene))
+      })
+      .collect();
 
-      if !scene.is_charted(material) {
+    for (ChartedSplit { faces: split, chart }, cuts) in splits.drain(..).zip(cut) {
+      let Some(cuts) = cuts else {
         kept.push(ChartedSplit { faces: split, chart });
         continue;
-      }
-
-      let cuts: Vec<LightChart> = LightChart::cut(&split, scene);
+      };
       let owners: HashMap<u32, usize> = cuts
         .iter()
         .enumerate()

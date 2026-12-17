@@ -4,17 +4,22 @@ use xrf_math::{Vector2d, Vector3d};
 use crate::geometry::surface::geometry_basis::GeometryBasis;
 use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual::GeometryVisual;
+use crate::geometry::visual::geometry_visual_builder::GeometryVisualBuilder;
 use crate::geometry::visual::geometry_visual_light::GeometryVisualLight;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 use crate::light::point::light_color::LightColor;
 
 fn grid_visual(side: u16) -> GeometryVisual {
-  let mut visual: GeometryVisual = GeometryVisual::new(
-    0,
-    0,
-    vec![String::from("floor")],
-    String::from("default/floor"),
-    GeometryVisualLight::Vertex,
+  let mut builder: GeometryVisualBuilder = GeometryVisualBuilder::new(
+    GeometryVisual::new(
+      0,
+      0,
+      vec![String::from("floor")],
+      String::from("default/floor"),
+      GeometryVisualLight::Vertex,
+    ),
+    vec![Vector2d::new(1.0 / 512.0, 1.0 / 512.0)],
+    GeometryFastPath::Joined,
   );
   let corner = |x: u16, z: u16| GeometryVisualVertex {
     position: Vector3d::new(f32::from(x), 0.0, f32::from(z)),
@@ -24,7 +29,6 @@ fn grid_visual(side: u16) -> GeometryVisual {
     lightmap_coordinate: None,
     light: LightColor::default(),
   };
-  let texel: [Vector2d; 1] = [Vector2d::new(1.0 / 512.0, 1.0 / 512.0)];
 
   for z in 0..side - 1 {
     for x in 0..side - 1 {
@@ -32,14 +36,14 @@ fn grid_visual(side: u16) -> GeometryVisual {
         [corner(x, z), corner(x, z + 1), corner(x + 1, z)],
         [corner(x + 1, z), corner(x, z + 1), corner(x + 1, z + 1)],
       ] {
-        visual
-          .add_face(corners, &texel, GeometryFastPath::Joined)
+        builder
+          .add_face(corners)
           .expect("a small grid welds within the 16-bit indices");
       }
     }
   }
 
-  visual
+  builder.build()
 }
 
 fn positions(vertices: &[Vector3d], faces: &[[u16; 3]]) -> HashSet<[[u32; 3]; 3]> {

@@ -10270,6 +10270,7 @@ dependencies = [
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
+ "xrf-job",
  "xrf-math",
  "xrf-testing",
 ]

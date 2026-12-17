@@ -119,19 +119,31 @@ impl GeometryLevel {
 
       Ok(mesh)
     })?;
-    let normals: GeometryNormals = phases.time("normals", || GeometryNormals::of(&mesh));
-    let collision: LevelCformGeometry =
-      phases.time("collision", || GeometryCollision::build(&mesh, project, &shaders))?;
-    let coordinates: GeometryBaseCoordinates =
-      phases.time("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
-    let tangents: GeometryTangents = phases.time("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates));
-    let ray_model: BuildCformFile = phases.time("ray model", || {
-      let ray_model: BuildCformFile = GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)?;
+    let ((normals, coordinates, (ray_model, tangents)), collision) = phases.join(
+      |phases| {
+        let normals: GeometryNormals = phases.time("normals", || GeometryNormals::of(&mesh));
+        let coordinates: GeometryBaseCoordinates =
+          phases.time("coordinates", || GeometryBaseCoordinates::of(&mesh, &normals));
+        let traced: (XrfResult<BuildCformFile>, GeometryTangents) = phases.join(
+          |phases| {
+            phases.time("ray model", || {
+              GeometryRayModel::build(&mesh, &normals, &coordinates, project, &shaders)
+            })
+          },
+          |phases| phases.time("tangents", || GeometryTangents::of(&mesh, &normals, &coordinates)),
+        );
 
-      on_ray_model(&ray_model)?;
+        (normals, coordinates, traced)
+      },
+      |phases| phases.time("collision", || GeometryCollision::build(&mesh, project, &shaders)),
+    );
+    let collision: LevelCformGeometry = collision?;
+    let ray_model: BuildCformFile = ray_model?;
 
-      XrfResult::Ok(ray_model)
-    })?;
+    // Handed on once nothing above is waited for: what it starts may be a job of many seconds, which a thread waiting in
+    // a join would take whole.
+    phases.time("ray model encoded", || on_ray_model(&ray_model))?;
+
     let lights: LevelLightsFile = LightLayers::build(project, quality)?;
 
     Self::finish_phase(job, &scope)?;
@@ -159,26 +171,34 @@ impl GeometryLevel {
 
     Self::finish_phase(job, &scope)?;
 
-    let visuals: GeometryVisuals = phases.time("visuals", || {
-      // Splits on one lightmap page only are joined, so the light decides the visuals.
-      splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
+    let (visuals, models) = phases.join(
+      |phases| {
+        phases.time("visuals", || {
+          // Splits on one lightmap page only are joined, so the light decides the visuals.
+          splits.merge(&mesh, light.as_ref().map(|light| light.faces.pages.as_slice()));
 
-      GeometryVisuals::build(&GeometryVisualsRequest {
-        mesh: &mesh,
-        normals: &normals,
-        coordinates: &coordinates,
-        tangents: &tangents,
-        splits: &splits,
-        project,
-        shaders: &shaders,
-        textures,
-        lights: light.as_ref().map(|light| light.vertices.as_slice()),
-        lightmaps: light.as_ref().map(|light| &light.faces),
-      })
-    })?;
-    let models: GeometryModels = phases.time("models", || {
-      GeometryModels::build(project, &shaders, textures, light.as_ref().map(|light| &light.models))
-    })?;
+          GeometryVisuals::build(&GeometryVisualsRequest {
+            mesh: &mesh,
+            normals: &normals,
+            coordinates: &coordinates,
+            tangents: &tangents,
+            splits: &splits,
+            project,
+            shaders: &shaders,
+            textures,
+            lights: light.as_ref().map(|light| light.vertices.as_slice()),
+            lightmaps: light.as_ref().map(|light| &light.faces),
+          })
+        })
+      },
+      |phases| {
+        phases.time("models", || {
+          GeometryModels::build(project, &shaders, textures, light.as_ref().map(|light| &light.models))
+        })
+      },
+    );
+    let visuals: GeometryVisuals = visuals?;
+    let models: GeometryModels = models?;
     let hierarchy: GeometryHierarchy =
       phases.time("hierarchy", || GeometryHierarchy::build(&visuals, &models, project))?;
 

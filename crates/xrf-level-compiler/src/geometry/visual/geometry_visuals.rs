@@ -8,6 +8,7 @@ use xrf_math::{Vector2d, Vector3d};
 use crate::geometry::level::geometry_packed_visual::GeometryPackedVisual;
 use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
 use crate::geometry::visual::geometry_visual::GeometryVisual;
+use crate::geometry::visual::geometry_visual_builder::GeometryVisualBuilder;
 use crate::geometry::visual::geometry_visual_light::GeometryVisualLight;
 use crate::geometry::visual::geometry_visual_vertex::GeometryVisualVertex;
 use crate::geometry::visual::geometry_visuals_request::GeometryVisualsRequest;
@@ -36,122 +37,129 @@ impl GeometryVisuals {
   /// Returns an error for a missing material, texture or render shader, a material of no compiler shader, or a split
   /// welding into more vertices than 16-bit indices reach.
   pub fn build(request: &GeometryVisualsRequest<'_>) -> XrfResult<Self> {
+    let visuals: Vec<GeometryVisual> = request
+      .splits
+      .splits
+      .par_iter()
+      .filter_map(|split| split.first().map(|first| Self::build_visual(request, split, *first)))
+      .collect::<XrfResult<_>>()?;
+
+    Ok(Self { visuals })
+  }
+
+  /// The visual of `split`, whose first face is `first`.
+  fn build_visual(request: &GeometryVisualsRequest<'_>, split: &[u32], first: u32) -> XrfResult<GeometryVisual> {
     let GeometryVisualsRequest {
       mesh,
       normals,
       coordinates,
       tangents,
-      splits,
       project,
       shaders,
       textures,
       lights,
       lightmaps,
+      ..
     } = *request;
-    let mut visuals: Vec<GeometryVisual> = Vec::with_capacity(splits.splits.len());
-
-    for split in &splits.splits {
-      let Some(first) = split.first() else {
-        continue;
-      };
-      let material_index: u16 = mesh.faces[*first as usize].material;
-      let material = project
-        .materials
-        .get(usize::from(material_index))
-        .ok_or_else(|| XrfError::invalid(format!("A face names material {material_index}, which build.prj lacks")))?;
-      let texture: &CompilerTexture = textures.get(usize::from(material.texture)).ok_or_else(|| {
+    let material_index: u16 = mesh.faces[first as usize].material;
+    let material = project
+      .materials
+      .get(usize::from(material_index))
+      .ok_or_else(|| XrfError::invalid(format!("A face names material {material_index}, which build.prj lacks")))?;
+    let texture: &CompilerTexture = textures.get(usize::from(material.texture)).ok_or_else(|| {
+      XrfError::invalid(format!(
+        "build.prj material {material_index} names texture {}, which it does not hold",
+        material.texture
+      ))
+    })?;
+    let render_shader = project
+      .render_shaders
+      .get(usize::from(material.shader))
+      .ok_or_else(|| {
         XrfError::invalid(format!(
-          "build.prj material {material_index} names texture {}, which it does not hold",
-          material.texture
+          "build.prj material {material_index} names render shader {}, which it does not hold",
+          material.shader
         ))
       })?;
-      let render_shader = project
-        .render_shaders
-        .get(usize::from(material.shader))
-        .ok_or_else(|| {
-          XrfError::invalid(format!(
-            "build.prj material {material_index} names render shader {}, which it does not hold",
-            material.shader
-          ))
-        })?;
-      let shader = shaders
-        .get(material_index)
-        .ok_or_else(|| XrfError::invalid(format!("build.prj material {material_index} has no compiler shader")))?;
-      let light: GeometryVisualLight = if shader.is_vertex_lit() {
-        GeometryVisualLight::Vertex
-      } else {
-        GeometryVisualLight::Lightmap
-      };
-      let mut names: Vec<String> = vec![texture.name.clone()];
-      let mut texel: Vec<Vector2d> = vec![Self::get_texel(texture.width, texture.height)];
-      let page: Option<u32> = lightmaps.and_then(|lightmaps| lightmaps.pages[*first as usize]);
+    let shader = shaders
+      .get(material_index)
+      .ok_or_else(|| XrfError::invalid(format!("build.prj material {material_index} has no compiler shader")))?;
+    let light: GeometryVisualLight = if shader.is_vertex_lit() {
+      GeometryVisualLight::Vertex
+    } else {
+      GeometryVisualLight::Lightmap
+    };
+    let mut names: Vec<String> = vec![texture.name.clone()];
+    let mut texel: Vec<Vector2d> = vec![Self::get_texel(texture.width, texture.height)];
+    let page: Option<u32> = lightmaps.and_then(|lightmaps| lightmaps.pages[first as usize]);
 
-      if texture.is_implicitly_lit {
-        names.push(format!("{}_lm", texture.name));
-        texel.push(texel[0]);
-      } else if light == GeometryVisualLight::Lightmap {
-        match page {
-          Some(page) => {
-            names.extend(LightmapFaces::get_textures(page));
-            texel.push(Self::get_texel(LightChart::PAGE_SIDE, LightChart::PAGE_SIDE));
-          }
-          None => {
-            names.extend(LightmapFaces::get_textures(LightDraft::LIGHTMAP_PAGE));
-            texel.push(Self::get_texel(LightDraft::LIGHTMAP_SIDE, LightDraft::LIGHTMAP_SIDE));
-          }
+    if texture.is_implicitly_lit {
+      names.push(format!("{}_lm", texture.name));
+      texel.push(texel[0]);
+    } else if light == GeometryVisualLight::Lightmap {
+      match page {
+        Some(page) => {
+          names.extend(LightmapFaces::get_textures(page));
+          texel.push(Self::get_texel(LightChart::PAGE_SIDE, LightChart::PAGE_SIDE));
+        }
+        None => {
+          names.extend(LightmapFaces::get_textures(LightDraft::LIGHTMAP_PAGE));
+          texel.push(Self::get_texel(LightDraft::LIGHTMAP_SIDE, LightDraft::LIGHTMAP_SIDE));
         }
       }
+    }
 
-      let dress: String = format!("{}/{}", render_shader.name.value, names.join(","));
-      let mut visual: GeometryVisual = GeometryVisual::new(material_index, material.sector, names, dress, light);
-      let fast_path: GeometryFastPath = if texture.is_opaque() {
-        GeometryFastPath::Joined
-      } else {
-        GeometryFastPath::Left
-      };
+    let dress: String = format!("{}/{}", render_shader.name.value, names.join(","));
+    let fast_path: GeometryFastPath = if texture.is_opaque() {
+      GeometryFastPath::Joined
+    } else {
+      GeometryFastPath::Left
+    };
+    let mut builder: GeometryVisualBuilder = GeometryVisualBuilder::new(
+      GeometryVisual::new(material_index, material.sector, names, dress, light),
+      texel,
+      fast_path,
+    );
 
-      for face in split {
-        let face: usize = *face as usize;
-        let corners: [GeometryVisualVertex; 3] = std::array::from_fn(|corner| {
-          let split_vertex: usize = normals.faces[face][corner] as usize;
-          let texture_coordinate: Vector2d = coordinates.faces[face][corner];
+    for face in split {
+      let face: usize = *face as usize;
+      let corners: [GeometryVisualVertex; 3] = std::array::from_fn(|corner| {
+        let split_vertex: usize = normals.faces[face][corner] as usize;
+        let texture_coordinate: Vector2d = coordinates.faces[face][corner];
 
-          GeometryVisualVertex {
-            position: normals.positions[split_vertex],
-            normal: normals.normals[split_vertex],
-            basis: tangents.faces[face][corner],
-            texture_coordinate,
-            lightmap_coordinate: if texture.is_implicitly_lit {
-              Some(texture_coordinate)
-            } else if light == GeometryVisualLight::Vertex {
-              None
-            } else if let (Some(lightmaps), Some(_)) = (lightmaps, page) {
-              Some(lightmaps.coordinates[face][corner])
-            } else {
-              Some(LightDraft::LIGHTMAP_COORDINATE)
-            },
-            light: lights.map_or(LightDraft::VERTEX, |lights| lights[split_vertex]),
-          }
-        });
+        GeometryVisualVertex {
+          position: normals.positions[split_vertex],
+          normal: normals.normals[split_vertex],
+          basis: tangents.faces[face][corner],
+          texture_coordinate,
+          lightmap_coordinate: if texture.is_implicitly_lit {
+            Some(texture_coordinate)
+          } else if light == GeometryVisualLight::Vertex {
+            None
+          } else if let (Some(lightmaps), Some(_)) = (lightmaps, page) {
+            Some(lightmaps.coordinates[face][corner])
+          } else {
+            Some(LightDraft::LIGHTMAP_COORDINATE)
+          },
+          light: lights.map_or(LightDraft::VERTEX, |lights| lights[split_vertex]),
+        }
+      });
 
-        visual.add_face(corners, &texel, fast_path)?;
-      }
+      builder.add_face(corners)?;
+    }
 
-      if shader.optimizes_uv() {
-        visual.shift_texture_coordinates();
-      }
+    let mut visual: GeometryVisual = builder.build();
 
-      visuals.push(visual);
+    if shader.optimizes_uv() {
+      visual.shift_texture_coordinates();
     }
 
     // `Flex2OGF` makes each visual progressive, except at draft quality (`OGF::MakeProgressive`).
     if !project.params.is_draft() {
-      visuals
-        .par_iter_mut()
-        .for_each(|visual| visual.make_progressive(GeometryVisual::STATIC_METRIC_LIMIT));
+      visual.make_progressive(GeometryVisual::STATIC_METRIC_LIMIT);
     }
 
-    Ok(Self { visuals })
+    Ok(visual)
   }
 
   /// Packs the visuals into `geometry` (`level.geom`) and `fast` (`level.geomx`) as `SaveTREE` does: stably sorted by

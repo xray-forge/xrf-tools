@@ -55,6 +55,9 @@ In a directory, each step's outputs are written staged, so a failed write leaves
 (`LevelCompileStepRun`), with that compiler's stats and the GPU that traced, if any. The geometry, light and AI
 steps also time their phases in order (`LevelCompilePhase`: the mesh, the ray model, the visuals; the hemispheres, the
 model light, the chart light; the corner covers, the other covers), each marked as a profiler scope while it runs, as each step is.
+Phases that read nothing of each other run side by side (`LevelCompilePhases::join`): the collision, the tangents and the
+ray model; the hemispheres and the charts; the atlas and the implicit maps; the visuals and the models. Their times then
+overlap, and a step's phases add up to more than the step.
 
 ## Geometry and light
 

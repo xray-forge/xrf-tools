@@ -4,7 +4,7 @@ use xrf_math::glam::{Vec3, Vec3A};
 
 use crate::ray::facing::Facing;
 use crate::ray::ray::Ray;
-use crate::tracer::bvh_tracer::BvhTracer;
+use crate::tracer::bvh::bvh_tracer::BvhTracer;
 use crate::tracer::tests::fixtures::{every_hit, faces_in_box, floor};
 use crate::tracer::trace_hit::TraceHit;
 use crate::tracer::tracer::Tracer;
