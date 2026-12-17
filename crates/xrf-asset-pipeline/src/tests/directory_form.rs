@@ -282,8 +282,8 @@ fn holds_as_it_is_what_it_is_told_to_keep_until_told_otherwise() -> XrfResult {
 
   assert_eq!(compiled.count_findings(), 0, "{compiled:?}");
   assert_eq!(
-    fs::read(trees.compiled.join("particles.xr"))?,
-    fs::read(trees.gamedata.join("particles.xr"))?
+    xrf_fs::read(trees.compiled.join("particles.xr"))?,
+    xrf_fs::read(trees.gamedata.join("particles.xr"))?
   );
 
   let unpacked: GamedataDecompileResult = decompile(Some(&[]))?;
@@ -294,8 +294,8 @@ fn holds_as_it_is_what_it_is_told_to_keep_until_told_otherwise() -> XrfResult {
     "the tree holds both as they are: {unpacked:?}"
   );
 
-  fs::remove_file(trees.rawdata.join("particles.xr"))?;
-  fs::remove_file(trees.rawdata.join("levels/l01/level.spawn"))?;
+  xrf_fs::remove_file(trees.rawdata.join("particles.xr"))?;
+  xrf_fs::remove_file(trees.rawdata.join("levels/l01/level.spawn"))?;
 
   assert_eq!(decompile(Some(&[]))?.count_findings(), 0);
 
