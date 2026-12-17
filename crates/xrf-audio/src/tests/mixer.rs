@@ -108,6 +108,35 @@ fn plays_a_mono_sound_bit_for_bit_as_the_same_sound_in_stereo() {
 }
 
 #[test]
+fn adds_each_sample_at_its_side_s_gain() {
+  let (gain, pan): (f32, [f32; 2]) = (0.37, [0.9, 0.21]);
+
+  for channels in [SoundChannels::Mono, SoundChannels::Stereo] {
+    let samples: Vec<f32> = (0..600 * channels.get_count())
+      .map(|at| (at as f32 * 0.7).sin() * 0.8)
+      .collect();
+    let sound: Arc<DecodedSound> = Arc::new(DecodedSound::new(RATE, channels, samples.clone()));
+    let AudioEngineParts { mut engine, mixer } = engine(1);
+    let mut render: OfflineRender = OfflineRender::new(mixer, RATE);
+
+    engine
+      .play(AudioPlay {
+        gain,
+        pan,
+        ..AudioPlay::new(looped(&sound), AudioBus::World)
+      })
+      .expect("a voice starts");
+
+    let expected: Vec<f32> = samples
+      .chunks_exact(channels.get_count())
+      .flat_map(|frame| [frame[0] * (gain * pan[0]), frame[frame.len() - 1] * (gain * pan[1])])
+      .collect();
+
+    assert_eq!(render.render(600), expected, "{channels:?}");
+  }
+}
+
+#[test]
 fn ends_a_sound_played_once_and_frees_its_slot() {
   let sound: Arc<DecodedSound> = Arc::new(sine(RATE, 1000, 1000.0, 0.5, SoundChannels::Mono));
   let AudioEngineParts { mut engine, mixer } = engine(1);

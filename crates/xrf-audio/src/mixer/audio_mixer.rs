@@ -66,7 +66,8 @@ pub struct AudioMixer {
 }
 
 impl AudioMixer {
-  /// Frames mixed at a time: a device's longer buffer is rendered in blocks of this many.
+  /// Frames mixed at a time: a device's longer buffer is rendered in blocks of this many. A multiple of eight, as a
+  /// voice is written to its bus eight frames at once.
   pub const BLOCK_FRAMES: usize = 256;
 
   /// The rate the mixer renders at before a device or an offline render sets its own.

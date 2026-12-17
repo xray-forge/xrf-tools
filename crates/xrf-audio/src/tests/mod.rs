@@ -3,6 +3,7 @@ mod allocations;
 mod decode;
 mod device;
 mod fixtures;
+mod gain_ramp;
 mod limiter;
 mod mixer;
 mod scene;
