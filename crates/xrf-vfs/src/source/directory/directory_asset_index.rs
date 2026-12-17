@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use walkdir::WalkDir;
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::format_path;
+use xrf_job::parallel::prelude::*;
 
 use crate::change::XrayDiskJournal;
+use crate::source::directory::WalkedDirectory;
 
 /// The files below one physical root, each by its root-relative path.
 #[derive(Clone, Debug)]
@@ -15,27 +15,48 @@ pub(crate) struct DirectoryAssetIndex {
 }
 
 impl DirectoryAssetIndex {
-  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits. Directories,
-  /// directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped; unreadable entries are warned about and
-  /// skipped.
+  /// Indexes files below `root` recursively in relative-path order, after cleaning up interrupted commits, one directory
+  /// at a time on this thread. Directory links and hidden staging siblings (`.<name>.xrf-…`) are skipped; unreadable
+  /// entries are warned about and skipped.
   ///
-  /// # Errors
-  ///
-  /// Returns an error when a file path cannot be made relative to `root`.
-  pub(crate) fn read(root: impl AsRef<Path>) -> XrfResult<Self> {
+  /// A journal found may be settled only where no commit of this process can be under way, as under a host's mount lock.
+  pub(crate) fn read(root: impl AsRef<Path>) -> Self {
     let root: &Path = root.as_ref();
-    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root)?;
+    let read = |level: Vec<PathBuf>| -> Vec<WalkedDirectory> {
+      level
+        .iter()
+        .map(|directory| WalkedDirectory::read(root, directory))
+        .collect()
+    };
+    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, read);
 
     if journals.is_empty() {
-      return Ok(index);
+      return index;
     }
 
     for journal in &journals {
-      XrayDiskJournal::recover(journal);
+      XrayDiskJournal::recover(&root.join(journal));
     }
 
     // Once more, since settling a commit moves files back or removes them.
-    Ok(Self::walk(root)?.0)
+    Self::walk(root, read).0
+  }
+
+  /// Indexes files below `root` as [`Self::read`] does, its directories read in parallel on the caller's pool and nothing
+  /// on disk touched; `None` where a commit's journal stands below it, since a commit under way cannot be told from one
+  /// cut short.
+  ///
+  /// The caller holds no lock: its thread may take any other job of the pool meanwhile.
+  pub(crate) fn read_unsettled(root: impl AsRef<Path>) -> Option<Self> {
+    let root: &Path = root.as_ref();
+    let (index, journals): (Self, Vec<PathBuf>) = Self::walk(root, |level| {
+      level
+        .par_iter()
+        .map(|directory| WalkedDirectory::read(root, directory))
+        .collect()
+    });
+
+    journals.is_empty().then_some(index)
   }
 
   /// An index of `assets` as a walk of `root` would have found them, for a test about files a host filesystem cannot
@@ -48,67 +69,39 @@ impl DirectoryAssetIndex {
     }
   }
 
-  /// Indexes the files below `root`, answering the commit journals found beside them too.
-  fn walk(root: &Path) -> XrfResult<(Self, Vec<PathBuf>)> {
+  /// Indexes the files below `root`, answering the commit journals found beside them too: the tree is taken a level at a
+  /// time, `read` reading the directories of one.
+  fn walk(root: &Path, read: impl Fn(Vec<PathBuf>) -> Vec<WalkedDirectory>) -> (Self, Vec<PathBuf>) {
     xrf_profiler::scope!("vfs walk loose tree");
     log::debug!("reading directory assets from {}", format_path(root));
 
     let mut assets: Vec<PathBuf> = Vec::new();
     let mut journals: Vec<PathBuf> = Vec::new();
+    let mut level: Vec<PathBuf> = vec![PathBuf::new()];
 
-    // A directory a writer stages a whole tree in is a hidden sibling too, holding files under ordinary names.
-    let walk = WalkDir::new(root)
-      .follow_links(false)
-      .into_iter()
-      .filter_entry(|entry| {
-        entry.depth() == 0 || !entry.file_type().is_dir() || !StagedFile::is_sibling(entry.file_name())
-      });
+    while !level.is_empty() {
+      let mut below: Vec<PathBuf> = Vec::new();
 
-    for entry in walk {
-      let entry = match entry {
-        Ok(entry) => entry,
-        Err(error) => {
-          log::warn!(
-            "Skipping unreadable directory entry under {}: {error}",
-            format_path(root)
-          );
-
-          continue;
-        }
-      };
-
-      if !entry.file_type().is_file() {
-        continue;
+      for walked in read(level) {
+        assets.extend(walked.files);
+        journals.extend(walked.journals);
+        below.extend(walked.directories);
       }
 
-      if StagedFile::is_sibling(entry.file_name()) {
-        if entry.file_name().to_str().is_some_and(XrayDiskJournal::is_journal) {
-          journals.push(entry.path().to_path_buf());
-        }
-
-        continue;
-      }
-
-      assets.push(
-        entry
-          .path()
-          .strip_prefix(root)
-          .map_err(|_| XrfError::internal("failed to strip directory asset root"))?
-          .to_path_buf(),
-      );
+      level = below;
     }
 
     assets.sort();
 
     log::debug!("read {} directory assets from {}", assets.len(), format_path(root));
 
-    Ok((
+    (
       Self {
         root: root.to_path_buf(),
         assets,
       },
       journals,
-    ))
+    )
   }
 
   /// Returns the root from which relative paths are measured.
@@ -139,5 +132,58 @@ impl DirectoryAssetIndex {
     self.assets.push(relative_path);
 
     self.assets.len() - 1
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use std::fs;
+  use std::path::{Path, PathBuf};
+
+  use xrf_testing::{GeneratedResources, GeneratedTree};
+
+  use crate::source::directory::DirectoryAssetIndex;
+
+  // Names around a separator's order, files beside directories and a deep branch: both walks answer one sorted list.
+  #[test]
+  fn both_reads_answer_the_same_files_in_path_order() {
+    let root: PathBuf = GeneratedTree::fill_with(
+      "directory_asset_index/same_order",
+      &[
+        "configs/weapons/ak74/hud.ltx",
+        "configs/a.ltx",
+        "configs-old/a.ltx",
+        "configs.ltx",
+        "textures/b.dds",
+        "textures/a/a.dds",
+        "a.txt",
+      ],
+      "payload",
+    )
+    .expect("the tree is creatable");
+
+    let alone: DirectoryAssetIndex = DirectoryAssetIndex::read(&root);
+    let parallel: DirectoryAssetIndex = DirectoryAssetIndex::read_unsettled(&root).expect("no journal stands in it");
+    let paths: Vec<&Path> = alone.assets().collect();
+
+    assert_eq!(paths.len(), 7);
+    assert!(paths.is_sorted());
+    assert_eq!(parallel.assets().collect::<Vec<&Path>>(), paths);
+  }
+
+  #[test]
+  fn a_directory_that_is_not_there_indexes_nothing() {
+    let root: PathBuf = GeneratedResources::create_dir("directory_asset_index/absent").expect("the tree is creatable");
+
+    fs::remove_dir(&root).expect("the directory is removed");
+
+    assert_eq!(DirectoryAssetIndex::read(&root).assets().count(), 0);
+    assert_eq!(
+      DirectoryAssetIndex::read_unsettled(&root)
+        .expect("no journal stands in it")
+        .assets()
+        .count(),
+      0
+    );
   }
 }

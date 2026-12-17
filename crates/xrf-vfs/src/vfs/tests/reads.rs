@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use xrf_error::XrfError;
 
 use crate::asset::XrayAsset;
-use crate::mount::{XrayMountId, XrayMountPlan};
+use crate::mount::{XrayMountId, XrayMountPlan, XrayOpenedSources};
 use crate::path::XrayLogicalPath;
 use crate::search::XrayLookupScope;
 use crate::vfs::XrayVfs;
@@ -85,8 +85,12 @@ fn planning_the_same_source_twice_reuses_its_mount() {
   let plan: XrayMountPlan = XrayMountPlan::root(&root).expect("plan");
   let mut vfs: XrayVfs = XrayVfs::new();
 
-  let first: Vec<XrayMountId> = vfs.mount_plan(&plan).expect("first mount");
-  let second: Vec<XrayMountId> = vfs.mount_plan(&plan).expect("second mount");
+  let first: Vec<XrayMountId> = vfs
+    .mount_plan(&plan, &mut XrayOpenedSources::default())
+    .expect("first mount");
+  let second: Vec<XrayMountId> = vfs
+    .mount_plan(&plan, &mut XrayOpenedSources::default())
+    .expect("second mount");
 
   assert_eq!(first, second, "the same mount answers both plans");
   assert_eq!(vfs.get_mounts().len(), 1, "planning twice does not append a duplicate");

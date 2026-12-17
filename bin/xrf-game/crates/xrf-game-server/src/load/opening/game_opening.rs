@@ -111,7 +111,9 @@ impl<P: GameLoadParts> GameOpening<P> {
       return start(host, spawn);
     }
 
-    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || GameFileSystem::mount(&request.tree))?;
+    let tree: GameFileSystem = progress.run(GameLoadStage::Tree, || {
+      pool.install(|| GameFileSystem::mount(&request.tree))
+    })?;
 
     let (host_parts, spawn) = pool.join(
       || {

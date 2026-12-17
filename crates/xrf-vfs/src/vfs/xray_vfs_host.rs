@@ -1,13 +1,13 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LockResult, Mutex, MutexGuard, RwLock};
 
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::change::{XrayChange, XrayChangeSet, XrayTransaction};
-use crate::mount::XrayRoots;
+use crate::mount::{XrayOpenedSources, XrayRoots};
 use crate::search::{XrayLookupScope, XraySearch, XraySearchPath, XraySearchPlan};
-use crate::vfs::XrayVfs;
+use crate::vfs::{XrayHostOpening, XrayVfs};
 
 /// The one owner of the current VFS snapshot, through which every mount goes: what an analysis host is to its analyses.
 ///
@@ -20,12 +20,20 @@ use crate::vfs::XrayVfs;
 /// snapshot, mounts into the fork and publishes it whole. A search never waits for a mount and a mount never waits for
 /// a search, however long either takes; what a search cannot see is a mount published after its snapshot was taken.
 /// The forks share what the first snapshot retains, so a mount costs no parsed asset.
+///
+/// Sources are opened before the mount lock is taken, in parallel on the caller's pool, so a search is asked for under
+/// no lock a job of that pool may want. Nothing is settled on disk outside the lock, and what was opened while files
+/// changed under it is opened again there.
 #[derive(Debug)]
 pub struct XrayVfsHost {
   /// The newest snapshot, locked only for as long as it is taken or a fork replaces it.
   current: RwLock<Arc<XrayVfs>>,
-  /// Taken by a mount for its whole run, so two mounting at once do not each publish a fork missing the other's.
+  /// Taken by a mount to publish what it opened and by a change for its whole run, so two at once do not each publish a
+  /// fork missing the other's. Nothing under it may reach the pool, whose workers wait for it.
   mounting: Mutex<()>,
+  /// How many times files may have been created or deleted under the mount lock, counted as each such run ends and
+  /// whether or not it published: a tree walked across one may hold what it made and undid.
+  disk_changes: AtomicU64,
   /// Plans per roots, planned from disk once and again only when a person opens them afresh.
   plans: Mutex<HashMap<XrayRoots, Arc<XraySearchPlan>>>,
   is_poison_reported: AtomicBool,
@@ -37,6 +45,7 @@ impl XrayVfsHost {
     Self {
       current: RwLock::new(Arc::new(vfs)),
       mounting: Mutex::new(()),
+      disk_changes: AtomicU64::new(0),
       plans: Mutex::new(HashMap::new()),
       is_poison_reported: AtomicBool::new(false),
     }
@@ -106,6 +115,7 @@ impl XrayVfsHost {
       return Ok(XrayChangeSet::new(current.get_revision(), changes));
     }
 
+    // No change on disk to count: every one is a file modified in place, which an index holds already.
     let (next, changes): (XrayVfs, XrayChangeSet) = current.apply(changes)?;
 
     *self.recover(self.current.write()) = Arc::new(next);
@@ -136,7 +146,11 @@ impl XrayVfsHost {
   /// Runs a change against the newest snapshot under the mount lock and publishes the snapshot it answers.
   fn change(&self, change: impl FnOnce(&XrayVfs) -> XrfResult<(XrayVfs, XrayChangeSet)>) -> XrfResult<XrayChangeSet> {
     let _mounting: MutexGuard<'_, ()> = self.recover(self.mounting.lock());
-    let (next, changes): (XrayVfs, XrayChangeSet) = change(&self.get_vfs())?;
+    let changed: XrfResult<(XrayVfs, XrayChangeSet)> = change(&self.get_vfs());
+
+    self.disk_changes.fetch_add(1, Ordering::AcqRel);
+
+    let (next, changes): (XrayVfs, XrayChangeSet) = changed?;
 
     *self.recover(self.current.write()) = Arc::new(next);
 
@@ -168,12 +182,40 @@ impl XrayVfsHost {
 
     xrf_profiler::scope!("vfs mount");
 
+    self.mount_opened(plan, self.open(plan, is_retrying), is_retrying)
+  }
+
+  /// Opens what the newest snapshot lacks of a plan, under no lock: a concurrent open of the same roots opens them too,
+  /// since a worker waiting for it could be one it waits for.
+  pub(super) fn open(&self, plan: &XraySearchPlan, is_retrying: bool) -> XrayHostOpening {
+    xrf_profiler::scope!("vfs open sources");
+
+    let disk_changes: u64 = self.disk_changes.load(Ordering::Acquire);
+    let mut view: XrayVfs = self.get_vfs().fork();
+
+    if is_retrying {
+      plan.forget_skipped_in(&mut view);
+    }
+
+    XrayHostOpening {
+      disk_changes,
+      sources: plan.open_sources(&view),
+    }
+  }
+
+  /// Mounts and publishes what [`Self::open`] opened for a plan, where nothing settled it since.
+  pub(super) fn mount_opened(
+    &self,
+    plan: &XraySearchPlan,
+    opening: XrayHostOpening,
+    is_retrying: bool,
+  ) -> XrfResult<(Arc<XrayVfs>, Vec<XraySearchPath>)> {
     let _mounting: MutexGuard<'_, ()> = {
       xrf_profiler::scope!("vfs mount lock wait");
 
       self.recover(self.mounting.lock())
     };
-    // Another mount may have settled the plan while this one waited for its turn.
+    // Another mount may have settled the plan while this one opened its sources and waited for its turn.
     let current: Arc<XrayVfs> = self.get_vfs();
 
     if let Some(found) = Self::find_settled(&current, plan, is_retrying) {
@@ -187,9 +229,23 @@ impl XrayVfsHost {
       plan.forget_skipped_in(&mut fork);
     }
 
-    let search_paths: Vec<XraySearchPath> = plan
-      .mount_into(&mut fork)
-      .map_err(|error| XrfError::invalid(format!("Failed to mount the asset roots: {error}")))?;
+    let sources: XrayOpenedSources = if opening.disk_changes == self.disk_changes.load(Ordering::Acquire) {
+      opening.sources
+    } else {
+      log::debug!("Opening the asset roots again, as files changed while they were opened");
+
+      XrayOpenedSources::default()
+    };
+    let is_whole: bool = sources.is_whole();
+    let mounted: XrfResult<Vec<XraySearchPath>> = plan.mount_opened(&mut fork, sources);
+
+    // A source opened here may have had a commit cut short settled in it.
+    if !is_whole {
+      self.disk_changes.fetch_add(1, Ordering::AcqRel);
+    }
+
+    let search_paths: Vec<XraySearchPath> =
+      mounted.map_err(|error| XrfError::invalid(format!("Failed to mount the asset roots: {error}")))?;
     let published: Arc<XrayVfs> = Arc::new(fork);
 
     *self.recover(self.current.write()) = Arc::clone(&published);

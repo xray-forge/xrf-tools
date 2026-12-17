@@ -3,6 +3,7 @@ mod collisions;
 mod commit;
 pub(crate) mod fixtures;
 mod host;
+mod host_openings;
 mod lookup;
 mod mounted_entries;
 mod reads;

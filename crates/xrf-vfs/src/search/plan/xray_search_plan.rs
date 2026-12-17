@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
 
-use crate::mount::{XrayMountId, XrayMountMode, XrayMountPlan, XrayRootProbe, XraySkippedMount};
+use crate::mount::{XrayMountId, XrayMountMode, XrayMountPlan, XrayOpenedSources, XrayRootProbe, XraySkippedMount};
 use crate::search::plan::PlannedSearchPath;
 use crate::search::{XraySearch, XraySearchPath};
 use crate::source::XraySourceKind;
@@ -149,7 +149,8 @@ impl XraySearchPlan {
     Ok(XraySearch::new(vfs).with_search_paths(search_paths))
   }
 
-  /// Mounts every declared search path into a VFS and returns the search paths in search order.
+  /// Mounts every declared search path into a VFS and returns the search paths in search order, the sources opened in
+  /// parallel on the caller's pool: called under no lock, since the calling thread may take other jobs meanwhile.
   ///
   /// # Errors
   ///
@@ -157,10 +158,37 @@ impl XraySearchPlan {
   /// on the VFS and reported by its search path as skipped, so a partly readable installation still resolves what it
   /// can.
   pub fn mount_into(&self, vfs: &mut XrayVfs) -> XrfResult<Vec<XraySearchPath>> {
+    let opened: XrayOpenedSources = self.open_sources(vfs);
+
+    self.mount_opened(vfs, opened)
+  }
+
+  /// Opens every source the plan names that `vfs` has not settled, mounting nothing and changing nothing on disk
+  /// ([`XrayOpenedSources::open`]).
+  pub(crate) fn open_sources(&self, vfs: &XrayVfs) -> XrayOpenedSources {
+    XrayOpenedSources::open(
+      self
+        .search_paths
+        .iter()
+        .flat_map(|search_path| vfs.list_unsettled_of(&search_path.plan)),
+    )
+  }
+
+  /// Mounts every declared search path as [`Self::mount_into`] does, with the sources `opened` holds; one it does not
+  /// hold is opened here, on this thread alone.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::mount_into`].
+  pub(crate) fn mount_opened(
+    &self,
+    vfs: &mut XrayVfs,
+    mut opened: XrayOpenedSources,
+  ) -> XrfResult<Vec<XraySearchPath>> {
     let mut search_paths: Vec<XraySearchPath> = Vec::with_capacity(self.search_paths.len());
 
     for search_path in &self.search_paths {
-      let mounts: Vec<XrayMountId> = vfs.mount_plan(&search_path.plan)?;
+      let mounts: Vec<XrayMountId> = vfs.mount_plan(&search_path.plan, &mut opened)?;
 
       search_paths.push(search_path.to_step(vfs, mounts));
     }

@@ -9,12 +9,12 @@ rust-version.workspace = true
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
-walkdir = { workspace = true }
 xrf-archive = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-job = { workspace = true }
 xrf-profiler = { workspace = true }
 xrf-text = { workspace = true }
 
@@ -39,4 +39,5 @@ workspace = true
 serde_json = { workspace = true }
 xrf-bench = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-testing = { workspace = true }

@@ -25,7 +25,7 @@ impl XrayDirectorySource {
   ///
   /// # Errors
   ///
-  /// Returns an error when traversal fails or a path is not a valid X-Ray logical path.
+  /// Returns an error when a path is not a valid X-Ray logical path.
   pub(crate) fn read(root: impl AsRef<Path>) -> XrfResult<Self> {
     Self::read_ignoring(root, &[])
   }
@@ -37,13 +37,27 @@ impl XrayDirectorySource {
   ///
   /// # Errors
   ///
-  /// Returns an error when traversal fails, or a prefix or path is not a valid X-Ray logical path.
+  /// Returns an error when a prefix or path is not a valid X-Ray logical path.
   pub(crate) fn read_ignoring(root: impl AsRef<Path>, ignored: &[String]) -> XrfResult<Self> {
-    let root: &Path = root.as_ref();
+    Self::of(DirectoryAssetIndex::read(root), ignored)
+  }
 
+  /// The same read in parallel on the caller's pool, under no lock and recovering nothing; `None` where a commit's
+  /// journal stands in the directory ([`DirectoryAssetIndex::read_unsettled`]).
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_ignoring`].
+  pub(crate) fn read_unsettled(root: impl AsRef<Path>, ignored: &[String]) -> XrfResult<Option<Self>> {
+    DirectoryAssetIndex::read_unsettled(root)
+      .map(|directory| Self::of(directory, ignored))
+      .transpose()
+  }
+
+  fn of(directory: DirectoryAssetIndex, ignored: &[String]) -> XrfResult<Self> {
     Ok(Self {
-      index: XrayAssetIndex::new(DirectoryAssetIndex::read(root)?, ignored)?,
-      label: label_from_path(root),
+      label: label_from_path(directory.root()),
+      index: XrayAssetIndex::new(directory, ignored)?,
     })
   }
 

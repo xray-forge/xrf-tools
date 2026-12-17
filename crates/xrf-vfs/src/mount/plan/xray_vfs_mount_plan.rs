@@ -1,8 +1,8 @@
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
 
-use crate::mount::{XrayMountId, XrayMountPlan, XrayPlannedMount, XraySkippedMount};
-use crate::source::{XrayArchiveSource, XrayDirectorySource, XraySourceKind};
+use crate::mount::{XrayMountId, XrayMountPlan, XrayOpenedSources, XrayPlannedMount, XraySkippedMount};
+use crate::source::XrayAssetSource;
 use crate::vfs::XrayVfs;
 
 impl XrayVfs {
@@ -11,13 +11,18 @@ impl XrayVfs {
   pub(crate) fn from_plan(plan: &XrayMountPlan) -> XrfResult<Self> {
     let mut vfs: Self = Self::new();
 
-    vfs.mount_plan(plan)?;
+    vfs.mount_plan(plan, &mut XrayOpenedSources::default())?;
 
     Ok(vfs)
   }
 
-  /// Mounts each planned source that can be opened, in plan order, behind the mounts already present.
-  pub(crate) fn mount_plan(&mut self, plan: &XrayMountPlan) -> XrfResult<Vec<XrayMountId>> {
+  /// Mounts each planned source that can be opened, in plan order, behind the mounts already present: as `opened` holds
+  /// it, or opened here where it does not.
+  pub(crate) fn mount_plan(
+    &mut self,
+    plan: &XrayMountPlan,
+    opened: &mut XrayOpenedSources,
+  ) -> XrfResult<Vec<XrayMountId>> {
     let mut mounted: Vec<XrayMountId> = Vec::with_capacity(plan.len());
 
     for planned in plan.get_mounts() {
@@ -25,7 +30,7 @@ impl XrayVfs {
         continue;
       }
 
-      match self.mount_planned(planned) {
+      match self.mount_planned(planned, opened) {
         Ok(id) => {
           self.record_origin(id, &planned.origin);
           mounted.push(id);
@@ -91,9 +96,16 @@ impl XrayVfs {
       .collect()
   }
 
+  /// The sources a plan names that are neither mounted nor recorded as failed, in plan order.
+  pub(crate) fn list_unsettled_of<'a>(&self, plan: &'a XrayMountPlan) -> impl Iterator<Item = &'a XrayPlannedMount> {
+    plan.get_mounts().iter().filter(|planned| {
+      self.planned_mount(planned).is_none() && self.skipped_mount(&planned.path, planned.kind).is_none()
+    })
+  }
+
   /// Mounts one planned source, or reuses the mount an earlier plan opened from its path.
-  fn mount_planned(&mut self, planned: &XrayPlannedMount) -> XrfResult<XrayMountId> {
-    // Checked before constructing the source, because constructing it is what indexes the tree or the name table.
+  fn mount_planned(&mut self, planned: &XrayPlannedMount, opened: &mut XrayOpenedSources) -> XrfResult<XrayMountId> {
+    // Checked before opening the source, because opening it is what indexes the tree or the name table.
     if let Some(existing) = self.planned_mount(planned) {
       log::debug!(
         "Reusing mount {existing:?} for already-mounted {} at {}",
@@ -104,16 +116,8 @@ impl XrayVfs {
       return Ok(existing);
     }
 
-    let id: XrayMountId = match planned.kind {
-      XraySourceKind::Archive => self.mount(
-        &planned.base,
-        Box::new(XrayArchiveSource::read_within(&planned.path, &planned.data_root)?),
-      )?,
-      XraySourceKind::Directory => self.mount(
-        &planned.base,
-        Box::new(XrayDirectorySource::read_ignoring(&planned.path, &planned.ignored)?),
-      )?,
-    };
+    let source: Box<dyn XrayAssetSource> = opened.take(planned).unwrap_or_else(|| planned.open())?;
+    let id: XrayMountId = self.mount(&planned.base, source)?;
 
     self.record_planned(planned, id);
 

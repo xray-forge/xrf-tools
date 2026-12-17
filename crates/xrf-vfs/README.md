@@ -66,6 +66,9 @@ The ordered search, declared before anything is opened.
 - `XrayRoots::to_search_plan` plans what a request names.
 - A root that is not there becomes an empty search path, reported as skipped.
 
+The three that mount open the sources first, walking loose directories, in parallel on the caller's pool, so call
+them under no lock.
+
 ### VFS snapshot
 
 `XrayVfs` holds the mounted sources (a loose directory, or a `.db` volume set at a logical base) in priority order, the
@@ -302,6 +305,10 @@ nothing.
 - `search(&roots)` plans an `XrayRoots` once, mounts only what the newest snapshot lacks, and returns a search.
 - `search_fresh` plans again and retries sources that failed to open, for an open a person makes.
 - `search_writable` searches every writable loose mount, for a writer naming files on disk.
+- A mount opens its sources before it takes the host's lock, in parallel on the caller's pool, so ask for a search
+  under no lock a job of that pool may want. Two searches asking for the same new roots at once each open them, and
+  one is mounted. Sources opened while a change ran are opened again under the lock, as is a directory holding a
+  commit's journal, which nothing settles outside it.
 - Mounts and changes (`commit`, `apply`, and `apply_changed_on_disk`, which applies each retained loose file changed
   behind every reader) are serialized on one lock and publish the next snapshot whole. A search never waits for them
   and keeps reading the snapshot it was given.
