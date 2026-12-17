@@ -43,7 +43,8 @@ pub struct RenderSceneFrame {
   pub is_detector_hidden_lit: bool,
   /// Each object motion's pose and velocity this frame, by motion name.
   pub motions: HashMap<String, RenderMotionPose>,
-  /// The driving camera's smoothed hemi, which says how far outdoors it stands; none where it is not estimated.
+  /// The driving camera's smoothed hemi, the sky's alone, which says how far outdoors it stands; none where it is not
+  /// estimated.
   pub camera_hemi: Option<f32>,
   /// Ids, ascending, of the level objects whose sounds play this frame; their helpers draw lit.
   pub sounding: Vec<u32>,

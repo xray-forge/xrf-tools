@@ -9,7 +9,8 @@ use xrf_visual::{HemiEstimate, HemiEstimator};
 use crate::host::world_level_source::WorldLevelSource;
 use crate::level::loading::loader_once::LoaderOnce;
 
-/// `get_luminocity_hemi() < 0.05`: the hemi under which the actor stands indoors (`CGamePersistent::WeathersUpdate`).
+/// `get_luminocity_hemi() < 0.05`: the hemi under which the actor stands indoors (`CGamePersistent::WeathersUpdate`),
+/// five eighths of the sky's samples open.
 const INDOOR_HEMI: f32 = 0.05;
 
 /// How long between estimates; the engine casts five of its sky's rays a frame (`ps_r2_dhemi_count`).
@@ -18,8 +19,12 @@ const ESTIMATE_INTERVAL: Duration = Duration::from_millis(200);
 /// `ps_r2_lt_smooth`: how much of the way to the estimate the smoothed hemi moves a second.
 const SMOOTHING: f32 = 1.0;
 
-/// How lit the camera stands, as `CROS_impl` keeps the actor's hemi: estimated on the workers every so often where the
-/// camera stands, which stands in for the actor's sphere, and smoothed towards each estimate (`update_smooth`).
+/// How open to the sky the camera stands, as `CROS_impl` keeps the actor's hemi: estimated on the workers every so
+/// often where the camera stands, which stands in for the actor's sphere, and smoothed towards each estimate
+/// (`update_smooth`).
+///
+/// It is the sky's alone. The engine adds the level's lights, which light the actor by the same value, so there a
+/// lamplit hall counts as outdoors, gusts starting and the rain loud under its roof; nothing is lit by the camera's.
 ///
 /// Its estimator comes with the level ([`WorldLevelSource::read_hemi`]), read on the workers, apart from the particles,
 /// so a level whose particles do not read still knows where the camera stands indoors.
@@ -85,7 +90,7 @@ impl CameraHemi {
       let estimator: Arc<HemiEstimator> = Arc::clone(estimator);
 
       self.workers.spawn(move || {
-        let _ = sender.send(estimator.estimate(&Vector3d::from(eye), 0.0));
+        let _ = sender.send(estimator.estimate_sky(&Vector3d::from(eye)));
       });
       self.pending = Some(receiver);
       self.due = now + ESTIMATE_INTERVAL;

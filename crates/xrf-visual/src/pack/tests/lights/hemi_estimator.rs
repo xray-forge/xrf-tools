@@ -117,6 +117,21 @@ fn adds_a_compiled_light_that_reaches_the_object_toward_the_face_it_comes_from()
   Ok(())
 }
 
+// The lamp that lights an object under the roof past the engine's outdoors leaves the sky above it as closed.
+#[test]
+fn estimates_the_sky_alone_however_bright_the_lights() -> XrfResult {
+  let position: Vector3d<f32> = Vector3d::new(0.0, 1.0, 0.0);
+  let lights: Vec<LevelLight> = vec![point_light(Vector3d::new(1.5, 1.15, 0.0))];
+  let lamplit: HemiEstimator = HemiEstimator::new(Arc::new(roof()?), &lights);
+  let unlit: HemiEstimator = HemiEstimator::new(Arc::new(roof()?), &[]);
+
+  assert!(lamplit.estimate(&position, 0.0).sky > 0.1);
+  assert_eq!(lamplit.estimate_sky(&position), unlit.estimate_sky(&position));
+  assert_eq!(unlit.estimate_sky(&position).sky, unlit.estimate(&position, 0.0).sky);
+
+  Ok(())
+}
+
 #[test]
 fn ignores_a_light_the_form_hides_and_one_out_of_its_reach() -> XrfResult {
   let hidden: Vec<LevelLight> = vec![point_light(Vector3d::new(0.0, 5.0, 0.0))];

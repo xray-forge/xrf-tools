@@ -90,19 +90,7 @@ impl HemiEstimator {
   /// How an object whose visual's sphere, where it stands, is centred at `centre`, in engine space, is lit.
   pub fn estimate(&self, centre: &Vector3d<f32>, radius: f32) -> HemiEstimate {
     let origin: Vector3d<f32> = Vector3d::new(centre.x, centre.y + SAMPLE_LIFT * radius, centre.z);
-    let mut cube: HemiCube = HemiCube::default();
-    let mut open: u32 = 0;
-
-    for direction in &self.sky {
-      if !self
-        .tracer
-        .is_blocked(&Ray::new(Vec3::from(&origin), Vec3::from(*direction), SKY_RANGE))
-      {
-        cube.accumulate(direction, SKY_SCALE);
-        open += 1;
-      }
-    }
-
+    let HemiEstimate { mut cube, sky } = self.estimate_sky(&origin);
     let (lit, light): (HemiCube, f32) = self.light(&origin, radius);
 
     for face in 0..HemiCube::FACES {
@@ -112,8 +100,30 @@ impl HemiEstimator {
 
     HemiEstimate {
       cube,
-      // `calc_sky_hemi_value`, then `hemi_light` added and the least held to.
-      sky: (open as f32 / SKY_SAMPLES as f32 * SKY_SCALE + light).max(MIN_FACE),
+      // `hemi_light` added to `calc_sky_hemi_value`'s share, and the least held to.
+      sky: (sky + light).max(MIN_FACE),
+    }
+  }
+
+  /// How open the sky stands at `position`, in engine space: the sky's part of an estimate alone, with none of the
+  /// lights and no least held to, so it tells how sheltered a place is however brightly it is lit.
+  pub fn estimate_sky(&self, position: &Vector3d<f32>) -> HemiEstimate {
+    let mut cube: HemiCube = HemiCube::default();
+    let mut open: u32 = 0;
+
+    for direction in &self.sky {
+      if !self
+        .tracer
+        .is_blocked(&Ray::new(Vec3::from(position), Vec3::from(*direction), SKY_RANGE))
+      {
+        cube.accumulate(direction, SKY_SCALE);
+        open += 1;
+      }
+    }
+
+    HemiEstimate {
+      cube,
+      sky: open as f32 / SKY_SAMPLES as f32 * SKY_SCALE,
     }
   }
 

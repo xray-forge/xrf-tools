@@ -24,7 +24,7 @@ pub(crate) struct FogFeature {
 
 impl FogFeature {
   /// The share of the height fog a camera standing at a hemi (`camera_hemi`, none where the level gives none) sees: none
-  /// indoors, rising smoothly to whole outdoors, by its hemi as the engine tells indoors.
+  /// indoors, rising smoothly to whole outdoors, by how open the sky stands to it.
   pub(crate) fn get_indoor_share(camera_hemi: Option<f32>) -> f32 {
     camera_hemi.map_or(1.0, |hemi| {
       let share: f32 = ((hemi - INDOOR_HEMI_FADE.0) / (INDOOR_HEMI_FADE.1 - INDOOR_HEMI_FADE.0)).clamp(0.0, 1.0);

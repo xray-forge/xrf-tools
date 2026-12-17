@@ -133,11 +133,11 @@ pub trait WorldLevelSource: RenderLevelSource {
     Ok(WorldLevelZones::default())
   }
 
-  /// How the level lights an object standing anywhere, `CROS_impl`'s estimate, which the camera's hemi is read from:
-  /// the fog's indoor share, the ambient effects' indoor test and the rain's loudness. Called from a loader thread as the
-  /// level opens and again with the particles for a next source that reloads them, apart from them, so a level
-  /// whose particles do not read still has it; none where it cannot be built, its failure reported by the application,
-  /// which leaves the camera always outdoors.
+  /// How the level lights an object standing anywhere, `CROS_impl`'s estimate, whose sky the camera's hemi is read
+  /// from: the fog's indoor share, the ambient effects' indoor test and the rain's loudness. Called from a loader
+  /// thread as the level opens and again with the particles for a next source that reloads them, apart from them, so a
+  /// level whose particles do not read still has it; none where it cannot be built, its failure reported by the
+  /// application, which leaves the camera always outdoors.
   fn read_hemi(&self) -> Option<Arc<HemiEstimator>> {
     None
   }
