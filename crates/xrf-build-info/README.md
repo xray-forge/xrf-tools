@@ -10,7 +10,7 @@ Everything is fixed at compile time. Reading the record runs no Git command and 
 
 ## Record a build
 
-The crate has two halves: `BuildInfoEmitter::emit()` records the metadata from a build script, and the `build_info!()`
+The crate has two halves: `BuildInfoEmitter::emit` records the metadata from a build script, and the `build_info!()`
 macro reads it back into a `BuildInfo`.
 
 Add the crate as both a normal and a build dependency of the binary:
@@ -29,9 +29,13 @@ In `build.rs`:
 use xrf_build_info::BuildInfoEmitter;
 
 fn main() {
-  BuildInfoEmitter::emit();
+  BuildInfoEmitter::emit(&["."]);
 }
 ```
+
+It is given the package's own sources, as files or directories relative to it, and adds the workspace's: its `crates`,
+manifest, lock file, toolchain and Cargo configuration. Name a package's sources one by one where its directory also
+holds files a build writes, as those would run the script on every build.
 
 In the binary:
 
@@ -63,7 +67,7 @@ describe the build, not the machine running it.
 | `kind`         | `XRF_BUILD_KIND` (see below)                                             |
 | `commit`       | `GITHUB_SHA`, else `git rev-parse HEAD`                                  |
 | `reference`    | `GITHUB_REF_NAME`, else `git rev-parse --abbrev-ref HEAD`                |
-| `is_dirty`     | Whether `git status --porcelain` prints anything                         |
+| `is_dirty`     | Whether `git status` lists any of the binary's sources (see below)       |
 | `built_at`     | `XRF_BUILD_TIMESTAMP`, else the emitter's current UTC time to the second |
 | `target`       | Cargo's `TARGET` triple                                                  |
 | `rustc`        | `$RUSTC --version`, or `rustc --version`                                 |
@@ -109,15 +113,17 @@ The optimization summary is a hint, not a full account:
 Git is optional. Without it, a build still records version, time and Cargo metadata. A detached checkout reports `HEAD`
 as its reference; no history or revision count is needed.
 
-The dirty flag always comes from the local checkout:
+The dirty flag always comes from the local checkout, asked about the binary's sources alone:
 
 - It can be true in CI, even when the commit comes from GitHub variables.
-- It counts untracked files, whether or not they reach the binary.
-- It is false when Git cannot answer, so `false` alone does not prove a clean checkout.
+- It counts untracked files among the sources, whether or not they reach the binary, and never ignored ones.
+- Every crate in the workspace's `crates` counts, one the binary does not depend on too; another binary's package does
+  not.
+- It is true when Git cannot answer, so `false` means the sources are the commit's.
 
-The emitter reruns when one of its environment inputs changes or when Git's `HEAD` or `logs/HEAD` changes (a checkout
-or a commit). It does not watch the working tree, so a source-only edit can keep the old dirty flag and time. For a
-fresh record, change `XRF_BUILD_TIMESTAMP` or touch the package's `build.rs`.
+The emitter reruns when one of those sources changes, when one of its environment inputs changes, and when Git's `HEAD`
+or `logs/HEAD` changes (a checkout or a commit). A build that compiles an edited source thus takes the flag and the time
+again, and one with nothing changed builds nothing.
 
 Without the emitter, the macro still compiles and reads the version. Other fields come from any `XRF_BUILD_*` values
 present at compilation, with `kind: Local` and `is_dirty: false`.

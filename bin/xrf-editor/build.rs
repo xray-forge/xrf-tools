@@ -3,7 +3,7 @@
   reason = "edition 2024 makes `env::set_var` unsafe, and the build script sets `TAURI_CONFIG` on its one thread"
 )]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
 // Each plugin crate's command domains, which the inline plugins and their permissions are declared from: the macro
@@ -61,11 +61,9 @@ use tauri_build::{Attributes, WindowsAttributes};
 use xrf_build_info::{BuildInfoEmitter, BuildKind};
 
 fn main() {
-  BuildInfoEmitter::emit();
+  BuildInfoEmitter::emit(&list_sources());
 
   clear_stale_inline_plugin_permissions().expect("failed to clear stale inline-plugin permissions");
-
-  println!("cargo::rerun-if-changed=icons");
 
   keep_delay_loads();
   link_steam_audio_weakly();
@@ -78,6 +76,49 @@ fn main() {
       .windows_attributes(resolve_windows_attributes()),
   ))
   .expect("failed to run tauri-build");
+}
+
+/// What the editor is built from in its package, without `gen`, which Tauri writes as it builds, and, for a build that
+/// embeds the page rather than load it from the dev server, the page's packages without what an install or a build of
+/// theirs writes.
+fn list_sources() -> Vec<PathBuf> {
+  let mut sources: Vec<PathBuf> = [
+    "Cargo.toml",
+    "README.md",
+    "build.rs",
+    "capabilities",
+    "crates",
+    "icons",
+    "src",
+    "tauri.conf.json",
+    "tauri.dlss.conf.json",
+    "tauri.macos.conf.json",
+    "tauri.windows.conf.json",
+  ]
+  .map(PathBuf::from)
+  .to_vec();
+
+  if tauri_build::is_dev() {
+    return sources;
+  }
+
+  sources.push(PathBuf::from("../../pnpm-lock.yaml"));
+
+  for package in list_directory("../../packages") {
+    sources.extend(
+      list_directory(package)
+        .into_iter()
+        .filter(|path| !path.ends_with("node_modules") && !path.ends_with("target")),
+    );
+  }
+
+  sources
+}
+
+fn list_directory(directory: impl AsRef<Path>) -> Vec<PathBuf> {
+  fs::read_dir(directory)
+    .and_then(|entries| entries.map(|entry| entry.map(|entry| entry.path())).collect())
+    .expect("the page's packages are readable")
 }
 
 /// The executable's own icon, which Explorer and shortcuts show, carries the build kind in its core colour.
@@ -144,8 +185,6 @@ fn link_dlss_runtime() {
 /// Adds DLSS runtime libraries to the install's `bin/` on Windows DLSS builds, merging `tauri.dlss.conf.json` unless
 /// the Tauri CLI already merged a configuration. Other targets skip it: they ship no DLSS.
 fn add_dlss_resources() {
-  println!("cargo::rerun-if-changed=tauri.dlss.conf.json");
-
   let is_windows: bool = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
 
   if !is_windows || env::var_os("CARGO_FEATURE_DLSS").is_none() || env::var_os("TAURI_CONFIG").is_some() {

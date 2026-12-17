@@ -17,8 +17,8 @@ pub struct BuildInfo {
   pub commit: Option<&'static str>,
   /// Branch or tag the build ran from.
   pub reference: Option<&'static str>,
-  /// Whether `git status` reported anything when the build ran: uncommitted changes or untracked files, in whichever
-  /// checkout built it.
+  /// Whether what the binary was built from differed from `commit`: uncommitted changes or untracked files among its
+  /// sources, or no Git to tell.
   pub is_dirty: bool,
   /// RFC 3339 instant the build script ran.
   pub built_at: Option<&'static str>,

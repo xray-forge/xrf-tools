@@ -1,6 +1,7 @@
 #![expect(clippy::print_stdout, reason = "a build script speaks to Cargo through stdout")]
 
 use std::env;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use jiff::{Timestamp, Unit};
@@ -10,10 +11,29 @@ use jiff::{Timestamp, Unit};
 pub struct BuildInfoEmitter;
 
 impl BuildInfoEmitter {
-  /// Write the build description into the compiling crate's environment.
-  pub fn emit() {
+  /// What every binary of the workspace is built from beside its own package, relative to the workspace's root.
+  const WORKSPACE_SOURCES: [&str; 5] = [".cargo", "Cargo.lock", "Cargo.toml", "crates", "rust-toolchain.toml"];
+
+  /// Write the build description into the compiling crate's environment, taken again whenever a source of the binary
+  /// changes: the workspace's own, and its package's `sources`, files or directories relative to the package. They
+  /// alone make it dirty, so the mark never outlives the build it was taken for.
+  pub fn emit<P: AsRef<Path>>(sources: &[P]) {
+    let workspace: &Path = Path::new(env!("CARGO_MANIFEST_DIR"))
+      .ancestors()
+      .nth(2)
+      .expect("the crate lies in the workspace's crates directory");
+    let sources: Vec<PathBuf> = sources
+      .iter()
+      .map(|source| source.as_ref().to_path_buf())
+      .chain(Self::WORKSPACE_SOURCES.iter().map(|source| workspace.join(source)))
+      .collect();
+
     // Any `rerun-if` directive replaces cargo's default of re-running whenever a package file changes, so
     // every input has to be named. Without the Git log a local commit would leave a stale hash embedded.
+    for source in &sources {
+      println!("cargo::rerun-if-changed={}", source.display());
+    }
+
     for variable in [
       "XRF_BUILD_KIND",
       "XRF_BUILD_TIMESTAMP",
@@ -41,7 +61,7 @@ impl BuildInfoEmitter {
       "XRF_BUILD_REF",
       Self::read_variable("GITHUB_REF_NAME").or_else(|| Self::git_output(&["rev-parse", "--abbrev-ref", "HEAD"])),
     );
-    Self::emit_variable("XRF_BUILD_DIRTY", Some(Self::is_dirty().to_string()));
+    Self::emit_variable("XRF_BUILD_DIRTY", Some(Self::is_dirty(&sources).to_string()));
     // Supplied by CI so the recorded instant is the workflow's, and computed otherwise: two dirty builds
     // of one commit are otherwise indistinguishable, which is exactly the local case.
     Self::emit_variable(
@@ -86,9 +106,21 @@ impl BuildInfoEmitter {
     Self::command_output(Command::new(rustc).arg("--version"))
   }
 
-  /// Whether the checkout carries changes that are in the binary but in no commit.
-  fn is_dirty() -> bool {
-    Self::git_output(&["status", "--porcelain"]).is_some_and(|status| !status.is_empty())
+  /// Whether `sources` carry changes or untracked files that are in no commit, or Git cannot tell. The index is only
+  /// read, as another Git command may hold it while this builds.
+  fn is_dirty(sources: &[PathBuf]) -> bool {
+    Self::command_output(
+      Command::new("git")
+        .args([
+          "--no-optional-locks",
+          "status",
+          "--porcelain",
+          "--untracked-files=normal",
+          "--",
+        ])
+        .args(sources),
+    )
+    .is_none_or(|status| !status.is_empty())
   }
 
   fn git_output(arguments: &[&str]) -> Option<String> {
