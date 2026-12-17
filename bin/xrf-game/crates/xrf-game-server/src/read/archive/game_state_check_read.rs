@@ -1,10 +1,9 @@
-use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use xrf_game_archive::StateKeys;
 use xrf_game_console::ConsoleAnswer;
 use xrf_game_loop::LoopStepper;
-use xrf_game_state::{GameProgress, GameState, GameStores};
+use xrf_game_state::{GameSaved, GameState, GameStores};
 use xrf_game_world::GameWorld;
 
 use crate::read::archive::game_body_resources::GameBodyResources;
@@ -12,47 +11,49 @@ use crate::read::archive::game_state_check_part::GameStateCheckPart;
 use crate::read::archive::game_state_check_report::GameStateCheckReport;
 use crate::read::game_read::GameRead;
 
-/// `state_check`: copies the world as a save's snapshot would, timing it, then writes every part a save keeps as a save
-/// of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a tick, shows on a real
-/// level. Unlike other reads it walks whole tables, a developer's check asked between ticks.
+/// `state_check`: copies what a save keeps as its snapshot would, timing it, then writes every part of the copy as a
+/// save of its own and reads it back strictly, so a part that does not come back the same, or a copy too slow for a
+/// tick, shows on a real level. Unlike other reads it walks whole tables, a developer's check asked between ticks.
 pub(crate) struct GameStateCheckRead;
 
 impl GameStateCheckRead {
-  /// Checks every part of `world` and `progress` a save keeps, each written and read back alone through `keys`. Every
-  /// field is named, so a part added to the world does not build until it is checked here.
-  pub(crate) fn check_parts(
-    world: &GameWorld<GameStores>,
-    progress: &GameProgress,
-    keys: &StateKeys<'_>,
-  ) -> Vec<GameStateCheckPart> {
-    let GameWorld {
-      objects,
-      player,
-      random,
-      stores:
-        GameStores {
-          intents,
-          requests,
-          movers,
-          stamina,
-          inventory,
-          weapons,
-          bullets,
-          health,
-          attributes,
-          effects,
-          views,
-          attacks,
-          memories,
-          scripts,
-          last_steps,
-          navigation,
-          alife,
-          animation,
-          bodies,
-          corpses,
+  /// Checks every part of `saved`, the world's store by store, each written and read back alone through `keys`. Every
+  /// field is named, so a part added to a save or to its world does not build until it is checked here.
+  pub(crate) fn check_parts(saved: &GameSaved, keys: &StateKeys<'_>) -> Vec<GameStateCheckPart> {
+    let GameSaved {
+      world:
+        GameWorld {
+          objects,
+          player,
+          random,
+          stores:
+            GameStores {
+              intents,
+              requests,
+              movers,
+              stamina,
+              inventory,
+              weapons,
+              bullets,
+              health,
+              attributes,
+              effects,
+              views,
+              attacks,
+              memories,
+              scripts,
+              last_steps,
+              navigation,
+              alife,
+              animation,
+              bodies,
+              corpses,
+            },
         },
-    } = world;
+      progress,
+      rules,
+      level,
+    } = saved;
     let mut resources: GameBodyResources = GameBodyResources::of(bodies);
 
     vec![
@@ -80,6 +81,8 @@ impl GameStateCheckRead {
       GameStateCheckPart::check("bodies", bodies, keys, Some(&mut resources)),
       GameStateCheckPart::check("corpses", corpses, keys, None),
       GameStateCheckPart::check("progress", progress, keys, None),
+      GameStateCheckPart::check("rules", rules, keys, None),
+      GameStateCheckPart::check("level", level, keys, None),
     ]
   }
 
@@ -94,24 +97,21 @@ impl GameRead for GameStateCheckRead {
   fn read(self, stepper: &LoopStepper<GameState>) -> GameStateCheckReport {
     let state: &GameState = stepper.get_state();
     let started: Instant = Instant::now();
-    let copy: GameWorld<GameStores> = black_box(state.world.clone());
+    let saved: GameSaved = state.take_saved();
     let clone: Duration = started.elapsed();
-
-    drop(copy);
-
     let keys: StateKeys<'_> = state.static_data.get_state_keys();
 
     GameStateCheckReport {
       tick: stepper.get_time().tick,
       objects: state.world.objects.get_records().len(),
       clone,
-      parts: Self::check_parts(&state.world, &state.progress, &keys),
+      parts: Self::check_parts(&saved, &keys),
     }
   }
 
   fn describe(report: GameStateCheckReport) -> ConsoleAnswer {
     let mut lines: Vec<String> = vec![format!(
-      "Tick {}, {} objects: the world copies in {:.3} ms",
+      "Tick {}, {} objects: a save's snapshot copies in {:.3} ms",
       report.tick,
       report.objects,
       Self::read_millis(report.clone)

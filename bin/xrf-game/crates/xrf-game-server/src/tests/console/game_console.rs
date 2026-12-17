@@ -367,8 +367,8 @@ fn writes_each_archived_part_of_a_played_world_as_a_save_and_reads_it_back_the_s
   let answer: ConsoleAnswer = wait_line(&mut played.ask("state_check"));
 
   assert!(!answer.is_failed, "{answer:?}");
-  assert!(answer.lines[0].contains("the world copies in"), "{answer:?}");
-  assert_eq!(answer.lines.len(), 25, "{answer:?}");
+  assert!(answer.lines[0].contains("a save's snapshot copies in"), "{answer:?}");
+  assert_eq!(answer.lines.len(), 27, "{answer:?}");
   assert!(
     answer.lines[1..]
       .iter()
