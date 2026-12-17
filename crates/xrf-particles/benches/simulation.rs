@@ -2,8 +2,8 @@
 //!
 //! The busy effect is a source of 3,000 particles a second that live a second, so about 3,000 are alive at any time.
 //! Each step moves them under gravity, a random acceleration, turbulence and damping, and fades their colour and
-//! size, as a fire or smoke column does. The scene is 200 lighter emitters of 150 live particles each, as a level's
-//! placed effects add up in view.
+//! size, as a fire or smoke column does. The turbulence steps 0.08 of a noise cell, the median of a game's effects. The
+//! scene is 200 lighter emitters of 150 live particles each, as a level's placed effects add up in view.
 //!
 //! Every effect runs to its steady state before it is measured, so a frame steps a full pool.
 
@@ -83,7 +83,7 @@ fn actions(rate: f32, age: f32) -> Vec<ParticleAction> {
       frequency: 0.8,
       octaves: 2,
       magnitude: 0.4,
-      epsilon: 0.0001,
+      epsilon: 0.1,
       offset: Vector3d::new(0.0, 0.0, 0.0),
     })),
     ParticleAction::Damping(Box::new(ParticleActionDamping {

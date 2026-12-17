@@ -38,12 +38,14 @@ impl TurbulenceAction {
 
     for m in pool.get_particles_mut() {
       let point: Vec3 = m.position + self.offset * self.age;
-      let here: f32 = noise.fractal_sum(point, self.frequency, self.octaves);
-      let gradient: Vec3 = Vec3::new(
-        noise.fractal_sum(point + Vec3::X * self.epsilon, self.frequency, self.octaves),
-        noise.fractal_sum(point + Vec3::Y * self.epsilon, self.frequency, self.octaves),
-        noise.fractal_sum(point + Vec3::Z * self.epsilon, self.frequency, self.octaves),
-      );
+      let points: [Vec3; 4] = [
+        point,
+        point + Vec3::X * self.epsilon,
+        point + Vec3::Y * self.epsilon,
+        point + Vec3::Z * self.epsilon,
+      ];
+      let [here, x, y, z]: [f32; 4] = noise.fractal_sums(points, self.frequency, self.octaves);
+      let gradient: Vec3 = Vec3::new(x, y, z);
       let speed_before: f32 = m.velocity.length();
 
       m.velocity += (gradient - Vec3::splat(here)) * magnitude;
@@ -98,14 +100,17 @@ mod tests {
 
     let noise: &ParticleNoise = ParticleNoise::get();
     let point: Vec3 = start + Vec3::X * 0.5;
-    let here: f32 = noise.fractal_sum(point, 1.0, 2);
-    let pushed: Vec3 = Vec3::new(0.0, 0.0, 2.0)
-      + (Vec3::new(
-        noise.fractal_sum(point + Vec3::X * 0.1, 1.0, 2),
-        noise.fractal_sum(point + Vec3::Y * 0.1, 1.0, 2),
-        noise.fractal_sum(point + Vec3::Z * 0.1, 1.0, 2),
-      ) - Vec3::splat(here))
-        * 3.0;
+    let [here, x, y, z]: [f32; 4] = noise.fractal_sums(
+      [
+        point,
+        point + Vec3::X * 0.1,
+        point + Vec3::Y * 0.1,
+        point + Vec3::Z * 0.1,
+      ],
+      1.0,
+      2,
+    );
+    let pushed: Vec3 = Vec3::new(0.0, 0.0, 2.0) + (Vec3::new(x, y, z) - Vec3::splat(here)) * 3.0;
     let velocity: Vec3 = pool.get_particles()[0].velocity;
 
     assert_eq!(velocity, pushed * (2.0 / pushed.length()));
