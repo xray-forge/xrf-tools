@@ -14,11 +14,17 @@ const CONFIG: ArchivePackConfig = {
   name: "gamedata",
 };
 
-function renderSummary(publishedVolumes: Array<string>, onForceChange: (isForced: boolean) => void): RenderResult {
+function renderSummary(
+  publishedVolumes: Array<string>,
+  onForceChange: (isForced: boolean) => void,
+  config: ArchivePackConfig = CONFIG,
+  unstoredHeaderKeys: Array<string> = []
+): RenderResult {
   return render(
     <PackerConfirmSummary
-      config={CONFIG}
+      config={config}
       publishedVolumes={publishedVolumes}
+      unstoredHeaderKeys={unstoredHeaderKeys}
       isForced={false}
       onForceChange={onForceChange}
     />
@@ -33,6 +39,16 @@ describe("PackerConfirmSummary", () => {
 
     expect(queryByRole("checkbox")).toBeNull();
     expect(queryByText(/already holds/)).toBeNull();
+  });
+
+  it("names the header keys an xrfdb set leaves out, and no engine warning about the header", () => {
+    const config: ArchivePackConfig = { ...CONFIG, header: null, volumeExtension: "Xrfdb" };
+    const { getByText, queryByText } = renderSummary([], jest.fn(), config, ["level_ver", "creator"]);
+
+    expect(getByText(/these header keys are not stored/)).toBeDefined();
+    expect(getByText("level_ver, creator")).toBeDefined();
+    // No engine reads an xrfdb volume, so none can take it for an encrypted one.
+    expect(queryByText(/encrypted Shadow of Chernobyl/)).toBeNull();
   });
 
   it("asks before replacing volumes the destination already holds", async () => {

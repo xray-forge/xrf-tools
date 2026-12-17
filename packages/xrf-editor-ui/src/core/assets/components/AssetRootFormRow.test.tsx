@@ -35,7 +35,7 @@ describe("AssetRootFormRow", () => {
 
   it("reports what the backend made of the directory", async () => {
     mockIpcCommands({
-      [EAssetsCommand.PROBE_ROOT]: { evidence: [], kind: "installation", mounts: 12 },
+      [EAssetsCommand.PROBE_ROOT]: { evidence: [], kind: "installation", mounts: 12, error: null },
     });
 
     const { findByText, getByRole } = renderWithProviders(<AssetRootFormRow field={mockField(INSTALLATION)} />);
@@ -48,6 +48,20 @@ describe("AssetRootFormRow", () => {
     );
   });
 
+  it("says why a root that cannot be planned opens into nothing", async () => {
+    const refusal: string = "archives of two formats cannot be read as one set: db\\a.db0 and db\\b.xrfdb";
+
+    mockIpcCommands({
+      [EAssetsCommand.PROBE_ROOT]: { evidence: [], kind: "installation", mounts: 0, error: refusal },
+    });
+
+    const { findByText, queryByText } = renderWithProviders(<AssetRootFormRow field={mockField(INSTALLATION)} />);
+
+    // An installation of no sources would read as an empty game; the refusal is what opening it says.
+    expect(await findByText(refusal)).toBeInTheDocument();
+    expect(queryByText(/Game installation/)).not.toBeInTheDocument();
+  });
+
   it("asks nothing about an empty field", () => {
     const { queryByText } = renderWithProviders(<AssetRootFormRow field={mockField(null)} />);
 
@@ -57,7 +71,7 @@ describe("AssetRootFormRow", () => {
 
   it("says what is wrong instead of what it is, when the path is not there", async () => {
     mockIpcCommands({
-      [EAssetsCommand.PROBE_ROOT]: { evidence: ["textures"], kind: "root", mounts: 1 },
+      [EAssetsCommand.PROBE_ROOT]: { evidence: ["textures"], kind: "root", mounts: 1, error: null },
     });
 
     const { findByText, queryByText, getByRole } = renderWithProviders(

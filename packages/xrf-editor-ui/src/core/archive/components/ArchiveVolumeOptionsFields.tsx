@@ -1,3 +1,4 @@
+import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { ArchivePackConfig, EArchivePackMode, EArchiveVolumeExtension } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
@@ -7,13 +8,26 @@ import { Stack } from "@xrf/ui/layout/stack";
 import { MenuItem } from "@xrf/ui/menu";
 import { ChangeEvent, ReactElement, useId } from "react";
 
-import { ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
+import { ARCHIVE_VOLUME_FORMAT, ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
 
 type ArchiveVolumeOptions = Pick<ArchivePackConfig, "mode" | "volumeExtension">;
 
+function describeVolumeSize(maxMegabytes: Nullable<number>, defaultMegabytes: Nullable<number>): string {
+  if (maxMegabytes !== null) {
+    return `Megabytes before a new volume starts, up to ${maxMegabytes}`;
+  }
+
+  return defaultMegabytes === null
+    ? "Megabytes before a new volume starts; left empty, the set is one volume"
+    : "Megabytes before a new volume starts, of any size";
+}
+
 interface IArchiveVolumeOptionsFieldsProps extends BaseComponentProps {
   config: ArchiveVolumeOptions;
-  maxVolumeSizeMegabytes: number;
+  /** The most a volume may be in megabytes, or null for a format no engine limit holds for. */
+  maxVolumeSizeMegabytes: Nullable<number>;
+  /** The ceiling an empty field leaves in megabytes, or null for one volume. */
+  defaultVolumeSizeMegabytes: Nullable<number>;
   volumeSize: string;
   volumeSizeError: Nullable<string>;
   isDisabled?: boolean;
@@ -28,6 +42,7 @@ export function ArchiveVolumeOptionsFields({
   className,
   config,
   maxVolumeSizeMegabytes,
+  defaultVolumeSizeMegabytes,
   volumeSize,
   volumeSizeError,
   isDisabled,
@@ -41,7 +56,11 @@ export function ArchiveVolumeOptionsFields({
     <Stack data-testid={dataTestId} id={id} className={className} spacing={2}>
       <FormRow
         label={"Compression"}
-        description={"Compressed packs what the engine expects compressed and stores the rest"}
+        description={
+          ARCHIVE_VOLUME_FORMAT[config.volumeExtension] === EArchiveVolumeFormat.XRFDB
+            ? "Compressed packs every file LZ4 shrinks by an eighth or more and stores the rest"
+            : "Compressed packs what the engine expects compressed and stores the rest"
+        }
         controlId={`${controlId}-mode`}
       >
         <TextField
@@ -62,7 +81,7 @@ export function ArchiveVolumeOptionsFields({
 
       <FormRow
         label={"Volume size"}
-        description={`Megabytes before a new volume starts, up to ${maxVolumeSizeMegabytes}`}
+        description={describeVolumeSize(maxVolumeSizeMegabytes, defaultVolumeSizeMegabytes)}
         controlId={`${controlId}-volume-size`}
         error={volumeSizeError}
       >
@@ -74,15 +93,18 @@ export function ArchiveVolumeOptionsFields({
           disabled={isDisabled}
           value={volumeSize}
           error={Boolean(volumeSizeError)}
-          placeholder={String(maxVolumeSizeMegabytes)}
-          slotProps={{ htmlInput: { min: 1, max: maxVolumeSizeMegabytes } }}
+          placeholder={defaultVolumeSizeMegabytes === null ? "One volume" : String(defaultVolumeSizeMegabytes)}
+          slotProps={{ htmlInput: { min: 1, max: maxVolumeSizeMegabytes ?? undefined } }}
           onChange={(event: ChangeEvent<HTMLInputElement>) => onVolumeSizeChange(event.target.value)}
         />
       </FormRow>
 
       <FormRow
         label={"Extension"}
-        description={"An xdb archive is never mistaken for an encrypted Shadow of Chernobyl one"}
+        description={
+          "An xdb archive is never mistaken for an encrypted Shadow of Chernobyl one; " +
+          "an xrfdb archive loads faster, read by these tools and the native game alone"
+        }
         controlId={`${controlId}-extension`}
       >
         <TextField
@@ -98,6 +120,9 @@ export function ArchiveVolumeOptionsFields({
         >
           <MenuItem value={EArchiveVolumeExtension.DB}>{ARCHIVE_VOLUME_SUFFIX[EArchiveVolumeExtension.DB]}</MenuItem>
           <MenuItem value={EArchiveVolumeExtension.XDB}>{ARCHIVE_VOLUME_SUFFIX[EArchiveVolumeExtension.XDB]}</MenuItem>
+          <MenuItem value={EArchiveVolumeExtension.XRFDB}>
+            {ARCHIVE_VOLUME_SUFFIX[EArchiveVolumeExtension.XRFDB]}
+          </MenuItem>
         </TextField>
       </FormRow>
     </Stack>

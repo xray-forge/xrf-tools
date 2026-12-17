@@ -1,15 +1,34 @@
 import { describe, expect, it } from "@jest/globals";
-import { ArchiveFileDescriptor, ArchiveSharedPayload } from "@xrf/ipc/types/xrf-archive";
+import { ArchiveFileDescriptor, ArchiveSharedPayload, EArchiveEntryCoding } from "@xrf/ipc/types/xrf-archive";
 
 import { mockArchiveFileDescriptor, mockArchiveSharedPayload } from "@/core/archive/fixtures/archive.mocks";
 
-import { findSharedPayloadOf, listPayloadSharersOf } from "./files";
+import { describeArchiveCoding, findSharedPayloadOf, listPayloadSharersOf } from "./files";
 
 const FIRST: ArchiveFileDescriptor = mockArchiveFileDescriptor({ name: "configs\\first.ltx", offset: 64 });
 const SECOND: ArchiveFileDescriptor = mockArchiveFileDescriptor({ name: "configs\\second.ltx", offset: 64 });
 const OWN: ArchiveFileDescriptor = mockArchiveFileDescriptor({ name: "configs\\own.ltx", offset: 4096 });
 
 const SHARED: Array<ArchiveSharedPayload> = [mockArchiveSharedPayload(FIRST, [SECOND.name])];
+
+describe("archive entry coding", () => {
+  it("names how the volume says an entry is stored, whatever its sizes", () => {
+    expect(describeArchiveCoding(mockArchiveFileDescriptor({ coding: EArchiveEntryCoding.RAW }))).toBe("Stored");
+    expect(
+      describeArchiveCoding(
+        mockArchiveFileDescriptor({ coding: EArchiveEntryCoding.LZ4, sizeCompressed: 50, sizeReal: 100 })
+      )
+    ).toMatch(/^LZ4 blocks \(50/);
+    expect(
+      describeArchiveCoding(
+        mockArchiveFileDescriptor({ coding: EArchiveEntryCoding.LZO, sizeCompressed: 25, sizeReal: 100 })
+      )
+    ).toMatch(/^LZO \(25/);
+    expect(describeArchiveCoding(mockArchiveFileDescriptor({ coding: EArchiveEntryCoding.UNKNOWN }))).toMatch(
+      /Unknown coding/
+    );
+  });
+});
 
 describe("archive shared payloads", () => {
   it("finds an entry's payload by what it reads rather than by its name", () => {

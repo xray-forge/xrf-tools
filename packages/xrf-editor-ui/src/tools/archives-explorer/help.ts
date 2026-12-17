@@ -1,7 +1,9 @@
 import { EToolId, IToolHelp } from "@/core/routing/tool";
 
 export const ARCHIVES_EXPLORER_HELP: IToolHelp = {
-  summary: "Browse, preview and extract game files from a game folder, loose gamedata or `.db*` / `.xdb*` archives.",
+  summary:
+    "Browse, preview and extract game files from a game folder, loose gamedata, or `.db*` / `.xdb*` or `.xrfdb*` " +
+    "archives.",
   workflow: [
     "Choose `Game` for a game folder, `Gamedata` for loose game files, `Directory` for all archives below a " +
       "folder, or `Archive` for one volume.",
@@ -18,6 +20,9 @@ export const ARCHIVES_EXPLORER_HELP: IToolHelp = {
       "loose files that override archives.",
     "`Directory` and `Archive` show archives only, ignoring loose files. `Directory` loads volumes in path order; " +
       "later volumes replace earlier copies. Use `Game` for the installation's declared source priority.",
+    "`xrfdb` archives open as `db` ones do. A folder or game holding both formats does not open: the error names " +
+      "one volume of each. `File details` says how each entry is stored (raw, LZO or LZ4), and `Resolution` each " +
+      "volume's format.",
     "`Resolution` shows sources in search order: the first source containing a path wins. Check `Unread sources` " +
       "there if expected files are missing.",
     "`Overrides` shows duplicate paths with the winning copy first. Filter by path or source to find what a mod " +

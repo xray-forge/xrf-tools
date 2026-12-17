@@ -2,7 +2,8 @@ import { EToolId, IToolHelp } from "@/core/routing/tool";
 
 export const ARCHIVES_PACKER_HELP: IToolHelp = {
   summary:
-    "Builds game archive volumes (`.db*` / `.xdb*`) out of a directory, the way `xrCompress` does. What goes " +
+    "Builds game archive volumes (`.db*` / `.xdb*`, or `.xrfdb*`) out of a directory, the way `xrCompress` does. " +
+    "What goes " +
     "in is edited here and can be read from or written back to a packing configuration, as either an xrCompress " +
     "`ltx` or a portable `json` document; where it " +
     "comes from, where it lands, and how it is written belong to the run rather than to that file.",
@@ -32,13 +33,17 @@ export const ARCHIVES_PACKER_HELP: IToolHelp = {
       "terrain tiles that are not `_mask`, `_nmap` textures, `build.aimap` / `.cform` / `.details` / `.prj`, " +
       "`do_light.ltx`, `.txt` `.tga` `.db` `.smf` `.vcproj` `.sln` `.old` `.rc`, and backup names whose " +
       "extension starts with `~` or `_`.",
-    "Only `xml`, `ltx`, and `script` payloads are compressed, and only when compression saves more than 16 " +
-      "bytes - the engine expects everything else stored, because models, textures, and sounds already carry " +
-      "their own compression. Identical files inside one volume are written once and shared by every name " +
+    "In a `db` or `xdb` set only `xml`, `ltx`, and `script` payloads are compressed, and only when compression " +
+      "saves more than 16 bytes - the engine expects everything else stored, because models, textures, and " +
+      "sounds already carry their own compression. Identical files inside one volume are written once and shared by every name " +
       "pointing at them, which is what `aliased` counts.",
     "A volume is closed once it has passed the size ceiling, so the file that crosses it is still written " +
       "into it: a volume overruns the ceiling by its last payload. A set that ends up with one volume is " +
       "named `<name>.db`, several are `<name>.db0` and up.",
+    "An `xrfdb` set is read by these tools and the native game alone, never by the engine, and loads faster: " +
+      "every file LZ4 shrinks by an eighth or more is compressed, in blocks that decompress on several threads. " +
+      "Its volume size is optional, with no ceiling, and a volume keeps only the header's entry point: the " +
+      "confirmation names the keys it leaves out. One game tree never mixes it with `db` volumes.",
     "Entry names and the header are written as Windows-1251, which is what the engine reads; a name that " +
       "cannot be encoded fails the run.",
     "Without an entry point the engine assumes a `db` archive is an encrypted Shadow of Chernobyl one and " +
@@ -50,7 +55,7 @@ export const ARCHIVES_PACKER_HELP: IToolHelp = {
       "cleaned up: a run that produces fewer volumes than the last leaves the extra ones behind, where the " +
       "engine will still mount them.",
     "No progress and no cancellation - packing runs to completion.",
-    "The volume ceiling is the engine's own 1900 MB and cannot be raised past it.",
+    "The volume ceiling of a `db` or `xdb` set is the engine's own 1900 MB and cannot be raised past it.",
     "A single file larger than 4 GB is more than an archive entry can describe, and fails the run.",
   ],
   relatedTools: [EToolId.ARCHIVES_UNPACKER, EToolId.ARCHIVES_EXPLORER],

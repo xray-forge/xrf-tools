@@ -8,6 +8,12 @@ import { assertExhaustive } from "@xrf/types";
  * @returns A description of the path.
  */
 export function describeRootProbe(probe: XrayRootProbe): string {
+  // A path that cannot be planned opens into nothing, so why is the one fact worth saying: a game whose archives mix
+  // formats is still an installation, of no sources.
+  if (probe.error) {
+    return probe.error;
+  }
+
   switch (probe.kind) {
     case EXrayRootKind.INSTALLATION:
       return `Game installation, ${countOf(probe.mounts, "source")}`;

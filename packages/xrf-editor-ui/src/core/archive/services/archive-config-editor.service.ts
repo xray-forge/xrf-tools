@@ -2,12 +2,15 @@ import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { transformError } from "@xrf/errors";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { formatDuration } from "@xrf/format";
+import { archivesCommands } from "@xrf/ipc/commands/archives";
+import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { ArchivePackConfig, ArchiveVolumeSettings } from "@xrf/ipc/types/xrf-archive-pack";
 import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
 import { Logger, Timer } from "@xrf/logging";
 import { getPathName } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
+import { ARCHIVE_DB_VOLUME_SIZE_MAX, ARCHIVE_VOLUME_FORMAT } from "@/core/archive/lib/volume-options";
 import { IResolvedArchiveVolumeSize, resolveArchiveVolumeSize } from "@/core/archive/lib/volume-size";
 import { JobOperation } from "@/core/jobs/lib/job-operation";
 
@@ -31,7 +34,8 @@ export interface IArchiveConfigEditor<TSection extends string = string> {
   readonly isDirty: boolean;
   readonly volumeSize: string;
   readonly volumeSizeError: Nullable<string>;
-  readonly maxVolumeSizeMegabytes: number;
+  readonly maxVolumeSizeMegabytes: Nullable<number>;
+  readonly defaultVolumeSizeMegabytes: Nullable<number>;
   openSection(section: TSection): void;
   setVolumeSize(volumeSize: string): void;
   patchConfig(patch: Partial<IArchiveEditedConfig>): void;
@@ -79,7 +83,14 @@ export abstract class ArchiveConfigEditorService<
   @Observable()
   public publishedVolumes: Array<string> = [];
 
-  /** Volume ceiling as typed, in megabytes, empty while the packer's own maximum applies. */
+  /**
+   * Keys of the configured header the volumes will not hold, as the backend last answered for the configuration being
+   * confirmed: an `.xrfdb` volume keeps only where it mounts.
+   */
+  @Observable()
+  public unstoredHeaderKeys: Array<string> = [];
+
+  /** Volume ceiling as typed, in megabytes, empty while the configured one applies. */
   @Observable()
   public volumeSize: string = "";
 
@@ -131,11 +142,21 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The packer's volume ceiling in megabytes, or zero before defaults arrive.
+   * @returns The packer's volume ceiling in megabytes, zero before defaults arrive, or null for a format no engine
+   *   limit holds for.
    */
   @Computed()
-  public get maxVolumeSizeMegabytes(): number {
+  public get maxVolumeSizeMegabytes(): Nullable<number> {
     return this.resolvedVolumeSize.maxMegabytes;
+  }
+
+  /**
+   * @returns The ceiling an empty field leaves in megabytes, zero before defaults arrive, or null for an `.xrfdb` set
+   *   configured as one volume.
+   */
+  @Computed()
+  public get defaultVolumeSizeMegabytes(): Nullable<number> {
+    return this.resolvedVolumeSize.defaultMegabytes;
   }
 
   /**
@@ -147,16 +168,30 @@ export abstract class ArchiveConfigEditorService<
   }
 
   /**
-   * @returns The typed ceiling in bytes when it is usable, and the packer's own otherwise.
+   * @returns The typed ceiling in bytes when it is usable, and the configured one otherwise.
    */
   @Computed()
-  public get volumeSizeBytes(): number {
+  public get volumeSizeBytes(): Nullable<number> {
     return this.resolvedVolumeSize.bytes;
   }
 
+  /**
+   * A `.db` set's configured ceiling is also the most a volume may be, the engine's own where none is configured. An
+   * `.xrfdb` volume has no maximum, so its configured ceiling, or none, is only what an empty field leaves.
+   */
   @Computed()
   private get resolvedVolumeSize(): IResolvedArchiveVolumeSize {
-    return resolveArchiveVolumeSize(this.volumeSize, this.config?.maxVolumeSize ?? 0);
+    if (!this.config) {
+      return resolveArchiveVolumeSize(this.volumeSize, 0, 0);
+    }
+
+    if (ARCHIVE_VOLUME_FORMAT[this.config.volumeExtension] === EArchiveVolumeFormat.XRFDB) {
+      return resolveArchiveVolumeSize(this.volumeSize, this.config.maxVolumeSize, null);
+    }
+
+    const maxBytes: number = this.config.maxVolumeSize ?? ARCHIVE_DB_VOLUME_SIZE_MAX;
+
+    return resolveArchiveVolumeSize(this.volumeSize, maxBytes, maxBytes);
   }
 
   @BoundAction()
@@ -217,6 +252,25 @@ export abstract class ArchiveConfigEditorService<
       this.log.error("Could not list the destination:", error);
 
       this.publishedVolumes = [];
+    }
+  }
+
+  /**
+   * Asks which keys of the configured header the volumes will not hold, for the confirmation to name.
+   *
+   * Its own lane, as {@link checkDestination} is. A failure is logged and read as none, because the run itself writes
+   * what it can and reports what it left out.
+   *
+   * @param config - Configuration about to run.
+   */
+  @LatestFlow()
+  public *checkUnstoredHeaderKeys(config: TConfig): TFlow {
+    try {
+      this.unstoredHeaderKeys = yield* call(archivesCommands.listUnstoredHeaderKeys(config));
+    } catch (error: unknown) {
+      this.log.error("Could not list the header keys left out:", error);
+
+      this.unstoredHeaderKeys = [];
     }
   }
 

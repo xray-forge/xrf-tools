@@ -36,6 +36,7 @@ export function ArchiveConfigOptionsSection({
         id={fieldId}
         config={config}
         maxVolumeSizeMegabytes={editor.maxVolumeSizeMegabytes}
+        defaultVolumeSizeMegabytes={editor.defaultVolumeSizeMegabytes}
         volumeSize={editor.volumeSize}
         volumeSizeError={editor.volumeSizeError}
         isDisabled={isDisabled}

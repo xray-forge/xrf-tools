@@ -43,7 +43,7 @@ async function build(kind: XrayRootKind | null): Promise<void> {
         throw new Error("The root cannot be read");
       }
 
-      return { kind, evidence: [], mounts: 1 };
+      return { kind, evidence: [], mounts: 1, error: null };
     },
     ...mockScenePartResponses(),
   });

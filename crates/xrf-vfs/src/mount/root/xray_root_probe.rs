@@ -14,9 +14,11 @@ pub struct XrayRootProbe {
   pub kind: XrayRootKind,
   /// Which of the well-known entries sit directly beneath the path.
   pub evidence: Vec<String>,
-  /// How many sources the path plans into: zero where it plans into none, or cannot be planned, which opening it
-  /// explains.
+  /// How many sources the path plans into: zero where it plans into none, or cannot be planned.
   pub mounts: usize,
+  /// Why the path cannot be planned, as opening it would say, such as an installation whose volumes are of two formats;
+  /// none where it plans.
+  pub error: Option<String>,
 }
 
 impl XrayRootProbe {
@@ -44,18 +46,23 @@ impl XrayRootProbe {
         kind: XrayRootKind::Missing,
         evidence: Vec::new(),
         mounts: 0,
+        error: None,
       };
     }
 
     let evidence: Vec<String> = Self::find_evidence(path);
     let kind: XrayRootKind = XrayRootKind::of(path);
 
-    let Ok(plan) = kind.plan(path) else {
-      return Self {
-        kind,
-        evidence,
-        mounts: 0,
-      };
+    let plan: XrayMountPlan = match kind.plan(path) {
+      Ok(plan) => plan,
+      Err(error) => {
+        return Self {
+          kind,
+          evidence,
+          mounts: 0,
+          error: Some(error.to_string()),
+        };
+      }
     };
 
     Self {
@@ -68,6 +75,7 @@ impl XrayRootProbe {
       },
       evidence,
       mounts: plan.len(),
+      error: None,
     }
   }
 
@@ -225,6 +233,23 @@ mod tests {
 
     assert_eq!(probe.kind, XrayRootKind::Volumes);
     assert_eq!(probe.mounts, 1);
+  }
+
+  #[test]
+  fn says_why_a_directory_of_two_formats_plans_into_nothing() {
+    let root: PathBuf = tree("mixed_volumes", &[], &[("gamedata.db0", ""), ("textures.xrfdb", "")]);
+
+    let probe: XrayRootProbe = XrayRootProbe::describe(&root);
+
+    assert_eq!(probe.kind, XrayRootKind::Volumes);
+    assert_eq!(probe.mounts, 0);
+    assert!(
+      probe
+        .error
+        .as_deref()
+        .is_some_and(|error| error.contains("gamedata.db0") && error.contains("textures.xrfdb")),
+      "{probe:?}"
+    );
   }
 
   #[test]

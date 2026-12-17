@@ -101,7 +101,8 @@ const BADGE_DESCRIPTORS: Record<ETextureBadge, ITextureBadgeDescriptor> = {
   [ETextureBadge.ARCHIVED]: {
     color: "default",
     description:
-      "The file the roots answer with is inside a .db volume. It reads and shows like any other, and nothing can " +
+      "The file the roots answer with is inside a .db or .xrfdb volume. It reads and shows like any other, and " +
+      "nothing can " +
       "write it where it is.",
     label: "Archived",
   },

@@ -25,6 +25,7 @@ macro_rules! for_each_archives_domain {
         export_pack_config => crate::pack::commands::export_pack_config::archives_export_pack_config,
         import_pack_config => crate::pack::commands::import_pack_config::archives_import_pack_config,
         list_pack_volumes => crate::pack::commands::list_pack_volumes::archives_list_pack_volumes,
+        list_unstored_header_keys => crate::pack::commands::list_unstored_header_keys::archives_list_unstored_header_keys,
         pack_directory => crate::pack::commands::pack_directory::archives_pack_directory,
         compare_archives => crate::patch::commands::compare_archives::archives_compare_archives,
         default_patch_config => crate::patch::commands::default_patch_config::archives_default_patch_config,

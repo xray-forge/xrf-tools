@@ -1,6 +1,41 @@
-import { ArchiveDescriptor, ArchiveFileDescriptor, ArchiveSharedPayload } from "@xrf/ipc/types/xrf-archive";
+import { formatPercent } from "@xrf/format";
+import {
+  ArchiveDescriptor,
+  ArchiveFileDescriptor,
+  ArchiveSharedPayload,
+  EArchiveEntryCoding,
+} from "@xrf/ipc/types/xrf-archive";
 import { ArchiveProject } from "@xrf/ipc/types/xrf-editor-archives";
-import { Nullable } from "@xrf/types";
+import { assertExhaustive, Nullable } from "@xrf/types";
+
+/**
+ * How an entry's payload is stored, in words, with how much of its size it keeps where it is compressed.
+ *
+ * Read from the coding its volume records, never from its sizes, which would call an LZ4 entry that did not shrink raw.
+ *
+ * @param descriptor - Entry to describe.
+ * @returns Its coding, named.
+ */
+export function describeArchiveCoding(descriptor: ArchiveFileDescriptor): string {
+  const ratio: string = formatPercent(descriptor.sizeReal ? descriptor.sizeCompressed / descriptor.sizeReal : 0, 1);
+
+  switch (descriptor.coding) {
+    case EArchiveEntryCoding.RAW:
+      return "Stored";
+
+    case EArchiveEntryCoding.LZO:
+      return `LZO (${ratio})`;
+
+    case EArchiveEntryCoding.LZ4:
+      return `LZ4 blocks (${ratio})`;
+
+    case EArchiveEntryCoding.UNKNOWN:
+      return "Unknown coding, which these tools cannot read";
+
+    default:
+      return assertExhaustive(descriptor.coding);
+  }
+}
 
 /**
  * The files an archive project holds, without the directories its volumes record.

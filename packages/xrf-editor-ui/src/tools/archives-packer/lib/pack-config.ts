@@ -1,4 +1,3 @@
-import { BYTES_PER_MEGABYTE } from "@xrf/format";
 import {
   ArchivePackConfig,
   ArchivePackDirectory,
@@ -25,7 +24,8 @@ export const FALLBACK_PACK_CONFIG: ArchivePackConfig = {
     { key: HEADER_ENTRY_POINT, value: DEFAULT_ENTRY_POINT },
   ],
   mode: EArchivePackMode.COMPRESS,
-  maxVolumeSize: 1900 * BYTES_PER_MEGABYTE,
+  // As the packer's own defaults: the format decides, which for a .db set is what the engine opens.
+  maxVolumeSize: null,
   volumeExtension: EArchiveVolumeExtension.DB,
 };
 

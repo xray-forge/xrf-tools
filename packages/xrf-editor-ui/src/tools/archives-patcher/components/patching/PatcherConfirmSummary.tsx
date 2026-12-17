@@ -1,5 +1,6 @@
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { bytesToWholeMegabytes } from "@xrf/format";
+import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { ArchivePatchConfig, EArchivePackMode } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";
@@ -9,7 +10,7 @@ import { ReactElement } from "react";
 
 import { ArchiveRunConfirmSummary } from "@/core/archive/components/config-editor/ArchiveRunConfirmSummary";
 import { HEADER_ENTRY_POINT, readHeaderValue } from "@/core/archive/lib/header";
-import { ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
+import { ARCHIVE_VOLUME_FORMAT, ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
 
 interface IPatcherConfirmSummaryProps extends BaseComponentProps {
   config: ArchivePatchConfig;
@@ -17,6 +18,8 @@ interface IPatcherConfirmSummaryProps extends BaseComponentProps {
   isPreviewOnly: boolean;
   /** Volumes of this set the output already holds, which publishing refuses to replace unasked. */
   publishedVolumes: ReadonlyArray<string>;
+  /** Keys of the header the volumes will not hold, as the backend answers. */
+  unstoredHeaderKeys: ReadonlyArray<string>;
   isForced: boolean;
   onForceChange: (isForced: boolean) => void;
 }
@@ -31,6 +34,7 @@ export function PatcherConfirmSummary({
   config,
   isPreviewOnly,
   publishedVolumes,
+  unstoredHeaderKeys,
   isForced,
   onForceChange,
 }: IPatcherConfirmSummaryProps): ReactElement {
@@ -43,6 +47,7 @@ export function PatcherConfirmSummary({
       id={id}
       className={className}
       publishedVolumes={isPreviewOnly ? EMPTY_ARRAY : publishedVolumes}
+      unstoredHeaderKeys={isPreviewOnly ? EMPTY_ARRAY : unstoredHeaderKeys}
       replaceWarning={
         `The output already holds ${publishedVolumes.length} volume(s) of this set. ` +
         "Replacing them cannot be undone if the run fails partway through."
@@ -79,7 +84,12 @@ export function PatcherConfirmSummary({
 
           <EditorPanelProperty
             label={"Mounts at"}
-            value={entryPoint ?? "nothing — the engine will read these as encrypted archives"}
+            value={
+              entryPoint ??
+              (ARCHIVE_VOLUME_FORMAT[config.volumeExtension] === EArchiveVolumeFormat.XRFDB
+                ? "nothing"
+                : "nothing — the engine will read these as encrypted archives")
+            }
             isMonospace
             isInline
           />

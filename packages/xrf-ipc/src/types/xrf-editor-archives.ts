@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { ArchiveDescriptor, ArchiveFileDescriptor } from "#/types/xrf-archive";
+import { ArchiveDescriptor, ArchiveFileDescriptor, ArchiveVolumeFormat } from "#/types/xrf-archive";
 import { ArchivePackConfig, ArchivePatchConfig } from "#/types/xrf-archive-pack";
 import { AssetTextureShape } from "#/types/xrf-editor-core";
 import { SessionId } from "#/types/xrf-session";
@@ -978,13 +978,18 @@ export type ArchiveResolutionSource = {
 export type ArchiveResolutionVolume = {
   /** The volume file itself. */
   path: string;
+  /** How the volume file is laid out. */
+  format: ArchiveVolumeFormat;
   /** Entries its name table holds, before the merge shadows one of them. */
   entries: number;
   /** Bytes its entries occupy as stored. */
   sizeCompressed: number;
   /** Bytes its entries occupy once unpacked. */
   sizeReal: number;
-  /** Root the volume unpacks under, from `[header] entry_point` with its alias stripped. */
+  /**
+   * Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
+   * volume's mount prefix.
+   */
   outputRootPath: string;
 };
 

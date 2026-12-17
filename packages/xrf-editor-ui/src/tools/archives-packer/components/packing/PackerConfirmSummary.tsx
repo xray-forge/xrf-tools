@@ -1,4 +1,5 @@
 import { bytesToWholeMegabytes } from "@xrf/format";
+import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { ArchivePackConfig, EArchivePackMode, EArchiveVolumeExtension } from "@xrf/ipc/types/xrf-archive-pack";
 import { Nullable } from "@xrf/types";
 import { EditorPanelProperty } from "@xrf/ui/editor/panel";
@@ -9,7 +10,7 @@ import { ReactElement } from "react";
 
 import { ArchiveRunConfirmSummary } from "@/core/archive/components/config-editor/ArchiveRunConfirmSummary";
 import { HEADER_ENTRY_POINT, readHeaderValue } from "@/core/archive/lib/header";
-import { ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
+import { ARCHIVE_VOLUME_FORMAT, ARCHIVE_VOLUME_SUFFIX } from "@/core/archive/lib/volume-options";
 import { isWholeDirectory } from "@/tools/archives-packer/lib/pack-config";
 
 import { PackerDirectoryChips } from "./PackerDirectoryChips";
@@ -18,6 +19,8 @@ interface IPackerConfirmSummaryProps extends BaseComponentProps {
   config: ArchivePackConfig;
   /** Volumes of this set the destination already holds, which packing refuses to replace unasked. */
   publishedVolumes: ReadonlyArray<string>;
+  /** Keys of the header the volumes will not hold, as the backend answers. */
+  unstoredHeaderKeys: ReadonlyArray<string>;
   isForced: boolean;
   onForceChange: (isForced: boolean) => void;
 }
@@ -34,10 +37,12 @@ export function PackerConfirmSummary({
   className,
   config,
   publishedVolumes,
+  unstoredHeaderKeys,
   isForced,
   onForceChange,
 }: IPackerConfirmSummaryProps): ReactElement {
   const entryPoint: Nullable<string> = readHeaderValue(config.header, HEADER_ENTRY_POINT);
+  const isXrfdb: boolean = ARCHIVE_VOLUME_FORMAT[config.volumeExtension] === EArchiveVolumeFormat.XRFDB;
   const volumeName: string = `${config.name}.${ARCHIVE_VOLUME_SUFFIX[config.volumeExtension]}`;
 
   return (
@@ -46,6 +51,7 @@ export function PackerConfirmSummary({
       id={id}
       className={className}
       publishedVolumes={publishedVolumes}
+      unstoredHeaderKeys={unstoredHeaderKeys}
       replaceWarning={
         `The output directory already holds ${publishedVolumes.length} volume(s) of ${volumeName}. ` +
         "Packing writes over them and cannot put them back if it stops partway."
@@ -107,7 +113,9 @@ export function PackerConfirmSummary({
         value={
           (config.mode === EArchivePackMode.STORE
             ? "Stored, nothing compressed"
-            : "Compressed where the engine expects it") +
+            : isXrfdb
+              ? "LZ4 where it shrinks a file by an eighth"
+              : "Compressed where the engine expects it") +
           (config.isWithSkipList ? ", editor leftovers skipped" : ", keeping editor leftovers")
         }
         isInline
@@ -120,7 +128,8 @@ export function PackerConfirmSummary({
         isInline
       />
 
-      {entryPoint || config.volumeExtension === EArchiveVolumeExtension.XDB ? null : (
+      {/* Only the engine reads an archive without a header as encrypted: it never reads an xrfdb one at all. */}
+      {entryPoint || config.volumeExtension === EArchiveVolumeExtension.XDB || isXrfdb ? null : (
         <Alert severity={"error"}>
           Without an entry point the engine reads these as encrypted Shadow of Chernobyl archives.
         </Alert>

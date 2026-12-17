@@ -32,6 +32,9 @@ export const ARCHIVES_PATCHER_HELP: IToolHelp = {
       "that exists on both sides into an addition.",
     "Header entries are merged over the defaults, so naming `creator` keeps the `auto_load` and `entry_point` the " +
       "engine reads without checking whether they are there.",
+    "The volumes can be `xrfdb`, which only these tools and the native game read: they keep only the header's " +
+      "entry point, which the confirmation says, and a game whose archives are `db` cannot take them beside its " +
+      "own, since one tree never mixes the two formats.",
   ],
   limitations: [
     "A `.db` patch cannot override a file that exists loose in the player's `gamedata\\`. That directory is " +

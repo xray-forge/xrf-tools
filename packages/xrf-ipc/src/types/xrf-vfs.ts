@@ -160,11 +160,13 @@ export type XrayRootProbe = {
   kind: XrayRootKind;
   /** Which of the well-known entries sit directly beneath the path. */
   evidence: Array<string>;
-  /**
-   * How many sources the path plans into: zero where it plans into none, or cannot be planned, which opening it
-   * explains.
-   */
+  /** How many sources the path plans into: zero where it plans into none, or cannot be planned. */
   mounts: number;
+  /**
+   * Why the path cannot be planned, as opening it would say, such as an installation whose volumes are of two formats;
+   * none where it plans.
+   */
+  error: string | null;
 };
 
 /** Everywhere a caller wants read: an optional subject asset, then ordered roots. */

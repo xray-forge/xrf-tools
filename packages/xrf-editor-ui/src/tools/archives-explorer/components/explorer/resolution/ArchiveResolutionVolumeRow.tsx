@@ -32,7 +32,7 @@ export function ArchiveResolutionVolumeRow({
       </Typography>
 
       <Typography className={"shrink-0 text-text-secondary"} variant={"caption"}>
-        {`${formatCount(volume.entries)} entries · ${formatBytes(volume.sizeReal)}`}
+        {`.${volume.format} · ${formatCount(volume.entries)} entries · ${formatBytes(volume.sizeReal)}`}
       </Typography>
     </div>
   );

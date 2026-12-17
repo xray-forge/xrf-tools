@@ -141,6 +141,7 @@ export function ArchivesPatcherTool(): ReactElement {
 
       if (run === "patch") {
         void patcherService.checkDestination(request.config);
+        void patcherService.checkUnstoredHeaderKeys(request.config);
       }
     },
     [confirmation, patcherService, request]
@@ -238,6 +239,7 @@ export function ArchivesPatcherTool(): ReactElement {
                 config={request.config}
                 isPreviewOnly={confirmation.run === "compare"}
                 publishedVolumes={patcherService.publishedVolumes}
+                unstoredHeaderKeys={patcherService.unstoredHeaderKeys}
                 isForced={confirmation.isForced}
                 onForceChange={confirmation.setIsForced}
               />

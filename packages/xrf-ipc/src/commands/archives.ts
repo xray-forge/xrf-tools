@@ -13,6 +13,7 @@ import {
   ArchivePatchConfig,
   ArchivePatchResult,
   ArchiveUnpackResult,
+  ArchiveVolumeSettings,
 } from "#/types/xrf-archive-pack";
 import { ArchiveStatistics } from "#/types/xrf-archive-stats";
 import { AudioTransportId } from "#/types/xrf-audio";
@@ -55,6 +56,7 @@ export enum EArchivesCommand {
   EXPORT_PACK_CONFIG = "plugin:archives|export_pack_config",
   IMPORT_PACK_CONFIG = "plugin:archives|import_pack_config",
   LIST_PACK_VOLUMES = "plugin:archives|list_pack_volumes",
+  LIST_UNSTORED_HEADER_KEYS = "plugin:archives|list_unstored_header_keys",
   PACK_DIRECTORY = "plugin:archives|pack_directory",
   COMPARE_ARCHIVES = "plugin:archives|compare_archives",
   DEFAULT_PATCH_CONFIG = "plugin:archives|default_patch_config",
@@ -147,6 +149,12 @@ export const archivesCommands = {
   /** Volumes of this configuration's set the destination already holds. */
   listPackVolumes: (config: ArchivePackConfig) =>
     __TAURI_INVOKE<Array<string>>(EArchivesCommand.LIST_PACK_VOLUMES, { config }),
+  /**
+   * Keys of the header a set written with these settings will not hold, for a pack's or a patch's confirmation to name:
+   * an `.xrfdb` volume keeps only where it mounts.
+   */
+  listUnstoredHeaderKeys: (settings: ArchiveVolumeSettings) =>
+    __TAURI_INVOKE<Array<string>>(EArchivesCommand.LIST_UNSTORED_HEADER_KEYS, { settings }),
   /** Packs a directory using the supplied configuration. */
   packDirectory: (request: ArchivesPackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<ArchivePackResult>(EArchivesCommand.PACK_DIRECTORY, { request, jobId, progress }),
@@ -224,6 +232,10 @@ export interface IArchivesCommandSignatures {
     ["path", "config"]
   >;
   [EArchivesCommand.LIST_PACK_VOLUMES]: IIpcCommandSignature<typeof archivesCommands.listPackVolumes, ["config"]>;
+  [EArchivesCommand.LIST_UNSTORED_HEADER_KEYS]: IIpcCommandSignature<
+    typeof archivesCommands.listUnstoredHeaderKeys,
+    ["settings"]
+  >;
   [EArchivesCommand.PACK_DIRECTORY]: IIpcCommandSignature<
     typeof archivesCommands.packDirectory,
     ["request", "jobId", "progress"]

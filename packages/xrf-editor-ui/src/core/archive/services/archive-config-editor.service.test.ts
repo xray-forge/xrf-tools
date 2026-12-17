@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { EventBus, Injectable } from "@wirestate/core";
 import { flowResult } from "@wirestate/mobx";
 import { BYTES_PER_MEGABYTE } from "@xrf/format";
-import { resetMockInvoke } from "@xrf/ipc/testing";
+import { EArchivesCommand } from "@xrf/ipc/commands/archives";
+import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { ARCHIVES_JOB_PACK, ARCHIVES_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-archives";
 import { Logger } from "@xrf/logging";
 
@@ -328,6 +329,33 @@ describe("ArchiveConfigEditorService runs", () => {
     });
 
     expect(service.error).toBe("No configuration at missing.ltx");
+  });
+});
+
+describe("ArchiveConfigEditorService header check", () => {
+  beforeEach(resetMockInvoke);
+
+  it("records the header keys the backend says the volumes will not hold", async () => {
+    const { service } = mockEditor();
+
+    mockIpcCommands({ [EArchivesCommand.LIST_UNSTORED_HEADER_KEYS]: ["level_ver"] });
+
+    await service.checkUnstoredHeaderKeys({ ...CONFIG, volumeExtension: "Xrfdb" });
+
+    expect(service.unstoredHeaderKeys).toEqual(["level_ver"]);
+  });
+
+  it("reads a check that fails as none left out", async () => {
+    const { service } = mockEditor();
+
+    service.unstoredHeaderKeys = ["level_ver"];
+    mockIpcCommands({
+      [EArchivesCommand.LIST_UNSTORED_HEADER_KEYS]: () => Promise.reject(new Error("Backend gone")),
+    });
+
+    await service.checkUnstoredHeaderKeys(CONFIG);
+
+    expect(service.unstoredHeaderKeys).toEqual([]);
   });
 });
 

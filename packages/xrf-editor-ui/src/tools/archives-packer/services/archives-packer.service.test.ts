@@ -8,6 +8,7 @@ import { ArchivePackConfig, ArchivePackResult } from "@xrf/ipc/types/xrf-archive
 import { JobDescription } from "@xrf/ipc/types/xrf-editor-core";
 
 import { mockArchivePackResult } from "@/core/archive/fixtures/archive.mocks";
+import { ARCHIVE_DB_VOLUME_SIZE_MAX } from "@/core/archive/lib/volume-options";
 import { IJobSettledPayload, JOB_SETTLED_EVENT } from "@/core/jobs/lib";
 import { IInjectedServiceMockDescriptor, mockInjectedService } from "@/fixtures/utils/container";
 import { FALLBACK_PACK_CONFIG } from "@/tools/archives-packer/lib/pack-config";
@@ -130,21 +131,60 @@ describe("ArchivesPackerService volume ceiling", () => {
     expect(service.isDirty).toBe(false);
   });
 
-  it("packs with the packer's own maximum while nothing is typed", () => {
+  it("packs a .db set with the engine's maximum while nothing is typed", () => {
     const service: ArchivesPackerService = mockPackerService();
 
     expect(service.volumeSizeError).toBeNull();
-    expect(service.volumeSizeBytes).toBe(FALLBACK_PACK_CONFIG.maxVolumeSize);
+    expect(service.volumeSizeBytes).toBe(ARCHIVE_DB_VOLUME_SIZE_MAX);
+    expect(service.defaultVolumeSizeMegabytes).toBe(1900);
   });
 
   it("refuses a ceiling the engine would not open", () => {
     const service: ArchivesPackerService = mockPackerService();
 
-    service.setVolumeSize(String(service.maxVolumeSizeMegabytes + 1));
+    expect(service.maxVolumeSizeMegabytes).toBe(1900);
+
+    service.setVolumeSize("1901");
 
     expect(service.volumeSizeError).not.toBeNull();
     // Still the configured ceiling, so a rejected value is never the one that gets packed.
-    expect(service.volumeSizeBytes).toBe(FALLBACK_PACK_CONFIG.maxVolumeSize);
+    expect(service.volumeSizeBytes).toBe(ARCHIVE_DB_VOLUME_SIZE_MAX);
+  });
+
+  it("leaves an xrfdb set in one volume while nothing is typed, and takes any size typed", () => {
+    // The engine's ceiling is the .db format's: an xrfdb volume has none but the one asked for.
+    const service: ArchivesPackerService = mockPackerService({ ...FALLBACK_PACK_CONFIG, volumeExtension: "Xrfdb" });
+
+    expect(service.maxVolumeSizeMegabytes).toBeNull();
+    expect(service.defaultVolumeSizeMegabytes).toBeNull();
+    expect(service.volumeSizeBytes).toBeNull();
+
+    service.setVolumeSize("8000");
+
+    expect(service.volumeSizeError).toBeNull();
+    expect(service.volumeSizeBytes).toBe(8000 * BYTES_PER_MEGABYTE);
+
+    service.setVolumeSize("0");
+
+    expect(service.volumeSizeError).not.toBeNull();
+    expect(service.volumeSizeBytes).toBeNull();
+  });
+
+  it("keeps an xrfdb set's configured ceiling while nothing is typed, and takes a larger one typed", () => {
+    const service: ArchivesPackerService = mockPackerService({
+      ...FALLBACK_PACK_CONFIG,
+      maxVolumeSize: 512 * BYTES_PER_MEGABYTE,
+      volumeExtension: "Xrfdb",
+    });
+
+    expect(service.maxVolumeSizeMegabytes).toBeNull();
+    expect(service.defaultVolumeSizeMegabytes).toBe(512);
+    expect(service.volumeSizeBytes).toBe(512 * BYTES_PER_MEGABYTE);
+
+    service.setVolumeSize("4096");
+
+    expect(service.volumeSizeError).toBeNull();
+    expect(service.volumeSizeBytes).toBe(4096 * BYTES_PER_MEGABYTE);
   });
 
   it("packs with a usable typed ceiling", () => {

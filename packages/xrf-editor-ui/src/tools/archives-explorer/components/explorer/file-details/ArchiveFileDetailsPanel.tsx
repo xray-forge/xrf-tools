@@ -1,15 +1,15 @@
 import { useInjection } from "@wirestate/react";
-import { formatBytes, formatHex, formatPercent } from "@xrf/format";
+import { formatBytes, formatHex } from "@xrf/format";
 import { ArchiveDescriptor, ArchiveFileDescriptor } from "@xrf/ipc/types/xrf-archive";
 import { ArchiveSubject, ArchiveWorldEntry, EArchiveSubject } from "@xrf/ipc/types/xrf-editor-archives";
 import { getFileExtension } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 import { EditorPanelEmpty, EditorPanelProperty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
-import { ReactElement, useCallback } from "react";
+import { ReactElement } from "react";
 
 import { IArchiveEntry } from "@/core/archive/lib/entry";
-import { getArchiveVolumeOf } from "@/core/archive/lib/files";
+import { describeArchiveCoding, getArchiveVolumeOf } from "@/core/archive/lib/files";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { ArchivePreviewService } from "@/tools/archives-explorer/services/archive-preview";
 import { ArchivesService } from "@/tools/archives-explorer/services/archives";
@@ -38,16 +38,6 @@ export function ArchiveFileDetailsPanel({
     descriptor
   );
 
-  const getCompressionLabel = useCallback((descriptor: ArchiveFileDescriptor): string => {
-    if (descriptor.sizeReal === descriptor.sizeCompressed) {
-      return "Stored";
-    }
-
-    const ratio: number = descriptor.sizeReal ? descriptor.sizeCompressed / descriptor.sizeReal : 0;
-
-    return `Compressed (${formatPercent(ratio, 1)})`;
-  }, []);
-
   if (!entry) {
     return (
       <EditorPanel data-testid={dataTestId} id={id} className={className} title={"File details"}>
@@ -69,9 +59,11 @@ export function ArchiveFileDetailsPanel({
           <>
             <EditorPanelProperty label={"Destination root"} value={volume?.outputRootPath ?? "-"} isMonospace />
 
+            <EditorPanelProperty label={"Volume format"} value={volume ? `.${volume.format}` : "-"} isMonospace />
+
             <EditorPanelProperty label={"Stored size"} value={formatBytes(descriptor.sizeCompressed)} />
 
-            <EditorPanelProperty label={"Compression"} value={getCompressionLabel(descriptor)} />
+            <EditorPanelProperty label={"Compression"} value={describeArchiveCoding(descriptor)} />
 
             <EditorPanelProperty label={"CRC32"} value={formatHex(descriptor.crc, 8)} isMonospace />
 

@@ -1,3 +1,5 @@
+import { BYTES_PER_MEGABYTE } from "@xrf/format";
+import { EArchiveVolumeFormat } from "@xrf/ipc/types/xrf-archive";
 import { EArchiveVolumeExtension } from "@xrf/ipc/types/xrf-archive-pack";
 
 /**
@@ -11,6 +13,21 @@ export const ARCHIVE_VOLUME_SUFFIX: Readonly<Record<EArchiveVolumeExtension, str
   [EArchiveVolumeExtension.XDB]: "xdb",
   [EArchiveVolumeExtension.XRFDB]: "xrfdb",
 };
+
+/**
+ * The format each extension writes, mirroring `ArchiveVolumeExtension::get_format`.
+ */
+export const ARCHIVE_VOLUME_FORMAT: Readonly<Record<EArchiveVolumeExtension, EArchiveVolumeFormat>> = {
+  [EArchiveVolumeExtension.DB]: EArchiveVolumeFormat.DB,
+  [EArchiveVolumeExtension.XDB]: EArchiveVolumeFormat.DB,
+  [EArchiveVolumeExtension.XRFDB]: EArchiveVolumeFormat.XRFDB,
+};
+
+/**
+ * The largest `.db` volume an unmodified engine opens, mirroring `ArchiveVolumeSettings::VOLUME_SIZE_MAX`. An `.xrfdb`
+ * volume has no such limit.
+ */
+export const ARCHIVE_DB_VOLUME_SIZE_MAX: number = 1900 * BYTES_PER_MEGABYTE;
 
 /**
  * How many indexed volumes a dialog offers per stem: every two-digit index.

@@ -94,6 +94,7 @@ export function ArchivesPackerTool(): ReactElement {
     confirmation.open("pack");
 
     void packerService.checkDestination(resolved);
+    void packerService.checkUnstoredHeaderKeys(resolved);
   }, [confirmation, packerService, resolved]);
 
   const onPack = useCallback(async () => {
@@ -160,6 +161,7 @@ export function ArchivesPackerTool(): ReactElement {
               <PackerConfirmSummary
                 config={resolved}
                 publishedVolumes={packerService.publishedVolumes}
+                unstoredHeaderKeys={packerService.unstoredHeaderKeys}
                 isForced={confirmation.isForced}
                 onForceChange={confirmation.setIsForced}
               />

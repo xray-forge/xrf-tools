@@ -10,6 +10,8 @@ interface IArchiveRunConfirmSummaryProps extends BaseComponentProps {
   publishedVolumes: ReadonlyArray<string>;
   /** What replacing them costs this run, said above the choice to replace them. */
   replaceWarning: ReactNode;
+  /** Keys of the configured header the volumes will not hold, as the backend answers; none says nothing. */
+  unstoredHeaderKeys: ReadonlyArray<string>;
   isForced: boolean;
   onForceChange: (isForced: boolean) => void;
   /** The tool's rows: what the run reads, writes and how. */
@@ -26,6 +28,7 @@ export function ArchiveRunConfirmSummary({
   className,
   publishedVolumes,
   replaceWarning,
+  unstoredHeaderKeys,
   isForced,
   onForceChange,
   children,
@@ -33,6 +36,13 @@ export function ArchiveRunConfirmSummary({
   return (
     <Stack data-testid={dataTestId} id={id} className={className} spacing={1.5}>
       {children}
+
+      {unstoredHeaderKeys.length ? (
+        <Alert severity={"info"} variant={"outlined"}>
+          {"An xrfdb volume keeps only where it mounts, so these header keys are not stored: "}
+          <span className={"monospace"}>{unstoredHeaderKeys.join(", ")}</span>
+        </Alert>
+      ) : null}
 
       {publishedVolumes.length ? (
         <Alert severity={"warning"}>
