@@ -21,4 +21,5 @@ pub(crate) const LTX_FIELD_INV_GRID_HEIGHT: &str = "inv_grid_height";
 /// multiplied by this to reach the sprite sheet.
 ///
 /// Note it is not a multiple of four, so icon boundaries do not align with the 4x4 blocks of a BC compressed sheet.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub(crate) const INVENTORY_ICON_GRID_SQUARE_BASE: u32 = 50;

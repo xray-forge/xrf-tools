@@ -2,6 +2,14 @@
 
 import { JobOutcome } from "#/types/xrf-job";
 
+/**
+ * Inventory icon coordinates are expressed in grid cells rather than pixels, so every `inv_grid_*` value is
+ * multiplied by this to reach the sprite sheet.
+ *
+ * Note it is not a multiple of four, so icon boundaries do not align with the 4x4 blocks of a BC compressed sheet.
+ */
+export const INVENTORY_ICON_GRID_SQUARE_BASE: number = 50;
+
 /** How strongly a section claims the slot it names. */
 export enum EEquipmentSlotClaim {
   /** The section resolves `$inventory_icon = true`, so the packing tools act on it. */

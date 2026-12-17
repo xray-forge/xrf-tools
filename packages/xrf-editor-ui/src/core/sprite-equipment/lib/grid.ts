@@ -3,9 +3,6 @@ import { Nullable } from "@xrf/types";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
 
-/** Side of one inventory grid square, in sheet pixels. */
-export const ENGINE_GRID_SQUARE: number = 50;
-
 /** A rectangle in sheet pixels. */
 export interface IEquipmentRect {
   x: number;

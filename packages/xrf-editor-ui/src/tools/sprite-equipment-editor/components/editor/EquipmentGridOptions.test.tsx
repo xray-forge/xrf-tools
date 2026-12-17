@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { Injectable } from "@wirestate/core";
+import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 import { AssetService } from "@/core/assets/services";
-import { ENGINE_GRID_SQUARE } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { clearLocalStorage } from "@/core/storage";
 import { renderWithProviders } from "@/fixtures/utils/render";
@@ -45,7 +45,7 @@ describe("EquipmentGridOptions", () => {
         { token: SpriteEquipmentEditorService, type: "Instance", value: TestSpriteEquipmentEditorService },
       ],
     });
-    const reset: { name: string } = { name: `Grid: Reset to the engine's ${ENGINE_GRID_SQUARE}px` };
+    const reset: { name: string } = { name: `Grid: Reset to the engine's ${INVENTORY_ICON_GRID_SQUARE_BASE}px` };
     const service: SpriteEquipmentEditorService = rendered as SpriteEquipmentEditorService;
 
     await userEvent.click(getByRole("button", { name: "Grid" }));
@@ -54,11 +54,11 @@ describe("EquipmentGridOptions", () => {
 
     await userEvent.click(getByRole("button", { name: "Increase grid size" }));
 
-    expect(getByRole("group", { name: "Cell size" })).toHaveTextContent(`${ENGINE_GRID_SQUARE + 5}px`);
+    expect(getByRole("group", { name: "Cell size" })).toHaveTextContent(`${INVENTORY_ICON_GRID_SQUARE_BASE + 5}px`);
 
     await userEvent.click(getByRole("button", reset));
 
-    expect(service.gridSize).toBe(ENGINE_GRID_SQUARE);
+    expect(service.gridSize).toBe(INVENTORY_ICON_GRID_SQUARE_BASE);
     expect(queryByRole("button", reset)).toBeNull();
 
     act(() => service.setGridVisibility(false));

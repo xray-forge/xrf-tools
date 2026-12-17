@@ -1,4 +1,5 @@
 import { useInjection } from "@wirestate/react";
+import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { EditorPopoverAction } from "@xrf/ui/editor/popover-action";
 import { EditorPopoverContent } from "@xrf/ui/editor/popover-content";
@@ -14,7 +15,6 @@ import { GridOnIcon as GridIcon } from "@xrf/ui/icons/grid-on";
 import { RemoveCircleIcon as RemoveIcon } from "@xrf/ui/icons/remove-circle";
 import { ReactElement, useCallback } from "react";
 
-import { ENGINE_GRID_SQUARE } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /** How much one step moves the cell size, in sheet pixels. */
@@ -32,7 +32,7 @@ export function EquipmentGridOptions({
 
   const isGridVisible: boolean = spriteEquipmentService.isGridVisible;
   const gridSize: number = spriteEquipmentService.gridSize;
-  const isEngineSize: boolean = gridSize === ENGINE_GRID_SQUARE;
+  const isEngineSize: boolean = gridSize === INVENTORY_ICON_GRID_SQUARE_BASE;
 
   const onToggle = useCallback(
     () => spriteEquipmentService.setGridVisibility(!isGridVisible),
@@ -49,7 +49,10 @@ export function EquipmentGridOptions({
     [gridSize, spriteEquipmentService]
   );
 
-  const onReset = useCallback(() => spriteEquipmentService.setGridSize(ENGINE_GRID_SQUARE), [spriteEquipmentService]);
+  const onReset = useCallback(
+    () => spriteEquipmentService.setGridSize(INVENTORY_ICON_GRID_SQUARE_BASE),
+    [spriteEquipmentService]
+  );
 
   return (
     <EditorPopoverAction
@@ -64,7 +67,7 @@ export function EquipmentGridOptions({
     >
       <EditorPopoverContent
         label={"Grid"}
-        resetLabel={`Reset to the engine's ${ENGINE_GRID_SQUARE}px`}
+        resetLabel={`Reset to the engine's ${INVENTORY_ICON_GRID_SQUARE_BASE}px`}
         onReset={isEngineSize ? undefined : onReset}
       >
         <EditorPopoverSwitchRow label={"Show cells"} isChecked={isGridVisible} onChange={onToggle} />
@@ -93,8 +96,8 @@ export function EquipmentGridOptions({
 
         <EditorPopoverNote>
           {isEngineSize
-            ? `${ENGINE_GRID_SQUARE}px is what the engine reads, so a cell here is one inv_grid unit.`
-            : `The engine reads ${ENGINE_GRID_SQUARE}px cells. At this size the lattice is a guide, and the readout no longer matches inv_grid_x.`}
+            ? `${INVENTORY_ICON_GRID_SQUARE_BASE}px is what the engine reads, so a cell here is one inv_grid unit.`
+            : `The engine reads ${INVENTORY_ICON_GRID_SQUARE_BASE}px cells. At this size the lattice is a guide, and the readout no longer matches inv_grid_x.`}
         </EditorPopoverNote>
       </EditorPopoverContent>
     </EditorPopoverAction>

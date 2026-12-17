@@ -10965,6 +10965,7 @@ dependencies = [
  "xrf-error",
  "xrf-extension",
  "xrf-fs",
+ "xrf-ipc",
  "xrf-job",
  "xrf-ltx",
  "xrf-output",

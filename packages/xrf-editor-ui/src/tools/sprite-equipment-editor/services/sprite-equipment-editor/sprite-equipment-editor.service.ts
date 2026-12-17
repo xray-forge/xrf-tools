@@ -10,7 +10,7 @@ import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { EquipmentSpriteMetadata, EquipmentSpriteOpen } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSpritePackResult, INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { clamp } from "@xrf/math";
 import { Nullable } from "@xrf/types";
@@ -21,7 +21,7 @@ import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { isPathPresent } from "@/core/path/presence";
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
-import { describeEquipmentSheet, ENGINE_GRID_SQUARE } from "@/core/sprite-equipment/lib";
+import { describeEquipmentSheet } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { noop } from "@/lib/callbacks/noop";
 import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
@@ -73,7 +73,7 @@ export class SpriteEquipmentEditorService {
   public isOccupancyVisible: boolean = true;
 
   @Observable()
-  public gridSize: number = ENGINE_GRID_SQUARE;
+  public gridSize: number = INVENTORY_ICON_GRID_SQUARE_BASE;
 
   /**
    * Directory the sprite can be rebuilt from, or null when there is nothing to rebuild from.
