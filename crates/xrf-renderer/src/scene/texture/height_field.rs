@@ -19,22 +19,22 @@ const OUTLIER_SHARE: f32 = 0.01;
 const LANES: usize = 8;
 
 /// Heights integrated from a tiling normal map, and scaled to the unit range.
-pub(crate) struct HeightField;
+pub struct HeightField;
 
 impl HeightField {
   /// Texels a wave of relief spans at least before it is faded out of a bump's heights: the grain a normal map shades a
   /// texel at a time raises, under parallax, a fur of thin columns at a glance along the ground.
-  pub(crate) const BUMP_GRAIN_TEXELS: f32 = 16.0;
+  pub const BUMP_GRAIN_TEXELS: f32 = 16.0;
 
   /// Waves across the texture below which relief is faded out of a bump's heights: a normal map's slight bias over its
   /// width, which no eye reads in its shading, integrates to swells across the whole tile that parallax would raise.
-  pub(crate) const BUMP_LOW_CUT: f32 = 8.0;
+  pub const BUMP_LOW_CUT: f32 = 8.0;
 
   /// The heights under a tiling normal map `width` by `height` texels, both powers of two, each normal in tangent space
   /// (`x` along the texture's width, `y` along its height, `z` out of it): in texels, their mean at nought, relief of
   /// fewer than about `low_cut` waves across the texture and of more than about `high_cut` faded out (neither at
   /// nought). A normal map's `y` may run either way down the texture; the one whose slopes are integrable is taken.
-  pub(crate) fn integrate_normals(
+  pub fn integrate_normals(
     width: usize,
     height: usize,
     normals: &[[f32; 3]],

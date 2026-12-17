@@ -41,7 +41,7 @@ impl LightChart {
   /// Each starts from the largest uncharted face of some area, the first of equals, and takes every face within the
   /// smoothing angle and a degree of its normal (`CDeflector::OA_Place`), depth first through the faces sharing a split
   /// vertex in the split's order (`Face::OA_Unwarp`).
-  pub(crate) fn cut(split: &[u32], scene: &LightChartScene<'_>) -> Vec<Self> {
+  pub fn cut(split: &[u32], scene: &LightChartScene<'_>) -> Vec<Self> {
     let mut adjacency: HashMap<u32, Vec<u32>> = HashMap::new();
 
     for face in split {

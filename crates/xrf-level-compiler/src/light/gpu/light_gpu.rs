@@ -9,8 +9,8 @@ use crate::light::gpu::light_gpu_cluster::LightGpuCluster;
 use crate::light::gpu::light_gpu_evaluator::LightGpuEvaluator;
 use crate::light::gpu::light_gpu_point::LightGpuPoint;
 use crate::light::lightmap::chart::light_chart::LightChart;
+use crate::light::lightmap::chart::light_texel_point::LightTexelPoint;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
-use crate::light::lightmap::lit::light_texel_point::LightTexelPoint;
 use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 use crate::light::lightmap::lit::lit_chart::LitChart;
 use crate::light::lightmap::lit::lit_chart_next::LitChartNext;
@@ -170,7 +170,7 @@ impl LightGpu {
       charts
         .par_iter()
         .zip(sizes)
-        .map(|(chart, (width, height))| lighter.get_points(chart, *width, *height))
+        .map(|(chart, (width, height))| lighter.scene.get_points(chart, *width, *height))
         .collect()
     };
     let all: Vec<LightGpuPoint> = {

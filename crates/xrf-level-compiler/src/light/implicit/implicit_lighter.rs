@@ -11,8 +11,9 @@ use crate::compile::compile_pipeline::CompilePipeline;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::light::gpu::light_gpu::LightGpu;
 use crate::light::implicit::implicit_map::ImplicitMap;
+use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
+use crate::light::lightmap::chart::light_texel_point::LightTexelPoint;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
-use crate::light::lightmap::lit::light_texel_point::LightTexelPoint;
 use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 use crate::light::point::light_color::LightColor;
 use crate::light::point::light_occluders::LightOccluders;
@@ -146,8 +147,7 @@ impl ImplicitLighter<'_> {
                 );
 
                 for face in cell {
-                  if let Some(weights) = LightChartLighter::get_barycentric(&self.coordinates[*face as usize], &sample)
-                  {
+                  if let Some(weights) = LightChartScene::get_barycentric(&self.coordinates[*face as usize], &sample) {
                     row.push(self.get_sample(y * width + x, *face, &weights));
                   }
                 }
@@ -211,8 +211,8 @@ impl ImplicitLighter<'_> {
   fn get_sample(&self, texel: u32, face: u32, weights: &[f32; 3]) -> LightTexelPoint {
     let normals: &GeometryNormals = self.lighter.scene.normals;
     let splits: [u32; 3] = normals.faces[face as usize];
-    let point: Vector3d = LightChartLighter::blend(splits.map(|split| normals.positions[split as usize]), weights);
-    let normal: Vector3d = LightChartLighter::blend(splits.map(|split| normals.normals[split as usize]), weights);
+    let point: Vector3d = LightChartScene::blend(splits.map(|split| normals.positions[split as usize]), weights);
+    let normal: Vector3d = LightChartScene::blend(splits.map(|split| normals.normals[split as usize]), weights);
     let scale: f32 = (1.0 / (normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)).sqrt();
 
     LightTexelPoint {

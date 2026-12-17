@@ -66,6 +66,11 @@ xrf-vfs = { workspace = true }
 name = "capture_assembly"
 harness = false
 
+# A bump's heights integrated from its normals, as a load derives them for a texture that brings none.
+[[bench]]
+name = "height_field"
+harness = false
+
 # The GPU's own time for the renderer's heavy passes, over inputs made in code.
 [[bench]]
 name = "gpu_passes"

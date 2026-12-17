@@ -46,7 +46,8 @@ harness = false
 name = "covers"
 harness = false
 
-# A lit chart's borders filled, its size tried smaller, and a page packed with charts.
+# A chart's texels given the points they are lit at, its borders filled, its size tried smaller, and a page packed with
+# charts.
 [[bench]]
 name = "light"
 harness = false

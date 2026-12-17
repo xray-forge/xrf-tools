@@ -1,5 +1,11 @@
-//! What a lightmap chart costs the CPU once its points are lit, over charts made here: half of each lit, below its
-//! diagonal, as a triangle's chart is, by light that varies from texel to texel.
+//! What a lightmap chart costs the CPU besides its light, over charts made here.
+//!
+//! - **Points.** `LightChartScene::get_points` gives each texel of a rolling ground's chart the points it is lit at,
+//!   four samples a texel over 128 faces. The largest chart is shared between the workers; the small one is one
+//!   thread's.
+//!
+//! Then once its points are lit, half of each chart lit, below its diagonal, as a triangle's chart is, by light that
+//! varies from texel to texel:
 //!
 //! - **Borders.** `LightmapLayer::fill_borders` fills the unlit half ring by ring.
 //! - **Resampling.** `LightmapResampler` takes the chart to half its width and back, as a chart is tried at a smaller
@@ -14,11 +20,21 @@ use std::cmp::Reverse;
 use std::hint::black_box;
 
 use xrf_bench::{BatchSize, BenchmarkId, Criterion, Throughput, bench_main};
-use xrf_level_compiler::{LightColor, LightmapLayer, LightmapPage, LightmapResampler};
+use xrf_geometry::FaceArea;
+use xrf_level_compiler::{
+  GeometryFace, GeometryMesh, GeometryNormals, LightChart, LightChartScene, LightColor, LightmapLayer, LightmapPage,
+  LightmapResampler,
+};
 use xrf_math::glam::Vec3;
+use xrf_math::{Aabb, Vector2d, Vector3d};
 
 /// Texels a side: the most a chart takes, and a common small chart's.
 const SIDES: [u32; 2] = [510, 32];
+
+/// Quads a side of the ground a chart's points are made over, and the samples a texel takes, xrLC's count unless
+/// a level asks for 1 or 9.
+const GROUND: u32 = 8;
+const SAMPLES: u32 = 4;
 
 /// The charts a page is offered.
 const CHARTS: u32 = 4_000;
@@ -72,6 +88,61 @@ fn pack(masks: &[Mask]) -> usize {
     .count()
 }
 
+/// Ground rolling gently enough to be one chart, two faces a quad.
+fn ground() -> GeometryMesh {
+  let side: u32 = GROUND + 1;
+  let vertices: Vec<Vector3d> = (0..side * side)
+    .map(|index| {
+      let (x, z): (f32, f32) = ((index / side) as f32, (index % side) as f32);
+
+      Vector3d::new(x, (x * 0.7).sin() * (z * 0.9).cos() * 0.2, z)
+    })
+    .collect();
+  let faces: Vec<GeometryFace> = (0..GROUND * GROUND)
+    .flat_map(|quad| {
+      let corner: u32 = quad / GROUND * side + quad % GROUND;
+
+      [
+        [corner, corner + 1, corner + side],
+        [corner + 1, corner + side + 1, corner + side],
+      ]
+    })
+    .map(|vertices| GeometryFace {
+      vertices,
+      texture_coordinates: [Vector2d::new(0.0, 0.0); 3],
+      material: 0,
+      game_material: 0,
+      smoothing: 0,
+      source: 0,
+    })
+    .collect();
+
+  GeometryMesh {
+    bounds: Aabb::from_points(&vertices).expect("the ground has vertices"),
+    vertices,
+    faces,
+  }
+}
+
+/// What `mesh`, of one lightmapped material, is cut into charts by.
+fn scene<'a>(mesh: &'a GeometryMesh, normals: &'a GeometryNormals) -> LightChartScene<'a> {
+  let corners: Vec<[Vector3d; 3]> = mesh.faces.iter().map(|face| face.get_corners(&mesh.vertices)).collect();
+
+  LightChartScene {
+    mesh,
+    normals,
+    face_normals: corners.iter().map(GeometryNormals::get_face_normal).collect(),
+    areas: corners.iter().map(FaceArea::of).collect(),
+    densities: vec![1.0],
+    is_rendered: vec![true],
+    is_lightmapped: vec![true],
+    sectors: vec![0],
+    pixels_per_meter: 10.0,
+    jitter_samples: SAMPLES,
+    smooth_angle: 75.0,
+  }
+}
+
 /// A layer `side` texels a side lit below its diagonal.
 fn half_lit(side: u32) -> LightmapLayer {
   let mut layer: LightmapLayer = LightmapLayer::new(side, side);
@@ -95,8 +166,25 @@ fn half_lit(side: u32) -> LightmapLayer {
 
 fn bench_light(criterion: &mut Criterion) {
   let mut group = criterion.benchmark_group("light");
+  let mesh: GeometryMesh = ground();
+  let normals: GeometryNormals = GeometryNormals::of(&mesh);
+  let scene: LightChartScene<'_> = scene(&mesh, &normals);
+  let charts: Vec<LightChart> = LightChart::cut(&(0..mesh.faces.len() as u32).collect::<Vec<u32>>(), &scene);
+
+  assert_eq!(charts.len(), 1, "the ground is one chart");
 
   for side in SIDES {
+    let points: usize = scene.get_points(&charts[0], side, side).len();
+
+    assert!(
+      points > (side * side * SAMPLES) as usize * 3 / 4,
+      "the ground covers its chart: {points}"
+    );
+    group.throughput(Throughput::Elements(u64::from(side * side)));
+    group.bench_function(BenchmarkId::new("points", side), |bencher| {
+      bencher.iter(|| black_box(scene.get_points(black_box(&charts[0]), side, side)));
+    });
+
     let layer: LightmapLayer = half_lit(side);
     let mut filled: LightmapLayer = layer.clone();
 

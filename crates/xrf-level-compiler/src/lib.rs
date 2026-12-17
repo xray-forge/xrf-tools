@@ -61,6 +61,8 @@ pub use crate::light::bake::light_bake_stats::LightBakeStats;
 pub use crate::light::bake::light_quality::LightQuality;
 pub use crate::light::lightmap::atlas::lightmap_page::LightmapPage;
 pub use crate::light::lightmap::chart::light_chart::LightChart;
+pub use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
+pub use crate::light::lightmap::chart::light_texel_point::LightTexelPoint;
 pub use crate::light::lightmap::lit::lightmap_layer::LightmapLayer;
 pub use crate::light::lightmap::lit::lightmap_resampler::LightmapResampler;
 pub use crate::light::point::light_color::LightColor;

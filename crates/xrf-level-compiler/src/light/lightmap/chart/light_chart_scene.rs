@@ -10,26 +10,26 @@ use crate::input::compiler_texture::CompilerTexture;
 /// What a level's lightmap charts are cut, sized and masked by: each face's corners over the split vertices, normal
 /// and area, each material's light density and whether it is lightmapped, and the bake's density and jitter.
 pub struct LightChartScene<'a> {
-  pub(crate) mesh: &'a GeometryMesh,
-  pub(crate) normals: &'a GeometryNormals,
+  pub mesh: &'a GeometryMesh,
+  pub normals: &'a GeometryNormals,
   /// Each face's normal, `Face::N` (`Face::CalcNormal`).
-  pub(crate) face_normals: Vec<Vector3d>,
+  pub face_normals: Vec<Vector3d>,
   /// Each face's area, `Face::CalcArea`.
-  pub(crate) areas: Vec<f32>,
+  pub areas: Vec<f32>,
   /// Each material's compiler shader's lightmap density, `lm_density`; 0 for one with no compiler shader.
-  pub(crate) densities: Vec<f32>,
+  pub densities: Vec<f32>,
   /// Whether each material's faces are rendered.
-  pub(crate) is_rendered: Vec<bool>,
+  pub is_rendered: Vec<bool>,
   /// Whether each material's faces are lightmapped: rendered, not vertex-lit, and not of a texture lit implicitly.
-  pub(crate) is_lightmapped: Vec<bool>,
+  pub is_lightmapped: Vec<bool>,
   /// Each material's sector, which orders the charts as they are packed.
-  pub(crate) sectors: Vec<u16>,
+  pub sectors: Vec<u16>,
   /// The lightmaps' texels a metre.
-  pub(crate) pixels_per_meter: f32,
+  pub pixels_per_meter: f32,
   /// The texel samples a lightmap texel takes (`Jitter_Select`: 1, 9, else 4), which cover its mask.
-  pub(crate) jitter_samples: u32,
+  pub jitter_samples: u32,
   /// The angle, in degrees, beyond which faces no longer share a smoothed normal.
-  pub(crate) smooth_angle: f32,
+  pub smooth_angle: f32,
 }
 
 impl<'a> LightChartScene<'a> {
