@@ -73,7 +73,7 @@ impl ReferenceMarkdownRenderer {
     );
 
     if let Some(about) = &command.about {
-      section.push_str(&format!("\n{about}\n"));
+      section.push_str(&format!("\n{}\n", Self::escape_prose(about)));
     }
 
     section.push_str(&format!("\n```txt\n{}\n```\n", command.usage));
@@ -131,13 +131,37 @@ impl ReferenceMarkdownRenderer {
     text.replace('|', "\\|").replace('\n', " ")
   }
 
-  /// Escapes a cell of prose, where an angle bracket is text rather than markup.
+  /// Escapes a table cell of prose.
   ///
-  /// Help text names a value placeholder as `<name>`, and a Markdown renderer reads that as an HTML
-  /// tag it never sees closed: mdBook warns, and the rest of the sentence disappears from the page.
-  /// A cell rendered as code needs the opposite treatment, which is why this is not `escape_cell`.
+  /// A cell rendered as code shows angle brackets as written, which is why this is not `escape_cell`.
   fn escape_prose_cell(text: &str) -> String {
-    Self::escape_cell(text).replace('<', "&lt;").replace('>', "&gt;")
+    Self::escape_prose(&Self::escape_cell(text))
+  }
+
+  /// Escapes prose, where an angle bracket is text rather than markup.
+  ///
+  /// Descriptions name a value placeholder as `<name>`, and a Markdown renderer reads that as an HTML
+  /// tag it never sees closed: mdBook warns, and the placeholder disappears from the page. Inside a
+  /// code span the bracket already shows as written and an entity would show as its source, so the
+  /// text between paired backticks is kept.
+  fn escape_prose(text: &str) -> String {
+    let segments: Vec<&str> = text.split('`').collect();
+    let last_index: usize = segments.len() - 1;
+
+    segments
+      .iter()
+      .enumerate()
+      .map(|(index, segment)| {
+        let is_code: bool = index % 2 == 1 && index < last_index;
+
+        if is_code {
+          (*segment).to_owned()
+        } else {
+          segment.replace('<', "&lt;").replace('>', "&gt;")
+        }
+      })
+      .collect::<Vec<String>>()
+      .join("`")
   }
 }
 
@@ -233,6 +257,36 @@ mod tests {
     // Escaped where it is prose, left alone where the cell is already a code span.
     assert!(pages[1].1.contains("Written as &lt;name&gt;.db0 and &lt;name&gt;.db1"));
     assert!(pages[1].1.contains("`-n, --name <name>`"));
+  }
+
+  #[test]
+  fn escapes_angle_brackets_in_command_descriptions() {
+    let mut group: GroupReference = build_group();
+
+    group.commands[0].about = Some(String::from("Writes each part as meshes/part#<n>.ogf"));
+
+    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[group]);
+
+    assert!(
+      pages[1]
+        .1
+        .contains("\n\nWrites each part as meshes/part#&lt;n&gt;.ogf\n\n")
+    );
+  }
+
+  #[test]
+  fn keeps_code_spans_in_prose_as_written() {
+    let mut group: GroupReference = build_group();
+
+    group.commands[0].about = Some(String::from("Writes `part#<n>.ogf` for each <part>"));
+    group.commands[0].arguments[0].help = Some(String::from("Reads `<name>.db0` of <name>"));
+
+    let pages: Vec<(String, String)> = ReferenceMarkdownRenderer::render_pages(&[group]);
+
+    assert!(pages[1].1.contains("\nWrites `part#<n>.ogf` for each &lt;part&gt;\n"));
+    assert!(pages[1].1.contains("| Reads `<name>.db0` of &lt;name&gt; |"));
+    // A backtick that opens no span is text, and so is what follows it.
+    assert_eq!(ReferenceMarkdownRenderer::escape_prose("a ` <b>"), "a ` &lt;b&gt;");
   }
 
   #[test]
