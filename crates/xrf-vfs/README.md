@@ -344,7 +344,6 @@ More detail:
   name a mount holds.
 - `NotFound` is reserved for absence, so a consumer tells a missing asset from a failing source without parsing
   messages.
-- `XraySearch::open` and `read_shared` are declared but always answer `Unsupported`: every read is whole.
 
 ## Module map
 

@@ -10,8 +10,8 @@ use crate::input::{XrayInput, XrayInputAnswer, XrayInputKind, XrayInputRecord};
 use crate::mount::{XrayMountId, XraySkippedMount};
 use crate::path::{XrayLogicalPath, XrayPathCollision};
 use crate::search::{
-  XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayReadHandle, XrayResolution, XraySearchKey,
-  XraySearchPath, XraySearchRecording, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
+  XrayDirectoryListing, XrayLookupScope, XrayMountedEntry, XrayResolution, XraySearchKey, XraySearchPath,
+  XraySearchRecording, XraySearchedSource, XrayShadowedCopy, XrayShadowingEntry,
 };
 use crate::source::XrayOutsideEntries;
 use crate::vfs::XrayVfs;
@@ -446,35 +446,6 @@ impl XraySearch {
     Some(self.vfs.answer_input(&XrayInput::new(
       XraySearchKey::of(&self.search_paths),
       XrayInputKind::File(path),
-    )))
-  }
-
-  /// Opens the copy of an exact logical path to be read in pieces.
-  ///
-  /// Not available yet: every read is whole.
-  ///
-  /// # Errors
-  ///
-  /// Always returns an unsupported error.
-  pub fn open(&self, logical_path: &str) -> XrfResult<XrayReadHandle> {
-    // todo: hand out a seekable handle over a loose file, so a large one streams; an archived entry still decompresses
-    //  whole.
-    Err(XrfError::unsupported(format!(
-      "cannot open '{logical_path}' to read in pieces: reads are whole"
-    )))
-  }
-
-  /// The bytes of the copy of an exact logical path, shared rather than copied.
-  ///
-  /// Not available yet: [`Self::read`] answers a copy.
-  ///
-  /// # Errors
-  ///
-  /// Always returns an unsupported error.
-  pub fn read_shared(&self, logical_path: &str) -> XrfResult<Arc<[u8]>> {
-    // todo: answer shared or mapped bytes without a copy, once copies of large files are measured to cost.
-    Err(XrfError::unsupported(format!(
-      "cannot read '{logical_path}' as shared bytes: reads answer a copy"
     )))
   }
 

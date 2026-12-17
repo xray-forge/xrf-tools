@@ -231,14 +231,6 @@ fn reads_a_located_asset_and_a_path_through_the_searched_vfs() {
 }
 
 #[test]
-fn reserves_reads_in_pieces_and_shared_reads_without_offering_them() {
-  let search: XraySearch = XraySearch::new(XrayVfs::new());
-
-  assert!(search.open("meshes\\wpn\\wpn_ak74.ogf").is_err());
-  assert!(search.read_shared("meshes\\wpn\\wpn_ak74.ogf").is_err());
-}
-
-#[test]
 fn finds_an_exact_logical_path_in_step_order() {
   let (vfs, near_id, far_id, near, _) = two_roots(
     "find",
