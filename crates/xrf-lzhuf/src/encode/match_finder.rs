@@ -1,72 +1,51 @@
+use xrf_lz77::{MatchBytes, MatchChains};
+
 use crate::encode::SourceMatch;
 use crate::lzhuf_constants::{MATCH_LENGTH_MAX, MATCH_LENGTH_THRESHOLD, RING_BUFFER_SIZE};
-
-/// Bytes that must agree before a match is worth coding, which is also the hash width.
-const MATCH_LENGTH_MIN: usize = MATCH_LENGTH_THRESHOLD + 1;
-
-/// Size of the hash table, as a power of two.
-const HASH_BITS: u32 = 15;
-const HASH_SIZE: usize = 1 << HASH_BITS;
 
 /// Candidates examined per position before settling for the best match found so far.
 const MAX_CHAIN_DEPTH: usize = 128;
 
-/// Mask that wraps a position into the sliding window.
-const WINDOW_MASK: usize = RING_BUFFER_SIZE - 1;
-
-/// Finds the longest back-reference for a position, over hash chains of equal three-byte prefixes.
+/// Finds the longest back-reference for a position, over chains of equal three-byte prefixes.
 pub(crate) struct MatchFinder<'a> {
   source: &'a [u8],
-  /// Latest position holding each hash, stored as position + 1 so zero means empty.
-  head: Box<[u32]>,
-  /// Previous position sharing a hash, by window slot, stored as position + 1.
-  previous: Box<[u32]>,
+  chains: MatchChains<RING_BUFFER_SIZE>,
 }
 
 impl<'a> MatchFinder<'a> {
   pub(crate) fn new(source: &'a [u8]) -> Self {
-    Self {
-      source,
-      // Built through a vector rather than `Box::new([0; N])`, which would put a table of this size on
-      // the stack before moving it. Test threads have room for that; a program's main thread may not.
-      head: vec![0; HASH_SIZE].into_boxed_slice(),
-      previous: vec![0; RING_BUFFER_SIZE].into_boxed_slice(),
-    }
+    let mut chains: MatchChains<RING_BUFFER_SIZE> = MatchChains::new();
+
+    chains.start(source);
+
+    Self { source, chains }
   }
 
   /// Record `position` so later positions can match against it.
+  #[inline]
   pub(crate) fn insert(&mut self, position: usize) {
-    let Some(hash) = self.hash_at(position) else {
-      return;
-    };
-
-    self.previous[position & WINDOW_MASK] = self.head[hash];
-    self.head[hash] = (position as u32) + 1;
+    self.chains.insert(self.source, position);
   }
 
   /// Find the longest codable match for `position`, or `None` when literals are the better deal.
+  #[inline]
   pub(crate) fn find(&self, position: usize) -> Option<SourceMatch> {
-    let longest_possible: usize = MATCH_LENGTH_MAX.min(self.source.len() - position);
-
-    if longest_possible < MATCH_LENGTH_MIN {
-      return None;
-    }
-
-    let earliest: usize = position.saturating_sub(RING_BUFFER_SIZE);
+    let limit: usize = MATCH_LENGTH_MAX.min(self.source.len() - position);
+    let here: &[u8] = &self.source[position..position + limit];
     let mut best: Option<SourceMatch> = None;
     let mut best_length: usize = MATCH_LENGTH_THRESHOLD;
-    let mut candidate: u32 = self.head[self.hash_at(position)?];
-    let mut depth: usize = 0;
 
-    while candidate != 0 && depth < MAX_CHAIN_DEPTH {
-      let start: usize = (candidate - 1) as usize;
+    for start in self.chains.candidates(self.source, position).take(MAX_CHAIN_DEPTH) {
+      // `start + limit` may reach past `position`, which codes an overlapping run: the decoder produces those bytes
+      // before it needs them.
+      let there: &[u8] = &self.source[start..start + limit];
 
-      // Chains run newest first, so the first candidate out of the window ends the search.
-      if start < earliest {
-        break;
+      // Only a longer match counts, and one is longer only if it agrees a byte further too.
+      if there[best_length] != here[best_length] {
+        continue;
       }
 
-      let length: usize = self.common_prefix(start, position, longest_possible);
+      let length: usize = MatchBytes::common_prefix(there, here);
 
       if length > best_length {
         best_length = length;
@@ -75,39 +54,19 @@ impl<'a> MatchFinder<'a> {
           distance: position - start - 1,
         });
 
-        if length == longest_possible {
+        if length == limit {
           break;
         }
       }
-
-      candidate = self.previous[start & WINDOW_MASK];
-      depth += 1;
     }
 
     best
-  }
-
-  /// Length the bytes at `start` and `position` share, capped at `limit`.
-  ///
-  /// `start + offset` may reach at or past `position`, which codes an overlapping run: the decoder
-  /// produces those bytes before it needs them, one at a time.
-  fn common_prefix(&self, start: usize, position: usize, limit: usize) -> usize {
-    (0..limit)
-      .take_while(|offset| self.source[start + offset] == self.source[position + offset])
-      .count()
-  }
-
-  fn hash_at(&self, position: usize) -> Option<usize> {
-    let window: &[u8] = self.source.get(position..position + MATCH_LENGTH_MIN)?;
-    let key: u32 = (u32::from(window[0]) << 16) | (u32::from(window[1]) << 8) | u32::from(window[2]);
-
-    Some((key.wrapping_mul(0x9E37_79B1) >> (u32::BITS - HASH_BITS)) as usize)
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use super::{MATCH_LENGTH_MIN, MatchFinder};
+  use super::MatchFinder;
   use crate::lzhuf_constants::{MATCH_LENGTH_MAX, RING_BUFFER_SIZE};
 
   /// Record every position up to `position`, the way the encoder does as it advances.
@@ -138,7 +97,6 @@ mod tests {
     let finder: MatchFinder<'_> = finder_primed_to(source, 3);
 
     assert!(finder.find(3).is_none(), "two bytes never beat the threshold");
-    const { assert!(MATCH_LENGTH_MIN > 2) };
   }
 
   #[test]

@@ -67,7 +67,7 @@ impl ArchivePreparedEntry {
   ///
   /// # Errors
   ///
-  /// Returns what [`Self::read`] answers with, and an internal error when compression fails.
+  /// Returns what [`Self::read`] answers with.
   pub(crate) fn read_coded(
     config: &ArchivePackConfig,
     payloads: &ArchivePackPayloads<'_>,
@@ -76,7 +76,7 @@ impl ArchivePreparedEntry {
   ) -> XrfResult<Self> {
     let mut prepared: Self = Self::read(payloads, entry)?;
 
-    (prepared.coded, prepared.outcome) = Self::code(config, entry, &prepared.contents, compressor)?;
+    (prepared.coded, prepared.outcome) = Self::code(config, entry, &prepared.contents, compressor);
 
     Ok(prepared)
   }
@@ -95,23 +95,23 @@ impl ArchivePreparedEntry {
     entry: &ArchivePackEntry,
     contents: &[u8],
     compressor: &mut ArchiveCompressor,
-  ) -> XrfResult<(Option<Vec<u8>>, ArchivePackEntryOutcome<'static>)> {
+  ) -> (Option<Vec<u8>>, ArchivePackEntryOutcome<'static>) {
     if !Self::is_compressed_kind(config, entry) {
-      return Ok((None, ArchivePackEntryOutcome::Stored));
+      return (None, ArchivePackEntryOutcome::Stored);
     }
 
     if contents.is_empty() {
-      return Ok((None, ArchivePackEntryOutcome::Empty));
+      return (None, ArchivePackEntryOutcome::Empty);
     }
 
-    let compressed: Vec<u8> = compressor.compress(contents, &entry.name)?;
+    let compressed: Vec<u8> = compressor.compress(contents);
 
     // A payload that barely shrinks costs more to decompress than it saves, so it reverts to stored.
     // The reader tells the two apart by the sizes alone, so this must stay a real size difference.
     if compressed.len() + Self::COMPRESSION_MARGIN >= contents.len() {
-      return Ok((None, ArchivePackEntryOutcome::Reverted));
+      return (None, ArchivePackEntryOutcome::Reverted);
     }
 
-    Ok((Some(compressed), ArchivePackEntryOutcome::Compressed))
+    (Some(compressed), ArchivePackEntryOutcome::Compressed)
   }
 }

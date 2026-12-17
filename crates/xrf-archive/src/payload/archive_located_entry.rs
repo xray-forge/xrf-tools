@@ -3,6 +3,7 @@ use std::io::Write;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path, read_exact_at};
+use xrf_lzo::LzoDecoder;
 
 use crate::archive_buffer::new_archive_buffer;
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
@@ -95,7 +96,7 @@ impl ArchiveLocatedEntry<'_> {
 
     let volume = format_path(&self.volume.path);
 
-    let written: usize = lzokay::decompress::decompress(stored, &mut decompressed).map_err(|error| {
+    let written: usize = LzoDecoder::decompress_into(stored, &mut decompressed).map_err(|error| {
       XrfError::invalid(format!(
         "Failed to decompress '{}' from '{volume}': {error}.",
         descriptor.name

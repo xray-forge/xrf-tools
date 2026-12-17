@@ -27,12 +27,12 @@ impl MatchDistance {
   }
 
   /// Write a distance inside the window as its leading bits and the remainder they promise.
-  pub(crate) fn write(distance: u16, writer: &mut BitWriter) -> XrfResult<()> {
+  pub(crate) fn write(distance: u16, writer: &mut BitWriter) {
     let bits: u32 = Self::get_remainder_bits_of_distance(distance);
     let leading: u16 = (distance >> bits) + Self::LEADING_OFFSETS[bits as usize];
 
-    writer.write_bits(u32::from(leading), Self::LEADING_BIT_COUNT)?;
-    writer.write_bits(u32::from(distance & ((1 << bits) - 1)), bits)
+    writer.write_bits(u32::from(leading), Self::LEADING_BIT_COUNT);
+    writer.write_bits(u32::from(distance & ((1 << bits) - 1)), bits);
   }
 
   /// Remainder bits that follow a distance's leading bits.
@@ -71,7 +71,7 @@ mod tests {
   fn written(distance: u16) -> Vec<u8> {
     let mut writer: BitWriter = BitWriter::with_capacity(2);
 
-    MatchDistance::write(distance, &mut writer).expect("writes");
+    MatchDistance::write(distance, &mut writer);
 
     writer.finish()
   }
@@ -92,10 +92,8 @@ mod tests {
       // The leading bits, then a remainder of all ones: the widest distance they can name.
       let mut writer: BitWriter = BitWriter::with_capacity(2);
 
-      writer
-        .write_bits(u32::from(leading), MatchDistance::LEADING_BIT_COUNT)
-        .expect("writes");
-      writer.write_bits(0b1_1111, 5).expect("writes");
+      writer.write_bits(u32::from(leading), MatchDistance::LEADING_BIT_COUNT);
+      writer.write_bits(0b1_1111, 5);
 
       let bytes: Vec<u8> = writer.finish();
       let widest: u16 = MatchDistance::read(&mut BitReader::new(&bytes)).expect("reads");

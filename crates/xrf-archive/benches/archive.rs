@@ -172,7 +172,7 @@ fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
       (Some(_), Some(previous)) if index % ALIAS_STRIDE == 0 => previous,
       (Some(contents), _) => {
         let stored: Vec<u8> = if matches!(entry.kind, PayloadKind::Compressed) {
-          compressor.compress(contents, &entry.name).expect("a config compresses")
+          compressor.compress(contents)
         } else {
           contents.clone()
         };
@@ -304,11 +304,7 @@ fn bench_compress(criterion: &mut Criterion) {
   criterion.bench_function("archive/compress/configs", |bencher| {
     bencher.iter(|| {
       for contents in &configs {
-        black_box(
-          compressor
-            .compress(black_box(contents), "configs\\entry.ltx")
-            .expect("a config compresses"),
-        );
+        black_box(compressor.compress(black_box(contents)));
       }
     });
   });

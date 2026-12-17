@@ -1,38 +1,33 @@
-use lzokay::compress::Dict;
-use xrf_error::{XrfError, XrfResult};
+use xrf_lzo::LzoEncoder;
 
 /// Compresses entry payloads the way a volume stores them, LZO1X as xrCompress writes and the engine reads.
 ///
-/// Keeps the compressor's working dictionary between entries, so one per worker compresses a whole volume without
-/// allocating it again for each.
+/// Keeps the compressor's working tables between entries, so one per worker compresses a whole volume without
+/// allocating them again for each.
+#[derive(Default)]
 pub struct ArchiveCompressor {
-  dict: Box<Dict>,
+  encoder: LzoEncoder,
 }
 
 impl ArchiveCompressor {
   pub fn new() -> Self {
-    Self { dict: Dict::new() }
+    Self::default()
   }
 
-  /// `contents` compressed, for the entry named `name` in the error.
+  /// `contents` compressed, longer than they are where nothing in them repeats.
   ///
-  /// # Errors
+  /// # Panics
   ///
-  /// Returns an internal error when the compressor fails.
-  pub fn compress(&mut self, contents: &[u8], name: &str) -> XrfResult<Vec<u8>> {
-    lzokay::compress::compress_with_dict(contents, &mut self.dict)
-      .map_err(|error| XrfError::internal(format!("Failed to compress '{name}': {error}")))
-  }
-}
-
-impl Default for ArchiveCompressor {
-  fn default() -> Self {
-    Self::new()
+  /// Panics on 4 GiB or more, which no entry can describe.
+  pub fn compress(&mut self, contents: &[u8]) -> Vec<u8> {
+    self.encoder.compress(contents)
   }
 }
 
 #[cfg(test)]
 mod tests {
+  use xrf_lzo::LzoDecoder;
+
   use super::ArchiveCompressor;
 
   #[test]
@@ -40,11 +35,11 @@ mod tests {
     let mut compressor: ArchiveCompressor = ArchiveCompressor::new();
     let entries: [&[u8]; 2] = [&b"[section]\nkey = value\n".repeat(64), b"short"];
 
-    // One compressor across entries, as a packing worker uses it, so the kept dictionary never leaks between them.
+    // One compressor across entries, as a packing worker uses it, so what it keeps never leaks between them.
     for contents in entries {
-      let compressed: Vec<u8> = compressor.compress(contents, "configs\\system.ltx").unwrap();
+      let compressed: Vec<u8> = compressor.compress(contents);
       let mut restored: Vec<u8> = vec![0; contents.len()];
-      let written: usize = lzokay::decompress::decompress(&compressed, &mut restored).unwrap();
+      let written: usize = LzoDecoder::decompress_into(&compressed, &mut restored).unwrap();
 
       assert_eq!(&restored[..written], contents);
     }

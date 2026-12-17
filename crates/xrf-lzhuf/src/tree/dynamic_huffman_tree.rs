@@ -2,220 +2,95 @@ use xrf_error::XrfResult;
 
 use crate::bits::{BitReader, BitWriter};
 use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT, REBUILD_FREQUENCY_LIMIT};
-use crate::tree::{NodeType, TreeEntry};
-
-/// One node of the adaptive tree.
-#[derive(Clone, Copy)]
-struct TreeNode {
-  entry: TreeEntry,
-  frequency: u16,
-  /// Index of this node's parent; the root parents itself.
-  parent: u16,
-  /// Identifier shared by the run of adjacent nodes with the same frequency.
-  group: u16,
-}
-
-impl Default for TreeNode {
-  fn default() -> Self {
-    Self {
-      entry: TreeEntry::branch(0),
-      frequency: 0,
-      parent: 0,
-      group: 0,
-    }
-  }
-}
-
-impl TreeNode {
-  fn new_leaf(value: u16, group: u16) -> Self {
-    Self {
-      entry: TreeEntry::leaf(value),
-      frequency: 1,
-      parent: 0,
-      group,
-    }
-  }
-
-  fn new_branch(child_index: u16, frequency: u16, group: u16) -> Self {
-    Self {
-      entry: TreeEntry::branch(child_index),
-      frequency,
-      parent: 0,
-      group,
-    }
-  }
-}
-
-/// Where each coded value currently lives in the node array.
-#[derive(Clone)]
-struct LeafIndex([u16; LEAF_COUNT]);
-
-impl LeafIndex {
-  fn set(&mut self, value: u16, node_index: usize) {
-    debug_assert!(node_index < NODE_COUNT);
-
-    self.0[value as usize] = node_index as u16;
-  }
-
-  fn node_index_of(&self, value: u16) -> usize {
-    self.0[value as usize] as usize
-  }
-}
-
-/// Identifier pool for the equal-frequency runs the update rule promotes nodes within.
-///
-/// Every array access below is bounded by construction: there is never more than one group per node, and
-/// group identifiers only ever come out of this pool. Values decoded from a stream cannot widen either
-/// bound, because they are leaf values the tree itself produced.
-#[derive(Clone)]
-struct FrequencyGroups {
-  allocated: u16,
-  /// Free-list of identifiers, consumed from the front.
-  pool: [u16; NODE_COUNT],
-  /// First node index belonging to each group.
-  leaders: [u16; NODE_COUNT],
-}
-
-impl FrequencyGroups {
-  fn new() -> Self {
-    let mut groups: Self = Self {
-      allocated: 0,
-      pool: [0; NODE_COUNT],
-      // The root's group is allocated first and is never assigned a leader explicitly during
-      // construction, so zero here is what puts the root's leader at node 0.
-      leaders: [0; NODE_COUNT],
-    };
-
-    groups.reset();
-
-    groups
-  }
-
-  fn reset(&mut self) {
-    self.allocated = 0;
-
-    for (slot, identifier) in self.pool.iter_mut().zip(0u16..) {
-      *slot = identifier;
-    }
-  }
-
-  fn allocate(&mut self) -> u16 {
-    let identifier: u16 = self.pool[self.allocated as usize];
-
-    self.allocated += 1;
-
-    identifier
-  }
-
-  fn free(&mut self, group: u16) {
-    self.allocated -= 1;
-    self.pool[self.allocated as usize] = group;
-  }
-
-  fn set_leader(&mut self, group: u16, node_index: usize) {
-    debug_assert!(node_index < NODE_COUNT);
-
-    self.leaders[group as usize] = node_index as u16;
-  }
-
-  fn leader_of(&self, group: u16) -> usize {
-    self.leaders[group as usize] as usize
-  }
-
-  /// Hand leadership of a group to the node after its current leader.
-  fn advance_leader(&mut self, group: u16) {
-    self.leaders[group as usize] += 1;
-  }
-}
+use crate::tree::TreeEntry;
 
 /// The adaptive Huffman tree both sides of the codec keep in lockstep.
 ///
-/// Nodes are held in one array ordered by descending frequency, so a node is promoted by swapping it with
-/// the leader of its frequency group rather than by relinking pointers. Decoding a value and coding one
-/// both end in the same frequency update, which is what keeps the encoder's tree and the decoder's tree
-/// identical without either side transmitting the tree.
+/// Nodes are held in one order of descending frequency, so a node is promoted by swapping it with the first node as
+/// frequent as it, rather than by relinking pointers. Decoding a value and coding one both end in the same frequency
+/// update, which is what keeps the encoder's tree and the decoder's tree identical without either side transmitting the
+/// tree.
+///
+/// Every index comes from the tree itself, which no stream can bend. The arrays' lengths are powers of two and an index
+/// wraps at them, so reading one needs no check.
 #[derive(Clone)]
 pub(crate) struct DynamicHuffmanTree {
-  nodes: [TreeNode; NODE_COUNT],
-  leaf_index: LeafIndex,
-  groups: FrequencyGroups,
+  /// What each node holds.
+  entries: [TreeEntry; Self::SLOT_COUNT],
+  frequencies: [u16; Self::SLOT_COUNT],
+  /// The node holding each entry, by [`TreeEntry::get_number`]: a value's leaf, or a pair of children's parent.
+  links: [u16; TreeEntry::LIMIT],
+  /// The first node of each frequency a node has; what it holds for any other frequency is left over and not read.
+  leaders: Box<[u16; Self::LEADER_COUNT]>,
 }
 
 impl DynamicHuffmanTree {
+  /// Room for every node, a power of two.
+  const SLOT_COUNT: usize = NODE_COUNT.next_power_of_two();
+
+  /// Room for every frequency up to the one that forces a rebuild, a power of two.
+  const LEADER_COUNT: usize = (REBUILD_FREQUENCY_LIMIT as usize + 1).next_power_of_two();
+
   /// Build the balanced starting tree, where every value has frequency 1.
   ///
   /// Both sides start from this exact shape; it is never transmitted.
   pub(crate) fn new() -> Self {
-    let mut groups: FrequencyGroups = FrequencyGroups::new();
-    let mut nodes: [TreeNode; NODE_COUNT] = [TreeNode::default(); NODE_COUNT];
-    let leaf_index: LeafIndex = LeafIndex(std::array::from_fn(|value| (NODE_COUNT - 1 - value) as u16));
+    let mut tree: Self = Self {
+      entries: [TreeEntry::leaf(0); Self::SLOT_COUNT],
+      frequencies: [0; Self::SLOT_COUNT],
+      links: [0; TreeEntry::LIMIT],
+      leaders: Box::new([0; Self::LEADER_COUNT]),
+    };
 
-    let mut last_group: u16 = groups.allocate();
-
-    // Leaves occupy the tail of the array in descending value order.
-    for (node, value) in nodes[NODE_COUNT - LEAF_COUNT..].iter_mut().rev().zip(0u16..) {
-      *node = TreeNode::new_leaf(value, last_group);
+    // Leaves occupy the tail in descending value order.
+    for value in 0..LEAF_COUNT {
+      tree.place(NODE_COUNT - 1 - value, TreeEntry::leaf(value as u16), 1);
     }
 
-    // Fold the tail pairwise into parents until only the root is left.
-    let mut tail_length: usize = LEAF_COUNT;
-    let mut rest: &mut [TreeNode] = &mut nodes[..];
-    let mut last_frequency: u16 = 0;
+    // Every node before them is the parent of the next pair up from the tail.
+    for index in (0..NODE_COUNT - LEAF_COUNT).rev() {
+      let higher: usize = index * 2 + 2;
 
-    while tail_length > 1 {
-      let rest_length: usize = rest.len();
-      let parent_length: usize = tail_length / 2;
-      let (head, children) = rest.split_at_mut(rest_length - parent_length * 2);
-      let head_end: usize = head.len() - (tail_length & 1);
-
-      for ((child_nodes, child_index), (index, parent_node)) in children
-        .rchunks_exact_mut(2)
-        .zip((0..rest_length).rev().step_by(2))
-        .zip(head[..head_end].iter_mut().enumerate().rev())
-      {
-        let mut frequency: u16 = 0;
-
-        for child in child_nodes.iter_mut() {
-          frequency += child.frequency;
-          child.parent = index as u16;
-        }
-
-        if frequency != last_frequency {
-          groups.set_leader(last_group, index + 1);
-          last_frequency = frequency;
-          last_group = groups.allocate();
-        }
-
-        *parent_node = TreeNode::new_branch(child_index as u16, frequency, last_group);
-      }
-
-      tail_length -= parent_length;
-      rest = head;
+      tree.place(
+        index,
+        TreeEntry::branch_over(higher),
+        tree.frequencies[higher - 1] + tree.frequencies[higher],
+      );
     }
 
-    Self {
-      nodes,
-      leaf_index,
-      groups,
-    }
+    tree.find_leaders();
+
+    tree
   }
 
   /// Walk from the root to a leaf, one stream bit per branch, and account for the value read.
   ///
   /// Every bit sequence walks to a leaf, so only a stream that runs out fails: the tree's shape never depends on what
-  /// the stream holds, which is why the walk and the update below index the node array without refusing anything.
+  /// the stream holds.
+  #[inline]
   pub(crate) fn read_code(&mut self, reader: &mut BitReader<'_>) -> XrfResult<u16> {
-    let mut index: usize = 0;
+    let mut bits: u64 = reader.peek();
+    let mut length: u32 = 0;
+    let mut entry: TreeEntry = self.entries[0];
 
-    let value: u16 = loop {
-      match self.nodes[index].entry.as_type() {
-        NodeType::Leaf(value) => break value,
-        // A branch names its higher child, and a one bit steps to the lower one.
-        NodeType::Branch(child_index) => index = usize::from(child_index) - usize::from(reader.read_bit()?),
-      }
-    };
+    while !entry.is_leaf() {
+      // A one bit steps to the lower child.
+      let child: usize = entry.get_higher_child() - (bits >> (u64::BITS - 1)) as usize;
 
-    self.increment_frequency_for(value);
+      entry = self.entries[child % Self::SLOT_COUNT];
+      bits <<= 1;
+      length += 1;
+    }
+
+    // Frequencies at least add up from one level to the next like Fibonacci numbers, so no path under a root of at most
+    // `REBUILD_FREQUENCY_LIMIT` is longer than about twenty.
+    debug_assert!(length <= BitReader::PEEK_BITS, "a code fits what was peeked");
+
+    reader.consume(length)?;
+
+    let value: u16 = entry.get_value();
+
+    self.count(value);
 
     Ok(value)
   }
@@ -225,129 +100,102 @@ impl DynamicHuffmanTree {
   /// The exact mirror of [`Self::read_code`]: the walk collects bits from the leaf upward, so they are
   /// emitted in reverse to put the root's bit first, and the frequency update happens after coding on
   /// both sides. That ordering is what keeps the two trees identical step for step.
-  pub(crate) fn write_code(&mut self, value: u16, writer: &mut BitWriter) -> XrfResult<()> {
-    let mut node_index: usize = self.leaf_index.node_index_of(value);
+  #[inline]
+  pub(crate) fn write_code(&mut self, value: u16, writer: &mut BitWriter) {
+    let mut index: usize = self.get_node_of(TreeEntry::leaf(value));
     let mut code: u32 = 0;
     let mut length: u32 = 0;
 
-    while node_index != 0 {
+    while index != 0 {
       // Children pair as an odd lower and an even higher index, so a node's own index is its bit, as `EncodeChar`
       // takes it.
-      code |= ((node_index & 1) as u32) << length;
+      code |= ((index & 1) as u32) << length;
       length += 1;
-      node_index = usize::from(self.nodes[node_index].parent);
+      index = self.get_node_of(TreeEntry::branch_over(index));
     }
 
-    writer.write_bits(code, length)?;
-    self.increment_frequency_for(value);
-
-    Ok(())
+    writer.write_bits(code, length);
+    self.count(value);
   }
 
   /// Account for one occurrence of `value`, re-ordering the tree so frequencies stay descending.
-  fn increment_frequency_for(&mut self, value: u16) {
-    if self.nodes[0].frequency >= REBUILD_FREQUENCY_LIMIT {
+  #[inline]
+  fn count(&mut self, value: u16) {
+    if self.frequencies[0] >= REBUILD_FREQUENCY_LIMIT {
       self.rebuild();
     }
 
-    self.nodes[0].frequency += 1;
+    self.frequencies[0] += 1;
 
-    let mut node_index: usize = self.leaf_index.node_index_of(value);
+    let mut index: usize = self.get_node_of(TreeEntry::leaf(value));
 
-    while node_index != 0 {
-      node_index = self.promote_to_leader(node_index);
-      node_index = self.bump_frequency(node_index);
-    }
-  }
+    while index != 0 {
+      let frequency: u16 = self.frequencies[index % Self::SLOT_COUNT];
+      let leader: usize = usize::from(self.leaders[usize::from(frequency) % Self::LEADER_COUNT]);
 
-  /// Swap a node with the first node of its frequency group, so incrementing it keeps the array ordered.
-  fn promote_to_leader(&mut self, node_index: usize) -> usize {
-    let leader_index: usize = self.groups.leader_of(self.nodes[node_index].group);
+      debug_assert!(leader > 0 && leader <= index, "a frequency leads at its first node");
 
-    debug_assert!(leader_index <= node_index, "a group leads at its first node");
-
-    if leader_index != node_index {
-      let node_entry: TreeEntry = self.nodes[node_index].entry;
-      let leader_entry: TreeEntry = self.nodes[leader_index].entry;
-
-      self.nodes[node_index].entry = leader_entry;
-      self.nodes[leader_index].entry = node_entry;
-      self.relink(leader_entry, node_index);
-      self.relink(node_entry, leader_index);
-    }
-
-    leader_index
-  }
-
-  /// Point whatever an entry owns - a coded value or a pair of children - at the entry's new node index.
-  fn relink(&mut self, entry: TreeEntry, node_index: usize) {
-    match entry.as_type() {
-      NodeType::Leaf(value) => self.leaf_index.set(value, node_index),
-      NodeType::Branch(child_index) => {
-        let higher: usize = usize::from(child_index);
-
-        self.nodes[higher - 1].parent = node_index as u16;
-        self.nodes[higher].parent = node_index as u16;
-      }
-    }
-  }
-
-  /// Add one to a node's frequency, moving it between frequency groups as needed, and return its parent.
-  ///
-  /// Never the root: a child is always rarer than its parent, so no group it leads reaches index 0.
-  fn bump_frequency(&mut self, node_index: usize) -> usize {
-    let previous_frequency: u16 = self.nodes[node_index - 1].frequency;
-    let previous_group: u16 = self.nodes[node_index - 1].group;
-    let node: &mut TreeNode = &mut self.nodes[node_index];
-
-    node.frequency += 1;
-
-    let frequency: u16 = node.frequency;
-    let group: u16 = node.group;
-    let parent: usize = usize::from(node.parent);
-
-    // The node still shares its group with the nodes after it, so the next one takes over the group.
-    if self.nodes.get(node_index + 1).is_some_and(|next| next.group == group) {
-      self.groups.advance_leader(group);
-
-      if frequency == previous_frequency {
-        self.nodes[node_index].group = previous_group;
+      // Near the root no two nodes are as frequent, so this is foretold and the next parent read before the leader is.
+      if leader == index {
+        self.advance(index, frequency);
+        index = self.get_node_of(TreeEntry::branch_over(index));
       } else {
-        let allocated: u16 = self.groups.allocate();
-
-        self.nodes[node_index].group = allocated;
-        self.groups.set_leader(allocated, node_index);
+        self.swap(index, leader);
+        self.advance(leader, frequency);
+        index = self.get_node_of(TreeEntry::branch_over(leader));
       }
-
-      return parent;
     }
+  }
 
-    // The node was alone in its group, so that group is spent once the node joins the previous one.
-    if frequency == previous_frequency {
-      self.groups.free(group);
-      self.nodes[node_index].group = previous_group;
+  /// Exchange what two nodes hold, their frequencies being the same.
+  #[inline]
+  fn swap(&mut self, first: usize, second: usize) {
+    let entry: TreeEntry = self.entries[first % Self::SLOT_COUNT];
+    let other: TreeEntry = self.entries[second % Self::SLOT_COUNT];
+
+    self.entries[first % Self::SLOT_COUNT] = other;
+    self.entries[second % Self::SLOT_COUNT] = entry;
+    self.links[other.get_number() % TreeEntry::LIMIT] = first as u16;
+    self.links[entry.get_number() % TreeEntry::LIMIT] = second as u16;
+  }
+
+  /// Add one to the frequency of the first node of `frequency`, which keeps the order.
+  ///
+  /// Never the root: a child is always rarer than its parent, so there is a node before it.
+  #[inline]
+  fn advance(&mut self, index: usize, frequency: u16) {
+    let raised: u16 = frequency + 1;
+
+    self.frequencies[index % Self::SLOT_COUNT] = raised;
+    // The node after it leads its old frequency, where that one has it at all.
+    self.leaders[usize::from(frequency) % Self::LEADER_COUNT] = index as u16 + 1;
+
+    if self.frequencies[(index - 1) % Self::SLOT_COUNT] != raised {
+      self.leaders[usize::from(raised) % Self::LEADER_COUNT] = index as u16;
     }
+  }
 
-    parent
+  #[inline]
+  fn get_node_of(&self, entry: TreeEntry) -> usize {
+    usize::from(self.links[entry.get_number() % TreeEntry::LIMIT])
   }
 
   /// Halve every frequency and rebuild the tree bottom-up once the root frequency saturates, as `reconst` does.
   ///
   /// Both sides rebuild at the same point from the same state, so the rebuilt trees match. Frequencies
   /// round up while halving, which keeps every leaf non-zero and so keeps every value codable.
+  #[cold]
   fn rebuild(&mut self) {
-    // Every leaf, in its current order and so most frequent first, which the leaf index cannot supply.
-    let mut leaves: [TreeNode; LEAF_COUNT] = [TreeNode::default(); LEAF_COUNT];
+    // Every leaf, in its current order and so most frequent first, which the links cannot supply.
+    let mut leaves: [(TreeEntry, u16); LEAF_COUNT] = [(TreeEntry::leaf(0), 0); LEAF_COUNT];
 
-    for (slot, node) in leaves
-      .iter_mut()
-      .zip(self.nodes.iter().filter(|node| node.entry.is_leaf()))
-    {
-      *slot = TreeNode {
-        entry: node.entry,
-        frequency: node.frequency.div_ceil(2),
-        ..TreeNode::default()
-      };
+    for (slot, (entry, frequency)) in leaves.iter_mut().zip(
+      self.entries[..NODE_COUNT]
+        .iter()
+        .zip(&self.frequencies)
+        .filter(|(entry, _)| entry.is_leaf()),
+    ) {
+      *slot = (*entry, frequency.div_ceil(2));
     }
 
     // Leaves still to place, taken least frequent first from the end of `leaves`.
@@ -361,23 +209,20 @@ impl DynamicHuffmanTree {
       while filled >= higher {
         remaining -= 1;
         filled -= 1;
-        self.place_leaf(filled, leaves[remaining]);
+        self.place(filled, leaves[remaining].0, leaves[remaining].1);
       }
 
-      let frequency: u16 = self.nodes[higher].frequency + self.nodes[higher - 1].frequency;
+      let frequency: u16 = self.frequencies[higher] + self.frequencies[higher - 1];
 
       // A leaf no more frequent than the new branch sorts after it.
-      while remaining > 0 && leaves[remaining - 1].frequency <= frequency {
+      while remaining > 0 && leaves[remaining - 1].1 <= frequency {
         remaining -= 1;
         filled -= 1;
-        self.place_leaf(filled, leaves[remaining]);
+        self.place(filled, leaves[remaining].0, leaves[remaining].1);
       }
 
       filled -= 1;
-      self.nodes[filled].entry.set_as_branch(higher as u16);
-      self.nodes[filled].frequency = frequency;
-      self.nodes[higher - 1].parent = filled as u16;
-      self.nodes[higher].parent = filled as u16;
+      self.place(filled, TreeEntry::branch_over(higher), frequency);
       higher -= 2;
     }
 
@@ -386,101 +231,72 @@ impl DynamicHuffmanTree {
       "the rebuild places every leaf and ends at the root"
     );
 
-    self.rebuild_groups();
+    self.find_leaders();
   }
 
-  /// Put a leaf at `index`, where its parent will find it once placed.
-  fn place_leaf(&mut self, index: usize, leaf: TreeNode) {
-    self.leaf_index.set(leaf.entry.as_value(), index);
-    self.nodes[index].entry = leaf.entry;
-    self.nodes[index].frequency = leaf.frequency;
+  /// Put an entry at `index`, where whoever it belongs to will find it.
+  fn place(&mut self, index: usize, entry: TreeEntry, frequency: u16) {
+    self.entries[index] = entry;
+    self.frequencies[index] = frequency;
+    self.links[entry.get_number()] = index as u16;
   }
 
-  /// Re-derive the equal-frequency runs after a rebuild has reordered every node.
-  fn rebuild_groups(&mut self) {
-    self.groups.reset();
-
-    let mut group: u16 = self.groups.allocate();
-    let mut frequency: u16 = self.nodes[0].frequency;
-
-    self.nodes[0].group = group;
-    self.groups.set_leader(group, 0);
-
-    for (offset, node) in self.nodes[1..].iter_mut().enumerate() {
-      if node.frequency == frequency {
-        node.group = group;
-      } else {
-        frequency = node.frequency;
-        group = self.groups.allocate();
-        node.group = group;
-        self.groups.set_leader(group, offset + 1);
-      }
+  /// Note the first node of every frequency, after every node was placed anew.
+  fn find_leaders(&mut self) {
+    for (index, frequency) in self.frequencies[..NODE_COUNT].iter().enumerate().rev() {
+      self.leaders[usize::from(*frequency)] = index as u16;
     }
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use xrf_collections::{HashMap, HashSet};
+  use xrf_collections::HashSet;
 
-  use super::{DynamicHuffmanTree, TreeNode};
+  use super::DynamicHuffmanTree;
   use crate::bits::BitReader;
   use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT, REBUILD_FREQUENCY_LIMIT};
-  use crate::tree::NodeType;
+  use crate::tree::TreeEntry;
 
   /// Assert every invariant the decode walk and the update rule rely on.
   fn assert_tree_is_sound(tree: &DynamicHuffmanTree) {
-    let mut leaves: HashMap<u16, usize> = HashMap::with_capacity(LEAF_COUNT);
-    let mut children: HashSet<u16> = HashSet::with_capacity(NODE_COUNT);
-    let mut groups: HashSet<u16> = HashSet::with_capacity(NODE_COUNT);
-    let mut frequency: u16 = u16::MAX;
-    let mut group: u16 = u16::MAX;
+    let mut leaves: HashSet<u16> = HashSet::with_capacity(LEAF_COUNT);
 
-    assert!(!tree.nodes[0].entry.is_leaf(), "root stays a branch");
+    assert!(!tree.entries[0].is_leaf(), "root stays a branch");
 
-    for (index, node) in tree.nodes.iter().enumerate() {
-      match node.entry.as_type() {
-        NodeType::Leaf(value) => {
-          assert!((value as usize) < LEAF_COUNT, "leaf value in range");
-          assert!(leaves.insert(value, index).is_none(), "leaf values are unique");
-        }
-        NodeType::Branch(child_index) => {
-          assert_ne!(child_index, 0, "no default node survives");
-          assert_eq!(child_index & 1, 0, "children are paired on even indices");
-          assert!(children.insert(child_index), "children have one parent");
+    for index in 0..NODE_COUNT {
+      let entry: TreeEntry = tree.entries[index];
+      let frequency: u16 = tree.frequencies[index];
 
-          let lower: &TreeNode = &tree.nodes[child_index as usize - 1];
-          let higher: &TreeNode = &tree.nodes[child_index as usize];
+      assert_eq!(
+        usize::from(tree.links[entry.get_number()]),
+        index,
+        "an entry links to its node"
+      );
 
-          assert_eq!(lower.parent as usize, index);
-          assert_eq!(higher.parent as usize, index);
-          assert_eq!(lower.frequency + higher.frequency, node.frequency);
-        }
+      if entry.is_leaf() {
+        assert!(leaves.insert(entry.get_value()), "leaf values are unique");
+      } else {
+        let higher: usize = entry.get_higher_child();
+
+        assert!(higher > index && higher < NODE_COUNT, "children follow their parent");
+        assert_eq!(tree.frequencies[higher - 1] + tree.frequencies[higher], frequency);
       }
 
-      assert!(node.frequency <= frequency, "frequencies descend");
-
-      if node.frequency == frequency {
-        assert_eq!(node.group, group, "equal frequencies share a group");
-      } else {
-        assert_ne!(node.group, group, "a frequency change starts a group");
-        assert!(groups.insert(node.group), "groups are unique");
-        assert_eq!(
-          tree.groups.leader_of(node.group),
-          index,
-          "group leads at its first node"
+      if index == 0 || tree.frequencies[index - 1] != frequency {
+        assert!(
+          index == 0 || tree.frequencies[index - 1] > frequency,
+          "frequencies descend"
         );
-
-        group = node.group;
-        frequency = node.frequency;
+        // The root is never moved, so nothing asks for its leader.
+        assert!(
+          index == 0 || usize::from(tree.leaders[usize::from(frequency)]) == index,
+          "a frequency leads at its first node"
+        );
       }
     }
 
     assert_eq!(leaves.len(), LEAF_COUNT, "every value stays codable");
-
-    for (value, index) in leaves {
-      assert_eq!(tree.leaf_index.node_index_of(value), index, "leaf index agrees");
-    }
   }
 
   #[test]
@@ -494,7 +310,7 @@ mod tests {
 
     for value in 0..LEAF_COUNT as u16 {
       for _ in 0..value {
-        tree.increment_frequency_for(value);
+        tree.count(value);
       }
     }
 
@@ -507,13 +323,10 @@ mod tests {
 
     // Push the root past the rebuild limit, which is the X-Ray specific behaviour worth pinning.
     for _ in 0..REBUILD_FREQUENCY_LIMIT as usize * 2 {
-      tree.increment_frequency_for(7);
+      tree.count(7);
     }
 
-    assert!(
-      tree.nodes[0].frequency < REBUILD_FREQUENCY_LIMIT,
-      "rebuild reset the root"
-    );
+    assert!(tree.frequencies[0] < REBUILD_FREQUENCY_LIMIT, "rebuild reset the root");
     assert_tree_is_sound(&tree);
   }
 

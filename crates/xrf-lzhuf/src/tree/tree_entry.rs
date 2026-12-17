@@ -1,78 +1,89 @@
-use crate::tree::NodeType;
+use crate::lzhuf_constants::LEAF_COUNT;
 
-/// Marks a packed entry as a leaf; every other bit carries the payload.
-const LEAF_MARK: u16 = 1u16.rotate_right(1);
-
-/// A node payload packed into one `u16`, keeping the node array small enough to stay cache-friendly.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What a tree node holds, a coded value or a pair of children, as one number that also names its place in the tree's
+/// links.
+///
+/// Children sit side by side, pair `p` at the odd index `2p - 1` and the even one after it, so a branch needs only the
+/// pair's number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(transparent)]
 pub(crate) struct TreeEntry(u16);
 
 impl TreeEntry {
-  pub(crate) fn leaf(value: u16) -> Self {
-    debug_assert!(value & LEAF_MARK == 0, "leaf value must leave the leaf mark free");
+  /// Every entry's number is below this, a power of two.
+  pub(crate) const LIMIT: usize = 1024;
 
-    Self(value | LEAF_MARK)
-  }
-
-  pub(crate) fn branch(child_index: u16) -> Self {
-    debug_assert!(
-      child_index & LEAF_MARK == 0,
-      "branch index must leave the leaf mark free"
+  /// The number of the leaf of value nought; pairs are numbered below it, from one.
+  const LEAF_BASE: u16 = {
+    assert!(
+      LEAF_COUNT < 512 && 512 + LEAF_COUNT <= Self::LIMIT,
+      "pairs and leaves are told apart"
     );
 
-    Self(child_index & !LEAF_MARK)
+    512
+  };
+
+  #[inline]
+  pub(crate) fn leaf(value: u16) -> Self {
+    debug_assert!(usize::from(value) < LEAF_COUNT, "a leaf holds a code");
+
+    Self(Self::LEAF_BASE + value)
   }
 
-  pub(crate) fn set_as_branch(&mut self, child_index: u16) {
-    *self = Self::branch(child_index);
+  /// The branch over the children one of which is at `child_index`.
+  #[inline]
+  pub(crate) fn branch_over(child_index: usize) -> Self {
+    Self(child_index.div_ceil(2) as u16)
   }
 
-  pub(crate) fn as_type(self) -> NodeType {
-    if self.is_leaf() {
-      NodeType::Leaf(self.as_value())
-    } else {
-      NodeType::Branch(self.as_value())
-    }
-  }
-
+  #[inline]
   pub(crate) fn is_leaf(self) -> bool {
-    self.0 & LEAF_MARK == LEAF_MARK
+    self.0 >= Self::LEAF_BASE
   }
 
-  pub(crate) fn as_value(self) -> u16 {
-    self.0 & !LEAF_MARK
+  /// The value a leaf holds.
+  #[inline]
+  pub(crate) fn get_value(self) -> u16 {
+    debug_assert!(self.is_leaf(), "a branch holds no value");
+
+    self.0 - Self::LEAF_BASE
+  }
+
+  /// Index of a branch's higher child, the one a nought bit leads to; the one before it is a one bit's.
+  #[inline]
+  pub(crate) fn get_higher_child(self) -> usize {
+    usize::from(self.0) * 2
+  }
+
+  #[inline]
+  pub(crate) fn get_number(self) -> usize {
+    usize::from(self.0)
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use super::{LEAF_MARK, NodeType, TreeEntry};
+  use crate::lzhuf_constants::{LEAF_COUNT, NODE_COUNT};
+  use crate::tree::TreeEntry;
 
   #[test]
-  fn distinguishes_leaves_from_branches() {
-    let leaf: TreeEntry = TreeEntry::leaf(313);
-    let branch: TreeEntry = TreeEntry::branch(626);
+  fn leaves_and_branches_never_share_a_number() {
+    for value in 0..LEAF_COUNT as u16 {
+      assert!(TreeEntry::leaf(value).is_leaf());
+      assert_eq!(TreeEntry::leaf(value).get_value(), value);
+      assert!(TreeEntry::leaf(value).get_number() < TreeEntry::LIMIT);
+    }
 
-    assert!(leaf.is_leaf());
-    assert!(!branch.is_leaf());
-    assert_eq!(leaf.as_type(), NodeType::Leaf(313));
-    assert_eq!(branch.as_type(), NodeType::Branch(626));
+    for child in 1..NODE_COUNT {
+      assert!(!TreeEntry::branch_over(child).is_leaf());
+    }
   }
 
   #[test]
-  fn keeps_a_zero_branch_distinct_from_a_zero_leaf() {
-    assert_eq!(TreeEntry::branch(0).as_type(), NodeType::Branch(0));
-    assert_eq!(TreeEntry::leaf(0).as_type(), NodeType::Leaf(0));
-    assert_eq!(LEAF_MARK, 0x8000);
-  }
-
-  #[test]
-  fn rewrites_a_leaf_into_a_branch_in_place() {
-    let mut entry: TreeEntry = TreeEntry::leaf(7);
-
-    entry.set_as_branch(42);
-
-    assert_eq!(entry.as_type(), NodeType::Branch(42));
+  fn both_children_name_the_same_branch() {
+    for higher in (2..NODE_COUNT).step_by(2) {
+      assert_eq!(TreeEntry::branch_over(higher), TreeEntry::branch_over(higher - 1));
+      assert_eq!(TreeEntry::branch_over(higher).get_higher_child(), higher);
+    }
   }
 }

@@ -1,103 +1,106 @@
 use xrf_error::{XrfError, XrfResult};
 
 /// Bits the reader may invent past the end of the stream before it calls the stream truncated.
-const PHANTOM_BIT_BUDGET: u32 = 32;
-
-/// Widest single read the codec performs, which bounds how much the buffer can hold at once.
-const READ_BITS_MAX: u32 = 16;
+const PHANTOM_BIT_BUDGET: usize = 32;
 
 /// Reads big-endian bit runs out of an in-memory LZHUF stream.
 pub(crate) struct BitReader<'a> {
   source: &'a [u8],
-  /// Index of the next byte to pull into `buffer`.
+  /// Bytes pulled into `window`, those invented past the end of `source` among them.
   position: usize,
-  /// Bits pending consumption, right-aligned, with `count` of them valid.
-  buffer: u32,
+  /// Bits pending consumption from the highest down, `count` of them counted. Those below are zero, or already the
+  /// stream's next.
+  window: u64,
   count: u32,
-  /// Bits invented past the end of `source`, budgeted by [`PHANTOM_BIT_BUDGET`].
-  phantom_bits: u32,
 }
 
 impl<'a> BitReader<'a> {
+  /// Bits [`Self::peek`] answers at least, more than any one run of the codec.
+  pub(crate) const PEEK_BITS: u32 = 56;
+
   pub(crate) fn new(source: &'a [u8]) -> Self {
     Self {
       source,
       position: 0,
-      buffer: 0,
+      window: 0,
       count: 0,
-      phantom_bits: 0,
     }
   }
 
-  /// Read the next `count` bits, most significant first.
+  /// Read the next `count` bits, at most sixteen, most significant first.
   ///
   /// Returns an invalid error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
+  #[inline]
   pub(crate) fn read_bits(&mut self, count: u32) -> XrfResult<u16> {
-    debug_assert!(
-      count <= READ_BITS_MAX,
-      "codec never reads more than {READ_BITS_MAX} bits"
-    );
+    debug_assert!(count <= u16::BITS, "codec never reads more than sixteen bits");
 
-    if count == 0 {
-      return Ok(0);
-    }
+    // Shifted twice, as a shift by the whole width for no bits at all would overflow.
+    let value: u64 = (self.peek() >> 1) >> (u64::BITS - 1 - count);
 
-    if count > READ_BITS_MAX {
-      return Err(XrfError::invalid(format!(
-        "LZHUF stream read of {count} bits exceeds the {READ_BITS_MAX} bit maximum"
-      )));
-    }
-
-    while self.count < count {
-      self.buffer = (self.buffer << 8) | u32::from(self.next_byte()?);
-      self.count += 8;
-    }
-
-    let remaining: u32 = self.count - count;
-    let value: u32 = (self.buffer >> remaining) & ((1u32 << count) - 1);
-
-    self.count = remaining;
-    self.buffer &= (1u32 << remaining) - 1;
+    self.consume(count)?;
 
     Ok(value as u16)
   }
 
-  /// Read the next single bit, the tree walk's one read per branch.
-  pub(crate) fn read_bit(&mut self) -> XrfResult<u16> {
-    if self.count == 0 {
-      self.buffer = u32::from(self.next_byte()?);
-      self.count = 8;
+  /// The next [`Self::PEEK_BITS`] bits or more, from the highest down, with zeros past the stream's end.
+  #[inline]
+  pub(crate) fn peek(&mut self) -> u64 {
+    if self.count < Self::PEEK_BITS {
+      self.refill();
     }
 
-    self.count -= 1;
-
-    let bit: u32 = (self.buffer >> self.count) & 1;
-
-    self.buffer &= (1u32 << self.count) - 1;
-
-    Ok(bit as u16)
+    self.window
   }
 
-  fn next_byte(&mut self) -> XrfResult<u8> {
-    match self.source.get(self.position) {
-      Some(&byte) => {
-        self.position += 1;
+  /// Take `count` of the bits just peeked.
+  ///
+  /// Returns an invalid error once the stream runs out by more than [`PHANTOM_BIT_BUDGET`].
+  #[inline]
+  pub(crate) fn consume(&mut self, count: u32) -> XrfResult<()> {
+    debug_assert!(count <= self.count, "only peeked bits are consumed");
 
-        Ok(byte)
-      }
-      None => {
-        self.phantom_bits += 8;
+    self.window <<= count;
+    self.count -= count;
 
-        if self.phantom_bits > PHANTOM_BIT_BUDGET {
-          return Err(XrfError::invalid(format!(
-            "LZHUF stream of {} byte(s) ended while more data was still expected",
-            self.source.len()
-          )));
-        }
-
-        Ok(0)
-      }
+    if self.position > self.source.len() {
+      return self.ensure_in_budget();
     }
+
+    Ok(())
+  }
+
+  #[inline]
+  fn refill(&mut self) {
+    if let Some(next) = self.source.get(self.position..).and_then(|rest| rest.first_chunk()) {
+      // Whole bytes alone count. Bits of the next one slip in below them, the same ones it brings later.
+      let bytes: u32 = (u64::BITS - 1 - self.count) / 8;
+
+      self.window |= u64::from_be_bytes(*next) >> self.count;
+      self.position += bytes as usize;
+      self.count += bytes * 8;
+
+      return;
+    }
+
+    while self.count <= u64::BITS - 8 {
+      let byte: u8 = self.source.get(self.position).copied().unwrap_or(0);
+
+      self.window |= u64::from(byte) << (u64::BITS - 8 - self.count);
+      self.position += 1;
+      self.count += 8;
+    }
+  }
+
+  #[cold]
+  fn ensure_in_budget(&self) -> XrfResult<()> {
+    if self.position * 8 - self.count as usize > self.source.len() * 8 + PHANTOM_BIT_BUDGET {
+      return Err(XrfError::invalid(format!(
+        "LZHUF stream of {} byte(s) ended while more data was still expected",
+        self.source.len()
+      )));
+    }
+
+    Ok(())
   }
 }
 
@@ -125,16 +128,29 @@ mod tests {
   }
 
   #[test]
-  fn reads_single_bits_in_step_with_runs() {
-    let mut reader: BitReader<'_> = BitReader::new(&[0b1011_0010, 0b0100_0001]);
+  fn peeks_without_consuming_and_takes_what_it_is_told() {
+    let source: Vec<u8> = (1..=40).collect();
+    let mut reader: BitReader<'_> = BitReader::new(&source);
+    let mut taken: usize = 0;
 
-    assert_eq!(reader.read_bit().expect("bit"), 1);
-    assert_eq!(reader.read_bits(3).expect("bits"), 0b011);
-    assert_eq!(reader.read_bit().expect("bit"), 0);
-    // The first byte's last three bits, then six of the second.
-    assert_eq!(reader.read_bits(9).expect("bits"), 0b0_1001_0000);
-    assert_eq!(reader.read_bit().expect("bit"), 0);
-    assert_eq!(reader.read_bit().expect("bit"), 1);
+    // Steps of every size, so refills start at every bit of a byte.
+    for step in (0..).map(|index| index % 13) {
+      if taken + 64 > source.len() * 8 {
+        break;
+      }
+
+      let first: usize = taken / 8;
+      let expected: u128 = source[first..]
+        .iter()
+        .chain(&[0; 16])
+        .take(16)
+        .fold(0, |bits, byte| (bits << 8) | u128::from(*byte));
+      let expected: u64 = ((expected << (taken % 8)) >> 64) as u64;
+
+      assert_eq!(reader.peek() >> 8, expected >> 8, "after {taken} bits");
+      reader.consume(step).expect("bits");
+      taken += step as usize;
+    }
   }
 
   #[test]

@@ -1,12 +1,7 @@
-use xrf_error::{XrfError, XrfResult};
-
-/// Widest single write the codec performs.
-const WRITE_BITS_MAX: u32 = 32;
-
 /// Writes big-endian bit runs into a growing byte buffer.
 pub(crate) struct BitWriter {
   target: Vec<u8>,
-  /// Bits awaiting a full byte, right-aligned, with `count` of them valid.
+  /// Bits awaiting four full bytes, right-aligned, with the lowest `count` of them valid.
   buffer: u64,
   count: u32,
 }
@@ -20,36 +15,24 @@ impl BitWriter {
     }
   }
 
-  /// Append the low `count` bits of `value`, most significant first.
-  pub(crate) fn write_bits(&mut self, value: u32, count: u32) -> XrfResult<()> {
-    if count == 0 {
-      return Ok(());
-    }
+  /// Append the low `count` bits of `value`, at most 32 and the only ones set, most significant first.
+  #[inline]
+  pub(crate) fn write_bits(&mut self, value: u32, count: u32) {
+    debug_assert!(
+      count <= u32::BITS && u64::from(value) >> count == 0,
+      "a run is its low bits alone"
+    );
 
-    if count > WRITE_BITS_MAX {
-      return Err(XrfError::invalid(format!(
-        "LZHUF stream write of {count} bits exceeds the {WRITE_BITS_MAX} bit maximum"
-      )));
-    }
-
-    let mask: u64 = if count == u64::BITS {
-      u64::MAX
-    } else {
-      (1u64 << count) - 1
-    };
-
-    // At most seven bits are pending, so a full-width write still fits.
-    self.buffer = (self.buffer << count) | (u64::from(value) & mask);
+    // At most 31 bits are pending, so a full-width write still fits.
+    self.buffer = (self.buffer << count) | u64::from(value);
     self.count += count;
 
-    while self.count >= 8 {
-      self.count -= 8;
-      self.target.push((self.buffer >> self.count) as u8);
+    if self.count >= u32::BITS {
+      self.count -= u32::BITS;
+      self
+        .target
+        .extend_from_slice(&((self.buffer >> self.count) as u32).to_be_bytes());
     }
-
-    self.buffer &= (1u64 << self.count) - 1;
-
-    Ok(())
   }
 
   /// Flush any partial byte and return the stream.
@@ -57,9 +40,11 @@ impl BitWriter {
   /// The trailing byte is padded with zero bits, which `PutFlush` in `LzHuf.cpp` also does. A decoder
   /// stops on its own output size and never interprets the padding.
   pub(crate) fn finish(mut self) -> Vec<u8> {
-    if self.count > 0 {
-      self.target.push((self.buffer << (8 - self.count)) as u8);
-    }
+    let pending: [u8; 4] = (((self.buffer << u32::BITS) >> self.count) as u32).to_be_bytes();
+
+    self
+      .target
+      .extend_from_slice(&pending[..self.count.div_ceil(8) as usize]);
 
     self.target
   }
@@ -67,16 +52,16 @@ impl BitWriter {
 
 #[cfg(test)]
 mod tests {
-  use super::{BitWriter, WRITE_BITS_MAX};
+  use super::BitWriter;
   use crate::bits::BitReader;
 
   #[test]
   fn writes_bits_most_significant_first() {
     let mut writer: BitWriter = BitWriter::with_capacity(0);
 
-    writer.write_bits(0b1, 1).expect("bit");
-    writer.write_bits(0b011, 3).expect("bits");
-    writer.write_bits(0b0010, 4).expect("bits");
+    writer.write_bits(0b1, 1);
+    writer.write_bits(0b011, 3);
+    writer.write_bits(0b0010, 4);
 
     assert_eq!(writer.finish(), vec![0b1011_0010]);
   }
@@ -85,7 +70,7 @@ mod tests {
   fn pads_the_final_byte_with_zeroes() {
     let mut writer: BitWriter = BitWriter::with_capacity(0);
 
-    writer.write_bits(0b11, 2).expect("bits");
+    writer.write_bits(0b11, 2);
 
     assert_eq!(writer.finish(), vec![0b1100_0000]);
   }
@@ -96,7 +81,7 @@ mod tests {
     let mut writer: BitWriter = BitWriter::with_capacity(0);
 
     for (value, count) in runs {
-      writer.write_bits(value, count).expect("run");
+      writer.write_bits(value, count);
     }
 
     let written: Vec<u8> = writer.finish();
@@ -114,12 +99,5 @@ mod tests {
 
       assert_eq!(read, value, "run of {count} bits");
     }
-  }
-
-  #[test]
-  fn rejects_a_run_wider_than_it_can_stage() {
-    let mut writer: BitWriter = BitWriter::with_capacity(0);
-
-    assert!(writer.write_bits(0, WRITE_BITS_MAX + 1).is_err());
   }
 }

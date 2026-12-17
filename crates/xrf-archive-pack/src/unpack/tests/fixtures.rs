@@ -50,9 +50,7 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
     // A compressed entry stores fewer bytes than it yields, which is exactly the case the reader used
     // to get wrong by copying `size_real` bytes straight out of the archive.
     let stored: Vec<u8> = if entry.is_compressed {
-      ArchiveCompressor::new()
-        .compress(entry.contents, entry.name)
-        .expect("lzo compression")
+      ArchiveCompressor::new().compress(entry.contents)
     } else {
       entry.contents.to_vec()
     };

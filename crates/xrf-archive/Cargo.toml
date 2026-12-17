@@ -8,7 +8,6 @@ rust-version.workspace = true
 [dependencies]
 crc32fast = { workspace = true }
 log = { workspace = true }
-lzokay = { version = "2.0.1", default-features = false, features = ["std", "compress", "decompress"] }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 walkdir = { workspace = true }
@@ -19,6 +18,7 @@ xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-lzhuf = { workspace = true }
+xrf-lzo = { workspace = true }
 xrf-text = { workspace = true }
 
 [features]

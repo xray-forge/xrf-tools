@@ -1,4 +1,5 @@
 use xrf_error::{XrfError, XrfResult};
+use xrf_lz77::MatchBytes;
 
 use crate::bits::BitReader;
 use crate::lzhuf_constants::{
@@ -105,11 +106,14 @@ impl<'a> LzhufDecoder<'a> {
       let back: usize = usize::from(MatchDistance::read(&mut self.reader)?) + 1;
       let end: usize = length.min(position + match_length);
 
-      // One byte at a time, so a match overlapping the bytes it produces - a run - copies what it just wrote.
-      for index in position..end {
-        target[index] = index
-          .checked_sub(back)
-          .map_or(RING_BUFFER_FILLER, |source| target[source]);
+      if let Some(start) = position.checked_sub(back) {
+        MatchBytes::copy(target, start, position, end - position);
+      } else {
+        for index in position..end {
+          target[index] = index
+            .checked_sub(back)
+            .map_or(RING_BUFFER_FILLER, |source| target[source]);
+        }
       }
 
       position = end;

@@ -1,0 +1,21 @@
+[package]
+name = "xrf-lzo"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xrf-error = { workspace = true }
+xrf-lz77 = { workspace = true }
+
+[dev-dependencies]
+xrf-bench = { workspace = true }
+
+# Compressing and decompressing a config's text and a mesh's binary data.
+[[bench]]
+name = "codec"
+harness = false
+
+[lints]
+workspace = true

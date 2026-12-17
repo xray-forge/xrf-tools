@@ -2,7 +2,7 @@ use xrf_error::{XrfError, XrfResult};
 
 use crate::bits::BitWriter;
 use crate::encode::{MatchFinder, SourceMatch};
-use crate::lzhuf_constants::{DECOMPRESSED_SIZE_HEADER_LENGTH, MATCH_CODE_BASE, MATCH_LENGTH_THRESHOLD};
+use crate::lzhuf_constants::{MATCH_CODE_BASE, MATCH_LENGTH_THRESHOLD};
 use crate::match_distance::MatchDistance;
 use crate::tree::DynamicHuffmanTree;
 
@@ -40,13 +40,13 @@ impl<'a> LzhufEncoder<'a> {
       )));
     };
 
-    let stream: Vec<u8> = LzhufEncoder::new(source).encode()?;
-    let mut blob: Vec<u8> = Vec::with_capacity(DECOMPRESSED_SIZE_HEADER_LENGTH + stream.len());
+    let mut encoder: LzhufEncoder<'_> = LzhufEncoder::new(source);
 
-    blob.extend_from_slice(&declared_size.to_le_bytes());
-    blob.extend_from_slice(&stream);
+    encoder
+      .writer
+      .write_bits(u32::from_be_bytes(declared_size.to_le_bytes()), u32::BITS);
 
-    Ok(blob)
+    Ok(encoder.encode())
   }
 
   fn new(source: &'a [u8]) -> Self {
@@ -58,14 +58,14 @@ impl<'a> LzhufEncoder<'a> {
     }
   }
 
-  /// Code the whole source and return the stream.
-  fn encode(mut self) -> XrfResult<Vec<u8>> {
+  /// Code the whole source and return what was written.
+  fn encode(mut self) -> Vec<u8> {
     let mut position: usize = 0;
 
     while position < self.source.len() {
       match self.finder.find(position) {
         Some(found) => {
-          self.write_match(&found)?;
+          self.write_match(&found);
 
           // Positions covered by the match still have to be recorded, or their prefixes stop being
           // matchable and every later reference into this stretch is lost.
@@ -76,9 +76,7 @@ impl<'a> LzhufEncoder<'a> {
           position += found.length;
         }
         None => {
-          self
-            .tree
-            .write_code(u16::from(self.source[position]), &mut self.writer)?;
+          self.tree.write_code(u16::from(self.source[position]), &mut self.writer);
           self.finder.insert(position);
 
           position += 1;
@@ -86,33 +84,16 @@ impl<'a> LzhufEncoder<'a> {
       }
     }
 
-    Ok(self.writer.finish())
+    self.writer.finish()
   }
 
-  /// Write one match: a length carried by the command code, then the distance.
-  fn write_match(&mut self, found: &SourceMatch) -> XrfResult<()> {
-    let Some(coded_length) = found
-      .length
-      .checked_sub(MATCH_LENGTH_THRESHOLD + 1)
-      .and_then(|length| u16::try_from(length).ok())
-      .map(|length| MATCH_CODE_BASE + length)
-    else {
-      return Err(XrfError::invalid(format!(
-        "LZHUF match of {} byte(s) has no command code",
-        found.length
-      )));
-    };
+  /// Write one match: a length carried by the command code, then the distance. The finder keeps both in the format's
+  /// bounds.
+  fn write_match(&mut self, found: &SourceMatch) {
+    let code: u16 = MATCH_CODE_BASE + (found.length - MATCH_LENGTH_THRESHOLD - 1) as u16;
 
-    let Ok(distance) = u16::try_from(found.distance) else {
-      return Err(XrfError::invalid(format!(
-        "LZHUF match distance {} does not fit the window",
-        found.distance
-      )));
-    };
-
-    self.tree.write_code(coded_length, &mut self.writer)?;
-
-    MatchDistance::write(distance, &mut self.writer)
+    self.tree.write_code(code, &mut self.writer);
+    MatchDistance::write(found.distance as u16, &mut self.writer);
   }
 }
 

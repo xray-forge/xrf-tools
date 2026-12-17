@@ -23,7 +23,9 @@ README is also its crate's rustdoc page.
 | [xrf-level-compiler](xrf-level-compiler/README.md)         | Compile a built level in steps: geometry, details, AI map                      |
 | [xrf-level-rawdata](xrf-level-rawdata/README.md)           | Decompile a level into a Level Editor scene, and build the scene back          |
 | [xrf-light-anim](xrf-light-anim/README.md)                 | Read and write light animation libraries                                       |
+| [xrf-lz77](xrf-lz77/README.md)                             | Find and copy the repeated bytes both X-Ray codecs build on                    |
 | [xrf-lzhuf](xrf-lzhuf/README.md)                           | Compress and decompress X-Ray LZHUF payloads                                   |
+| [xrf-lzo](xrf-lzo/README.md)                               | Compress and decompress an archive's LZO entries                               |
 | [xrf-object-rawdata](xrf-object-rawdata/README.md)         | Decompile OGFs, `.dm` and level visuals into SDK `.object` files and back      |
 | [xrf-ogf](xrf-ogf/README.md)                               | Read OGF visuals and patch them in place                                       |
 | [xrf-omf](xrf-omf/README.md)                               | Read and write `.omf` motion libraries                                         |

@@ -182,7 +182,9 @@ xrf-ltx = { path = "crates/xrf-ltx" }
 xrf-ltx-inspect = { path = "crates/xrf-ltx-inspect" }
 xrf-ltx-project = { path = "crates/xrf-ltx-project" }
 xrf-lua = { path = "crates/xrf-lua" }
+xrf-lz77 = { path = "crates/xrf-lz77" }
 xrf-lzhuf = { path = "crates/xrf-lzhuf" }
+xrf-lzo = { path = "crates/xrf-lzo" }
 xrf-material = { path = "crates/xrf-material" }
 xrf-math = { path = "crates/xrf-math" }
 xrf-object-rawdata = { path = "crates/xrf-object-rawdata" }

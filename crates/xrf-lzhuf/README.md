@@ -41,7 +41,7 @@ fn main() -> xrf_error::XrfResult {
   completely.
 - Everything works on in-memory slices. The crate does not read files, write chunk IDs, or manage archive volumes; the
   compressed mark belongs to the chunk header ([xrf-chunk](../xrf-chunk/README.md)).
-- Archive file payloads are LZO-compressed, not LZHUF, and are not handled here.
+- Archive file payloads are LZO, not LZHUF ([xrf-lzo](../xrf-lzo/README.md)).
 
 ## Errors
 
@@ -51,8 +51,8 @@ Compression rejects:
 - input too large for the `u32` size header.
 
 `decompress` rejects, before allocating, a blob too short for its header, a declared size of zero, and a declared size
-larger than the stream could yield. Both decoders reject a stream that ends before the output is full; any other bit sequence
-decodes, since every walk of the adaptive tree ends at a value.
+larger than the stream could yield. Both decoders reject a stream that ends before the output is full; any other bit
+sequence decodes, since every walk of the adaptive tree ends at a value.
 
 A successful decode only proves the output was produced; there is no checksum. Archive entries carry a CRC of their
 unpacked payload, which `xrf-archive` checks.
