@@ -8411,8 +8411,10 @@ dependencies = [
  "image",
  "serde",
  "xrf-cli-core",
+ "xrf-collections",
  "xrf-directories",
  "xrf-error",
+ "xrf-extension",
  "xrf-fs",
  "xrf-icon-renderer",
  "xrf-item",
@@ -8423,6 +8425,8 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-setting-schema",
+ "xrf-sprite",
+ "xrf-texture",
  "xrf-units",
  "xrf-vfs",
 ]
@@ -9795,7 +9799,6 @@ version = "0.1.0"
 dependencies = [
  "egui",
  "xrf-game-platform",
- "xrf-math",
  "xrf-renderer-contract",
 ]
 
@@ -9869,6 +9872,7 @@ dependencies = [
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-spawn",
+ "xrf-sprite",
  "xrf-testing",
  "xrf-translation",
  "xrf-units",
@@ -11062,6 +11066,7 @@ name = "xrf-sprite"
 version = "0.1.0"
 dependencies = [
  "image",
+ "log",
  "serde",
  "specta",
  "xrf-bench",

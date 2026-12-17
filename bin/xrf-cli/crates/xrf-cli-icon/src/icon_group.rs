@@ -13,6 +13,7 @@ impl IconGroup {
       commands: vec![
         crate::render::RenderCommand::new_box(),
         crate::render_items::RenderItemsCommand::new_box(),
+        crate::render_sheet::RenderSheetCommand::new_box(),
       ],
     }
   }

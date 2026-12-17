@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod composition;
 mod description;
 mod equipment;
 mod report;
@@ -7,6 +8,10 @@ mod sheet;
 
 pub mod job_phases;
 
+pub use crate::composition::{
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetPicture, EquipmentSheetSlot, ItemIconPictures,
+  SheetSlotContent, ShownPictureSource, SlotChoice, SlotKeptReason,
+};
 pub use crate::description::{
   DescriptionSpriteOptions, DescriptionSpritePacker, DescriptionSpriteResult, DescriptionSpriteUnpacker,
 };

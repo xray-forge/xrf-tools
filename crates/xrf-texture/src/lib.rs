@@ -23,5 +23,5 @@ pub use crate::bump::{
 };
 pub use crate::crop::{CropTextureOptions, CropTextureProcessor, CropTextureResult};
 pub use crate::encoding::{TextureEncodedDescriptor, TextureEncodingFormat, TextureEncodingQuality};
-pub use crate::image_file::{ImageFileReader, ImageFileReshape, ImageFileWriter, ImageFit, ImageShape};
+pub use crate::image_file::{ImageAlpha, ImageFileReader, ImageFileReshape, ImageFileWriter, ImageFit, ImageShape};
 pub use crate::output::{TextureDiskWriter, TextureFileWriter};

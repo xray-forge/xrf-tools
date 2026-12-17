@@ -3,7 +3,6 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
-use xrf_dds::ImageFormat;
 use xrf_dltx::DltxDialect;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::execution::ExecutionState;
@@ -11,7 +10,8 @@ use xrf_editor_core::jobs::{JobRegistry, JobResource, JobStart};
 use xrf_job::JobProgress;
 use xrf_ltx::Ltx;
 use xrf_sprite::{
-  EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker, SpriteNotice, SpriteRunPrinter,
+  EquipmentSheet, EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker, SpriteNotice,
+  SpriteRunPrinter,
 };
 
 use crate::ipc::sprite_equipment::SPRITE_EQUIPMENT_JOB_PACK;
@@ -61,7 +61,7 @@ pub(crate) async fn sprite_equipment_pack_sprite(
           source,
           output_path: output,
           gamedata: None,
-          dds_compression_format: ImageFormat::BC3RgbaUnorm,
+          dds_compression_format: EquipmentSheet::FORMAT,
           is_strict: false,
         })
       },

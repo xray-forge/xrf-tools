@@ -5,6 +5,7 @@ use xrf_game_overlay::OverlayImages;
 use xrf_game_settings::GameItemPictureSource;
 use xrf_icon_renderer::ModelFiles;
 use xrf_item::{ItemIcon, ItemIconSource};
+use xrf_sprite::ItemIconPictures;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
@@ -84,8 +85,10 @@ impl GameItemIcons {
 
   /// Starts the worker decoding the pictures `source` holds.
   fn start_held(source: GameItemIconsSource<'_>, request: GameItemIconsRequest) -> Option<GamePictureLoader<ItemIcon>> {
-    let mut pictures: GameItemPictures =
-      GameItemPictures::new(source.files.search().ok()?, source.catalog.get_sheet(), request.density);
+    let mut pictures: GameItemPictures = GameItemPictures {
+      pictures: ItemIconPictures::new(source.files.search().ok()?, source.catalog.get_sheet()),
+      density: request.density,
+    };
 
     GamePictureLoader::start("xrf-item-icons", move |icon| {
       pictures

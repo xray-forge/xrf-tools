@@ -1,0 +1,145 @@
+use std::path::{Path, PathBuf};
+
+use image::{Rgba, RgbaImage};
+use xrf_dds::ImageFormat;
+use xrf_error::{XrfError, XrfResult};
+use xrf_item::{Item, ItemIconSheet};
+use xrf_job::JobHandle;
+use xrf_ltx::Ltx;
+use xrf_testing::GeneratedResources;
+use xrf_texture::ImageFileWriter;
+use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
+
+use crate::composition::tests::fixtures::{read_items, read_ltx};
+use crate::composition::{
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent, ShownPictureSource,
+  SlotKeptReason,
+};
+
+const FILE: Rgba<u8> = Rgba([255, 0, 0, 255]);
+const BAKED: Rgba<u8> = Rgba([0, 255, 0, 255]);
+const DRAWN: Rgba<u8> = Rgba([0, 0, 255, 255]);
+const PAINTED: Rgba<u8> = Rgba([255, 255, 255, 255]);
+
+/// Pixels a cell of the sheet held spans.
+const CELL: u32 = 8;
+
+const ITEMS: &[(&str, &str, u32, &str)] = &[
+  ("own", "II_MEDKI", 0, "inv_icon = ui\\own"),
+  ("baked", "II_MEDKI", 1, ""),
+  ("drawn", "II_MEDKI", 2, ""),
+  ("hollow", "II_MEDKI", 3, ""),
+  ("kept", "II_MEDKI", 4, "inv_icon_render = none"),
+  // Past the sheet held, so nothing of it is kept.
+  ("far", "II_MEDKI", 7, "inv_icon_render = none"),
+];
+
+/// A tree whose sheet is six painted cells, the last claimed by no item, with a picture of `own` and of `baked`.
+fn open_tree(name: &str) -> XraySearch {
+  let root: PathBuf = GeneratedResources::create_dir(&format!("equipment-sheet/{name}")).expect("a tree");
+  let write = |path: &str, width: u32, colour: Rgba<u8>| {
+    let path: PathBuf = root.join("textures/ui").join(path);
+
+    std::fs::create_dir_all(path.parent().unwrap_or(Path::new(""))).expect("its folder");
+    ImageFileWriter::write_dds(
+      &path,
+      &RgbaImage::from_pixel(width, CELL, colour),
+      ImageFormat::Rgba8Unorm,
+      ImageFileWriter::UI_MIPMAPS,
+    )
+    .expect("a texture");
+  };
+
+  write("ui_icon_equipment.dds", CELL * 6, PAINTED);
+  write("own.dds", CELL, FILE);
+  write("item_icons/baked.dds", CELL, BAKED);
+
+  XrayVfsHost::default()
+    .search(&XrayRoots::from_paths([root], XrayMountMode::Directory))
+    .expect("the tree opens")
+}
+
+/// The sheet of [`ITEMS`] at `density`, `hollow` failing as `failure` says.
+fn compose(name: &str, density: u32, failure: fn(&str) -> XrfError) -> XrfResult<EquipmentSheet> {
+  let ltx: Ltx = read_ltx(ITEMS);
+  let items: Vec<Item> = read_items(&ltx);
+
+  EquipmentSheetComposer {
+    pictures: ItemIconPictures::new(open_tree(name), ItemIconSheet { cell_size: CELL }),
+    density,
+    job: JobHandle::default(),
+  }
+  .compose(
+    &EquipmentSheetSlot::list(&ltx, &items),
+    &|item| {
+      (item.section == "drawn" || item.section == "hollow")
+        .then(|| item.visual.clone())
+        .flatten()
+    },
+    &mut |item| match item.section.as_str() {
+      "drawn" => Ok(RgbaImage::from_pixel(density, density, DRAWN)),
+      _ => Err(failure("it shows nothing")),
+    },
+  )
+}
+
+#[test]
+fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
+  for density in [CELL, CELL * 2] {
+    let sheet: EquipmentSheet =
+      compose(&format!("pictures-{density}"), density, |text| XrfError::invalid(text)).expect("a sheet");
+
+    assert_eq!(sheet.image.dimensions(), (density * 8, density));
+    assert_eq!(
+      (0..8)
+        .map(|column| *sheet.image.get_pixel(column * density + density / 2, density / 2))
+        .collect::<Vec<_>>(),
+      [
+        FILE,
+        BAKED,
+        DRAWN,
+        PAINTED,
+        PAINTED,
+        PAINTED,
+        Rgba([0; 4]),
+        Rgba([0; 4])
+      ]
+    );
+    let shown = |section: &str, source: ShownPictureSource| SheetSlotContent::Shown {
+      section: String::from(section),
+      source,
+      unlike: Vec::new(),
+    };
+    let kept = |reason: SlotKeptReason, is_blank: bool| SheetSlotContent::Kept { reason, is_blank };
+
+    assert_eq!(
+      sheet
+        .pictures
+        .into_iter()
+        .map(|picture| picture.content)
+        .collect::<Vec<_>>(),
+      [
+        shown("own", ShownPictureSource::File),
+        shown("baked", ShownPictureSource::Rendered),
+        shown("drawn", ShownPictureSource::Model),
+        kept(
+          SlotKeptReason::Failed {
+            section: String::from("hollow"),
+            error: XrfError::invalid("it shows nothing").to_string(),
+          },
+          false
+        ),
+        kept(SlotKeptReason::Unpictured, false),
+        kept(SlotKeptReason::Unpictured, true),
+      ]
+    );
+  }
+}
+
+#[test]
+fn stops_where_what_draws_the_models_fails() {
+  assert!(matches!(
+    compose("internal", CELL, |text| XrfError::internal(text)),
+    Err(XrfError::Internal { .. })
+  ));
+}

@@ -1,11 +1,11 @@
-use image::{DynamicImage, GenericImageView, RgbaImage};
+use image::{GenericImageView, RgbaImage};
 use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
 
 use crate::crop::{CropTextureOptions, CropTextureResult};
-use crate::image_file::{ImageFileWriter, ImageFit};
+use crate::image_file::{ImageAlpha, ImageFileWriter, ImageFit};
 
 pub struct CropTextureProcessor {}
 
@@ -34,7 +34,7 @@ impl CropTextureProcessor {
       .to_image();
     let result: RgbaImage = match options.get_fit() {
       Some((fit_width, fit_height)) => {
-        ImageFit::fit_to_bounds(DynamicImage::from(cropped), fit_width, fit_height, &options.source)?.into()
+        ImageFit::fit_to_bounds(cropped, fit_width, fit_height, ImageAlpha::Data, &options.source)?
       }
       None => cropped,
     };

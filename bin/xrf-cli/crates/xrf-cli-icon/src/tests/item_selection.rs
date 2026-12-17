@@ -1,7 +1,7 @@
 use xrf_item::{Item, ItemCategory};
 use xrf_ltx::Ltx;
 
-use crate::render_items::item_selection::ItemSelection;
+use crate::arguments::ItemSelection;
 
 /// A rifle and a medkit with models, and bread without one.
 fn items() -> Vec<Item> {

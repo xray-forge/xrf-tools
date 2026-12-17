@@ -1,7 +1,7 @@
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_error::{XrfError, XrfResult};
-use xrf_icon_renderer::{IconPreset, IconRenderConfig, IconSettings};
+use xrf_icon_renderer::{IconPreset, IconRenderConfig};
 
 use crate::arguments::given_argument::GivenArgument;
 
@@ -22,15 +22,10 @@ impl IconPictureArguments {
     ArgumentChoice::new("dark-metal", IconPreset::DarkMetal),
   ];
 
-  pub(crate) fn declare(command: Command) -> Command {
+  /// Declares the flags, the density shown at `density`, or at none where it depends on the tree.
+  pub(crate) fn declare(command: Command, density: Option<u32>) -> Command {
     command
-      .arg(
-        Arg::new(Self::DENSITY)
-          .help("Pixels an inventory cell is drawn with on each side; the game's own sheet has 50")
-          .long(Self::DENSITY)
-          .default_value(IconSettings::DEFAULT_DENSITY.to_string())
-          .value_parser(value_parser!(u32).range(1..=i64::from(Self::MOST_DENSITY))),
-      )
+      .arg(Self::create_density(density))
       .arg(
         Arg::new(Self::LOOK)
           .help(
@@ -79,10 +74,24 @@ impl IconPictureArguments {
     config.apply(entries.into_iter()).map_err(XrfError::invalid)
   }
 
-  /// Pixels a cell is drawn with.
-  pub(crate) fn get_density(matches: &ArgMatches) -> u32 {
-    *matches
-      .get_one::<u32>(Self::DENSITY)
-      .expect("Expected the density to default")
+  /// Pixels a cell is drawn with, `fallback` where no flag and no default says.
+  pub(crate) fn get_density(matches: &ArgMatches, fallback: u32) -> u32 {
+    matches.get_one::<u32>(Self::DENSITY).copied().unwrap_or(fallback)
+  }
+
+  fn create_density(default: Option<u32>) -> Arg {
+    let argument: Arg = Arg::new(Self::DENSITY)
+      .long(Self::DENSITY)
+      .value_parser(value_parser!(u32).range(1..=i64::from(Self::MOST_DENSITY)));
+
+    match default {
+      Some(default) => argument
+        .help("Pixels an inventory cell is drawn with on each side; the game's own sheet has 50")
+        .default_value(default.to_string()),
+      None => argument.help(
+        "Pixels an inventory cell spans on each side; as many as the configs say by default, and X-Ray engines read \
+         only 50",
+      ),
+    }
   }
 }

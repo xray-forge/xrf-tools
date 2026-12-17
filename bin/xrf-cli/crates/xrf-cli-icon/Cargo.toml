@@ -12,8 +12,10 @@ clap = { workspace = true }
 image = { workspace = true }
 serde = { workspace = true }
 xrf-cli-core = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
@@ -24,6 +26,8 @@ xrf-output = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-setting-schema = { workspace = true }
+xrf-sprite = { workspace = true }
+xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
 

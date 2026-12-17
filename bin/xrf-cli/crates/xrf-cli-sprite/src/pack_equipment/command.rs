@@ -10,7 +10,9 @@ use xrf_error::XrfError;
 use xrf_fs::format_path;
 use xrf_ltx::Ltx;
 use xrf_output::OutputOptions;
-use xrf_sprite::{EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker, SpriteRunPrinter};
+use xrf_sprite::{
+  EquipmentSheet, EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker, SpriteRunPrinter,
+};
 
 #[derive(Default)]
 pub(crate) struct PackEquipmentCommand;
@@ -100,7 +102,7 @@ impl GenericCommand for PackEquipmentCommand {
       source: source.into(),
       output_path: output.into(),
       gamedata: gamedata.cloned(),
-      dds_compression_format: ImageFormat::BC3RgbaUnorm,
+      dds_compression_format: EquipmentSheet::FORMAT,
       is_strict,
     };
 

@@ -1,6 +1,4 @@
-//! An image's own pixels: cut out of and reduced, whatever it shows.
-
-use xrf_math::Rect;
+//! An image's own pixels: reduced, whatever it shows.
 
 use crate::part::overlay_image::OverlayImage;
 
@@ -11,24 +9,6 @@ fn row(pixels: &[[u8; 4]]) -> OverlayImage {
     height: 1,
     rgba: pixels.concat(),
   }
-}
-
-#[test]
-fn cuts_the_pixels_of_a_rectangle_and_none_running_off_the_image() {
-  // Each pixel's red is its column and its green its row.
-  let image: OverlayImage = OverlayImage {
-    width: 8,
-    height: 4,
-    rgba: (0..4u8)
-      .flat_map(|y| (0..8u8).flat_map(move |x| [x, y, 0, 255]))
-      .collect(),
-  };
-  let cut: OverlayImage = image.crop(&Rect::new(2, 2, 4, 2)).unwrap();
-
-  assert_eq!((cut.width, cut.height), (4, 2));
-  assert_eq!(&cut.rgba[..4], [2, 2, 0, 255]);
-  assert_eq!(&cut.rgba[cut.rgba.len() - 4..], [5, 3, 0, 255]);
-  assert_eq!(image.crop(&Rect::new(6, 2, 4, 2)), None);
 }
 
 #[test]

@@ -10,6 +10,9 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 
 - `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
   sheet.
+- `EquipmentSheetComposer::compose` makes an inventory sheet of a tree from the picture each of its items is shown by,
+  models drawn by whoever calls it.
+- `ItemIconPictures::read` reads the picture a tree holds of an item, a file or its cells of the sheet.
 - `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
 - `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it. What
   item a section is, and where its picture comes from when not the sheet, is [xrf-item](../xrf-item/README.md)'s.
@@ -77,6 +80,19 @@ replaces nothing.
 
 **Unpacking** writes one `<section>.dds` per declared icon and skips an icon outside the sheet. It ignores
 `$inventory_icon_path`.
+
+**Composing** starts from the sheet the tree holds and gives each slot the picture of one of its items: the item's own
+file, else the one rendered from its model, else what the caller draws of that model. This crate draws no models, so it
+asks the caller which model an item has and for its picture (`xrf-cli-icon` gives it
+[xrf-icon-renderer](../xrf-icon-renderer/README.md)). Every picture is fitted to the density asked, whatever it was made
+at.
+
+- `EquipmentSheetSlot::choose` settles a slot several items share, as configs put unlike ones together: it shows the
+  model more than half of them have, by one of their commonest category. Where none is so common, the slot keeps what
+  it showed.
+- A slot whose picture cannot be had keeps what it showed too, as does all that no item claims.
+- `EquipmentSheet::pictures` says of every slot whose picture it shows and where that came from, or why it was kept
+  (`SheetSlotContent`).
 
 ## XML description sheets
 

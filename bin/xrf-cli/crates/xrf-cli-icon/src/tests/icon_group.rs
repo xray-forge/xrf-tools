@@ -50,7 +50,7 @@ fn changes_only_what_a_flag_is_given_for_whatever_the_rest_default_to() {
     "a flag given its own default is given"
   );
   assert_eq!(
-    IconPictureArguments::get_density(&read(&["--density", "200"]).unwrap()),
+    IconPictureArguments::get_density(&read(&["--density", "200"]).unwrap(), 50),
     200
   );
 }

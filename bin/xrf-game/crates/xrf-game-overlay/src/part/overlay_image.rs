@@ -1,5 +1,3 @@
-use xrf_math::Rect;
-
 /// Decoded image: size in pixels and RGBA rows from the top, its alpha straight.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverlayImage {
@@ -11,29 +9,6 @@ pub struct OverlayImage {
 impl OverlayImage {
   /// Bytes a pixel takes.
   const CHANNELS: usize = 4;
-
-  /// Copies the pixels of `rect` out; `None` where it does not lie wholly on the image.
-  pub fn crop(&self, rect: &Rect<u32>) -> Option<Self> {
-    if !rect.is_within(self.width, self.height) {
-      return None;
-    }
-
-    let stride: usize = self.width as usize * Self::CHANNELS;
-    let row: usize = rect.width as usize * Self::CHANNELS;
-    let mut rgba: Vec<u8> = Vec::with_capacity(row * rect.height as usize);
-
-    for line in rect.y..rect.get_bottom() {
-      let start: usize = line as usize * stride + rect.x as usize * Self::CHANNELS;
-
-      rgba.extend_from_slice(self.rgba.get(start..start + row)?);
-    }
-
-    Some(Self {
-      width: rect.width,
-      height: rect.height,
-      rgba,
-    })
-  }
 
   /// The image at most `width` by `height` pixels, each the average of those it stands for, weighed by their alpha so
   /// what is transparent lends no colour. A side already as small is kept: an image is never enlarged.

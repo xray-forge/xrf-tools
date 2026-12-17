@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use image::{DynamicImage, GenericImage, RgbaImage};
+use image::{GenericImage, RgbaImage};
 use xrf_collections::HashMap;
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
@@ -9,7 +9,7 @@ use xrf_extension::XrayExtension;
 use xrf_item::ItemIconSheet;
 use xrf_job::{JobOutcome, JobScope};
 use xrf_math::Rect;
-use xrf_texture::{ImageFileReader, ImageFileWriter, ImageFit};
+use xrf_texture::{ImageAlpha, ImageFileReader, ImageFileWriter, ImageFit};
 
 use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult};
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
@@ -199,13 +199,13 @@ impl EquipmentSpritePacker {
 
   /// Reads a PNG or DDS icon fitted into `width` by `height` pixels.
   fn read_icon_from_path(path: &Path, width: u32, height: u32) -> XrfResult<RgbaImage> {
-    let image: DynamicImage = if XrayExtension::Png.matches_path(path) {
-      ImageFileReader::decode(path).map_invalid_err()?
+    let image: RgbaImage = if XrayExtension::Png.matches_path(path) {
+      ImageFileReader::decode(path).map_invalid_err()?.into_rgba8()
     } else {
-      DdsFile::read_from_path(path)?.decode_rgba(0)?.into()
+      DdsFile::read_from_path(path)?.decode_rgba(0)?
     };
 
-    Ok(ImageFit::fit_to_bounds(image, width, height, path)?.into_rgba8())
+    ImageFit::fit_to_bounds(image, width, height, ImageAlpha::Coverage, path)
   }
 }
 
