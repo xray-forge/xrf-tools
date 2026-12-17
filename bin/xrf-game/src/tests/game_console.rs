@@ -47,6 +47,7 @@ fn lists_every_systems_commands_in_name_order_whichever_registrar_put_them_in() 
       "draw",
       "find",
       "hooks",
+      "hud",
       "inspect",
       "inventory",
       "inventory drop",
@@ -147,10 +148,11 @@ fn takes_every_value_completion_offers_past_a_commands_name() {
     }
   }
 
-  // draw's 6 kinds by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each, bind's 34 actions,
-  // which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and the 38 verbs of the
-  // alife, camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and weather groups.
-  assert_eq!(lines.len(), 12 + 32 + 12 + 2 + 5 * 2 + 34 + 2 + 4 + 38, "{lines:?}");
+  // draw's 6 kinds by 2, hud's 3 parts by 2, view debug's 32, panel's 6 by 2, screenshot's 2, 5 switches' 2 each,
+  // bind's 34 actions, which show the action's keys, travel's 2 levels of the game played, rules difficulty's 4, and
+  // the 38 verbs of the alife, camera, inventory, log, music, patrol, saves, settings, time, timings, weapon and
+  // weather groups.
+  assert_eq!(lines.len(), 12 + 6 + 32 + 12 + 2 + 5 * 2 + 34 + 2 + 4 + 38, "{lines:?}");
   // A second of frames for `timings frame` to read.
   played.frame_times.lock().expect("the times").push(&[20.0; 50]);
 

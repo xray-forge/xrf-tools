@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_config::ConfigFile;
+use xrf_game_loop::{LoopFrame, LoopSnapshots};
 use xrf_game_state::fixtures::fixture_states;
 use xrf_game_state::{GameFrame, GameHandFrame};
 use xrf_game_weapons::{HandsMotion, HandsMotions, WeaponConfigs, WeaponMotionPlay, WeaponState};
@@ -14,9 +15,13 @@ use xrf_math::glam::{Mat4, Vec3};
 use xrf_renderer_contract::EngineSpace;
 use xrf_world::{
   WorldHostAttachment, WorldHostCycle, WorldHostEffect, WorldHostGrassShot, WorldHostLight, WorldHostObject,
-  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility,
+  WorldHostSocket, WorldHostTransform, WorldObjectKey, WorldObjectMobility, WorldViewProvider,
 };
 
+use crate::hud::game_hud_part::GameHudPart;
+use crate::hud::game_hud_visibility::GameHudVisibility;
+use crate::view::game_camera_manager::GameCameraManager;
+use crate::view::game_view_provider::GameViewProvider;
 use crate::visual::game_hands::GameHands;
 use crate::visual::game_player_hud::GamePlayerHud;
 
@@ -88,6 +93,42 @@ fn drawn(started: u64, is_zoomed: bool) -> GameFrame {
     hand: Some(weapon),
     ..fixture_states::latest_frame(1).state
   }
+}
+
+/// The player's hands hidden leave the view with no first-person lens, as a free camera does, and the rest of the HUD
+/// hidden leaves them be.
+#[test]
+fn the_view_has_no_first_person_lens_while_the_weapon_is_hidden() {
+  let at: Instant = Instant::now();
+  let snapshots: Arc<LoopSnapshots<GameFrame>> = Arc::new(LoopSnapshots::default());
+  let visibility: Arc<GameHudVisibility> = Arc::default();
+  let provider: GameViewProvider = GameViewProvider::new(
+    Arc::clone(&snapshots),
+    Arc::new(GameCameraManager::default()),
+    GameViewProvider::create_lens(),
+  )
+  .with_player_hud(Arc::new(player_hud()), Arc::clone(&visibility));
+
+  snapshots.publish(
+    at,
+    LoopFrame {
+      state: drawn(0, false),
+      ..fixture_states::latest_frame(1)
+    },
+  );
+
+  let has_lens = || provider.read(at).camera.first_person_field_of_view.is_some();
+
+  assert!(has_lens());
+
+  visibility.set_shown(&[GameHudPart::Indicators, GameHudPart::Crosshair], false);
+  assert!(has_lens());
+
+  visibility.set_shown(&[GameHudPart::Weapon], false);
+  assert!(!has_lens());
+
+  visibility.set_shown(&[GameHudPart::Weapon], true);
+  assert!(has_lens());
 }
 
 #[test]

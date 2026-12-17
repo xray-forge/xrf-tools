@@ -1206,6 +1206,33 @@
         "answer": null
       },
       {
+        "name": "hud",
+        "about": "lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part",
+        "availability": "release",
+        "usage": "[part] [on|off]",
+        "input": {
+          "additionalProperties": false,
+          "properties": {
+            "part": {
+              "description": "The part to show or hide; every part with none",
+              "enum": [
+                "indicators",
+                "crosshair",
+                "weapon"
+              ],
+              "type": "string"
+            },
+            "switch": {
+              "description": "Show it on or hide it off; a part named is switched with none",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "exposure": null,
+        "answer": null
+      },
+      {
         "name": "inspect",
         "about": "shows an object of the running game in the inspector panel, opening it, and says who it is",
         "availability": "development",

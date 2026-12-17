@@ -72,7 +72,9 @@ impl McpServer {
     game_read `status` names those drawn (`drawn`). `view debug` lists the renderer's debug views (the AI map's \
     missing links and covers, albedo, normals, light, overdraw and more) with how their colours read, \
     `view debug <view>` shows one in place of the normal picture and `view debug off` goes back; game_read `status` \
-    names it (`debugView`). game_capture answers once its PNG is written, so read the file next: `mode` `tools` \
+    names it (`debugView`). `hud off` hides the player's HUD, hands and weapon for a capture and `hud on` shows them, \
+    `hud` listing the parts each can name; game_read `status` names those hidden (`hudHidden`). game_capture \
+    answers once its PNG is written, so read the file next: `mode` `tools` \
     (the default) is the frame the window shows, panels and overlays included; `clean` the world alone, a debug view \
     still shown; its answer carries the metadata the PNG holds. A game that dies is said so \
     by the next tool, with its exit and its last errors; game_start then starts a new one. A failed call starts with \

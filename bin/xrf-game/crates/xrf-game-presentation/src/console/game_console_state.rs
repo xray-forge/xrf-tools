@@ -14,6 +14,7 @@ use crate::console::context::game_console_camera::GameConsoleCamera;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_action::GameAction;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_key_names::GameKeyNames;
@@ -24,13 +25,14 @@ use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 
 /// State one console line runs against: the server's line (the running loop, the run's level, the levels a game can
 /// move to, the logger's levels and the server's effects), the settings store (the console's variables), window input,
-/// the main thread's times, the flow stage, the screenshots asked and the lent running game (weather, music, view, and
-/// the loop the server's line holds too), absent while it opens.
+/// what of the HUD shows, the main thread's times, the flow stage, the screenshots asked and the lent running game
+/// (weather, music, view, and the loop the server's line holds too), absent while it opens.
 pub struct GameConsoleState<'a> {
   /// The line the server's commands run in, wrapped into this console's.
   pub server: GameServerLine<'a>,
   pub(crate) settings: &'a mut GameSettingsStore,
   pub(crate) window_input: &'a mut GameWindowInput,
+  pub(crate) hud_visibility: &'a GameHudVisibility,
   pub(crate) main_times: &'a GameMainTimes,
   pub(crate) flow: GameFlowStage,
   /// Screenshots a line asks of play, taken once it ran.

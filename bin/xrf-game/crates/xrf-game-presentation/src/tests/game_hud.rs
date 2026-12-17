@@ -12,6 +12,8 @@ use xrf_math::glam::Vec4;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
 use crate::hud::game_hud::GameHud;
 use crate::hud::game_hud_frame::GameHudFrame;
+use crate::hud::game_hud_part::GameHudPart;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 
 /// A HUD frame with `hand` drawn as `weapon` counts its rounds and nothing else.
 fn of_weapon<'a>(hand: &'a GameHandFrame, weapon: &'a GameWeaponModel) -> GameHudFrame<'a> {
@@ -222,4 +224,62 @@ fn shows_each_quick_slot_naming_a_section_by_its_number_and_count_even_with_none
     GameHud::create(frame, (&config, 1.0)).map(|hud| hud.quick),
     Some(vec![String::from("1 medkit x2"), String::from("4 bread x0")])
   );
+}
+
+#[test]
+fn leaves_out_the_crosshair_or_every_indicator_hidden_the_hands_being_no_part_of_what_it_paints() {
+  let config: GameCrosshairConfig = GameCrosshairConfig::default();
+  let hand: GameHandFrame = fixture_states::drawn_rifle();
+  let weapon: GameWeaponModel = fixture_states::loaded_rifle(None);
+  let condition: GameConditionModel = GameConditionModel {
+    health: 1.0,
+    power: 1.0,
+    satiety: 1.0,
+    radiation: 0.0,
+    bleeding: 0.0,
+    effects: vec![GameEffectModel {
+      key: String::from("vodka:boost_radiation_restore"),
+      remaining: None,
+      stacks: 1,
+    }],
+  };
+  let quick: [GameQuickModel; 1] = [GameQuickModel {
+    slot: 1,
+    section: String::from("medkit"),
+    count: 1,
+  }];
+  let frame: GameHudFrame<'_> = GameHudFrame {
+    hand: Some(&hand),
+    weapon: Some(&weapon),
+    condition: Some(&condition),
+    quick: &quick,
+    is_crosshair_hidden: false,
+  };
+  let create = |hidden: &[GameHudPart]| -> Option<UiHud> {
+    let visibility: GameHudVisibility = GameHudVisibility::default();
+
+    visibility.set_shown(hidden, false);
+
+    GameHud::create(frame.leave_hidden(&visibility), (&config, 1.0))
+  };
+  let whole: UiHud = create(&[]).expect("a HUD");
+
+  assert!(whole.crosshair.is_some());
+  assert!(!whole.readout.is_empty() && !whole.bars.is_empty() && !whole.effects.is_empty() && !whole.quick.is_empty());
+  assert_eq!(create(&[GameHudPart::Weapon]).as_ref(), Some(&whole));
+  assert_eq!(
+    create(&[GameHudPart::Indicators]),
+    Some(UiHud {
+      crosshair: whole.crosshair,
+      ..UiHud::default()
+    })
+  );
+  assert_eq!(
+    create(&[GameHudPart::Crosshair]),
+    Some(UiHud {
+      crosshair: None,
+      ..whole
+    })
+  );
+  assert_eq!(create(&GameHudPart::ALL), None);
 }

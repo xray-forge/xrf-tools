@@ -45,6 +45,8 @@ pub(crate) struct GameStatusReading<'a> {
   pub(crate) is_replaying: bool,
   /// Overlays drawn into the view, by `draw` names, so a capture's overlays are known; empty when none.
   pub(crate) drawn: Vec<&'static str>,
+  /// HUD parts hidden, by `hud` names, so a capture's missing hands or crosshair are known; empty when all show.
+  pub(crate) hud_hidden: Vec<&'static str>,
   /// Debug view shown, by `debug_view` name, or `off` for the normal picture.
   pub(crate) debug_view: &'static str,
   /// Loop motion as presentation last read it: `running`, `paused` with reasons, or `stepping` to a tick.
@@ -104,6 +106,12 @@ impl<'a> GameStatusReading<'a> {
       alife: GameAlifeStatusReading::of(&status.alife),
       is_replaying: game.is_replaying,
       drawn: presentation.view.drawn.iter().map(|kind| kind.get_name()).collect(),
+      hud_hidden: presentation
+        .view
+        .hud_hidden
+        .iter()
+        .map(|part| part.get_name())
+        .collect(),
       debug_view: presentation.view.debug_view.get_name(),
       sim_state: GameSimStateReading::of(&game.sim_state),
       seed: game.seed,

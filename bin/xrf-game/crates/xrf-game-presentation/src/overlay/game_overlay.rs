@@ -393,6 +393,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         hand: latest.as_deref().and_then(|frame| frame.state.hand.as_ref()),
         is_menu,
         is_actor_view: context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor,
+        visibility: context.flow.get_hud_visibility(),
         half_width_tangent: Self::get_half_width_tangent(context.window),
         catalog: host.map(|host| host.get_items().as_ref()),
         icons: &self.item_icons,

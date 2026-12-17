@@ -14,6 +14,8 @@ use xrf_math::glam::Vec3;
 
 use crate::catalog::game_item_icons::GameItemIcons;
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
+use crate::hud::game_hud_part::GameHudPart;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
@@ -31,6 +33,7 @@ struct ScreensGame {
   /// The box.
   holder: ObjectId,
   icons: GameItemIcons,
+  visibility: GameHudVisibility,
 }
 
 impl ScreensGame {
@@ -49,6 +52,7 @@ impl ScreensGame {
       screens,
       holder,
       icons: GameItemIcons::default(),
+      visibility: GameHudVisibility::default(),
     }
   }
 
@@ -72,6 +76,7 @@ impl ScreensGame {
       hand,
       is_menu: false,
       is_actor_view: true,
+      visibility: &self.visibility,
       half_width_tangent: 1.0,
       catalog: None,
       icons: &self.icons,
@@ -170,6 +175,44 @@ fn the_hud_shows_over_the_actors_view_alone_a_window_over_any_and_neither_under_
     Some((false, true))
   );
   assert_eq!(shown(GamePlayerFrame { is_menu: true, ..frame }), None);
+}
+
+#[test]
+fn the_hud_leaves_out_each_part_hidden_and_goes_with_all_of_them_while_a_window_stays() {
+  let mut game: ScreensGame = ScreensGame::start();
+  let hand: GameHandFrame = drawn_rifle();
+
+  game.screens.open_inventory();
+  game.wait_window();
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  // The condition's model comes in its own time.
+  while game
+    .create_overlay(Some(&hand))
+    .and_then(|overlay| overlay.hud)
+    .is_none_or(|hud| hud.bars.is_empty())
+  {
+    assert!(Instant::now() < deadline, "the HUD never had its condition");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+
+  for (hidden, expected) in [
+    (&[][..], Some((true, true))),
+    (&[GameHudPart::Weapon], Some((true, true))),
+    (&[GameHudPart::Crosshair], Some((false, true))),
+    (&[GameHudPart::Indicators], Some((true, false))),
+    (&GameHudPart::ALL, None),
+  ] {
+    game.visibility.set_shown(&GameHudPart::ALL, true);
+    game.visibility.set_shown(hidden, false);
+
+    let overlay: GamePlayerOverlay = game.create_overlay(Some(&hand)).expect("the window");
+    let shown: Option<(bool, bool)> = overlay.hud.map(|hud| (hud.crosshair.is_some(), !hud.bars.is_empty()));
+
+    assert_eq!(shown, expected, "{hidden:?}");
+    assert!(overlay.window.is_some(), "a screen is no part of the HUD");
+  }
 }
 
 #[test]

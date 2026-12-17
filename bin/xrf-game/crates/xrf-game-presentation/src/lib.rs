@@ -44,6 +44,8 @@ pub use crate::console::game_console::GameConsole;
 pub use crate::console::game_console_family::GameConsoleFamily;
 pub use crate::console::game_console_state::GameConsoleState;
 pub use crate::console::game_console_tools::GameConsoleTools;
+pub use crate::hud::game_hud_part::GameHudPart;
+pub use crate::hud::game_hud_visibility::GameHudVisibility;
 pub use crate::input::game_binding_press::GameBindingPress;
 pub use crate::input::game_window_input::GameWindowInput;
 pub use crate::input::game_window_takeover::GameWindowTakeover;

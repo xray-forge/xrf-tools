@@ -4,6 +4,7 @@ use xrf_game_server::fixtures::fixture_server::read_back;
 use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 use crate::console::commands::camera::game_camera_goto_command::{GameCameraGotoArguments, GameCameraGotoCommand};
 use crate::console::commands::camera::game_camera_pose_command::{GameCameraPoseArguments, GameCameraPoseCommand};
+use crate::console::commands::hud::game_hud_command::{GameHudArguments, GameHudCommand};
 use crate::console::commands::input::game_window_input_command::{GameWindowInputArguments, GameWindowInputCommand};
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::music::game_music_command::GameMusicCommand;
@@ -19,6 +20,7 @@ use crate::console::commands::weather::game_weather_command::GameWeatherCommand;
 use crate::console::commands::weather::game_weather_fx_command::{GameWeatherFxArguments, GameWeatherFxCommand};
 use crate::console::commands::weather::game_weather_list_command::{GameWeatherListArguments, GameWeatherListCommand};
 use crate::console::commands::weather::game_weather_set_command::{GameWeatherSetArguments, GameWeatherSetCommand};
+use crate::hud::game_hud_part::GameHudPart;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::tests::fixtures::console;
 
@@ -28,6 +30,12 @@ fn reads_every_presentation_commands_built_line_back_to_its_arguments() {
     read_back::<GameMenuCommand>(&GameMenuArguments { switch });
     read_back::<GameCameraFreeCommand>(&GameCameraFreeArguments { switch });
     read_back::<GameWindowInputCommand>(&GameWindowInputArguments { switch });
+  }
+
+  for part in GameHudPart::ALL.map(Some).into_iter().chain([None]) {
+    for switch in [Some(true), Some(false), None] {
+      read_back::<GameHudCommand>(&GameHudArguments { part, switch });
+    }
   }
 
   for kind in GameScreenshotKind::ALL.map(Some).into_iter().chain([None]) {

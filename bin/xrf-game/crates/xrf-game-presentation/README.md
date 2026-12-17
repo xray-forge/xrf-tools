@@ -23,7 +23,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `load/`       | The parts read beside the server's loads and the loading view.                                                   |
 | `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                    |
 | `catalog/`    | The tree's item sections as screens show them: names, categories and pictures, read off the loop.                |
-| `hud/`        | The HUD's frame and models, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint.               |
+| `hud/`        | The HUD's frame, models and hidden parts, and X-Ray's crosshair from `[hud_cursor]`, for `xrf-game-ui` to paint. |
 | `level/`      | The played level's loading picture.                                                                              |
 | `save/`       | Saves as play shows them: a save's thumbnail of the frame shown and the saves window's entries.                  |
 | `sound/`      | Sound cues played into the world's scene, music, and the sound reading the tools show.                           |

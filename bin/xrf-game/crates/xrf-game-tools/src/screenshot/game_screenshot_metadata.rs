@@ -57,6 +57,8 @@ pub(crate) struct GameScreenshotMetadata {
   /// Whether the picture includes view drawing over the world: `drawn` kinds, level volumes, inspected object outline
   /// and actor marker. A clean shot holds none, nor does a release run's, which draws nothing into the view.
   pub(crate) is_drawn_shown: bool,
+  /// HUD parts the player hid, by `hud` names. A clean shot shows the weapon alone of them, and only unhidden.
+  pub(crate) hud_hidden: Vec<&'static str>,
   /// Debug view shown, by `debug_view` name, or `off`; both kinds show it, as it is the picture itself.
   pub(crate) debug_view: &'static str,
   /// View width in device pixels.
@@ -111,6 +113,7 @@ impl GameScreenshotMetadata {
       is_developer_layer_shown: is_developer_shown,
       drawn: status.view.drawn.iter().map(|kind| kind.get_name()).collect(),
       is_drawn_shown: is_developer_shown,
+      hud_hidden: status.view.hud_hidden.iter().map(|part| part.get_name()).collect(),
       debug_view: status.view.debug_view.get_name(),
       drawn_width_px: report.map(|report| report.width),
       drawn_height_px: report.map(|report| report.height),

@@ -5,6 +5,7 @@ use xrf_game_overlay::{OverlayImage, OverlayLoading};
 use xrf_game_server::{GameLoadId, GameLoadKind, GameReplayVerdict, GameServer, GameServerNotice, GameSimulation};
 use xrf_game_settings::GameSettings;
 
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::load::game_loading::GameLoading;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::play::game_running::GameRunning;
@@ -26,6 +27,8 @@ pub struct GameFlow {
   running: Option<GameRunning>,
   /// Camera manager: view target and actor control rotation, whichever game runs.
   camera_manager: Arc<GameCameraManager>,
+  /// What of the HUD shows, whichever game runs.
+  hud_visibility: Arc<GameHudVisibility>,
   /// Loading view at the last flow advance; `None` once the load gave way.
   loading_view: Option<OverlayLoading>,
   /// Load picture from its arrival until the loading view layer takes it.
@@ -75,6 +78,7 @@ impl GameFlow {
               simulation,
               view,
               &self.camera_manager,
+              &self.hud_visibility,
               settings,
               is_background,
             ));
@@ -171,6 +175,11 @@ impl GameFlow {
   /// Returns the view target.
   pub fn get_camera_manager(&self) -> &Arc<GameCameraManager> {
     &self.camera_manager
+  }
+
+  /// Returns what of the HUD shows.
+  pub fn get_hud_visibility(&self) -> &Arc<GameHudVisibility> {
+    &self.hud_visibility
   }
 
   /// Faces the control rotation where `simulation`'s replay faced the player, so the actor view shows the recording

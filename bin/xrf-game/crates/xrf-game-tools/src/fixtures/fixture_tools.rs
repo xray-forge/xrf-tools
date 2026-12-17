@@ -28,6 +28,7 @@ pub(crate) fn screenshot_metadata(kind: GameScreenshotKind) -> GameScreenshotMet
     is_developer_layer_shown: kind.is_tools(),
     drawn: vec![GameDrawKind::Squads.get_name()],
     is_drawn_shown: kind.is_tools(),
+    hud_hidden: Vec::new(),
     debug_view: "off",
     drawn_width_px: None,
     drawn_height_px: None,

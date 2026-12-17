@@ -21,6 +21,7 @@ use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -30,6 +31,9 @@ use crate::weather::game_weather::GameWeather;
 
 /// Unchanged camera manager for lends that read nothing of it.
 pub static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> = LazyLock::new(|| Arc::new(GameCameraManager::default()));
+
+/// A HUD with every part shown, for lends whose lines hide none.
+pub static HUD_SHOWN: LazyLock<GameHudVisibility> = LazyLock::new(GameHudVisibility::default);
 
 /// Main thread times with nothing timed, for lends.
 pub static UNTIMED: LazyLock<GameMainTimes> = LazyLock::new(GameMainTimes::default);
@@ -50,6 +54,7 @@ pub fn lend_play<'a>(
   GameConsolePlay {
     settings,
     window_input,
+    hud_visibility: &HUD_SHOWN,
     main_times: &UNTIMED,
     flow: GameFlowStage::Playing,
     levels: Vec::new(),

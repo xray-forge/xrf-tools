@@ -6,6 +6,7 @@ use xrf_game_server::{GameFlowStage, GameServerCommands, GameServerEffect, GameS
 use xrf_logging::LogLevels;
 
 use crate::console::commands::camera::game_camera_commands::GameCameraCommands;
+use crate::console::commands::hud::game_hud_commands::GameHudCommands;
 use crate::console::commands::input::game_input_commands::GameInputCommands;
 use crate::console::commands::menu::game_menu_command::GameMenuCommand;
 use crate::console::commands::music::game_music_commands::GameMusicCommands;
@@ -56,6 +57,7 @@ impl GameConsole {
     registry.register(ConsoleCommand::of::<GameMenuCommand>());
     GameSettingsCommands::register(&mut registry);
     GameCameraCommands::register(&mut registry);
+    GameHudCommands::register(&mut registry);
     GameInputCommands::register(&mut registry);
     GameScreenshotCommands::register(&mut registry);
     GameWeatherCommands::register(&mut registry);
@@ -146,6 +148,7 @@ impl GameConsole {
     let GameConsolePlay {
       settings,
       window_input,
+      hud_visibility,
       main_times,
       flow,
       levels,
@@ -167,6 +170,7 @@ impl GameConsole {
       },
       settings,
       window_input,
+      hud_visibility,
       main_times,
       flow,
       screenshots,

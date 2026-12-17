@@ -119,6 +119,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
       view_target: GameViewTarget::Actor,
       camera: None,
       drawn: BTreeSet::new(),
+      hud_hidden: BTreeSet::new(),
       debug_view: GameDebugView::Final,
     },
     tools: GamePresentationStatusTools::default(),

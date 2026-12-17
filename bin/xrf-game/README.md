@@ -192,6 +192,7 @@ Commands worth knowing:
 | `alife events [count]`                       | Show recent A-Life switches.                                              |
 | `log level [target] [level\|default]`        | Show or set the log level for all targets or a prefix.                    |
 | `settings list [part]`, `settings save`      | List the settings, or save those changed.                                 |
+| `hud [part] [on\|off]`                       | Show or hide the HUD or a part. See [Hiding the HUD](#hiding-the-hud).    |
 | `time [hh:mm]`, `time factor [factor]`       | Show or move the time of day, or its game seconds a second.               |
 
 ## Developer tools
@@ -241,6 +242,15 @@ off:
 
 Agents turn input off for tests and captures, so input reaching the focused window cannot move the player. The status
 read reports the state as `windowInput`.
+
+## Hiding the HUD
+
+Console `hud [part] [on|off]` sets what of the player's HUD shows, for a clear view or a capture: `indicators` (the
+condition's bars and effects, the quick slots, the weapon's readout), `crosshair`, and `weapon` (the first-person hands
+and the weapon in them). `hud` alone lists them, `hud weapon` switches one, `hud off` and `hud on` set all. Release runs
+take it too. The inventory and search windows are no part of it. It changes nothing in the simulation, stays across
+levels and games, and is forgotten on exit. The status read and a capture's metadata list the parts hidden as
+`hudHidden`.
 
 ## Hidden window
 

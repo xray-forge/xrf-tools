@@ -1,5 +1,5 @@
 use xrf_game_server::GameWeaponReport;
-use xrf_game_state::{GameConditionModel, GameEffectModel, GameQuickModel};
+use xrf_game_state::{GameConditionModel, GameEffectModel, GameHandFrame, GameQuickModel, GameWeaponModel};
 use xrf_game_ui::{UiCrosshair, UiHud, UiHudBar};
 
 use crate::hud::game_crosshair_config::GameCrosshairConfig;
@@ -34,9 +34,13 @@ impl GameHud {
       weapon,
       condition,
       quick,
+      is_crosshair_hidden,
     } = frame;
+    // The readout stands while the frame draws a firearm, as its model counts it.
+    let weapon: Option<&GameWeaponModel> = weapon.filter(|_| hand.is_some());
+    let hand: Option<&GameHandFrame> = hand.filter(|_| !is_crosshair_hidden);
 
-    if hand.is_none() && condition.is_none() && quick.is_empty() {
+    if hand.is_none() && weapon.is_none() && condition.is_none() && quick.is_empty() {
       return None;
     }
 
@@ -50,8 +54,7 @@ impl GameHud {
       });
     }
 
-    // The readout stands while the frame draws a firearm, as its model counts it.
-    if let Some(weapon) = weapon.filter(|_| hand.is_some()) {
+    if let Some(weapon) = weapon {
       let rounds: String = match weapon.fire_mode {
         Some(mode) => format!(
           "{}/{} {}",

@@ -21,9 +21,9 @@ use xrf_game_movement::{FlyMode, MovementCamera};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 use xrf_game_overlay::OverlayBuildTimes;
 use xrf_game_presentation::{
-  GameCameraManager, GameFrameTimes, GameFreeFlight, GameMainLap, GameMainPart, GameMainTimes, GameMainWindow,
-  GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView, GameViewTarget,
-  GameWeatherReportReading,
+  GameCameraManager, GameFrameTimes, GameFreeFlight, GameHudPart, GameMainLap, GameMainPart, GameMainTimes,
+  GameMainWindow, GameMemoryView, GameScreenshotKind, GameSoundHeard, GameSoundReading, GameSoundServer, GameSoundView,
+  GameViewTarget, GameWeatherReportReading,
 };
 use xrf_game_server::{GameAlifeHistory, GameAlifeRead, GameMovementReading, GameServerLine};
 use xrf_game_settings::{GameSettings, GameSettingsStore};
@@ -560,6 +560,7 @@ fn stand_everything() -> GamePresentationStatus {
     view_target: GameViewTarget::FreeCamera(GameFreeFlight::new(camera, presentation.at)),
     camera: Some(camera),
     drawn: BTreeSet::from([GameDrawKind::Squads]),
+    hud_hidden: BTreeSet::from([GameHudPart::Weapon]),
     debug_view: GameDebugView::AiLinks,
   };
   presentation.tools = GamePresentationStatusTools {
@@ -596,6 +597,7 @@ fn renders_one_presentation_status_alike_in_the_status_read_a_captures_metadata_
     "isReplaying",
     "view",
     "drawn",
+    "hudHidden",
     "debugView",
   ] {
     assert_eq!(status[field], metadata[field], "{field}");
@@ -752,6 +754,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
 
   shown.presentation_status.is_window_input = false;
   shown.presentation_status.view.drawn = BTreeSet::from([GameDrawKind::Switch, GameDrawKind::Squads]);
+  shown.presentation_status.view.hud_hidden = BTreeSet::from([GameHudPart::Weapon, GameHudPart::Crosshair]);
   shown.presentation_status.view.debug_view = GameDebugView::AiLinks;
   shown.measured.memory = GameMemoryReading {
     committed_bytes: Some(1_800_000_000),
@@ -769,6 +772,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   assert_eq!(status["freeCamera"]["speedMPerS"], FlyMode::default().speed);
   assert_eq!(status["windowInput"], "off");
   assert_eq!(status["drawn"], json!(["squads", "switch"]));
+  assert_eq!(status["hudHidden"], json!(["crosshair", "weapon"]));
   assert_eq!(status["debugView"], "ai_links");
   assert_eq!(status["memory"]["committedBytes"], 1_800_000_000_u64);
   assert_eq!(status["memory"]["workingSetBytes"], 1_200_000_000_u64);
@@ -776,6 +780,7 @@ fn assembles_the_status_reads_presentation_from_what_is_shown_alone() {
   let nothing: Value = read_status(&game, &show_nothing());
 
   assert_eq!(nothing["drawn"], json!([]));
+  assert_eq!(nothing["hudHidden"], json!([]));
   assert_eq!(nothing["debugView"], "off");
 }
 

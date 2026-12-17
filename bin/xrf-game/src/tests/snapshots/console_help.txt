@@ -12,6 +12,7 @@ camera - lists its commands: free, goto, pose
 draw [kind] [on|off] - lists what the view can draw of A-Life and the level, with its colours; with a kind draws it or stops, on or off as given
 find <text> [count] - finds the objects whose name, section, class or story id holds the text, ignoring case, or whose id it is, on any level, online or not: those on the actor's level nearest first, then the rest by id; 50 unless counted, 200 at most
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
+hud [part] [on|off] - lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part
 inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is
 inventory [owner] - lists what an owner holds, the player unless an id is given: each item's id, section, place and weight, with the weight carried against the carry limit
   inventory drop <item> [owner] - drops a held item, the player's half a metre ahead on the ground, a creature's at its feet; a quest item is refused
@@ -127,6 +128,11 @@ find <text> [count] - finds the objects whose name, section, class or story id h
 
 > help hooks
 hooks - every hook point the game registered, in name order, with its kind (event, guard, modifier, condition, effect) and whether it holds its default or was replaced
+
+> help hud
+hud [part] [on|off] - lists the HUD's parts and whether each shows; with a part shows or hides it, with on or off alone every part
+part: indicators, crosshair, weapon
+switch: on, off
 
 > help inspect
 inspect <id> - shows an object of the running game in the inspector panel, opening it, and says who it is

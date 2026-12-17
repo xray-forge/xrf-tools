@@ -15,6 +15,7 @@ use xrf_world::{WorldLevelSource, WorldOneShotSounds};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
@@ -56,19 +57,23 @@ pub struct GameRunning {
   object_visuals: Arc<GameObjectVisuals>,
   /// The player's first-person hands and weapon, shared with both world providers.
   player_hud: Arc<GamePlayerHud>,
+  /// What of the HUD shows, which the view provider leaves the hands out by.
+  hud_visibility: Arc<GameHudVisibility>,
   /// The player's HUD and the screen open over the game.
   screens: GamePlayerScreens,
 }
 
 impl GameRunning {
-  /// Shows the game the server `opened`, its loop running in `simulation`, in `view` through `camera_manager`, with the
-  /// control rotation starting where the player faces. Keys are bound with the input `settings` over the tree controls,
-  /// and audio gains are set before the level is first heard, as the background is heard when `is_background`.
+  /// Shows the game the server `opened`, its loop running in `simulation`, in `view` through `camera_manager` and by
+  /// `hud_visibility`, with the control rotation starting where the player faces. Keys are bound with the input
+  /// `settings` over the tree controls, and audio gains are set before the level is first heard, as the background is
+  /// heard when `is_background`.
   pub(crate) fn start(
     opened: GameServerOpened<GamePresentationLoad>,
     simulation: &GameSimulation,
     view: &GameView,
     camera_manager: &Arc<GameCameraManager>,
+    hud_visibility: &Arc<GameHudVisibility>,
     settings: &GameSettings,
     is_background: bool,
   ) -> Self {
@@ -103,6 +108,7 @@ impl GameRunning {
       camera_manager: Arc::clone(camera_manager),
       object_visuals: Arc::new(object_visuals),
       player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
+      hud_visibility: Arc::clone(hud_visibility),
       screens,
     };
 
@@ -153,7 +159,7 @@ impl GameRunning {
           Arc::clone(&self.camera_manager),
           GameViewProvider::create_lens(),
         )
-        .with_player_hud(Arc::clone(&self.player_hud)),
+        .with_player_hud(Arc::clone(&self.player_hud), Arc::clone(&self.hud_visibility)),
       ),
       Arc::new(
         GameObjectProvider::new(

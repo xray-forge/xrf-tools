@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Instant;
 
 use xrf_error::XrfResult;
@@ -18,6 +19,7 @@ use crate::console::flight::game_console_request_id::GameConsoleRequestId;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
 use crate::console::game_console::GameConsole;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_background::GameBackground;
 use crate::input::game_window_input::GameWindowInput;
 use crate::load::game_presentation_load::GamePresentationLoad;
@@ -157,6 +159,7 @@ impl<'a> GameLayerContext<'a> {
     let view: &GameView = self.view;
     let flow: GameFlowStage = self.server.get_stage();
     let levels: Vec<String> = self.list_levels();
+    let hud_visibility: Arc<GameHudVisibility> = Arc::clone(self.flow.get_hud_visibility());
     let reply: ConsoleReply = execute(
       &mut self.console,
       GameConsolePlay {
@@ -166,6 +169,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         levels,
         saves: self.server.get_saves(),
+        hud_visibility: &hud_visibility,
         frame: Some(GameSaveThumbnail::create_frame(view)),
         is_development: self.is_development,
       },
@@ -298,6 +302,7 @@ impl<'a> GameLayerContext<'a> {
         flow,
         levels,
         saves: self.server.get_saves(),
+        hud_visibility: self.flow.get_hud_visibility(),
         frame: None,
         is_development: self.is_development,
       },

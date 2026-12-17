@@ -8,6 +8,8 @@ use xrf_game_state::GameFrame;
 use xrf_renderer_contract::CameraJump;
 use xrf_world::{WorldHostCamera, WorldHostClock, WorldHostPause, WorldHostView, WorldViewProvider};
 
+use crate::hud::game_hud_part::GameHudPart;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::view::game_drawn_camera::GameDrawnCamera;
 use crate::view::game_view_marks::GameViewMarks;
@@ -27,6 +29,8 @@ pub(crate) struct GameViewProvider {
   /// The player's first-person hands and weapon, whose lens the view draws them through while it is on the actor;
   /// `None` draws none.
   player_hud: Option<Arc<GamePlayerHud>>,
+  /// What of the HUD shows, the hands and weapon among it.
+  hud_visibility: Arc<GameHudVisibility>,
   /// What the last frame drawn stood on; `None` before the first.
   drawn: Mutex<Option<GameViewMarks>>,
 }
@@ -51,14 +55,17 @@ impl GameViewProvider {
       camera_manager,
       lens,
       player_hud: None,
+      hud_visibility: Arc::default(),
       drawn: Mutex::new(None),
     }
   }
 
-  /// The same provider drawing the player's first-person hands and weapon through `player_hud`'s lens.
-  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>) -> Self {
+  /// The same provider drawing the player's first-person hands and weapon through `player_hud`'s lens, while
+  /// `hud_visibility` shows them.
+  pub(crate) fn with_player_hud(self, player_hud: Arc<GamePlayerHud>, hud_visibility: Arc<GameHudVisibility>) -> Self {
     Self {
       player_hud: Some(player_hud),
+      hud_visibility,
       ..self
     }
   }
@@ -107,11 +114,11 @@ impl WorldViewProvider for GameViewProvider {
       cut,
       fade,
     } = self.get_camera(&read, now);
-    // The hands are the actor's own: a free camera looks on without them.
+    // The hands are the actor's own: a free camera looks on without them, and the player may hide them.
     let first_person_field_of_view: Option<f32> = self
       .player_hud
       .as_ref()
-      .filter(|_| !self.camera_manager.is_free())
+      .filter(|_| !self.camera_manager.is_free() && self.hud_visibility.is_shown(GameHudPart::Weapon))
       .and_then(|hud| hud.get_field_of_view(&read.latest.state));
 
     WorldHostView {

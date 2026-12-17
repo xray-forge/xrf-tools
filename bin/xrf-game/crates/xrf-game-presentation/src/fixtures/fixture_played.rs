@@ -18,6 +18,7 @@ use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
 use crate::fixtures::fixture_presentation::StubView;
+use crate::hud::game_hud_visibility::GameHudVisibility;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
 use crate::render::game_frame_times::GameFrameTimes;
@@ -54,6 +55,7 @@ pub struct GamePlayedFixture<A: GamePlayedAssembly> {
   pub weather: GameWeather,
   pub frame_times: Mutex<GameFrameTimes>,
   pub window_input: GameWindowInput,
+  pub hud_visibility: GameHudVisibility,
   pub main_times: GameMainTimes,
   pub camera_manager: Arc<GameCameraManager>,
   pub is_release: bool,
@@ -72,6 +74,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       weather: GameWeather::default(),
       frame_times: Mutex::new(GameFrameTimes::default()),
       window_input: GameWindowInput::default(),
+      hud_visibility: GameHudVisibility::default(),
       main_times: GameMainTimes::default(),
       camera_manager: Arc::new(GameCameraManager::default()),
       is_release: false,
@@ -138,6 +141,7 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
       GameConsolePlay {
         settings: &mut self.store,
         window_input: &mut self.window_input,
+        hud_visibility: &self.hud_visibility,
         main_times: &self.main_times,
         flow,
         levels,
