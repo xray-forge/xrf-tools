@@ -137,7 +137,7 @@ pub enum RenderCommand {
     screenshot: RenderScreenshot,
     reply: Sender<XrfResult<RenderCapture>>,
   },
-  /// Captures a level map in a viewport, in place of its own frames until it ends, telling `events` of each tile as it
+  /// Captures a level map in a viewport, beside its own frames until it ends, telling `events` of each tile as it
   /// comes back; one capture at a time a viewport. Dropping the receiving end stops it, at its next word.
   CaptureMap {
     id: RenderViewportId,

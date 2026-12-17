@@ -25,12 +25,12 @@ impl ObjectShot {
   /// Pixels the framing view is drawn at on a side: a pixel of it is a five hundredth of the object.
   pub(crate) const FRAMING_PIXELS: u32 = 1024;
 
-  /// The framing view of an object, for a device whose textures are at most `most_texture` pixels a side.
+  /// Refuses a viewer who cannot stand about the object: by its sphere, its turn or its lens.
   ///
   /// # Errors
   ///
-  /// Returns an error for a sphere, lens, margin, size or supersampling nothing can be drawn by.
-  pub(crate) fn new_framing(capture: RenderObjectCapture, most_texture: u32) -> XrfResult<Self> {
+  /// Returns an error for a sphere, angle or lens nothing can be seen by.
+  pub(crate) fn require_viewer(capture: &RenderObjectCapture) -> XrfResult {
     let RenderObjectCapture {
       center,
       radius,
@@ -38,13 +38,8 @@ impl ObjectShot {
       pitch,
       roll,
       field_of_view,
-      time,
-      width,
-      height,
-      margin,
-      supersampling,
       ..
-    } = capture;
+    } = *capture;
 
     if !Vec3::from(center).is_finite() || !radius.is_finite() || radius <= 0.0 {
       return Err(XrfError::invalid(format!(
@@ -63,6 +58,35 @@ impl ObjectShot {
         "An object's lens spans 0 to {RENDER_OBJECT_MOST_FIELD_OF_VIEW} degrees, not {field_of_view}"
       )));
     }
+
+    Ok(())
+  }
+
+  /// The object's whole sphere in a viewport `drawn` pixels across and down, as a picture of it is taken from.
+  pub(crate) fn new_live(capture: RenderObjectCapture, drawn: (u32, u32)) -> Self {
+    Self {
+      capture,
+      drawn,
+      frame: ObjectFrame::around(UVec2::from(drawn)),
+    }
+  }
+
+  /// The framing view of an object, for a device whose textures are at most `most_texture` pixels a side.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error for a sphere, lens, moment, margin, size or supersampling nothing can be drawn by.
+  pub(crate) fn new_framing(capture: RenderObjectCapture, most_texture: u32) -> XrfResult<Self> {
+    let RenderObjectCapture {
+      time,
+      width,
+      height,
+      margin,
+      supersampling,
+      ..
+    } = capture;
+
+    Self::require_viewer(&capture)?;
 
     if Duration::try_from_secs_f32(time).is_err() {
       return Err(XrfError::invalid(format!(
@@ -142,7 +166,7 @@ impl ObjectShot {
       ..
     } = self.capture;
     let center: Vec3 = Vec3::from(center);
-    let [_, up, toward]: [Vec3; 3] = self.get_axes();
+    let [_, up, toward]: [Vec3; 3] = Self::get_axes(&self.capture);
     // Where the lens's cone just touches the sphere, or anywhere before it for parallel rays.
     let distance: f32 = if field_of_view > 0.0 {
       radius / (field_of_view.to_radians() * 0.5).sin()
@@ -166,20 +190,20 @@ impl ObjectShot {
     Duration::try_from_secs_f32(self.capture.time).unwrap_or_default()
   }
 
-  /// The direction `light` travels, in renderer space.
-  pub(crate) fn get_light_direction(&self, light: &RenderObjectLight) -> Vec3 {
-    let [right, up, toward]: [Vec3; 3] = self.get_axes();
+  /// The direction a `light` of `capture` travels, in renderer space.
+  pub(crate) fn get_light_direction(capture: &RenderObjectCapture, light: &RenderObjectLight) -> Vec3 {
+    let [right, up, toward]: [Vec3; 3] = Self::get_axes(capture);
     let (sin, cos): (f32, f32) = light.angle.to_radians().sin_cos();
     let (raised, flat): (f32, f32) = light.elevation.to_radians().sin_cos();
 
     -((right * cos + up * sin) * flat + toward * raised).normalize()
   }
 
-  /// The picture's right and up and the way towards the viewer, in renderer space.
-  fn get_axes(&self) -> [Vec3; 3] {
-    let (yaw_sin, yaw_cos): (f32, f32) = self.capture.yaw.to_radians().sin_cos();
-    let (pitch_sin, pitch_cos): (f32, f32) = self.capture.pitch.to_radians().sin_cos();
-    let (roll_sin, roll_cos): (f32, f32) = self.capture.roll.to_radians().sin_cos();
+  /// The right and up of `capture`'s picture and the way towards the viewer, in renderer space.
+  fn get_axes(capture: &RenderObjectCapture) -> [Vec3; 3] {
+    let (yaw_sin, yaw_cos): (f32, f32) = capture.yaw.to_radians().sin_cos();
+    let (pitch_sin, pitch_cos): (f32, f32) = capture.pitch.to_radians().sin_cos();
+    let (roll_sin, roll_cos): (f32, f32) = capture.roll.to_radians().sin_cos();
     let toward: Vec3 = Vec3::new(pitch_cos * yaw_sin, pitch_sin, pitch_cos * yaw_cos);
     let level: Vec3 = Vec3::new(yaw_cos, 0.0, -yaw_sin);
     let upright: Vec3 = toward.cross(level);

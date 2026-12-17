@@ -4,15 +4,17 @@ use xrf_renderer_contract::{
   RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderViewFrame, RenderViewOptions,
   RenderViewportId, RenderViewportLayout,
 };
-use xrf_renderer_core::GraphOwner;
 
 use crate::capture::capture_job::CaptureJob;
+use crate::capture::object::object_capture_look::ObjectCaptureLook;
+use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::record::record_job::RecordJob;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::frame::readback::frame_capture::CaptureReply;
 use crate::frame::timing::frame_statistics::FrameStatistics;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::viewport::capture::capture_in_flight::CaptureInFlight;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;
 use crate::viewport::pick::pending_pick::PendingPick;
@@ -53,7 +55,7 @@ pub(crate) struct RenderViewport {
   /// Screenshots asked for, drawn from the next frames, one a frame in the order asked; in flight with the captures.
   screenshots: Vec<PendingScreenshot>,
   captures_in_flight: Vec<CaptureInFlight>,
-  /// The level map, cubemap or object it captures, drawn in place of its own frames until it ends.
+  /// The level map, cubemap or object it captures, drawn beside its own frames until it ends.
   capture: Option<CaptureJob>,
   /// The sequence its own view draws, pacing the frames' clock until it ends.
   sequence: Option<SequenceJob>,
@@ -137,7 +139,16 @@ impl RenderViewport {
     &self.options
   }
 
-  pub(crate) fn set_options(&mut self, options: RenderViewOptions) {
+  /// Draws with `options` from now on, an object they show live with its capture's look in their place; one no viewer
+  /// can stand about is shown by the viewport's own camera and options.
+  pub(crate) fn set_options(&mut self, mut options: RenderViewOptions) {
+    if let Some(object) = options.asset.object.take() {
+      match ObjectShot::require_viewer(&object) {
+        Ok(()) => options = ObjectCaptureLook::create_live(&object, &options),
+        Err(error) => log::warn!("Viewport {} cannot show its object live: {error}", self.id),
+      }
+    }
+
     self.options = options;
   }
 
@@ -224,24 +235,23 @@ impl RenderViewport {
     }
   }
 
-  /// The view it draws and its camera's binding: its capture's while it captures, else its own.
-  pub(crate) fn get_drawn_view(&self) -> Option<(RenderSceneId, &SceneView, &ViewBinding)> {
-    let shown: &ShownView = self.shown.as_ref()?;
+  /// Its view `id` of the scene it shows and that view's camera on the GPU, once a frame made them.
+  pub(crate) fn get_view(&self, id: ViewId) -> Option<(RenderSceneId, &SceneView, &ViewBinding)> {
+    let ShownView { scene, view }: &ShownView = self.shown.as_ref()?;
 
-    match self.get_capture() {
-      Some(capture) => capture.get_view().map(|(view, binding)| (shown.scene, view, binding)),
-      None => Some((shown.scene, &shown.view, self.binding.as_ref()?)),
+    match id {
+      ViewId::Own(_) => Some((*scene, view, self.binding.as_ref()?)),
+      ViewId::Capture(_) => self
+        .get_capture()?
+        .get_view()
+        .map(|(view, binding)| (*scene, view, binding)),
     }
   }
 
-  /// The view it draws: its capture's while it captures, else its own.
-  pub(crate) fn get_drawn_view_mut(&mut self) -> Option<&mut SceneView> {
-    let Self { shown, capture, .. } = self;
-    let own: &mut SceneView = &mut shown.as_mut()?.view;
-
-    match capture.as_mut().filter(|capture| !capture.is_ended()) {
-      Some(capture) => capture.get_scene_view_mut(),
-      None => Some(own),
+  pub(crate) fn get_view_mut(&mut self, id: ViewId) -> Option<&mut SceneView> {
+    match id {
+      ViewId::Own(_) => self.get_shown_view_mut(),
+      ViewId::Capture(_) => self.get_capture_mut()?.get_scene_view_mut(),
     }
   }
 
@@ -293,10 +303,5 @@ impl RenderViewport {
       .layout
       .as_ref()
       .map_or(1.0, |layout| layout.rect.height as f32 / layout.scale.max(0.1))
-  }
-
-  /// Whose its passes are in a frame's graph: a part of its own, which its number keeps apart from the frame's.
-  pub(crate) fn get_graph_owner(&self) -> GraphOwner {
-    GraphOwner::View(self.id.0)
   }
 }

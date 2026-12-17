@@ -5,12 +5,14 @@ use std::time::Instant;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
   CameraJumps, CameraView, RenderDebugView, RenderLevelWeather, RenderLighting, RenderRect, RenderScale, RenderSceneId,
-  RenderViewFrame, RenderViewOptions, RenderViewportId,
+  RenderViewFrame, RenderViewOptions,
 };
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
 use crate::capture::capture_shot::CaptureShot;
+use crate::capture::object::object_capture_look::ObjectCaptureLook;
+use crate::capture::object::object_shot::ObjectShot;
 use crate::capture::sequence::sequence_job::SequenceJob;
 use crate::feature::view::view_prepare::ViewPrepare;
 use crate::frame::frame_encoder::FrameEncoder;
@@ -35,6 +37,7 @@ use crate::thread::views::scene_view_framing::SceneViewFraming;
 use crate::thread::views::view_work::ViewWork;
 use crate::view::record::readied_frame::ReadiedFrame;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::view::view_lens::ViewLens;
 use crate::view::view_pick::ViewPick;
 use crate::viewport::pick::drawn_pick::DrawnPick;
@@ -44,15 +47,16 @@ use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::viewport_parts::ViewportParts;
 use crate::window::window_frame::WindowFrame;
 
-/// A viewport a window draws this frame, by its whole rectangle, and the scene it shows, none where it shows none.
+/// A view drawn this frame, by its viewport's whole rectangle, empty for a capture, whose shots have sizes of their
+/// own; and the scene it draws, none where it draws none.
 struct DrawnView {
-  id: RenderViewportId,
+  id: ViewId,
   rect: RenderRect,
   scene: Option<RenderSceneId>,
 }
 
 impl RenderThread {
-  /// Readies each drawn viewport's frame, with the pick it draws and what unprojects that pick's depth, in three phases:
+  /// Readies each drawn view's frame, with the pick it draws and what unprojects that pick's depth, in three phases:
   /// each view prepares from its scene and answers what it asks of it, its scene's driving viewport first, which
   /// steps the scene, or the first drawn where that one is not; each scene settles what its views asked; then each
   /// view finishes its frame. Answers the frames and each scene's first view to ready one, which records the scene's
@@ -87,33 +91,48 @@ impl RenderThread {
     readied
   }
 
-  /// The viewports `windows` draw, those driving their scene first, so each scene's first view is its driver where the
-  /// frame draws it. A viewport with `RenderShowFlags::is_opening_drawn` off lists no scene while its level opens
+  /// The views this frame draws: each viewport's own that `windows` lay out, and each running capture's, whatever its
+  /// window shows. A scene's driving viewport comes first, so each scene's first view is its driver's where the frame
+  /// draws it, and a viewport's own view before its capture's, which then changes nothing the window shows.
+  ///
+  /// A viewport with `RenderShowFlags::is_opening_drawn` off lists no scene while its level opens
   /// (`LevelScene::is_opening`), so it draws its page alone. Its view keeps its jumps by number meanwhile, so the first
   /// frame it draws of the level is a cut.
   fn list_drawn_views(&self, windows: &[WindowFrame]) -> Vec<DrawnView> {
-    let mut drawn: Vec<DrawnView> = windows
+    let get_scene = |viewport: &RenderViewport| -> Option<RenderSceneId> {
+      viewport.get_shown_scene().filter(|scene| {
+        self
+          .scenes
+          .get(scene)
+          .is_none_or(|scene| viewport.get_options().show.is_level_drawn(scene.is_opening()))
+      })
+    };
+    let shown = windows
       .iter()
       .flat_map(|window| window.drawn.iter())
       .map(|drawn| DrawnView {
-        id: drawn.id,
+        id: ViewId::Own(drawn.id),
         rect: drawn.rect,
-        scene: self.viewports.get(&drawn.id).and_then(|viewport| {
-          viewport.get_shown_scene().filter(|scene| {
-            self
-              .scenes
-              .get(scene)
-              .is_none_or(|scene| viewport.get_options().show.is_level_drawn(scene.is_opening()))
-          })
-        }),
-      })
-      .collect();
+        scene: self.viewports.get(&drawn.id).and_then(get_scene),
+      });
+    let captured = self
+      .viewports
+      .values()
+      .filter(|viewport| viewport.is_capturing())
+      .map(|viewport| DrawnView {
+        id: ViewId::Capture(viewport.get_id()),
+        rect: RenderRect::default(),
+        scene: get_scene(viewport),
+      });
+    let mut drawn: Vec<DrawnView> = shown.chain(captured).collect();
 
     drawn.sort_by_key(|view| {
-      !view
+      let is_driving: bool = view
         .scene
         .and_then(|scene| self.scenes.get(&scene))
-        .is_some_and(|scene| scene.get_driver() == Some(view.id))
+        .is_some_and(|scene| scene.get_driver() == Some(view.id.get_viewport()));
+
+      (!is_driving, view.id.is_capture())
     });
 
     drawn
@@ -130,7 +149,7 @@ impl RenderThread {
       scene: scene_id,
     } in drawn
     {
-      let (Some(scene_id), Some(viewport)) = (*scene_id, self.viewports.get(id)) else {
+      let (Some(scene_id), Some(viewport)) = (*scene_id, self.viewports.get(&id.get_viewport())) else {
         continue;
       };
 
@@ -168,25 +187,24 @@ impl RenderThread {
       scene: scene_id,
     } in drawn
     {
-      let Some(viewport) = self.viewports.get_mut(id) else {
+      let Some(viewport) = self.viewports.get_mut(&id.get_viewport()) else {
         continue;
       };
       let scene: Option<&LevelScene> = scene_id.and_then(|scene| self.scenes.get(&scene));
 
       self.time_slicer.set_owner(TimeSliceOwner::View(*id));
 
-      let view: Option<PreparedView> = Self::ready_view(
-        &mut ViewWork {
-          gpu: &mut *gpu,
-          shaders: &self.shaders,
-          encoder: &mut *encoder,
-          time_slicer: &mut self.time_slicer,
-          phases: &mut *phases,
-        },
-        viewport,
-        scene,
-        rect,
-      );
+      let mut work: ViewWork<'_> = ViewWork {
+        gpu: &mut *gpu,
+        shaders: &self.shaders,
+        encoder: &mut *encoder,
+        time_slicer: &mut self.time_slicer,
+        phases: &mut *phases,
+      };
+      let view: Option<PreparedView> = match id {
+        ViewId::Own(_) => Self::ready_view(&mut work, viewport, scene, rect),
+        ViewId::Capture(_) => Self::ready_capture_view(&mut work, viewport, scene),
+      };
 
       if view.as_ref().is_none_or(|view| view.frame.is_none()) {
         self.time_slicer.withdraw(TimeSliceOwner::View(*id));
@@ -216,7 +234,10 @@ impl RenderThread {
       frame,
     } in prepared
     {
-      let view: Option<&mut SceneView> = self.viewports.get_mut(&id).and_then(RenderViewport::get_drawn_view_mut);
+      let view: Option<&mut SceneView> = self
+        .viewports
+        .get_mut(&id.get_viewport())
+        .and_then(|viewport| viewport.get_view_mut(id));
 
       if let (Some(view), Some(scene)) = (view, self.scenes.get(&scene_id)) {
         view.finish_prepare(scene, &gpu.context.device, &mut *encoder, &options, &asks);
@@ -231,7 +252,7 @@ impl RenderThread {
         frame.frame.is_scene_recorder = true;
         readied.recorders.push(SceneRecorder {
           scene: scene_id,
-          viewport: id,
+          view: id,
         });
       }
 
@@ -313,7 +334,7 @@ impl RenderThread {
   /// next frame.
   fn ready_pick(
     work: &mut ViewWork<'_>,
-    id: RenderViewportId,
+    id: ViewId,
     view_state: &mut SceneView,
     pick: &mut Option<PendingPick>,
     framing: &SceneViewFraming<'_>,
@@ -361,26 +382,26 @@ impl RenderThread {
 
     match (readied, drawn) {
       (Some(frame), Some(drawn)) if frame.pick_slot.is_some() => Some(ReadiedView {
-        viewport: id,
+        id,
         frame,
         pick: Some(drawn),
       }),
       (readied, drawn) => {
         *pick = drawn.map(|drawn| drawn.pick);
 
-        readied.map(|frame| ReadiedView {
-          viewport: id,
-          frame,
-          pick: None,
-        })
+        readied.map(|frame| ReadiedView { id, frame, pick: None })
       }
     }
   }
 
   /// What a viewport's camera sees over `rect`, its whole rectangle: a lit and fogged level ends where its fog is
   /// total, or at the weather's far plane, as the engine's does. A capture laid out nowhere has no rectangle, and its
-  /// camera sees as wide as high.
+  /// camera sees as wide as high. An object shown live is seen from where its picture is taken.
   fn get_camera_view(viewport: &RenderViewport, rect: &RenderRect) -> CameraView {
+    if let Some(object) = viewport.get_options().asset.object {
+      return ObjectShot::new_live(object, (rect.width, rect.height)).get_view();
+    }
+
     viewport.get_world().camera.to_view(
       rect.width.max(1) as f32 / rect.height.max(1) as f32,
       Self::get_far_limit(viewport),
@@ -399,7 +420,7 @@ impl RenderThread {
       .map_or(f32::INFINITY, |fog| fog.get_total_distance())
   }
 
-  /// Readies one viewport's frame of the scene it shows: writes its camera, asks for the textures its weather draws
+  /// Readies a viewport's own frame of the scene it shows: writes its camera, asks for the textures its weather draws
   /// with, prepares its frame, and readies its graph's frame with a pick when one waits; none where it shows no scene or
   /// draws nothing this frame. `rect` is its whole rectangle.
   fn ready_view(
@@ -408,10 +429,6 @@ impl RenderThread {
     scene: Option<&LevelScene>,
     rect: &RenderRect,
   ) -> Option<PreparedView> {
-    if viewport.is_capturing() {
-      return Self::ready_capture_view(work, viewport, scene);
-    }
-
     let sequence: Option<&SequenceJob> = viewport.get_sequence();
 
     // A sequence waiting for its frames back draws nothing, its time held.
@@ -421,7 +438,7 @@ impl RenderThread {
 
     let reference: Option<(u32, u32)> = sequence.and_then(SequenceJob::get_reference);
     let is_restarted: bool = sequence.is_some_and(SequenceJob::is_starting);
-    let id: RenderViewportId = viewport.get_id();
+    let id: ViewId = ViewId::Own(viewport.get_id());
     let device: &wgpu::Device = &work.gpu.context.device;
     let scale: f32 = viewport.get_scale();
     let view: CameraView = Self::get_camera_view(viewport, rect);
@@ -511,14 +528,14 @@ impl RenderThread {
     Some(prepared)
   }
 
-  /// Readies the frame of a viewport capturing: its capture's view drawn through the shot it stands at, with the
+  /// Readies the frame of a viewport's capture: its view drawn through the shot it stands at, with the
   /// capture's look and lighting, over the viewport's world frame; none while its last shots come back.
   fn ready_capture_view(
     work: &mut ViewWork<'_>,
     viewport: &mut RenderViewport,
     scene: Option<&LevelScene>,
   ) -> Option<PreparedView> {
-    let id: RenderViewportId = viewport.get_id();
+    let id: ViewId = ViewId::Capture(viewport.get_id());
     let scale: f32 = viewport.get_scale();
     let scene: &LevelScene = scene?;
     let ViewportParts {
@@ -585,11 +602,7 @@ impl RenderThread {
     );
     let frame: Option<ReadiedView> = view_state
       .begin_frame(&work.gpu.context.device, work.encoder, None)
-      .map(|frame| ReadiedView {
-        viewport: id,
-        frame,
-        pick: None,
-      });
+      .map(|frame| ReadiedView { id, frame, pick: None });
 
     Some(PreparedView {
       id,
@@ -725,11 +738,16 @@ impl RenderThread {
     asks
   }
 
-  /// What a view is lit by and the weather it plays: an asset viewer's rig and none, else its world's frame's.
+  /// What a view is lit by and the weather it plays: a live object's studio or an asset viewer's rig and none, else its
+  /// world's frame's.
   fn get_view_lighting<'a>(
     options: &RenderViewOptions,
     world: &'a RenderViewFrame,
   ) -> (Cow<'a, RenderLighting>, Option<&'a Arc<RenderLevelWeather>>) {
+    if let Some(object) = &options.asset.object {
+      return (Cow::Owned(ObjectCaptureLook::create_lighting(object)), None);
+    }
+
     match options.asset.lighting.as_ref() {
       Some(rig) => (Cow::Owned(RenderLighting::for_asset(rig)), None),
       None => (Cow::Borrowed(&world.lighting), world.weather.as_ref()),

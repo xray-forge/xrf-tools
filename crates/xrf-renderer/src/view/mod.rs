@@ -5,6 +5,7 @@
 pub(crate) mod record;
 pub(crate) mod scene_features;
 pub(crate) mod scene_view;
+pub(crate) mod view_id;
 pub(crate) mod view_lens;
 pub(crate) mod view_pick;
 pub(crate) mod view_reports;

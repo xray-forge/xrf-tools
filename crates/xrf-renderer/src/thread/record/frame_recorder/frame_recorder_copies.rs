@@ -17,6 +17,7 @@ use crate::pass::window::overlay_pass::OverlayPass;
 use crate::scene::level::page::helpers::view::helper_draws::HelperDraws;
 use crate::thread::copies::frame_copies::FrameCopies;
 use crate::view::record::scene_output::SceneOutput;
+use crate::view::view_id::ViewId;
 
 impl<'a> FrameRecorder<'_, 'a> {
   /// Declares what `copies` takes of the viewports' frames themselves: screenshots, captures' shots, sequences' frames
@@ -43,7 +44,7 @@ impl<'a> FrameRecorder<'_, 'a> {
   /// its selection's outline, its helpers drawn over it where it asks.
   fn declare_screenshot(&mut self, id: RenderViewportId, capture: &'a FrameCapture) {
     let Some(FinishedFrame { texture, .. }) = self.declare_finished_frame(
-      id,
+      ViewId::Own(id),
       FinishedFrameOptions {
         label: "screenshot",
         size: capture.get_size(),
@@ -70,7 +71,7 @@ impl<'a> FrameRecorder<'_, 'a> {
   /// map tile's coverage is read from.
   fn declare_capture_shot(&mut self, id: RenderViewportId, capture: &'a FrameCapture) {
     let Some(FinishedFrame { texture, output }) = self.declare_finished_frame(
-      id,
+      ViewId::Capture(id),
       FinishedFrameOptions {
         label: "capture shot",
         size: capture.get_size(),
@@ -104,7 +105,7 @@ impl<'a> FrameRecorder<'_, 'a> {
   /// G-buffer's material target, whose alpha holds the G-buffer flags.
   fn declare_sequence_shot(&mut self, id: RenderViewportId, shot: &'a SequenceShot) {
     let Some(FinishedFrame { texture, output }) = self.declare_finished_frame(
-      id,
+      ViewId::Own(id),
       FinishedFrameOptions {
         label: "sequence frame",
         size: shot.get_picture().get_size(),
@@ -138,7 +139,7 @@ impl<'a> FrameRecorder<'_, 'a> {
   /// recording's buffer. Its two passes form the recording's span in the frame timings.
   fn declare_record_shot(&mut self, id: RenderViewportId, shot: &'a RecordShot) {
     let Some(FinishedFrame { texture, .. }) = self.declare_finished_frame(
-      id,
+      ViewId::Own(id),
       FinishedFrameOptions {
         label: "record frame",
         size: shot.get_size(),
@@ -161,9 +162,9 @@ impl<'a> FrameRecorder<'_, 'a> {
       });
   }
 
-  /// Declares the frame the viewport `id` drew presented into a texture of its own as `options` ask, without overlays
+  /// Declares the frame the view `id` drew presented into a texture of its own as `options` ask, without overlays
   /// or selection outline; none where it drew no scene.
-  fn declare_finished_frame(&mut self, id: RenderViewportId, options: FinishedFrameOptions) -> Option<FinishedFrame> {
+  fn declare_finished_frame(&mut self, id: ViewId, options: FinishedFrameOptions) -> Option<FinishedFrame> {
     let FinishedFrameOptions {
       label,
       size,
@@ -171,7 +172,7 @@ impl<'a> FrameRecorder<'_, 'a> {
       is_helped,
     } = options;
     let output: SceneOutput = *self.outputs.get(&id)?;
-    let (_, view, binding) = self.viewports.get(&id)?.get_drawn_view()?;
+    let (_, view, binding) = self.viewports.get(&id.get_viewport())?.get_view(id)?;
     let helpers: Option<HelperDraws<'a>> = is_helped.then(|| view.get_helper_draws());
     let shown: PresentUniform = if is_helped {
       view.get_present_uniform().for_helped_screenshot(size)
@@ -238,7 +239,7 @@ struct FinishedFrameOptions {
   is_helped: bool,
 }
 
-/// A finished frame presented apart: the texture it was presented into, to copy, and what its viewport's frame left.
+/// A finished frame presented apart: the texture it was presented into, to copy, and what its view's frame left.
 struct FinishedFrame {
   texture: GraphTexture,
   output: SceneOutput,

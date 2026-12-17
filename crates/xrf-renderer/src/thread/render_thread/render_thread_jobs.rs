@@ -97,8 +97,8 @@ impl RenderThread {
 
   /// The viewport `id`, for a long job (recording, sequence, map, cubemap or object capture) to start in.
   ///
-  /// One long job runs at a time over all viewports: a sequence paces every scene's clock and a capture replaces its
-  /// viewport's frames. Screenshots run beside any.
+  /// One long job runs at a time over all viewports: a sequence paces every scene's clock, and an object's capture
+  /// holds the texture sequences every scene shares. Screenshots run beside any.
   ///
   /// # Errors
   ///

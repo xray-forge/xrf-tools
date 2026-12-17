@@ -19,6 +19,7 @@ use crate::thread::gpu::window_surfaces::WindowSurfaces;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::view::record::scene_output::SceneOutput;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::ui_overlay::viewport_ui_overlay::ViewportUiOverlay;
 use crate::window::composed_overlays::ComposedOverlays;
@@ -31,7 +32,7 @@ use crate::window::window_viewport::WindowViewport;
 
 mod frame_recorder_copies;
 
-/// Records one frame's graph: each viewport's frame, its passes timed as its own, then each window composed of them and
+/// Records one frame's graph: each view's frame, its passes timed as its own, then each window composed of them and
 /// what is copied out of them; executed whole.
 pub(crate) struct FrameRecorder<'r, 'a> {
   viewports: &'a BTreeMap<RenderViewportId, RenderViewport>,
@@ -39,8 +40,8 @@ pub(crate) struct FrameRecorder<'r, 'a> {
   runtime: &'r mut GraphRuntime,
   graph: FrameGraph<'a>,
   bindings: GraphBindings<'a>,
-  /// What each viewport's frame left, of those that drew a scene.
-  outputs: HashMap<RenderViewportId, SceneOutput>,
+  /// What each view's frame left, of those that drew a scene.
+  outputs: HashMap<ViewId, SceneOutput>,
   /// Whether a view's targets were made again at another size this frame.
   is_resized: bool,
 }
@@ -62,7 +63,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Records the frame of every viewport readied this frame (`frames`), of `scenes`.
+  /// Records the frame of every view readied this frame (`frames`), of `scenes`.
   pub(crate) fn record_views(
     &mut self,
     frames: &[ReadiedView],
@@ -71,21 +72,19 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
   ) {
     let gpu: &'a GpuState = self.gpu;
 
-    for ReadiedView {
-      viewport: id, frame, ..
-    } in frames
-    {
-      let Some(viewport) = self.viewports.get(id) else {
-        continue;
-      };
-      let Some((scene_id, view, binding)) = viewport.get_drawn_view() else {
+    for ReadiedView { id, frame, .. } in frames {
+      let Some((scene_id, view, binding)) = self
+        .viewports
+        .get(&id.get_viewport())
+        .and_then(|viewport| viewport.get_view(*id))
+      else {
         continue;
       };
       let Some(scene) = scenes.get(&scene_id) else {
         continue;
       };
 
-      self.graph.begin_owner(viewport.get_graph_owner());
+      self.graph.begin_owner(id.get_graph_owner());
       self.is_resized |= view.is_resized();
 
       let output: Option<SceneOutput> = view.record(
@@ -101,9 +100,9 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     }
   }
 
-  /// Whether the viewport `id` drew a scene this frame.
+  /// Whether the viewport `id`'s own view drew a scene this frame.
   pub(crate) fn is_drawn(&self, id: RenderViewportId) -> bool {
-    self.outputs.contains_key(&id)
+    self.outputs.contains_key(&ViewId::Own(id))
   }
 
   /// Declares each of `windows` composed into its image, in `targets` in the same order, none for a window that gave
@@ -124,11 +123,9 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
       let (Some(target), Some(grid)) = (target, gpu.get_grid(window.target.format)) else {
         continue;
       };
-      // A viewport capturing is left to the backdrop: its frames are the capture's shots.
       let composed: Vec<ComposedView<'a>> = window
         .drawn
         .iter()
-        .filter(|drawn| !self.viewports.get(&drawn.id).is_some_and(RenderViewport::is_capturing))
         .filter_map(|drawn| self.compose_view(*drawn))
         .collect();
       let backdrop: Option<&WindowBackdrop> = surfaces
@@ -212,7 +209,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
   fn compose_view(&self, WindowViewport { id, rect, shown }: WindowViewport) -> Option<ComposedView<'a>> {
     let viewport: &'a RenderViewport = self.viewports.get(&id)?;
     let level: Option<&'a SceneView> = viewport.get_shown_view();
-    let output: Option<&SceneOutput> = self.outputs.get(&id);
+    let output: Option<&SceneOutput> = self.outputs.get(&ViewId::Own(id));
 
     Some(ComposedView {
       binding: viewport.get_binding()?,

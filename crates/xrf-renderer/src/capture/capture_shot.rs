@@ -9,7 +9,7 @@ use crate::capture::map::map_tile::MapTile;
 use crate::capture::object::object_capture_look::ObjectCaptureLook;
 use crate::capture::object::object_shot::ObjectShot;
 
-/// One view a capture draws in place of its viewport's frames: a level map's tile, a cubemap's face, or an object's
+/// One view a capture draws beside its viewport's own: a level map's tile, a cubemap's face, or an object's
 /// picture.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CaptureShot {
@@ -47,7 +47,7 @@ impl CaptureShot {
     match self {
       Self::Tile(tile) => MapCaptureLook::apply(options, tile),
       Self::Face(_) => CubeCaptureLook::apply(options),
-      Self::Object(object) => ObjectCaptureLook::create(object),
+      Self::Object(object) => ObjectCaptureLook::create(&object.capture),
     }
   }
 
@@ -56,7 +56,7 @@ impl CaptureShot {
     match self {
       Self::Tile(tile) => MapCaptureLook::apply_metering(options, tile),
       Self::Face(_) => CubeCaptureLook::apply_metering(options),
-      Self::Object(object) => ObjectCaptureLook::create(object),
+      Self::Object(object) => ObjectCaptureLook::create(&object.capture),
     }
   }
 
@@ -65,7 +65,7 @@ impl CaptureShot {
     match self {
       Self::Tile(_) => Cow::Owned(MapCaptureLook::apply_lighting(&lighting)),
       Self::Face(_) => lighting,
-      Self::Object(object) => Cow::Owned(ObjectCaptureLook::create_lighting(object)),
+      Self::Object(object) => Cow::Owned(ObjectCaptureLook::create_lighting(&object.capture)),
     }
   }
 }

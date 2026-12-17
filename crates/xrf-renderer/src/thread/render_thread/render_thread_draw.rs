@@ -185,21 +185,21 @@ impl RenderThread {
       let Some(window) = surfaces.swapchains.get_mut(key) else {
         continue;
       };
-      let shown: Option<(u32, u32)> = window.ready(&gpu.context, &frame_rate);
       // Hidden, it is composed into its stand-in where hidden windows are drawn.
-      let unseen: Option<(u32, u32)> = match shown {
-        None if self.is_drawn_hidden => window.ready_stand_in(&gpu.context.device),
-        _ => None,
-      };
-      let size: Option<(u32, u32)> = shown.or(unseen);
-      let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, size);
-      let Some((width, height)) = size else {
-        if !drawn.is_empty() {
-          windows.push(WindowFrame::new(*key, window, drawn));
-        }
-
+      let readied: Option<(WindowComposition, (u32, u32))> = window
+        .ready(&gpu.context, &frame_rate)
+        .map(|size| (WindowComposition::Shown, size))
+        .or_else(|| {
+          self
+            .is_drawn_hidden
+            .then(|| window.ready_stand_in(&gpu.context.device))
+            .flatten()
+            .map(|size| (WindowComposition::Unseen, size))
+        });
+      let Some((composition, (width, height))) = readied else {
         continue;
       };
+      let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, (width, height));
       // The page's backdrop around the viewports, and where a layout change has not reached the renderer yet.
       let backdrop: BackdropUniform = self.get_window_backdrop(*key);
 
@@ -232,18 +232,9 @@ impl RenderThread {
           .is_ok();
 
       windows.push(WindowFrame {
-        composition: if unseen.is_some() {
-          WindowComposition::Unseen
-        } else {
-          WindowComposition::Shown
-        },
-        // A stand-in is always copied out of.
-        is_copyable: unseen.is_some() || window.is_copyable(),
-        width,
-        height,
         clear: backdrop.get_clear(),
         is_backdrop_painted,
-        ..WindowFrame::new(*key, window, drawn)
+        ..WindowFrame::new(*key, window, composition, (width, height), drawn)
       });
 
       // Each viewport's UI overlay, its host's own interface, drawn over the whole window.
@@ -263,28 +254,17 @@ impl RenderThread {
     windows
   }
 
-  /// The viewports window `key` draws at `size`, none of it while it shows nothing: each laid out in it, and each
-  /// capturing however it is laid out, since a capture draws into a texture of its own.
-  fn list_drawn_viewports(&self, key: u64, size: Option<(u32, u32)>) -> Vec<WindowViewport> {
+  /// The viewports laid out in window `key` at its `width` and `height`.
+  fn list_drawn_viewports(&self, key: u64, (width, height): (u32, u32)) -> Vec<WindowViewport> {
     self
       .viewports
       .values()
       .filter(|viewport| viewport.get_window() == key)
       .filter_map(|viewport| {
-        let shown: Option<WindowViewport> = size.and_then(|(width, height)| {
-          Some(WindowViewport {
-            id: viewport.get_id(),
-            rect: viewport.get_layout()?.rect,
-            shown: viewport.get_drawn_rect(width, height)?,
-          })
-        });
-
-        shown.or_else(|| {
-          viewport.is_capturing().then(|| WindowViewport {
-            id: viewport.get_id(),
-            rect: RenderRect::default(),
-            shown: RenderRect::default(),
-          })
+        Some(WindowViewport {
+          id: viewport.get_id(),
+          rect: viewport.get_layout()?.rect,
+          shown: viewport.get_drawn_rect(width, height)?,
         })
       })
       .collect()
@@ -330,8 +310,8 @@ impl RenderThread {
 
     self.answer_unseen_picks(&windows);
 
-    // With nothing to draw into, what the scenes took in still goes up.
-    let is_presented: bool = if windows.is_empty() {
+    // With nothing to draw into, what the scenes took in still goes up. A capture draws into textures of its own.
+    let is_presented: bool = if windows.is_empty() && !self.is_capturing() {
       let (commands, belt): (wgpu::CommandBuffer, StagingBelt) = encoder.finish();
 
       running.gpu.context.queue.submit([commands]);
@@ -390,7 +370,7 @@ impl RenderThread {
     let mut copies: FrameCopies = FrameCopies {
       captures: self.take_captures(device, &windows),
       retried: Vec::new(),
-      shots: self.take_capture_shots(device, &windows),
+      shots: self.take_capture_shots(device, &frames),
       sequences: self.take_sequence_shots(device, &windows, &frames),
       records: self.take_record_shots(device, &frames, started),
     };
@@ -464,7 +444,7 @@ impl RenderThread {
   ) {
     for recorder in recorders {
       if let Some(scene) = self.scenes.get_mut(&recorder.scene) {
-        self.time_slicer.set_owner(TimeSliceOwner::View(recorder.viewport));
+        self.time_slicer.set_owner(TimeSliceOwner::View(recorder.view));
         scene.offer_shadows(&mut self.time_slicer);
       }
     }
@@ -472,7 +452,7 @@ impl RenderThread {
     self.time_slicer.grant();
 
     for frame in frames {
-      let Some(viewport) = self.viewports.get_mut(&frame.viewport) else {
+      let Some(viewport) = self.viewports.get_mut(&frame.id.get_viewport()) else {
         continue;
       };
       let Some(scene) = viewport
@@ -481,7 +461,7 @@ impl RenderThread {
       else {
         continue;
       };
-      let Some(view) = viewport.get_drawn_view_mut() else {
+      let Some(view) = viewport.get_view_mut(frame.id) else {
         continue;
       };
 
@@ -493,8 +473,8 @@ impl RenderThread {
         self.scenes.get_mut(&recorder.scene),
         self
           .viewports
-          .get_mut(&recorder.viewport)
-          .and_then(RenderViewport::get_drawn_view_mut),
+          .get_mut(&recorder.view.get_viewport())
+          .and_then(|viewport| viewport.get_view_mut(recorder.view)),
       ) else {
         continue;
       };
@@ -504,7 +484,7 @@ impl RenderThread {
 
     // Each view's shadow culls hold every view of the frame now, the scene's light faces included.
     for frame in frames {
-      let Some(viewport) = self.viewports.get_mut(&frame.viewport) else {
+      let Some(viewport) = self.viewports.get_mut(&frame.id.get_viewport()) else {
         continue;
       };
       let Some(scene) = viewport
@@ -513,7 +493,7 @@ impl RenderThread {
       else {
         continue;
       };
-      let Some(view) = viewport.get_drawn_view_mut() else {
+      let Some(view) = viewport.get_view_mut(frame.id) else {
         continue;
       };
 
@@ -567,7 +547,7 @@ impl RenderThread {
     [gpu.present.prepare(source, format), gpu.overlay.prepare(source, format)]
   }
 
-  /// Records the frame's graph and executes it: each viewport's frame; each window's image, acquired once every view's
+  /// Records the frame's graph and executes it: each view's frame; each window's image, acquired once every view's
   /// work is recorded (the wait for it, while the GPU still draws the last frame, comes after the frame's own work on the
   /// render thread) unless a low-latency window's was taken ahead of the frame; then each window composed and what
   /// `copies` takes copied out, its captures of a window that gave no image set aside for the next frame.
@@ -631,8 +611,7 @@ impl RenderThread {
   }
 
   /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface
-  /// gave none. A window not composed draws its viewports' captures alone and takes none; one composed unseen draws
-  /// into its stand-in and takes none either.
+  /// gave none. A window composed unseen draws into its stand-in and takes none.
   fn acquire_images(surfaces: &WindowSurfaces, windows: &mut [WindowFrame]) -> Vec<Option<wgpu::TextureView>> {
     windows
       .iter_mut()
@@ -640,7 +619,6 @@ impl RenderThread {
         let surface: Option<&RenderWindow> = surfaces.swapchains.get(&window.key);
 
         match window.composition {
-          WindowComposition::Skipped => {}
           WindowComposition::Shown => {
             if let Some(surface) = surface {
               window.acquire(surface);

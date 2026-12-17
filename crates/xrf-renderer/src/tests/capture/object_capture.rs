@@ -3,7 +3,7 @@ use xrf_error::XrfResult;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
   RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderCapture, RenderLighting, RenderObjectCapture,
-  RenderObjectLight, RenderObjectLook,
+  RenderObjectLight, RenderObjectLook, RenderViewOptions,
 };
 
 use crate::capture::capture_plan::CapturePlan;
@@ -193,7 +193,6 @@ fn stands_its_lights_about_the_picture() -> XrfResult {
       yaw: 90.0,
       look: RenderObjectLook {
         key: light(90.0, 0.0),
-        fill: RenderObjectLight::OFF,
         rim: light(0.0, 0.0),
         ..RenderObjectLook::default()
       },
@@ -201,20 +200,57 @@ fn stands_its_lights_about_the_picture() -> XrfResult {
     },
     MOST_TEXTURE,
   )?;
-  let lighting: RenderLighting = ObjectCaptureLook::create_lighting(&shot);
+  let lighting: RenderLighting = ObjectCaptureLook::create_lighting(&shot.capture);
 
   // Seen from +x the picture's right is -z: the key light shines down from the top, the rim in from the right.
   assert!(lighting.sun_direction.abs_diff_eq(Vec3::NEG_Y, 1e-5));
   assert_eq!(lighting.directional_lights.len(), 1, "a light switched off is none");
   assert!(lighting.directional_lights[0].direction.abs_diff_eq(Vec3::Z, 1e-5));
   assert_eq!(lighting.directional_lights[0].color, Vec3::new(1.0, 0.5, 0.25));
-  assert!(
-    shot
-      .get_light_direction(&light(0.0, 90.0))
-      .abs_diff_eq(Vec3::NEG_X, 1e-5)
-  );
+  assert!(ObjectShot::get_light_direction(&shot.capture, &light(0.0, 90.0)).abs_diff_eq(Vec3::NEG_X, 1e-5));
 
   Ok(())
+}
+
+#[test]
+fn shows_its_whole_sphere_live_whatever_the_viewport() -> XrfResult {
+  let framing: ObjectShot = ObjectShot::new_framing(capture(), MOST_TEXTURE)?;
+  let side: f32 = ObjectShot::FRAMING_PIXELS as f32;
+
+  for (width, height) in [(1200, 300), (300, 1200), (700, 700)] {
+    let live: ObjectShot = ObjectShot::new_live(capture(), (width, height));
+    let least: f32 = width.min(height) as f32;
+
+    assert_eq!(live.get_view().position, framing.get_view().position);
+
+    for corner in CORNERS {
+      // The framing view's square stands in the middle of the viewport, filling its shorter side.
+      let expected: Vec2 =
+        (get_pixel(&framing, corner) / side - 0.5) * least + Vec2::new(width as f32, height as f32) * 0.5;
+
+      assert!(get_pixel(&live, corner).abs_diff_eq(expected, 0.05));
+    }
+  }
+
+  Ok(())
+}
+
+#[test]
+fn shows_an_object_live_by_its_capture_s_look_over_the_viewport_s_backdrop() {
+  let mut options: RenderViewOptions = RenderViewOptions::default();
+
+  options.asset.backdrop = Some([0.2, 0.3, 0.4]);
+  options.asset.checker = 6.0;
+
+  let mut live: RenderViewOptions = ObjectCaptureLook::create_live(&capture(), &options);
+
+  assert_eq!(live.asset.object, Some(capture()));
+  assert_eq!(live.asset.backdrop, Some([0.2, 0.3, 0.4]));
+
+  live.asset.object = None;
+  live.asset.backdrop = Some([0.0; 3]);
+
+  assert_eq!(live, ObjectCaptureLook::create(&capture()));
 }
 
 #[test]

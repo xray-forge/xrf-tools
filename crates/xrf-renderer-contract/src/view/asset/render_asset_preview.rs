@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::capture::object::render_object_capture::RenderObjectCapture;
 use crate::view::asset::render_asset_lighting::RenderAssetLighting;
 use crate::viewport::page::render_backdrop_checkerboard::RenderBackdropCheckerboard;
 
@@ -22,4 +23,7 @@ pub struct RenderAssetPreview {
   pub checker: f32,
   /// The colour a surface naming no base texture is drawn, each channel zero to one; none for white.
   pub plain_color: Option<[f32; 3]>,
+  /// The scene's one object shown live as its capture draws it, its whole sphere in view: the capture's viewer, lights
+  /// and look in place of the viewport's camera and every other option but the backdrop; none for the viewport's own.
+  pub object: Option<RenderObjectCapture>,
 }

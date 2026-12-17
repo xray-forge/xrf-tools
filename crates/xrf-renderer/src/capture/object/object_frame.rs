@@ -15,6 +15,16 @@ impl ObjectFrame {
     size: Vec2::splat(2.0),
   };
 
+  /// The least rectangle of `picture`'s proportions holding the whole of the view.
+  pub(crate) fn around(picture: UVec2) -> Self {
+    let picture: Vec2 = picture.max(UVec2::ONE).as_vec2();
+
+    Self {
+      center: Vec2::ZERO,
+      size: picture * (2.0 / picture.min_element()),
+    }
+  }
+
   /// The least rectangle of `picture`'s proportions around what the view shows, with `margin` of each side kept empty;
   /// `least` and `most` are the first pixel seen and the one past the last, from the top left of a view `drawn` pixels
   /// a side.

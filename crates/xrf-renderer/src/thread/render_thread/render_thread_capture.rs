@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_renderer_contract::RenderViewportId;
 
 use super::RenderThread;
 use crate::capture::capture_job::CaptureJob;
@@ -15,6 +16,7 @@ use crate::thread::copies::sequence_copy::SequenceCopy;
 use crate::thread::copies::shot_copy::ShotCopy;
 use crate::thread::views::readied_view::ReadiedView;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::viewport::capture::pending_screenshot::PendingScreenshot;
 use crate::window::display_target::DisplayTarget;
 use crate::window::window_frame::WindowFrame;
@@ -83,40 +85,38 @@ impl RenderThread {
     captures
   }
 
-  /// The captures' shots this frame copies out, each on the last of its settling frames, drawn into the captures' own
-  /// target; a shot that cannot be copied stops its capture.
-  pub(super) fn take_capture_shots(&mut self, device: &wgpu::Device, windows: &[WindowFrame]) -> Vec<ShotCopy> {
+  /// The captures' shots this frame copies out, each on the last of its settling frames, of those readied this frame
+  /// (`frames`), drawn into the captures' own target; a shot that cannot be copied stops its capture.
+  pub(super) fn take_capture_shots(&mut self, device: &wgpu::Device, frames: &[ReadiedView]) -> Vec<ShotCopy> {
     let mut shots: Vec<ShotCopy> = Vec::new();
 
-    for window in windows {
-      for WindowViewport { id, .. } in &window.drawn {
-        let Some(viewport) = self.viewports.get_mut(id) else {
-          continue;
-        };
-        let Some(shot) = viewport
-          .get_capture()
-          .filter(|capture| capture.is_kept_frame())
-          .and_then(CaptureJob::get_drawn_shot)
-        else {
-          continue;
-        };
+    for id in frames.iter().map(|frame| frame.id).filter(|id| id.is_capture()) {
+      let Some(viewport) = self.viewports.get_mut(&id.get_viewport()) else {
+        continue;
+      };
+      let Some(shot) = viewport
+        .get_capture()
+        .filter(|capture| capture.is_kept_frame())
+        .and_then(CaptureJob::get_drawn_shot)
+      else {
+        continue;
+      };
 
-        // A capture's shot is copied out as a screenshot is, a map's tile with its depth's coverage.
-        match FrameCapture::new_screenshot(
-          device,
-          DisplayTarget::CAPTURE.format,
-          shot.get_drawn_size(),
-          viewport.get_frame(),
-        ) {
-          Ok(capture) => shots.push(ShotCopy {
-            viewport: *id,
-            capture: match shot.is_covered() {
-              true => capture.with_coverage(device),
-              false => capture,
-            },
-          }),
-          Err(error) => viewport.stop_capture(&error.to_string()),
-        }
+      // A capture's shot is copied out as a screenshot is, a map's tile with its depth's coverage.
+      match FrameCapture::new_screenshot(
+        device,
+        DisplayTarget::CAPTURE.format,
+        shot.get_drawn_size(),
+        viewport.get_frame(),
+      ) {
+        Ok(capture) => shots.push(ShotCopy {
+          viewport: id.get_viewport(),
+          capture: match shot.is_covered() {
+            true => capture.with_coverage(device),
+            false => capture,
+          },
+        }),
+        Err(error) => viewport.stop_capture(&error.to_string()),
       }
     }
 
@@ -138,7 +138,7 @@ impl RenderThread {
         let Some(viewport) = self
           .viewports
           .get_mut(id)
-          .filter(|_| frames.iter().any(|frame| frame.viewport == *id))
+          .filter(|_| frames.iter().any(|frame| frame.id == ViewId::Own(*id)))
         else {
           continue;
         };
@@ -181,17 +181,16 @@ impl RenderThread {
 
     frames
       .iter()
+      .filter(|frame| !frame.id.is_capture())
       .filter_map(|frame| {
+        let viewport: RenderViewportId = frame.id.get_viewport();
         let shot: RecordShot = self
           .viewports
-          .get_mut(&frame.viewport)?
+          .get_mut(&viewport)?
           .get_record_mut()?
           .take_shot(device, now)?;
 
-        Some(RecordCopy {
-          viewport: frame.viewport,
-          shot,
-        })
+        Some(RecordCopy { viewport, shot })
       })
       .collect()
   }

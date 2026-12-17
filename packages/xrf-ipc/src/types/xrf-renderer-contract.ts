@@ -9,6 +9,22 @@ export const RENDER_CUBE_MOST_PIXELS: number = 2048;
 /** Times over a cubemap's face is drawn at most. */
 export const RENDER_CUBE_MOST_SUPERSAMPLING: number = 4;
 
+/** The look an object is captured in until another is chosen. */
+export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
+  ambientColor: [1.0, 1.0, 1.0],
+  ambientIntensity: 0.8,
+  bounce: 1.0,
+  colorSpace: "linear",
+  contrast: 1.0,
+  displayTransform: "agx",
+  fill: { angle: 180.0, color: [1.0, 1.0, 1.0], elevation: 30.0, intensity: 0.0 },
+  key: { angle: 125.0, color: [1.0, 1.0, 1.0], elevation: 36.0, intensity: 1.5 },
+  occlusionRadius: 0.06,
+  occlusionStrength: 1.0,
+  rim: { angle: -35.0, color: [1.0, 0.7, 0.4], elevation: 5.0, intensity: 2.4 },
+  saturation: 1.35,
+};
+
 /** What every viewport draws with until the settings set it. */
 export const RENDER_DEFAULT_SETTINGS: RenderSettings = {
   backend: null,
@@ -1854,6 +1870,178 @@ export const RENDER_MAX_SHADOW_CASCADES: number = 4;
 /** Texels the sun's shadow filter reaches each way at most: the widest the sun's pass has a pipeline for. */
 export const RENDER_MAX_SHADOW_FILTER: number = 3;
 
+/** Frames an object's shading gathers over before its picture is kept, where nothing asks for another number. */
+export const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: number = 8;
+
+/** Times over an object's picture is drawn where nothing asks for another number: edges past this look the same. */
+export const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: number = 4;
+
+/** Everything a captured object's look holds, what it takes and between which bounds. */
+export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
+  ambientColor: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
+  ambientIntensity: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 4.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  bounce: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 4.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  colorSpace: { isTuning: false, kind: "choice", none: null, values: ["gamma", "linear"] },
+  contrast: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 2.0,
+    min: 0.5,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  displayTransform: { isTuning: false, kind: "choice", none: null, values: ["engine", "agx", "pbrNeutral"] },
+  fill: {
+    angle: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 180.0,
+      min: -180.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    color: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
+    elevation: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 90.0,
+      min: -90.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    intensity: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 12.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
+  key: {
+    angle: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 180.0,
+      min: -180.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    color: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
+    elevation: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 90.0,
+      min: -90.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    intensity: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 12.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
+  occlusionRadius: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 0.3,
+    min: 0.01,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  occlusionStrength: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 2.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  rim: {
+    angle: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 180.0,
+      min: -180.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    color: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
+    elevation: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 90.0,
+      min: -90.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+    intensity: {
+      isInteger: false,
+      isTuning: false,
+      kind: "number",
+      max: 12.0,
+      min: 0.0,
+      none: null,
+      recommended: null,
+      wastedAbove: null,
+    },
+  },
+  saturation: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 2.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+};
+
 /** Metres a second of the strongest wind, at which what a wind drives is at its most. */
 export const RENDER_STRONGEST_WIND: number = 20.0;
 
@@ -2105,6 +2293,11 @@ export type RenderAssetPreview = {
   checker: number | null;
   /** The colour a surface naming no base texture is drawn, each channel zero to one; none for white. */
   plainColor: [number | null, number | null, number | null] | null;
+  /**
+   * The scene's one object shown live as its capture draws it, its whole sphere in view: the capture's viewer, lights
+   * and look in place of the viewport's camera and every other option but the backdrop; none for the viewport's own.
+   */
+  object: RenderObjectCapture | null;
 };
 
 /**
@@ -3435,6 +3628,88 @@ export type RenderMipChainBloomSettings = {
   vibrance: number | null;
   /** How much the sky blooms, against the rest of the frame. */
   sky: number | null;
+};
+
+/**
+ * A picture asked of a viewport of the one object its scene holds: cut out of its background, turned as asked, and
+ * fitted to `width` by `height` pixels by what is seen of it rather than by its bounds.
+ */
+export type RenderObjectCapture = {
+  /**
+   * A sphere holding all the object shows, in renderer space: how far the viewer stands follows its radius, so a
+   * loose one flattens the perspective and fits less finely.
+   */
+  center: [number | null, number | null, number | null];
+  radius: number | null;
+  /** Degrees the viewer stands around the vertical from the object's renderer `+z`, towards its `+x`. */
+  yaw: number | null;
+  /** Degrees the viewer stands above the object's middle. */
+  pitch: number | null;
+  /** Degrees the object is turned counter-clockwise on the picture. */
+  roll: number | null;
+  /**
+   * Degrees of the lens that just holds the sphere, setting the perspective whatever the picture is fitted to; zero
+   * for parallel rays.
+   */
+  fieldOfView: number | null;
+  /** Seconds into the object's texture animations it is taken at, which stand still there. */
+  time: number | null;
+  /** The picture's pixels across and down. */
+  width: number;
+  height: number;
+  /** The share of the picture kept empty along each edge, under a half. */
+  margin: number | null;
+  /** Times over on each side the picture is drawn before it is reduced to its pixels. */
+  supersampling: number;
+  /** Frames the picture is drawn before the one kept, for what builds over frames to settle. */
+  settleFrames: number;
+  look: RenderObjectLook;
+};
+
+/**
+ * A studio light on a captured object, standing about its picture rather than the object, so turning the object keeps
+ * the light where it was: so far away it lights the whole object alike.
+ */
+export type RenderObjectLight = {
+  /** Degrees counter-clockwise around the picture the light stands at, zero its right, ninety its top. */
+  angle: number | null;
+  /**
+   * Degrees towards the viewer it is raised from the picture's plane: ninety from the viewer's eye, below zero from
+   * behind the object.
+   */
+  elevation: number | null;
+  /** Zero for a light switched off. */
+  intensity: number | null;
+  color: [number | null, number | null, number | null];
+};
+
+/**
+ * How a captured object is lit and developed: a studio's three lights over a uniform ambient, how its surfaces shade
+ * each other, and how the picture is graded. It takes nothing from the viewport, so one look draws one picture
+ * wherever it is drawn.
+ */
+export type RenderObjectLook = {
+  /** The main light, the only one casting shadows. */
+  key: RenderObjectLight;
+  /** What lifts the shadows the key light leaves. */
+  fill: RenderObjectLight;
+  /** What draws the object's edge out of the background. */
+  rim: RenderObjectLight;
+  ambientIntensity: number | null;
+  ambientColor: [number | null, number | null, number | null];
+  /** How much of the light the object's surfaces bounce onto each other is added, zero for none. */
+  bounce: number | null;
+  /** Metres around a point that what stands there darkens it from. */
+  occlusionRadius: number | null;
+  /** How dark that goes, zero for not at all. */
+  occlusionStrength: number | null;
+  /** Whether the light is computed in linear light, or in the display values the engine lights in. */
+  colorSpace: RenderColorSpace;
+  /** What linear light is shown through. */
+  displayTransform: RenderDisplayTransform;
+  /** How linear light is graded before it is shown, one leaving each. */
+  contrast: number | null;
+  saturation: number | null;
 };
 
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */

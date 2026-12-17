@@ -64,7 +64,7 @@ impl RenderViewport {
     self.capture.as_mut().filter(|capture| !capture.is_ended())
   }
 
-  /// Starts a capture drawn in place of its own frames.
+  /// Starts a capture drawn beside its own frames.
   pub(crate) fn start_capture(&mut self, capture: CaptureJob) {
     self.capture = Some(capture);
   }
@@ -85,15 +85,15 @@ impl RenderViewport {
       .get_held_time()
   }
 
-  /// Whether it captures a level map, a cubemap or an object, drawn in place of its own frames.
+  /// Whether it captures a level map, a cubemap or an object.
   pub(crate) fn is_capturing(&self) -> bool {
     self.get_capture().is_some()
   }
 
-  /// Whether its own picture is drawn this frame, which a capture or screenshot of it needs: neither while it captures
-  /// in its place, nor while its sequence waits for frames on their way back.
+  /// Whether its own picture is drawn this frame, which a screenshot of it needs: not while its sequence waits for
+  /// frames on their way back.
   pub(crate) fn is_drawing_own_picture(&self) -> bool {
-    !self.is_capturing() && self.get_sequence().is_none_or(SequenceJob::is_drawing)
+    self.get_sequence().is_none_or(SequenceJob::is_drawing)
   }
 
   /// Its running long job, if any.

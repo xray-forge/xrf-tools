@@ -28,7 +28,8 @@ pub use crate::camera::camera_jumps::CameraJumps;
 pub use crate::camera::camera_view::CameraView;
 pub use crate::camera::engine_space::EngineSpace;
 pub use crate::capture::object::render_object_capture::{
-  RENDER_OBJECT_MOST_FIELD_OF_VIEW, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
+  RENDER_OBJECT_DEFAULT_SETTLE_FRAMES, RENDER_OBJECT_DEFAULT_SUPERSAMPLING, RENDER_OBJECT_MOST_FIELD_OF_VIEW,
+  RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
 };
 pub use crate::capture::object::render_object_light::RenderObjectLight;
 pub use crate::capture::object::render_object_look::RenderObjectLook;

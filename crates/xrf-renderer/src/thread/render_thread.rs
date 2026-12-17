@@ -313,19 +313,23 @@ impl RenderThread {
   /// Whether any viewport has somewhere to be drawn now, or captures, which draws into textures of its own whether or
   /// not its window shows anything: a frame is due each turn, rather than a wait.
   pub(crate) fn is_drawing(&self) -> bool {
-    self.viewports.values().any(|viewport| self.is_drawn(viewport))
+    self.is_capturing() || self.viewports.values().any(|viewport| self.is_drawn(viewport))
   }
 
-  /// Whether `viewport` is drawn now: it captures, or its window lays it out somewhere and shows, or is drawn hidden
+  /// Whether any viewport captures a level map, a cubemap or an object.
+  pub(crate) fn is_capturing(&self) -> bool {
+    self.viewports.values().any(RenderViewport::is_capturing)
+  }
+
+  /// Whether `viewport` is drawn now: its window lays it out somewhere and shows, or is drawn hidden
   /// (`is_drawn_hidden`). A viewport not drawn prepares no view, so none of its cuts settles meanwhile.
   fn is_drawn(&self, viewport: &RenderViewport) -> bool {
     let host: Option<&Arc<dyn RenderWindowHost>> = self.hosts.get(&viewport.get_window());
 
-    viewport.is_capturing()
-      || host.is_some_and(|host| {
-        let (width, height) = host.get_client_size();
+    host.is_some_and(|host| {
+      let (width, height) = host.get_client_size();
 
-        (self.is_drawn_hidden || !host.is_hidden()) && viewport.get_drawn_rect(width, height).is_some()
-      })
+      (self.is_drawn_hidden || !host.is_hidden()) && viewport.get_drawn_rect(width, height).is_some()
+    })
   }
 }

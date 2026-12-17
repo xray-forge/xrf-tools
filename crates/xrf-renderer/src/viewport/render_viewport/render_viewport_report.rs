@@ -5,7 +5,7 @@ use xrf_renderer_contract::{
   RenderAppliedFog, RenderAppliedLighting, RenderAppliedReport, RenderFrameReport, RenderGraphReport,
   RenderLightScales, RenderLighting, RenderMemoryReport, RenderPassCost, RenderRect, RenderSceneId,
 };
-use xrf_renderer_core::{ExecutedGroup, GraphPassTime};
+use xrf_renderer_core::{ExecutedGroup, GraphOwner, GraphPassTime};
 
 use super::RenderViewport;
 use crate::frame::timing::frame_phases::FramePhases;
@@ -13,6 +13,7 @@ use crate::frame::timing::frame_summary::FrameSummary;
 use crate::frame::timing::span::frame_span::FrameSpan;
 use crate::scene::level::level_scene::LevelScene;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::view::view_reports::ViewReports;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::viewport::reported_reflex::ReportedReflex;
@@ -75,7 +76,11 @@ impl RenderViewport {
       }
       None => (None, 0.0),
     };
-    let mut times: Vec<GraphPassTime> = timer.take(self.get_graph_owner());
+    let owner: GraphOwner = ViewId::Own(self.id).get_graph_owner();
+    let mut times: Vec<GraphPassTime> = timer.take(owner);
+
+    // What its capture's passes took is no part of its own frame, and is let go rather than summed on.
+    timer.take(ViewId::Capture(self.id).get_graph_owner());
 
     times.extend_from_slice(composition);
 
@@ -146,7 +151,7 @@ impl RenderViewport {
       particles,
       drawables,
       sector_time,
-      graph: graph.map(|graph| Box::new(RenderGraphReport::of(graph, self.get_graph_owner()))),
+      graph: graph.map(|graph| Box::new(RenderGraphReport::of(graph, owner))),
       memory: memory.cloned().unwrap_or_default(),
       meter,
       job: self.get_job(),

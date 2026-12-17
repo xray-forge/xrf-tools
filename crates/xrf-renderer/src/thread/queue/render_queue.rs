@@ -125,6 +125,7 @@ impl RenderQueue {
     match &mut command {
       RenderCommand::Settings { settings } => settings.hold_to_bounds(),
       RenderCommand::Options { options, .. } => options.hold_to_bounds(),
+      RenderCommand::CaptureObject { capture, .. } => capture.hold_to_bounds(),
       _ => {}
     }
 

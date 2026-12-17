@@ -7,6 +7,7 @@ use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::time_slicing::time_slice_ticket::TimeSliceTicket;
 use crate::frame::time_slicing::time_slice_turn::TimeSliceTurn;
 use crate::frame::timing::span::frame_span::FrameSpan;
+use crate::view::view_id::ViewId;
 
 static PASSES: [&str; 2] = ["job cull", "job draw"];
 static OTHER: [&str; 1] = ["other draw"];
@@ -200,18 +201,18 @@ fn withdraws_what_a_view_offered() {
 
   let streamed: TimeSliceTicket = scheduler.offer(TimeSliceJob::new_now(&PASSES, 0.1, 1.0));
 
-  scheduler.set_owner(TimeSliceOwner::View(RenderViewportId(0)));
+  scheduler.set_owner(TimeSliceOwner::View(ViewId::Own(RenderViewportId(0))));
 
   let drawn: TimeSliceTicket = scheduler.offer(TimeSliceJob::new_now(&PASSES, 0.1, 1.0));
 
-  scheduler.set_owner(TimeSliceOwner::View(RenderViewportId(1)));
+  scheduler.set_owner(TimeSliceOwner::View(ViewId::Capture(RenderViewportId(0))));
 
   let withdrawn: TimeSliceTicket = scheduler.offer(TimeSliceJob::new_now(&PASSES, 0.1, 1.0));
 
-  scheduler.withdraw(TimeSliceOwner::View(RenderViewportId(1)));
+  scheduler.withdraw(TimeSliceOwner::View(ViewId::Capture(RenderViewportId(0))));
   scheduler.grant();
 
-  // The scenes' own offers stand apart from every view's, whatever its number.
+  // The scenes' own offers stand apart from every view's, and a viewport's own view from its capture's.
   assert!(scheduler.is_granted(streamed));
   assert!(scheduler.is_granted(drawn));
   assert!(!scheduler.is_granted(withdrawn));

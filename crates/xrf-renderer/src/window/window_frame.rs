@@ -27,7 +27,7 @@ pub(crate) struct WindowFrame {
   pub target: DisplayTarget,
   /// What it is composed into this frame.
   pub composition: WindowComposition,
-  /// Size in device pixels this frame; zero when it shows nothing.
+  /// Size in device pixels this frame.
   pub width: u32,
   pub height: u32,
   /// Whether its image may be copied out of (`RenderWindow::is_copyable`), which a capture of what it shows needs.
@@ -45,15 +45,23 @@ pub(crate) struct WindowFrame {
 }
 
 impl WindowFrame {
-  /// A frame of `window` drawing `drawn` and showing nothing, its image not yet taken.
-  pub(crate) fn new(key: u64, window: &RenderWindow, drawn: Vec<WindowViewport>) -> Self {
+  /// A frame of `window` composed `width` by `height` pixels of `drawn`, its image not yet taken and nothing painted
+  /// around them.
+  pub(crate) fn new(
+    key: u64,
+    window: &RenderWindow,
+    composition: WindowComposition,
+    (width, height): (u32, u32),
+    drawn: Vec<WindowViewport>,
+  ) -> Self {
     Self {
       key,
       target: window.get_target(),
-      composition: WindowComposition::Skipped,
-      width: 0,
-      height: 0,
-      is_copyable: window.is_copyable(),
+      composition,
+      width,
+      height,
+      // A stand-in is always copied out of.
+      is_copyable: composition == WindowComposition::Unseen || window.is_copyable(),
       drawn,
       clear: wgpu::Color::TRANSPARENT,
       is_backdrop_painted: false,

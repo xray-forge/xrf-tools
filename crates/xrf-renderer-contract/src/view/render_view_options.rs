@@ -30,11 +30,16 @@ pub struct RenderViewOptions {
 }
 
 impl RenderViewOptions {
-  /// Clamps the features and output to their schema bounds; view content, shading and staging are left as is. The
-  /// renderer clamps on receipt; hosts clamp their copy to show the drawn value.
+  /// Clamps the features, the output and the look of an object shown live to their schema bounds; view content, shading
+  /// and the rest of the staging are left as is. The renderer clamps on receipt; hosts clamp their copy to show the
+  /// drawn value.
   pub fn hold_to_bounds(&mut self) {
     self.features.hold_to_bounds();
     self.output.hold_to_bounds();
+
+    if let Some(object) = &mut self.asset.object {
+      object.hold_to_bounds();
+    }
   }
 
   /// Whether the scene holds linear light at its exposure, which the window pass tonemaps: the output tonemap or

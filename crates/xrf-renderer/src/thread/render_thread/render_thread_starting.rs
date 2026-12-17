@@ -86,11 +86,8 @@ impl RenderThread {
         .collect();
 
       windows.push(WindowFrame {
-        composition: WindowComposition::Shown,
-        width,
-        height,
         clear: self.get_window_backdrop(key).get_clear(),
-        ..WindowFrame::new(key, window, drawn)
+        ..WindowFrame::new(key, window, WindowComposition::Shown, (width, height), drawn)
       });
       self.prepare_ui_overlays(
         &mut starting.surfaces.ui_overlay,

@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use wgpu::util::StagingBelt;
 use xrf_error::XrfError;
+use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_core::{ExecutedGraph, ExecutedGroup};
 
 use super::RenderThread;
@@ -65,11 +66,11 @@ impl RenderThread {
     let message: String = error.to_string();
 
     for frame in frames {
-      let Some(viewport) = self.viewports.get_mut(&frame.viewport) else {
+      let Some(viewport) = self.viewports.get_mut(&frame.id.get_viewport()) else {
         continue;
       };
 
-      if let Some(level) = viewport.get_drawn_view_mut() {
+      if let Some(level) = viewport.get_view_mut(frame.id) {
         level.abandon_frame();
       }
 
@@ -205,15 +206,25 @@ impl RenderThread {
       }
     }
 
-    for ReadiedView {
-      viewport: id,
-      frame,
-      pick,
-    } in frames
-    {
+    for ReadiedView { id: view, frame, pick } in frames {
+      let id: RenderViewportId = view.get_viewport();
       let Some(viewport) = self.viewports.get_mut(&id) else {
         continue;
       };
+
+      // A capture's frame moves it on, with the shot copied out of it, if any.
+      if view.is_capture() {
+        let kept: Option<FrameCapture> = shots
+          .iter()
+          .position(|copy| copy.viewport == id)
+          .map(|index| shots.swap_remove(index).capture);
+
+        if let Some(capture) = viewport.get_capture_mut() {
+          capture.advance(kept);
+        }
+
+        continue;
+      }
 
       if let Some(sequence) = viewport.get_sequence_mut().filter(|sequence| sequence.is_drawing()) {
         let kept: Option<SequenceShot> = sequences
@@ -222,18 +233,6 @@ impl RenderThread {
           .map(|index| sequences.swap_remove(index).shot);
 
         sequence.advance(kept);
-      }
-
-      // A capture's frame moves it on, with the shot copied out of it, if any.
-      if let Some(capture) = viewport.get_capture_mut() {
-        let kept: Option<FrameCapture> = shots
-          .iter()
-          .position(|copy| copy.viewport == id)
-          .map(|index| shots.swap_remove(index).capture);
-
-        capture.advance(kept);
-
-        continue;
       }
 
       let Some(level) = viewport.get_shown_view_mut() else {

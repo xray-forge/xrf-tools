@@ -18,6 +18,6 @@ pub(crate) struct ViewportParts<'a> {
   pub view: Option<&'a mut SceneView>,
   /// Its camera on the GPU, made by the first frame that needs it.
   pub binding: &'a mut Option<ViewBinding>,
-  /// The capture it draws in place of its own frames, while one runs.
+  /// The capture it draws beside its own frames, while one runs.
   pub capture: Option<&'a mut CaptureJob>,
 }

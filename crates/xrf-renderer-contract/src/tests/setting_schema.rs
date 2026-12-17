@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use xrf_renderer_core::RenderGpu;
 use xrf_setting_schema::{SettingField, SettingKind, SettingNode, SettingNumber, SettingSchema};
 
+use crate::capture::object::render_object_look::RenderObjectLook;
 use crate::feature::image::display::render_image_corrections::RenderImageCorrections;
 use crate::feature::lighting::render_shadow_settings::{RENDER_MAX_SHADOW_CASCADES, RenderShadowSettings};
 use crate::feature::weather::fog::render_fog_mode::RenderFogMode;
@@ -230,10 +231,14 @@ fn holds_every_default_where_it_stands() {
   let mut options: RenderViewOptions = RenderViewOptions::default();
   let mut settings: RenderSettings = RenderSettings::default();
 
+  let mut look: RenderObjectLook = RenderObjectLook::default();
+
   options.hold_to_bounds();
   settings.hold_to_bounds();
+  look.hold_to_bounds();
 
   assert_eq!(options, RenderViewOptions::default());
+  assert_eq!(look, RenderObjectLook::default());
   assert_eq!(settings, RenderSettings::default());
 }
 

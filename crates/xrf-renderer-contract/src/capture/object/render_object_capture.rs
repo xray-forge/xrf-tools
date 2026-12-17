@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use xrf_setting_schema::SettingSchema;
 
 use crate::capture::object::render_object_look::RenderObjectLook;
 
@@ -7,6 +8,14 @@ pub const RENDER_OBJECT_MOST_PIXELS: u32 = 4096;
 
 /// Times over an object's picture is drawn at most.
 pub const RENDER_OBJECT_MOST_SUPERSAMPLING: u32 = 8;
+
+/// Times over an object's picture is drawn where nothing asks for another number: edges past this look the same.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: u32 = 4;
+
+/// Frames an object's shading gathers over before its picture is kept, where nothing asks for another number.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: u32 = 8;
 
 /// Degrees an object's lens spans at most.
 pub const RENDER_OBJECT_MOST_FIELD_OF_VIEW: f32 = 90.0;
@@ -42,4 +51,12 @@ pub struct RenderObjectCapture {
   /// Frames the picture is drawn before the one kept, for what builds over frames to settle.
   pub settle_frames: u32,
   pub look: RenderObjectLook,
+}
+
+impl RenderObjectCapture {
+  /// Clamps its look to its schema bounds, as the renderer does on receipt, whether it is shown live or taken. A
+  /// sphere, turn or size nothing can be drawn by is refused instead.
+  pub fn hold_to_bounds(&mut self) {
+    self.look.hold_to_bounds();
+  }
 }

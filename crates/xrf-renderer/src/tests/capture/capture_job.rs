@@ -16,6 +16,7 @@ use crate::frame::readback::frame_capture::FrameCapture;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::tests::support::test_context::create_test_context;
 use crate::view::scene_view::SceneView;
+use crate::view::view_id::ViewId;
 use crate::viewport::render_viewport::RenderViewport;
 
 /// Frames its picture is drawn.
@@ -213,6 +214,17 @@ fn waits_for_its_scene_and_ends_with_it() {
 
   assert!(viewport.is_capturing());
   assert_eq!(viewport.get_held_time(), Some(Duration::from_millis(2_500)));
+
+  // Its own view is drawn on beside the capture's, each a part of the frame's graph by itself.
+  let [own, captured]: [ViewId; 2] = [ViewId::Own(viewport.get_id()), ViewId::Capture(viewport.get_id())];
+
+  assert!(viewport.is_drawing_own_picture());
+  assert!(viewport.get_view_mut(own).is_some());
+  assert!(
+    viewport.get_view_mut(captured).is_none(),
+    "made by its first frame, never the viewport's own"
+  );
+  assert_ne!(own.get_graph_owner(), captured.get_graph_owner());
 
   viewport.show(after, create_view());
 

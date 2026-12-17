@@ -1,9 +1,11 @@
-use xrf_renderer_contract::{RenderSceneId, RenderViewportId};
+use xrf_renderer_contract::RenderSceneId;
 
-/// A scene this frame draws and the viewport recording its own work, the first of its views to ready a frame: the
+use crate::view::view_id::ViewId;
+
+/// A scene this frame draws and the view recording its own work, the first of its views to ready a frame: the
 /// lights' faces, offered under it and readied from its frame.
 #[derive(Clone, Copy)]
 pub(crate) struct SceneRecorder {
   pub scene: RenderSceneId,
-  pub viewport: RenderViewportId,
+  pub view: ViewId,
 }

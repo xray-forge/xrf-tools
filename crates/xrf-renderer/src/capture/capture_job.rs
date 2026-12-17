@@ -24,8 +24,8 @@ enum CaptureStage {
   Reading,
 }
 
-/// A level map, a cubemap or an object's picture captured in a viewport in place of its own frames, through a
-/// view of the scene of its own.
+/// A level map, a cubemap or an object's picture captured in a viewport beside its own frames, through a view of the
+/// scene of its own.
 pub(crate) struct CaptureJob {
   plan: CapturePlan,
   /// The scene it was asked of, which its viewport may have yet to show.
@@ -239,7 +239,7 @@ impl CaptureJob {
     }
   }
 
-  /// Whether it finished or stopped, so its viewport draws its own frames again.
+  /// Whether it finished or stopped, and draws nothing more.
   pub(crate) fn is_ended(&self) -> bool {
     self.is_ended
   }

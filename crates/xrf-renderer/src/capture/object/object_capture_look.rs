@@ -1,8 +1,8 @@
 use xrf_math::glam::Vec3;
 use xrf_renderer_contract::{
   RenderAssetLighting, RenderColorSpace, RenderContactShadowMode, RenderDirectionalLight, RenderIndirectLightMode,
-  RenderLightLevel, RenderLighting, RenderObjectLight, RenderObjectLook, RenderReflectionMode, RenderShowFlags,
-  RenderSky, RenderViewFeatures, RenderViewOptions,
+  RenderLightLevel, RenderLighting, RenderObjectCapture, RenderObjectLight, RenderObjectLook, RenderReflectionMode,
+  RenderShowFlags, RenderSky, RenderViewFeatures, RenderViewOptions,
 };
 
 use crate::capture::object::object_shot::ObjectShot;
@@ -20,9 +20,9 @@ const CASCADE_WIDTHS: [f32; 2] = [3.0, 8.0];
 pub(crate) struct ObjectCaptureLook;
 
 impl ObjectCaptureLook {
-  /// The options `shot` is drawn with.
-  pub(crate) fn create(shot: &ObjectShot) -> RenderViewOptions {
-    let look: &RenderObjectLook = &shot.capture.look;
+  /// The options `capture` is drawn with.
+  pub(crate) fn create(capture: &RenderObjectCapture) -> RenderViewOptions {
+    let look: &RenderObjectLook = &capture.look;
     let mut options: RenderViewOptions = RenderViewOptions::default();
 
     options.asset.lighting = Some(Self::get_rig(look));
@@ -52,7 +52,7 @@ impl ObjectCaptureLook {
     features.lod.ssa_glod_start = 1.0;
     features.lod.ssa_glod_end = 0.0;
 
-    features.shadows.cascades = CASCADE_WIDTHS.map(|width| width * shot.capture.radius).to_vec();
+    features.shadows.cascades = CASCADE_WIDTHS.map(|width| width * capture.radius).to_vec();
     features.shadows.resolution = CASCADE_RESOLUTION;
     features.shadows.is_staggered = false;
     features.shadows.contact.mode = RenderContactShadowMode::CascadesOnly;
@@ -78,19 +78,31 @@ impl ObjectCaptureLook {
     options
   }
 
-  /// The lighting `shot` is drawn under: its studio's lights, turned with its viewer, over an ambient alike from every
-  /// side, with no sky for it to take a shade from.
-  pub(crate) fn create_lighting(shot: &ObjectShot) -> RenderLighting {
-    let look: &RenderObjectLook = &shot.capture.look;
+  /// The options a viewport shows `capture`'s object live with: the capture's, over the backdrop of the viewport's own
+  /// `options`.
+  pub(crate) fn create_live(capture: &RenderObjectCapture, options: &RenderViewOptions) -> RenderViewOptions {
+    let mut live: RenderViewOptions = Self::create(capture);
+
+    live.asset.object = Some(*capture);
+    live.asset.backdrop = options.asset.backdrop;
+    live.asset.backdrop_checkerboard = options.asset.backdrop_checkerboard;
+
+    live
+  }
+
+  /// The lighting `capture` is drawn under: its studio's lights, turned with its viewer, over an ambient alike from
+  /// every side, with no sky for it to take a shade from.
+  pub(crate) fn create_lighting(capture: &RenderObjectCapture) -> RenderLighting {
+    let look: &RenderObjectLook = &capture.look;
     let studio: RenderLighting = RenderLighting::for_asset(&Self::get_rig(look));
 
     RenderLighting {
-      sun_direction: shot.get_light_direction(&look.key),
+      sun_direction: ObjectShot::get_light_direction(capture, &look.key),
       directional_lights: [&look.fill, &look.rim]
         .into_iter()
         .filter(|light| light.intensity > 0.0)
         .map(|light: &RenderObjectLight| RenderDirectionalLight {
-          direction: shot.get_light_direction(light),
+          direction: ObjectShot::get_light_direction(capture, light),
           color: Vec3::from(light.color) * light.intensity,
         })
         .collect(),
