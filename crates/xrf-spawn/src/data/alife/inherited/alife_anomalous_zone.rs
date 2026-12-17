@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_anomaly_zone::AlifeObjectAnomalyZone;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::last_spawn_time::LastSpawnTime;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -14,27 +16,34 @@ pub struct AlifeAnomalousZone {
   pub last_spawn_time: LastSpawnTime,
 }
 
-impl ChunkFieldReadWrite for AlifeAnomalousZone {
+impl AlifePacketsReadWrite for AlifeAnomalousZone {
   /// Read anomalous zone object data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      last_spawn_time: reader.read_xr()?,
+      base: AlifeObjectAnomalyZone::read(spawn, update, layout)?,
+      last_spawn_time: spawn.read_xr()?,
     })
   }
 
   /// Write ALife anomalous zone data to the writer.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_xr(&self.last_spawn_time)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_xr(&self.last_spawn_time)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeAnomalousZone {
   /// Import anomalous zone object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -44,7 +53,7 @@ impl LtxImportExport for AlifeAnomalousZone {
     })?;
 
     Ok(Self {
-      base: AlifeObjectAnomalyZone::import(section_name, ltx)?,
+      base: AlifeObjectAnomalyZone::import(section_name, ltx, layout)?,
       last_spawn_time: LastSpawnTime::from_str_optional(
         section
           .read_optional_field::<String>("anomalous_zone.last_spawn_time")?
@@ -54,8 +63,8 @@ impl LtxImportExport for AlifeAnomalousZone {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -71,26 +80,24 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_anomalous_zone::AlifeAnomalousZone;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_anomaly_zone::AlifeObjectAnomalyZone;
   use crate::data::alife::inherited::alife_object_custom_zone::AlifeObjectCustomZone;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::last_spawn_time::LastSpawnTime;
   use crate::data::generic::shape::Shape;
   use crate::data::generic::time::Time;
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
-
     let original: AlifeAnomalousZone = AlifeAnomalousZone {
       base: AlifeObjectAnomalyZone {
         base: AlifeObjectCustomZone {
@@ -140,21 +147,7 @@ mod tests {
       }),
     };
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 145);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 145);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 145 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeAnomalousZone::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (145, 0, original));
 
     Ok(())
   }
@@ -213,13 +206,16 @@ mod tests {
       }),
     };
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
-    assert_eq!(AlifeAnomalousZone::import("data", &source)?, original);
+    assert_eq!(
+      AlifeAnomalousZone::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

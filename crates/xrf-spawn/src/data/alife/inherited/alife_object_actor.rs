@@ -8,7 +8,6 @@ use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
 use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
 use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::physics::actor_physics_state::ActorPhysicsState;
@@ -55,7 +54,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
   ) -> XrfResult<Self> {
     Ok(Self {
       base: AlifeObjectCreature::read(spawn, update, layout)?,
-      trader: AlifeObjectTraderAbstract::read_state(spawn, layout)?,
+      trader: AlifeObjectTraderAbstract::read(spawn, update, layout)?,
       skeleton: spawn.read_xr()?,
       holder_id: spawn.read_u16()?,
       update_movement_state: update.read_u16()?,
@@ -76,7 +75,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
   ) -> XrfResult {
     self.base.write(spawn, update, layout)?;
 
-    self.trader.write_state(spawn, layout)?;
+    self.trader.write(spawn, update, layout)?;
     spawn.write_xr(&self.skeleton)?;
     spawn.write_u16(self.holder_id)?;
 
@@ -101,7 +100,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
 
     Ok(Self {
       base: AlifeObjectCreature::import(section_name, ltx, layout)?,
-      trader: AlifeObjectTraderAbstract::import_state(section_name, ltx, layout)?,
+      trader: AlifeObjectTraderAbstract::import(section_name, ltx, layout)?,
       skeleton: AlifeObjectSkeleton::import(section_name, ltx)?,
       holder_id: section.read_field("actor.holder_id")?,
       update_movement_state: section.read_field("actor.update_movement_state")?,
@@ -116,7 +115,7 @@ impl AlifePacketsReadWrite for AlifeObjectActor {
   /// Export object data into ltx file.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx, layout)?;
-    self.trader.export_state(section_name, ltx, layout)?;
+    self.trader.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
 
     ltx

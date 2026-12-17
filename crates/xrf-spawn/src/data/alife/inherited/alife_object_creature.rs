@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 use xrf_text::{vector_from_string, vector_to_string};
 
@@ -72,9 +72,13 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
   }
 
   /// Read a creature from both packets.
-  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, update: &mut U, _: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: spawn.read_xr()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
       team: spawn.read_u8()?,
       squad: spawn.read_u8()?,
       group: spawn.read_u8()?,
@@ -102,9 +106,9 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     &self,
     spawn: &mut S,
     update: &mut U,
-    _: SpawnLayout,
+    layout: SpawnLayout,
   ) -> XrfResult {
-    spawn.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
     spawn.write_u8(self.team)?;
     spawn.write_u8(self.squad)?;
@@ -133,7 +137,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
   }
 
   /// Import ALife creature object from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -143,7 +147,7 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       team: section.read_field("creature.team")?,
       squad: section.read_field("creature.squad")?,
       group: section.read_field("creature.group")?,
@@ -169,8 +173,8 @@ impl AlifePacketsReadWrite for AlifeObjectCreature {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)

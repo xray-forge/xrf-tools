@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -15,29 +17,36 @@ pub struct AlifeObjectCar {
   pub health: f32,
 }
 
-impl ChunkFieldReadWrite for AlifeObjectCar {
+impl AlifePacketsReadWrite for AlifeObjectCar {
   /// Read car data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      skeleton: reader.read_xr()?,
-      health: reader.read_f32()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
+      skeleton: spawn.read_xr()?,
+      health: spawn.read_f32()?,
     })
   }
 
   /// Write car data into the chunk.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_xr(&self.skeleton)?;
-    writer.write_f32(self.health)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_xr(&self.skeleton)?;
+    spawn.write_f32(self.health)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeObjectCar {
   /// Import car object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -47,15 +56,15 @@ impl LtxImportExport for AlifeObjectCar {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       skeleton: AlifeObjectSkeleton::import(section_name, ltx)?,
       health: section.read_field("car.health")?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
 
     ltx.with_section(section_name).set("car.health", self.health);
@@ -70,15 +79,16 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_ltx::Ltx;
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_car::AlifeObjectCar;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // Shaped like the version 128 cars in the Call of Chernobyl and Anomaly spawns.
   fn new_mock(health: f32) -> AlifeObjectCar {
@@ -108,25 +118,9 @@ mod tests {
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
     let original: AlifeObjectCar = new_mock(1.0);
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 96);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 96);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 96 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeObjectCar::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (96, 0, original));
 
     Ok(())
   }
@@ -134,16 +128,8 @@ mod tests {
   // The engine divides health above one; keeping the stored value keeps unpack and pack byte identical.
   #[test]
   fn test_read_write_preserves_health_above_one() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "health_above_one.chunk");
     let original: AlifeObjectCar = new_mock(85.0);
-
-    original.write(&mut writer)?;
-    writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-    let read: AlifeObjectCar = AlifeObjectCar::read(&mut reader)?;
+    let (_, _, read): (usize, usize, AlifeObjectCar) = original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?;
 
     assert_eq!(read.health, 85.0);
     assert_eq!(read, original);
@@ -157,13 +143,16 @@ mod tests {
     let mut ltx: Ltx = Ltx::new();
     let original: AlifeObjectCar = new_mock(85.0);
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
-    assert_eq!(AlifeObjectCar::import("data", &source)?, original);
+    assert_eq!(
+      AlifeObjectCar::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

@@ -1,9 +1,7 @@
-use std::ops::Deref;
-
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
+use xrf_ltx::{LtxRead, LtxWrite};
 use xrf_math::Vector3d;
 
 use crate::data::alife::inherited::alife_actor::AlifeActor;
@@ -57,7 +55,6 @@ use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_sim_faction:
 use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_smart_terrain::AlifeClearSkySmartTerrain;
 use crate::data::alife::packet::alife_built_fields::{AlifeBuiltDestination, AlifeBuiltFields};
 use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 use crate::data::generic::shape::Shape;
@@ -131,29 +128,47 @@ impl AlifeObjectInherited {
       AlifeClass::SeActor => Self::SeActor(Box::new(AlifeActor::read(spawn, update, layout)?)),
       AlifeClass::SeStalker => Self::SeStalker(Box::new(AlifeStalker::read(spawn, update, layout)?)),
       AlifeClass::SeMonster => Self::SeMonster(Box::new(AlifeMonster::read(spawn, update, layout)?)),
-      AlifeClass::CseAlifeObjectBreakable => Self::CseAlifeObjectBreakable(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeObjectClimable => {
-        Self::CseAlifeObjectClimable(Box::new(AlifeObjectClimable::read_state(spawn, layout)?))
+      AlifeClass::CseAlifeObjectBreakable => {
+        Self::CseAlifeObjectBreakable(Box::new(AlifeObjectBreakable::read(spawn, update, layout)?))
       }
-      AlifeClass::CseAlifeGraphPoint => Self::CseAlifeGraphPoint(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeSpaceRestrictor => Self::CseAlifeSpaceRestrictor(Box::new(spawn.read_xr()?)),
-      AlifeClass::SeSmartCover => Self::SeSmartCover(Box::new(AlifeSmartCover::read_state(spawn, layout)?)),
-      AlifeClass::CseAlifeAnomalousZone => Self::CseAlifeAnomalousZone(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeTorridZone => Self::CseAlifeTorridZone(Box::new(spawn.read_xr()?)),
-      AlifeClass::SeSmartTerrain => Self::SeSmartTerrain(Box::new(spawn.read_xr()?)),
-      AlifeClass::SeLevelChanger => Self::SeLevelChanger(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeTeamBaseZone => Self::CseAlifeTeamBaseZone(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeZoneVisual => Self::CseAlifeZoneVisual(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeCar => Self::CseAlifeCar(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeTrader => Self::CseAlifeTrader(Box::new(AlifeObjectTrader::read_state(spawn, layout)?)),
+      AlifeClass::CseAlifeObjectClimable => {
+        Self::CseAlifeObjectClimable(Box::new(AlifeObjectClimable::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeGraphPoint => {
+        Self::CseAlifeGraphPoint(Box::new(AlifeGraphPoint::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeSpaceRestrictor => {
+        Self::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor::read(spawn, update, layout)?))
+      }
+      AlifeClass::SeSmartCover => Self::SeSmartCover(Box::new(AlifeSmartCover::read(spawn, update, layout)?)),
+      AlifeClass::CseAlifeAnomalousZone => {
+        Self::CseAlifeAnomalousZone(Box::new(AlifeAnomalousZone::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeTorridZone => {
+        Self::CseAlifeTorridZone(Box::new(AlifeObjectTorridZone::read(spawn, update, layout)?))
+      }
+      AlifeClass::SeSmartTerrain => Self::SeSmartTerrain(Box::new(AlifeSmartTerrain::read(spawn, update, layout)?)),
+      AlifeClass::SeLevelChanger => Self::SeLevelChanger(Box::new(AlifeLevelChanger::read(spawn, update, layout)?)),
+      AlifeClass::CseAlifeTeamBaseZone => {
+        Self::CseAlifeTeamBaseZone(Box::new(AlifeTeamBaseZone::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeZoneVisual => {
+        Self::CseAlifeZoneVisual(Box::new(AlifeZoneVisual::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeCar => Self::CseAlifeCar(Box::new(AlifeObjectCar::read(spawn, update, layout)?)),
+      AlifeClass::CseAlifeTrader => Self::CseAlifeTrader(Box::new(AlifeObjectTrader::read(spawn, update, layout)?)),
       AlifeClass::CseAlifeObjectPhysic => {
         Self::CseAlifeObjectPhysic(Box::new(AlifeObjectPhysic::read(spawn, update, layout)?))
       }
-      AlifeClass::CseAlifeHelicopter => Self::CseAlifeHelicopter(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeInventoryBox => {
-        Self::CseAlifeInventoryBox(Box::new(AlifeObjectInventoryBox::read_state(spawn, layout)?))
+      AlifeClass::CseAlifeHelicopter => {
+        Self::CseAlifeHelicopter(Box::new(AlifeObjectHelicopter::read(spawn, update, layout)?))
       }
-      AlifeClass::CseAlifeObjectHangingLamp => Self::CseAlifeObjectHangingLamp(Box::new(spawn.read_xr()?)),
+      AlifeClass::CseAlifeInventoryBox => {
+        Self::CseAlifeInventoryBox(Box::new(AlifeObjectInventoryBox::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeObjectHangingLamp => {
+        Self::CseAlifeObjectHangingLamp(Box::new(AlifeObjectHangingLamp::read(spawn, update, layout)?))
+      }
       AlifeClass::CseAlifeItem => Self::CseAlifeItem(Box::new(AlifeObjectItem::read(spawn, update, layout)?)),
       AlifeClass::CseAlifeItemExplosive => {
         Self::CseAlifeItemExplosive(Box::new(AlifeObjectItemExplosive::read(spawn, update, layout)?))
@@ -202,14 +217,19 @@ impl AlifeObjectInherited {
       AlifeClass::CseAlifeCreaturePhantom => {
         Self::CseAlifeCreaturePhantom(Box::new(AlifeObjectCreature::read(spawn, update, layout)?))
       }
-      AlifeClass::CseAlifeDynamicObjectVisual => Self::CseAlifeDynamicObjectVisual(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeObjectProjector => Self::CseAlifeObjectProjector(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifePhSkeletonObject => Self::CseAlifePhSkeletonObject(Box::new(spawn.read_xr()?)),
-      AlifeClass::CseAlifeStationaryMGun => Self::CseAlifeStationaryMGun(Box::new(AlifeObjectStationaryMgun::read::<
-        _,
-        _,
-      >(spawn, update, layout)?)),
-      AlifeClass::SimSquadScripted => Self::SimSquadScripted(Box::new(spawn.read_xr()?)),
+      AlifeClass::CseAlifeDynamicObjectVisual => {
+        Self::CseAlifeDynamicObjectVisual(Box::new(AlifeObjectDynamicVisual::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeObjectProjector => {
+        Self::CseAlifeObjectProjector(Box::new(AlifeObjectDynamicVisual::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifePhSkeletonObject => {
+        Self::CseAlifePhSkeletonObject(Box::new(AlifeObjectPhSkeletonObject::read(spawn, update, layout)?))
+      }
+      AlifeClass::CseAlifeStationaryMGun => {
+        Self::CseAlifeStationaryMGun(Box::new(AlifeObjectStationaryMgun::read(spawn, update, layout)?))
+      }
+      AlifeClass::SimSquadScripted => Self::SimSquadScripted(Box::new(AlifeSquad::read(spawn, update, layout)?)),
       AlifeClass::ClearSkySeActor => Self::ClearSkySeActor(Box::new(AlifeClearSkyActor::read(spawn, update, layout)?)),
       AlifeClass::ClearSkySeStalker => {
         Self::ClearSkySeStalker(Box::new(AlifeClearSkyStalker::read(spawn, update, layout)?))
@@ -218,10 +238,10 @@ impl AlifeObjectInherited {
         Self::ClearSkySeMonster(Box::new(AlifeClearSkyMonster::read(spawn, update, layout)?))
       }
       AlifeClass::ClearSkySeSmartTerrain => {
-        Self::ClearSkySeSmartTerrain(Box::new(AlifeClearSkySmartTerrain::read_state(spawn, layout)?))
+        Self::ClearSkySeSmartTerrain(Box::new(AlifeClearSkySmartTerrain::read(spawn, update, layout)?))
       }
       AlifeClass::ClearSkySeSimFaction => {
-        Self::ClearSkySeSimFaction(Box::new(AlifeClearSkySimFaction::read_state(spawn, layout)?))
+        Self::ClearSkySeSimFaction(Box::new(AlifeClearSkySimFaction::read(spawn, update, layout)?))
       }
       AlifeClass::Unknown => return Err(Self::new_unknown_class_error()),
     })
@@ -810,8 +830,24 @@ impl AlifeObjectInherited {
       Self::SeActor(object) => object.set_spawned_update(header),
       Self::SeStalker(object) => object.set_spawned_update(header),
       Self::SeMonster(object) => object.set_spawned_update(header),
+      Self::CseAlifeObjectBreakable(object) => object.set_spawned_update(header),
+      Self::CseAlifeObjectClimable(object) => object.set_spawned_update(header),
+      Self::CseAlifeGraphPoint(object) => object.set_spawned_update(header),
+      Self::CseAlifeSpaceRestrictor(object) => object.set_spawned_update(header),
+      Self::SeSmartCover(object) => object.set_spawned_update(header),
+      Self::CseAlifeAnomalousZone(object) => object.set_spawned_update(header),
+      Self::CseAlifeTorridZone(object) => object.set_spawned_update(header),
+      Self::SeSmartTerrain(object) => object.set_spawned_update(header),
+      Self::SeLevelChanger(object) => object.set_spawned_update(header),
+      Self::CseAlifeTeamBaseZone(object) => object.set_spawned_update(header),
+      Self::CseAlifeZoneVisual(object) => object.set_spawned_update(header),
+      Self::CseAlifeCar(object) => object.set_spawned_update(header),
+      Self::CseAlifeTrader(object) => object.set_spawned_update(header),
       Self::CseAlifeObjectPhysic(object) => object.set_spawned_update(header),
-      Self::CseAlifeItem(object) | Self::CseAlifeItemBolt(object) => object.set_spawned_update(header),
+      Self::CseAlifeHelicopter(object) => object.set_spawned_update(header),
+      Self::CseAlifeInventoryBox(object) => object.set_spawned_update(header),
+      Self::CseAlifeObjectHangingLamp(object) => object.set_spawned_update(header),
+      Self::CseAlifeItem(object) => object.set_spawned_update(header),
       Self::CseAlifeItemExplosive(object) => object.set_spawned_update(header),
       Self::CseAlifeItemPda(object) => object.set_spawned_update(header),
       Self::CseAlifeItemAmmo(object) => object.set_spawned_update(header),
@@ -824,34 +860,21 @@ impl AlifeObjectInherited {
       Self::CseAlifeItemWeaponShotgun(object) => object.set_spawned_update(header),
       Self::CseAlifeItemWeaponMagazined(object) => object.set_spawned_update(header),
       Self::CseAlifeItemWeaponMagazinedWGl(object) => object.set_spawned_update(header),
+      Self::CseAlifeItemBolt(object) => object.set_spawned_update(header),
       Self::CseAlifeItemTorch(object) => object.set_spawned_update(header),
       Self::CseAlifeItemDocument(object) => object.set_spawned_update(header),
-      Self::CseAlifeCreatureCrow(object) | Self::CseAlifeCreaturePhantom(object) => object.set_spawned_update(header),
+      Self::CseAlifeCreatureCrow(object) => object.set_spawned_update(header),
+      Self::CseAlifeCreaturePhantom(object) => object.set_spawned_update(header),
+      Self::CseAlifeDynamicObjectVisual(object) => object.set_spawned_update(header),
+      Self::CseAlifeObjectProjector(object) => object.set_spawned_update(header),
+      Self::CseAlifePhSkeletonObject(object) => object.set_spawned_update(header),
       Self::CseAlifeStationaryMGun(object) => object.set_spawned_update(header),
+      Self::SimSquadScripted(object) => object.set_spawned_update(header),
       Self::ClearSkySeActor(object) => object.set_spawned_update(header),
       Self::ClearSkySeStalker(object) => object.set_spawned_update(header),
       Self::ClearSkySeMonster(object) => object.set_spawned_update(header),
-      Self::ClearSkySeSmartTerrain(_) | Self::ClearSkySeSimFaction(_) => {}
-      Self::CseAlifeObjectBreakable(_)
-      | Self::CseAlifeObjectClimable(_)
-      | Self::CseAlifeGraphPoint(_)
-      | Self::CseAlifeSpaceRestrictor(_)
-      | Self::SeSmartCover(_)
-      | Self::CseAlifeAnomalousZone(_)
-      | Self::CseAlifeTorridZone(_)
-      | Self::SeSmartTerrain(_)
-      | Self::SeLevelChanger(_)
-      | Self::CseAlifeTeamBaseZone(_)
-      | Self::CseAlifeZoneVisual(_)
-      | Self::CseAlifeCar(_)
-      | Self::CseAlifeTrader(_)
-      | Self::CseAlifeHelicopter(_)
-      | Self::CseAlifeInventoryBox(_)
-      | Self::CseAlifeObjectHangingLamp(_)
-      | Self::CseAlifeDynamicObjectVisual(_)
-      | Self::CseAlifeObjectProjector(_)
-      | Self::CseAlifePhSkeletonObject(_)
-      | Self::SimSquadScripted(_) => {}
+      Self::ClearSkySeSmartTerrain(object) => object.set_spawned_update(header),
+      Self::ClearSkySeSimFaction(object) => object.set_spawned_update(header),
     }
   }
 
@@ -866,23 +889,23 @@ impl AlifeObjectInherited {
       Self::SeActor(object) => object.write(spawn, update, layout)?,
       Self::SeStalker(object) => object.write(spawn, update, layout)?,
       Self::SeMonster(object) => object.write(spawn, update, layout)?,
-      Self::CseAlifeObjectBreakable(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeObjectClimable(object) => object.write_state(spawn, layout)?,
-      Self::CseAlifeGraphPoint(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeSpaceRestrictor(object) => spawn.write_xr(object.deref())?,
-      Self::SeSmartCover(object) => object.write_state(spawn, layout)?,
-      Self::CseAlifeAnomalousZone(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeTorridZone(object) => spawn.write_xr(object.deref())?,
-      Self::SeSmartTerrain(object) => spawn.write_xr(object.deref())?,
-      Self::SeLevelChanger(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeTeamBaseZone(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeZoneVisual(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeCar(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeTrader(object) => object.write_state(spawn, layout)?,
+      Self::CseAlifeObjectBreakable(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeObjectClimable(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeGraphPoint(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeSpaceRestrictor(object) => object.write(spawn, update, layout)?,
+      Self::SeSmartCover(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeAnomalousZone(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeTorridZone(object) => object.write(spawn, update, layout)?,
+      Self::SeSmartTerrain(object) => object.write(spawn, update, layout)?,
+      Self::SeLevelChanger(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeTeamBaseZone(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeZoneVisual(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeCar(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeTrader(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeObjectPhysic(object) => object.write(spawn, update, layout)?,
-      Self::CseAlifeHelicopter(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeInventoryBox(object) => object.write_state(spawn, layout)?,
-      Self::CseAlifeObjectHangingLamp(object) => spawn.write_xr(object.deref())?,
+      Self::CseAlifeHelicopter(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeInventoryBox(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeObjectHangingLamp(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeItem(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeItemExplosive(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeItemPda(object) => object.write(spawn, update, layout)?,
@@ -901,16 +924,16 @@ impl AlifeObjectInherited {
       Self::CseAlifeItemDocument(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeCreatureCrow(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeCreaturePhantom(object) => object.write(spawn, update, layout)?,
-      Self::CseAlifeDynamicObjectVisual(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifeObjectProjector(object) => spawn.write_xr(object.deref())?,
-      Self::CseAlifePhSkeletonObject(object) => spawn.write_xr(object.deref())?,
+      Self::CseAlifeDynamicObjectVisual(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifeObjectProjector(object) => object.write(spawn, update, layout)?,
+      Self::CseAlifePhSkeletonObject(object) => object.write(spawn, update, layout)?,
       Self::CseAlifeStationaryMGun(object) => object.write(spawn, update, layout)?,
-      Self::SimSquadScripted(object) => spawn.write_xr(object.deref())?,
+      Self::SimSquadScripted(object) => object.write(spawn, update, layout)?,
       Self::ClearSkySeActor(object) => object.write(spawn, update, layout)?,
       Self::ClearSkySeStalker(object) => object.write(spawn, update, layout)?,
       Self::ClearSkySeMonster(object) => object.write(spawn, update, layout)?,
-      Self::ClearSkySeSmartTerrain(object) => object.write_state(spawn, layout)?,
-      Self::ClearSkySeSimFaction(object) => object.write_state(spawn, layout)?,
+      Self::ClearSkySeSmartTerrain(object) => object.write(spawn, update, layout)?,
+      Self::ClearSkySeSimFaction(object) => object.write(spawn, update, layout)?,
     }
 
     Ok(())
@@ -928,47 +951,51 @@ impl AlifeObjectInherited {
       AlifeClass::SeStalker => Self::SeStalker(Box::new(AlifeStalker::import(section_name, ltx, layout)?)),
       AlifeClass::SeMonster => Self::SeMonster(Box::new(AlifeMonster::import(section_name, ltx, layout)?)),
       AlifeClass::CseAlifeObjectBreakable => {
-        Self::CseAlifeObjectBreakable(Box::new(AlifeObjectBreakable::import(section_name, ltx)?))
+        Self::CseAlifeObjectBreakable(Box::new(AlifeObjectBreakable::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeObjectClimable => {
-        Self::CseAlifeObjectClimable(Box::new(AlifeObjectClimable::import_state(section_name, ltx, layout)?))
+        Self::CseAlifeObjectClimable(Box::new(AlifeObjectClimable::import(section_name, ltx, layout)?))
       }
-      AlifeClass::CseAlifeGraphPoint => Self::CseAlifeGraphPoint(Box::new(AlifeGraphPoint::import(section_name, ltx)?)),
+      AlifeClass::CseAlifeGraphPoint => {
+        Self::CseAlifeGraphPoint(Box::new(AlifeGraphPoint::import(section_name, ltx, layout)?))
+      }
       AlifeClass::CseAlifeSpaceRestrictor => {
-        Self::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor::import(section_name, ltx)?))
+        Self::CseAlifeSpaceRestrictor(Box::new(AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?))
       }
-      AlifeClass::SeSmartCover => {
-        Self::SeSmartCover(Box::new(AlifeSmartCover::import_state(section_name, ltx, layout)?))
-      }
+      AlifeClass::SeSmartCover => Self::SeSmartCover(Box::new(AlifeSmartCover::import(section_name, ltx, layout)?)),
       AlifeClass::CseAlifeAnomalousZone => {
-        Self::CseAlifeAnomalousZone(Box::new(AlifeAnomalousZone::import(section_name, ltx)?))
+        Self::CseAlifeAnomalousZone(Box::new(AlifeAnomalousZone::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeTorridZone => {
-        Self::CseAlifeTorridZone(Box::new(AlifeObjectTorridZone::import(section_name, ltx)?))
+        Self::CseAlifeTorridZone(Box::new(AlifeObjectTorridZone::import(section_name, ltx, layout)?))
       }
-      AlifeClass::SeSmartTerrain => Self::SeSmartTerrain(Box::new(AlifeSmartTerrain::import(section_name, ltx)?)),
-      AlifeClass::SeLevelChanger => Self::SeLevelChanger(Box::new(AlifeLevelChanger::import(section_name, ltx)?)),
+      AlifeClass::SeSmartTerrain => {
+        Self::SeSmartTerrain(Box::new(AlifeSmartTerrain::import(section_name, ltx, layout)?))
+      }
+      AlifeClass::SeLevelChanger => {
+        Self::SeLevelChanger(Box::new(AlifeLevelChanger::import(section_name, ltx, layout)?))
+      }
       AlifeClass::CseAlifeTeamBaseZone => {
-        Self::CseAlifeTeamBaseZone(Box::new(AlifeTeamBaseZone::import(section_name, ltx)?))
+        Self::CseAlifeTeamBaseZone(Box::new(AlifeTeamBaseZone::import(section_name, ltx, layout)?))
       }
-      AlifeClass::CseAlifeZoneVisual => Self::CseAlifeZoneVisual(Box::new(AlifeZoneVisual::import(section_name, ltx)?)),
-      AlifeClass::CseAlifeCar => Self::CseAlifeCar(Box::new(AlifeObjectCar::import(section_name, ltx)?)),
+      AlifeClass::CseAlifeZoneVisual => {
+        Self::CseAlifeZoneVisual(Box::new(AlifeZoneVisual::import(section_name, ltx, layout)?))
+      }
+      AlifeClass::CseAlifeCar => Self::CseAlifeCar(Box::new(AlifeObjectCar::import(section_name, ltx, layout)?)),
       AlifeClass::CseAlifeTrader => {
-        Self::CseAlifeTrader(Box::new(AlifeObjectTrader::import_state(section_name, ltx, layout)?))
+        Self::CseAlifeTrader(Box::new(AlifeObjectTrader::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeObjectPhysic => {
         Self::CseAlifeObjectPhysic(Box::new(AlifeObjectPhysic::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeHelicopter => {
-        Self::CseAlifeHelicopter(Box::new(AlifeObjectHelicopter::import(section_name, ltx)?))
+        Self::CseAlifeHelicopter(Box::new(AlifeObjectHelicopter::import(section_name, ltx, layout)?))
       }
-      AlifeClass::CseAlifeInventoryBox => Self::CseAlifeInventoryBox(Box::new(AlifeObjectInventoryBox::import_state(
-        section_name,
-        ltx,
-        layout,
-      )?)),
+      AlifeClass::CseAlifeInventoryBox => {
+        Self::CseAlifeInventoryBox(Box::new(AlifeObjectInventoryBox::import(section_name, ltx, layout)?))
+      }
       AlifeClass::CseAlifeObjectHangingLamp => {
-        Self::CseAlifeObjectHangingLamp(Box::new(AlifeObjectHangingLamp::import(section_name, ltx)?))
+        Self::CseAlifeObjectHangingLamp(Box::new(AlifeObjectHangingLamp::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeItem => Self::CseAlifeItem(Box::new(AlifeObjectItem::import(section_name, ltx, layout)?)),
       AlifeClass::CseAlifeItemExplosive => {
@@ -1023,18 +1050,18 @@ impl AlifeObjectInherited {
         Self::CseAlifeCreaturePhantom(Box::new(AlifeObjectCreature::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeDynamicObjectVisual => {
-        Self::CseAlifeDynamicObjectVisual(Box::new(AlifeObjectDynamicVisual::import(section_name, ltx)?))
+        Self::CseAlifeDynamicObjectVisual(Box::new(AlifeObjectDynamicVisual::import(section_name, ltx, layout)?))
       }
       AlifeClass::CseAlifeObjectProjector => {
-        Self::CseAlifeObjectProjector(Box::new(AlifeObjectDynamicVisual::import(section_name, ltx)?))
+        Self::CseAlifeObjectProjector(Box::new(AlifeObjectDynamicVisual::import(section_name, ltx, layout)?))
       }
-      AlifeClass::CseAlifePhSkeletonObject => {
-        Self::CseAlifePhSkeletonObject(Box::new(AlifeObjectPhSkeletonObject::import(section_name, ltx)?))
-      }
+      AlifeClass::CseAlifePhSkeletonObject => Self::CseAlifePhSkeletonObject(Box::new(
+        AlifeObjectPhSkeletonObject::import(section_name, ltx, layout)?,
+      )),
       AlifeClass::CseAlifeStationaryMGun => {
         Self::CseAlifeStationaryMGun(Box::new(AlifeObjectStationaryMgun::import(section_name, ltx, layout)?))
       }
-      AlifeClass::SimSquadScripted => Self::SimSquadScripted(Box::new(AlifeSquad::import(section_name, ltx)?)),
+      AlifeClass::SimSquadScripted => Self::SimSquadScripted(Box::new(AlifeSquad::import(section_name, ltx, layout)?)),
       AlifeClass::ClearSkySeActor => {
         Self::ClearSkySeActor(Box::new(AlifeClearSkyActor::import(section_name, ltx, layout)?))
       }
@@ -1044,14 +1071,12 @@ impl AlifeObjectInherited {
       AlifeClass::ClearSkySeMonster => {
         Self::ClearSkySeMonster(Box::new(AlifeClearSkyMonster::import(section_name, ltx, layout)?))
       }
-      AlifeClass::ClearSkySeSmartTerrain => Self::ClearSkySeSmartTerrain(Box::new(
-        AlifeClearSkySmartTerrain::import_state(section_name, ltx, layout)?,
-      )),
-      AlifeClass::ClearSkySeSimFaction => Self::ClearSkySeSimFaction(Box::new(AlifeClearSkySimFaction::import_state(
-        section_name,
-        ltx,
-        layout,
-      )?)),
+      AlifeClass::ClearSkySeSmartTerrain => {
+        Self::ClearSkySeSmartTerrain(Box::new(AlifeClearSkySmartTerrain::import(section_name, ltx, layout)?))
+      }
+      AlifeClass::ClearSkySeSimFaction => {
+        Self::ClearSkySeSimFaction(Box::new(AlifeClearSkySimFaction::import(section_name, ltx, layout)?))
+      }
       AlifeClass::Unknown => return Err(Self::new_unknown_class_error()),
     })
   }
@@ -1062,23 +1087,23 @@ impl AlifeObjectInherited {
       Self::SeActor(object) => object.export(section_name, ltx, layout),
       Self::SeStalker(object) => object.export(section_name, ltx, layout),
       Self::SeMonster(object) => object.export(section_name, ltx, layout),
-      Self::CseAlifeObjectBreakable(object) => object.export(section_name, ltx),
-      Self::CseAlifeObjectClimable(object) => object.export_state(section_name, ltx, layout),
-      Self::CseAlifeGraphPoint(object) => object.export(section_name, ltx),
-      Self::CseAlifeSpaceRestrictor(object) => object.export(section_name, ltx),
-      Self::SeSmartCover(object) => object.export_state(section_name, ltx, layout),
-      Self::CseAlifeAnomalousZone(object) => object.export(section_name, ltx),
-      Self::CseAlifeTorridZone(object) => object.export(section_name, ltx),
-      Self::SeSmartTerrain(object) => object.export(section_name, ltx),
-      Self::SeLevelChanger(object) => object.export(section_name, ltx),
-      Self::CseAlifeTeamBaseZone(object) => object.export(section_name, ltx),
-      Self::CseAlifeZoneVisual(object) => object.export(section_name, ltx),
-      Self::CseAlifeCar(object) => object.export(section_name, ltx),
-      Self::CseAlifeTrader(object) => object.export_state(section_name, ltx, layout),
+      Self::CseAlifeObjectBreakable(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeObjectClimable(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeGraphPoint(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeSpaceRestrictor(object) => object.export(section_name, ltx, layout),
+      Self::SeSmartCover(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeAnomalousZone(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeTorridZone(object) => object.export(section_name, ltx, layout),
+      Self::SeSmartTerrain(object) => object.export(section_name, ltx, layout),
+      Self::SeLevelChanger(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeTeamBaseZone(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeZoneVisual(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeCar(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeTrader(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeObjectPhysic(object) => object.export(section_name, ltx, layout),
-      Self::CseAlifeHelicopter(object) => object.export(section_name, ltx),
-      Self::CseAlifeInventoryBox(object) => object.export_state(section_name, ltx, layout),
-      Self::CseAlifeObjectHangingLamp(object) => object.export(section_name, ltx),
+      Self::CseAlifeHelicopter(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeInventoryBox(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeObjectHangingLamp(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeItem(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeItemExplosive(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeItemPda(object) => object.export(section_name, ltx, layout),
@@ -1097,16 +1122,16 @@ impl AlifeObjectInherited {
       Self::CseAlifeItemDocument(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeCreatureCrow(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeCreaturePhantom(object) => object.export(section_name, ltx, layout),
-      Self::CseAlifeDynamicObjectVisual(object) => object.export(section_name, ltx),
-      Self::CseAlifeObjectProjector(object) => object.export(section_name, ltx),
-      Self::CseAlifePhSkeletonObject(object) => object.export(section_name, ltx),
+      Self::CseAlifeDynamicObjectVisual(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifeObjectProjector(object) => object.export(section_name, ltx, layout),
+      Self::CseAlifePhSkeletonObject(object) => object.export(section_name, ltx, layout),
       Self::CseAlifeStationaryMGun(object) => object.export(section_name, ltx, layout),
-      Self::SimSquadScripted(object) => object.export(section_name, ltx),
+      Self::SimSquadScripted(object) => object.export(section_name, ltx, layout),
       Self::ClearSkySeActor(object) => object.export(section_name, ltx, layout),
       Self::ClearSkySeStalker(object) => object.export(section_name, ltx, layout),
       Self::ClearSkySeMonster(object) => object.export(section_name, ltx, layout),
-      Self::ClearSkySeSmartTerrain(object) => object.export_state(section_name, ltx, layout),
-      Self::ClearSkySeSimFaction(object) => object.export_state(section_name, ltx, layout),
+      Self::ClearSkySeSmartTerrain(object) => object.export(section_name, ltx, layout),
+      Self::ClearSkySeSimFaction(object) => object.export(section_name, ltx, layout),
     }
   }
 }

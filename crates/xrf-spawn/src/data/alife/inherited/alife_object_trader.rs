@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
-use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
+use xrf_ltx::{LtxRead, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -16,36 +16,45 @@ pub struct AlifeObjectTrader {
   pub trader: AlifeObjectTraderAbstract,
 }
 
-impl AlifeStateReadWrite for AlifeObjectTrader {
+impl AlifePacketsReadWrite for AlifeObjectTrader {
   /// Read trader data from the chunk.
   ///
   /// `CSE_ALifeTrader::STATE_Read` follows its two bases with three blocks gated below version 118,
   /// none of which the supported versions reach.
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      trader: AlifeObjectTraderAbstract::read_state(reader, layout)?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
+      trader: AlifeObjectTraderAbstract::read(spawn, update, layout)?,
     })
   }
 
   /// Write trader data into the chunk.
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    self.trader.write_state(writer, layout)
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    self.trader.write(spawn, update, layout)
   }
 
   /// Import trader object data from ltx config section.
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
-      trader: AlifeObjectTraderAbstract::import_state(section_name, ltx, layout)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
+      trader: AlifeObjectTraderAbstract::import(section_name, ltx, layout)?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
-    self.trader.export_state(section_name, ltx, layout)
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
+    self.trader.export(section_name, ltx, layout)
   }
 }
 
@@ -55,7 +64,6 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::Ltx;
   use xrf_testing::GeneratedResources;
@@ -64,7 +72,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_trader::AlifeObjectTrader;
   use crate::data::alife::inherited::alife_object_trader_abstract::AlifeObjectTraderAbstract;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // Like the version 128 traders of the Call of Chernobyl and Anomaly spawns: rank and reputation have the high bit
@@ -102,20 +110,9 @@ mod tests {
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
     let original: AlifeObjectTrader = new_mock();
 
-    original.write_state(&mut writer, SpawnLayout::CALL_OF_PRIPYAT)?;
-
-    assert_eq!(writer.bytes_written(), 126);
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
-    assert_eq!(
-      AlifeObjectTrader::read_state(&mut reader, SpawnLayout::CALL_OF_PRIPYAT)?,
-      original
-    );
-    reader.ensure_read("Expect the trader to be read whole")?;
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (126, 0, original));
 
     Ok(())
   }
@@ -126,14 +123,14 @@ mod tests {
     let mut ltx: Ltx = Ltx::new();
     let original: AlifeObjectTrader = new_mock();
 
-    original.export_state("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
     assert_eq!(
-      AlifeObjectTrader::import_state("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      AlifeObjectTrader::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
       original
     );
 

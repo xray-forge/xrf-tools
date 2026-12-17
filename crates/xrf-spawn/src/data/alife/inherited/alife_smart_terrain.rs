@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -47,10 +49,14 @@ impl AlifeSmartTerrain {
   }
 }
 
-impl ChunkFieldReadWrite for AlifeSmartTerrain {
+impl AlifePacketsReadWrite for AlifeSmartTerrain {
   /// Read ALife smart terrain data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    let base: AlifeSmartZone = reader.read_xr::<AlifeSmartZone>()?;
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeSmartZone = AlifeSmartZone::read(spawn, update, layout)?;
     let [
       arriving_objects_count,
       object_job_descriptors_count,
@@ -59,17 +65,17 @@ impl ChunkFieldReadWrite for AlifeSmartTerrain {
       respawn_point,
       staying_objects_count,
     ] = ScriptSaveMarker::read_or_constructed(
-      reader,
+      spawn,
       Self::SCRIPT_CLASS,
       || [0; 6],
-      |reader| {
+      |spawn| {
         Ok([
-          reader.read_u8()?,
-          reader.read_u8()?,
-          reader.read_u8()?,
-          reader.read_u8()?,
-          reader.read_u8()?,
-          reader.read_u8()?,
+          spawn.read_u8()?,
+          spawn.read_u8()?,
+          spawn.read_u8()?,
+          spawn.read_u8()?,
+          spawn.read_u8()?,
+          spawn.read_u8()?,
         ])
       },
     )?;
@@ -89,27 +95,30 @@ impl ChunkFieldReadWrite for AlifeSmartTerrain {
   }
 
   /// Write smart terrain data into the writer.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     self.ensure_compiled_state()?;
 
-    writer.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
-    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
-      writer.write_u8(self.arriving_objects_count)?;
-      writer.write_u8(self.object_job_descriptors_count)?;
-      writer.write_u8(self.dead_objects_infos_count)?;
-      writer.write_u8(self.smart_terrain_actor_control)?;
-      writer.write_u8(self.respawn_point)?;
-      writer.write_u8(self.staying_objects_count)?;
+    ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
+      spawn.write_u8(self.arriving_objects_count)?;
+      spawn.write_u8(self.object_job_descriptors_count)?;
+      spawn.write_u8(self.dead_objects_infos_count)?;
+      spawn.write_u8(self.smart_terrain_actor_control)?;
+      spawn.write_u8(self.respawn_point)?;
+      spawn.write_u8(self.staying_objects_count)?;
 
       Ok(())
     })
   }
-}
 
-impl LtxImportExport for AlifeSmartTerrain {
   /// Import ALife smart terrain data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -119,7 +128,7 @@ impl LtxImportExport for AlifeSmartTerrain {
     })?;
 
     Ok(Self {
-      base: AlifeSmartZone::import(section_name, ltx)?,
+      base: AlifeSmartZone::import(section_name, ltx, layout)?,
       arriving_objects_count: section.read_field("arriving_objects_count")?,
       object_job_descriptors_count: section.read_field("object_job_descriptors_count")?,
       dead_objects_infos_count: section.read_field("dead_objects_infos_count")?,
@@ -130,8 +139,8 @@ impl LtxImportExport for AlifeSmartTerrain {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -148,15 +157,16 @@ impl LtxImportExport for AlifeSmartTerrain {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::inherited::alife_smart_terrain::AlifeSmartTerrain;
   use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   fn new_terrain() -> AlifeSmartTerrain {
@@ -200,25 +210,12 @@ mod tests {
   #[test]
   fn test_read_write() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
     let original: AlifeSmartTerrain = new_terrain();
 
-    original.write(&mut writer)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    assert_eq!(writer.bytes_written(), 114);
     assert_eq!(writer.buffer[112..], [6, 0]);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 114);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 114 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeSmartTerrain::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (114, 0, original));
 
     Ok(())
   }
@@ -231,7 +228,11 @@ mod tests {
     terrain.respawn_point = 1;
 
     let error: String = terrain
-      .write(&mut ChunkWriter::new())
+      .write(
+        &mut ChunkWriter::new(),
+        &mut ChunkWriter::new(),
+        SpawnLayout::CALL_OF_PRIPYAT,
+      )
       .expect_err("a respawn point without its records")
       .to_string();
 

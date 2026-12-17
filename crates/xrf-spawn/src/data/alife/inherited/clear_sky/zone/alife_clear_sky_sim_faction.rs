@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
@@ -39,25 +39,29 @@ impl AlifeClearSkySimFaction {
   const CONSTRUCTED: [u8; 3] = [0, 0, 0];
 }
 
-impl AlifeStateReadWrite for AlifeClearSkySimFaction {
+impl AlifePacketsReadWrite for AlifeClearSkySimFaction {
   /// Read the faction's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
   /// form ending at the smart zone takes the constructor's values.
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
-    let base: AlifeSmartZone = reader.read_xr()?;
+    let base: AlifeSmartZone = AlifeSmartZone::read(spawn, update, layout)?;
     let [community_player, start_position_filled, current_expansion_level] = ScriptSaveMarker::read_or_constructed(
-      reader,
+      spawn,
       Self::SCRIPT_CLASS,
       || Self::CONSTRUCTED,
-      |reader| {
-        let fields: [u8; 3] = [reader.read_u8()?, reader.read_u8()?, reader.read_u8()?];
+      |spawn| {
+        let fields: [u8; 3] = [spawn.read_u8()?, spawn.read_u8()?, spawn.read_u8()?];
 
-        ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "last spawn time", Self::NIL_TIME)?;
-        ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "squads' targets count", 0)?;
-        ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "random tasks count", 0)?;
-        ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "attack counts count", 0)?;
-        ScriptAbsentState::read_u16(reader, Self::SCRIPT_CLASS, "squads count", 0)?;
+        ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "last spawn time", Self::NIL_TIME)?;
+        ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "squads' targets count", 0)?;
+        ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "random tasks count", 0)?;
+        ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "attack counts count", 0)?;
+        ScriptAbsentState::read_u16(spawn, Self::SCRIPT_CLASS, "squads count", 0)?;
 
         Ok(fields)
       },
@@ -71,25 +75,30 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
-    writer.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
-    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
-      writer.write_u8(self.community_player)?;
-      writer.write_u8(self.start_position_filled)?;
-      writer.write_u8(self.current_expansion_level)?;
-      writer.write_u8(Self::NIL_TIME)?;
+    ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
+      spawn.write_u8(self.community_player)?;
+      spawn.write_u8(self.start_position_filled)?;
+      spawn.write_u8(self.current_expansion_level)?;
+      spawn.write_u8(Self::NIL_TIME)?;
       // No squads' targets, random tasks, attack counts or squads.
-      writer.write_u8(0)?;
-      writer.write_u8(0)?;
-      writer.write_u8(0)?;
-      writer.write_u16(0)
+      spawn.write_u8(0)?;
+      spawn.write_u8(0)?;
+      spawn.write_u8(0)?;
+      spawn.write_u16(0)
     })
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
@@ -101,15 +110,15 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
     })?;
 
     Ok(Self {
-      base: AlifeSmartZone::import(section_name, ltx)?,
+      base: AlifeSmartZone::import(section_name, ltx, layout)?,
       community_player: section.read_field("sim_faction.community_player")?,
       start_position_filled: section.read_field("sim_faction.start_position_filled")?,
       current_expansion_level: section.read_field("sim_faction.current_expansion_level")?,
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -123,7 +132,7 @@ impl AlifeStateReadWrite for AlifeClearSkySimFaction {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::{ChunkFieldReplay, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
   use xrf_math::{Sphere, Vector3d};
@@ -132,8 +141,9 @@ mod tests {
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
   use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_sim_faction::AlifeClearSkySimFaction;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::shape::Shape;
 
   fn new_faction() -> AlifeClearSkySimFaction {
@@ -169,20 +179,16 @@ mod tests {
     let original: AlifeClearSkySimFaction = new_faction();
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    original.write_state(&mut writer, SpawnLayout::CLEAR_SKY)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CLEAR_SKY)?;
 
     assert_eq!(
       writer.buffer[writer.buffer.len() - 11..],
       [0, 0, 0, 255, 0, 0, 0, 0, 0, 9, 0]
     );
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
     assert_eq!(
-      AlifeClearSkySimFaction::read_state(&mut reader, SpawnLayout::CLEAR_SKY)?,
-      original
+      original.read_back(SpawnLayout::CLEAR_SKY)?,
+      (writer.buffer.len(), 0, original)
     );
-    assert!(reader.is_ended());
 
     Ok(())
   }
@@ -192,14 +198,15 @@ mod tests {
   fn refuses_a_last_spawn_time() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    new_faction().write_state(&mut writer, SpawnLayout::CLEAR_SKY)?;
+    new_faction().write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CLEAR_SKY)?;
 
     let time_at: usize = writer.buffer.len() - 8;
 
     writer.buffer[time_at] = 0;
 
-    let error: String = AlifeClearSkySimFaction::read_state(
+    let error: String = AlifeClearSkySimFaction::read(
       &mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(&writer.buffer)?,
+      &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields),
       SpawnLayout::CLEAR_SKY,
     )
     .expect_err("a zero time")
@@ -216,10 +223,10 @@ mod tests {
     let mut ltx: Ltx = Ltx::new();
 
     original.current_expansion_level = 3;
-    original.export_state("data", &mut ltx, SpawnLayout::CLEAR_SKY)?;
+    original.export("data", &mut ltx, SpawnLayout::CLEAR_SKY)?;
 
     assert_eq!(
-      AlifeClearSkySimFaction::import_state("data", &ltx, SpawnLayout::CLEAR_SKY)?,
+      AlifeClearSkySimFaction::import("data", &ltx, SpawnLayout::CLEAR_SKY)?,
       original
     );
 

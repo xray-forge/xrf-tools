@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `CSE_ALifeInventoryBox`. Up to spawn version 124 the packet stores none of its own fields, which then hold the
@@ -51,9 +51,13 @@ impl AlifeObjectInventoryBox {
   }
 }
 
-impl AlifeStateReadWrite for AlifeObjectInventoryBox {
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    let base: AlifeObjectDynamicVisual = reader.read_xr()?;
+impl AlifePacketsReadWrite for AlifeObjectInventoryBox {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual::read(spawn, update, layout)?;
 
     if !layout.has_inventory_box_access() {
       return Ok(Self::new_default_access(base));
@@ -61,26 +65,31 @@ impl AlifeStateReadWrite for AlifeObjectInventoryBox {
 
     Ok(Self {
       base,
-      can_take: reader.read_u8()?,
-      is_closed: reader.read_u8()?,
-      tip: reader.read_w1251_string()?,
+      can_take: spawn.read_u8()?,
+      is_closed: spawn.read_u8()?,
+      tip: spawn.read_w1251_string()?,
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     self.ensure_access_fits(layout)?;
-    writer.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
     if layout.has_inventory_box_access() {
-      writer.write_u8(self.can_take)?;
-      writer.write_u8(self.is_closed)?;
-      writer.write_w1251_string(&self.tip)?;
+      spawn.write_u8(self.can_take)?;
+      spawn.write_u8(self.is_closed)?;
+      spawn.write_w1251_string(&self.tip)?;
     }
 
     Ok(())
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -88,7 +97,7 @@ impl AlifeStateReadWrite for AlifeObjectInventoryBox {
         file!()
       ))
     })?;
-    let base: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual::import(section_name, ltx)?;
+    let base: AlifeObjectDynamicVisual = AlifeObjectDynamicVisual::import(section_name, ltx, layout)?;
 
     if !layout.has_inventory_box_access() {
       return Ok(Self::new_default_access(base));
@@ -102,9 +111,9 @@ impl AlifeStateReadWrite for AlifeObjectInventoryBox {
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_access_fits(layout)?;
-    self.base.export(section_name, ltx)?;
+    self.base.export(section_name, ltx, layout)?;
 
     if layout.has_inventory_box_access() {
       ltx
@@ -124,7 +133,7 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::Ltx;
   use xrf_testing::GeneratedResources;
@@ -132,7 +141,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_inventory_box::AlifeObjectInventoryBox;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn new_inventory_box(can_take: u8, is_closed: u8, tip: &str) -> AlifeObjectInventoryBox {
@@ -164,27 +173,11 @@ mod tests {
     }
   }
 
-  fn read_back(
-    inventory_box: &AlifeObjectInventoryBox,
-    layout: SpawnLayout,
-  ) -> XrfResult<(usize, AlifeObjectInventoryBox)> {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    inventory_box.write_state(&mut writer, layout)?;
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-    let read: AlifeObjectInventoryBox = AlifeObjectInventoryBox::read_state(&mut reader, layout)?;
-
-    reader.ensure_read("Expect the inventory box to be read whole")?;
-
-    Ok((writer.buffer.len(), read))
-  }
-
   #[test]
   fn writes_access_fields_above_version_124_only() -> XrfResult {
     let inventory_box: AlifeObjectInventoryBox = new_inventory_box(1, 0, "inventory_box_use");
-    let (with_access, read_with) = read_back(&inventory_box, layout(125))?;
-    let (without_access, read_without) = read_back(&inventory_box, layout(124))?;
+    let (with_access, _, read_with) = inventory_box.read_back(layout(125))?;
+    let (without_access, _, read_without) = inventory_box.read_back(layout(124))?;
 
     // Two bytes and the tip with its terminator.
     assert_eq!(with_access, 71);
@@ -194,7 +187,7 @@ mod tests {
 
     let inventory_box: AlifeObjectInventoryBox = new_inventory_box(0, 1, "some-tip");
 
-    assert_eq!(read_back(&inventory_box, layout(128))?.1, inventory_box);
+    assert_eq!(inventory_box.read_back(layout(128))?.2, inventory_box);
 
     Ok(())
   }
@@ -207,7 +200,7 @@ mod tests {
       (new_inventory_box(1, 0, "some-tip"), "tip"),
     ] {
       let error: String = inventory_box
-        .write_state(&mut ChunkWriter::new(), layout(124))
+        .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(124))
         .expect_err("an access field the packet cannot hold")
         .to_string();
 
@@ -216,9 +209,7 @@ mod tests {
         "{error}"
       );
       assert!(
-        inventory_box
-          .export_state("data", &mut Ltx::new(), layout(124))
-          .is_err(),
+        inventory_box.export("data", &mut Ltx::new(), layout(124)).is_err(),
         "{field} in text"
       );
     }
@@ -232,7 +223,7 @@ mod tests {
     ] {
       let mut ltx: Ltx = Ltx::new();
 
-      inventory_box.export_state("data", &mut ltx, layout(version))?;
+      inventory_box.export("data", &mut ltx, layout(version))?;
 
       assert_eq!(
         ltx.get_from("data", "inventory_box.tip").is_some(),
@@ -240,7 +231,7 @@ mod tests {
         "{version}"
       );
       assert_eq!(
-        AlifeObjectInventoryBox::import_state("data", &ltx, layout(version))?,
+        AlifeObjectInventoryBox::import("data", &ltx, layout(version))?,
         inventory_box
       );
     }

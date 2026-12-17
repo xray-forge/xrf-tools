@@ -32,9 +32,13 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
   }
 
   /// Read a physic object from both packets, the state closing the update packet as [`PhysicsClosingState`] keeps it.
-  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, update: &mut U, _: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: spawn.read_xr()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
       skeleton: spawn.read_xr()?,
       physic_type: spawn.read_u32()?,
       mass: spawn.read_f32()?,
@@ -48,9 +52,9 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
     &self,
     spawn: &mut S,
     update: &mut U,
-    _: SpawnLayout,
+    layout: SpawnLayout,
   ) -> XrfResult {
-    spawn.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
     spawn.write_xr(&self.skeleton)?;
     spawn.write_u32(self.physic_type)?;
     spawn.write_f32(self.mass)?;
@@ -60,7 +64,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
   }
 
   /// Import ALife physic object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -70,7 +74,7 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       skeleton: AlifeObjectSkeleton::import(section_name, ltx)?,
       physic_type: section.read_field("physic_type")?,
       mass: section.read_field("mass")?,
@@ -80,8 +84,8 @@ impl AlifePacketsReadWrite for AlifeObjectPhysic {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
 
     ltx

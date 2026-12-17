@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_math::Vector3d;
 
 use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -32,23 +34,27 @@ impl AlifeLevelChanger {
   const CONSTRUCTED_HINT: &'static str = "level_changer_invitation";
 }
 
-impl ChunkFieldReadWrite for AlifeLevelChanger {
+impl AlifePacketsReadWrite for AlifeLevelChanger {
   /// Read ALife level changer object data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    let base: AlifeObjectSpaceRestrictor = reader.read_xr()?;
-    let dest_game_vertex_id: u16 = reader.read_u16()?;
-    let dest_level_vertex_id: u32 = reader.read_u32()?;
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor::read(spawn, update, layout)?;
+    let dest_game_vertex_id: u16 = spawn.read_u16()?;
+    let dest_level_vertex_id: u32 = spawn.read_u32()?;
     // Three floats where the angles that follow are one vector, as `STATE_Write` writes them.
-    let dest_position: Vector3d = Vector3d::new(reader.read_f32()?, reader.read_f32()?, reader.read_f32()?);
-    let dest_direction: Vector3d = reader.read_xr()?;
-    let dest_level_name: String = reader.read_w1251_string()?;
-    let dest_graph_point: String = reader.read_w1251_string()?;
-    let silent_mode: u8 = reader.read_u8()?;
+    let dest_position: Vector3d = Vector3d::new(spawn.read_f32()?, spawn.read_f32()?, spawn.read_f32()?);
+    let dest_direction: Vector3d = spawn.read_xr()?;
+    let dest_level_name: String = spawn.read_w1251_string()?;
+    let dest_graph_point: String = spawn.read_w1251_string()?;
+    let silent_mode: u8 = spawn.read_u8()?;
     let (enabled, hint): (u8, String) = ScriptSaveMarker::read_or_constructed(
-      reader,
+      spawn,
       Self::SCRIPT_CLASS,
       || (1, String::from(Self::CONSTRUCTED_HINT)),
-      |reader| Ok((reader.read_u8()?, reader.read_w1251_string()?)),
+      |spawn| Ok((spawn.read_u8()?, spawn.read_w1251_string()?)),
     )?;
 
     Ok(Self {
@@ -66,36 +72,39 @@ impl ChunkFieldReadWrite for AlifeLevelChanger {
   }
 
   /// Write object data into the writer.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
 
-    writer.write_u16(self.dest_game_vertex_id)?;
-    writer.write_u32(self.dest_level_vertex_id)?;
+    spawn.write_u16(self.dest_game_vertex_id)?;
+    spawn.write_u32(self.dest_level_vertex_id)?;
 
     // `CSE_ALifeLevelChanger::STATE_Write` puts the position down as three floats and the angles as one vector; the
     // bytes are the same, the fields are not.
     for component in self.dest_position.to_array() {
-      writer.write_f32(component)?;
+      spawn.write_f32(component)?;
     }
 
-    writer.write_xr(&self.dest_direction)?;
+    spawn.write_xr(&self.dest_direction)?;
 
-    writer.write_w1251_string(&self.dest_level_name)?;
-    writer.write_w1251_string(&self.dest_graph_point)?;
-    writer.write_u8(self.silent_mode)?;
+    spawn.write_w1251_string(&self.dest_level_name)?;
+    spawn.write_w1251_string(&self.dest_graph_point)?;
+    spawn.write_u8(self.silent_mode)?;
 
-    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
-      writer.write_u8(self.enabled)?;
-      writer.write_w1251_string(&self.hint)?;
+    ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
+      spawn.write_u8(self.enabled)?;
+      spawn.write_w1251_string(&self.hint)?;
 
       Ok(())
     })
   }
-}
 
-impl LtxImportExport for AlifeLevelChanger {
   /// Import ALife level changer object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -105,7 +114,7 @@ impl LtxImportExport for AlifeLevelChanger {
     })?;
 
     Ok(Self {
-      base: AlifeObjectSpaceRestrictor::import(section_name, ltx)?,
+      base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
       dest_game_vertex_id: section.read_field("level_changer.dest_game_vertex_id")?,
       dest_level_vertex_id: section.read_field("level_changer.dest_level_vertex_id")?,
       dest_position: section.read_field("level_changer.dest_position")?,
@@ -119,8 +128,8 @@ impl LtxImportExport for AlifeLevelChanger {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -144,21 +153,22 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_level_changer::AlifeLevelChanger;
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   #[test]
   fn test_read_write() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
 
     let original: AlifeLevelChanger = AlifeLevelChanger {
       base: AlifeObjectSpaceRestrictor {
@@ -197,24 +207,11 @@ mod tests {
       hint: String::from("hint"),
     };
 
-    original.write(&mut writer)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    assert_eq!(writer.bytes_written(), 173);
     // The script's marker counts its flag and the hint with its terminator, whatever the hint says.
     assert_eq!(writer.buffer[171..], [6, 0]);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 173);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 173 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-    let read_object: AlifeLevelChanger = AlifeLevelChanger::read(&mut reader)?;
-
-    assert_eq!(read_object, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (173, 0, original));
 
     Ok(())
   }
@@ -261,13 +258,16 @@ mod tests {
       hint: String::from("hint"),
     };
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
-    assert_eq!(AlifeLevelChanger::import("data", &source)?, original);
+    assert_eq!(
+      AlifeLevelChanger::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

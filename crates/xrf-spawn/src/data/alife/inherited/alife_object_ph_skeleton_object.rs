@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// A physics skeleton object, `CSE_ALifePHSkeletonObject`: a visual with a physics skeleton, such as a corpse left as
 /// a prop. Its update packet is empty.
@@ -16,36 +18,43 @@ pub struct AlifeObjectPhSkeletonObject {
   pub skeleton: AlifeObjectSkeleton,
 }
 
-impl ChunkFieldReadWrite for AlifeObjectPhSkeletonObject {
+impl AlifePacketsReadWrite for AlifeObjectPhSkeletonObject {
   /// Read the skeleton object from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      skeleton: reader.read_xr()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
+      skeleton: spawn.read_xr()?,
     })
   }
 
   /// Write the skeleton object into the chunk.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_xr(&self.skeleton)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_xr(&self.skeleton)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeObjectPhSkeletonObject {
   /// Import the skeleton object from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       skeleton: AlifeObjectSkeleton::import(section_name, ltx)?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
 
     Ok(())
@@ -54,14 +63,15 @@ impl LtxImportExport for AlifeObjectPhSkeletonObject {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_ph_skeleton_object::AlifeObjectPhSkeletonObject;
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn new_object() -> AlifeObjectPhSkeletonObject {
     AlifeObjectPhSkeletonObject {
@@ -91,19 +101,11 @@ mod tests {
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectPhSkeletonObject = new_object();
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    original.write(&mut writer)?;
 
     assert_eq!(
-      writer.buffer.len(),
-      27 + original.base.visual_name.len() + 1 + 1 + 8 + 1 + 2
+      original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?,
+      (27 + original.base.visual_name.len() + 1 + 1 + 8 + 1 + 2, 0, original)
     );
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
-    assert_eq!(AlifeObjectPhSkeletonObject::read(&mut reader)?, original);
-    reader.ensure_read("Expect the skeleton object to be read whole")?;
 
     Ok(())
   }
@@ -113,9 +115,12 @@ mod tests {
     let original: AlifeObjectPhSkeletonObject = new_object();
     let mut ltx: Ltx = Ltx::new();
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    assert_eq!(AlifeObjectPhSkeletonObject::import("data", &ltx)?, original);
+    assert_eq!(
+      AlifeObjectPhSkeletonObject::import("data", &ltx, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

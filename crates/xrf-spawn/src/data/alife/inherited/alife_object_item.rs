@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 #[cfg(any(test, feature = "mocks"))]
 use xrf_math::Vector3d;
 use xrf_text::{vector_from_string, vector_to_string};
@@ -76,7 +76,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     layout: SpawnLayout,
   ) -> XrfResult<Self> {
     Ok(Self {
-      base: spawn.read_xr()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
       condition: spawn.read_f32()?,
       upgrades: if layout.has_item_upgrades() {
         Self::read_upgrades(spawn)?
@@ -95,7 +95,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     layout: SpawnLayout,
   ) -> XrfResult {
     self.ensure_upgrades_fit(layout)?;
-    spawn.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
     spawn.write_f32(self.condition)?;
 
     if layout.has_item_upgrades() {
@@ -120,7 +120,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       condition: section.read_field("item.condition")?,
       upgrades: if layout.has_item_upgrades() {
         vector_from_string(&section.read_field::<String>("item.upgrades")?)?
@@ -134,7 +134,7 @@ impl AlifePacketsReadWrite for AlifeObjectItem {
   /// Export object data into ltx file.
   fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_upgrades_fit(layout)?;
-    self.base.export(section_name, ltx)?;
+    self.base.export(section_name, ltx, layout)?;
 
     ltx.with_section(section_name).set("item.condition", self.condition);
 

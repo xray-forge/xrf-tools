@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::XrfResult;
-use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
+use xrf_ltx::{LtxRead, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -12,32 +14,39 @@ pub struct AlifeSmartZone {
   pub base: AlifeObjectSpaceRestrictor,
 }
 
-impl ChunkFieldReadWrite for AlifeSmartZone {
+impl AlifePacketsReadWrite for AlifeSmartZone {
   /// Read generic ALife smart zone object from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
+      base: AlifeObjectSpaceRestrictor::read(spawn, update, layout)?,
     })
   }
 
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeSmartZone {
   /// Import generic ALife smart zone object from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
-      base: AlifeObjectSpaceRestrictor::import(section_name, ltx)?,
+      base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     Ok(())
   }
@@ -45,21 +54,18 @@ impl LtxImportExport for AlifeSmartZone {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
-
     let original: AlifeSmartZone = AlifeSmartZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
@@ -88,21 +94,7 @@ mod tests {
       },
     };
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 106);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 106);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 106 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeSmartZone::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (106, 0, original));
 
     Ok(())
   }

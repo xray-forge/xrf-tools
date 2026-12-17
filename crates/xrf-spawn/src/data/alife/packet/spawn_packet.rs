@@ -1,7 +1,10 @@
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldReplay, ChunkFieldWriter, ChunkWriter};
 use xrf_error::XrfResult;
 
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
+use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
 
 /// One entity's spawn packet, `CSE_Abstract::Spawn_Write`: its header, then its class's own fields after the size the
 /// header patches in. `level.spawn` holds these as bytes, and the Level Editor saves one as `[object_N_spawndata]`
@@ -9,21 +12,31 @@ use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpawnPacket<S> {
   pub header: SpawnPacketHeader,
-  /// The class's own fields, `STATE_Write`.
+  /// The class's own fields, `STATE_Write`. Its update fields are not the packet's: they read as a fresh server entity
+  /// holds them, and are not written.
   pub state: S,
 }
 
-impl<S: ChunkFieldReadWrite> ChunkFieldReadWrite for SpawnPacket<S> {
+impl<S: AlifePacketsReadWrite> ChunkFieldReadWrite for SpawnPacket<S> {
   fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
     let header: SpawnPacketHeader = reader.read_xr()?;
-    let state: S = header.read_state(reader, |reader| reader.read_xr())?;
+    let layout: SpawnLayout = SpawnLayout::from(&header);
+    let mut state: S = header.read_state(reader, |reader| {
+      S::read(reader, &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields), layout)
+    })?;
+
+    state.set_spawned_update(&header);
 
     Ok(Self { header, state })
   }
 
   fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
     writer.write_xr(&self.header)?;
-    SpawnPacketHeader::write_state(writer, |writer| writer.write_xr(&self.state))
+    SpawnPacketHeader::write_state(writer, |writer| {
+      self
+        .state
+        .write(writer, &mut ChunkWriter::new(), SpawnLayout::from(&self.header))
+    })
   }
 }
 
@@ -39,7 +52,12 @@ mod tests {
   use xrf_math::{Affine3d, Sphere, Vector3d};
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
+  use crate::data::alife::inherited::alife_object_climable::AlifeObjectClimable;
+  use crate::data::alife::inherited::alife_object_creature::AlifeObjectCreature;
+  use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::alife::packet::spawn_packet::SpawnPacket;
   use crate::data::alife::packet::spawn_packet_header::SpawnPacketHeader;
   use crate::data::generic::shape::Shape;
@@ -111,7 +129,7 @@ mod tests {
     Ok(recorder.into_fields())
   }
 
-  fn write_bytes(packet: &Restrictor) -> XrfResult<Vec<u8>> {
+  fn write_bytes<S: AlifePacketsReadWrite>(packet: &SpawnPacket<S>) -> XrfResult<Vec<u8>> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     packet.write(&mut writer)?;
@@ -200,12 +218,10 @@ mod tests {
   fn refuses_bytes_whose_state_size_counts_other_fields() -> XrfResult {
     let packet: Restrictor = new_restrictor(new_unit_sphere());
     let mut bytes: Vec<u8> = write_bytes(&packet)?;
-    let mut state: ChunkWriter = ChunkWriter::new();
-
-    packet.state.write(&mut state)?;
-
-    let size_at: usize = bytes.len() - state.bytes_written() - 2;
-    let short: u16 = u16::try_from(state.bytes_written()).expect("a small state") + 1;
+    let (size, _, _): (usize, usize, AlifeObjectSpaceRestrictor) =
+      packet.state.read_back(SpawnLayout::CALL_OF_PRIPYAT)?;
+    let size_at: usize = bytes.len() - size - 2;
+    let short: u16 = u16::try_from(size).expect("a small state") + 1;
 
     bytes[size_at..size_at + 2].copy_from_slice(&short.to_le_bytes());
 
@@ -217,6 +233,66 @@ mod tests {
       error.contains(&format!("counts {short} bytes with its size")),
       "{error}"
     );
+
+    Ok(())
+  }
+
+  // A climbable object's packet stores its material from version 127 on.
+  #[test]
+  fn lays_its_state_out_as_its_header_says() -> XrfResult {
+    let packet = |version: u16| {
+      let restrictor: Restrictor = new_restrictor(new_unit_sphere());
+
+      SpawnPacket {
+        header: SpawnPacketHeader {
+          version,
+          ..restrictor.header
+        },
+        state: AlifeObjectClimable {
+          base: AlifeObjectShape {
+            base: restrictor.state.base,
+            shape: restrictor.state.shape,
+          },
+          game_material: String::from(AlifeObjectClimable::DEFAULT_GAME_MATERIAL),
+        },
+      }
+    };
+    let (older, newer) = (write_bytes(&packet(124))?, write_bytes(&packet(128))?);
+
+    assert_eq!(
+      newer.len() - older.len(),
+      AlifeObjectClimable::DEFAULT_GAME_MATERIAL.len() + 1
+    );
+
+    for (bytes, version) in [(older, 124), (newer, 128)] {
+      assert_eq!(
+        SpawnPacket::<AlifeObjectClimable>::read(&mut ChunkReader::from_bytes(&bytes)?)?,
+        packet(version)
+      );
+    }
+
+    Ok(())
+  }
+
+  #[test]
+  fn reads_update_fields_as_a_fresh_server_entity_holds_them() -> XrfResult {
+    let mut packet: SpawnPacket<AlifeObjectCreature> = SpawnPacket {
+      header: new_restrictor(Vec::new()).header,
+      state: AlifeObjectCreature::new_mock(Vector3d::new(1.0, 2.0, 3.0)),
+    };
+
+    packet.state.team = 4;
+    packet.state.update_timestamp = 15;
+
+    let read: SpawnPacket<AlifeObjectCreature> =
+      SpawnPacket::read(&mut ChunkReader::from_bytes(&write_bytes(&packet)?)?)?;
+
+    packet.state.update_timestamp = 0;
+    packet.state.set_spawned_update(&packet.header);
+
+    assert_eq!(read, packet);
+    assert_eq!(read.state.update_team, 4);
+    assert_eq!(read.state.update_position, packet.header.position);
 
     Ok(())
   }

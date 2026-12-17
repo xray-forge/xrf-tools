@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_online_offline_group::AlifeObjectOnlineOfflineGroup;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
 use crate::data::generic::script_to_string::ScriptToString;
 
@@ -35,40 +37,47 @@ impl AlifeSquad {
   const ASSIGNED_TERRAIN: &'static str = "Squad smart terrain";
 }
 
-impl ChunkFieldReadWrite for AlifeSquad {
+impl AlifePacketsReadWrite for AlifeSquad {
   /// Read the squad from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
-    let base: AlifeObjectOnlineOfflineGroup = reader.read_xr()?;
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeObjectOnlineOfflineGroup = AlifeObjectOnlineOfflineGroup::read(spawn, update, layout)?;
 
-    ScriptSaveMarker::read(reader, Self::SCRIPT_CLASS, |reader| {
+    ScriptSaveMarker::read(spawn, Self::SCRIPT_CLASS, |spawn| {
       Ok(Self {
         base,
-        current_target_id: ScriptToString::parse_id(&reader.read_w1251_string()?, Self::TARGET)?,
-        respawn_point_id: ScriptToString::parse_id(&reader.read_w1251_string()?, Self::RESPAWN_POINT)?,
-        respawn_point_section: ScriptToString::parse_text(reader.read_w1251_string()?),
-        assigned_terrain_id: ScriptToString::parse_id(&reader.read_w1251_string()?, Self::ASSIGNED_TERRAIN)?,
+        current_target_id: ScriptToString::parse_id(&spawn.read_w1251_string()?, Self::TARGET)?,
+        respawn_point_id: ScriptToString::parse_id(&spawn.read_w1251_string()?, Self::RESPAWN_POINT)?,
+        respawn_point_section: ScriptToString::parse_text(spawn.read_w1251_string()?),
+        assigned_terrain_id: ScriptToString::parse_id(&spawn.read_w1251_string()?, Self::ASSIGNED_TERRAIN)?,
       })
     })
   }
 
   /// Write the squad into the chunk.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
 
-    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
-      writer.write_w1251_string(&ScriptToString::format_id(self.current_target_id))?;
-      writer.write_w1251_string(&ScriptToString::format_id(self.respawn_point_id))?;
-      writer.write_w1251_string(ScriptToString::format_text(self.respawn_point_section.as_deref()))?;
-      writer.write_w1251_string(&ScriptToString::format_id(self.assigned_terrain_id))?;
+    ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
+      spawn.write_w1251_string(&ScriptToString::format_id(self.current_target_id))?;
+      spawn.write_w1251_string(&ScriptToString::format_id(self.respawn_point_id))?;
+      spawn.write_w1251_string(ScriptToString::format_text(self.respawn_point_section.as_deref()))?;
+      spawn.write_w1251_string(&ScriptToString::format_id(self.assigned_terrain_id))?;
 
       Ok(())
     })
   }
-}
 
-impl LtxImportExport for AlifeSquad {
   /// Import the squad from ltx file section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -78,7 +87,7 @@ impl LtxImportExport for AlifeSquad {
     })?;
 
     Ok(Self {
-      base: AlifeObjectOnlineOfflineGroup::import(section_name, ltx)?,
+      base: AlifeObjectOnlineOfflineGroup::import(section_name, ltx, layout)?,
       current_target_id: ScriptToString::parse_id(
         &section.read_field::<String>("squad.current_target_id")?,
         Self::TARGET,
@@ -96,8 +105,8 @@ impl LtxImportExport for AlifeSquad {
   }
 
   /// Export object data into ltx file, each value as the string the script writes for it.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -124,12 +133,14 @@ impl LtxImportExport for AlifeSquad {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
 
   use crate::data::alife::inherited::alife_object_online_offline_group::AlifeObjectOnlineOfflineGroup;
   use crate::data::alife::inherited::alife_squad::AlifeSquad;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   fn new_object() -> AlifeSquad {
     AlifeSquad {
@@ -147,14 +158,13 @@ mod tests {
     let original: AlifeSquad = new_object();
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    original.write(&mut writer)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CALL_OF_PRIPYAT)?;
 
     assert_eq!(&writer.buffer[31..], b"nil\0812\0spawn_stalker\0nil\0\x1a\0".as_slice());
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
-    assert_eq!(AlifeSquad::read(&mut reader)?, original);
-    reader.ensure_read("Expect the squad to be read whole")?;
+    assert_eq!(
+      original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?,
+      (writer.buffer.len(), 0, original)
+    );
 
     Ok(())
   }
@@ -164,9 +174,12 @@ mod tests {
     let original: AlifeSquad = new_object();
     let mut ltx: Ltx = Ltx::new();
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
-    assert_eq!(AlifeSquad::import("data", &ltx)?, original);
+    assert_eq!(
+      AlifeSquad::import("data", &ltx, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

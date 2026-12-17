@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxWrite};
+use xrf_ltx::{LtxRead, LtxWrite};
 
 use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
 use crate::data::alife::inherited::clear_sky::zone::clear_sky_combat_manager::ClearSkyCombatManager;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::script_absent_state::ScriptAbsentState;
 use crate::data::generic::script_save_marker::ScriptSaveMarker;
@@ -29,23 +29,27 @@ impl AlifeClearSkySmartTerrain {
   const COMBAT_PREFIX: &'static str = "smart_terrain.combat";
 }
 
-impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
+impl AlifePacketsReadWrite for AlifeClearSkySmartTerrain {
   /// Read the terrain's spawn fields. Its `STATE_Read` returns before its own under the Level Editor, so the editor's
   /// form ending at the smart zone takes the combat manager's constructor state.
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     Ok(Self {
-      base: reader.read_xr()?,
+      base: AlifeSmartZone::read(spawn, update, layout)?,
       combat_manager: ScriptSaveMarker::read_or_constructed(
-        reader,
+        spawn,
         Self::SCRIPT_CLASS,
         ClearSkyCombatManager::default,
-        |reader| {
-          let combat_manager: ClearSkyCombatManager = reader.read_xr()?;
+        |spawn| {
+          let combat_manager: ClearSkyCombatManager = spawn.read_xr()?;
 
-          ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "stalkers' jobs count", 0)?;
-          ScriptAbsentState::read_u8(reader, Self::SCRIPT_CLASS, "jobs' death times count", 0)?;
+          ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "stalkers' jobs count", 0)?;
+          ScriptAbsentState::read_u8(spawn, Self::SCRIPT_CLASS, "jobs' death times count", 0)?;
 
           Ok(combat_manager)
         },
@@ -53,20 +57,25 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
-    writer.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
-    ScriptSaveMarker::write(writer, Self::SCRIPT_CLASS, |writer| {
-      writer.write_xr(&self.combat_manager)?;
+    ScriptSaveMarker::write(spawn, Self::SCRIPT_CLASS, |spawn| {
+      spawn.write_xr(&self.combat_manager)?;
       // No stalkers' jobs and no jobs' death times.
-      writer.write_u8(0)?;
-      writer.write_u8(0)
+      spawn.write_u8(0)?;
+      spawn.write_u8(0)
     })
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     layout.ensure_clear_sky_script_version(Self::SCRIPT_CLASS)?;
 
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
@@ -78,13 +87,13 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
     })?;
 
     Ok(Self {
-      base: AlifeSmartZone::import(section_name, ltx)?,
+      base: AlifeSmartZone::import(section_name, ltx, layout)?,
       combat_manager: ClearSkyCombatManager::import(section, Self::COMBAT_PREFIX)?,
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
     self.combat_manager.export(section_name, Self::COMBAT_PREFIX, ltx);
 
     Ok(())
@@ -93,7 +102,7 @@ impl AlifeStateReadWrite for AlifeClearSkySmartTerrain {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::{ChunkFieldReplay, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
   use xrf_math::{Sphere, Vector3d};
@@ -103,8 +112,9 @@ mod tests {
   use crate::data::alife::inherited::alife_smart_zone::AlifeSmartZone;
   use crate::data::alife::inherited::clear_sky::zone::alife_clear_sky_smart_terrain::AlifeClearSkySmartTerrain;
   use crate::data::alife::inherited::clear_sky::zone::clear_sky_combat_manager::ClearSkyCombatManager;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::shape::Shape;
 
   fn new_terrain() -> AlifeClearSkySmartTerrain {
@@ -138,17 +148,13 @@ mod tests {
     let original: AlifeClearSkySmartTerrain = new_terrain();
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    original.write_state(&mut writer, SpawnLayout::CLEAR_SKY)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CLEAR_SKY)?;
 
     assert_eq!(writer.buffer[writer.buffer.len() - 4..], [0, 0, 23, 0]);
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
     assert_eq!(
-      AlifeClearSkySmartTerrain::read_state(&mut reader, SpawnLayout::CLEAR_SKY)?,
-      original
+      original.read_back(SpawnLayout::CLEAR_SKY)?,
+      (writer.buffer.len(), 0, original)
     );
-    assert!(reader.is_ended());
 
     Ok(())
   }
@@ -158,14 +164,15 @@ mod tests {
   fn refuses_stalkers_holding_jobs() -> XrfResult {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    new_terrain().write_state(&mut writer, SpawnLayout::CLEAR_SKY)?;
+    new_terrain().write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CLEAR_SKY)?;
 
     let jobs_at: usize = writer.buffer.len() - 4;
 
     writer.buffer[jobs_at] = 2;
 
-    let error: String = AlifeClearSkySmartTerrain::read_state(
+    let error: String = AlifeClearSkySmartTerrain::read(
       &mut ChunkReader::<InMemoryChunkDataSource>::from_bytes(&writer.buffer)?,
+      &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields),
       SpawnLayout::CLEAR_SKY,
     )
     .expect_err("two stalkers holding jobs")
@@ -185,10 +192,10 @@ mod tests {
     let mut ltx: Ltx = Ltx::new();
 
     original.combat_manager.see_actor_enemy = Some(String::from("false"));
-    original.export_state("data", &mut ltx, SpawnLayout::CLEAR_SKY)?;
+    original.export("data", &mut ltx, SpawnLayout::CLEAR_SKY)?;
 
     assert_eq!(
-      AlifeClearSkySmartTerrain::import_state("data", &ltx, SpawnLayout::CLEAR_SKY)?,
+      AlifeClearSkySmartTerrain::import("data", &ltx, SpawnLayout::CLEAR_SKY)?,
       original
     );
 

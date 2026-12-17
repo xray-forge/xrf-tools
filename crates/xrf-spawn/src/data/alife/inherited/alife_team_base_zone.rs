@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// A multiplayer team's base, `CSE_ALifeTeamBaseZone` (`zone_team_base`, class `Z_TEAMBS`): a space restrictor and the
 /// team it belongs to, which the team modes respawn and score at.
@@ -16,27 +18,34 @@ pub struct AlifeTeamBaseZone {
   pub team: u8,
 }
 
-impl ChunkFieldReadWrite for AlifeTeamBaseZone {
+impl AlifePacketsReadWrite for AlifeTeamBaseZone {
   /// Read the zone as `CSE_ALifeTeamBaseZone::STATE_Read` does: the restrictor, then the team.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      team: reader.read_u8()?,
+      base: AlifeObjectSpaceRestrictor::read(spawn, update, layout)?,
+      team: spawn.read_u8()?,
     })
   }
 
   /// Write the zone as `CSE_ALifeTeamBaseZone::STATE_Write` does.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_u8(self.team)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_u8(self.team)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeTeamBaseZone {
   /// Import the zone from an ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -46,14 +55,14 @@ impl LtxImportExport for AlifeTeamBaseZone {
     })?;
 
     Ok(Self {
-      base: AlifeObjectSpaceRestrictor::import(section_name, ltx)?,
+      base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
       team: section.read_field("team_base_zone.team")?,
     })
   }
 
   /// Export the zone into an ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx.with_section(section_name).set("team_base_zone.team", self.team);
 
@@ -63,15 +72,17 @@ impl LtxImportExport for AlifeTeamBaseZone {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
   use crate::data::alife::inherited::alife_team_base_zone::AlifeTeamBaseZone;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   fn team_base(team: u8) -> AlifeTeamBaseZone {
@@ -101,20 +112,17 @@ mod tests {
 
   #[test]
   fn reads_the_team_after_the_restrictor() -> XrfResult {
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
     let original: AlifeTeamBaseZone = team_base(2);
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    original.write(&mut writer)?;
+    original.write(&mut writer, &mut ChunkWriter::new(), SpawnLayout::CALL_OF_PRIPYAT)?;
 
     assert_eq!(writer.buffer.last(), Some(&2), "the team closes the packet");
 
-    writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeTeamBaseZone::read(&mut reader)?, original);
+    assert_eq!(
+      original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?,
+      (writer.buffer.len(), 0, original)
+    );
 
     Ok(())
   }
@@ -125,12 +133,15 @@ mod tests {
     let original: AlifeTeamBaseZone = team_base(1);
     let mut ltx: Ltx = Ltx::new();
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
     ltx.write_to(&mut GeneratedResources::overwrite(&filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&filename))?;
 
-    assert_eq!(AlifeTeamBaseZone::import("data", &source)?, original);
+    assert_eq!(
+      AlifeTeamBaseZone::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

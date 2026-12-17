@@ -1,12 +1,14 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_text::{vector_from_string, vector_to_string};
 
 #[cfg(any(test, feature = "mocks"))]
 use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
 use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// A squad's server object, `CSE_ALifeOnlineOfflineGroup`: the alife object, then a `u32` count of its members' object
 /// ids. Its update packet is empty.
@@ -19,27 +21,34 @@ pub struct AlifeObjectOnlineOfflineGroup {
   pub members: Vec<u16>,
 }
 
-impl ChunkFieldReadWrite for AlifeObjectOnlineOfflineGroup {
+impl AlifePacketsReadWrite for AlifeObjectOnlineOfflineGroup {
   /// Read the group from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      members: reader.read_u16_vector()?,
+      base: AlifeObjectDynamic::read(spawn, update, layout)?,
+      members: spawn.read_u16_vector()?,
     })
   }
 
   /// Write the group into the chunk.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_u16_vector(&self.members)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_u16_vector(&self.members)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeObjectOnlineOfflineGroup {
   /// Import the group from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -49,14 +58,14 @@ impl LtxImportExport for AlifeObjectOnlineOfflineGroup {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamic::import(section_name, ltx)?,
+      base: AlifeObjectDynamic::import(section_name, ltx, layout)?,
       members: vector_from_string(&section.read_field::<String>("online_offline_group.members")?)?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -90,27 +99,21 @@ impl AlifeObjectOnlineOfflineGroup {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
 
   use crate::data::alife::inherited::alife_object_online_offline_group::AlifeObjectOnlineOfflineGroup;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   // The alife object's 27 bytes, then the count and two bytes a member.
   #[test]
   fn test_read_write() -> XrfResult {
     let original: AlifeObjectOnlineOfflineGroup = AlifeObjectOnlineOfflineGroup::new_mock(vec![6511, 6523]);
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.buffer.len(), 27 + 4 + 4);
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-
-    assert_eq!(AlifeObjectOnlineOfflineGroup::read(&mut reader)?, original);
-    reader.ensure_read("Expect the group to be read whole")?;
-
+    assert_eq!(
+      original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?,
+      (27 + 4 + 4, 0, original)
+    );
     Ok(())
   }
 
@@ -120,9 +123,12 @@ mod tests {
       let original: AlifeObjectOnlineOfflineGroup = AlifeObjectOnlineOfflineGroup::new_mock(members);
       let mut ltx: Ltx = Ltx::new();
 
-      original.export("data", &mut ltx)?;
+      original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
-      assert_eq!(AlifeObjectOnlineOfflineGroup::import("data", &ltx)?, original);
+      assert_eq!(
+        AlifeObjectOnlineOfflineGroup::import("data", &ltx, SpawnLayout::CALL_OF_PRIPYAT)?,
+        original
+      );
     }
 
     Ok(())

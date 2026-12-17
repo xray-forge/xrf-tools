@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 use xrf_text::vector_to_string;
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
@@ -28,9 +28,13 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
   fn set_spawned_update(&mut self, _: &SpawnPacketHeader) {}
 
   /// Read the gun from both packets.
-  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, update: &mut U, _: SpawnLayout) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: spawn.read_xr()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
       update_working: update.read_u8()?,
       update_enemy_direction: RawFloat::read_array::<_, 3>(update)?,
     })
@@ -41,9 +45,9 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
     &self,
     spawn: &mut S,
     update: &mut U,
-    _: SpawnLayout,
+    layout: SpawnLayout,
   ) -> XrfResult {
-    spawn.write_xr(&self.base)?;
+    self.base.write(spawn, update, layout)?;
 
     update.write_u8(self.update_working)?;
 
@@ -51,7 +55,7 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
   }
 
   /// Import the gun from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -61,15 +65,15 @@ impl AlifePacketsReadWrite for AlifeObjectStationaryMgun {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       update_working: section.read_field("stationary_mgun.update_working")?,
       update_enemy_direction: RawFloat::import_array(section, "stationary_mgun.update_enemy_direction")?,
     })
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)

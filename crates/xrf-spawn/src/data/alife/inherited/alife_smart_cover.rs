@@ -5,7 +5,7 @@ use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
 use crate::data::alife::inherited::alife_smart_cover_loophole::AlifeSmartCoverLoophole;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `se_smart_cover`, the script class over the server smart cover. Below script version 9 its packet has no last
@@ -41,25 +41,29 @@ impl AlifeSmartCover {
   }
 }
 
-impl AlifeStateReadWrite for AlifeSmartCover {
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    let base: AlifeObjectSmartCover = AlifeObjectSmartCover::read_state(reader, layout)?;
+impl AlifePacketsReadWrite for AlifeSmartCover {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeObjectSmartCover = AlifeObjectSmartCover::read(spawn, update, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
       return Ok(Self::new_without_script_fields(base));
     }
 
-    let last_description: String = reader.read_w1251_string()?;
-    let count: u8 = reader.read_u8()?;
-    let mut loopholes: Vec<AlifeSmartCoverLoophole> = reader.reserve_declared(
+    let last_description: String = spawn.read_w1251_string()?;
+    let count: u8 = spawn.read_u8()?;
+    let mut loopholes: Vec<AlifeSmartCoverLoophole> = spawn.reserve_declared(
       count.into(),
       AlifeSmartCoverLoophole::MIN_SERIALIZED_SIZE,
       "smart cover loopholes",
     )?;
 
     for _ in 0..count {
-      let name: String = reader.read_w1251_string()?;
-      let enabled: u8 = reader.read_u8()?;
+      let name: String = spawn.read_w1251_string()?;
+      let enabled: u8 = spawn.read_u8()?;
 
       loopholes.push(AlifeSmartCoverLoophole { name, enabled });
     }
@@ -71,26 +75,31 @@ impl AlifeStateReadWrite for AlifeSmartCover {
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     self.ensure_loopholes_fit(layout)?;
-    self.base.write_state(writer, layout)?;
+    self.base.write(spawn, update, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
       return Ok(());
     }
 
-    writer.write_w1251_string(&self.last_description)?;
-    writer.write_u8(u8::narrow(self.loopholes.len(), "smart cover loopholes")?)?;
+    spawn.write_w1251_string(&self.last_description)?;
+    spawn.write_u8(u8::narrow(self.loopholes.len(), "smart cover loopholes")?)?;
 
     for loophole in &self.loopholes {
-      writer.write_w1251_string(&loophole.name)?;
-      writer.write_u8(loophole.enabled)?;
+      spawn.write_w1251_string(&loophole.name)?;
+      spawn.write_u8(loophole.enabled)?;
     }
 
     Ok(())
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -98,7 +107,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
         file!()
       ))
     })?;
-    let base: AlifeObjectSmartCover = AlifeObjectSmartCover::import_state(section_name, ltx, layout)?;
+    let base: AlifeObjectSmartCover = AlifeObjectSmartCover::import(section_name, ltx, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
       return Ok(Self::new_without_script_fields(base));
@@ -111,9 +120,9 @@ impl AlifeStateReadWrite for AlifeSmartCover {
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_loopholes_fit(layout)?;
-    self.base.export_state(section_name, ltx, layout)?;
+    self.base.export(section_name, ltx, layout)?;
 
     if !layout.has_smart_cover_loopholes() {
       return Ok(());
@@ -131,7 +140,7 @@ impl AlifeStateReadWrite for AlifeSmartCover {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::{ChunkFieldReplay, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
   use xrf_math::{Sphere, Vector3d};
@@ -141,8 +150,9 @@ mod tests {
   use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
   use crate::data::alife::inherited::alife_smart_cover::AlifeSmartCover;
   use crate::data::alife::inherited::alife_smart_cover_loophole::AlifeSmartCoverLoophole;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
+  use crate::data::alife::packet::zeroed_update_fields::ZeroedUpdateFields;
   use crate::data::generic::shape::Shape;
 
   fn new_smart_cover(last_description: &str, loopholes: Vec<AlifeSmartCoverLoophole>) -> AlifeSmartCover {
@@ -186,10 +196,11 @@ mod tests {
   fn read_back(cover: &AlifeSmartCover, layout: SpawnLayout) -> XrfResult<(Vec<u8>, AlifeSmartCover)> {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    cover.write_state(&mut writer, layout)?;
+    cover.write(&mut writer, &mut ChunkWriter::new(), layout)?;
 
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-    let read: AlifeSmartCover = AlifeSmartCover::read_state(&mut reader, layout)?;
+    let read: AlifeSmartCover =
+      AlifeSmartCover::read(&mut reader, &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields), layout)?;
 
     reader.ensure_read("Expect the smart cover to be read whole")?;
 
@@ -236,7 +247,7 @@ mod tests {
       ),
     ] {
       let error: String = cover
-        .write_state(&mut ChunkWriter::new(), layout(8))
+        .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(8))
         .expect_err("a script field the packet cannot hold")
         .to_string();
 
@@ -245,7 +256,7 @@ mod tests {
         "{error}"
       );
       assert!(
-        cover.export_state("data", &mut Ltx::new(), layout(8)).is_err(),
+        cover.export("data", &mut Ltx::new(), layout(8)).is_err(),
         "{field} in text"
       );
     }
@@ -256,11 +267,11 @@ mod tests {
     let cover: AlifeSmartCover = new_smart_cover("", Vec::new());
     let mut ltx: Ltx = Ltx::new();
 
-    cover.export_state("data", &mut ltx, layout(8))?;
+    cover.export("data", &mut ltx, layout(8))?;
 
     assert_eq!(ltx.get_from("data", "last_description"), None);
     assert_eq!(ltx.get_from("data", "loopholes"), None);
-    assert_eq!(AlifeSmartCover::import_state("data", &ltx, layout(8))?, cover);
+    assert_eq!(AlifeSmartCover::import("data", &ltx, layout(8))?, cover);
 
     Ok(())
   }
@@ -280,7 +291,7 @@ mod tests {
 
     assert_eq!(
       original
-        .write_state(&mut ChunkWriter::new(), layout(12))
+        .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(12))
         .expect_err("expect the loophole count to exceed its format field")
         .to_string(),
       "Invalid error: smart cover loopholes exceeds the u8 format limit"
@@ -292,7 +303,7 @@ mod tests {
     let original: AlifeSmartCover = new_smart_cover("last-description", Vec::new());
     let mut writer: ChunkWriter = ChunkWriter::new();
 
-    original.write_state(&mut writer, layout(12))?;
+    original.write(&mut writer, &mut ChunkWriter::new(), layout(12))?;
 
     // The loophole count is the last byte written, so raising it declares loopholes the payload cannot hold.
     let mut bytes: Vec<u8> = writer.buffer;
@@ -301,9 +312,13 @@ mod tests {
 
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&bytes)?;
 
-    let error: String = AlifeSmartCover::read_state(&mut reader, layout(12))
-      .expect_err("expect the declared loophole count to exceed the chunk")
-      .to_string();
+    let error: String = AlifeSmartCover::read(
+      &mut reader,
+      &mut ChunkFieldReplay::new(&mut ZeroedUpdateFields),
+      layout(12),
+    )
+    .expect_err("expect the declared loophole count to exceed the chunk")
+    .to_string();
 
     assert!(
       error.contains("smart cover loopholes declares 255 entries"),

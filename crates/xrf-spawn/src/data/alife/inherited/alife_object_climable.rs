@@ -4,7 +4,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 /// `CSE_ALifeObjectClimable`. Up to spawn version 126 the packet stores no game material, which then holds the
@@ -43,9 +43,9 @@ impl AlifeObjectClimable {
   }
 }
 
-impl AlifeStateReadWrite for AlifeObjectClimable {
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    let base: AlifeObjectShape = reader.read_xr()?;
+impl AlifePacketsReadWrite for AlifeObjectClimable {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, layout: SpawnLayout) -> XrfResult<Self> {
+    let base: AlifeObjectShape = spawn.read_xr()?;
 
     if !layout.has_climable_material() {
       return Ok(Self::new_default_material(base));
@@ -53,22 +53,27 @@ impl AlifeStateReadWrite for AlifeObjectClimable {
 
     Ok(Self {
       base,
-      game_material: reader.read_w1251_string()?,
+      game_material: spawn.read_w1251_string()?,
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    _: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     self.ensure_material_fits(layout)?;
-    writer.write_xr(&self.base)?;
+    spawn.write_xr(&self.base)?;
 
     if layout.has_climable_material() {
-      writer.write_w1251_string(&self.game_material)?;
+      spawn.write_w1251_string(&self.game_material)?;
     }
 
     Ok(())
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -88,7 +93,7 @@ impl AlifeStateReadWrite for AlifeObjectClimable {
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_material_fits(layout)?;
     self.base.export(section_name, ltx)?;
 
@@ -108,7 +113,7 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::{MapXrfErr, XrfResult};
   use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
@@ -117,7 +122,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_climable::AlifeObjectClimable;
   use crate::data::alife::inherited::alife_object_shape::AlifeObjectShape;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
@@ -158,24 +163,11 @@ mod tests {
     }
   }
 
-  fn read_back(climable: &AlifeObjectClimable, layout: SpawnLayout) -> XrfResult<(usize, AlifeObjectClimable)> {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    climable.write_state(&mut writer, layout)?;
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-    let read: AlifeObjectClimable = AlifeObjectClimable::read_state(&mut reader, layout)?;
-
-    reader.ensure_read("Expect the climbable object to be read whole")?;
-
-    Ok((writer.buffer.len(), read))
-  }
-
   #[test]
   fn writes_its_material_above_version_126_only() -> XrfResult {
     let climable: AlifeObjectClimable = new_climable(AlifeObjectClimable::DEFAULT_GAME_MATERIAL);
-    let (with_material, read_with) = read_back(&climable, layout(127))?;
-    let (without_material, read_without) = read_back(&climable, layout(126))?;
+    let (with_material, _, read_with) = climable.read_back(layout(127))?;
+    let (without_material, _, read_without) = climable.read_back(layout(126))?;
 
     assert_eq!(with_material, 128);
     assert_eq!(
@@ -187,7 +179,7 @@ mod tests {
 
     let climable: AlifeObjectClimable = new_climable("dest-material");
 
-    assert_eq!(read_back(&climable, layout(128))?, (119, climable));
+    assert_eq!(climable.read_back(layout(128))?, (119, 0, climable));
 
     Ok(())
   }
@@ -196,7 +188,7 @@ mod tests {
   fn refuses_to_drop_its_material_up_to_version_126() {
     let climable: AlifeObjectClimable = new_climable("dest-material");
     let error: String = climable
-      .write_state(&mut ChunkWriter::new(), layout(124))
+      .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(124))
       .expect_err("a material the packet cannot hold")
       .to_string();
 
@@ -204,7 +196,7 @@ mod tests {
       error.starts_with("Invalid error: Field 'game_material' holds"),
       "{error}"
     );
-    assert!(climable.export_state("data", &mut Ltx::new(), layout(124)).is_err());
+    assert!(climable.export("data", &mut Ltx::new(), layout(124)).is_err());
   }
 
   #[test]
@@ -215,17 +207,14 @@ mod tests {
     ] {
       let mut ltx: Ltx = Ltx::new();
 
-      climable.export_state("data", &mut ltx, layout(version))?;
+      climable.export("data", &mut ltx, layout(version))?;
 
       assert_eq!(
         ltx.get_from("data", "climbable.game_material").is_some(),
         version == 128,
         "{version}"
       );
-      assert_eq!(
-        AlifeObjectClimable::import_state("data", &ltx, layout(version))?,
-        climable
-      );
+      assert_eq!(AlifeObjectClimable::import("data", &ltx, layout(version))?, climable);
     }
 
     Ok(())

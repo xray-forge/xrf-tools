@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::shape::Shape;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -16,25 +18,23 @@ pub struct AlifeObjectSpaceRestrictor {
 }
 
 /// As `CSE_ALifeSpaceRestrictor::STATE_Write` writes it: the object, its shapes, then its type.
-impl ChunkFieldReadWrite for AlifeObjectSpaceRestrictor {
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+impl AlifePacketsReadWrite for AlifeObjectSpaceRestrictor {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr::<AlifeObjectAbstract>()?,
-      shape: reader.read_xr_list()?,
-      restrictor_type: reader.read_u8()?,
+      base: spawn.read_xr::<AlifeObjectAbstract>()?,
+      shape: spawn.read_xr_list()?,
+      restrictor_type: spawn.read_u8()?,
     })
   }
 
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_xr_list(&self.shape)?;
-    writer.write_u8(self.restrictor_type)
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(&self, spawn: &mut S, _: &mut U, _: SpawnLayout) -> XrfResult {
+    spawn.write_xr(&self.base)?;
+    spawn.write_xr_list(&self.shape)?;
+    spawn.write_u8(self.restrictor_type)
   }
-}
 
-impl LtxImportExport for AlifeObjectSpaceRestrictor {
   /// Import generic space restrictor data from the chunk.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, _: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -51,7 +51,7 @@ impl LtxImportExport for AlifeObjectSpaceRestrictor {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, _: SpawnLayout) -> XrfResult {
     self.base.export(section_name, ltx)?;
 
     Shape::export_list(&self.shape, section_name, ltx);
@@ -71,21 +71,19 @@ mod tests {
   use std::path::Path;
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
-
     let original: AlifeObjectSpaceRestrictor = AlifeObjectSpaceRestrictor {
       base: AlifeObjectAbstract {
         game_vertex_id: 1001,
@@ -112,21 +110,7 @@ mod tests {
       restrictor_type: 2,
     };
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 106);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 106);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 106 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeObjectSpaceRestrictor::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (106, 0, original));
 
     Ok(())
   }
@@ -178,15 +162,21 @@ mod tests {
       restrictor_type: 4,
     };
 
-    first.export("first", &mut ltx)?;
-    second.export("second", &mut ltx)?;
+    first.export("first", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
+    second.export("second", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut file)?;
 
     let source: Ltx = Ltx::read_from_path(config_path)?;
 
-    assert_eq!(AlifeObjectSpaceRestrictor::import("first", &source)?, first);
-    assert_eq!(AlifeObjectSpaceRestrictor::import("second", &source)?, second);
+    assert_eq!(
+      AlifeObjectSpaceRestrictor::import("first", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      first
+    );
+    assert_eq!(
+      AlifeObjectSpaceRestrictor::import("second", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      second
+    );
 
     Ok(())
   }

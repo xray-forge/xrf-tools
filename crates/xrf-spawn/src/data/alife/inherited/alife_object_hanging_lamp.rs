@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
 use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -75,72 +77,79 @@ impl AlifeObjectHangingLamp {
   }
 }
 
-impl ChunkFieldReadWrite for AlifeObjectHangingLamp {
+impl AlifePacketsReadWrite for AlifeObjectHangingLamp {
   /// Read hanging lamp data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      skeleton: reader.read_xr()?,
-      main_color: reader.read_u32()?,
-      main_brightness: reader.read_f32()?,
-      color_animator: reader.read_w1251_string()?,
-      main_range: reader.read_f32()?,
-      light_flags: reader.read_u16()?,
-      startup_animation: reader.read_w1251_string()?,
-      fixed_bones: reader.read_w1251_string()?,
-      health: reader.read_f32()?,
-      virtual_size: reader.read_f32()?,
-      ambient_radius: reader.read_f32()?,
-      ambient_power: reader.read_f32()?,
-      ambient_texture: reader.read_w1251_string()?,
-      light_texture: reader.read_w1251_string()?,
-      light_bone: reader.read_w1251_string()?,
-      spot_cone_angle: reader.read_f32()?,
-      glow_texture: reader.read_w1251_string()?,
-      glow_radius: reader.read_f32()?,
-      light_ambient_bone: reader.read_w1251_string()?,
-      volumetric_quality: reader.read_f32()?,
-      volumetric_intensity: reader.read_f32()?,
-      volumetric_distance: reader.read_f32()?,
+      base: AlifeObjectDynamicVisual::read(spawn, update, layout)?,
+      skeleton: spawn.read_xr()?,
+      main_color: spawn.read_u32()?,
+      main_brightness: spawn.read_f32()?,
+      color_animator: spawn.read_w1251_string()?,
+      main_range: spawn.read_f32()?,
+      light_flags: spawn.read_u16()?,
+      startup_animation: spawn.read_w1251_string()?,
+      fixed_bones: spawn.read_w1251_string()?,
+      health: spawn.read_f32()?,
+      virtual_size: spawn.read_f32()?,
+      ambient_radius: spawn.read_f32()?,
+      ambient_power: spawn.read_f32()?,
+      ambient_texture: spawn.read_w1251_string()?,
+      light_texture: spawn.read_w1251_string()?,
+      light_bone: spawn.read_w1251_string()?,
+      spot_cone_angle: spawn.read_f32()?,
+      glow_texture: spawn.read_w1251_string()?,
+      glow_radius: spawn.read_f32()?,
+      light_ambient_bone: spawn.read_w1251_string()?,
+      volumetric_quality: spawn.read_f32()?,
+      volumetric_intensity: spawn.read_f32()?,
+      volumetric_distance: spawn.read_f32()?,
     })
   }
 
   /// Write skeleton data into the writer.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_xr(&self.skeleton)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_xr(&self.skeleton)?;
 
-    writer.write_u32(self.main_color)?;
-    writer.write_f32(self.main_brightness)?;
-    writer.write_w1251_string(&self.color_animator)?;
-    writer.write_f32(self.main_range)?;
-    writer.write_u16(self.light_flags)?;
-    writer.write_w1251_string(&self.startup_animation)?;
-    writer.write_w1251_string(&self.fixed_bones)?;
-    writer.write_f32(self.health)?;
+    spawn.write_u32(self.main_color)?;
+    spawn.write_f32(self.main_brightness)?;
+    spawn.write_w1251_string(&self.color_animator)?;
+    spawn.write_f32(self.main_range)?;
+    spawn.write_u16(self.light_flags)?;
+    spawn.write_w1251_string(&self.startup_animation)?;
+    spawn.write_w1251_string(&self.fixed_bones)?;
+    spawn.write_f32(self.health)?;
 
-    writer.write_f32(self.virtual_size)?;
-    writer.write_f32(self.ambient_radius)?;
-    writer.write_f32(self.ambient_power)?;
-    writer.write_w1251_string(&self.ambient_texture)?;
-    writer.write_w1251_string(&self.light_texture)?;
-    writer.write_w1251_string(&self.light_bone)?;
-    writer.write_f32(self.spot_cone_angle)?;
-    writer.write_w1251_string(&self.glow_texture)?;
-    writer.write_f32(self.glow_radius)?;
+    spawn.write_f32(self.virtual_size)?;
+    spawn.write_f32(self.ambient_radius)?;
+    spawn.write_f32(self.ambient_power)?;
+    spawn.write_w1251_string(&self.ambient_texture)?;
+    spawn.write_w1251_string(&self.light_texture)?;
+    spawn.write_w1251_string(&self.light_bone)?;
+    spawn.write_f32(self.spot_cone_angle)?;
+    spawn.write_w1251_string(&self.glow_texture)?;
+    spawn.write_f32(self.glow_radius)?;
 
-    writer.write_w1251_string(&self.light_ambient_bone)?;
-    writer.write_f32(self.volumetric_quality)?;
-    writer.write_f32(self.volumetric_intensity)?;
-    writer.write_f32(self.volumetric_distance)?;
+    spawn.write_w1251_string(&self.light_ambient_bone)?;
+    spawn.write_f32(self.volumetric_quality)?;
+    spawn.write_f32(self.volumetric_intensity)?;
+    spawn.write_f32(self.volumetric_distance)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeObjectHangingLamp {
   /// Import ALife hanging lamp object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -150,7 +159,7 @@ impl LtxImportExport for AlifeObjectHangingLamp {
     })?;
 
     Ok(Self {
-      base: AlifeObjectDynamicVisual::import(section_name, ltx)?,
+      base: AlifeObjectDynamicVisual::import(section_name, ltx, layout)?,
       skeleton: AlifeObjectSkeleton::import(section_name, ltx)?,
       main_color: section.read_field("hanging_lamp.main_color")?,
       main_brightness: section.read_field("hanging_lamp.main_brightness")?,
@@ -177,8 +186,8 @@ impl LtxImportExport for AlifeObjectHangingLamp {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
     self.skeleton.export(section_name, ltx)?;
 
     ltx
@@ -215,21 +224,19 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_ltx::Ltx;
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic_visual::AlifeObjectDynamicVisual;
   use crate::data::alife::inherited::alife_object_hanging_lamp::AlifeObjectHangingLamp;
   use crate::data::alife::inherited::alife_object_skeleton::AlifeObjectSkeleton;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
-
     let original: AlifeObjectHangingLamp = AlifeObjectHangingLamp {
       base: AlifeObjectDynamicVisual {
         base: AlifeObjectAbstract {
@@ -273,21 +280,7 @@ mod tests {
       volumetric_distance: 3.1,
     };
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 234);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 234);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 234 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeObjectHangingLamp::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (234, 0, original));
 
     Ok(())
   }
@@ -340,13 +333,16 @@ mod tests {
       volumetric_distance: 23.1,
     };
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
-    assert_eq!(AlifeObjectHangingLamp::import("data", &source)?, original);
+    assert_eq!(
+      AlifeObjectHangingLamp::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

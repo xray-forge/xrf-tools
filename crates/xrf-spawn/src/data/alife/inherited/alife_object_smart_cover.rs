@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
-use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
 use crate::data::alife::packet::spawn_layout::SpawnLayout;
 use crate::data::generic::shape::Shape;
 
@@ -35,17 +35,21 @@ impl AlifeObjectSmartCover {
   }
 }
 
-impl AlifeStateReadWrite for AlifeObjectSmartCover {
-  fn read_state<R: ChunkFieldReader>(reader: &mut R, layout: SpawnLayout) -> XrfResult<Self> {
-    let base: AlifeObjectDynamic = reader.read_xr()?;
-    let shape: Vec<Shape> = reader.read_xr_list::<Shape>()?;
-    let description: String = reader.read_w1251_string()?;
-    let hold_position_time: f32 = reader.read_f32()?;
-    let enter_min_enemy_distance: f32 = reader.read_f32()?;
-    let exit_min_enemy_distance: f32 = reader.read_f32()?;
-    let is_combat_cover: u8 = reader.read_u8()?;
+impl AlifePacketsReadWrite for AlifeObjectSmartCover {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
+    let base: AlifeObjectDynamic = AlifeObjectDynamic::read(spawn, update, layout)?;
+    let shape: Vec<Shape> = spawn.read_xr_list::<Shape>()?;
+    let description: String = spawn.read_w1251_string()?;
+    let hold_position_time: f32 = spawn.read_f32()?;
+    let enter_min_enemy_distance: f32 = spawn.read_f32()?;
+    let exit_min_enemy_distance: f32 = spawn.read_f32()?;
+    let is_combat_cover: u8 = spawn.read_u8()?;
     let can_fire: u8 = if layout.has_smart_cover_fire_flag() {
-      reader.read_u8()?
+      spawn.read_u8()?
     } else {
       is_combat_cover
     };
@@ -62,25 +66,30 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
     })
   }
 
-  fn write_state<W: ChunkFieldWriter>(&self, writer: &mut W, layout: SpawnLayout) -> XrfResult {
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
     self.ensure_fire_flag_fits(layout)?;
 
-    writer.write_xr(&self.base)?;
-    writer.write_xr_list::<Shape>(&self.shape)?;
-    writer.write_w1251_string(&self.description)?;
-    writer.write_f32(self.hold_position_time)?;
-    writer.write_f32(self.enter_min_enemy_distance)?;
-    writer.write_f32(self.exit_min_enemy_distance)?;
-    writer.write_u8(self.is_combat_cover)?;
+    self.base.write(spawn, update, layout)?;
+    spawn.write_xr_list::<Shape>(&self.shape)?;
+    spawn.write_w1251_string(&self.description)?;
+    spawn.write_f32(self.hold_position_time)?;
+    spawn.write_f32(self.enter_min_enemy_distance)?;
+    spawn.write_f32(self.exit_min_enemy_distance)?;
+    spawn.write_u8(self.is_combat_cover)?;
 
     if layout.has_smart_cover_fire_flag() {
-      writer.write_u8(self.can_fire)?;
+      spawn.write_u8(self.can_fire)?;
     }
 
     Ok(())
   }
 
-  fn import_state<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -92,7 +101,7 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
     let is_combat_cover: u8 = section.read_field("is_combat_cover")?;
 
     Ok(Self {
-      base: AlifeObjectDynamic::import(section_name, ltx)?,
+      base: AlifeObjectDynamic::import(section_name, ltx, layout)?,
       shape: Shape::import_list(section)?,
       description: section.read_field("description")?,
       hold_position_time: section.read_field("hold_position_time")?,
@@ -107,9 +116,9 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
     })
   }
 
-  fn export_state(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
     self.ensure_fire_flag_fits(layout)?;
-    self.base.export(section_name, ltx)?;
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -132,7 +141,7 @@ impl AlifeStateReadWrite for AlifeObjectSmartCover {
 
 #[cfg(test)]
 mod tests {
-  use xrf_chunk::{ChunkReader, ChunkWriter, InMemoryChunkDataSource};
+  use xrf_chunk::ChunkWriter;
   use xrf_error::XrfResult;
   use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
@@ -140,7 +149,7 @@ mod tests {
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_dynamic::AlifeObjectDynamic;
   use crate::data::alife::inherited::alife_object_smart_cover::AlifeObjectSmartCover;
-  use crate::data::alife::packet::alife_state_read_write::AlifeStateReadWrite;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
   use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
@@ -186,24 +195,11 @@ mod tests {
     }
   }
 
-  fn read_back(cover: &AlifeObjectSmartCover, layout: SpawnLayout) -> XrfResult<(usize, AlifeObjectSmartCover)> {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-
-    cover.write_state(&mut writer, layout)?;
-
-    let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_bytes(&writer.buffer)?;
-    let read: AlifeObjectSmartCover = AlifeObjectSmartCover::read_state(&mut reader, layout)?;
-
-    reader.ensure_read("Expect the smart cover to be read whole")?;
-
-    Ok((writer.buffer.len(), read))
-  }
-
   #[test]
   fn writes_can_fire_from_version_128_only() -> XrfResult {
     let cover: AlifeObjectSmartCover = new_smart_cover();
-    let (with_fire, read_with) = read_back(&cover, layout(128))?;
-    let (without_fire, read_without) = read_back(&cover, layout(127))?;
+    let (with_fire, _, read_with) = cover.read_back(layout(128))?;
+    let (without_fire, _, read_without) = cover.read_back(layout(127))?;
 
     assert_eq!(with_fire, 136);
     assert_eq!(without_fire, with_fire - 1);
@@ -222,7 +218,7 @@ mod tests {
       ..new_smart_cover()
     };
 
-    assert_eq!(read_back(&cover, layout(124))?.1.can_fire, 0);
+    assert_eq!(cover.read_back(layout(124))?.2.can_fire, 0);
 
     Ok(())
   }
@@ -239,14 +235,14 @@ mod tests {
 
     assert_eq!(
       cover
-        .write_state(&mut ChunkWriter::new(), layout(124))
+        .write(&mut ChunkWriter::new(), &mut ChunkWriter::new(), layout(124))
         .expect_err("a can_fire the packet cannot hold")
         .to_string(),
       expected
     );
     assert_eq!(
       cover
-        .export_state("data", &mut Ltx::new(), layout(124))
+        .export("data", &mut Ltx::new(), layout(124))
         .expect_err("a can_fire the text cannot hold")
         .to_string(),
       expected
@@ -258,7 +254,7 @@ mod tests {
   fn reads_and_writes_the_combat_cover_flag_at_version_122() -> XrfResult {
     let cover: AlifeObjectSmartCover = new_smart_cover();
 
-    assert_eq!(read_back(&cover, layout(122))?, (135, cover));
+    assert_eq!(cover.read_back(layout(122))?, (135, 0, cover));
 
     Ok(())
   }
@@ -268,17 +264,17 @@ mod tests {
     let cover: AlifeObjectSmartCover = new_smart_cover();
     let mut ltx: Ltx = Ltx::new();
 
-    cover.export_state("data", &mut ltx, layout(124))?;
+    cover.export("data", &mut ltx, layout(124))?;
 
     assert_eq!(ltx.get_from("data", "can_fire"), None);
-    assert_eq!(AlifeObjectSmartCover::import_state("data", &ltx, layout(124))?, cover);
+    assert_eq!(AlifeObjectSmartCover::import("data", &ltx, layout(124))?, cover);
 
     let mut ltx: Ltx = Ltx::new();
 
-    cover.export_state("data", &mut ltx, layout(128))?;
+    cover.export("data", &mut ltx, layout(128))?;
 
     assert_eq!(ltx.get_from("data", "can_fire"), Some("1"));
-    assert_eq!(AlifeObjectSmartCover::import_state("data", &ltx, layout(128))?, cover);
+    assert_eq!(AlifeObjectSmartCover::import("data", &ltx, layout(128))?, cover);
 
     Ok(())
   }

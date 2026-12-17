@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
-use xrf_chunk::{ChunkFieldReadWrite, ChunkFieldReader, ChunkFieldWriter};
+use xrf_chunk::{ChunkFieldReader, ChunkFieldWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_ltx::{Ltx, LtxImportExport, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
+use xrf_ltx::{Ltx, LtxRead, LtxSectionRead, LtxSectionWrite, LtxWrite};
 
 use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+use crate::data::alife::packet::spawn_layout::SpawnLayout;
 
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -35,35 +37,42 @@ impl AlifeObjectCustomZone {
   }
 }
 
-impl ChunkFieldReadWrite for AlifeObjectCustomZone {
+impl AlifePacketsReadWrite for AlifeObjectCustomZone {
   /// Read ALife custom zone object data from the chunk.
-  fn read_fields<R: ChunkFieldReader>(reader: &mut R) -> XrfResult<Self> {
+  fn read<S: ChunkFieldReader, U: ChunkFieldReader>(
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult<Self> {
     Ok(Self {
-      base: reader.read_xr()?,
-      max_power: reader.read_f32()?,
-      owner_id: reader.read_u32()?,
-      enabled_time: reader.read_u32()?,
-      disabled_time: reader.read_u32()?,
-      start_time_shift: reader.read_u32()?,
+      base: AlifeObjectSpaceRestrictor::read(spawn, update, layout)?,
+      max_power: spawn.read_f32()?,
+      owner_id: spawn.read_u32()?,
+      enabled_time: spawn.read_u32()?,
+      disabled_time: spawn.read_u32()?,
+      start_time_shift: spawn.read_u32()?,
     })
   }
 
   /// Write custom zone object data into the writer.
-  fn write_fields<W: ChunkFieldWriter>(&self, writer: &mut W) -> XrfResult {
-    writer.write_xr(&self.base)?;
-    writer.write_f32(self.max_power)?;
-    writer.write_u32(self.owner_id)?;
-    writer.write_u32(self.enabled_time)?;
-    writer.write_u32(self.disabled_time)?;
-    writer.write_u32(self.start_time_shift)?;
+  fn write<S: ChunkFieldWriter, U: ChunkFieldWriter>(
+    &self,
+    spawn: &mut S,
+    update: &mut U,
+    layout: SpawnLayout,
+  ) -> XrfResult {
+    self.base.write(spawn, update, layout)?;
+    spawn.write_f32(self.max_power)?;
+    spawn.write_u32(self.owner_id)?;
+    spawn.write_u32(self.enabled_time)?;
+    spawn.write_u32(self.disabled_time)?;
+    spawn.write_u32(self.start_time_shift)?;
 
     Ok(())
   }
-}
 
-impl LtxImportExport for AlifeObjectCustomZone {
   /// Import ALife custom zone object data from ltx config section.
-  fn import<L: LtxRead>(section_name: &str, ltx: &L) -> XrfResult<Self> {
+  fn import<L: LtxRead>(section_name: &str, ltx: &L, layout: SpawnLayout) -> XrfResult<Self> {
     let section: &L::Section = ltx.section(section_name).ok_or_else(|| {
       XrfError::invalid(format!(
         "ALife object '{}' should be defined in ltx file ({})",
@@ -73,7 +82,7 @@ impl LtxImportExport for AlifeObjectCustomZone {
     })?;
 
     Ok(Self {
-      base: AlifeObjectSpaceRestrictor::import(section_name, ltx)?,
+      base: AlifeObjectSpaceRestrictor::import(section_name, ltx, layout)?,
       max_power: section.read_field("custom_zone.max_power")?,
       owner_id: section.read_field("custom_zone.owner_id")?,
       enabled_time: section.read_field("custom_zone.enabled_time")?,
@@ -83,8 +92,8 @@ impl LtxImportExport for AlifeObjectCustomZone {
   }
 
   /// Export object data into ltx file.
-  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite) -> XrfResult {
-    self.base.export(section_name, ltx)?;
+  fn export(&self, section_name: &str, ltx: &mut impl LtxWrite, layout: SpawnLayout) -> XrfResult {
+    self.base.export(section_name, ltx, layout)?;
 
     ltx
       .with_section(section_name)
@@ -104,22 +113,20 @@ mod tests {
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
-  use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_ltx::{Ltx, LtxImportExport};
+  use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
-  use xrf_testing::{FileSlice, GeneratedResources};
+  use xrf_testing::GeneratedResources;
 
   use crate::data::alife::inherited::alife_object_abstract::AlifeObjectAbstract;
   use crate::data::alife::inherited::alife_object_custom_zone::AlifeObjectCustomZone;
   use crate::data::alife::inherited::alife_object_space_restrictor::AlifeObjectSpaceRestrictor;
+  use crate::data::alife::packet::alife_packets_read_write::AlifePacketsReadWrite;
+  use crate::data::alife::packet::spawn_layout::SpawnLayout;
   use crate::data::generic::shape::Shape;
 
   #[test]
   fn test_read_write() -> XrfResult {
-    let mut writer: ChunkWriter = ChunkWriter::new();
-    let filename: String = GeneratedResources::sample_name(file!(), "read_write.chunk");
-
     let original: AlifeObjectCustomZone = AlifeObjectCustomZone {
       base: AlifeObjectSpaceRestrictor {
         base: AlifeObjectAbstract {
@@ -153,21 +160,7 @@ mod tests {
       start_time_shift: 300,
     };
 
-    original.write(&mut writer)?;
-
-    assert_eq!(writer.bytes_written(), 126);
-
-    let bytes_written: usize = writer.flush_chunk_into(&mut GeneratedResources::overwrite(&filename)?, 0)?;
-
-    assert_eq!(bytes_written, 126);
-
-    let file: FileSlice = GeneratedResources::open_slice(&filename)?;
-
-    assert_eq!(file.bytes_remaining(), 126 + 8);
-
-    let mut reader: ChunkReader = ChunkReader::from_slice(file)?.read_child_by_index(0)?;
-
-    assert_eq!(AlifeObjectCustomZone::read(&mut reader)?, original);
+    assert_eq!(original.read_back(SpawnLayout::CALL_OF_PRIPYAT)?, (126, 0, original));
 
     Ok(())
   }
@@ -210,13 +203,16 @@ mod tests {
       start_time_shift: 63,
     };
 
-    original.export("data", &mut ltx)?;
+    original.export("data", &mut ltx, SpawnLayout::CALL_OF_PRIPYAT)?;
 
     ltx.write_to(&mut GeneratedResources::overwrite(&ltx_filename)?)?;
 
     let source: Ltx = Ltx::read_from_path(GeneratedResources::path(&ltx_filename))?;
 
-    assert_eq!(AlifeObjectCustomZone::import("data", &source)?, original);
+    assert_eq!(
+      AlifeObjectCustomZone::import("data", &source, SpawnLayout::CALL_OF_PRIPYAT)?,
+      original
+    );
 
     Ok(())
   }

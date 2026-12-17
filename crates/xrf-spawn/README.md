@@ -138,7 +138,8 @@ Each object's chunk carries a second packet, which the engine applies over the s
 - A payload owns its update fields beside its spawn fields, named `update_*`, following the same inheritance chain as
   its `UPDATE_Read`.
 - A class with an empty update packet owns none, and its reader refuses bytes there.
-- A payload with update fields reads and writes both packets together (`AlifePacketsReadWrite`).
+- Every payload reads and writes both packets together (`AlifePacketsReadWrite`), as the versions its header stores lay
+  them out.
 
 | Class                   | Update fields                                                                       |
 | ----------------------- | ----------------------------------------------------------------------------------- |
@@ -266,8 +267,7 @@ that writes the binary packet. Here too each class writes once, through
 - A scene may lack the fields a script class adds at the end of its packet, because the SDK's scripts skip them when
   loading inside the editor. The actor, level changer and smart terrain then take their script constructor's values
   (`ScriptSaveMarker::read_or_constructed`); a zone's last spawn time reads as `LastSpawnTime::Absent`.
-- A new class implements `ChunkFieldReadWrite`, or `AlifePacketsReadWrite` when it also has update fields, and gets
-  both forms from it.
+- A new class implements `AlifePacketsReadWrite` and gets both forms from it.
 
 Every entity in GSC's own CoP SDK 0.7 scenes reads and writes back field for field, and every Call of Pripyat
 `level.spawn` packet of a known section comes back byte for byte through the text, apart from floats the editor's `%f`
