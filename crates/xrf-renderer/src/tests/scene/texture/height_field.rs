@@ -16,13 +16,13 @@ fn create_surface() -> Vec<f32> {
     .collect()
 }
 
-/// A surface's normals by its forward differences, wrapped, `y` taken with `sign`.
-fn list_normals(surface: &[f32], sign: f32) -> Vec<[f32; 3]> {
-  (0..SIZE * SIZE)
+/// The normals of a surface `width` texels wide by its forward differences, wrapped, `y` taken with `sign`.
+fn list_normals(width: usize, surface: &[f32], sign: f32) -> Vec<[f32; 3]> {
+  (0..surface.len())
     .map(|index| {
-      let (x, y) = (index % SIZE, index / SIZE);
-      let across: f32 = surface[y * SIZE + (x + 1) % SIZE] - surface[index];
-      let down: f32 = surface[((y + 1) % SIZE) * SIZE + x] - surface[index];
+      let (x, y) = (index % width, index / width);
+      let across: f32 = surface[y * width + (x + 1) % width] - surface[index];
+      let down: f32 = surface[(index + width) % surface.len()] - surface[index];
       let length: f32 = (across * across + down * down + 1.0).sqrt();
 
       [-across / length, -down * sign / length, 1.0 / length]
@@ -43,7 +43,24 @@ fn get_largest_error(surface: &[f32], heights: &[f32]) -> f32 {
 #[test]
 fn height_field_gives_back_the_surface_its_normals_were_taken_from() {
   let surface: Vec<f32> = create_surface();
-  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(&surface, 1.0), (0.0, 0.0));
+  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(SIZE, &surface, 1.0), (0.0, 0.0));
+
+  assert!(get_largest_error(&surface, &heights) < 1e-2);
+}
+
+// Four rows are fewer lines than are transformed together.
+#[test]
+fn height_field_gives_back_a_surface_wider_than_it_is_high() {
+  let (width, height): (usize, usize) = (32, 4);
+  let surface: Vec<f32> = (0..width * height)
+    .map(|index| {
+      let (x, y) = ((index % width) as f32, (index / width) as f32);
+
+      2.0 * (TAU * 3.0 * x / width as f32).sin() + (TAU * (x / width as f32 + y / height as f32)).cos()
+    })
+    .collect();
+  let heights: Vec<f32> =
+    HeightField::integrate_normals(width, height, &list_normals(width, &surface, 1.0), (0.0, 0.0));
 
   assert!(get_largest_error(&surface, &heights) < 1e-2);
 }
@@ -51,7 +68,7 @@ fn height_field_gives_back_the_surface_its_normals_were_taken_from() {
 #[test]
 fn height_field_reads_a_normal_map_whose_y_runs_up_the_texture() {
   let surface: Vec<f32> = create_surface();
-  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(&surface, -1.0), (0.0, 0.0));
+  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(SIZE, &surface, -1.0), (0.0, 0.0));
 
   assert!(get_largest_error(&surface, &heights) < 1e-2);
 }
@@ -73,7 +90,7 @@ fn height_field_fades_relief_broader_than_its_low_cut() {
   let fine = |index: usize| (TAU * 11.0 * (index / SIZE) as f32 / SIZE as f32).sin();
   let surface: Vec<f32> = (0..SIZE * SIZE).map(|index| broad(index) + fine(index)).collect();
   let only_fine: Vec<f32> = (0..SIZE * SIZE).map(fine).collect();
-  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(&surface, 1.0), (8.0, 0.0));
+  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(SIZE, &surface, 1.0), (8.0, 0.0));
 
   assert!(get_largest_error(&only_fine, &heights) < 0.25);
 }
@@ -85,7 +102,7 @@ fn height_field_fades_relief_finer_than_its_high_cut() {
   let grain = |index: usize| (TAU * 24.0 * (index / SIZE) as f32 / SIZE as f32).sin() * 0.5;
   let surface: Vec<f32> = (0..SIZE * SIZE).map(|index| coarse(index) + grain(index)).collect();
   let only_coarse: Vec<f32> = (0..SIZE * SIZE).map(coarse).collect();
-  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(&surface, 1.0), (0.0, 8.0));
+  let heights: Vec<f32> = HeightField::integrate_normals(SIZE, SIZE, &list_normals(SIZE, &surface, 1.0), (0.0, 8.0));
 
   assert!(get_largest_error(&only_coarse, &heights) < 0.15);
 }
