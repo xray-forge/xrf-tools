@@ -4,9 +4,10 @@ use xrf_game_command::{CommandDeclaration, CommandRefusal, CommandValues};
 use xrf_game_console::ConsoleReply;
 use xrf_game_contract::Difficulty;
 use xrf_game_loop::GameLoop;
+use xrf_game_server::fixtures::fixture_saves::save_context;
 use xrf_game_server::{
   GameAlifeHistory, GameFlowStage, GameLoadArguments, GameLoadCommand, GameSaveArguments, GameSaveCommand,
-  GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
+  GameSaveContext, GameSavesDeleteArguments, GameSavesDeleteCommand, GameServerGame,
 };
 use xrf_game_settings::{GameSettings, GameSettingsStore};
 use xrf_game_state::GameState;
@@ -26,8 +27,6 @@ use crate::render::game_frame_times::GameFrameTimes;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::view::game_camera_manager::GameCameraManager;
 use crate::weather::game_weather::GameWeather;
-use xrf_game_server::GameSaveContext;
-use xrf_game_server::fixtures::fixture_saves::save_context;
 
 /// Unchanged camera manager for lends that read nothing of it.
 pub static ACTOR_VIEW: LazyLock<Arc<GameCameraManager>> = LazyLock::new(|| Arc::new(GameCameraManager::default()));

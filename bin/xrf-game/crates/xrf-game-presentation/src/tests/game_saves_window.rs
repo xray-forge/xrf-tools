@@ -10,7 +10,8 @@ use xrf_game_overlay::OverlayImages;
 use xrf_game_save::{
   SaveCompression, SaveFile, SaveHeader, SaveLevel, SaveMoment, SaveName, SavePlayer, SaveSlot, SaveStore,
 };
-use xrf_game_server::{GameSaveDeleteAnswer, GameServerLine, GameServerSaves};
+use xrf_game_server::fixtures::fixture_saves::save_context;
+use xrf_game_server::{GameSaveContext, GameSaveDeleteAnswer, GameServerLine, GameServerSaves};
 use xrf_game_state::GameState;
 use xrf_game_state::fixtures::fixture_states::squad_state;
 use xrf_game_ui::{UiSavesAction, UiSavesRow};
@@ -18,8 +19,6 @@ use xrf_game_ui::{UiSavesAction, UiSavesRow};
 use crate::fixtures::fixture_presentation::{screenshot_frame, temporary_directory};
 use crate::save::game_save_thumbnail::GameSaveThumbnail;
 use crate::screen::game_saves_window::GameSavesWindow;
-use xrf_game_server::GameSaveContext;
-use xrf_game_server::fixtures::fixture_saves::save_context;
 
 /// Writes the save named `name` of an empty body into `store`, in the slot the store gives it, with the thumbnail of a
 /// 640 x 400 frame.
