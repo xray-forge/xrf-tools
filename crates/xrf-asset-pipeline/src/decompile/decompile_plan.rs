@@ -6,7 +6,7 @@ use xrf_vfs::{XrayAsset, XrayLogicalPath};
 
 use crate::decompile::planned_level::PlannedLevel;
 use crate::level::LevelPaths;
-use crate::rule::AssetRule;
+use crate::rule::{AssetPattern, AssetRule};
 use crate::spawn::GameSpawnConfigs;
 
 /// What a decompile of a gamedata is to do: its files told apart by whether one is converted alone, with its level's,
@@ -18,6 +18,8 @@ pub(crate) struct DecompilePlan<'a> {
   pub(crate) levels: Vec<PlannedLevel<'a>>,
   /// The spawns that may be the game's own, built from its levels: those beside the list of them.
   pub(crate) spawns: Vec<&'a XrayAsset>,
+  /// What is held as it is, whatever its rule.
+  kept: &'a [AssetPattern],
   /// Every file of the three.
   assets: HashMap<&'a XrayLogicalPath, &'a XrayAsset>,
 }
@@ -25,10 +27,13 @@ pub(crate) struct DecompilePlan<'a> {
 impl<'a> DecompilePlan<'a> {
   const SPAWNS_ROOT: &'static str = "spawns\\";
 
-  pub(crate) fn of(assets: Vec<&'a XrayAsset>) -> Self {
+  /// The plan for `assets`, those `kept` names held as they are: a level by its directory, as its files are converted
+  /// together.
+  pub(crate) fn of(assets: Vec<&'a XrayAsset>, kept: &'a [AssetPattern]) -> Self {
     let directories: HashSet<XrayLogicalPath> = assets
       .iter()
       .filter_map(|asset| LevelPaths::find_of_level_file(asset.get_logical_path()))
+      .filter(|level| !Self::is_named(kept, level))
       .collect();
     let is_listing_levels: bool = assets
       .iter()
@@ -45,7 +50,8 @@ impl<'a> DecompilePlan<'a> {
         None
           if is_listing_levels
             && path.as_str().starts_with(Self::SPAWNS_ROOT)
-            && AssetRule::of_asset(path) == AssetRule::Spawn =>
+            && AssetRule::of_asset(path) == AssetRule::Spawn
+            && !Self::is_named(kept, path) =>
         {
           spawns.push(asset);
         }
@@ -60,11 +66,21 @@ impl<'a> DecompilePlan<'a> {
         .map(|(asset, files)| PlannedLevel { asset, files })
         .collect(),
       spawns,
+      kept,
       assets: assets
         .into_iter()
         .map(|asset| (asset.get_logical_path(), asset))
         .collect(),
     }
+  }
+
+  /// Whether the file at `path` is held as it is, whatever its rule.
+  pub(crate) fn keeps(&self, path: &XrayLogicalPath) -> bool {
+    Self::is_named(self.kept, path)
+  }
+
+  fn is_named(patterns: &[AssetPattern], path: &XrayLogicalPath) -> bool {
+    patterns.iter().any(|pattern| pattern.matches(path))
   }
 
   /// How many units the plan converts.

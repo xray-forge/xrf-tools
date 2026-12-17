@@ -249,3 +249,60 @@ fn compiles_neither_of_two_sources_of_one_file() -> XrfResult {
 
   Ok(())
 }
+
+#[test]
+fn holds_as_it_is_what_it_is_told_to_keep_until_told_otherwise() -> XrfResult {
+  let trees: Trees = Trees::new(file!(), "keep")?;
+  let decompile = |kept: Option<&[&str]>| -> XrfResult<GamedataDecompileResult> {
+    GamedataDecompiler::decompile_opt(
+      &Trees::search(&trees.gamedata)?,
+      &trees.rawdata,
+      &GamedataDecompileOptions {
+        kept: kept
+          .map(|texts| texts.iter().map(|text| text.parse()).collect())
+          .transpose()?,
+        ..GamedataDecompileOptions::default()
+      },
+    )
+  };
+
+  write_particles(&trees.gamedata, &["fire"])?;
+  write_spawn(&trees.gamedata)?;
+
+  let kept: GamedataDecompileResult = decompile(Some(&["particles.xr", "levels/*.spawn"]))?;
+
+  assert_eq!((kept.count_findings(), kept.unconverted.len()), (0, 0), "{kept:?}");
+  assert!(trees.rawdata.join("particles.xr").is_file());
+  assert!(trees.rawdata.join("levels/l01/level.spawn").is_file());
+
+  let again: GamedataDecompileResult = decompile(None)?;
+
+  assert_eq!((again.count_written(), again.count_findings()), (0, 0), "{again:?}");
+
+  let compiled: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
+
+  assert_eq!(compiled.count_findings(), 0, "{compiled:?}");
+  assert_eq!(
+    fs::read(trees.compiled.join("particles.xr"))?,
+    fs::read(trees.gamedata.join("particles.xr"))?
+  );
+
+  let unpacked: GamedataDecompileResult = decompile(Some(&[]))?;
+
+  assert_eq!(
+    unpacked.refused.len(),
+    2,
+    "the tree holds both as they are: {unpacked:?}"
+  );
+
+  fs::remove_file(trees.rawdata.join("particles.xr"))?;
+  fs::remove_file(trees.rawdata.join("levels/l01/level.spawn"))?;
+
+  assert_eq!(decompile(Some(&[]))?.count_findings(), 0);
+
+  let refused: GamedataDecompileResult = decompile(Some(&["particles.xr"]))?;
+
+  assert_eq!(refused.refused.len(), 1, "the tree holds its sources: {refused:?}");
+
+  Ok(())
+}

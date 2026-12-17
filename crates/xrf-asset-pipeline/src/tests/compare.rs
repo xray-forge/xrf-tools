@@ -15,7 +15,7 @@ use xrf_spawn::{
 use crate::compare::{GamedataCompareOptions, GamedataComparer, GamedataComparison, GamedataDifference};
 use crate::compile::GamedataCompiler;
 use crate::decompile::GamedataDecompiler;
-use crate::rule::AssetExclusion;
+use crate::rule::AssetPattern;
 use crate::tests::fixtures::Trees;
 
 #[test]
@@ -208,7 +208,7 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
 #[test]
 fn finds_a_round_trip_the_same_and_names_each_difference() -> XrfResult {
   let trees: Trees = Trees::new(file!(), "round_trip")?;
-  let compare = |excluded: &[AssetExclusion]| -> XrfResult<GamedataComparison> {
+  let compare = |excluded: &[AssetPattern]| -> XrfResult<GamedataComparison> {
     GamedataComparer::compare_opt(
       &Trees::search(&trees.compiled)?,
       &Trees::search(&trees.gamedata)?,

@@ -55,6 +55,9 @@ rawdata it is compiled from.
   worth its faces the model is drawn whole at any distance, which a comparison counts and calls no difference.
 - A file its rule does not read is refused, and so is a stray file in a file's directory, or a sidecar without its
   object.
+- A decompile told to keep a file, or a level by its directory, holds it as it is though a rule has sources for it: for
+  a kind edited as the game's own file. The record remembers what was kept, as it does what was excluded. A game spawn is
+  kept only with its levels: one compiled anew cuts its glass in other frames, which the kept spawn does not place.
 - A tree holding a file in one form refuses the other until the first is deleted: nothing is ever deleted for it.
 
 An SDK source anywhere but where its rule looks, such as a `.level` outside `levels/`, is refused, so that a tree never
@@ -152,10 +155,10 @@ names; a file already in a tree keeps the spelling it has.
 
 ## Records
 
-| File               | Written by | Holds                                                                                  |
-| ------------------ | ---------- | -------------------------------------------------------------------------------------- |
-| `rawdata.xrf.json` | Decompile  | The tool version, what was excluded, and the SHA-256 of each file as it was decompiled |
-| `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files          |
+| File               | Written by | Holds                                                                                           |
+| ------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
+| `rawdata.xrf.json` | Decompile  | The tool version, what was excluded and kept, and the SHA-256 of each file as it was decompiled |
+| `build.xrf.json`   | Compile    | The tool version, the profile, and for each unit its rule's version and files                   |
 
 A unit's files are those of rawdata it read, those other units gave and it used, those it wrote, and those it handed on
 to later units: a level's `build.*` files, which the game does not load. A `dev` compile keeps what it hands on in the

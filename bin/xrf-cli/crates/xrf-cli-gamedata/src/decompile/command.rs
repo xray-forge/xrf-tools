@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_vfs::{XrayLogicalPath, XraySearch, XraySearchPlan};
 
-use crate::exclude_argument::ExcludeArgument;
+use crate::asset_pattern_argument::AssetPatternArgument;
 use crate::findings_printer::FindingsPrinter;
 
 /// Decompiles a whole gamedata into the rawdata `gamedata compile` builds it back from.
@@ -51,9 +51,12 @@ impl GenericCommand for DecompileCommand {
           .value_parser(|path: &str| XrayLogicalPath::new(path)),
       );
 
-    JobsArgument::declare(ExcludeArgument::declare(
-      command,
-      "What to leave out of the rawdata; what the last decompile into it left out where not given",
+    JobsArgument::declare(AssetPatternArgument::KEEP.declare(
+      AssetPatternArgument::EXCLUDE.declare(
+        command,
+        "What to leave out of the rawdata; what the last decompile into it left out where not given",
+      ),
+      "What to hold as it is rather than as its sources; what the last decompile into it held so where not given",
     ))
   }
 
@@ -68,7 +71,8 @@ impl GenericCommand for DecompileCommand {
       &GamedataDecompileOptions {
         job: CliJob::for_output(&output),
         tool: context.get_build().get_tool_version(),
-        excluded: ExcludeArgument::of(matches),
+        excluded: AssetPatternArgument::EXCLUDE.of(matches),
+        kept: AssetPatternArgument::KEEP.of(matches),
         forced: matches
           .get_many::<XrayLogicalPath>("force")
           .map(|paths| paths.cloned().collect())

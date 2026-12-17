@@ -9,7 +9,7 @@ use xrf_fs::format_path;
 use xrf_output::OutputOptions;
 use xrf_vfs::XraySearchPlan;
 
-use crate::exclude_argument::ExcludeArgument;
+use crate::asset_pattern_argument::AssetPatternArgument;
 use crate::findings_printer::FindingsPrinter;
 
 /// Holds one gamedata to another: byte for byte, and what two compiles may write otherwise by what the engine reads.
@@ -41,7 +41,7 @@ impl GenericCommand for CompareCommand {
           .value_parser(value_parser!(PathBuf)),
       );
 
-    JobsArgument::declare(ExcludeArgument::declare(command, "What to leave out of both"))
+    JobsArgument::declare(AssetPatternArgument::EXCLUDE.declare(command, "What to leave out of both"))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -55,7 +55,7 @@ impl GenericCommand for CompareCommand {
       &XraySearchPlan::new().with_root("reference", reference)?.open()?,
       &GamedataCompareOptions {
         job: CliJob::for_output(&output),
-        excluded: ExcludeArgument::of(matches).unwrap_or_default(),
+        excluded: AssetPatternArgument::EXCLUDE.of(matches).unwrap_or_default(),
       },
     )?;
 

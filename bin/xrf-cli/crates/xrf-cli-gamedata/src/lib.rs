@@ -1,9 +1,9 @@
 #![doc = include_str!("../README.md")]
 
+mod asset_pattern_argument;
 pub(crate) mod compare;
 pub(crate) mod compile;
 pub(crate) mod decompile;
-mod exclude_argument;
 mod findings_printer;
 mod gamedata_group;
 pub(crate) mod list;

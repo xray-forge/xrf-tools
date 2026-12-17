@@ -14,7 +14,7 @@ listing and the reports.
   resolves.
 - `verify/`: `command.rs` and `report.rs` with its nested shapes.
 - `decompile/`, `compile/`, `compare/`: one `command.rs` each, their reports being the pipeline's results. They share
-  `ExcludeArgument` and `FindingsPrinter`.
+  `AssetPatternArgument` and `FindingsPrinter`.
 
 ## Checks
 

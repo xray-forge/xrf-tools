@@ -50,9 +50,15 @@ impl GamedataSeeding<'_> {
         self.job.check_cancelled()?;
 
         let unit: SeededUnit = match self.find_unit(asset) {
-          Ok(unit) => self
-            .seeder
-            .seed_any(DecompiledUnit::of(unit, self.gamedata.read_asset(asset)?))?,
+          Ok(unit) => {
+            let bytes: Vec<u8> = self.gamedata.read_asset(asset)?;
+
+            self.seeder.seed_any(if self.plan.keeps(&unit.asset) {
+              Ok(DecompiledUnit::keep(&unit.asset, bytes, None))
+            } else {
+              DecompiledUnit::of(unit, bytes)
+            })?
+          }
           Err(refusal) => SeededUnit::refuse(vec![refusal]),
         };
 

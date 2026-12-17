@@ -146,7 +146,7 @@ impl GamedataSeeder<'_> {
           "the tree holds it as it is, and it is now decompiled into its sources; delete the file there first",
         )
       })
-    } else if decompiled.unconverted.is_some() {
+    } else if decompiled.unit.rule == AssetRule::Kept {
       self.tree.find_source(path).map(|source| {
         AssetRefusal::new(
           path,

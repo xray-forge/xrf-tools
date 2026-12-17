@@ -11,7 +11,7 @@ use crate::decompile::gamedata_seeder::GamedataSeeder;
 use crate::decompile::gamedata_seeding::GamedataSeeding;
 use crate::decompile::seeded_gamedata::SeededGamedata;
 use crate::record::{RawdataFile, RawdataRecord, RawdataSeed, RecordPath};
-use crate::rule::{AssetExclusion, AssetUnit};
+use crate::rule::{AssetPattern, AssetUnit};
 use crate::tree::{AssetListing, AssetTally, AssetTree, AssetTreeWriter};
 
 /// Decompiles a whole gamedata into the rawdata tree it can be compiled back from.
@@ -49,10 +49,11 @@ impl GamedataDecompiler {
 
     let tree: AssetTree = AssetTree::open_destination(rawdata, RawdataRecord::FILE_NAME)?;
     let previous: RawdataRecord = RawdataRecord::read(rawdata)?.unwrap_or_default();
-    let excluded: Vec<AssetExclusion> = options
+    let excluded: Vec<AssetPattern> = options
       .excluded
       .clone()
       .unwrap_or_else(|| previous.seed.excluded.clone());
+    let kept: Vec<AssetPattern> = options.kept.clone().unwrap_or_else(|| previous.seed.kept.clone());
     let listing: AssetListing = AssetListing::of(gamedata)?;
     let assets: Vec<&XrayAsset> = listing
       .assets
@@ -68,7 +69,7 @@ impl GamedataDecompiler {
       excluded: listing.assets.len() - assets.len(),
       ..GamedataDecompileResult::default()
     };
-    let plan: DecompilePlan<'_> = DecompilePlan::of(assets);
+    let plan: DecompilePlan<'_> = DecompilePlan::of(assets, &kept);
 
     Self::ensure_forced_exist(&options.forced, &plan)?;
 
@@ -131,6 +132,7 @@ impl GamedataDecompiler {
       seed: RawdataSeed {
         tool: options.tool.clone(),
         excluded,
+        kept,
       },
       files,
     }

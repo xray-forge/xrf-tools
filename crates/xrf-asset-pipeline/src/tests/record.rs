@@ -13,6 +13,7 @@ fn keeps_one_file_to_a_line_and_reads_back() -> XrfResult {
     seed: RawdataSeed {
       tool: String::from("1.0.0"),
       excluded: vec!["levels/mp_*".parse()?],
+      kept: Vec::new(),
     },
     files: BTreeMap::from(["textures\\b.dds", "configs\\a.ltx"].map(|path| {
       (
