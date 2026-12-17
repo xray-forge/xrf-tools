@@ -147,7 +147,7 @@ impl<'a> GameLayerContext<'a> {
   }
 
   /// Runs `execute` on the console against settings and the running game, applying the effects it asks of play, the
-  /// server's then presentation's work, and keeping its reply, line `text` from `source`, until answered.
+  /// server's then the screenshots, and keeping its reply, line `text` from `source`, until answered.
   fn run_console_by(
     &mut self,
     text: &str,
@@ -195,8 +195,8 @@ impl<'a> GameLayerContext<'a> {
 
     self.take_notices(self.flow.get_camera_manager().get_restored_cut());
 
-    for work in self.console.take_deferred() {
-      work.apply(self);
+    for screenshot in self.console.take_screenshots() {
+      screenshot.take(self);
     }
 
     self.console_flights.begin(text, reply, source, Instant::now())

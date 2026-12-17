@@ -1,4 +1,3 @@
-use std::any::Any;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,7 +17,6 @@ use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_play::GameConsolePlay;
 use crate::console::context::game_console_weather::GameConsoleWeather;
 use crate::console::game_console::GameConsole;
-use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::fixtures::fixture_presentation::StubView;
 use crate::input::game_window_input::GameWindowInput;
 use crate::play::timing::game_main_times::GameMainTimes;
@@ -182,12 +180,9 @@ impl<A: GamePlayedAssembly> GamePlayedFixture<A> {
   ) -> Vec<GameScreenshotAskedFixture> {
     self
       .console
-      .take_deferred()
+      .take_screenshots()
       .into_iter()
-      .map(|work: Box<dyn GameConsoleDeferred>| {
-        let any: Box<dyn Any> = work;
-        let GameScreenshotAsk { kind, place, reply } = *any.downcast::<GameScreenshotAsk>().expect("a screenshot");
-
+      .map(|GameScreenshotAsk { kind, place, reply }| {
         reply.send(answer(kind)).expect("the line awaits it");
 
         GameScreenshotAskedFixture { kind, place }

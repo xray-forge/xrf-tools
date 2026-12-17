@@ -1,13 +1,12 @@
 use std::sync::mpsc::Sender;
 
-use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::layer::game_layer_context::GameLayerContext;
 use crate::screenshot::game_screenshot_answer::GameScreenshotAnswer;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::screenshot::game_screenshot_place::GameScreenshotPlace;
 
-/// Screenshot request to play: kind, filing place and the reply channel for the result. A console line leaves it to
-/// play as deferred work; the bridge's capture takes it at once.
+/// Screenshot request to play: kind, filing place and the reply channel for the result. One a console line asks is
+/// taken once the line ran, after the server's effects; the bridge's capture takes its own at once.
 #[derive(Debug)]
 pub struct GameScreenshotAsk {
   /// Picture content.
@@ -32,12 +31,5 @@ impl GameScreenshotAsk {
     log::warn!(target: Self::TARGET, "Screenshot refused: {reason}");
     // A reply nobody takes any more needs no answer.
     let _ = reply.send(Err(reason));
-  }
-}
-
-impl GameConsoleDeferred for GameScreenshotAsk {
-  /// Takes the shot (`take`).
-  fn apply(self: Box<Self>, context: &mut GameLayerContext<'_>) {
-    self.take(context);
   }
 }

@@ -6,7 +6,7 @@ answer. It names presentation and the simulation's crates, the wire and the othe
 ([xrf-game-devtools](../xrf-game-devtools/README.md), [xrf-game-endpoint](../xrf-game-endpoint/README.md)), never the
 game's root, as its tier says ([crate tiers](../../README.md#how-it-fits-together)). Presentation holds the tools as
 trait objects naming no tool: their console (`GameConsoleTools`), their overlay half (`GameOverlayTools`) and the
-screenshot taker (`GameScreenshotTaker`), and lends them its state, with deferred console effects for work after a line.
+screenshot taker (`GameScreenshotTaker`), and lends them its state.
 
 The tools' own state (`GameToolsState`: open panels, process memory) is typed and theirs. `GameTools` holds it and is
 the one place the root assembles the tools from, every part it creates sharing that state on the main thread:

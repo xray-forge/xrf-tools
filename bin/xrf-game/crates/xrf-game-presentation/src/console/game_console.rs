@@ -14,24 +14,24 @@ use crate::console::commands::settings::game_settings_commands::GameSettingsComm
 use crate::console::commands::weather::game_weather_commands::GameWeatherCommands;
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_play::GameConsolePlay;
-use crate::console::game_console_deferred::GameConsoleDeferred;
 use crate::console::game_console_family::GameConsoleFamily;
 use crate::console::game_console_state::GameConsoleState;
 use crate::console::game_console_tools::GameConsoleTools;
+use crate::screenshot::game_screenshot_ask::GameScreenshotAsk;
 
-/// Game console: the commands its lines run on, plus the effects lines ask of play, the server's and the work
-/// presentation's own lines leave to it. Variables are the settings store's, which play lends per line together with
-/// window input and the main thread's times (`GameConsolePlay`) and the running game (`execute`); the drawer and the
-/// bridge enter lines alike. Commands live in a `ConsoleRegistry`: presentation's (`create_registry`), the server's
-/// wrapped among them, run as they are or wrapped by the tools the game is assembled with, who lend each line their own
-/// state (`GameConsoleTools`).
+/// Game console: the commands its lines run on, plus what lines ask of play, the server's effects and the
+/// screenshots. Variables are the settings store's, which play lends per line together with window input and the main
+/// thread's times (`GameConsolePlay`) and the running game (`execute`); the drawer and the bridge enter lines alike.
+/// Commands live in a `ConsoleRegistry`: presentation's (`create_registry`), the server's wrapped among them, run as
+/// they are or wrapped by the tools the game is assembled with, who lend each line their own state
+/// (`GameConsoleTools`).
 pub struct GameConsole {
   /// The commands lines run on: presentation's registry, or the tools' wrapping it.
   tools: Box<dyn GameConsoleTools>,
   /// Effects the server's lines ask of play.
   server_effects: Vec<GameServerEffect>,
-  /// Work presentation's own lines leave to play.
-  deferred: Vec<Box<dyn GameConsoleDeferred>>,
+  /// Screenshots lines ask of play.
+  screenshots: Vec<GameScreenshotAsk>,
   /// The process logger's levels, which `log level` shows and sets.
   log_levels: Arc<LogLevels>,
 }
@@ -43,7 +43,7 @@ impl GameConsole {
     Self {
       tools,
       server_effects: Vec::new(),
-      deferred: Vec::new(),
+      screenshots: Vec::new(),
       log_levels,
     }
   }
@@ -88,7 +88,7 @@ impl GameConsole {
     self.tools.execute(
       Self::lend(
         &mut self.server_effects,
-        &mut self.deferred,
+        &mut self.screenshots,
         &self.log_levels,
         play,
         game,
@@ -109,7 +109,7 @@ impl GameConsole {
     self.tools.execute_values(
       Self::lend(
         &mut self.server_effects,
-        &mut self.deferred,
+        &mut self.screenshots,
         &self.log_levels,
         play,
         game,
@@ -124,7 +124,7 @@ impl GameConsole {
     self.tools.complete(
       Self::lend(
         &mut self.server_effects,
-        &mut self.deferred,
+        &mut self.screenshots,
         &self.log_levels,
         play,
         None,
@@ -134,11 +134,11 @@ impl GameConsole {
   }
 
   /// Lends one line `play`, `game` and the logger's `log_levels`, collecting the server's effects in `server_effects`
-  /// and presentation's work in `deferred`: the run's level, whether a game is played, its levels, the run's saves with a
-  /// save's frame, the logger's levels and the game's simulation go to the server's line.
+  /// and the shots asked in `screenshots`: the run's level, whether a game is played, its levels, the run's saves with
+  /// a save's frame, the logger's levels and the game's simulation go to the server's line.
   fn lend<'a>(
     server_effects: &'a mut Vec<GameServerEffect>,
-    deferred: &'a mut Vec<Box<dyn GameConsoleDeferred>>,
+    screenshots: &'a mut Vec<GameScreenshotAsk>,
     log_levels: &'a LogLevels,
     play: GameConsolePlay<'a>,
     game: Option<GameConsoleGame<'a>>,
@@ -169,7 +169,7 @@ impl GameConsole {
       window_input,
       main_times,
       flow,
-      deferred,
+      screenshots,
       game,
     }
   }
@@ -179,8 +179,8 @@ impl GameConsole {
     std::mem::take(&mut self.server_effects)
   }
 
-  /// Takes the work presentation's lines left since the last take, in order.
-  pub(crate) fn take_deferred(&mut self) -> Vec<Box<dyn GameConsoleDeferred>> {
-    std::mem::take(&mut self.deferred)
+  /// Takes the screenshots lines asked since the last take, in order.
+  pub(crate) fn take_screenshots(&mut self) -> Vec<GameScreenshotAsk> {
+    std::mem::take(&mut self.screenshots)
   }
 }

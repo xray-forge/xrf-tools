@@ -62,11 +62,11 @@ impl ConsoleDeclaration<GameConsoleFamily> for GameScreenshotCommand {
 
     let (reply, answer): (Sender<GameScreenshotAnswer>, Receiver<GameScreenshotAnswer>) = mpsc::channel();
 
-    state.deferred.push(Box::new(GameScreenshotAsk {
+    state.screenshots.push(GameScreenshotAsk {
       kind: arguments.kind.unwrap_or_default(),
       place: GameScreenshotPlace::Screenshots,
       reply,
-    }));
+    });
 
     ConsoleReply::later(answer, Self::describe)
   }
