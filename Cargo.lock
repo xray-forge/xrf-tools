@@ -10640,6 +10640,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-lz4"
+version = "0.1.0"
+dependencies = [
+ "xrf-bench",
+ "xrf-error",
+ "xrf-lz77",
+]
+
+[[package]]
 name = "xrf-lz77"
 version = "0.1.0"
 

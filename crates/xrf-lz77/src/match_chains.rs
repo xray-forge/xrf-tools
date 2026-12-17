@@ -1,9 +1,10 @@
 use std::iter;
 
-/// The earlier positions a match may start at, linked where their next [`Self::MATCH_LENGTH_MIN`] bytes hash alike.
+/// The earlier positions a match may start at, linked where their next `LENGTH_MIN` bytes hash alike.
 ///
-/// `WINDOW` is how far back a candidate may lie, a power of two of at most 65,536.
-pub struct MatchChains<const WINDOW: usize> {
+/// `WINDOW` is how far back a candidate may lie, a power of two of at most 65,536. `LENGTH_MIN` is the shortest match
+/// the codec takes, 3 to 8 bytes: a candidate for less would only be turned down.
+pub struct MatchChains<const WINDOW: usize, const LENGTH_MIN: usize = 3> {
   /// Latest position of each hash, counted from [`Self::base`]; anything below it is an earlier source's.
   heads: Box<[u32]>,
   /// How far before each position of the window the one before it in its chain lies; nought where none is in reach.
@@ -14,9 +15,9 @@ pub struct MatchChains<const WINDOW: usize> {
   length: u32,
 }
 
-impl<const WINDOW: usize> MatchChains<WINDOW> {
+impl<const WINDOW: usize, const LENGTH_MIN: usize> MatchChains<WINDOW, LENGTH_MIN> {
   /// Bytes hashed together, so the shortest match the chains find.
-  pub const MATCH_LENGTH_MIN: usize = 3;
+  pub const MATCH_LENGTH_MIN: usize = LENGTH_MIN;
 
   const HASH_BITS: u32 = 15;
 
@@ -26,6 +27,10 @@ impl<const WINDOW: usize> MatchChains<WINDOW> {
       assert!(
         WINDOW.is_power_of_two() && WINDOW <= 1 << u16::BITS,
         "positions wrap by a mask, steps fit 16 bits"
+      );
+      assert!(
+        LENGTH_MIN >= 3 && LENGTH_MIN <= size_of::<u64>(),
+        "a hash reads 3 to 8 bytes"
       );
     }
 
@@ -41,7 +46,7 @@ impl<const WINDOW: usize> MatchChains<WINDOW> {
   ///
   /// # Panics
   ///
-  /// Panics on a source of 4 GiB or more, which neither codec's format can describe.
+  /// Panics on a source of 4 GiB or more, as positions are kept in 32 bits.
   pub fn start(&mut self, source: &[u8]) {
     let length: u32 = u32::try_from(source.len()).expect("a source's size fits 32 bits");
 
@@ -91,14 +96,20 @@ impl<const WINDOW: usize> MatchChains<WINDOW> {
 
   #[inline]
   fn hash(source: &[u8], position: usize) -> Option<usize> {
-    let [first, second, third] = source.get(position..)?.first_chunk()?;
-    let key: u32 = u32::from_be_bytes([0, *first, *second, *third]);
+    let bytes: &[u8; LENGTH_MIN] = source.get(position..)?.first_chunk()?;
+    let mut key: [u8; size_of::<u64>()] = [0; _];
+
+    key[size_of::<u64>() - LENGTH_MIN..].copy_from_slice(bytes);
+
+    let key: u64 = u64::from_be_bytes(key);
+    // Up to four bytes are their own key; what is above them is mixed in.
+    let key: u32 = key as u32 ^ ((key >> u32::BITS) as u32).wrapping_mul(0x85EB_CA77);
 
     Some((key.wrapping_mul(0x9E37_79B1) >> (u32::BITS - Self::HASH_BITS)) as usize)
   }
 }
 
-impl<const WINDOW: usize> Default for MatchChains<WINDOW> {
+impl<const WINDOW: usize, const LENGTH_MIN: usize> Default for MatchChains<WINDOW, LENGTH_MIN> {
   fn default() -> Self {
     Self::new()
   }
@@ -124,6 +135,26 @@ mod tests {
     }
 
     assert_eq!(candidates(&chains, source, 20), [16, 12, 8, 4]);
+  }
+
+  #[test]
+  fn passes_over_positions_that_agree_for_less_than_the_shortest_match() {
+    let source: &[u8] = b"abcdef.abcxyz.abcdef";
+    let mut three: MatchChains<16> = MatchChains::new();
+    let mut six: MatchChains<16, 6> = MatchChains::new();
+
+    three.start(source);
+    six.start(source);
+
+    for position in 0..14 {
+      three.insert(source, position);
+      six.insert(source, position);
+    }
+
+    assert_eq!(three.candidates(source, 14).collect::<Vec<usize>>(), [7, 0]);
+    assert_eq!(six.candidates(source, 14).collect::<Vec<usize>>(), [0]);
+    // Five bytes are left, too few for a match of six.
+    assert_eq!(six.candidates(source, 15).count(), 0);
   }
 
   #[test]
