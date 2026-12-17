@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_error::XrfResult;
+use xrf_fs::{StagedFile, open_file};
 
 use crate::chunks::thm_bump_chunk::ThmBumpChunk;
 use crate::chunks::thm_chunks::ThmChunks;
@@ -81,13 +81,7 @@ impl ThmFile {
 
 impl ThmFile {
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "THM file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "THM file was not read")?)
   }
 
   pub fn read_from_file(file: File) -> XrfResult<Self> {

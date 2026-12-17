@@ -4,7 +4,7 @@ use std::path::Path;
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::library::ShaderBlender;
 
@@ -18,12 +18,7 @@ impl ShaderLibraryFile {
   pub const BLENDERS_CHUNK_ID: u32 = 2;
 
   pub fn read_from_path<P: AsRef<Path>>(path: P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path.as_ref()).map_err(|error| {
-      XrfError::not_found(format!(
-        "Shader library was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(&path, "Shader library was not read")?)
   }
 
   pub fn read_from_file(file: File) -> XrfResult<Self> {

@@ -70,7 +70,10 @@ fn refuses_levels_it_cannot_build() -> XrfResult {
 
   let empty: String = get_error(run(&root, &["--levels", "zaton"]));
 
-  assert!(empty.contains("Level zaton: Not found"), "Unexpected error: {empty}");
+  assert!(
+    empty.contains("Level zaton: IO error: Level AI-map file was not read"),
+    "Unexpected error: {empty}"
+  );
 
   let none: String = get_error(run(&root, &[]));
 

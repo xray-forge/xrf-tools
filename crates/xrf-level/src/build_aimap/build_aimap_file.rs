@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::build_aimap::build_aimap_node::BuildAimapNode;
@@ -46,12 +46,7 @@ impl BuildAimapFile {
   ///
   /// Returns an error when the file cannot be opened, or is not an editor AI map this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Build AI map was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Build AI map was not read")?)
   }
 
   /// Reads an editor AI map from an open file.

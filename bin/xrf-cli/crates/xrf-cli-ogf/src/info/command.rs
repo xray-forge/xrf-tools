@@ -1,12 +1,10 @@
-use std::fs;
 use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
 use xrf_chunk::{ChunkReader, InMemoryChunkDataSource};
 use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
-use xrf_error::XrfError;
-use xrf_fs::format_path;
+use xrf_fs::{format_path, read_file};
 use xrf_ogf::{OgfChunksProcessor, OgfFile, OgfHeaderChunk};
 use xrf_output::OutputOptions;
 
@@ -36,8 +34,7 @@ impl GenericCommand for InfoCommand {
     xrf_output::info!(output, "Read ogf file {}", format_path(path));
 
     // Read once: the visual and the survey of the chunks it does not understand are two passes of one reader.
-    let bytes: Vec<u8> = fs::read(path)
-      .map_err(|error| XrfError::not_found(format!("OGF file was not read: {}, error: {error}", format_path(path))))?;
+    let bytes: Vec<u8> = read_file(path, "OGF file was not read")?;
     let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(bytes)?;
     let ogf_file: OgfFile = OgfFile::read_from_chunk(&mut reader)?;
     let header: &OgfHeaderChunk = &ogf_file.header;

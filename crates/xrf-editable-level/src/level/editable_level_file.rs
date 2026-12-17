@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::read_file;
 use xrf_ini::{IniFile, IniFormat};
 
 use crate::level::editable_build_params::EditableBuildParams;
@@ -55,12 +55,7 @@ impl EditableLevelFile {
   ///
   /// Returns an error when the file cannot be read, or is not a scene [`Self::read_from_bytes`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level scene was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?;
+    let bytes: Vec<u8> = read_file(path, "Level scene was not read")?;
 
     Self::read_from_bytes(&bytes)
   }

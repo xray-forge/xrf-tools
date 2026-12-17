@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
@@ -6,7 +5,7 @@ use xrf_cli_core::arguments::InputArgument;
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{format_path, read_file};
 use xrf_omf::OmfFile;
 use xrf_output::OutputOptions;
 
@@ -152,14 +151,9 @@ impl RenameMotionsCommand {
 
   /// Read the old name to new name map from provided JSON file.
   fn read_map(map_path: &Path) -> XrfResult<HashMap<String, String>> {
-    let content: String = fs::read_to_string(map_path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Motions rename map was not read: {}, error: {error}",
-        format_path(map_path)
-      ))
-    })?;
+    let content: Vec<u8> = read_file(map_path, "Motions rename map was not read")?;
 
-    serde_json::from_str(&content).map_err(|error| {
+    serde_json::from_slice(&content).map_err(|error| {
       XrfError::invalid(format!(
         "Motions rename map is not a valid JSON object of string to string: {}, error: {error}",
         format_path(map_path)

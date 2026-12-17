@@ -6,7 +6,7 @@ use xrf_chunk::{
   ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayRead, XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::cform::level_cform_cover::LevelCformCover;
@@ -90,13 +90,7 @@ impl LevelCformFile {
 
   /// Read level collision form file from provided path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level collision form file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Level collision form file was not read")?)
   }
 
   /// Read level collision form file from file.

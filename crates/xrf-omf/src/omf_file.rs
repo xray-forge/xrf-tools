@@ -4,7 +4,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, open_file};
 use xrf_skeleton::SkeletonMotionBank;
 
 /// One motion bank on disk, the `.omf` file `motions_value::load` reads for a skinned visual's `motions` reference
@@ -16,13 +16,7 @@ pub struct OmfFile {
 
 impl OmfFile {
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "OMF file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "OMF file was not read")?)
   }
 
   pub fn read_from_file(file: File) -> XrfResult<Self> {

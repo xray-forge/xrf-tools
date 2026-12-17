@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::gamemtl_material::GameMtlMaterial;
 use crate::gamemtl_pair::GameMtlPair;
@@ -57,12 +57,7 @@ impl GameMtlFile {
   ///
   /// Returns an error when the file cannot be opened, or is not a material library this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Game material library was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Game material library was not read")?)
   }
 
   /// Reads a material library from an open file.

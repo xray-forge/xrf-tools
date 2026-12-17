@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use xrf_chunk::{ChunkReader, ChunkWriter, FormatWidth, XrayWrite};
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_error::XrfResult;
+use xrf_fs::read_file;
 
 use crate::geom::buffers::level_geom_vertex_element::LevelGeomVertexElement;
 use crate::geom::level_geom_file::LevelGeomFile;
@@ -29,12 +29,7 @@ impl LevelGeomBuffers {
   ///
   /// Returns an error when the file cannot be read, or is not render geometry this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_bytes(std::fs::read(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level render geometry was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_bytes(read_file(path, "Level render geometry was not read")?)
   }
 
   /// Reads render geometry whole from bytes in hand.

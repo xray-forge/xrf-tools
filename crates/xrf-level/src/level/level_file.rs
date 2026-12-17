@@ -3,8 +3,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader};
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_error::XrfResult;
+use xrf_fs::open_file;
 
 use crate::level::dynamic_lights::level_dynamic_lights_chunk::LevelDynamicLightsChunk;
 use crate::level::glows::level_glow::LevelGlow;
@@ -68,13 +68,7 @@ impl LevelFile {
 
   /// Read level file from provided path.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Level file was not read")?)
   }
 
   /// Read level file from file.
@@ -102,13 +96,7 @@ impl LevelFile {
   ///
   /// Returns an error when the file cannot be opened or a visual cannot be read.
   pub fn read_visuals_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Option<LevelVisualsChunk>> {
-    Self::read_visuals_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_visuals_from_file(open_file(path, "Level file was not read")?)
   }
 
   /// Read every visual of a level from an open file.

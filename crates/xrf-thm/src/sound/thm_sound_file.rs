@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, open_file};
 
 use crate::chunks::thm_chunks::ThmChunks;
 use crate::chunks::thm_extra_chunk::ThmExtraChunk;
@@ -89,12 +88,10 @@ impl ThmSoundFile {
   ///
   /// Returns an error when the file cannot be opened, or is not a sound thumbnail [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_chunk(&mut ChunkReader::from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Sound thumbnail was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)?)
+    Self::read_from_chunk(&mut ChunkReader::from_file(open_file(
+      path,
+      "Sound thumbnail was not read",
+    )?)?)
   }
 
   /// Reads a sound thumbnail from bytes already in hand.

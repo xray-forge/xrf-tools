@@ -8227,6 +8227,7 @@ dependencies = [
  "sha2",
  "xrf-bench",
  "xrf-error",
+ "xrf-fs",
  "xrf-testing",
  "xrf-text",
 ]

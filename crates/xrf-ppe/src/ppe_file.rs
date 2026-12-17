@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::ppe_color::PpeColor;
 use crate::ppe_color_map::PpeColorMap;
@@ -62,12 +62,7 @@ impl PpeFile {
   ///
   /// Returns an error when the file cannot be opened, or is not an effect this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Post process effect file was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Post process effect file was not read")?)
   }
 
   /// Reads an effect from an open file.

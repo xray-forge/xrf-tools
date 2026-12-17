@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, UnpackedDirectory, format_path};
+use xrf_error::XrfResult;
+use xrf_fs::{StagedFile, UnpackedDirectory, open_file};
 use xrf_ltx::{LtxRecordReader, LtxRecordWriter};
 
 use crate::level::level_spawn_export::LevelSpawnExport;
@@ -31,12 +31,7 @@ impl LevelSpawnFile {
   ///
   /// Returns an error when the file cannot be opened, or is not a spawn list this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level spawn list was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Level spawn list was not read")?)
   }
 
   /// Reads a level spawn list from an open file.

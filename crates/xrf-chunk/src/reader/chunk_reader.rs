@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::open_file;
 
 use crate::iterator::chunk_iterator::ChunkIterator;
 use crate::reader::chunk_children::ChunkChildren;
@@ -52,9 +53,7 @@ impl ChunkReader<FileSlice> {
   ///
   /// Returns an error when the file cannot be opened, or is empty; see [`Self::from_source`] for the rule.
   pub fn from_path(path: impl AsRef<Path>) -> XrfResult<Self> {
-    Self::from_slice(FileSlice::new(File::open(path.as_ref()).map_err(|error| {
-      XrfError::not_found(format!("Failed to open chunked file {:?}: {error}", path.as_ref()))
-    })?))
+    Self::from_slice(FileSlice::new(open_file(&path, "Chunked file was not opened")?))
   }
 }
 

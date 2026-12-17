@@ -7,7 +7,7 @@ use xrf_chunk::{
   XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, open_file};
 
 use crate::bone::editable_bone::EditableBone;
 use crate::editable_chunks::EditableChunks;
@@ -113,12 +113,7 @@ impl EditableObjectFile {
   ///
   /// Returns an error when the file cannot be opened, or is not an editable object [`Self::read_from_chunk`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Editable object was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Editable object was not read")?)
   }
 
   /// Reads an editable object from an open file.

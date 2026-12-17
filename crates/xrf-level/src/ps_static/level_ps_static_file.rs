@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::ps_static::level_ps_static_placement::LevelPsStaticPlacement;
 
@@ -29,12 +29,7 @@ impl LevelPsStaticFile {
   ///
   /// Returns an error when the file cannot be opened, or is not a placement list this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level static particles were not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Level static particles were not read")?)
   }
 
   /// Reads the placements from an open file.

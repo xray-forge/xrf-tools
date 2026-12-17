@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod access;
 mod binary;
 mod host_path;
 mod source;
@@ -7,6 +8,7 @@ mod staging;
 mod unpacked;
 mod written;
 
+pub use crate::access::{open_file, read_file};
 pub use crate::binary::read_exact_at;
 pub use crate::host_path::{
   HostDestination, HostFileName, HostLinkPolicy, HostRelativePath, format_path, format_path_or, format_portable_path,

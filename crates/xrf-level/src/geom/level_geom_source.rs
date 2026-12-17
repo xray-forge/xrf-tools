@@ -3,7 +3,7 @@ use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, XrayBytes};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::geom::buffers::level_geom_index_buffer::LevelGeomIndexBuffer;
 use crate::geom::buffers::level_geom_vertex_buffer::LevelGeomVertexBuffer;
@@ -29,12 +29,7 @@ impl LevelGeomSource<xrf_chunk::InMemoryChunkDataSource> {
   ///
   /// Returns an error when the file cannot be opened or is not render geometry this reads.
   pub fn open_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::open_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level render geometry was not opened: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::open_from_file(open_file(path, "Level render geometry was not opened")?)
   }
 
   /// Opens render geometry from an open file.

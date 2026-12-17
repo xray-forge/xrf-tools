@@ -2,7 +2,7 @@ use std::path::Path;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{StagedFile, read_file};
 
 use crate::ini_field::IniField;
 use crate::ini_format::IniFormat;
@@ -97,12 +97,7 @@ impl IniFile {
   ///
   /// Returns an error when the file cannot be read or does not read in `format`.
   pub fn read_from_path_as<P: AsRef<Path>>(path: &P, format: &IniFormat) -> XrfResult<Self> {
-    let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "INI file was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?;
+    let bytes: Vec<u8> = read_file(path, "INI file was not read")?;
 
     Self::read_from_bytes_as(&bytes, format)
   }

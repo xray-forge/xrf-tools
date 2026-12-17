@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, FormatWidth};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 use xrf_math::{Aabb, Vector3d};
 
 use crate::cform::level_cform_file::LevelCformHeader;
@@ -43,12 +43,7 @@ impl LevelSndEnvFile {
   ///
   /// Returns an error when the file cannot be opened, or is not a sound environment mesh this reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level sound environment mesh was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "Level sound environment mesh was not read")?)
   }
 
   /// Reads a sound environment mesh from an open file.

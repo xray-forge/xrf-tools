@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_error::XrfResult;
+use xrf_fs::{StagedFile, read_file};
 
 use crate::level::editable_level_guid::EditableLevelGuid;
 use crate::part::editable_binary_part::EditableBinaryPart;
@@ -35,12 +35,7 @@ impl EditableLevelPart {
   ///
   /// Returns an error when the file cannot be read, or is not a part [`Self::read_from_bytes`] reads.
   pub fn read_from_path<P: AsRef<Path>>(path: &P, class_id: Option<u32>) -> XrfResult<Self> {
-    let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level part was not read: {}, error: {error}",
-        format_path(path.as_ref())
-      ))
-    })?;
+    let bytes: Vec<u8> = read_file(path, "Level part was not read")?;
 
     Self::read_from_bytes(bytes, class_id)
   }

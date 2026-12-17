@@ -2,8 +2,8 @@ use std::fs::File;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader};
-use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_error::XrfResult;
+use xrf_fs::open_file;
 use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;
@@ -79,13 +79,7 @@ pub struct OgfFile {
 
 impl OgfFile {
   pub fn read_from_path<P: AsRef<Path>>(path: &P) -> XrfResult<Self> {
-    Self::read_from_file(File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "OGF file was not read: {}, error: {}",
-        format_path(path.as_ref()),
-        error
-      ))
-    })?)
+    Self::read_from_file(open_file(path, "OGF file was not read")?)
   }
 
   pub fn read_from_file(file: File) -> XrfResult<Self> {
@@ -169,12 +163,16 @@ impl OgfFile {
 
 #[cfg(test)]
 mod tests {
+  use std::io::ErrorKind;
+  use std::path::PathBuf;
+
   use xrf_chunk::{ChunkReadWrite, ChunkWriter};
-  use xrf_error::XrfResult;
+  use xrf_error::{XrfError, XrfResult};
   use xrf_math::{Aabb, Sphere, Vector3d};
   use xrf_skeleton::{
     SkeletonMotion, SkeletonMotionBank, SkeletonMotionDefinition, SkeletonMotionPayload, SkeletonPart, SkeletonPartBone,
   };
+  use xrf_testing::GeneratedResources;
 
   use crate::chunks::visual::ogf_header_chunk::OgfHeaderChunk;
   use crate::ogf_file::OgfFile;
@@ -279,6 +277,31 @@ mod tests {
   #[test]
   fn reads_a_visual_without_embedded_motions() -> XrfResult {
     assert!(OgfFile::read_from_bytes(new_header_bytes()?)?.motions.is_none());
+
+    Ok(())
+  }
+
+  #[test]
+  fn answers_a_missing_file_as_an_io_error_naming_it() -> XrfResult {
+    let path: PathBuf = GeneratedResources::create_dir("ogf_file/missing")?.join("absent.ogf");
+    let error: XrfError = OgfFile::read_from_path(&path).expect_err("the file is absent");
+
+    assert!(
+      error
+        .to_string()
+        .starts_with(&format!("IO error: OGF file was not read: {}, error: ", path.display())),
+      "{error}"
+    );
+    assert!(
+      matches!(
+        error,
+        XrfError::Io {
+          kind: ErrorKind::NotFound,
+          ..
+        }
+      ),
+      "{error:?}"
+    );
 
     Ok(())
   }

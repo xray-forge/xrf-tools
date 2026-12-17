@@ -4,7 +4,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::open_file;
 
 use crate::ai::level_ai_header::LevelAiHeader;
 use crate::ai::level_ai_nodes::LevelAiNodes;
@@ -102,12 +102,6 @@ impl LevelAiFile {
   }
 
   fn open(path: &Path) -> XrfResult<File> {
-    File::open(path).map_err(|error| {
-      XrfError::not_found(format!(
-        "Level AI-map file was not read: {}, error: {}",
-        format_path(path),
-        error
-      ))
-    })
+    open_file(path, "Level AI-map file was not read")
   }
 }

@@ -2,6 +2,7 @@
 
 The host filesystem as XRF crates touch it:
 
+- files opened, or read whole, by a path;
 - reads at an offset;
 - safe host paths for names taken from data;
 - files read by their path below a root;
@@ -14,7 +15,17 @@ and mounted lookup are [xrf-vfs](../xrf-vfs/README.md)'s; file extensions are
 [xrf-extension](../xrf-extension/README.md)'s.
 
 Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
-grouped like the sections below: `binary/`, `host_path/`, `source/`, `staging/`, `unpacked/` and `written/`.
+grouped like the sections below: `access/`, `binary/`, `host_path/`, `source/`, `staging/`, `unpacked/` and `written/`.
+
+## Opening a file
+
+`open_file(path, failure)` opens a file for reading and `read_file(path, failure)` reads one whole. `failure` says which
+kind of file was not read and starts the error, which then names the path and the system's reason:
+
+> IO error: OGF file was not read: meshes/actor.ogf, error: No such file or directory (os error 2)
+
+The error is `XrfError::Io` and keeps the `ErrorKind`, so a caller tells a missing file (`NotFound`) from one it may
+not read. Every format crate's `read_from_path` opens through these.
 
 ## Reading at an offset
 
@@ -174,7 +185,7 @@ Windows read them.
 Run `cargo test --locked -p xrf-fs` from the repository root. Functions return `std::io::Result` or `XrfResult` as
 their signatures say; callers add domain context.
 
-Sources: [host paths](src/host_path/mod.rs), [positional reads](src/binary/positional_read.rs),
-[file sources](src/source/mod.rs),
+Sources: [opening a file](src/access/file_access.rs), [host paths](src/host_path/mod.rs),
+[positional reads](src/binary/positional_read.rs), [file sources](src/source/mod.rs),
 [staged writes](src/staging/staged_file.rs), [unpacked directories](src/unpacked/unpacked_directory.rs) and
 [written files](src/written/written_files.rs).
