@@ -1,5 +1,5 @@
 use xrf_math::glam::{Vec3, Vec4};
-use xrf_renderer_contract::get_light_specular;
+use xrf_renderer_contract::{get_light_specular, luminance};
 
 use crate::lighting::srgb::{anchored_light, authored_light, srgb_decoded};
 use crate::tests::shader::gpu_probe::run_gpu_probe;
@@ -121,6 +121,60 @@ fn the_authored_specular_joins_the_diffuse_as_the_engine_adds_it() {
     "the moon's specular {} against {glossed} added as light",
     (tinted[0] - lit).max_element()
   );
+}
+
+// Matter with no facing takes the sky's light and the ambient as level ground under it does, as bright and mostly grey,
+// and of the sun a quarter of what a surface facing it takes, none in its shadow. At the authored levels (a gain) their
+// sum is decoded once, as a surface's is.
+#[test]
+fn matter_with_no_facing_is_as_bright_as_level_ground_and_greyer() {
+  let state: &str = "var state: Lighting; \
+     state.pre_exposure = vec4<f32>(2.0, 2.0, 8.0, 8.0); \
+     state.engine.w = 1.0; \
+     state.summed_light.x = second.w; \
+     state.sun = vec4<f32>(first.rgb, 0.0); \
+     state.ambient = vec4<f32>(second.rgb, 0.0); \
+     state.sky_harmonics[0] = vec4<f32>(1.3, 1.0, 0.9, 1.0) * vec4<f32>(vec3<f32>(first.w), 1.0); \
+     state.sky_harmonics[1] = vec4<f32>(0.5, 0.35, 0.3, 0.0) * first.w; \
+     state.sky_harmonics[3] = vec4<f32>(0.1, 0.05, 0.02, 0.0) * first.w;";
+  let ground: &str = "let ground: vec3<f32> = sky_irradiance_at(state, vec3<f32>(0.0, 1.0, 0.0)) + state.ambient.rgb;";
+  let sun: Vec3 = Vec3::new(12.0, 10.0, 7.0);
+  let ambient: Vec3 = Vec3::new(0.4, 0.5, 0.6);
+  let cases: [(Vec4, Vec4); 4] = [
+    (sun.extend(0.0), Vec4::ZERO),
+    (Vec3::ZERO.extend(1.0), ambient.extend(0.0)),
+    (sun.extend(1.0), ambient.extend(0.0)),
+    (sun.extend(1.0), ambient.extend(1.9)),
+  ];
+  let run_light = |answer: &str| run(&format!("{state} {answer}"), &cases);
+  let (Some(sunlit), Some(shadowed), Some(ground), Some(summed)) = (
+    run_light("answer = unfacing_light(state, 1.0);"),
+    run_light("answer = unfacing_light(state, 0.0);"),
+    run_light(&format!("{ground} answer = ground;")),
+    run_light(&format!(
+      "{ground} answer = authored_diffuse(state, air_greyed(ground) + \
+         state.sun.rgb * 0.25);"
+    )),
+  ) else {
+    return;
+  };
+  let tint = |light: Vec3| (light.max_element() - light.min_element()) / luminance(light);
+
+  assert_close(sunlit[0], sun * 0.25, "the sun alone");
+  assert_eq!(shadowed[0], Vec3::ZERO, "the sun alone, in its shadow");
+  assert!(
+    (luminance(shadowed[1]) - luminance(ground[1])).abs() < luminance(ground[1]) * 1e-3,
+    "as bright as level ground: {} against {}",
+    shadowed[1],
+    ground[1]
+  );
+  assert!(
+    tint(shadowed[1]) < tint(ground[1]) * 0.5,
+    "greyer than the ground: {}",
+    shadowed[1]
+  );
+  assert_close(sunlit[2], summed[2], "summed as light");
+  assert_close(sunlit[3], summed[3], "decoded once at the authored levels");
 }
 
 /// The light a display value `shade` shows with `added` summed onto it in display values.

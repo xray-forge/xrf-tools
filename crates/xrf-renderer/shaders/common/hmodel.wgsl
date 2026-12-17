@@ -32,7 +32,12 @@ fn authored_hemisphere(state: Lighting, cube_0: texture_cube<f32>, cube_1: textu
     textureSampleLevel(cube_1, cube_sampler, lookup, 0.0).rgb,
     state.sky.w,
   );
-  let irradiance: vec3<f32> = mix(state.sky_irradiance.rgb, cubes, state.sky_irradiance.w);
+
+  return authored_hemisphere_of(state, mix(state.sky_irradiance.rgb, cubes, state.sky_irradiance.w));
+}
+
+// The authored hemisphere (`authored_hemisphere`) of what the weather's cubes give, or the lighting's stand-in for it.
+fn authored_hemisphere_of(state: Lighting, irradiance: vec3<f32>) -> vec3<f32> {
   let environment: vec3<f32> = state.environment.rgb * irradiance;
 
   // The engine's square stands in for decoding the product; linear lighting decodes it (`physical_hemisphere`). The
@@ -51,8 +56,12 @@ fn authored_hemisphere(state: Lighting, cube_0: texture_cube<f32>, cube_1: textu
 // reflected at the engine's display values as linear light.
 fn hemisphere_environment(state: Lighting, cube_0: texture_cube<f32>, cube_1: texture_cube<f32>, cube_sampler: sampler,
   direction: vec3<f32>) -> vec3<f32> {
-  let authored: vec3<f32> = authored_hemisphere(state, cube_0, cube_1, cube_sampler, direction);
+  return anchored_hemisphere(state, authored_hemisphere(state, cube_0, cube_1, cube_sampler, direction));
+}
 
+// An authored hemisphere as the light's level takes it: anchored over the ambient at the anchored levels, as it is
+// elsewhere.
+fn anchored_hemisphere(state: Lighting, authored: vec3<f32>) -> vec3<f32> {
   if (!is_light_anchored(state)) {
     return authored;
   }
@@ -123,6 +132,42 @@ fn authored_diffuse(state: Lighting, light: vec3<f32>) -> vec3<f32> {
   let summed: f32 = luminance(light) / (light_scale(state) * gain);
 
   return light * pow(max(summed, 0.0), SRGB_DISPLAY_POWER - 1.0) / gain;
+}
+
+// The share of the sun's colour a sphere takes over its whole surface: the mean of Lambert's cosine, clamped at the
+// half facing away, over every direction.
+const SUN_MEAN_FACING: f32 = 0.25;
+
+// How far a light on matter in the air goes towards its own grey (`air_greyed`).
+const AIR_GREY: f32 = 0.75;
+
+// A light as matter in the air shows it, mostly grey: the weather's hemisphere is tinted for the land (a storm's is
+// brown under a grey sky), and a puff wearing that tint whole stands orange against the sky it hangs before; and clear
+// water takes little of a light's colour, so a pink dawn does not turn every drop pink.
+fn air_greyed(light: vec3<f32>) -> vec3<f32> {
+  return mix(light, vec3<f32>(luminance(light)), AIR_GREY);
+}
+
+// The diffuse light under linear lighting on matter with no facing (smoke, dust, a leaf or a drop in the air), which
+// times its albedo is what it shows, of the lights `hmodel` lights a surface by and in their units: the sky's as level
+// ground under it takes it and the flat ambient, greyed (`air_greyed`), and the sun's colour by a sphere's mean cosine
+// where it reaches (`sunlit`, its shadow's share), summed as the light's level sums them (`authored_diffuse`), so it
+// stands in the same proportion to the ground by day and by night. Before the sky is projected the hemisphere is the
+// lighting's stand-in, as a surface's is before its cubes are up, so nothing lit by this binds the cubes. Nothing bakes
+// how much of the sky reaches a point in the air, so it takes the whole sky, under a roof too; the local lights do not
+// reach it, as they do not the translucent surfaces.
+fn unfacing_light(state: Lighting, sunlit: f32) -> vec3<f32> {
+  var sky: vec3<f32>;
+
+  if (is_sky_irradiance(state)) {
+    sky = sky_irradiance_at(state, vec3<f32>(0.0, 1.0, 0.0));
+  } else {
+    sky = anchored_hemisphere(state, authored_hemisphere_of(state, state.sky_irradiance.rgb));
+  }
+
+  let even: vec3<f32> = air_greyed(sky + state.ambient.rgb);
+
+  return authored_diffuse(state, even + state.sun.rgb * SUN_MEAN_FACING * sunlit);
 }
 
 // The lights' specular joined to the diffuse `lit` in display values, as the engine adds them before its display

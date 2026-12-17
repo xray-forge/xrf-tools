@@ -1,6 +1,7 @@
 #import "common/camera"
 #import "common/scene_light"
 #import "common/display_transform"
+#import "common/hmodel"
 #import "common/rain_shadow_map"
 
 // The rain `dxRainRender` draws, over the finished scene and tested against its depth: every streak a quad and every
@@ -34,10 +35,6 @@ const NEAR_FADE: vec2<f32> = vec2<f32>(0.5, 2.0);
 // at all: water drops send most of their light on past them, so rain against the sun glows.
 const SUN_ASYMMETRY: f32 = 0.5;
 const SUN_SCATTER: f32 = 0.1;
-
-// How far the light a drop scatters goes towards its own grey: clear water takes little of the sky's colour, so a
-// tinted sky barely tints the drops.
-const SCATTER_GREY: f32 = 0.75;
 
 // The least of its length and of its width an refractive streak is drawn at, each fall picking between it and all.
 const STREAK_LEAST: vec2<f32> = vec2<f32>(0.6, 0.75);
@@ -525,17 +522,27 @@ fn drop_cover(texel: vec4<f32>, view_at: vec3<f32>) -> f32 {
   return texel.a * smoothstep(NEAR_FADE.x, NEAR_FADE.y, -view_at.z);
 }
 
-// The light a drop scatters towards the eye, as it stands at `view_at`: the sky's light, as on a white surface, and
-// the sun's through a forward-scattering phase (Henyey-Greenstein, one where it scatters evenly), mostly grey
-// (`SCATTER_GREY`); shown at the frame's exposure, as a lit surface is.
-fn scattered(view_at: vec3<f32>) -> vec3<f32> {
-  let facing: f32 = dot(normalize(view_at), lighting.to_sun.xyz);
+// The light a drop scatters towards the eye, as it stands at `view_at`: the sky's as on a white surface, and the sun's
+// through a forward-scattering phase (Henyey-Greenstein, one where it scatters evenly), greyed (`air_greyed`). The
+// sky's is what matter in the air takes (`unfacing_light`), so a night's rain is as dark as its land; under the
+// engine's light the weather's hemisphere, as its forward passes take it.
+fn scattered_light(state: Lighting, view_at: vec3<f32>) -> vec3<f32> {
+  let facing: f32 = dot(normalize(view_at), state.to_sun.xyz);
   let square: f32 = SUN_ASYMMETRY * SUN_ASYMMETRY;
   let phase: f32 = (1.0 - square) / pow(1.0 + square - 2.0 * SUN_ASYMMETRY * facing, 1.5);
-  let light: vec3<f32> = authored_colour(lighting.forward_hemi.rgb * 2.0) * light_scale(lighting) +
-    lighting.sun.rgb * phase * SUN_SCATTER;
+  let sun: vec3<f32> = air_greyed(state.sun.rgb * phase * SUN_SCATTER);
 
-  return shown_from_light(mix(light, vec3<f32>(luminance(light)), SCATTER_GREY), frame_scale(lighting, exposure));
+  if (is_lighting_physical(state)) {
+    return unfacing_light(state, 0.0) + sun;
+  }
+
+  return air_greyed(state.forward_hemi.rgb * 2.0 * light_scale(state)) + sun;
+}
+
+// The light a drop scatters (`scattered_light`) as the colour it is shown as, at the frame's exposure as a lit surface
+// is.
+fn scattered(view_at: vec3<f32>) -> vec3<f32> {
+  return shown_from_light(scattered_light(lighting, view_at), frame_scale(lighting, exposure));
 }
 
 // `effects_rain.ps` at its high quality, drawn over the shown image `rain.aim.zw` texels across and lit as modern

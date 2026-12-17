@@ -142,14 +142,14 @@ impl ParticlePass {
     texture_layout: &wgpu::BindGroupLayout,
   ) -> XrfResult<ParticlePipelines> {
     let create = |label: &'static str,
-                  entry_point: &'static str,
+                  (vertex, fragment): (&'static str, &'static str),
                   format: wgpu::TextureFormat,
                   blend: wgpu::BlendState|
      -> XrfResult<wgpu::RenderPipeline> {
       // todo: Cull `dfCulling` effects' quads by `dfCullCCW` as `CParticleEffect::Render` does; both sides draw.
       source.get_render_pipeline(
-        &RenderPipelineDescription::new(label, "frame/particles", "vs_particle")
-          .with_fragment(entry_point)
+        &RenderPipelineDescription::new(label, "frame/particles", vertex)
+          .with_fragment(fragment)
           .with_bind_group_layouts(&[Some(view_layout), Some(layout), Some(texture_layout)])
           .with_depth_stencil(wgpu::DepthStencilState {
             format: ViewTargets::DEPTH,
@@ -170,19 +170,21 @@ impl ParticlePass {
       colour: ParticleBlend::ALL
         .iter()
         .map(|blend| {
-          let entry_point: &'static str = if blend.is_multiplied() {
-            "fs_particle_multiplied"
+          let entry_points: (&'static str, &'static str) = if blend.is_covering() {
+            ("vs_particle_covering", "fs_particle_covering")
+          } else if blend.is_multiplied() {
+            ("vs_particle", "fs_particle_multiplied")
           } else {
-            "fs_particle"
+            ("vs_particle", "fs_particle")
           };
 
-          create("particles", entry_point, ViewTargets::SCENE, blend.get_blend_state())
+          create("particles", entry_points, ViewTargets::SCENE, blend.get_blend_state())
         })
         .collect::<XrfResult<_>>()?,
       // `blend(true, blend.srcalpha, blend.invsrcalpha)`, as the water blends what it writes there.
       distortion: create(
         "particle distortion",
-        "fs_distort",
+        ("vs_particle", "fs_distort"),
         ViewTargets::DISTORTION,
         wgpu::BlendState::ALPHA_BLENDING,
       )?,

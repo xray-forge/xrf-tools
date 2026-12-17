@@ -4,14 +4,19 @@ enable wgpu_binding_array;
 #import "common/scene_light"
 #import "common/lighting"
 #import "common/display_transform"
+#import "common/hmodel"
+#import "common/sun_shadow"
 #import "common/quad"
 
 // The particle sprites `CParticleEffect::Render` draws forward over the finished scene: each quad's corners as the
 // engine fills them, coloured by the particle and textured by its effect, faded where they meet the scene behind them
-// (`USE_SOFT_PARTICLES`) and, on Anomaly, into the fog. Unlit: `particle.ps` is the vertex colour times the texture.
-// A distorting effect's quads draw again into the distortion target, as `particle_distort.ps` writes them.
+// (`USE_SOFT_PARTICLES`) and, on Anomaly, into the fog. Unlit as the engine draws them: `particle.ps` is the vertex
+// colour times the texture. Under linear lighting a sprite that covers what is behind it (`ParticleBlend::is_covering`)
+// is matter, lit by the light that falls on it; an added one is light and shows as painted. A distorting effect's
+// quads draw again into the distortion target, as `particle_distort.ps` writes them.
 
-// The quads' corners as the engine fills them, the effects' surfaces, the frame's lighting, and the scene's depth.
+// The quads' corners as the engine fills them, the effects' surfaces, the frame's lighting and exposure, the sun's
+// shadow and the scene's depth.
 #import "generated/frame/particles"
 
 @group(2) @binding(0) var textures: binding_array<texture_2d<f32>>;
@@ -34,11 +39,18 @@ struct ParticleVarying {
   @location(1) color: vec4<f32>,
   @location(2) view_position: vec3<f32>,
   @location(3) @interpolate(flat) surface: u32,
+  // The light on a covering sprite at its corner (`vs_particle_covering`); nothing for any other, or under the engine's
+  // light, which lights no sprite.
+  @location(4) light: vec3<f32>,
 };
 
-@vertex
-fn vs_particle(@builtin(vertex_index) index: u32) -> ParticleVarying {
-  let corner: ParticleVertex = vertices[index / 6u * 4u + QUAD_INDICES[index % 6u]];
+// The corner of its quad a vertex draws.
+fn particle_corner(index: u32) -> ParticleVertex {
+  return vertices[index / 6u * 4u + QUAD_INDICES[index % 6u]];
+}
+
+// A quad's corner as the engine fills it, under the `light` on it.
+fn corner_varying(corner: ParticleVertex, light: vec3<f32>) -> ParticleVarying {
   let world: vec4<f32> = vec4<f32>(corner.position, 1.0);
   var out: ParticleVarying;
 
@@ -47,8 +59,28 @@ fn vs_particle(@builtin(vertex_index) index: u32) -> ParticleVarying {
   out.color = unpack4x8unorm(corner.color);
   out.view_position = (camera.view * world).xyz;
   out.surface = corner.surface;
+  out.light = light;
 
   return out;
+}
+
+@vertex
+fn vs_particle(@builtin(vertex_index) index: u32) -> ParticleVarying {
+  return corner_varying(particle_corner(index), vec3<f32>(0.0));
+}
+
+// A covering sprite's corner with the light on it under linear lighting: a puff has no facing, so the light matter in
+// the air takes, the sun's as its shadow stands at the corner.
+@vertex
+fn vs_particle_covering(@builtin(vertex_index) index: u32) -> ParticleVarying {
+  let corner: ParticleVertex = particle_corner(index);
+  var light: vec3<f32> = vec3<f32>(0.0);
+
+  if (is_light_linear()) {
+    light = unfacing_light(lighting, sun_shadow_tap(sun_maps_cascades, shadows, corner.position));
+  }
+
+  return corner_varying(corner, light);
 }
 
 // `Contrast`: a piecewise curve steepening the middle of a fade.
@@ -84,13 +116,29 @@ fn fogged(alpha: f32, view_position: vec3<f32>) -> f32 {
   return alpha;
 }
 
-// A sprite's colour over the scene, taken into the light the scene holds: a picture painted for the engine's display,
-// so it enters as the frame's display shows it as the engine's curve does (`picture_for_display`), as the sky does.
+// A sprite's colour as painted, taken into the light the scene holds: a picture painted for the engine's display, so it
+// enters as the frame's display shows it as the engine's curve does (`picture_for_display`), as the sky does.
+fn as_painted(drawn: vec4<f32>) -> vec4<f32> {
+  return vec4<f32>(scene_from_shown(picture_for_display(drawn.rgb, lighting.display)), drawn.a);
+}
+
+// An added sprite, light of its own: its colour as painted.
 @fragment
 fn fs_particle(in: ParticleVarying) -> @location(0) vec4<f32> {
+  return as_painted(particle_texel(in));
+}
+
+// A sprite covering the scene behind it: under linear lighting its colour is its albedo, times the light on it, shown
+// at the frame's exposure as a lit surface is; under the engine's the picture `fs_particle` draws.
+@fragment
+fn fs_particle_covering(in: ParticleVarying) -> @location(0) vec4<f32> {
   let drawn: vec4<f32> = particle_texel(in);
 
-  return vec4<f32>(scene_from_shown(picture_for_display(drawn.rgb, lighting.display)), drawn.a);
+  if (!is_light_linear()) {
+    return as_painted(drawn);
+  }
+
+  return vec4<f32>(scene_from_light(authored_colour(drawn.rgb) * in.light, frame_scale(lighting, exposure)), drawn.a);
 }
 
 // A multiplied sprite's texel, a factor the scene is multiplied by rather than a colour, so left as it is.

@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use xrf_math::glam::{Mat4, Vec3};
 use xrf_particles::ParticleEffectInstance;
-use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, StorageArray, UniformBinding};
+use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphDepthAttachment, StorageArray, StorageValue};
 
 use crate::feature::effects::over_scene::add_over_scene;
 use crate::feature::effects::particles::particle_batch::ParticleBatch;
@@ -12,7 +12,6 @@ use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::targets::screen_tiles::ScreenTiles;
-use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
@@ -183,11 +182,13 @@ impl ParticlesView {
       return;
     };
     let pass: &'a ParticlePass = &passes.effects.particles;
-    let lighting: UniformBinding<LightingUniform> = lit.lighting;
     let parameters: ParticleParameters<'_> = ParticleParameters {
       vertices: StorageArray::new(bindings.import_buffer(&mut *graph, "particle vertices", vertex_buffer)),
       surfaces: StorageArray::new(bindings.import_buffer(&mut *graph, "particle surfaces", surfaces)),
-      lighting,
+      lighting: lit.lighting,
+      exposure: StorageValue::new(lit.exposure),
+      sun_maps: lit.sun_maps,
+      shadows: lit.shadows,
       depth_target: targets.depth,
       clamped_sampler: pass.get_clamped_sampler(),
     };

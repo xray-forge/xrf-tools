@@ -60,6 +60,12 @@ impl ParticleBlend {
     matches!(self, Self::Multiply | Self::MultiplyDoubled)
   }
 
+  /// Whether it lays its source over what is behind it rather than adding to it or multiplying it: a sprite doing so is
+  /// matter, which shows the light that falls on it, where an added one is light and a multiplied one a factor.
+  pub(crate) fn is_covering(self) -> bool {
+    matches!(self, Self::Opaque | Self::CutOut | Self::Blend)
+  }
+
   /// The colour equation over the scene; the scene's alpha is left as it is.
   pub(crate) fn get_blend_state(self) -> wgpu::BlendState {
     wgpu::BlendState {
@@ -113,5 +119,20 @@ mod tests {
     for (index, blend) in ParticleBlend::ALL.iter().enumerate() {
       assert_eq!(blend.get_index(), index);
     }
+  }
+
+  // Matter is what hides the scene behind it; light adds to it, and a factor is neither.
+  #[test]
+  fn covers_the_scene_unless_it_adds_to_it_or_multiplies_it() {
+    let covering: Vec<ParticleBlend> = ParticleBlend::ALL
+      .into_iter()
+      .filter(|blend| blend.is_covering())
+      .collect();
+
+    assert_eq!(
+      covering,
+      [ParticleBlend::Opaque, ParticleBlend::CutOut, ParticleBlend::Blend]
+    );
+    assert!(covering.iter().all(|blend| !blend.is_multiplied()));
   }
 }
