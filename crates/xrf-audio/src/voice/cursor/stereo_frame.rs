@@ -48,11 +48,16 @@ impl StereoFrame {
 
   /// The four-point, third-order Hermite curve through `current` and `next` at `t` in `[0, 1)`, steered by the samples
   /// either side: smooth enough for the engines' 22 and 44.1 kHz sounds on a 48 kHz device, cheap enough per voice.
-  #[inline]
-  pub(crate) fn hermite_sample(previous: f32, current: f32, next: f32, after: f32, t: f32) -> f32 {
-    let slope: f32 = (next - previous) * 0.5;
-    let curve: f32 = previous - current * 2.5 + next * 2.0 - after * 0.5;
-    let cubic: f32 = (after - previous) * 0.5 + (current - next) * 1.5;
+  ///
+  /// `T` is one sample or a vector of them, so a frame comes out the same whichever way it is computed.
+  #[inline(always)]
+  pub(crate) fn hermite_sample<T>(previous: T, current: T, next: T, after: T, t: T) -> T
+  where
+    T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T> + Mul<f32, Output = T>,
+  {
+    let slope: T = (next - previous) * 0.5_f32;
+    let curve: T = previous - current * 2.5_f32 + next * 2.0_f32 - after * 0.5_f32;
+    let cubic: T = (after - previous) * 0.5_f32 + (current - next) * 1.5_f32;
 
     ((cubic * t + curve) * t + slope) * t + current
   }

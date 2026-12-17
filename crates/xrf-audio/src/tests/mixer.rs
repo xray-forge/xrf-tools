@@ -82,6 +82,31 @@ fn resamples_a_sound_to_the_output_rate_and_its_playback_rate() {
   }
 }
 
+// A mono sound is resampled several frames at once, a stereo one a frame at a time. The length makes the loop's seam
+// fall inside a run of frames.
+#[test]
+fn plays_a_mono_sound_bit_for_bit_as_the_same_sound_in_stereo() {
+  for sound_rate in [22_050, 44_100, RATE] {
+    let [mono, stereo]: [Vec<f32>; 2] = [SoundChannels::Mono, SoundChannels::Stereo].map(|channels| {
+      let sound: Arc<DecodedSound> = Arc::new(sine(sound_rate, 1_003, 437.0, 0.7, channels));
+      let AudioEngineParts { mut engine, mixer } = engine(1);
+      let mut render: OfflineRender = OfflineRender::new(mixer, RATE);
+
+      engine
+        .play(AudioPlay {
+          gain: 0.37,
+          ..AudioPlay::new(looped(&sound), AudioBus::World)
+        })
+        .expect("a voice starts");
+
+      render.render(5_000)
+    });
+
+    assert!(mono.iter().any(|sample| *sample != 0.0));
+    assert_eq!(mono, stereo, "a sound at {sound_rate} Hz");
+  }
+}
+
 #[test]
 fn ends_a_sound_played_once_and_frees_its_slot() {
   let sound: Arc<DecodedSound> = Arc::new(sine(RATE, 1000, 1000.0, 0.5, SoundChannels::Mono));

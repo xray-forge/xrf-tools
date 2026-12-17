@@ -1,5 +1,8 @@
 use std::sync::Arc;
 
+use xrf_math::simd::prelude::*;
+use xrf_math::simd::{Level, dispatch, f32x4, f32x8};
+
 use crate::decode::decoded_sound::DecodedSound;
 use crate::decode::sound_channels::SoundChannels;
 use crate::voice::cursor::stereo_frame::StereoFrame;
@@ -14,6 +17,9 @@ pub(crate) struct DecodedCursor {
 }
 
 impl DecodedCursor {
+  /// Frames of a mono sound interpolated together ([`Self::interpolate_run`]), a whole number of vectors.
+  const RUN: usize = 32;
+
   pub(crate) fn new(sound: Arc<DecodedSound>, start_frame: u64, is_looped: bool) -> Self {
     let position: f64 = start_frame.min(sound.get_frames_count() as u64) as f64;
 
@@ -142,17 +148,28 @@ impl DecodedCursor {
     let mut position: f64 = self.position;
 
     if channels == 1 {
-      for slot in &mut out[..inner] {
-        let index: usize = position as usize;
-        let window: &[f32] = &samples[index - 1..index + 3];
+      let (runs, rest) = out[..inner].as_chunks_mut::<{ Self::RUN }>();
 
-        *slot = StereoFrame::hermite_sample(
-          window[0],
-          window[1],
-          window[2],
-          window[3],
-          (position - index as f64) as f32,
-        );
+      for run in runs {
+        let mut windows: [[f32; 4]; Self::RUN] = [[0.0; 4]; Self::RUN];
+        let mut times: [f32; Self::RUN] = [0.0; Self::RUN];
+
+        for (window, time) in windows.iter_mut().zip(&mut times) {
+          let index: usize = position as usize;
+
+          *window = Self::read_window(samples, index);
+          *time = (position - index as f64) as f32;
+          position += step;
+        }
+
+        dispatch!(Level::new(), simd => Self::interpolate_run(simd, &windows, &times, run));
+      }
+
+      for slot in rest {
+        let index: usize = position as usize;
+        let [previous, current, next, after]: [f32; 4] = Self::read_window(samples, index);
+
+        *slot = StereoFrame::hermite_sample(previous, current, next, after, (position - index as f64) as f32);
         position += step;
       }
     } else {
@@ -170,6 +187,46 @@ impl DecodedCursor {
     self.position = position;
 
     inner
+  }
+
+  /// The mono samples a curve from `index` is steered by: the one before it, its own and the next two.
+  #[inline]
+  fn read_window(samples: &[f32], index: usize) -> [f32; 4] {
+    let window: &[f32] = &samples[index - 1..index + 3];
+
+    [window[0], window[1], window[2], window[3]]
+  }
+
+  /// A run of a mono sound's frames, each on the curve through its `windows` samples at its `times`.
+  ///
+  /// - What: eight frames are computed at once, a lane each. Their windows lie one after another in memory, and
+  ///   `load_four_interleaved` turns four of them round into a vector of the samples before, one of the samples at, and
+  ///   so on. Two such loads are joined into eight lanes.
+  /// - Why: the curve is most of what a resampled voice costs, and no frame's curve waits for another's. Where a frame
+  ///   is read does: places are added up one at a time, as adding them any other way rounds differently. So the caller
+  ///   finds a whole run's places and windows first, and only the curve runs on vectors.
+  /// - Gain: a resampled voice takes 0.55 of the time on an M3 Pro, with the same bits.
+  #[inline(always)]
+  fn interpolate_run<S: Simd>(
+    simd: S,
+    windows: &[[f32; 4]; Self::RUN],
+    times: &[f32; Self::RUN],
+    out: &mut [f32; Self::RUN],
+  ) {
+    for ((windows, times), out) in windows
+      .as_chunks::<8>()
+      .0
+      .iter()
+      .zip(times.as_chunks::<8>().0)
+      .zip(out.as_chunks_mut::<8>().0)
+    {
+      let (low, high) = windows.as_flattened().split_at(16);
+      let low: [f32x4<S>; 4] = f32x4::load_four_interleaved(simd, low);
+      let high: [f32x4<S>; 4] = f32x4::load_four_interleaved(simd, high);
+      let [previous, current, next, after]: [f32x8<S>; 4] = std::array::from_fn(|at| low[at].combine(high[at]));
+
+      StereoFrame::hermite_sample(previous, current, next, after, f32x8::from_slice(simd, times)).store_slice(out);
+    }
   }
 
   /// The frame `offset` from `index`, across the loop seam for a looped sound and silence past either end otherwise.

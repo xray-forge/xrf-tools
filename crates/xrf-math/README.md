@@ -104,9 +104,9 @@ parse, misaligning every later read.
 ## Vectors of plain numbers
 
 `xrf_math::simd` is [`fearless_simd`](https://docs.rs/fearless_simd), for the few loops over bytes or floats worth
-writing as vectors by hand: a bump's normal search, the edges of two textures compared. Enter one with
-`dispatch!(Level::new(), simd => kernel(simd, ..))` and mark the kernel `#[inline(always)]`, or it is compiled without
-the processor's instructions.
+writing as vectors by hand: a bump's normal search, the edges of two textures compared, a voice resampled. Enter one
+with `dispatch!(Level::new(), simd => kernel(simd, ..))` and mark the kernel `#[inline(always)]`, or it is compiled
+without the processor's instructions.
 
 - Measure such a loop in a built program, not only its bench. A program linked at `opt-level = "s"` has no plain loop
   turned into vectors, whatever level the loop's crate is built at, while a bench has them all.
