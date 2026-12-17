@@ -42,6 +42,7 @@ xrf-audio = { workspace = true, features = ["steam-audio"] }
 xrf-cache = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-build-info = { workspace = true }
+xrf-cpu-check = { workspace = true }
 xrf-error = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-game-command = { workspace = true }

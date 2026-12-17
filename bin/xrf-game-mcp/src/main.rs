@@ -5,9 +5,16 @@
 use std::io::{self, BufReader};
 use std::process::ExitCode;
 
+use xrf_cpu_check::CpuCheck;
 use xrf_game_mcp::{GameBridge, GameBridgeLogSetup, McpServer};
 
 fn main() -> ExitCode {
+  CpuCheck::report_to_console("xrf-game-mcp").unwrap_or_else(run)
+}
+
+/// The program itself, kept out of `main` so nothing built for a newer processor runs before the check.
+#[inline(never)]
+fn run() -> ExitCode {
   // Its standard output carries the protocol alone, so it logs to standard error and its own log file.
   GameBridgeLogSetup::install();
 

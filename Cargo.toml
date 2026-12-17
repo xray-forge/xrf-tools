@@ -86,6 +86,7 @@ xrf-cli-sprite = { path = "bin/xrf-cli/crates/xrf-cli-sprite" }
 xrf-cli-thm = { path = "bin/xrf-cli/crates/xrf-cli-thm" }
 xrf-cli-translation = { path = "bin/xrf-cli/crates/xrf-cli-translation" }
 xrf-collections = { path = "crates/xrf-collections" }
+xrf-cpu-check = { path = "crates/xrf-cpu-check" }
 xrf-dds = { path = "crates/xrf-dds" }
 xrf-dialog = { path = "crates/xrf-dialog" }
 xrf-directories = { path = "crates/xrf-directories" }

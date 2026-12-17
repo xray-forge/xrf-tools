@@ -1,5 +1,6 @@
 # Every x86-64 build needs a CPU with AVX2 and FMA, most of Intel's since 2013 and AMD's since 2015, as the game's Jolt
-# library does already. glam then rounds its quaternion products and four-lane cross products once, as it does on ARM. For an older CPU, repeat this table's key on the command
+# library does already; on one without, `xrf-cpu-check` says so and the program ends. glam then rounds its quaternion
+# products and four-lane cross products once, as it does on ARM. For an older CPU, repeat this table's key on the command
 # line, the last `target-cpu` being the one taken:
 # `--config "target.'cfg(target_arch = \"x86_64\")'.rustflags=['-Ctarget-cpu=x86-64']"`.
 [target.'cfg(target_arch = "x86_64")']

@@ -8262,6 +8262,7 @@ dependencies = [
  "xrf-cli-thm",
  "xrf-cli-translation",
  "xrf-collections",
+ "xrf-cpu-check",
  "xrf-env-flags",
  "xrf-error",
  "xrf-fs",
@@ -8653,6 +8654,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-cpu-check"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
 name = "xrf-dds"
 version = "0.1.0"
 dependencies = [
@@ -8771,6 +8779,7 @@ dependencies = [
  "windows",
  "xrf-audio",
  "xrf-build-info",
+ "xrf-cpu-check",
  "xrf-editor-archives",
  "xrf-editor-audio",
  "xrf-editor-configs",
@@ -9396,6 +9405,7 @@ dependencies = [
  "xrf-audio",
  "xrf-build-info",
  "xrf-cache",
+ "xrf-cpu-check",
  "xrf-directories",
  "xrf-error",
  "xrf-fs",
@@ -9748,6 +9758,7 @@ dependencies = [
  "uuid",
  "windows",
  "xrf-collections",
+ "xrf-cpu-check",
  "xrf-directories",
  "xrf-error",
  "xrf-fs",

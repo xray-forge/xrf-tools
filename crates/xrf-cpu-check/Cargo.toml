@@ -1,0 +1,13 @@
+[package]
+name = "xrf-cpu-check"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+# The error box of a program without a console.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true

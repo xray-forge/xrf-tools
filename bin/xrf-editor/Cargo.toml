@@ -22,6 +22,7 @@ tauri-plugin-fs = "2.5.2"
 tauri-plugin-shell = "2.3.6"
 tauri-plugin-store = { workspace = true }
 xrf-build-info = { workspace = true }
+xrf-cpu-check = { workspace = true }
 xrf-editor-archives = { workspace = true }
 xrf-editor-audio = { workspace = true }
 xrf-editor-configs = { workspace = true }
