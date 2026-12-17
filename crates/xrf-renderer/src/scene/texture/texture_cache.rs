@@ -7,17 +7,21 @@ use std::time::Instant;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_renderer_contract::{
-  LoaderReceiver, RenderAssetSource, RenderTextureGroup, RenderTextureReport, RenderTextureState, RenderWorkers,
+  LoaderReceiver, RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureReport,
+  RenderTextureState, RenderWorkers,
 };
 
 use crate::frame::time_slicing::time_slice_queue::TimeSliceQueue;
 use crate::scene::texture::environment_slots::EnvironmentSlots;
 use crate::scene::texture::sequence::played_sequence::PlayedSequence;
+use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 use crate::scene::texture::texture_cache::texture_load::TextureLoad;
 use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
+use crate::scene::texture::texture_cache::texture_slot_index::TextureSlotIndex;
 use crate::scene::texture::texture_cache::texture_upload::TextureUpload;
 use crate::scene::texture::texture_role::TextureRole;
 
+mod texture_binding;
 mod texture_cache_binding;
 mod texture_cache_loads;
 mod texture_cache_sequences;
@@ -25,6 +29,7 @@ mod texture_cache_uploads;
 mod texture_load;
 mod texture_reader;
 mod texture_slot;
+mod texture_slot_index;
 mod texture_upload;
 
 /// Slots a bindless array holds at most, below what any adapter meeting the baseline offers.
@@ -33,23 +38,25 @@ const MAX_SLOTS: u32 = 16_384;
 /// Every texture the renderer's scenes sample, once each by scope and reference, in one bindless array: a material
 /// names its texture by slot, so draws are never split by texture. A slot no scene samples any more is freed and given
 /// to the next texture asked for.
+///
+/// Its textures are filtered and loaded by the renderer's settings, but for what an object's picture asks of its own: a
+/// view of one binds the array with another sampler, and a source saying how finely its textures load has them in slots
+/// apart.
 pub(crate) struct TextureCache {
   layout: wgpu::BindGroupLayout,
-  sampler: wgpu::Sampler,
-  /// The sampler's anisotropy clamp, one for trilinear.
-  anisotropy: u16,
-  bind_group: wgpu::BindGroup,
+  /// The array bound with each filtering asked for, the renderer's first.
+  bindings: Vec<TextureBinding>,
   /// The array's slots, the missing texture's first.
   slots: Vec<TextureSlot>,
   /// Slots freed, taken again before the array grows.
   free: Vec<u32>,
-  /// Each texture's slot by the scope its source resolves it in, then its reference, so a lookup borrows both.
-  by_reference: HashMap<String, HashMap<String, u32>>,
+  index: TextureSlotIndex,
   /// What stands in for a texture of each role while it loads, by `TextureRole as usize`.
   neutral: Vec<wgpu::TextureView>,
   /// What stands in for a base texture that cannot be had.
   checker: wgpu::TextureView,
-  /// `texture_lod`: how much coarser than stored the textures load, the engine's rule deciding each one's levels.
+  /// `texture_lod`: how much coarser than stored the textures load whose source does not say, the engine's rule
+  /// deciding each one's levels.
   lod: u32,
   /// Whether a terrain's heights are loaded: not resident, their neutral standing in, until a view first reads them.
   is_heights_wanted: bool,
@@ -100,8 +107,6 @@ impl TextureCache {
         },
       ],
     });
-    let anisotropy: u16 = 8;
-    let sampler: wgpu::Sampler = Self::create_sampler(device, anisotropy);
     let missing: wgpu::TextureView = Self::create_solid(device, queue, [128, 128, 128, 255]);
     let neutral: Vec<wgpu::TextureView> = TextureRole::ALL
       .into_iter()
@@ -110,17 +115,15 @@ impl TextureCache {
     let checker: wgpu::TextureView = Self::create_checker(device, queue);
     let (sender, receiver) = LoaderReceiver::channel();
     let slots: Vec<TextureSlot> = vec![TextureSlot::new_free(missing, Arc::default())];
-    let bind_group: wgpu::BindGroup = Self::create_bind_group(device, &layout, &sampler, &slots);
+    let binding: TextureBinding = TextureBinding::new(device, &layout, &slots, RenderTextureFiltering::default());
 
     Self {
       layout,
-      sampler,
-      anisotropy,
-      bind_group,
+      bindings: vec![binding],
       slots,
       neutral,
       checker,
-      by_reference: HashMap::new(),
+      index: TextureSlotIndex::default(),
       lod: 0,
       is_heights_wanted: false,
       free: Vec::new(),
@@ -149,11 +152,6 @@ impl TextureCache {
     &self.layout
   }
 
-  /// The bindless group, bound at group 1, below the per-batch groups, so switching batches never re-walks its views.
-  pub(crate) fn get_bind_group(&self) -> &wgpu::BindGroup {
-    &self.bind_group
-  }
-
   /// The slot a texture reference samples from, loading it on a loader thread the first time its source's scope asks
   /// for it; until it loads, its role's neutral stands in. It is noted in `sampled`, every slot the asker samples, which
   /// its scene lists for as long as the asker draws: a slot no scene lists is freed (`retain`).
@@ -180,9 +178,7 @@ impl TextureCache {
       return Self::MISSING_SLOT;
     }
 
-    let scope: &str = source.get_texture_scope();
-
-    if let Some(&slot) = self.by_reference.get(scope).and_then(|slots| slots.get(reference)) {
+    if let Some(slot) = self.index.find(source.as_ref(), reference) {
       // Asked again by a source opened since, as a level reopened: the file may have changed meanwhile.
       let known: &mut Option<Arc<dyn RenderAssetSource>> = &mut self.slots[slot as usize].source;
 
@@ -225,11 +221,7 @@ impl TextureCache {
     };
 
     self.is_dirty = true;
-    self
-      .by_reference
-      .entry(scope.to_owned())
-      .or_default()
-      .insert(reference.to_owned(), slot);
+    self.index.insert(source.as_ref(), reference, slot);
 
     if role == TextureRole::TerrainHeight && !self.is_heights_wanted {
       self.slots[slot as usize].state = RenderTextureState::NotResident;
@@ -294,16 +286,8 @@ impl TextureCache {
       let Some(source) = slot.source.as_ref().filter(|_| !sampled.contains(&index)) else {
         continue;
       };
-      let scope: &str = source.get_texture_scope();
 
-      if let Some(slots) = self.by_reference.get_mut(scope) {
-        slots.remove(&slot.reference);
-
-        if slots.is_empty() {
-          self.by_reference.remove(scope);
-        }
-      }
-
+      self.index.remove(source.as_ref(), &slot.reference);
       self.sequences.remove(&index);
       slot.drop_loads();
       *slot = TextureSlot::new_free(missing.clone(), Arc::clone(&slot.generation));

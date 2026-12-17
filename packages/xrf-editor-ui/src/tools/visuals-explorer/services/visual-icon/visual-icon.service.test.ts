@@ -120,7 +120,7 @@ describe("VisualIconService", () => {
     const [taken] = listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON);
 
     expect(taken).toMatchObject({
-      capture: { center: [1, 2, 3], height: 200, radius: 0.5, width: 500 },
+      capture: { center: [1, 2, 3], height: 400, radius: 0.5, width: 1000 },
       viewport: VIEWPORT,
     });
     expect(getShownOptions().asset.object).toEqual(taken.capture);

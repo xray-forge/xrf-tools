@@ -2,7 +2,7 @@ use clap::ArgMatches;
 use clap::error::ErrorKind;
 use xrf_cli_core::command::GenericCommand;
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconPreset, IconRenderConfig, IconView};
+use xrf_icon_renderer::{IconPreset, IconQuality, IconRenderConfig, IconView};
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
 use crate::render::RenderCommand;
@@ -50,8 +50,8 @@ fn changes_only_what_a_flag_is_given_for_whatever_the_rest_default_to() {
     "a flag given its own default is given"
   );
   assert_eq!(
-    IconPictureArguments::get_density(&read(&["--density", "200"]).unwrap(), 50),
-    200
+    IconPictureArguments::get_quality(&read(&["--density", "200"]).unwrap(), 50),
+    IconQuality::of_density(200)
   );
 }
 

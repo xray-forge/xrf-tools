@@ -13,7 +13,7 @@ use xrf_world::{World, WorldModelPose};
 use crate::picture::IconPicture;
 use crate::renderer::icon_renderer_sink::IconRendererSink;
 use crate::scene::{IconModel, ModelFiles, ModelScene};
-use crate::settings::{IconRenderConfig, IconSettings};
+use crate::settings::{IconQuality, IconRenderConfig, IconSettings};
 
 /// Draws icons one after another through a running renderer, in a viewport of its own no window shows: what the
 /// renderer's other viewports draw goes on meanwhile. Its viewport goes as this is dropped.
@@ -63,7 +63,8 @@ impl IconRenderer {
   /// Returns an invalid error where nothing of the model shows from the view asked for, another where the renderer
   /// cannot draw, which no other model would change.
   pub fn render(&mut self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
-    let scene: ModelScene = ModelScene::new(Arc::clone(model.get_scene()), Arc::clone(model.get_vfs()), 0.0);
+    let scene: ModelScene = ModelScene::new(Arc::clone(model.get_scene()), Arc::clone(model.get_vfs()), 0.0)
+      .with_texture_lod(settings.quality.texture_lod);
 
     {
       let mut world: MutexGuard<'_, World> = self.lock_world();
@@ -93,8 +94,8 @@ impl IconRenderer {
     icon
   }
 
-  /// Draws the icon of `item` over its cells, `density` pixels each, from its model among `files` as `render` says,
-  /// waiting for it.
+  /// Draws the icon of `item` over its cells at `quality`, from its model among `files` as `render` says, waiting for
+  /// it.
   ///
   /// # Errors
   ///
@@ -103,12 +104,12 @@ impl IconRenderer {
     &mut self,
     item: &Item,
     render: &IconRenderConfig,
-    density: u32,
+    quality: IconQuality,
     files: &ModelFiles,
   ) -> XrfResult<RgbaImage> {
     self.render(
       &IconModel::read_item(item, render, files)?,
-      &render.to_settings(density),
+      &render.to_settings(quality),
       item.icon.cells,
     )
   }

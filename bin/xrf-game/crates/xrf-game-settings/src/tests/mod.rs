@@ -1,4 +1,4 @@
-mod game_interface_settings;
+mod game_item_picture_settings;
 mod game_setting_help;
 mod game_settings;
 mod game_settings_access;

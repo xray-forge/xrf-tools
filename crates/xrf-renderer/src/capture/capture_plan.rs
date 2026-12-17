@@ -1,5 +1,5 @@
 use xrf_error::XrfResult;
-use xrf_renderer_contract::{RenderCapture, RenderMapCapture, RenderObjectCapture};
+use xrf_renderer_contract::{RenderCapture, RenderMapCapture, RenderObjectCapture, RenderTextureFiltering};
 
 use crate::capture::capture_shot::CaptureShot;
 use crate::capture::map::map_tile_plan::MapTilePlan;
@@ -18,6 +18,8 @@ pub(crate) struct CapturePlan {
   pub meter_frames: u32,
   /// Frames each shot is drawn from where it stands before the one kept.
   pub settle_frames: u32,
+  /// How an object's textures are sampled; `None` for a map's, sampled as its viewport's are.
+  pub texture_filtering: Option<RenderTextureFiltering>,
 }
 
 impl CapturePlan {
@@ -38,6 +40,7 @@ impl CapturePlan {
       framing: None,
       meter_frames: Self::MAP_METER_FRAMES,
       settle_frames: capture.settle_frames,
+      texture_filtering: None,
     })
   }
 
@@ -53,6 +56,7 @@ impl CapturePlan {
       meter: None,
       meter_frames: 0,
       settle_frames: capture.settle_frames,
+      texture_filtering: Some(capture.texture_filtering),
     })
   }
 

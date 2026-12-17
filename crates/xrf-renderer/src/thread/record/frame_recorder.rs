@@ -73,11 +73,10 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
     let gpu: &'a GpuState = self.gpu;
 
     for ReadiedView { id, frame, .. } in frames {
-      let Some((scene_id, view, binding)) = self
-        .viewports
-        .get(&id.get_viewport())
-        .and_then(|viewport| viewport.get_view(*id))
-      else {
+      let Some(viewport) = self.viewports.get(&id.get_viewport()) else {
+        continue;
+      };
+      let Some((scene_id, view, binding)) = viewport.get_view(*id) else {
         continue;
       };
       let Some(scene) = scenes.get(&scene_id) else {
@@ -92,7 +91,7 @@ impl<'r, 'a> FrameRecorder<'r, 'a> {
         GraphDeclaration::new(&mut self.graph, &mut self.bindings, &mut *self.runtime),
         gpu.get_level_passes(shaders),
         binding,
-        &gpu.textures,
+        gpu.textures.get_bind_group(viewport.get_texture_filtering(*id)),
         frame,
       );
 

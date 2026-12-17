@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
 use crate::capture::object::render_object_look::RenderObjectLook;
+use crate::view::render_texture_filtering::RenderTextureFiltering;
 
 /// Pixels an object's picture spans on a side at most.
 pub const RENDER_OBJECT_MOST_PIXELS: u32 = 4096;
@@ -16,6 +17,10 @@ pub const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: u32 = 4;
 /// Frames an object's shading gathers over before its picture is kept, where nothing asks for another number.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: u32 = 8;
+
+/// How an object's textures are sampled where nothing asks for another way: the sharpest, as its picture is drawn once.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING: RenderTextureFiltering = RenderTextureFiltering::Anisotropic16;
 
 /// Degrees an object's lens spans at most.
 pub const RENDER_OBJECT_MOST_FIELD_OF_VIEW: f32 = 90.0;
@@ -50,6 +55,9 @@ pub struct RenderObjectCapture {
   pub supersampling: u32,
   /// Frames the picture is drawn before the one kept, for what builds over frames to settle.
   pub settle_frames: u32,
+  /// How its textures are sampled, whatever the renderer samples its viewports' with. How finely they load is their
+  /// scene's to say (`RenderAssetSource::get_texture_lod`).
+  pub texture_filtering: RenderTextureFiltering,
   pub look: RenderObjectLook,
 }
 

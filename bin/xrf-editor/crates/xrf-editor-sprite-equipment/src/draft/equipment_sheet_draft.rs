@@ -9,7 +9,7 @@ use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::session::SessionId;
 use xrf_editor_render::{Renderer, WorldState};
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree, ModelFiles};
+use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree, ModelFiles};
 use xrf_item::ItemIconSheet;
 use xrf_job::JobHandle;
 use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures};
@@ -50,7 +50,7 @@ impl EquipmentSheetDraft {
       ModelFiles::open(Arc::clone(assets.get_host()), open.roots.clone())?,
       DltxDialect::select(open.is_dltx),
     )?;
-    let renders: ItemRenders<'_> = ItemRenders::of_configs(&tree, density);
+    let renders: ItemRenders<'_> = ItemRenders::of_configs(&tree, IconQuality::of_density(density));
     let composer: EquipmentSheetComposer = EquipmentSheetComposer {
       pictures: ItemIconPictures::new(
         tree.files.get_search().clone(),

@@ -43,7 +43,10 @@ impl TextureCache {
 
     if self.is_dirty {
       self.is_dirty = false;
-      self.bind_group = Self::create_bind_group(device, &self.layout, &self.sampler, &self.slots);
+
+      for binding in &mut self.bindings {
+        binding.rebind(device, &self.layout, &self.slots);
+      }
     }
   }
 

@@ -191,7 +191,7 @@ fn draw_views(
         ViewRecord {
           passes,
           view: &view.binding,
-          textures: gpu.textures.get_bind_group(),
+          textures: gpu.textures.get_bind_group(None),
           handles,
           statics,
           cull: view.statics.get_cull(),

@@ -13,7 +13,8 @@ settings give the same picture in each.
 | `IconPreset`        | A named look to start from: neutral, warm or dark metal                                  |
 | `IconRenderConfig`  | How configs draw an item's icon: its view, its look, the model and what of it is hidden  |
 | `ModelRest`         | Whether an item's model stands or lies on its back, told by its shape                    |
-| `IconSettings`      | A view, a look and the pixels a cell takes, as one capture to ask for                    |
+| `IconQuality`       | The pixels a cell takes and how the model's textures load and are sampled                |
+| `IconSettings`      | A view, a look and a quality, as one capture to ask for                                  |
 | `IconPicture`       | Waits for a capture's picture, and encodes it as a texture or a PNG                      |
 | `IconFingerprint`   | What an icon kept on disk is named by: the hash of all it is drawn from                  |
 | `IconRenderer`      | Draws one icon after another through a renderer its host gives it, in no window          |
@@ -22,11 +23,13 @@ settings give the same picture in each.
 | `ItemTree`          | Such a tree with the items its configs declare                                           |
 | `ItemRenders`       | Which of its items are drawn and how, as its configs or a caller say; draws one by one   |
 
-An icon is as large as the item's cells times `IconSettings::density`, so one model gives icons of any resolution. A
-host that already shows the model in a viewport captures it there and reads the picture with `IconPicture`. One that runs
-a renderer for something else, as the game does, gives it to `IconRenderer::attach`, which draws in a viewport beside
-its own. One that runs none starts `OffscreenRenderer`, which needs a GPU and no display; its first icon waits for the
-pipelines to compile: seconds on a machine that has drawn before, tens of seconds on one that has not.
+An icon is as large as the item's cells times `IconQuality::density`, so one model gives icons of any resolution. Its
+quality is the best unless asked otherwise and never the renderer's own settings, so the same icon comes out of a game
+or an editor drawing at any. A host that already shows the model in a viewport captures it there and reads the picture
+with `IconPicture`. One that runs a renderer for something else, as the game does, gives it to `IconRenderer::attach`,
+which draws in a viewport beside its own. One that runs none starts `OffscreenRenderer`, which needs a GPU and no
+display; its first icon waits for the pipelines to compile: seconds on a machine that has drawn before, tens of seconds
+on one that has not.
 
 ## How configs draw an item
 

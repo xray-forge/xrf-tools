@@ -87,7 +87,7 @@ impl GameItemIcons {
   fn start_held(source: GameItemIconsSource<'_>, request: GameItemIconsRequest) -> Option<GamePictureLoader<ItemIcon>> {
     let mut pictures: GameItemPictures = GameItemPictures {
       pictures: ItemIconPictures::new(source.files.search().ok()?, source.catalog.get_sheet()),
-      density: request.density,
+      density: request.quality.density,
     };
 
     GamePictureLoader::start("xrf-item-icons", move |icon| {
@@ -121,8 +121,8 @@ impl GameItemIcons {
         .inspect_err(|error| log::warn!("Items show their tree's pictures, as its models cannot be read: {error}"))
         .ok()?,
       drawer: Arc::clone(view.get_icon_drawer()),
-      density: request.density,
-      drawing: GameIconDrawer::hash_drawing(source.shader_overrides, request.texture_lod),
+      quality: request.quality,
+      shaders: GameIconDrawer::hash_shaders(source.shader_overrides),
     };
 
     GamePictureLoader::start("xrf-item-drawings", move |section: &String| {

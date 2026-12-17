@@ -1,6 +1,7 @@
 import {
   RENDER_OBJECT_DEFAULT_SETTLE_FRAMES,
   RENDER_OBJECT_DEFAULT_SUPERSAMPLING,
+  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
   RenderObjectCapture,
   RenderObjectLook,
 } from "@xrf/ipc/types/xrf-renderer-contract";
@@ -28,6 +29,7 @@ export function toVisualIconCapture(settings: IVisualIconSettings, fit: IVisualC
     roll,
     settleFrames: RENDER_OBJECT_DEFAULT_SETTLE_FRAMES,
     supersampling: RENDER_OBJECT_DEFAULT_SUPERSAMPLING,
+    textureFiltering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
     time: 0,
     width: columns * density,
     yaw,

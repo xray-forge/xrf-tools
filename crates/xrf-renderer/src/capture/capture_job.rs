@@ -2,7 +2,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use xrf_error::XrfError;
-use xrf_renderer_contract::RenderSceneId;
+use xrf_renderer_contract::{RenderSceneId, RenderTextureFiltering};
 
 use crate::capture::capture_event::CaptureEvent;
 use crate::capture::capture_plan::CapturePlan;
@@ -92,6 +92,11 @@ impl CaptureJob {
   /// The time all that is animated stands still at while it draws, none for the level's clock.
   pub(crate) fn get_held_time(&self) -> Option<Duration> {
     self.held_time
+  }
+
+  /// How its view samples its textures, an object's; `None` where the renderer says.
+  pub(crate) fn get_texture_filtering(&self) -> Option<RenderTextureFiltering> {
+    self.plan.texture_filtering
   }
 
   /// Whether this frame meters the exposure rather than drawing a shot.

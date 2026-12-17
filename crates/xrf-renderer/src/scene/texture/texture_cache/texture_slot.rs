@@ -71,6 +71,11 @@ impl TextureSlot {
     self.generation.fetch_add(1, Ordering::AcqRel);
   }
 
+  /// How coarsely its source has it load, `None` where the renderer says.
+  pub(super) fn get_own_lod(&self) -> Option<u32> {
+    self.source.as_ref().and_then(|source| source.get_texture_lod())
+  }
+
   /// Whether it is given to a texture whose loads were asked for, so one is asked for again where its file changes.
   pub(super) fn is_resident(&self) -> bool {
     self.source.is_some() && self.state != RenderTextureState::NotResident

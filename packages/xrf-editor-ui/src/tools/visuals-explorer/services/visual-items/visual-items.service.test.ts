@@ -5,8 +5,21 @@ import { EItemsCommand } from "@xrf/ipc/commands/items";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { DEFAULT_ICON_VIEW, ICON_PRESETS, IconRenderConfig, IconView } from "@xrf/ipc/types/xrf-icon-renderer";
-import { EItemCategory, EItemIconRender, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
+import {
+  DEFAULT_ICON_DENSITY,
+  DEFAULT_ICON_VIEW,
+  ICON_PRESETS,
+  IconRenderConfig,
+  IconView,
+} from "@xrf/ipc/types/xrf-icon-renderer";
+import {
+  EItemCategory,
+  EItemIconRender,
+  EItemIconSource,
+  ItemIconSource,
+  ItemList,
+  VANILLA_ICON_CELL_SIZE,
+} from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Nullable } from "@xrf/types";
 
@@ -65,13 +78,13 @@ describe("VisualItemsService", () => {
     });
 
     await container.get(VisualsBrowseService).open("C:\\gamedata");
-    iconService.setSettings({ ...DEFAULT_VISUAL_ICON_SETTINGS, density: 200, look, pitch: 60 });
+    iconService.setSettings({ ...DEFAULT_VISUAL_ICON_SETTINGS, density: VANILLA_ICON_CELL_SIZE, look, pitch: 60 });
     await service.open(ITEM);
 
     expect(service.item).toBe(ITEM);
     expect(iconService.isShown).toBe(true);
-    expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: 200, look, rows: 1 });
-    expect(service.iconDefaults).toMatchObject({ ...view, columns: 2, density: 100, rows: 1 });
+    expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: VANILLA_ICON_CELL_SIZE, look, rows: 1 });
+    expect(service.iconDefaults).toMatchObject({ ...view, columns: 2, density: DEFAULT_ICON_DENSITY, rows: 1 });
   });
 
   it("opens an item as the section its configs name draws it, and writes it back as one", async () => {

@@ -1,8 +1,8 @@
 use std::time::Instant;
 
 use xrf_renderer_contract::{
-  RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderViewFrame, RenderViewOptions,
-  RenderViewportId, RenderViewportLayout,
+  RenderEventSink, RenderOverlay, RenderRect, RenderSceneId, RenderSelection, RenderTextureFiltering, RenderViewFrame,
+  RenderViewOptions, RenderViewportId, RenderViewportLayout,
 };
 
 use crate::capture::capture_job::CaptureJob;
@@ -246,6 +246,21 @@ impl RenderViewport {
         .get_view()
         .map(|(view, binding)| (*scene, view, binding)),
     }
+  }
+
+  /// How its view `id` samples its textures, an object's shown live or captured; `None` where the renderer says.
+  pub(crate) fn get_texture_filtering(&self, id: ViewId) -> Option<RenderTextureFiltering> {
+    match id {
+      ViewId::Own(_) => self.options.asset.object.map(|object| object.texture_filtering),
+      ViewId::Capture(_) => self.get_capture()?.get_texture_filtering(),
+    }
+  }
+
+  /// The filterings its views ask for of their own.
+  pub(crate) fn list_texture_filterings(&self) -> impl Iterator<Item = RenderTextureFiltering> {
+    [ViewId::Own(self.id), ViewId::Capture(self.id)]
+      .into_iter()
+      .filter_map(|id| self.get_texture_filtering(id))
   }
 
   pub(crate) fn get_view_mut(&mut self, id: ViewId) -> Option<&mut SceneView> {

@@ -351,7 +351,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
           shader_overrides: host.parts.get_shader_overrides(),
         }),
         GameItemIconsRequest::new(
-          context.settings.get(),
+          &context.settings.get().interface.item_pictures,
           UiItemPictureView::get_density(Self::read_view(context.window).get_scale()),
         ),
         context.view,

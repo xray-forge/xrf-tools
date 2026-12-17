@@ -8,7 +8,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
-use xrf_icon_renderer::{IconPicture, IconRenderConfig, IconSettings, ItemTree, OffscreenRenderer};
+use xrf_icon_renderer::{IconPicture, IconQuality, IconRenderConfig, ItemTree, OffscreenRenderer};
 use xrf_item::Item;
 use xrf_job::JobScope;
 use xrf_output::OutputOptions;
@@ -66,7 +66,7 @@ impl GenericCommand for RenderItemsCommand {
 
     ItemTreeArguments::declare(ItemRenderArguments::declare(
       ItemSelection::declare(command),
-      Some(IconSettings::DEFAULT_DENSITY),
+      Some(IconQuality::DEFAULT_DENSITY),
     ))
   }
 
@@ -90,7 +90,7 @@ impl GenericCommand for RenderItemsCommand {
           .map(|render| render.map(|render| (*item, render)))
       })
       .collect::<XrfResult<_>>()?;
-    let density: u32 = IconPictureArguments::get_density(matches, IconSettings::DEFAULT_DENSITY);
+    let quality: IconQuality = IconPictureArguments::get_quality(matches, IconQuality::DEFAULT_DENSITY);
     let kept: usize = selected.len() - renders.len();
 
     ItemRenderArguments::warn_of_unused(matches, selected.iter().copied(), &output);
@@ -126,7 +126,7 @@ impl GenericCommand for RenderItemsCommand {
     create_dir_all(destination)?;
 
     for ((item, render), name) in renders.into_iter().zip(names) {
-      let drawn: XrfResult<RgbaImage> = renderer.get_icons().render_item(item, &render, density, &tree.files);
+      let drawn: XrfResult<RgbaImage> = renderer.get_icons().render_item(item, &render, quality, &tree.files);
 
       working.advance();
 

@@ -239,14 +239,14 @@ impl GrassFrames {
         handles,
         planting,
         &self.view,
-        textures.get_bind_group(),
+        textures.get_bind_group(None),
       );
 
       let casters: GrassShadowCasters<'_> = grass
         .get_shadow_casters(
           GraphDeclaration::new(&mut graph, &mut bindings, &mut self.runtime),
           source,
-          textures.get_bind_group(),
+          textures.get_bind_group(None),
           cards,
         )
         .expect("the cards cast into the cascades");

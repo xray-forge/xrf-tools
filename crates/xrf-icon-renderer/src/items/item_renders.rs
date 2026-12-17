@@ -6,31 +6,30 @@ use xrf_vfs::XrayLogicalPath;
 
 use crate::items::ItemTree;
 use crate::renderer::IconRenderer;
-use crate::settings::IconRenderConfig;
+use crate::settings::{IconQuality, IconRenderConfig};
 
 /// The items of a tree drawn from their models, by section: how each is, or why its configs do not say. An item left
 /// out is not drawn.
 pub struct ItemRenders<'a> {
   tree: &'a ItemTree,
-  /// Pixels a cell of a picture spans.
-  density: u32,
+  quality: IconQuality,
   renders: HashMap<String, Result<IconRenderConfig, String>>,
 }
 
 impl<'a> ItemRenders<'a> {
-  /// The items of `tree` drawn at `density`, none yet.
-  pub fn new(tree: &'a ItemTree, density: u32) -> Self {
+  /// The items of `tree` drawn at `quality`, none yet.
+  pub fn new(tree: &'a ItemTree, quality: IconQuality) -> Self {
     Self {
       tree,
-      density,
+      quality,
       renders: HashMap::default(),
     }
   }
 
-  /// Every item of `tree` drawn at `density` as its configs say; one whose configs are wrong is kept with why, so it
+  /// Every item of `tree` drawn at `quality` as its configs say; one whose configs are wrong is kept with why, so it
   /// fails alone.
-  pub fn of_configs(tree: &'a ItemTree, density: u32) -> Self {
-    let mut renders: Self = Self::new(tree, density);
+  pub fn of_configs(tree: &'a ItemTree, quality: IconQuality) -> Self {
+    let mut renders: Self = Self::new(tree, quality);
 
     for item in &tree.list.items {
       match IconRenderConfig::read_item(&tree.configs.ltx, item, &|path| tree.find_rest(path)) {
@@ -75,6 +74,6 @@ impl<'a> ItemRenders<'a> {
       .as_ref()
       .map_err(|error| XrfError::invalid(error.clone()))?;
 
-    icons.render_item(item, render, self.density, &self.tree.files)
+    icons.render_item(item, render, self.quality, &self.tree.files)
   }
 }

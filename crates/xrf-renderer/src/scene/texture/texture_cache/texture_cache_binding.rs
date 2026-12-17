@@ -1,6 +1,8 @@
+use xrf_renderer_contract::RenderTextureFiltering;
+
 use crate::pass::build::texel::create_texel;
 use crate::scene::texture::texture_cache::TextureCache;
-use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
+use crate::scene::texture::texture_cache::texture_binding::TextureBinding;
 
 /// Texels a side of the checker standing in for a base texture that cannot be had, and of each of its squares.
 const CHECKER_SIZE: u32 = 16;
@@ -54,55 +56,53 @@ impl TextureCache {
     create_texel(device, queue, "solid", wgpu::TextureFormat::Rgba8Unorm, &color)
   }
 
-  /// Samples the textures with an anisotropy clamp, one for trilinear, made again where it changed.
-  pub(crate) fn set_anisotropy(&mut self, device: &wgpu::Device, anisotropy: u16) {
-    if anisotropy == self.anisotropy {
+  /// Samples the textures by the renderer's `filtering`, and has the array bound with each of `asked` beside it for the
+  /// views that sample by another. One bound already is kept, so a picture starting or ending binds nothing else again.
+  pub(crate) fn set_filterings(
+    &mut self,
+    device: &wgpu::Device,
+    filtering: RenderTextureFiltering,
+    asked: impl IntoIterator<Item = RenderTextureFiltering>,
+  ) {
+    let mut filterings: Vec<RenderTextureFiltering> = vec![filtering];
+
+    for other in asked {
+      if !filterings.contains(&other) {
+        filterings.push(other);
+      }
+    }
+
+    if self
+      .bindings
+      .iter()
+      .map(TextureBinding::get_filtering)
+      .eq(filterings.iter().copied())
+    {
       return;
     }
 
-    self.anisotropy = anisotropy;
-    self.sampler = Self::create_sampler(device, anisotropy);
-    self.bind_group = Self::create_bind_group(device, &self.layout, &self.sampler, &self.slots);
+    let mut held: Vec<TextureBinding> = std::mem::take(&mut self.bindings);
+
+    self.bindings = filterings
+      .into_iter()
+      .map(
+        |filtering| match held.iter().position(|binding| binding.get_filtering() == filtering) {
+          Some(index) => held.swap_remove(index),
+          None => TextureBinding::new(device, &self.layout, &self.slots, filtering),
+        },
+      )
+      .collect();
   }
 
-  /// Trilinear, anisotropic up to `anisotropy`, repeating, as the engine samples a level's surfaces.
-  pub(super) fn create_sampler(device: &wgpu::Device, anisotropy: u16) -> wgpu::Sampler {
-    device.create_sampler(&wgpu::SamplerDescriptor {
-      label: Some("textures"),
-      address_mode_u: wgpu::AddressMode::Repeat,
-      address_mode_v: wgpu::AddressMode::Repeat,
-      address_mode_w: wgpu::AddressMode::Repeat,
-      mag_filter: wgpu::FilterMode::Linear,
-      min_filter: wgpu::FilterMode::Linear,
-      mipmap_filter: wgpu::MipmapFilterMode::Linear,
-      anisotropy_clamp: anisotropy.max(1),
-      ..Default::default()
-    })
-  }
+  /// The bindless group sampled by `filtering`, the renderer's for none or for one `set_filterings` was not asked for.
+  /// Bound at group 1, below the per-batch groups, so switching batches never re-walks its views.
+  pub(crate) fn get_bind_group(&self, filtering: Option<RenderTextureFiltering>) -> &wgpu::BindGroup {
+    let binding: &TextureBinding = self
+      .bindings
+      .iter()
+      .find(|binding| Some(binding.get_filtering()) == filtering)
+      .unwrap_or(&self.bindings[0]);
 
-  /// Binds every slot, the ones never filled to the missing texture, since an array is bound whole.
-  pub(super) fn create_bind_group(
-    device: &wgpu::Device,
-    layout: &wgpu::BindGroupLayout,
-    sampler: &wgpu::Sampler,
-    slots: &[TextureSlot],
-  ) -> wgpu::BindGroup {
-    // Only the slots asked for: the array is partially bound, and every view bound is tracked by each pass binding it.
-    let bound: Vec<&wgpu::TextureView> = slots.iter().map(|slot| &slot.view).collect();
-
-    device.create_bind_group(&wgpu::BindGroupDescriptor {
-      label: Some("textures"),
-      layout,
-      entries: &[
-        wgpu::BindGroupEntry {
-          binding: 0,
-          resource: wgpu::BindingResource::TextureViewArray(&bound),
-        },
-        wgpu::BindGroupEntry {
-          binding: 1,
-          resource: wgpu::BindingResource::Sampler(sampler),
-        },
-      ],
-    })
+    binding.get_bind_group()
   }
 }

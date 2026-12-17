@@ -1,7 +1,7 @@
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use xrf_cli_core::arguments::ArgumentChoice;
 use xrf_error::{XrfError, XrfResult};
-use xrf_icon_renderer::{IconPreset, IconRenderConfig};
+use xrf_icon_renderer::{IconPreset, IconQuality, IconRenderConfig};
 
 use crate::arguments::given_argument::GivenArgument;
 
@@ -74,9 +74,10 @@ impl IconPictureArguments {
     config.apply(entries.into_iter()).map_err(XrfError::invalid)
   }
 
-  /// Pixels a cell is drawn with, `fallback` where no flag and no default says.
-  pub(crate) fn get_density(matches: &ArgMatches, fallback: u32) -> u32 {
-    matches.get_one::<u32>(Self::DENSITY).copied().unwrap_or(fallback)
+  /// How finely an icon is drawn: the best, as what is written is kept, at `fallback` pixels a cell where no flag and
+  /// no default says.
+  pub(crate) fn get_quality(matches: &ArgMatches, fallback: u32) -> IconQuality {
+    IconQuality::of_density(matches.get_one::<u32>(Self::DENSITY).copied().unwrap_or(fallback))
   }
 
   fn create_density(default: Option<u32>) -> Arg {

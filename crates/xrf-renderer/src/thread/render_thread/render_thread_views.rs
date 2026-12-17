@@ -83,10 +83,15 @@ impl RenderThread {
     phases: &mut FramePhases,
   ) -> ReadiedViews {
     // Every view samples the one texture cache, so it is filtered and loaded by the renderer's settings, never a
-    // view's.
-    gpu
-      .textures
-      .set_anisotropy(&gpu.context.device, self.settings.texture_filtering.get_anisotropy());
+    // view's; but an object's picture is filtered as it asks, whatever the viewports are.
+    gpu.textures.set_filterings(
+      &gpu.context.device,
+      self.settings.texture_filtering,
+      self
+        .viewports
+        .values()
+        .flat_map(RenderViewport::list_texture_filterings),
+    );
     gpu.textures.set_lod(self.settings.texture_lod);
 
     let drawn: Vec<DrawnView> = self.list_drawn_views(windows);

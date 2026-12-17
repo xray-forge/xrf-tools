@@ -62,7 +62,7 @@ describe("VisualIconPanel", () => {
 
     expect(service.isShown).toBe(true);
     expect(render.getByText("Key light")).toBeInTheDocument();
-    expect(render.getByText("500 × 200 pixels")).toBeInTheDocument();
+    expect(render.getByText("1000 × 400 pixels")).toBeInTheDocument();
   });
 
   it("shows the item's icon beside the model's where the model was opened as an item", async () => {
@@ -178,7 +178,7 @@ describe("VisualIconPanel", () => {
     act(() =>
       service.setSettings({
         ...service.settings,
-        density: 4 * VANILLA_ICON_CELL_SIZE,
+        density: VANILLA_ICON_CELL_SIZE,
         look: { ...look, rim: { ...look.rim, color: [0, 0, 1], intensity: 5 } },
         yaw: 10,
       })

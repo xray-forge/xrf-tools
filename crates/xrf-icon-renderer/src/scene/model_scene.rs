@@ -14,6 +14,7 @@ use xrf_visual::{AnimatedSkeleton, LightsDescription, SectorPackage, VisualPacka
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
 use crate::scene::SceneModel;
+use crate::settings::IconQuality;
 
 /// A scene of one model at the origin and no level: its textures read from the roots it was read in, and its skin kept
 /// for the renderer to pose by the motions it plays.
@@ -22,6 +23,8 @@ pub struct ModelScene {
   vfs: Arc<XrayVfsHost>,
   /// How far down each submesh's collapse chain to draw: zero its finest level, one its coarsest.
   detail: f32,
+  /// How coarsely its textures load, whatever the renderer is set to (`RenderSettings::texture_lod`).
+  texture_lod: u32,
   /// Where each texture reference resolved once asked for, in the shared scope.
   textures: TextureResolver,
 }
@@ -35,7 +38,8 @@ impl ModelScene {
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
   ];
 
-  /// The scene of `model`, its files read through `vfs`, drawn `detail` down its collapse chain.
+  /// The scene of `model`, its files read through `vfs`, drawn `detail` down its collapse chain and its textures loaded
+  /// as they are stored, which costs little for the one model.
   pub fn new(model: Arc<SceneModel>, vfs: Arc<XrayVfsHost>, detail: f32) -> Self {
     let textures: TextureResolver = TextureResolver::new(model.roots.clone(), XrayTextureScope::shared(), []);
 
@@ -43,14 +47,24 @@ impl ModelScene {
       model,
       vfs,
       detail,
+      texture_lod: IconQuality::FULL_TEXTURE_LOD,
       textures,
     }
+  }
+
+  /// The same with its textures loaded at `texture_lod`.
+  pub fn with_texture_lod(self, texture_lod: u32) -> Self {
+    Self { texture_lod, ..self }
   }
 }
 
 impl RenderAssetSource for ModelScene {
   fn get_texture_scope(&self) -> &str {
     self.textures.get_scope_key()
+  }
+
+  fn get_texture_lod(&self) -> Option<u32> {
+    Some(self.texture_lod)
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {

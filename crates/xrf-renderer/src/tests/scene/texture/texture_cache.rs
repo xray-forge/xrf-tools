@@ -8,7 +8,9 @@ use ddsfile::{Caps2, D3DFormat, Dds, NewD3dParams};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
 use xrf_job::testing::TEST_WORKER_NAME;
-use xrf_renderer_contract::{RenderAssetSource, RenderTextureGroup, RenderTextureState, RenderWorkers};
+use xrf_renderer_contract::{
+  RenderAssetSource, RenderTextureFiltering, RenderTextureGroup, RenderTextureState, RenderWorkers,
+};
 
 use crate::context::gpu_context::GpuContext;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
@@ -515,7 +517,7 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
     RenderTextureState::Loaded { .. }
   ));
 
-  let shown: wgpu::BindGroup = cache.get_bind_group().clone();
+  let shown: wgpu::BindGroup = cache.get_bind_group(None).clone();
 
   breaking.is_broken.store(true, Ordering::Release);
   cache.reload(&[String::from("ston_bump")]);
@@ -527,7 +529,7 @@ fn lets_go_of_what_a_slot_showed_once_its_changed_file_cannot_be_read() {
     std::thread::sleep(Duration::from_millis(5));
   }
 
-  assert_ne!(*cache.get_bind_group(), shown, "the neutral takes the slot");
+  assert_ne!(*cache.get_bind_group(None), shown, "the neutral takes the slot");
 }
 
 #[test]
@@ -587,4 +589,101 @@ fn reads_nothing_queued_for_a_slot_freed_before_its_load_started() {
   gate.wait();
 
   assert_eq!(wait_reads(&mut cache, &context, &|| source.get_reads(), 1, WAIT), 1);
+}
+
+/// Answers every texture with a DXT1 one of three levels, loaded at a detail of its own where it has one.
+struct DetailedSource {
+  lod: Option<u32>,
+}
+
+impl RenderAssetSource for DetailedSource {
+  fn get_texture_scope(&self) -> &str {
+    "test"
+  }
+
+  fn get_texture_lod(&self) -> Option<u32> {
+    self.lod
+  }
+
+  fn read_texture(&self, _: &str) -> XrfResult<Option<Vec<u8>>> {
+    let mut texture: Dds = Dds::new_d3d(NewD3dParams {
+      width: 16,
+      height: 16,
+      depth: None,
+      format: D3DFormat::DXT1,
+      mipmap_levels: Some(3),
+      caps2: None,
+    })
+    .expect("a DXT1 texture");
+    let mut bytes: Vec<u8> = Vec::new();
+
+    // Sixteen blocks at the top level, then four and one.
+    texture.data = vec![0; 21 * 8];
+    texture.write(&mut bytes).expect("a written texture");
+
+    Ok(Some(bytes))
+  }
+}
+
+// An icon's model and the level may show one texture at once, at whatever detail the level's settings leave it.
+#[test]
+fn loads_a_texture_apart_for_a_source_with_a_detail_of_its_own() {
+  let Some(context) = create_test_context("to upload to") else {
+    return;
+  };
+  let following: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: None });
+  let full: Arc<dyn RenderAssetSource> = Arc::new(DetailedSource { lod: Some(0) });
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+  let request = |cache: &mut TextureCache, source: &Arc<dyn RenderAssetSource>| -> u32 {
+    cache.request("wpn", TextureRole::Base, source, &mut BTreeSet::new())
+  };
+  let width = |cache: &mut TextureCache, slot: u32| -> u32 {
+    match settle(cache, &context, slot) {
+      RenderTextureState::Loaded { width, .. } => width,
+      state => panic!("the texture is {state:?}"),
+    }
+  };
+
+  cache.set_lod(4);
+
+  let level: u32 = request(&mut cache, &following);
+  let icon: u32 = request(&mut cache, &full);
+
+  assert_ne!(level, icon);
+  assert_eq!((width(&mut cache, level), width(&mut cache, icon)), (4, 16));
+
+  // Each is found again, and the one freed leaves the other be.
+  assert_eq!(request(&mut cache, &full), icon);
+  cache.retain(&HashSet::from_iter([level]));
+  assert_eq!(request(&mut cache, &following), level);
+}
+
+#[test]
+fn binds_its_textures_with_each_filtering_asked_for() {
+  use RenderTextureFiltering::{Anisotropic2, Anisotropic8, Anisotropic16};
+
+  let Some(context) = create_test_context("to bind on") else {
+    return;
+  };
+  let mut cache: TextureCache = TextureCache::new(&context.device, &context.queue, &create_workers());
+
+  cache.set_filterings(
+    &context.device,
+    Anisotropic2,
+    [Anisotropic16, Anisotropic2, Anisotropic16],
+  );
+
+  let own: wgpu::BindGroup = cache.get_bind_group(None).clone();
+  let icon: wgpu::BindGroup = cache.get_bind_group(Some(Anisotropic16)).clone();
+
+  assert_ne!(own, icon);
+  assert_eq!(*cache.get_bind_group(Some(Anisotropic2)), own);
+  assert_eq!(*cache.get_bind_group(Some(Anisotropic8)), own, "one nothing asked for");
+
+  // Asked for again each frame, and what is bound already stays so as a picture starts or ends.
+  cache.set_filterings(&context.device, Anisotropic2, [Anisotropic16]);
+  assert_eq!(*cache.get_bind_group(Some(Anisotropic16)), icon);
+  cache.set_filterings(&context.device, Anisotropic2, []);
+  assert_eq!(*cache.get_bind_group(None), own);
+  assert_eq!(*cache.get_bind_group(Some(Anisotropic16)), own);
 }

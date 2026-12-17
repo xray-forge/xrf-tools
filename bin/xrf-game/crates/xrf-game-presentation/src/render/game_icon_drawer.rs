@@ -29,19 +29,19 @@ impl GameIconDrawer {
     }
   }
 
-  /// The hash of how the renderer draws a model beside what its icon asks: by its shaders, `overrides` in place of
-  /// those of their names, and its textures' quality.
-  pub(crate) fn hash_drawing(overrides: &BTreeMap<String, String>, texture_lod: u32) -> [u8; 32] {
+  /// The hash of the shaders the renderer draws by, `overrides` in place of those of their names: all that decides a
+  /// picture beside what its icon asks.
+  pub(crate) fn hash_shaders(overrides: &BTreeMap<String, String>) -> [u8; 32] {
     let shaders = EmbeddedShaders::list()
       .iter()
       .map(|(name, source)| overrides.get(*name).map_or(*source, String::as_str))
       .flat_map(|source| ContentHash::of(source.as_bytes()));
 
-    ContentHash::of(&shaders.chain(texture_lod.to_le_bytes()).collect::<Vec<u8>>())
+    ContentHash::of(&shaders.collect::<Vec<u8>>())
   }
 
-  /// The icon of `model` over `cells`, kept from before or drawn now; `drawing` is how the renderer
-  /// draws (`hash_drawing`).
+  /// The icon of `model` over `cells`, kept from before or drawn now; `shaders` are the renderer's
+  /// (`hash_shaders`).
   ///
   /// # Errors
   ///
@@ -51,12 +51,12 @@ impl GameIconDrawer {
     model: &IconModel,
     settings: &IconSettings,
     cells: ItemCells,
-    drawing: [u8; 32],
+    shaders: [u8; 32],
   ) -> XrfResult<OverlayImage> {
     let Some(store) = &self.store else {
       return self.render(model, settings, cells).map(Self::to_image);
     };
-    let entry: String = format!("{}.png", IconFingerprint::of(model, settings, cells, drawing)?);
+    let entry: String = format!("{}.png", IconFingerprint::of(model, settings, cells, shaders)?);
 
     // An entry that does not decode is drawn again and replaced.
     if let Some(icon) = store

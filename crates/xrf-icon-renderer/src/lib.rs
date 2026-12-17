@@ -13,4 +13,6 @@ pub use crate::items::{ItemRenders, ItemTree};
 pub use crate::picture::{IconFingerprint, IconPicture};
 pub use crate::renderer::{IconRenderer, OffscreenRenderer};
 pub use crate::scene::{IconModel, ModelFiles, ModelScene, SceneModel};
-pub use crate::settings::{IconPreset, IconPresetEntry, IconRenderConfig, IconSettings, IconView, ModelRest};
+pub use crate::settings::{
+  IconPreset, IconPresetEntry, IconQuality, IconRenderConfig, IconSettings, IconView, ModelRest,
+};

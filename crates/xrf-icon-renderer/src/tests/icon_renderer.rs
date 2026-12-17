@@ -12,7 +12,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
 use crate::renderer::OffscreenRenderer;
 use crate::scene::{IconModel, ModelFiles, SceneModel};
-use crate::settings::{IconPreset, IconSettings, IconView};
+use crate::settings::{IconPreset, IconQuality, IconSettings, IconView};
 use crate::tests::fixtures::board;
 
 // The first icon is asked of a renderer that has drawn nothing yet, and each after it before the model is shown.
@@ -34,7 +34,7 @@ fn draws_models_one_after_another_with_no_window() {
       ..IconView::default()
     },
     look: IconPreset::Neutral.get_look(),
-    density: 50,
+    quality: IconQuality::of_density(50),
   };
   let mut draw = |size: f32| -> XrfResult<RgbaImage> {
     let scene: SceneModel = SceneModel::of_file("board", &board(size), files.get_search(), files.get_roots());

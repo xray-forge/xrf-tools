@@ -9,7 +9,8 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_error::XrfError;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
 use xrf_icon_renderer::{
-  IconModel, IconPicture, IconRenderConfig, IconSettings, IconView, ModelFiles, OffscreenRenderer, SceneModel,
+  IconModel, IconPicture, IconQuality, IconRenderConfig, IconSettings, IconView, ModelFiles, OffscreenRenderer,
+  SceneModel,
 };
 use xrf_item::ItemCells;
 use xrf_ogf::OgfFile;
@@ -80,7 +81,7 @@ impl GenericCommand for RenderCommand {
 
     XrayRootsArguments::declare_source(
       IconViewArguments::declare(
-        IconPictureArguments::declare(command, Some(IconSettings::DEFAULT_DENSITY)),
+        IconPictureArguments::declare(command, Some(IconQuality::DEFAULT_DENSITY)),
         Some(IconView::default()),
       ),
       XrayMountMode::ContainingInstallation,
@@ -143,10 +144,8 @@ impl GenericCommand for RenderCommand {
     let model: IconModel = IconModel::new(model, Arc::clone(files.get_vfs()), |bone| {
       config.hidden_bones.iter().any(|it| it == bone)
     })?;
-    let settings: IconSettings = config.to_settings(IconPictureArguments::get_density(
-      matches,
-      IconSettings::DEFAULT_DENSITY,
-    ));
+    let settings: IconSettings =
+      config.to_settings(IconPictureArguments::get_quality(matches, IconQuality::DEFAULT_DENSITY));
     let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
     let icon: RgbaImage = renderer.get_icons().render(&model, &settings, cells)?;
 

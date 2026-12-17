@@ -28,8 +28,8 @@ pub use crate::camera::camera_jumps::CameraJumps;
 pub use crate::camera::camera_view::CameraView;
 pub use crate::camera::engine_space::EngineSpace;
 pub use crate::capture::object::render_object_capture::{
-  RENDER_OBJECT_DEFAULT_SETTLE_FRAMES, RENDER_OBJECT_DEFAULT_SUPERSAMPLING, RENDER_OBJECT_MOST_FIELD_OF_VIEW,
-  RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
+  RENDER_OBJECT_DEFAULT_SETTLE_FRAMES, RENDER_OBJECT_DEFAULT_SUPERSAMPLING, RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
+  RENDER_OBJECT_MOST_FIELD_OF_VIEW, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderObjectCapture,
 };
 pub use crate::capture::object::render_object_light::RenderObjectLight;
 pub use crate::capture::object::render_object_look::RenderObjectLook;
@@ -248,7 +248,9 @@ pub use crate::settings::gpu::render_libraries::RenderLibraries;
 pub use crate::settings::render_frame_rate::RenderFrameRate;
 pub use crate::settings::render_graph_settings::RenderGraphSettings;
 pub use crate::settings::render_low_latency::RenderLowLatency;
-pub use crate::settings::render_settings::{RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TIME_SLICE_MOST, RenderSettings};
+pub use crate::settings::render_settings::{
+  RENDER_DEFAULT_TIME_SLICE_BUDGET, RENDER_TEXTURE_LOD_MOST, RENDER_TIME_SLICE_MOST, RenderSettings,
+};
 pub use crate::settings::render_thread_affinity::RenderThreadAffinity;
 pub use crate::ui_overlay::render_ui_overlay::RenderUiOverlay;
 pub use crate::ui_overlay::render_ui_overlay_mesh::RenderUiOverlayMesh;

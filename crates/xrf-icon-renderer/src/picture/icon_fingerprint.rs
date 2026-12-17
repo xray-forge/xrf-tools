@@ -18,7 +18,7 @@ impl IconFingerprint {
   const REVISION: u32 = 1;
 
   /// The name of the icon of `model` over `cells`, as hexadecimal digits; `renderer` is the hash of what else the host
-  /// draws it by, as its shaders and its textures' quality.
+  /// draws it by, as its shaders.
   ///
   /// Textures are hashed by their bytes, so one changed in place or moved into an archive is told as what it holds.
   ///
@@ -32,6 +32,7 @@ impl IconFingerprint {
       ContentHash::of(&Self::REVISION.to_le_bytes()),
       renderer,
       Self::hash(&settings.to_capture(cells, model.get_sphere()))?,
+      ContentHash::of(&settings.quality.texture_lod.to_le_bytes()),
       Self::hash(&model.get_hidden_bones())?,
       Self::hash(&scene.package.description)?,
       ContentHash::of(&scene.package.buffer),

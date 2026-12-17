@@ -6,7 +6,7 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{ItemRenders, ItemTree, OffscreenRenderer};
+use xrf_icon_renderer::{IconQuality, ItemRenders, ItemTree, OffscreenRenderer};
 use xrf_item::{Item, ItemIconSheet, VANILLA_ICON_CELL_SIZE};
 use xrf_output::OutputOptions;
 use xrf_sprite::{
@@ -28,9 +28,9 @@ impl RenderSheetCommand {
     matches: &ArgMatches,
     tree: &'a ItemTree,
     items: &[&Item],
-    density: u32,
+    quality: IconQuality,
   ) -> XrfResult<ItemRenders<'a>> {
-    let mut renders: ItemRenders<'a> = ItemRenders::new(tree, density);
+    let mut renders: ItemRenders<'a> = ItemRenders::new(tree, quality);
 
     for item in items {
       if let Some(render) = ItemRenderArguments::read(matches, tree, item)? {
@@ -154,12 +154,13 @@ impl GenericCommand for RenderSheetCommand {
     let layout: ItemIconSheet = ItemIconSheet {
       cell_size: tree.list.cell_size,
     };
-    let density: u32 = IconPictureArguments::get_density(matches, layout.cell_size);
+    let quality: IconQuality = IconPictureArguments::get_quality(matches, layout.cell_size);
+    let density: u32 = quality.density;
     let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items);
     let selection: ItemSelection = ItemSelection::of(matches);
     let selected: Vec<&Item> =
       selection.select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;
-    let renders: ItemRenders<'_> = Self::read_renders(matches, &tree, &selected, density)?;
+    let renders: ItemRenders<'_> = Self::read_renders(matches, &tree, &selected, quality)?;
 
     ItemRenderArguments::warn_of_unused(matches, selected.iter().copied(), &output);
     xrf_output::info!(

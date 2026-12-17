@@ -2,8 +2,8 @@ use image::RgbaImage;
 use xrf_error::XrfResult;
 use xrf_math::glam::{Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{
-  RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderCapture, RenderLighting, RenderObjectCapture,
-  RenderObjectLight, RenderObjectLook, RenderViewOptions,
+  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RENDER_OBJECT_MOST_PIXELS, RENDER_OBJECT_MOST_SUPERSAMPLING, RenderCapture,
+  RenderLighting, RenderObjectCapture, RenderObjectLight, RenderObjectLook, RenderViewOptions,
 };
 
 use crate::capture::capture_plan::CapturePlan;
@@ -42,6 +42,7 @@ fn capture() -> RenderObjectCapture {
     margin: 0.05,
     supersampling: 2,
     settle_frames: 8,
+    texture_filtering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
     look: RenderObjectLook::default(),
   }
 }

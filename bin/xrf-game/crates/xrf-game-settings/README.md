@@ -8,22 +8,24 @@ in the store.
 
 `GameSettings` reuses the renderer's settings types where they exist and adds the game's own groups:
 
-| Group                         | Contents                                                                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `render`, `view`, `upscaling` | Renderer settings.                                                                                                                                |
-| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                              |
-| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                  |
-| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                       |
-| `interface`                   | Where items' pictures come from (`item_pictures`: `sheet` or `model`) and the most pixels they have on a side of a cell (`item_picture_density`). |
+| Group                         | Contents                                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `render`, `view`, `upscaling` | Renderer settings.                                                                                                                              |
+| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                            |
+| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                |
+| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                     |
+| `interface`                   | `item_pictures`: where items' pictures come from (`source`: `sheet` or `model`) and how finely (`density`, `texture_filtering`, `texture_lod`). |
 
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
 - `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
   game supplies (`keys`). Unset actions keep the tree's binding.
 - `render.gpu` is a choice of the machine's GPUs (`gpus`), written as the word its PCI vendor and device IDs make
   (`[render] gpu = 10de:2684`).
-- `item_pictures` at `model` draws the picture of an item its tree gives only a place on the inventory sheet from its
-  model, once, and keeps it on disk, whatever sort of item it is. An item with a picture file of its own keeps it, and
-  one with no place on the sheet is drawn at `sheet` too.
+- `item_pictures.source` at `model` draws the picture of an item its tree gives only a place on the inventory sheet from
+  its model, once, and keeps it on disk, whatever sort of item it is. An item with a picture file of its own keeps it,
+  and one with no place on the sheet is drawn at `sheet` too.
+- `item_pictures.density` is the most pixels a picture has on a side of a cell, as many as the screen shows unless set.
+  `texture_filtering` and `texture_lod` are a drawn model's alone: 16x and full unless set, whatever `render` has.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 
 ## Loading order

@@ -239,10 +239,13 @@ fn draw_sprite(
       .depth(GraphDepthAttachment::new_read_only(depth_target))
       .parameters(&parameters)
       .record(|context| {
-        passes
-          .effects
-          .particles
-          .record_colour(context, &view, &parameters, gpu.textures.get_bind_group(), &batches);
+        passes.effects.particles.record_colour(
+          context,
+          &view,
+          &parameters,
+          gpu.textures.get_bind_group(None),
+          &batches,
+        );
       });
 
     let commands: Vec<wgpu::CommandBuffer> = graph

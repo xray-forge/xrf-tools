@@ -63,7 +63,7 @@ fn groups_a_path_by_its_first_part() {
     Some(GameSettingsGroup::World)
   );
   assert_eq!(
-    GameSettingsGroup::of_path("interface.item_pictures"),
+    GameSettingsGroup::of_path("interface.item_pictures.source"),
     Some(GameSettingsGroup::Interface)
   );
   assert_eq!(GameSettingsGroup::of_path("sound.volume"), None);

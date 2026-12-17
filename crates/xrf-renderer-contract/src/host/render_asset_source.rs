@@ -6,6 +6,13 @@ pub trait RenderAssetSource: Send + Sync + 'static {
   /// so the renderer loads it once for both, and two stating different ones are never given each other's.
   fn get_texture_scope(&self) -> &str;
 
+  /// How coarsely its textures load whatever the renderer is set to, nought to four as `RenderSettings::texture_lod`;
+  /// `None` for a source that follows the renderer. Sources of one scope share a texture only where they say the same.
+  /// One never changes while its source lives, nor does its scope: its textures are kept by both.
+  fn get_texture_lod(&self) -> Option<u32> {
+    None
+  }
+
   /// The bytes of the texture a surface names by reference, or `None` for a reference the roots hold nothing for.
   ///
   /// # Errors

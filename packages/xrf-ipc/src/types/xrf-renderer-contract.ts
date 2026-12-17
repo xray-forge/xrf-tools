@@ -1872,6 +1872,9 @@ export const RENDER_OBJECT_DEFAULT_SETTLE_FRAMES: number = 8;
 /** Times over an object's picture is drawn where nothing asks for another number: edges past this look the same. */
 export const RENDER_OBJECT_DEFAULT_SUPERSAMPLING: number = 4;
 
+/** How an object's textures are sampled where nothing asks for another way: the sharpest, as its picture is drawn once. */
+export const RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING = "anisotropic16" as const;
+
 /** Everything a captured object's look holds, what it takes and between which bounds. */
 export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
   ambientColor: { isTuning: false, kind: "list", least: 3, max: 1.0, min: 0.0, most: 3, none: null },
@@ -3675,6 +3678,11 @@ export type RenderObjectCapture = {
   supersampling: number;
   /** Frames the picture is drawn before the one kept, for what builds over frames to settle. */
   settleFrames: number;
+  /**
+   * How its textures are sampled, whatever the renderer samples its viewports' with. How finely they load is their
+   * scene's to say (`RenderAssetSource::get_texture_lod`).
+   */
+  textureFiltering: RenderTextureFiltering;
   look: RenderObjectLook;
 };
 
@@ -4244,11 +4252,14 @@ export type RenderSettings = {
    * cap or the display's refresh gives it what headroom it leaves, up to `RENDER_TIME_SLICE_MOST`.
    */
   timeSliceBudget: number | null;
-  /** How the level's surfaces sample their textures, which every viewport shares. */
+  /**
+   * How the level's surfaces sample their textures, which every viewport shares but one showing an object's picture
+   * (`RenderObjectCapture::texture_filtering`).
+   */
   textureFiltering: RenderTextureFiltering;
   /**
    * `texture_lod`, nought to four: how much coarser than stored the textures load, the engine's texture quality,
-   * which every viewport shares.
+   * which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
    */
   textureLod: number;
 };

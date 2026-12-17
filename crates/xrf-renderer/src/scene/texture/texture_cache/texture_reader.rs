@@ -12,7 +12,7 @@ use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 
 /// How a slot's texture is read and decoded, taken to a loader thread: by its reference, as its role takes it, its
-/// levels cut as the engine cuts them at `texture_lod`.
+/// levels cut as the engine cuts them at `texture_lod`, its source's own or the renderer's.
 pub(super) struct TextureReader {
   pub(super) source: Arc<dyn RenderAssetSource>,
   pub(super) reference: String,

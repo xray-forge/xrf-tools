@@ -2,8 +2,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use xrf_renderer_contract::{
-  RenderEventSink, RenderObjectCapture, RenderObjectLook, RenderRect, RenderSceneId, RenderViewportEvent,
-  RenderViewportId,
+  RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING, RenderEventSink, RenderObjectCapture, RenderObjectLook, RenderRect,
+  RenderSceneId, RenderViewportEvent, RenderViewportId,
 };
 
 use crate::capture::capture_event::CaptureEvent;
@@ -36,6 +36,7 @@ fn capture() -> RenderObjectCapture {
     margin: 0.0,
     supersampling: 1,
     settle_frames: SETTLE_FRAMES,
+    texture_filtering: RENDER_OBJECT_DEFAULT_TEXTURE_FILTERING,
     look: RenderObjectLook::default(),
   }
 }

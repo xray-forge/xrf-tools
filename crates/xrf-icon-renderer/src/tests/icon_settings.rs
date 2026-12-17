@@ -1,16 +1,20 @@
 use xrf_item::{ITEM_CATEGORIES, ItemCategory, ItemCells};
 use xrf_math::{Aabb, Sphere, Vector3d};
-use xrf_renderer_contract::{RenderObjectCapture, RenderObjectLook};
+use xrf_renderer_contract::{RenderObjectCapture, RenderObjectLook, RenderTextureFiltering};
 use xrf_setting_schema::SettingSchema;
 
-use crate::settings::{IconPreset, IconPresetEntry, IconSettings, IconView, ModelRest};
+use crate::settings::{IconPreset, IconPresetEntry, IconQuality, IconSettings, IconView, ModelRest};
 
 #[test]
 fn asks_for_as_many_pixels_as_its_cells_hold() {
   let settings: IconSettings = IconSettings {
     view: IconView::default(),
     look: IconPreset::default().get_look(),
-    density: 100,
+    quality: IconQuality {
+      density: 100,
+      texture_filtering: RenderTextureFiltering::Trilinear,
+      ..IconQuality::default()
+    },
   };
   let capture: RenderObjectCapture = settings.to_capture(
     ItemCells { columns: 5, rows: 2 },
@@ -23,6 +27,20 @@ fn asks_for_as_many_pixels_as_its_cells_hold() {
   assert_eq!((capture.width, capture.height), (500, 200));
   assert_eq!((capture.center, capture.radius), ([1.0, 2.0, 3.0], 0.5));
   assert_eq!(capture.yaw, settings.view.yaw);
+  assert_eq!(capture.texture_filtering, RenderTextureFiltering::Trilinear);
+}
+
+#[test]
+fn is_drawn_at_its_best_unless_asked_otherwise() {
+  assert_eq!(
+    IconQuality::of_density(50),
+    IconQuality {
+      density: 50,
+      texture_filtering: RenderTextureFiltering::Anisotropic16,
+      texture_lod: 0,
+    }
+  );
+  assert!(IconQuality::DENSITIES.contains(&IconQuality::default().density));
 }
 
 #[test]

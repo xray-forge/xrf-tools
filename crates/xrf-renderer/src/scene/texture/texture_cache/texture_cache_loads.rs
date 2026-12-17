@@ -10,7 +10,8 @@ use crate::scene::texture::texture_cache::texture_slot::TextureSlot;
 use crate::scene::texture::texture_role::TextureRole;
 
 impl TextureCache {
-  /// Loads every texture again at `texture_lod`, where it changed: each keeps what it shows until its new levels land.
+  /// Loads every texture again at `texture_lod`, where it changed, but those whose source says how finely they load:
+  /// each keeps what it shows until its new levels land.
   pub(crate) fn set_lod(&mut self, lod: u32) {
     if lod == self.lod {
       return;
@@ -19,7 +20,7 @@ impl TextureCache {
     self.lod = lod;
 
     for slot in 0..self.slots.len() as u32 {
-      if self.slots[slot as usize].is_resident() {
+      if self.slots[slot as usize].is_resident() && self.slots[slot as usize].get_own_lod().is_none() {
         self.load_again(slot);
       }
     }
@@ -125,7 +126,7 @@ impl TextureCache {
       source: Arc::clone(source),
       reference: reference.clone(),
       role: *role,
-      lod: self.lod,
+      lod: held.get_own_lod().unwrap_or(self.lod),
     };
     let (sender, generation) = (self.sender.clone(), held.get_generation());
     let current: Arc<AtomicU32> = Arc::clone(&held.generation);

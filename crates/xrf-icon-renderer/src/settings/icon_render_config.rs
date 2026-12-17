@@ -8,7 +8,7 @@ use xrf_renderer_contract::RenderObjectLook;
 use xrf_setting_schema::SettingSection;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::settings::{IconPreset, IconSettings, IconView, ModelRest};
+use crate::settings::{IconPreset, IconQuality, IconSettings, IconView, ModelRest};
 
 /// How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
 /// may be left out, and what it decides then stays as it was before the section was read:
@@ -154,12 +154,12 @@ impl IconRenderConfig {
     text
   }
 
-  /// The icon's settings at `density` pixels a cell.
-  pub fn to_settings(&self, density: u32) -> IconSettings {
+  /// The icon's settings, drawn at `quality`.
+  pub fn to_settings(&self, quality: IconQuality) -> IconSettings {
     IconSettings {
       view: self.view,
       look: self.look,
-      density,
+      quality,
     }
   }
 

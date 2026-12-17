@@ -5,7 +5,7 @@ import { SettingNode } from "#/types/xrf-setting-schema";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
 
 /** Pixels a cell is drawn with unless asked otherwise. */
-export const DEFAULT_ICON_DENSITY: number = 100;
+export const DEFAULT_ICON_DENSITY: number = 200;
 
 /** The view of a model that is no item's. */
 export const DEFAULT_ICON_VIEW: IconView = { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 };

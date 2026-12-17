@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_overlay::OverlayImage;
-use xrf_icon_renderer::{IconModel, IconRenderConfig, ModelFiles};
+use xrf_icon_renderer::{IconModel, IconQuality, IconRenderConfig, ModelFiles};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
@@ -14,10 +14,9 @@ pub(crate) struct GameItemDrawings {
   pub(crate) catalog: Arc<GameItemCatalog>,
   pub(crate) files: ModelFiles,
   pub(crate) drawer: Arc<GameIconDrawer>,
-  /// Pixels a cell of a picture spans.
-  pub(crate) density: u32,
-  /// How the renderer draws (`GameIconDrawer::hash_drawing`).
-  pub(crate) drawing: [u8; 32],
+  pub(crate) quality: IconQuality,
+  /// The shaders the renderer draws by (`GameIconDrawer::hash_shaders`).
+  pub(crate) shaders: [u8; 32],
 }
 
 impl GameItemDrawings {
@@ -38,9 +37,9 @@ impl GameItemDrawings {
 
     self.drawer.draw(
       &IconModel::read_item(item, render, &self.files)?,
-      &render.to_settings(self.density),
+      &render.to_settings(self.quality),
       item.icon.cells,
-      self.drawing,
+      self.shaders,
     )
   }
 }

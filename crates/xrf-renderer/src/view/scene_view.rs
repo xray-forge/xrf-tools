@@ -319,7 +319,7 @@ impl SceneView {
     }: GraphDeclaration<'_, 'a>,
     passes: LevelPasses<'a>,
     view: &'a ViewBinding,
-    textures: &'a TextureCache,
+    textures: &'a wgpu::BindGroup,
     frame: &ReadiedFrame,
   ) -> Option<SceneOutput> {
     xrf_profiler::scope!("declare");
@@ -341,7 +341,7 @@ impl SceneView {
     let record: ViewRecord<'a> = ViewRecord {
       passes,
       view,
-      textures: textures.get_bind_group(),
+      textures,
       handles,
       statics,
       cull: self.features.statics.get_cull(),

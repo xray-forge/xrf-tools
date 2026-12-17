@@ -1,6 +1,6 @@
 use xrf_setting_schema::{SettingNode, SettingSchema};
 
-use crate::settings::{IconPresetEntry, IconSettings, IconView};
+use crate::settings::{IconPresetEntry, IconQuality, IconView};
 
 /// How an icon's model may be turned, and between which bounds.
 #[xrf_ipc::constant]
@@ -17,13 +17,13 @@ pub(crate) fn default_icon_view() -> IconView {
 /// Pixels a cell is offered to be drawn with on each side.
 #[xrf_ipc::constant]
 pub(crate) fn icon_densities() -> Vec<u32> {
-  IconSettings::DENSITIES.to_vec()
+  IconQuality::DENSITIES.to_vec()
 }
 
 /// Pixels a cell is drawn with unless asked otherwise.
 #[xrf_ipc::constant]
 pub(crate) fn default_icon_density() -> u32 {
-  IconSettings::DEFAULT_DENSITY
+  IconQuality::DEFAULT_DENSITY
 }
 
 /// The looks offered to start from, the default first.

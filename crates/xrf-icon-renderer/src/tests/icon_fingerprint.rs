@@ -7,7 +7,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
 use crate::picture::IconFingerprint;
 use crate::scene::{IconModel, ModelFiles, SceneModel};
-use crate::settings::{IconRenderConfig, IconSettings, IconView};
+use crate::settings::{IconQuality, IconRenderConfig, IconSettings, IconView};
 use crate::tests::fixtures::board;
 
 #[test]
@@ -28,11 +28,18 @@ fn names_an_icon_by_all_it_is_drawn_from() {
 
     IconFingerprint::of(&model, settings, ItemCells { columns, rows: 1 }, [renderer; 32]).expect("the icon is named")
   };
-  let settings: IconSettings = IconRenderConfig::from(IconView::WEAPON).to_settings(50);
+  let settings: IconSettings = IconRenderConfig::from(IconView::WEAPON).to_settings(IconQuality::of_density(50));
   let turned: IconSettings = IconSettings {
     view: IconView {
       yaw: settings.view.yaw + 1.0,
       ..settings.view
+    },
+    ..settings
+  };
+  let coarser: IconSettings = IconSettings {
+    quality: IconQuality {
+      texture_lod: 4,
+      ..settings.quality
     },
     ..settings
   };
@@ -42,6 +49,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   assert_eq!(name(1.0, &settings, 2, 0), first, "another run finds it");
   assert_ne!(name(2.0, &settings, 2, 0), first, "another model");
   assert_ne!(name(1.0, &turned, 2, 0), first, "another view");
+  assert_ne!(name(1.0, &coarser, 2, 0), first, "coarser textures");
   assert_ne!(name(1.0, &settings, 3, 0), first, "other cells");
   assert_ne!(name(1.0, &settings, 2, 1), first, "another renderer");
 

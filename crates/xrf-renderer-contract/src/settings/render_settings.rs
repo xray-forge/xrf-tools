@@ -18,6 +18,9 @@ pub const RENDER_DEFAULT_TIME_SLICE_BUDGET: f32 = 0.5;
 /// headroom grants is held under it, and so is the settings' floor.
 pub const RENDER_TIME_SLICE_MOST: f32 = 4.0;
 
+/// The coarsest `texture_lod` there is, the engine's own bound.
+pub const RENDER_TEXTURE_LOD_MOST: u32 = 4;
+
 /// What every viewport of the renderer draws with.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
@@ -45,11 +48,12 @@ pub struct RenderSettings {
   /// cap or the display's refresh gives it what headroom it leaves, up to `RENDER_TIME_SLICE_MOST`.
   #[setting(min = 0, max = RENDER_TIME_SLICE_MOST)]
   pub time_slice_budget: f32,
-  /// How the level's surfaces sample their textures, which every viewport shares.
+  /// How the level's surfaces sample their textures, which every viewport shares but one showing an object's picture
+  /// (`RenderObjectCapture::texture_filtering`).
   pub texture_filtering: RenderTextureFiltering,
   /// `texture_lod`, nought to four: how much coarser than stored the textures load, the engine's texture quality,
-  /// which every viewport shares.
-  #[setting(min = 0, max = 4)]
+  /// which every viewport shares but for a source saying its own (`RenderAssetSource::get_texture_lod`).
+  #[setting(min = 0, max = RENDER_TEXTURE_LOD_MOST)]
   pub texture_lod: u32,
 }
 
