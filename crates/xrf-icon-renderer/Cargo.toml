@@ -34,10 +34,10 @@ xrf-world = { workspace = true }
 
 [dev-dependencies]
 xrf-fs = { workspace = true }
+xrf-testing = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 xrf-job = { workspace = true }
-xrf-testing = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors of the settings and their tables. Nothing in a normal build turns this on.
