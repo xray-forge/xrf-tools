@@ -114,8 +114,8 @@ export function LevelViewerMapResult({
   );
 
   return (
-    <div data-testid={dataTestId} id={id} className={cn("flex min-h-0 flex-col gap-3", className)}>
-      <div className={"flex h-[48vh] min-h-0 flex-col overflow-hidden rounded-surface"}>
+    <div data-testid={dataTestId} id={id} className={cn("flex flex-col gap-3", className)}>
+      <div className={"flex h-[48vh] flex-col overflow-hidden rounded-surface"}>
         <ImageViewport
           alt={`Level map ${map.name}`}
           src={map.url}

@@ -11,6 +11,12 @@ import {
 } from "@/core/level/lib/objects/level-object-kinds";
 import { ILevelMapAnnotationKindsChange } from "@/tools/level-viewer/lib/map/level-map-annotations";
 
+/** The families in the order they are laid out: those of several kinds across the first row, those of one under them. */
+const ANNOTATION_GROUPS: ReadonlyArray<ILevelObjectGroupEntry> = [
+  ...LEVEL_OBJECT_GROUPS.filter(({ group }) => listLevelObjectGroupKinds(group).length > 1),
+  ...LEVEL_OBJECT_GROUPS.filter(({ group }) => listLevelObjectGroupKinds(group).length === 1),
+];
+
 interface ILevelViewerMapAnnotationKindsProps extends BaseComponentProps {
   /** The kinds drawn. */
   kinds: ReadonlyArray<LevelObjectKind>;
@@ -29,14 +35,14 @@ export function LevelViewerMapAnnotationKinds({
   onChange,
 }: ILevelViewerMapAnnotationKindsProps): ReactElement {
   return (
-    <div data-testid={dataTestId} id={id} className={cn("columns-4 gap-x-6", className)}>
-      {LEVEL_OBJECT_GROUPS.map((group: ILevelObjectGroupEntry) => {
+    <div data-testid={dataTestId} id={id} className={cn("grid grid-cols-4 gap-x-6", className)}>
+      {ANNOTATION_GROUPS.map((group: ILevelObjectGroupEntry) => {
         const entries: Array<LevelObjectKindEntry> = listLevelObjectGroupKinds(group.group);
         const members: Array<LevelObjectKind> = entries.map((entry: LevelObjectKindEntry) => entry.kind);
         const drawn: number = members.filter((kind: LevelObjectKind) => kinds.includes(kind)).length;
 
         return (
-          <div key={group.group} className={"break-inside-avoid"}>
+          <div key={group.group}>
             {entries.length > 1 ? (
               <CheckboxFormRow
                 label={group.label}
