@@ -13,5 +13,5 @@ pub struct DetailLightRequest<'a> {
   /// xrLC's light lists, `build.lights`.
   pub lights: &'a LevelLightsFile,
   /// What traces the shadow rays.
-  pub tracing: RayTracing<'a>,
+  pub tracing: &'a RayTracing,
 }

@@ -23,7 +23,7 @@ pub(crate) struct GeometryLevelRequest<'a> {
   pub(crate) quality: LightQuality,
   /// What traces the bake's shadow rays; none for the neutral light
   /// ([`LightDraft`](crate::light::light_draft::LightDraft)).
-  pub(crate) light: Option<RayTracing<'a>>,
+  pub(crate) light: Option<&'a RayTracing>,
   /// The job the compile reports progress to and stops on when it is cancelled.
   pub(crate) job: &'a JobHandle,
 }

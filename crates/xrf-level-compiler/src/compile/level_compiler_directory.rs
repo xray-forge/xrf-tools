@@ -20,6 +20,7 @@ use crate::compile::prepared_level_compile::PreparedLevelCompile;
 use crate::detail::detail_step::DetailStep;
 use crate::geometry::level::geometry_step::GeometryStep;
 use crate::input::compiler_texture::CompilerTexture;
+use crate::ray::ray_tracing::RayTracing;
 
 /// A compile of a level's directory: its files read, the compile run on them ([`LevelCompiler::compile_sources`]'s
 /// steps) and the files written beside them. A job building the level first hands its files over in memory
@@ -71,7 +72,8 @@ impl LevelCompiler {
       compiler_shaders: Self::read_library(request, &steps)?,
       textures: &textures,
     };
-    let plan: LevelCompilePlan = Self::plan(&sources, &request.get_settings())?;
+    let tracing: RayTracing = request.create_tracing();
+    let plan: LevelCompilePlan = Self::plan(&sources, &request.get_settings(&tracing))?;
     let implicit: Vec<String> = match &plan.project {
       Some(project) => Self::find_implicit(project, &plan.steps, &textures)?,
       None => Vec::new(),
@@ -90,6 +92,7 @@ impl LevelCompiler {
       files,
       compiler_shaders,
       textures,
+      tracing,
       plan,
     })
   }

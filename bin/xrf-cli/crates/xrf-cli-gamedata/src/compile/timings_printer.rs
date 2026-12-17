@@ -1,8 +1,11 @@
+use std::collections::BTreeSet;
+
 use xrf_asset_pipeline::{GamedataCompileTimings, LevelPartTiming};
 use xrf_output::OutputOptions;
 use xrf_units::format_duration;
 
-/// Prints where a compile's time went: a line for each rule's units, and one for each level's part it settled.
+/// Prints where a compile's time went: a line for each rule's units, and one for each level's part it settled, then
+/// why any of its rays were traced on the CPU in a GPU's place.
 pub(crate) struct TimingsPrinter;
 
 impl TimingsPrinter {
@@ -24,6 +27,17 @@ impl TimingsPrinter {
     for part in &timings.level_parts {
       xrf_output::info!(output, "{}", Self::describe(part));
     }
+
+    let fallbacks: BTreeSet<&str> = timings
+      .level_parts
+      .iter()
+      .flat_map(|part| &part.steps)
+      .filter_map(|step| step.traced_on.as_ref()?.get_fallback())
+      .collect();
+
+    for reason in fallbacks {
+      xrf_output::warning!(output, "Rays were traced on the CPU, as no GPU could: {reason}");
+    }
   }
 
   /// A level's part: when it started, how long it took, and each step with where its rays were traced.
@@ -38,8 +52,12 @@ impl TimingsPrinter {
     let steps: Vec<String> = part
       .steps
       .iter()
-      .map(|step| match &step.gpu {
-        Some(gpu) => format!("{} {} on {gpu}", step.step.get_name(), format_duration(step.duration)),
+      .map(|step| match &step.traced_on {
+        Some(device) => format!(
+          "{} {} on {device}",
+          step.step.get_name(),
+          format_duration(step.duration)
+        ),
         None => format!("{} {}", step.step.get_name(), format_duration(step.duration)),
       })
       .collect();

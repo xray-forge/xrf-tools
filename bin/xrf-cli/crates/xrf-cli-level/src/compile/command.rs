@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
@@ -172,30 +173,33 @@ impl CompileCommand {
   fn compile(output: &OutputOptions, request: &LevelCompileRequest) -> XrfResult<LevelCompileReport> {
     let report: LevelCompileReport = LevelCompiler::compile(request, &CliJob::for_output(output))?;
 
+    let fallbacks: BTreeSet<&str> = report
+      .steps
+      .iter()
+      .filter_map(|step| step.run.get_traced_on()?.get_fallback())
+      .collect();
+
+    for reason in fallbacks {
+      xrf_output::warning!(output, "Rays were traced on the CPU, as no GPU could: {reason}");
+    }
+
     for step in &report.steps {
       let run: String = match &step.run {
         LevelCompileStepRun::GeometryCompiler { stats } => format!(
           "{} static visuals of {} triangles, {} trees, {} visuals progressive, {} sectors",
           stats.visuals, stats.triangles, stats.trees, stats.progressive, stats.sectors,
         ),
-        LevelCompileStepRun::LightBaker { stats, gpu } => format!(
+        LevelCompileStepRun::LightBaker { stats, traced_on } => format!(
           "vertices and trees lit, {} lightmap charts on {} pages, {} textures lit implicitly, traced on {}",
-          stats.charts,
-          stats.lightmaps,
-          stats.implicit_maps,
-          gpu.as_deref().unwrap_or("the CPU")
+          stats.charts, stats.lightmaps, stats.implicit_maps, traced_on
         ),
-        LevelCompileStepRun::DetailLighter { slots, gpu } => format!(
+        LevelCompileStepRun::DetailLighter { slots, traced_on } => format!(
           "{} slots lit, {} touching no face, {} emptied, {} unplanted, traced on {}",
-          slots.lit,
-          slots.untouched,
-          slots.emptied,
-          slots.unplanted,
-          gpu.as_deref().unwrap_or("the CPU")
+          slots.lit, slots.untouched, slots.emptied, slots.unplanted, traced_on
         ),
         LevelCompileStepRun::AiMapCompiler {
           covers,
-          gpu,
+          traced_on,
           guid,
           stats,
           graph,
@@ -208,10 +212,10 @@ impl CompileCommand {
             "{} nodes, {} covers{}, the identity {}; one-way nodes {}, parts {}",
             stats.nodes,
             covers.get_name(),
-            match (covers, gpu) {
-              (AiMapCovers::None, _) => String::new(),
-              (AiMapCovers::Full, gpu) => format!(" traced on {}", gpu.as_deref().unwrap_or("the CPU")),
-            },
+            traced_on
+              .as_ref()
+              .map(|device| format!(" traced on {device}"))
+              .unwrap_or_default(),
             match guid {
               AiMapGuid::Kept => "kept",
               AiMapGuid::Derived => "derived",

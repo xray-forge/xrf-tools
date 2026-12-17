@@ -147,11 +147,7 @@ pub(crate) fn lighting_on(backend: RayBackend, dxc: Option<&Path>) -> XrfResult<
         shadows: &ShadowMaterials::new_opaque(4),
       },
       lights: &lights(),
-      tracing: RayTracing {
-        backend,
-        dxc,
-        gpu: None,
-      },
+      tracing: &RayTracing::new(backend, dxc.map(Path::to_path_buf), None),
     },
     &JobHandle::inert(),
   )

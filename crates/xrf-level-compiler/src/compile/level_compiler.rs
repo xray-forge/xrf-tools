@@ -166,7 +166,7 @@ impl LevelCompiler {
       }
       _ => None,
     };
-    let light: Option<RayTracing<'_>> = steps.contains(&LevelCompileStep::Light).then_some(settings.tracing);
+    let light: Option<&RayTracing> = steps.contains(&LevelCompileStep::Light).then_some(settings.tracing);
     let scope: JobScope = job.enter(Self::PROGRESS_STEPS, Some(steps.len() as u64));
     let mut reports: Vec<LevelCompileStepReport> = Vec::with_capacity(steps.len());
     let mut written: BTreeSet<String> = BTreeSet::new();
@@ -207,7 +207,7 @@ impl LevelCompiler {
             LevelCompileStepOutput {
               run: LevelCompileStepRun::LightBaker {
                 stats: bake.stats,
-                gpu: bake.gpu,
+                traced_on: bake.traced_on,
               },
               files: BTreeMap::new(),
               phases: bake.phases,

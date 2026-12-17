@@ -21,6 +21,7 @@ use crate::ray::gpu::ray_gpu_single::RayGpuSingle;
 use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_rules::RayRules;
+use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::ray::ray_tracing::RayTracing;
 use crate::shadow::shadow_materials::ShadowMaterials;
 use crate::tests::ai::ai_covers;
@@ -69,7 +70,7 @@ fn stops_a_ray_at_a_face_seen_from_its_front_alone() -> XrfResult {
       assert!(name.ends_with("(D3D12)"), "{name}");
     }
 
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: rays
         .iter()
@@ -112,7 +113,7 @@ fn passes_a_ray_through_its_own_face_by_xrlc_s_rules() -> XrfResult {
       continue;
     };
     let name: String = device.name.clone();
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch = |skip: u32| RayGpuBatch {
       singles: vec![RayGpuSingle::new(&ray, 0, skip)],
       ray_count: 1,
@@ -157,7 +158,7 @@ fn stops_a_ray_at_another_face_than_its_own() -> XrfResult {
       continue;
     };
     let name: String = device.name.clone();
-    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
+    let gpu: RayGpuTracer = RayGpuTracer::new(RayGpuScene::new(&device, &tracer, &ShadowMaterials::new_opaque(4))?)?;
     let batch: RayGpuBatch = RayGpuBatch {
       singles: met
         .iter()
@@ -208,11 +209,7 @@ fn lights_a_chart_by_a_lamp_and_the_sun_as_the_cpu_does() -> XrfResult {
       continue;
     }
 
-    let tracing: RayTracing<'_> = RayTracing {
-      backend: RayBackend::Gpu,
-      dxc: dxc.as_deref(),
-      gpu: None,
-    };
+    let tracing: RayTracing = RayTracing::new(RayBackend::Gpu, dxc.clone(), None);
     let on_gpu: Vec<LitChart> = charts::light_by(&mesh, &lights, |lighter, floor| {
       LightBackend::start(&tracing, lighter)?.light_charts(
         lighter,
@@ -257,11 +254,7 @@ fn lights_samples_on_no_face_as_the_cpu_does() -> XrfResult {
   let light = |backend: RayBackend, dxc: Option<&std::path::Path>| {
     charts::light_by(&mesh, &lights, |lighter, _| {
       LightBackend::start(
-        &RayTracing {
-          backend,
-          dxc,
-          gpu: None,
-        },
+        &RayTracing::new(backend, dxc.map(std::path::Path::to_path_buf), None),
         lighter,
       )?
       .light_samples(lighter, &samples)
@@ -309,10 +302,13 @@ fn lights_the_slots_as_the_cpu_does() -> XrfResult {
     }
 
     let on_gpu: DetailLighting = lighting_on(RayBackend::Gpu, dxc.as_deref())?;
-    let name: String = on_gpu.gpu.clone().unwrap_or_default();
 
-    assert_eq!(on_gpu.details, lighting()?.details, "{name}");
-    assert!(on_gpu.gpu.is_some());
+    assert_eq!(on_gpu.details, lighting()?.details, "{}", on_gpu.traced_on);
+    assert!(
+      matches!(on_gpu.traced_on, RayTraceDevice::Gpu { .. }),
+      "{}",
+      on_gpu.traced_on
+    );
   }
 
   Ok(())

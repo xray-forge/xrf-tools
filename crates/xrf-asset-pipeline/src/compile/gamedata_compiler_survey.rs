@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
+use xrf_level_compiler::RayTracing;
 
 use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_run::CompileRun;
@@ -60,7 +61,7 @@ impl GamedataCompiler {
       packer: LevelPacker {
         source: &trees.source,
         profile: record.profile,
-        dxc: None,
+        tracing: &RayTracing::on_cpu(),
         job,
       },
       started: Instant::now(),

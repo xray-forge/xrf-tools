@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use xrf_level_compiler::{LevelCompilePhase, LevelCompileStep, LevelCompileStepReport};
+use xrf_level_compiler::{LevelCompilePhase, LevelCompileStep, LevelCompileStepReport, RayTraceDevice};
 
 /// How long one step of a level's part ran, where its rays were traced, and its phases: its report without what the
 /// step made.
@@ -14,8 +14,8 @@ pub struct LevelStepTiming {
   #[serde(with = "xrf_units::duration_ms")]
   #[cfg_attr(feature = "typescript-bindings", specta(type = u64))]
   pub duration: Duration,
-  /// The GPU that traced its rays, none where the CPU did or it traced none.
-  pub gpu: Option<String>,
+  /// What traced its rays, none where it traced none.
+  pub traced_on: Option<RayTraceDevice>,
   pub phases: Vec<LevelCompilePhase>,
 }
 
@@ -24,7 +24,7 @@ impl From<LevelCompileStepReport> for LevelStepTiming {
     Self {
       step: report.step,
       duration: report.duration,
-      gpu: report.run.get_gpu().map(str::to_owned),
+      traced_on: report.run.get_traced_on().cloned(),
       phases: report.phases,
     }
   }

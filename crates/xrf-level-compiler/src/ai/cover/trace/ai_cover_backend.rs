@@ -13,12 +13,13 @@ use crate::ai::cover::trace::gpu::ai_cover_gpu::AiCoverGpu;
 use crate::ray::ray_device::RayDevice;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_scene::RayScene;
+use crate::ray::ray_trace_device::RayTraceDevice;
 
 /// What traces the corner nodes' rays ([`RayRules::COVERS`]): the CPU, each node whole on a thread; or a GPU
 /// (`AiCoverGpu`), nodes in batches.
 pub(crate) struct AiCoverBackend<'a> {
   scene: RayScene<'a>,
-  gpu: Option<AiCoverGpu>,
+  device: RayDevice<AiCoverGpu>,
 }
 
 impl<'a> AiCoverBackend<'a> {
@@ -34,13 +35,13 @@ impl<'a> AiCoverBackend<'a> {
 
     Ok(Self {
       scene: rays.scene,
-      gpu: RayDevice::start_gpu(&rays.tracing, rays.scene, what, AiCoverGpu::new)?,
+      device: RayDevice::start(rays.tracing, rays.scene, what, AiCoverGpu::new)?,
     })
   }
 
-  /// The name of the GPU tracing, none for the CPU.
-  pub(crate) fn get_name(&self) -> Option<String> {
-    self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
+  /// The device tracing, as a report names it.
+  pub(crate) fn get_traced_on(&self) -> &RayTraceDevice {
+    self.device.get_traced_on()
   }
 
   /// The covers of each of the corner nodes `corners` of `nodes`, in their order, each counted to `scope`.
@@ -55,7 +56,7 @@ impl<'a> AiCoverBackend<'a> {
     job: &JobHandle,
     scope: &JobScope,
   ) -> XrfResult<Vec<AiNodeCovers>> {
-    if let Some(gpu) = &self.gpu {
+    if let Some(gpu) = self.device.get_gpu() {
       return gpu.trace_corners(nodes, corners, job, scope);
     }
 

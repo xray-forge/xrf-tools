@@ -81,7 +81,7 @@ impl AiStep {
     Ok(LevelCompileStepOutput {
       run: LevelCompileStepRun::AiMapCompiler {
         covers: context.settings.ai_covers,
-        gpu: compiled.gpu,
+        traced_on: compiled.traced_on,
         guid: compiled.guid,
         stats: checked.stats.unwrap_or_default(),
         graph: checked.report,

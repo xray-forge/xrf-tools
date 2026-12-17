@@ -65,20 +65,16 @@ impl LevelCompileRequest {
     roots
   }
 
-  /// What traces the steps' rays.
-  pub fn get_tracing(&self) -> RayTracing<'_> {
-    RayTracing {
-      backend: self.backend,
-      dxc: self.dxc.as_deref(),
-      gpu: self.gpu,
-    }
+  /// What traces the steps' rays, for one run of the compile to hold.
+  pub fn create_tracing(&self) -> RayTracing {
+    RayTracing::new(self.backend, self.dxc.clone(), self.gpu)
   }
 
-  /// How the compile runs, apart from the directories it reads and writes.
-  pub fn get_settings(&self) -> LevelCompileSettings<'_> {
+  /// How the compile runs, its rays traced by `tracing`, apart from the directories it reads and writes.
+  pub fn get_settings<'a>(&'a self, tracing: &'a RayTracing) -> LevelCompileSettings<'a> {
     LevelCompileSettings {
       steps: &self.steps,
-      tracing: self.get_tracing(),
+      tracing,
       ai_covers: self.ai_covers,
       ai_identity: self.ai_identity,
       light_quality: self.light_quality,

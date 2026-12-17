@@ -9,6 +9,12 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement, useMemo } from "react";
 
 import { LevelSceneFindings } from "@/core/level/components/findings/LevelSceneFindings";
+import {
+  getRayTraceStats,
+  hasRayTraceFallback,
+  IRayTraceUse,
+  listReportRayTraceUses,
+} from "@/core/level/lib/compiler/ray-trace-use";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
 import { describeBuildHeadline } from "@/tools/level-compiler/lib/describe-build-headline";
@@ -47,6 +53,8 @@ export function LevelBuildResultView({
 }: ILevelBuildResultViewProps): ReactElement {
   const report: Nullable<LevelBuildReport> = result.report;
 
+  const uses: Array<IRayTraceUse> = useMemo(() => listReportRayTraceUses(result.compile), [result.compile]);
+
   const stats: Array<ICommandResultStat> = useMemo(() => {
     if (!report) {
       return [];
@@ -64,8 +72,9 @@ export function LevelBuildResultView({
         label: step.step,
         value: formatDuration(step.duration),
       })),
+      ...getRayTraceStats(uses),
     ];
-  }, [report, result.compile]);
+  }, [report, result.compile, uses]);
 
   const isCompileStopped: boolean = result.outcome === EJobOutcome.CANCELLED;
 
@@ -99,7 +108,7 @@ export function LevelBuildResultView({
       id={id}
       className={className}
       headline={describeBuildHeadline(report, result.compile, isCompileStopped)}
-      tone={report.findings.length > 0 || isCompileStopped ? "warning" : "success"}
+      tone={report.findings.length > 0 || isCompileStopped || hasRayTraceFallback(uses) ? "warning" : "success"}
       stats={stats}
       actions={
         <>

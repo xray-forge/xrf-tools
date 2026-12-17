@@ -105,7 +105,7 @@ impl AiMapCompiler {
         nodes: packed,
       },
       guid,
-      gpu: None,
+      traced_on: None,
       phases: Vec::new(),
     })
   }

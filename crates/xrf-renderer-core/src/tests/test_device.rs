@@ -1,5 +1,7 @@
 use xrf_testing::GpuRequirement;
 
+use crate::device::GpuInstances;
+
 /// A device to execute graphs on: hardware where there is one, the software adapter (WARP under D3D12) otherwise, or
 /// `None`, said aloud, on a machine with neither.
 pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
@@ -8,7 +10,7 @@ pub(crate) fn create_device() -> Option<(wgpu::Device, wgpu::Queue)> {
 
     descriptor.backends = backends;
 
-    let instance: wgpu::Instance = wgpu::Instance::new(descriptor);
+    let instance: wgpu::Instance = GpuInstances::create(|| wgpu::Instance::new(descriptor));
 
     for is_fallback in [false, true] {
       let Ok(adapter) = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {

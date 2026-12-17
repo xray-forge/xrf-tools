@@ -7,7 +7,7 @@ use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildCformFile, BuildPrjFile, LevelAiIdentity};
 use xrf_level_compiler::{
-  LevelCompilation, LevelCompileSettings, LevelCompileSources, LevelCompileStep, LevelCompiler, RayBackend, RayTracing,
+  LevelCompilation, LevelCompileSettings, LevelCompileSources, LevelCompileStep, LevelCompiler, RayTracing,
 };
 use xrf_level_rawdata::{
   LevelBuild, LevelBuildDetails, LevelBuildExporter, LevelBuildImpostorLimit, LevelBuildRequest, LevelBuildSources,
@@ -32,20 +32,12 @@ use crate::tree::{AssetReads, AssetReadsBelow, AssetTree};
 pub(crate) struct LevelPacker<'a> {
   pub(crate) source: &'a AssetTree,
   pub(crate) profile: GamedataProfile,
-  pub(crate) dxc: Option<&'a Path>,
+  /// What traces every level's rays.
+  pub(crate) tracing: &'a RayTracing,
   pub(crate) job: &'a JobHandle,
 }
 
 impl LevelPacker<'_> {
-  /// What traces the levels' rays: the GPU where one traces them, the CPU otherwise.
-  pub(crate) fn get_tracing(&self) -> RayTracing<'_> {
-    RayTracing {
-      backend: RayBackend::Auto,
-      dxc: self.dxc,
-      gpu: None,
-    }
-  }
-
   /// What the build writes for the compile alone.
   const INTERMEDIATES: [&'static str; 4] = [
     BuildPrjFile::FILE_NAME,
@@ -138,7 +130,7 @@ impl LevelPacker<'_> {
       },
       &LevelCompileSettings {
         steps: part.get_steps(),
-        tracing: self.get_tracing(),
+        tracing: self.tracing,
         ai_covers: LevelPart::AI_COVERS,
         // Only the AI map is placed by it, so only that part reads the sidecar telling it.
         ai_identity: match part {

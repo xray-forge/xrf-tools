@@ -10,6 +10,7 @@ use crate::compile::level_compile_request::LevelCompileRequest;
 use crate::compile::level_compile_sources::LevelCompileSources;
 use crate::compile::level_compile_step::LevelCompileStep;
 use crate::compile::level_compiler::LevelCompiler;
+use crate::ray::ray_tracing::RayTracing;
 
 /// A compile of a level's directory checked and read, every refusal behind it, ready to run
 /// ([`LevelCompiler::prepare`]).
@@ -18,6 +19,7 @@ pub struct PreparedLevelCompile<'a> {
   pub(crate) files: BTreeMap<String, Vec<u8>>,
   pub(crate) compiler_shaders: Option<Vec<u8>>,
   pub(crate) textures: DirectorySource,
+  pub(crate) tracing: RayTracing,
   pub(crate) plan: LevelCompilePlan,
 }
 
@@ -46,6 +48,7 @@ impl PreparedLevelCompile<'_> {
       files,
       compiler_shaders,
       textures,
+      tracing,
       plan,
     } = self;
 
@@ -57,7 +60,7 @@ impl PreparedLevelCompile<'_> {
         compiler_shaders,
         textures: &textures,
       },
-      &request.get_settings(),
+      &request.get_settings(&tracing),
       job,
       |_| (),
       on_step,

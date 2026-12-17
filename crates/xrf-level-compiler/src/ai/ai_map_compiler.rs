@@ -8,6 +8,7 @@ use crate::ai::ai_vertex::AiVertex;
 use crate::ai::cover::ai_cover_pass::AiCoverPass;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
 use crate::compile::level_compile_phases::LevelCompilePhases;
+use crate::ray::ray_trace_device::RayTraceDevice;
 
 /// Compiles a level's AI map, `build.aimap` into `level.ai`, as SDK 0.7's `xrAI -f` does (`xrCompiler`,
 /// `xrAI/compiler.cpp`): the nodes loaded, their covers computed, and the map saved sorted by cell. Node lighting is
@@ -25,7 +26,7 @@ impl AiMapCompiler {
   pub fn compile(request: AiMapRequest<'_>, job: &JobHandle) -> XrfResult<AiMapCompilation> {
     let mut phases: LevelCompilePhases = LevelCompilePhases::default();
     let mut vertices: Vec<AiVertex> = phases.time("nodes", || Self::load(request.aimap))?;
-    let gpu: Option<String> = match request.covers {
+    let traced_on: Option<RayTraceDevice> = match request.covers {
       // xrAI's draft leaves the covers as the allocator gave them, which on its fresh heap is zero.
       AiMapCovers::None => None,
       AiMapCovers::Full => {
@@ -33,7 +34,7 @@ impl AiMapCompiler {
           .scene
           .ok_or_else(|| XrfError::invalid("Full AI-map covers are traced against build.cform, and none was given"))?;
 
-        AiCoverPass::compute(
+        Some(AiCoverPass::compute(
           &mut vertices,
           request.aimap.params.patch_size,
           &AiCoverTracing {
@@ -42,7 +43,7 @@ impl AiMapCompiler {
           },
           job,
           &mut phases,
-        )?
+        )?)
       }
     };
 
@@ -51,7 +52,7 @@ impl AiMapCompiler {
     })?;
 
     Ok(AiMapCompilation {
-      gpu,
+      traced_on,
       phases: phases.into_phases(),
       ..saved
     })

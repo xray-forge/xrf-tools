@@ -149,30 +149,27 @@ export enum ELevelCompileStepRun {
   LIGHT_BAKER = "lightBaker",
   /**
    * The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
-   * check of the map it wrote with what the map held. Its `gpu` is also none where no ray was traced.
+   * check of the map it wrote with what the map held. It traced nothing where it computed no covers.
    */
   AI_MAP_COMPILER = "aiMapCompiler",
 }
 
-/**
- * What ran a step of a level's compile, and what it says of the run. A `gpu` is the GPU that traced the step's rays,
- * none where the CPU did.
- */
+/** What ran a step of a level's compile, and what it says of the run. `traced_on` is what traced the step's rays. */
 export type LevelCompileStepRun =
   /** The detail lighter (`DetailLighter`) and how it met the slots. */
-  | { kind: "detailLighter"; slots: DetailSlotCounts; gpu: string | null }
+  | { kind: "detailLighter"; slots: DetailSlotCounts; tracedOn: RayTraceDevice }
   /** The geometry compiler (`GeometryLevel`), and what it made. */
   | { kind: "geometryCompiler"; stats: GeometryLevelStats }
   /** The light baker (`LightBaker`), run within the geometry compile, and what it made. */
-  | { kind: "lightBaker"; stats: LightBakeStats; gpu: string | null }
+  | { kind: "lightBaker"; stats: LightBakeStats; tracedOn: RayTraceDevice }
   /**
    * The AI map compiler (`AiMapCompiler`): the covers it computed, where the map's identity came from, and the graph
-   * check of the map it wrote with what the map held. Its `gpu` is also none where no ray was traced.
+   * check of the map it wrote with what the map held. It traced nothing where it computed no covers.
    */
   | {
       kind: "aiMapCompiler";
       covers: AiMapCovers;
-      gpu: string | null;
+      tracedOn: RayTraceDevice | null;
       guid: AiMapGuid;
       stats: LevelAiGraphStats;
       graph: Report;
@@ -220,3 +217,22 @@ export enum ERayBackend {
 
 /** Every `ERayBackend` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RayBackend = `${ERayBackend}`;
+
+/** Every `kind` the `RayTraceDevice` union is told apart by, so a switch or a comparison names one. */
+export enum ERayTraceDevice {
+  GPU = "gpu",
+  CPU = "cpu",
+}
+
+/** What traced a step's rays, as its report names it. */
+export type RayTraceDevice =
+  | {
+      kind: "gpu";
+      /** The GPU and what it was driven through, such as `NVIDIA GeForce RTX 5080 (Vulkan)`. */
+      name: string;
+    }
+  | {
+      kind: "cpu";
+      /** Why no GPU traced them where one was looked for; none where the CPU was asked for. */
+      fallback: string | null;
+    };

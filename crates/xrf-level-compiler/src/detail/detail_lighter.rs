@@ -11,6 +11,7 @@ use crate::detail::detail_slot_outcome::DetailSlotOutcome;
 use crate::detail::detail_slot_stage::DetailSlotStage;
 use crate::detail::gpu::detail_gpu_lighting::DetailGpuLighting;
 use crate::light::source::light_sources::LightSources;
+use crate::ray::gpu::ray_gpu_tracer::RayGpuTracer;
 use crate::ray::ray_device::RayDevice;
 
 /// Lights a level's details as xrDO_Light does: each slot's bare corners cleared, then each planted slot touching the
@@ -40,7 +41,12 @@ impl DetailLighter {
       lights: &lights,
     };
     let scope: JobScope = job.enter(Self::PROGRESS_SLOTS, Some(details.slots.len() as u64));
-    let device: RayDevice = RayDevice::start(&request.tracing, request.scene, "the details' shadow rays")?;
+    let device: RayDevice<RayGpuTracer> = RayDevice::start(
+      request.tracing,
+      request.scene,
+      "the details' shadow rays",
+      RayGpuTracer::new,
+    )?;
     let outcomes: Vec<DetailSlotOutcome> = Self::light_on(&device, &lighter, details, job, &scope)?;
     let mut counts: DetailSlotCounts = DetailSlotCounts::default();
     let slots: Vec<[u32; LevelDetailsSlot::WORDS]> = details
@@ -72,13 +78,13 @@ impl DetailLighter {
         slots,
       },
       counts,
-      gpu: device.get_name(),
+      traced_on: device.get_traced_on().clone(),
     })
   }
 
   /// Every slot's outcome, its shadow rays traced on `device`.
   fn light_on(
-    device: &RayDevice,
+    device: &RayDevice<RayGpuTracer>,
     lighter: &DetailSlotLighter<'_>,
     details: &LevelDetailsFile,
     job: &JobHandle,

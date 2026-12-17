@@ -13,7 +13,7 @@ pub struct AiMapRequest<'a> {
   /// What the covers are traced against: xrLC's ray model, `build.cform`; needed for [`AiMapCovers::Full`] alone.
   pub scene: Option<RayScene<'a>>,
   /// What traces the corner nodes' rays.
-  pub tracing: RayTracing<'a>,
+  pub tracing: &'a RayTracing,
   /// The identity of the `level.ai` the compiled one stands in for, which it keeps while the graph is unchanged.
   pub identity: Option<LevelAiIdentity>,
 }

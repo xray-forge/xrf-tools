@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use xrf_dlss::{Dlss, DlssInstance, DlssTask};
 use xrf_error::{XrfError, XrfResult};
 use xrf_renderer_contract::{RenderBackend, RenderBackendAvailability, RenderGpuDescription};
-use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, RenderGpu};
+use xrf_renderer_core::{GpuAdapters, GpuInstanceFlags, GpuInstances, RenderGpu};
 
 use crate::context::gpu_instance_use::GpuInstanceUse;
 use crate::context::gpu_libraries::GpuLibraries;
@@ -184,7 +184,7 @@ impl GpuContext {
       GpuInstanceFlags::read()
     };
 
-    DlssInstance::new(descriptor, instance_use.is_upscaled(), dlss)
+    GpuInstances::create(|| DlssInstance::new(descriptor, instance_use.is_upscaled(), dlss))
   }
 
   /// The adapter the backend picks automatically: its high-performance one, or a software one for a software

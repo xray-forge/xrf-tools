@@ -54,12 +54,12 @@ impl RayGpuScene {
   /// # Errors
   ///
   /// Returns an error when wgpu refuses a buffer or the structure.
-  pub(crate) fn new(device: RayQueryDevice, tracer: &BvhTracer, shadows: &ShadowMaterials) -> XrfResult<Self> {
+  pub(crate) fn new(device: &RayQueryDevice, tracer: &BvhTracer, shadows: &ShadowMaterials) -> XrfResult<Self> {
     let RayQueryDevice {
       device: gpu,
       queue,
       name,
-    } = device;
+    } = device.clone();
     let scope: wgpu::ErrorScopeGuard = gpu.push_error_scope(wgpu::ErrorFilter::Validation);
     let RaySplitFaces {
       opaque,
@@ -227,11 +227,6 @@ impl RayGpuScene {
       skips,
       _blas: blas,
     })
-  }
-
-  /// The name of the GPU tracing.
-  pub(crate) fn get_name(&self) -> &str {
-    &self.name
   }
 
   /// The skip code of ray model face `face`, [`Self::NO_SKIP`] for none or one the structure leaves out.

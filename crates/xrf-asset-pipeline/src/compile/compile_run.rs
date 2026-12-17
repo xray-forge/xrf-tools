@@ -208,7 +208,7 @@ impl<'a> CompileRun<'a> {
   /// in memory, so no more than two; and one where a GPU traces the rays, as two lights would share that GPU and its
   /// memory.
   fn get_lanes(&self) -> usize {
-    match self.plan.levels.len() < 2 || self.packer.get_tracing().find_gpu().is_some() {
+    match self.plan.levels.len() < 2 || self.packer.tracing.is_on_gpu() {
       true => 1,
       false => Self::LEVEL_LANES,
     }

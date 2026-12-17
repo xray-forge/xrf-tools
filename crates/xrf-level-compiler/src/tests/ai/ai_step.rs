@@ -17,8 +17,8 @@ use crate::compile::level_compile_request::LevelCompileRequest;
 use crate::compile::level_compile_step::LevelCompileStep;
 use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::compile::level_compiler::LevelCompiler;
-use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_scene::RayScene;
+use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::ray::ray_tracing::RayTracing;
 use crate::shadow::shadow_materials::ShadowMaterials;
 use crate::tests::ai::ai_map::aimap;
@@ -61,11 +61,7 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
         tracer: &tracer,
         shadows: &shadows,
       }),
-      tracing: RayTracing {
-        backend: RayBackend::Cpu,
-        dxc: None,
-        gpu: None,
-      },
+      tracing: &RayTracing::on_cpu(),
       identity: None,
     },
     &JobHandle::inert(),
@@ -76,7 +72,7 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
 
   let LevelCompileStepRun::AiMapCompiler {
     covers,
-    gpu,
+    traced_on,
     guid,
     stats,
     graph,
@@ -85,7 +81,8 @@ fn writes_the_map_the_compiler_compiles_and_checks_it_as_a_graph() -> XrfResult 
     panic!("the AI map compiler ran: {report:?}");
   };
 
-  assert_eq!((*covers, gpu, *guid), (AiMapCovers::Full, &None, AiMapGuid::Derived));
+  assert_eq!((*covers, *guid), (AiMapCovers::Full, AiMapGuid::Derived));
+  assert_eq!(traced_on, &Some(RayTraceDevice::Cpu { fallback: None }));
   assert_eq!((stats.nodes, stats.components), (4, 1));
   assert_eq!(graph.status(), Status::Passed);
 
@@ -141,7 +138,7 @@ fn compiles_with_no_covers_from_the_nodes_alone() -> XrfResult {
     run(&report),
     LevelCompileStepRun::AiMapCompiler {
       covers: AiMapCovers::None,
-      gpu: None,
+      traced_on: None,
       ..
     }
   ));

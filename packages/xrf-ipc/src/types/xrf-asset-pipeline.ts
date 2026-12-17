@@ -1,6 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { LevelCompilePhase, LevelCompileStep } from "#/types/xrf-level-compiler";
+import { LevelCompilePhase, LevelCompileStep, RayTraceDevice } from "#/types/xrf-level-compiler";
 
 /** One file a run, or the rule with a form for it, did not take, with why. */
 export type AssetRefusal = {
@@ -174,7 +174,7 @@ export type LevelStepTiming = {
   step: LevelCompileStep;
   /** How long it ran. */
   duration: number;
-  /** The GPU that traced its rays, none where the CPU did or it traced none. */
-  gpu: string | null;
+  /** What traced its rays, none where it traced none. */
+  tracedOn: RayTraceDevice | null;
   phases: Array<LevelCompilePhase>;
 };

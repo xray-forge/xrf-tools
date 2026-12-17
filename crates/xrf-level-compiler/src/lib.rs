@@ -76,6 +76,7 @@ pub use crate::light::vertex::light_vertices::LightVertices;
 pub use crate::ray::ray_backend::RayBackend;
 pub use crate::ray::ray_rules::RayRules;
 pub use crate::ray::ray_scene::RayScene;
+pub use crate::ray::ray_trace_device::RayTraceDevice;
 pub use crate::ray::ray_tracing::RayTracing;
 pub use crate::shadow::shadow_casting::ShadowCasting;
 pub use crate::shadow::shadow_casting_counts::ShadowCastingCounts;

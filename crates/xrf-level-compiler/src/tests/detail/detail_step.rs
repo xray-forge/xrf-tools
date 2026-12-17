@@ -20,6 +20,7 @@ use crate::compile::level_compile_step_run::LevelCompileStepRun;
 use crate::compile::level_compiler::LevelCompiler;
 use crate::detail::detail_slot_counts::DetailSlotCounts;
 use crate::ray::ray_backend::RayBackend;
+use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::tests::detail::detail_lighter::{details, lighting, lights, triangles};
 
 // Game data of one shadow-casting compiler shader and one opaque texture, its level the detail lighter tests' grid,
@@ -200,7 +201,7 @@ fn writes_the_details_lit_as_the_lighter_lights_them() -> XrfResult {
           untouched: 1,
           lit: 2,
         },
-        gpu: None,
+        traced_on: RayTraceDevice::Cpu { fallback: None },
       }
     )]
   );

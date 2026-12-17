@@ -190,8 +190,10 @@ one step and 99.97% exact on either backend.
 - `RayGpuScene` is the ray scene on a GPU, which every shader tracing it is compiled against (`ray/gpu/ray_scene.wgsl`).
   `RayGpuTracer` answers batches of rays for the detail lighter; the light step and the covers have shaders of their
   own.
-- `RayDevice` starts each compiler's device from `LevelCompileRequest::get_tracing`, falling back to the CPU under
-  `Auto`.
+- `RayTracing` is what traces a whole compile's rays: it starts its GPU where the first ray is traced, and every step
+  and level after shares that one. `RayDevice` puts a compiler's scene and shader on it, falling back to the CPU under
+  `Auto` where no GPU starts or the one started refuses them. Each step's report names what traced its rays
+  (`RayTraceDevice`), and after a fallback why no GPU did; the log names it as the step starts, a fallback as a warning.
 
 | Backend (`RayBackend`) | Traces                                                                     |
 | ---------------------- | -------------------------------------------------------------------------- |

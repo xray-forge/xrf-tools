@@ -64,6 +64,31 @@ describe("describeGamedataCompileOutcome", () => {
     expect(notice.details).toContain("spawns\\all.spawn was compiled anew");
   });
 
+  it("warns that the CPU traced a level's rays in a GPU's place", () => {
+    const notice: IJobNotice = describeGamedataCompileOutcome(
+      REQUEST,
+      outcome({
+        result: compiled({
+          timings: {
+            rules: {},
+            levelParts: [
+              {
+                level: "levels\\l01",
+                part: "level-ai",
+                start: 0,
+                duration: 5,
+                steps: [{ step: "ai", duration: 5, tracedOn: { kind: "cpu", fallback: "no Vulkan" }, phases: [] }],
+              },
+            ],
+          },
+        }),
+      })
+    );
+
+    expect(notice.severity).toBe(ENotificationSeverity.WARNING);
+    expect(notice.details).toContain("Rays traced on the CPU (ai), as no GPU could: no Vulkan");
+  });
+
   it("reports a cancelled compile as having left the gamedata as it was", () => {
     const notice: IJobNotice = describeGamedataCompileOutcome(
       REQUEST,

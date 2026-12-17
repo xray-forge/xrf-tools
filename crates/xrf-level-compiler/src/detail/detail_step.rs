@@ -47,7 +47,7 @@ impl DetailStep {
     Ok(LevelCompileStepOutput {
       run: LevelCompileStepRun::DetailLighter {
         slots: lighting.counts,
-        gpu: lighting.gpu,
+        traced_on: lighting.traced_on,
       },
       files: BTreeMap::from([(
         String::from(Self::OUTPUT),

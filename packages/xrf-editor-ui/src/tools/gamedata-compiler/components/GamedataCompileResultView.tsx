@@ -9,9 +9,13 @@ import { ReactElement, useMemo } from "react";
 import { GamedataFindings } from "@/core/gamedata/components/GamedataFindings";
 import { sumAssetTallies } from "@/core/gamedata/lib/asset-rules";
 import { fromPaths, fromRefusals, IGamedataFinding } from "@/core/gamedata/lib/gamedata-finding";
+import { getRayTraceStats, hasRayTraceFallback, IRayTraceUse } from "@/core/level/lib/compiler/ray-trace-use";
 import { EToolId } from "@/core/routing/tool";
 import { RevealPathButton } from "@/core/ui/reveal/RevealPathButton";
-import { countCompileFindings } from "@/tools/gamedata-compiler/lib/describe-gamedata-compile-outcome";
+import {
+  countCompileFindings,
+  listCompileRayTraceUses,
+} from "@/tools/gamedata-compiler/lib/describe-gamedata-compile-outcome";
 
 interface IGamedataCompileResultViewProps extends BaseComponentProps {
   result: GamedataCompileSummary;
@@ -32,6 +36,8 @@ export function GamedataCompileResultView({
 }: IGamedataCompileResultViewProps): ReactElement {
   const compiled: Nullable<GamedataCompileResult> = result.result;
 
+  const uses: Array<IRayTraceUse> = useMemo(() => (compiled ? listCompileRayTraceUses(compiled) : []), [compiled]);
+
   const stats: Array<ICommandResultStat> = useMemo(() => {
     if (!compiled) {
       return [];
@@ -48,8 +54,9 @@ export function GamedataCompileResultView({
       { label: "incomplete", value: formatCount(compiled.incomplete.length) },
       { label: "orphans", value: formatCount(compiled.orphans.length) },
       { label: "deleted", value: formatCount(compiled.removed.length) },
+      ...getRayTraceStats(uses),
     ];
-  }, [compiled]);
+  }, [compiled, uses]);
 
   const findings: Array<IGamedataFinding> = useMemo(
     () =>
@@ -89,7 +96,11 @@ export function GamedataCompileResultView({
       id={id}
       className={className}
       headline={`Compiled into ${outputPath ?? "the gamedata"}`}
-      tone={countCompileFindings(compiled) > 0 || compiled.replacedSpawns.length > 0 ? "warning" : "success"}
+      tone={
+        countCompileFindings(compiled) > 0 || compiled.replacedSpawns.length > 0 || hasRayTraceFallback(uses)
+          ? "warning"
+          : "success"
+      }
       stats={stats}
       actions={<RevealPathButton tool={EToolId.GAMEDATA_COMPILER} path={outputPath} label={"Show gamedata"} />}
     >

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { LevelBuildResult } from "@xrf/ipc/types/xrf-editor-levels";
+import { LevelCompileStepRun } from "@xrf/ipc/types/xrf-level-compiler";
 import { LevelBuildReport, LevelBuildRequest, LevelSceneFinding } from "@xrf/ipc/types/xrf-level-rawdata";
 
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
@@ -40,6 +41,26 @@ describe("describeBuildOutcome", () => {
 
     expect(notice.severity).toBe(ENotificationSeverity.WARNING);
     expect(notice.details).toContain("1 parts were refused");
+  });
+
+  it("warns that the CPU traced the compile's rays in a GPU's place", () => {
+    const run: LevelCompileStepRun = {
+      kind: "detailLighter",
+      slots: { unplanted: 0, emptied: 0, untouched: 0, lit: 1 },
+      tracedOn: { kind: "cpu", fallback: "no Vulkan" },
+    };
+    const notice: IJobNotice = describeBuildOutcome(
+      REQUEST,
+      outcome({
+        result: {
+          ...result(),
+          compile: { level: REQUEST.destination, steps: [{ step: "details", duration: 5, run, phases: [] }] },
+        },
+      })
+    );
+
+    expect(notice.severity).toBe(ENotificationSeverity.WARNING);
+    expect(notice.details).toContain("Rays traced on the CPU (details), as no GPU could: no Vulkan");
   });
 
   it("reports a cancelled build as having written nothing", () => {

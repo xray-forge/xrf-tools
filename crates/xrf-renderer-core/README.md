@@ -343,6 +343,10 @@ list a host supplies under `RenderGpu::LIST`. `GpuAdapters` chooses an adapter t
 or ray queries), and `request_automatic` the one the instance picks itself, the high-performance one or a software one.
 A caller warns, then takes the automatic one, where the named GPU cannot do its work.
 
+Make every instance through `GpuInstances::create`, which makes a process's one at a time: Vulkan's loader asks each
+installed driver for its extensions, and AMD's answers incomplete where two threads ask at once, which wgpu takes for a
+machine without Vulkan.
+
 ## A device for tools
 
 `RayQueryDevice::request(RayQueryDeviceDescriptor { dxc, gpu })` starts a windowless device that traces rays in compute

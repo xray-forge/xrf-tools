@@ -132,7 +132,7 @@ impl LightBaker {
       rms_zero: 4_u32.midpoint(project.params.lightmap_rms_zero),
       rms_shrink: 8_u32.midpoint(project.params.lightmap_rms),
     };
-    let backend: LightBackend = phases.time("backend start", || LightBackend::start(&tracing, &lighter))?;
+    let backend: LightBackend = phases.time("backend start", || LightBackend::start(tracing, &lighter))?;
     let models: LightModels = phases.time("model light", || -> XrfResult<LightModels> {
       let model_faces: LightModelFaces = LightModels::get_model_faces(project, shaders)?;
 
@@ -192,7 +192,7 @@ impl LightBaker {
         implicit_maps,
         bake: LightBake {
           stats,
-          gpu: backend.get_name(),
+          traced_on: backend.get_traced_on().clone(),
           duration: started.elapsed(),
           phases: phases.into_phases(),
         },

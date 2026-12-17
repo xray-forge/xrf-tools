@@ -1,28 +1,68 @@
-use std::path::Path;
+use std::path::PathBuf;
+use std::sync::OnceLock;
 
-use xrf_renderer_core::RenderGpu;
+use xrf_error::XrfResult;
+use xrf_renderer_core::{GpuInstanceFlags, RayQueryDevice, RayQueryDeviceDescriptor, RenderGpu};
 
 use crate::ray::ray_backend::RayBackend;
-use crate::ray::ray_device::RayDevice;
 
-/// What traces a compiler's rays: the backend, and for the GPU backend with which DXC and on which GPU.
-#[derive(Clone, Copy, Debug)]
-pub struct RayTracing<'a> {
-  pub backend: RayBackend,
-  /// DXC's `dxcompiler.dll`, with which the GPU backend traces on D3D12; Vulkan alone without it.
-  pub dxc: Option<&'a Path>,
-  /// The GPU the GPU backend traces on; the high-performance one without it.
-  pub gpu: Option<RenderGpu>,
+/// What traces a compile's rays: the CPU, or one GPU started where the first rays are traced and shared by every step
+/// after, at once too. A compile holds one for all its steps and levels, so that one choice holds for all of it.
+#[derive(Debug)]
+pub struct RayTracing {
+  backend: RayBackend,
+  dxc: Option<PathBuf>,
+  gpu: Option<RenderGpu>,
+  /// The GPU, or why none traces rays, once asked for.
+  started: OnceLock<XrfResult<RayQueryDevice>>,
 }
 
-impl RayTracing<'_> {
-  /// The name of the GPU the rays would trace on, none where they trace on the CPU: the backend is the CPU,
-  /// or no GPU traces rays. It starts a device to tell, so a caller running many compiles asks once.
-  pub fn find_gpu(&self) -> Option<String> {
-    if self.backend == RayBackend::Cpu {
-      return None;
+impl RayTracing {
+  /// Tracing on `backend`, its GPU the one `gpu` names, or the high-performance one without it: on D3D12 where `dxc`
+  /// gives DXC's `dxcompiler.dll`, else on Vulkan. Nothing starts before a ray is traced.
+  pub fn new(backend: RayBackend, dxc: Option<PathBuf>, gpu: Option<RenderGpu>) -> Self {
+    Self {
+      backend,
+      dxc,
+      gpu,
+      started: OnceLock::new(),
     }
+  }
 
-    RayDevice::open_gpu(self).ok().map(|device| device.name)
+  /// Tracing on the CPU.
+  pub fn on_cpu() -> Self {
+    Self::new(RayBackend::Cpu, None, None)
+  }
+
+  /// Whether a GPU traces the rays, starting it to tell.
+  pub fn is_on_gpu(&self) -> bool {
+    self.backend != RayBackend::Cpu && self.start_gpu().is_ok()
+  }
+
+  pub(crate) fn get_backend(&self) -> RayBackend {
+    self.backend
+  }
+
+  /// The GPU, started by the first call; a call made meanwhile waits for it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where no GPU traces rays, the same one to every call.
+  pub(crate) fn start_gpu(&self) -> XrfResult<&RayQueryDevice> {
+    self
+      .started
+      .get_or_init(|| {
+        RayQueryDevice::request(RayQueryDeviceDescriptor {
+          dxc: self.dxc.as_deref(),
+          gpu: self.gpu,
+          flags: if cfg!(test) {
+            GpuInstanceFlags::read_for_tests()
+          } else {
+            GpuInstanceFlags::read()
+          },
+        })
+      })
+      .as_ref()
+      .map_err(Clone::clone)
   }
 }

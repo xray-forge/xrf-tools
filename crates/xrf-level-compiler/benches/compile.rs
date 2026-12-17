@@ -12,7 +12,7 @@ use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_job::JobHandle;
 use xrf_level::{BuildAimapFile, BuildAimapNode, BuildAimapParams};
 use xrf_level_compiler::{
-  AiMapCompiler, AiMapCovers, AiMapRequest, GeometryFace, GeometryMesh, GeometryNormals, RayBackend, RayTracing,
+  AiMapCompiler, AiMapCovers, AiMapRequest, GeometryFace, GeometryMesh, GeometryNormals, RayTracing,
 };
 use xrf_math::{Aabb, AiNodePosition, Vector2d, Vector3d};
 
@@ -102,16 +102,12 @@ fn aimap() -> BuildAimapFile {
   }
 }
 
-fn request(aimap: &BuildAimapFile) -> AiMapRequest<'_> {
+fn request<'a>(aimap: &'a BuildAimapFile, tracing: &'a RayTracing) -> AiMapRequest<'a> {
   AiMapRequest {
     aimap,
     covers: AiMapCovers::None,
     scene: None,
-    tracing: RayTracing {
-      backend: RayBackend::Cpu,
-      dxc: None,
-      gpu: None,
-    },
+    tracing,
     identity: None,
   }
 }
@@ -119,6 +115,7 @@ fn request(aimap: &BuildAimapFile) -> AiMapRequest<'_> {
 fn bench_compile(criterion: &mut Criterion) {
   let mesh: GeometryMesh = terrain();
   let aimap: BuildAimapFile = aimap();
+  let tracing: RayTracing = RayTracing::on_cpu();
 
   assert_eq!(
     GeometryNormals::of(&mesh).faces.len(),
@@ -126,7 +123,7 @@ fn bench_compile(criterion: &mut Criterion) {
     "every face kept"
   );
   assert_eq!(
-    AiMapCompiler::compile(request(&aimap), &JobHandle::inert())
+    AiMapCompiler::compile(request(&aimap, &tracing), &JobHandle::inert())
       .expect("an AI map")
       .map
       .nodes
@@ -145,8 +142,9 @@ fn bench_compile(criterion: &mut Criterion) {
   });
   group.throughput(Throughput::Elements(aimap.nodes.len() as u64));
   group.bench_function("ai/compile", |bencher| {
-    bencher
-      .iter(|| black_box(AiMapCompiler::compile(request(black_box(&aimap)), &JobHandle::inert()).expect("an AI map")));
+    bencher.iter(|| {
+      black_box(AiMapCompiler::compile(request(black_box(&aimap), &tracing), &JobHandle::inert()).expect("an AI map"))
+    });
   });
   group.finish();
 }

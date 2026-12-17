@@ -44,6 +44,34 @@ describe("LevelBuildResultView", () => {
     expect(getLocalStorageValue(GAMEDATA_KEY)).toBe("C:\\Games\\CoP\\gamedata");
   });
 
+  it("names the GPU that traced the compile's rays", () => {
+    const { getByText } = renderWithProviders(
+      <LevelBuildResultView
+        result={result({
+          level: LEVEL,
+          steps: [
+            {
+              step: "details",
+              duration: 5,
+              run: {
+                kind: "detailLighter",
+                slots: { unplanted: 0, emptied: 0, untouched: 0, lit: 1 },
+                tracedOn: { kind: "gpu", name: "A GPU (Vulkan)" },
+              },
+              phases: [],
+            },
+          ],
+        })}
+        outputPath={LEVEL}
+        gamedata={null}
+      />,
+      { route: "/level-compiler" }
+    );
+
+    expect(getByText("A GPU (Vulkan)")).toBeInTheDocument();
+    expect(getByText("traced rays")).toBeInTheDocument();
+  });
+
   // The form's game data is remembered from earlier runs; a build alone read none of it.
   it("hands no game data for a build that ran no compile", async () => {
     const { getByRole } = renderWithProviders(

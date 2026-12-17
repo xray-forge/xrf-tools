@@ -9,6 +9,7 @@ use crate::ai::cover::mix::ai_cover_mixer::AiCoverMixer;
 use crate::ai::cover::trace::ai_cover_backend::AiCoverBackend;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
 use crate::compile::level_compile_phases::LevelCompilePhases;
+use crate::ray::ray_trace_device::RayTraceDevice;
 
 /// xrAI's covers (`xrCover`, `xrAI/compiler_cover.cpp`), in single precision and the same order: each corner node
 /// traces rays toward every node it reaches within 30 m, from a standing and a crouching height; every other node mixes
@@ -23,7 +24,7 @@ impl AiCoverPass {
   pub(crate) const PROGRESS_CORNERS: &'static str = "corner nodes";
 
   /// Computes every node's covers, the map's cells `cell_size` across, tracing as `rays` says, each stage timed in
-  /// `phases`; returns the name of the GPU that traced, if one did.
+  /// `phases`; returns what traced them.
   ///
   /// # Errors
   ///
@@ -35,7 +36,7 @@ impl AiCoverPass {
     rays: &AiCoverTracing<'_>,
     job: &JobHandle,
     phases: &mut LevelCompilePhases,
-  ) -> XrfResult<Option<String>> {
+  ) -> XrfResult<RayTraceDevice> {
     let nodes: Vec<AiCoverNode> = vertices.iter().map(AiCoverNode::from).collect();
     let is_corner: Vec<bool> = vertices
       .iter()
@@ -70,7 +71,7 @@ impl AiCoverPass {
       }
     }
 
-    Ok(backend.get_name())
+    Ok(backend.get_traced_on().clone())
   }
 
   /// `is_cover`: whether a node stands at a corner of the map, with a link missing on a side where a link

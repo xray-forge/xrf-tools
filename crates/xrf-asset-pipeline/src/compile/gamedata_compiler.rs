@@ -3,6 +3,7 @@ use std::time::Instant;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
+use xrf_level_compiler::{RayBackend, RayTracing};
 
 use crate::compile::compile_plan::CompilePlan;
 use crate::compile::compile_run::CompileRun;
@@ -67,6 +68,11 @@ impl GamedataCompiler {
     }
 
     let plan: CompilePlan = CompilePlan::of(&trees.source);
+    let tracing: RayTracing = match options.check {
+      // A check traces nothing, so it starts no GPU.
+      true => RayTracing::on_cpu(),
+      false => RayTracing::new(RayBackend::Auto, options.dxc.clone(), None),
+    };
     let run: CompileRun<'_> = CompileRun {
       source: &trees.source,
       plan: &plan,
@@ -84,7 +90,7 @@ impl GamedataCompiler {
       packer: LevelPacker {
         source: &trees.source,
         profile: options.profile,
-        dxc: options.dxc.as_deref(),
+        tracing: &tracing,
         job: &options.job,
       },
       started,

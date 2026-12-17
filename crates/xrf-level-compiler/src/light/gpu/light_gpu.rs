@@ -53,11 +53,6 @@ impl LightGpu {
     })
   }
 
-  /// The name of the GPU lighting.
-  pub(crate) fn get_name(&self) -> &str {
-    self.evaluator.scene.get_name()
-  }
-
   /// Every chart of `charts` lit and bordered as [`LightChartLighter::light`] lights it, chunk by chunk, a few chunks
   /// at once ([`CompilePipeline`]), each counted to `scope`.
   ///

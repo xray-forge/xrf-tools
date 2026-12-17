@@ -80,11 +80,7 @@ pub(crate) fn covers(tracer: &BvhTracer, backend: RayBackend, dxc: Option<&Path>
         tracer,
         shadows: &shadows,
       },
-      tracing: RayTracing {
-        backend,
-        dxc,
-        gpu: None,
-      },
+      tracing: &RayTracing::new(backend, dxc.map(Path::to_path_buf), None),
     },
     &JobHandle::inert(),
     &mut LevelCompilePhases::default(),

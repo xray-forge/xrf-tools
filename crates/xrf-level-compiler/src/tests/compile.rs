@@ -193,7 +193,7 @@ fn hands_over_the_ray_model_the_geometry_writes_once() -> XrfResult {
       compiler_shaders: Some(shaders.buffer),
       textures: &DirectorySource::new(request.get_textures_roots()),
     },
-    &request.get_settings(),
+    &request.get_settings(&request.create_tracing()),
     &JobHandle::inert(),
     |ray_model| handed.push(ray_model.to_vec()),
   )?;

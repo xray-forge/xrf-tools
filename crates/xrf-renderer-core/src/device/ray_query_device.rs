@@ -8,6 +8,7 @@ use std::path::Path;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::device::gpu_adapters::GpuAdapters;
+use crate::device::gpu_instances::GpuInstances;
 use crate::device::ray_query_device_descriptor::RayQueryDeviceDescriptor;
 use crate::device::render_gpu::RenderGpu;
 
@@ -15,7 +16,8 @@ use crate::device::render_gpu::RenderGpu;
 /// offline rather than drawing.
 ///
 /// D3D12 compiles ray query shaders only through DXC, so it is tried only where a DXC library is given; Vulkan needs
-/// none and is tried after it, or alone.
+/// none and is tried after it, or alone. A clone is the same device, for what traces beside it.
+#[derive(Clone, Debug)]
 pub struct RayQueryDevice {
   pub device: wgpu::Device,
   pub queue: wgpu::Queue,
@@ -86,7 +88,7 @@ impl RayQueryDevice {
       };
     }
 
-    let instance: wgpu::Instance = wgpu::Instance::new(descriptor);
+    let instance: wgpu::Instance = GpuInstances::create(|| wgpu::Instance::new(descriptor));
     let adapter: wgpu::Adapter = Self::request_adapter(&instance, backends, label, asked.gpu)?;
     let name: String = format!("{} ({label})", adapter.get_info().name);
 

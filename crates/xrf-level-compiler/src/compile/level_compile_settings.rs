@@ -12,7 +12,7 @@ pub struct LevelCompileSettings<'a> {
   pub steps: &'a [LevelCompileStep],
   /// What traces the rays: the light step's lightmap and implicit map shadow rays, the details step's shadow rays and
   /// the AI step's corner rays.
-  pub tracing: RayTracing<'a>,
+  pub tracing: &'a RayTracing,
   /// The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`.
   pub ai_covers: AiMapCovers,
   /// The identity of the AI map the level was decompiled from, which the AI step keeps while the graph is unchanged and

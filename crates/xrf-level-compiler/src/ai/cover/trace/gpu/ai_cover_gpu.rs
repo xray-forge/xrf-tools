@@ -37,11 +37,6 @@ impl AiCoverGpu {
     })
   }
 
-  /// The name of the GPU tracing.
-  pub(crate) fn get_name(&self) -> &str {
-    self.tracer.scene.get_name()
-  }
-
   /// Every corner node's covers, in the order `corners` lists them, batch by batch, a few at once
   /// ([`CompilePipeline`]), each counted to `scope`.
   ///

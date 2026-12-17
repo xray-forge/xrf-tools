@@ -78,7 +78,7 @@ fn compiles_files_in_memory_as_a_directory_and_reads_textures_only_through_their
       compiler_shaders: Some(xrf_fs::read(fixture.gamedata.join(ShaderCompilerFile::FILE_NAME))?),
       textures: &textures,
     },
-    &request.get_settings(),
+    &request.get_settings(&request.create_tracing()),
     &JobHandle::inert(),
     |_| (),
   )?;
@@ -161,7 +161,7 @@ fn refuses_files_in_memory_lacking_a_steps_input_or_library_before_running_anyth
           compiler_shaders,
           textures: &DirectorySource::default(),
         },
-        &request.get_settings(),
+        &request.get_settings(&request.create_tracing()),
         &JobHandle::inert(),
         |_| (),
       )

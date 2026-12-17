@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
-use xrf_renderer_core::GpuInstanceFlags;
+use xrf_renderer_core::{GpuInstanceFlags, GpuInstances};
 use xrf_testing::TestSkip;
 
 use crate::gpu::raster_target::RasterTarget;
@@ -46,7 +46,7 @@ impl GpuPassTimer {
     descriptor.backends = backends;
     descriptor.flags = GpuInstanceFlags::DEFAULT;
 
-    let instance: wgpu::Instance = wgpu::Instance::new(descriptor);
+    let instance: wgpu::Instance = GpuInstances::create(|| wgpu::Instance::new(descriptor));
     let adapter: wgpu::Adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
       power_preference: wgpu::PowerPreference::HighPerformance,
       ..Default::default()

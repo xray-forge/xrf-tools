@@ -10,7 +10,6 @@ use crate::ai::ai_map_compiler::AiMapCompiler;
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::ai::ai_map_guid::AiMapGuid;
 use crate::ai::ai_map_request::AiMapRequest;
-use crate::ray::ray_backend::RayBackend;
 use crate::ray::ray_tracing::RayTracing;
 
 const NO_LINK: u32 = BuildAimapNode::NARROW_LINK_MASK;
@@ -54,14 +53,6 @@ pub(crate) fn aimap() -> BuildAimapFile {
   }
 }
 
-fn on_cpu() -> RayTracing<'static> {
-  RayTracing {
-    backend: RayBackend::Cpu,
-    dxc: None,
-    gpu: None,
-  }
-}
-
 fn compile(identity: Option<LevelAiIdentity>) -> XrfResult<AiMapCompilation> {
   compile_aimap(&aimap(), identity)
 }
@@ -72,7 +63,7 @@ fn compile_aimap(aimap: &BuildAimapFile, identity: Option<LevelAiIdentity>) -> X
       aimap,
       covers: AiMapCovers::None,
       scene: None,
-      tracing: on_cpu(),
+      tracing: &RayTracing::on_cpu(),
       identity,
     },
     &JobHandle::inert(),
@@ -199,7 +190,7 @@ fn refuses_what_xrai_refuses_and_full_covers_with_no_ray_model() {
         aimap: &aimap,
         covers,
         scene: None,
-        tracing: on_cpu(),
+        tracing: &RayTracing::on_cpu(),
         identity: None,
       },
       &JobHandle::inert(),
@@ -239,7 +230,7 @@ fn refuses_a_map_its_nodes_cannot_be_placed_or_walked_on() {
         aimap: &aimap,
         covers: AiMapCovers::None,
         scene: None,
-        tracing: on_cpu(),
+        tracing: &RayTracing::on_cpu(),
         identity: None,
       },
       &JobHandle::inert(),

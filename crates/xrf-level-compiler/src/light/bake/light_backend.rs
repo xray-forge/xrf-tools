@@ -13,6 +13,7 @@ use crate::light::point::light_color::LightColor;
 use crate::light::point::light_point::LightPoint;
 use crate::light::point::light_sample_point::LightSamplePoint;
 use crate::ray::ray_device::RayDevice;
+use crate::ray::ray_trace_device::RayTraceDevice;
 use crate::ray::ray_tracing::RayTracing;
 
 /// What lights the light step's points through the level's ray model, for the lightmaps, the implicit maps and the
@@ -20,7 +21,7 @@ use crate::ray::ray_tracing::RayTracing;
 /// stopped it; or a GPU (`LightGpu`), points in batches. Started from a lighter's own ray scene
 /// and lights, it lights with that lighter alone.
 pub(crate) struct LightBackend {
-  gpu: Option<LightGpu>,
+  device: RayDevice<LightGpu>,
 }
 
 impl LightBackend {
@@ -34,19 +35,19 @@ impl LightBackend {
   ///
   /// Returns an error for the GPU backend where no GPU traces rays, or the GPU refuses the ray
   /// model or the light shader.
-  pub(crate) fn start(tracing: &RayTracing<'_>, lighter: &LightChartLighter<'_>) -> XrfResult<Self> {
+  pub(crate) fn start(tracing: &RayTracing, lighter: &LightChartLighter<'_>) -> XrfResult<Self> {
     let what: &str = "the light step's shadow rays";
 
     Ok(Self {
-      gpu: RayDevice::start_gpu(tracing, lighter.rays, what, |scene| {
+      device: RayDevice::start(tracing, lighter.rays, what, |scene| {
         LightGpu::new(scene, lighter.lights)
       })?,
     })
   }
 
-  /// The name of the GPU lighting, none for the CPU.
-  pub(crate) fn get_name(&self) -> Option<String> {
-    self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
+  /// The device lighting, as a report names it.
+  pub(crate) fn get_traced_on(&self) -> &RayTraceDevice {
+    self.device.get_traced_on()
   }
 
   /// Every one of `charts` lit and bordered by `lighter`, the one the backend was started with, each counted to `job`
@@ -63,7 +64,7 @@ impl LightBackend {
   ) -> XrfResult<Vec<LitChart>> {
     let scope: JobScope = job.enter(Self::PROGRESS_CHARTS, Some(charts.len() as u64));
 
-    if let Some(gpu) = &self.gpu {
+    if let Some(gpu) = self.device.get_gpu() {
       return gpu.light_charts(lighter, charts, job, &scope);
     }
 
@@ -96,7 +97,7 @@ impl LightBackend {
     height: u32,
     faces: &[u32],
   ) -> XrfResult<ImplicitMap> {
-    if let Some(gpu) = &self.gpu {
+    if let Some(gpu) = self.device.get_gpu() {
       return implicit.light_on_gpu(gpu, name, base, width, height, faces);
     }
 
@@ -114,7 +115,7 @@ impl LightBackend {
     lighter: &LightChartLighter<'_>,
     samples: &[LightSamplePoint],
   ) -> XrfResult<Vec<LightColor>> {
-    if let Some(gpu) = &self.gpu {
+    if let Some(gpu) = self.device.get_gpu() {
       return gpu.light_samples(samples);
     }
 

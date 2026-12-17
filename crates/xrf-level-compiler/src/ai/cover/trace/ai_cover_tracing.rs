@@ -5,5 +5,5 @@ use crate::ray::ray_tracing::RayTracing;
 #[derive(Clone, Copy)]
 pub(crate) struct AiCoverTracing<'a> {
   pub(crate) scene: RayScene<'a>,
-  pub(crate) tracing: RayTracing<'a>,
+  pub(crate) tracing: &'a RayTracing,
 }

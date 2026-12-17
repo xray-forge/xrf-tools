@@ -13,7 +13,7 @@ use crate::ray::ray_tracing::RayTracing;
 pub(crate) struct LightBakeInput<'a> {
   pub(crate) level: &'a GeometryLevelRequest<'a>,
   /// What traces the lightmaps' and implicit maps' shadow rays.
-  pub(crate) tracing: RayTracing<'a>,
+  pub(crate) tracing: &'a RayTracing,
   /// The welded, optimised and tessellated mesh.
   pub(crate) mesh: &'a GeometryMesh,
   pub(crate) normals: &'a GeometryNormals,

@@ -54,7 +54,7 @@ impl GeometryStep {
   pub(crate) fn run(
     context: &LevelCompileContext<'_>,
     job: &JobHandle,
-    light: Option<RayTracing<'_>>,
+    light: Option<&RayTracing>,
     on_ray_model: impl FnOnce(&[u8]),
   ) -> XrfResult<GeometryStepRun> {
     let project: &BuildPrjFile = context.get_project()?;
