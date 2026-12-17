@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::{fs, thread};
+use std::thread;
 
 use xrf_testing::GeneratedResources;
 
@@ -19,7 +19,7 @@ use crate::vfs::{XrayCachePolicy, XrayVfs, XrayVfsHost};
 fn install(name: &str, files: &[&str]) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("xray_vfs_host/{name}")).expect("install root");
 
-  fs::write(
+  xrf_fs::write(
     root.join("fsgame.ltx"),
     "$arch_dir$  = false | false | $fs_root$ | db\\\n$game_data$ = true  | true  | $fs_root$ | gamedata\\\n",
   )
@@ -35,8 +35,8 @@ fn install(name: &str, files: &[&str]) -> PathBuf {
 fn write(root: &Path, file: &str) {
   let path: PathBuf = root.join(file);
 
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory created");
-  fs::write(&path, b"payload").expect("file written");
+  xrf_fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory created");
+  xrf_fs::write(&path, b"payload").expect("file written");
 }
 
 fn roots(root: &Path) -> XrayRoots {
@@ -138,7 +138,7 @@ fn tries_the_roots_again_when_they_are_opened_afresh() {
   );
 
   // The volume goes away and the loose tree arrives, as when a mod manager finishes installing.
-  fs::remove_file(root.join("db/textures.db0")).expect("volume removed");
+  xrf_fs::remove_file(root.join("db/textures.db0")).expect("volume removed");
   write(&root, "gamedata/configs/system.ltx");
 
   let settled: XraySearch = host.search(&roots(&root)).expect("the roots are found");
@@ -175,7 +175,7 @@ fn leaves_other_roots_failures_settled_when_one_is_opened_afresh() {
 
   let first: Vec<String> = reasons(host.search(&roots(&other)).expect("the other roots mount"));
 
-  fs::remove_file(other.join("db/textures.db0")).expect("volume removed");
+  xrf_fs::remove_file(other.join("db/textures.db0")).expect("volume removed");
   host.search_fresh(&roots(&opened)).expect("the roots mount afresh");
 
   assert_eq!(first.len(), 1);
@@ -230,7 +230,7 @@ fn applies_a_retained_file_changed_on_disk_and_keeps_an_unchanged_one() {
     "nothing changed publishes nothing"
   );
 
-  fs::write(root.join("gamedata/configs/system.ltx"), b"edited behind the app").expect("file rewritten");
+  xrf_fs::write(root.join("gamedata/configs/system.ltx"), b"edited behind the app").expect("file rewritten");
 
   let changes: XrayChangeSet = host.apply_changed_on_disk(&search).expect("the change applies");
   let after: XraySearch = host.search(&roots(&root)).expect("the roots are found");
@@ -276,8 +276,8 @@ fn write_volume(path: &Path, name: &str, payload: &[u8]) {
   bytes.extend_from_slice(&u32::try_from(descriptors.len()).expect("a short table").to_le_bytes());
   bytes.extend_from_slice(&descriptors);
 
-  fs::create_dir_all(path.parent().expect("a volume sits in a directory")).expect("directory created");
-  fs::write(path, bytes).expect("volume written");
+  xrf_fs::create_dir_all(path.parent().expect("a volume sits in a directory")).expect("directory created");
+  xrf_fs::write(path, bytes).expect("volume written");
 }
 
 /// Whether a search answers a path with a loose copy.

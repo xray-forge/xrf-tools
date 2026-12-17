@@ -1,8 +1,9 @@
-use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::Arc;
+
+use xrf_fs::File;
 
 use crate::levels::log_levels::LogLevels;
 use crate::log_filter::LogFilter;
@@ -26,7 +27,7 @@ impl LogChild {
       std::process::id()
     ));
 
-    let _ = fs::remove_dir_all(&directory);
+    let _ = xrf_fs::remove_dir_all(&directory);
 
     let output: Output = Command::new(std::env::current_exe().expect("this executable"))
       .args([&format!("tests::{name}"), "--exact", "--ignored", "--test-threads=1"])
@@ -34,7 +35,7 @@ impl LogChild {
       .env(Self::DIRECTORY, &directory)
       .output()
       .expect("the child test runs");
-    let log: PathBuf = fs::read_dir(&directory)
+    let log: PathBuf = xrf_fs::read_dir(&directory)
       .unwrap_or_else(|_| panic!("the child's log directory: {}", String::from_utf8_lossy(&output.stdout)))
       .filter_map(Result::ok)
       .map(|entry| entry.path())
@@ -42,7 +43,7 @@ impl LogChild {
       .unwrap_or_else(|| panic!("the child's log: {}", String::from_utf8_lossy(&output.stdout)));
     let records: Vec<LogRecord> = LogRecords::new(BufReader::new(File::open(&log).expect("opened")), 0).collect();
 
-    let _ = fs::remove_dir_all(&directory);
+    let _ = xrf_fs::remove_dir_all(&directory);
 
     records
   }

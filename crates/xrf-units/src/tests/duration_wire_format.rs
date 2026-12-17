@@ -8,7 +8,6 @@
 //! This walks the workspace sources rather than any one type, so a report type added later is
 //! covered the day it is written instead of the day someone reads its output.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 /// A field declaration whose type holds a `Duration` anywhere, bare, optional or in a sequence, which is what needs
@@ -47,7 +46,7 @@ fn test_finds_a_duration_in_any_field_type() {
 }
 
 fn collect_sources(directory: &Path, sources: &mut Vec<PathBuf>) {
-  let Ok(entries) = fs::read_dir(directory) else {
+  let Ok(entries) = xrf_fs::read_dir(directory) else {
     return;
   };
 
@@ -86,7 +85,7 @@ fn every_serialized_duration_is_a_millisecond_count() {
   let mut unannotated: Vec<String> = Vec::new();
 
   for source in &sources {
-    let Ok(contents) = fs::read_to_string(source) else {
+    let Ok(contents) = xrf_fs::read_to_string(source) else {
       continue;
     };
 

@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -21,7 +20,7 @@ impl TreeRecord {
   /// Returns an error when it cannot be read, is of another `schema`, or is no such record.
   pub(crate) fn read<T: DeserializeOwned>(root: &Path, name: &str, schema: u32) -> XrfResult<Option<T>> {
     let path: PathBuf = root.join(name);
-    let text: String = match fs::read_to_string(&path) {
+    let text: String = match xrf_fs::read_to_string(&path) {
       Ok(text) => text,
       Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
       Err(error) => {
@@ -52,7 +51,7 @@ impl TreeRecord {
   pub(crate) fn write(root: &Path, name: &str, text: &str) -> XrfResult {
     let path: PathBuf = root.join(name);
 
-    if fs::read_to_string(&path).is_ok_and(|current| current == text) {
+    if xrf_fs::read_to_string(&path).is_ok_and(|current| current == text) {
       return Ok(());
     }
 

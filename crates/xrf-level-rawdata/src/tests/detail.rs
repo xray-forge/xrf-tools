@@ -345,11 +345,11 @@ fn exports_the_planted_details_with_their_atlas() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "details_export"))?;
   let (objects, textures) = (root.join("objects"), root.join("textures"));
 
-  std::fs::create_dir_all(objects.join("detail"))?;
-  std::fs::create_dir_all(textures.join("detail"))?;
+  xrf_fs::create_dir_all(objects.join("detail"))?;
+  xrf_fs::create_dir_all(textures.join("detail"))?;
 
   for (name, size) in [("grass", 2.0), ("small", 1.0)] {
-    std::fs::write(
+    xrf_fs::write(
       objects.join("detail").join(format!("{name}.object")),
       ObjectDecompiler::decompile_detail(&quad(size, |u, v| (u, v)))?
         .object
@@ -359,7 +359,7 @@ fn exports_the_planted_details_with_their_atlas() -> XrfResult {
 
   let texture: RgbaImage = RgbaImage::from_pixel(64, 32, Rgba([10, 200, 10, 255]));
 
-  std::fs::write(
+  xrf_fs::write(
     textures.join("detail").join("detail_grass.dds"),
     DdsEncoding::new(ImageFormat::Rgba8Unorm, Quality::Fast)
       .encode(&DdsMipChain::build(texture, DdsMipmaps::Disabled)?)?

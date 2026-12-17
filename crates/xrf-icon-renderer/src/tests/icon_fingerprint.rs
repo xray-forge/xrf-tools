@@ -15,8 +15,8 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   let directory: PathBuf = GeneratedResources::create_dir("icon-fingerprint").expect("the directory is made");
   let texture: PathBuf = directory.join("textures/test/board.dds");
 
-  std::fs::create_dir_all(texture.parent().expect("a folder")).expect("the folder is made");
-  std::fs::write(&texture, b"one picture").expect("the texture is written");
+  xrf_fs::create_dir_all(texture.parent().expect("a folder")).expect("the folder is made");
+  xrf_fs::write(&texture, b"one picture").expect("the texture is written");
 
   // Each opens the tree anew, as another run does.
   let name = |size: f32, settings: &IconSettings, columns: u32, renderer: u8| -> String {
@@ -45,7 +45,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
   assert_ne!(name(1.0, &settings, 3, 0), first, "other cells");
   assert_ne!(name(1.0, &settings, 2, 1), first, "another renderer");
 
-  std::fs::write(&texture, b"two picture").expect("the texture is written");
+  xrf_fs::write(&texture, b"two picture").expect("the texture is written");
 
   assert_ne!(
     name(1.0, &settings, 2, 0),

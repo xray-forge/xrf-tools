@@ -84,7 +84,7 @@ fn generate_helper_icon_atlas() {
 
   for icon in RENDER_HELPER_ICONS.iter().map(|entry| entry.icon) {
     let path: PathBuf = get_sources().join(icon.get_picture_file());
-    let exported: String = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let exported: String = xrf_fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     let inner: &str = exported
       .split_once('>')
       .and_then(|(_, rest)| rest.rsplit_once("</svg>"))
@@ -133,6 +133,6 @@ fn generate_helper_icon_atlas() {
 
   let out: PathBuf = PathBuf::from(RenderAssets::SOURCE).join(HelperIconAtlas::PATH);
 
-  std::fs::create_dir_all(out.parent().expect("the atlas stands in a folder")).expect("the folder is made");
+  xrf_fs::create_dir_all(out.parent().expect("the atlas stands in a folder")).expect("the folder is made");
   atlas.save(&out).expect("the atlas is written");
 }

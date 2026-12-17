@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -22,7 +21,7 @@ fn check(path: &Path) -> XrfResult<TranslationFormatResult> {
 }
 
 fn read(path: &Path) -> String {
-  String::from_utf8(fs::read(path).expect("Expected a readable source")).expect("Expected UTF-8")
+  String::from_utf8(xrf_fs::read(path).expect("Expected a readable source")).expect("Expected UTF-8")
 }
 
 #[test]
@@ -96,7 +95,7 @@ fn leaves_a_canonical_source_untouched() -> XrfResult {
     "{\n  \"st_a\": {\n    \"eng\": \"A\"\n  }\n}\n",
   )?;
 
-  let before: std::time::SystemTime = fs::metadata(&path)?.modified()?;
+  let before: std::time::SystemTime = xrf_fs::metadata(&path)?.modified()?;
   let result: TranslationFormatResult = format(&path)?;
 
   assert_eq!(result.invalid_files, 0);
@@ -104,7 +103,7 @@ fn leaves_a_canonical_source_untouched() -> XrfResult {
   assert_eq!(result.total_files, 1);
   assert!(result.to_format.is_empty());
   // Not replaced with itself: a run over a clean tree touches no mtimes and provokes no watcher.
-  assert_eq!(fs::metadata(&path)?.modified()?, before);
+  assert_eq!(xrf_fs::metadata(&path)?.modified()?, before);
 
   Ok(())
 }

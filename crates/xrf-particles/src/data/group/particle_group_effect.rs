@@ -225,13 +225,13 @@ impl ParticleGroupEffect {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
   use std::path::Path;
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReadWriteList, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::Ltx;
   use xrf_testing::{FileSlice, GeneratedResources};
 

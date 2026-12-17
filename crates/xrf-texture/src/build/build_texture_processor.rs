@@ -171,7 +171,7 @@ mod tests {
   fn options(case: &str, descriptor: ThmFile, source: RgbaImage) -> BuildTextureOptions {
     let destination: PathBuf = GeneratedResources::path(&format!("xrf-texture/build/{case}.dds"));
 
-    std::fs::create_dir_all(destination.parent().expect("case directory")).expect("scratch directory");
+    xrf_fs::create_dir_all(destination.parent().expect("case directory")).expect("scratch directory");
 
     BuildTextureOptions {
       destination,

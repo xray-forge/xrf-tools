@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_vfs::{FsgameFile, XrayRoots};
@@ -79,7 +78,7 @@ impl XrayEngineDetector {
 
   /// The first file directly in a directory whose lower-cased name matches, in name order.
   fn find_file(directory: &Path, is_matching: impl Fn(&str) -> bool) -> Option<PathBuf> {
-    fs::read_dir(directory)
+    xrf_fs::read_dir(directory)
       .ok()?
       .filter_map(Result::ok)
       .filter(|entry| is_matching(&entry.file_name().to_string_lossy().to_ascii_lowercase()))
@@ -109,7 +108,6 @@ impl XrayEngineDetector {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_testing::GeneratedTree;
@@ -193,7 +191,7 @@ mod tests {
     let root: PathBuf = tree("anomaly_links", &[("fsgame.ltx", VANILLA_FSGAME), ("bin/.keep", "")]);
     let link: PathBuf = root.join("bin").join("AnomalyDX11.exe");
 
-    let _ = fs::remove_file(&link);
+    let _ = xrf_fs::remove_file(&link);
 
     std::os::unix::fs::symlink(target.join("AnomalyDX11.exe"), &link).expect("fixture link");
 

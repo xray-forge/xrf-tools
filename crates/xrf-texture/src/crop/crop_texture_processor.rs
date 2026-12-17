@@ -115,7 +115,7 @@ mod tests {
 
     CropTextureProcessor::crop(&options).expect("expect crop to succeed");
 
-    let written: Vec<u8> = std::fs::read(&options.output_path).expect("expect an output file");
+    let written: Vec<u8> = xrf_fs::read(&options.output_path).expect("expect an output file");
 
     assert_eq!(
       &written[..4],
@@ -138,7 +138,7 @@ mod tests {
     let mut options: CropTextureOptions = options_for("non-unicode-parent");
     let directory: PathBuf = GeneratedResources::path("xrf-texture/crop").join(HostFilesystem::non_unicode_file_name());
 
-    std::fs::create_dir_all(&directory).expect("expect a scratch directory");
+    xrf_fs::create_dir_all(&directory).expect("expect a scratch directory");
 
     options.output_path = directory.join("cropped.png");
 
@@ -149,7 +149,7 @@ mod tests {
 
     CropTextureProcessor::crop(&options).expect("expect crop to succeed");
 
-    let written: Vec<u8> = std::fs::read(&options.output_path).expect("expect an output file");
+    let written: Vec<u8> = xrf_fs::read(&options.output_path).expect("expect an output file");
 
     assert_eq!(
       &written[..4],

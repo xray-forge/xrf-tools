@@ -1,9 +1,8 @@
-use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{UnpackedDirectory, format_path};
+use xrf_fs::{File, UnpackedDirectory, format_path};
 use xrf_text::XrayEncoding;
 
 use crate::binding::LtxRead;
@@ -165,20 +164,19 @@ mod test {
   #[cfg(target_os = "linux")]
   fn refuses_a_root_whose_file_name_is_not_valid_unicode() -> xrf_error::XrfResult {
     use std::ffi::OsStr;
-    use std::fs;
     use std::os::unix::ffi::OsStrExt;
 
     let root: PathBuf = GeneratedResources::create_dir("read/non_utf8_root")?;
     let path: PathBuf = root.join(OsStr::from_bytes(b"\xffbroken.ltx"));
 
-    fs::write(&path, "[section]\n")?;
+    xrf_fs::write(&path, "[section]\n")?;
 
     let error: String = Ltx::read_from_file_standard(&path)
       .expect_err("a root whose name is not valid Unicode to be refused")
       .to_string();
 
     // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     assert!(error.contains("not valid Unicode"), "{error}");
     assert!(error.contains("\u{fffd}broken.ltx"), "{error}");
@@ -388,7 +386,7 @@ value3 ; another comment
     let file_name: PathBuf = GeneratedResources::write(&GeneratedResources::sample_name(file!(), case), contents)
       .expect("generated LTX input to be written");
 
-    Ltx::read_document_from(&mut std::fs::File::open(file_name).expect("generated LTX input to open"))
+    Ltx::read_document_from(&mut xrf_fs::File::open(file_name).expect("generated LTX input to open"))
       .unwrap()
       .list_included()
       .into_iter()

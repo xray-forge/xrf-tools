@@ -110,7 +110,7 @@ fn renders_a_json_source_edited_as_apply_edits_writes_it() -> XrfResult {
 
   assert_eq!(
     rendered,
-    std::fs::read(&path)?,
+    xrf_fs::read(&path)?,
     "a commit writes what an in-place save did"
   );
   assert!(

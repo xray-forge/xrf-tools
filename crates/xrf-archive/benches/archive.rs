@@ -10,7 +10,6 @@
 //! the disk. Copying an entry into a file ([`ArchiveOpenVolumes::write_contents`]) is the destination filesystem's cost
 //! and is left to `xrf-archive-pack`'s unpack bench.
 
-use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
@@ -222,7 +221,7 @@ fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
     }
   }
 
-  fs::write(path, volume).expect("a volume can be written");
+  xrf_fs::write(path, volume).expect("a volume can be written");
 }
 
 /// Writes the base volumes and the patch under a fresh directory for `layout`, and returns it.

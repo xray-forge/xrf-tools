@@ -14,6 +14,7 @@ xrf-error = { workspace = true }
 [dev-dependencies]
 xrf-bench = { workspace = true }
 xrf-collections = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-testing = { workspace = true }
 
 # Compressing and decompressing a descriptor table, once per volume, and a preview, once per thumbnail shown.

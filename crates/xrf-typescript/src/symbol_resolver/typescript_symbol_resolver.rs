@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -77,7 +76,7 @@ impl TypeScriptSymbolResolver {
     visited: &mut BTreeSet<(PathBuf, String)>,
   ) -> XrfResult<Option<TypeScriptSymbol>> {
     // Canonical, so that two spellings of one module, `./a` and `../dir/a`, meet in a cycle.
-    let module_key: PathBuf = fs::canonicalize(module_path).unwrap_or_else(|_| module_path.to_path_buf());
+    let module_key: PathBuf = xrf_fs::canonicalize(module_path).unwrap_or_else(|_| module_path.to_path_buf());
 
     if !visited.insert((module_key, export_name.to_owned())) {
       return Ok(None);
@@ -198,7 +197,6 @@ impl TypeScriptSymbolResolver {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_testing::GeneratedResources;
@@ -215,8 +213,8 @@ mod tests {
   fn write_source(root: &Path, name: &str, source: &str) {
     let path: PathBuf = root.join(name);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, source).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, source).unwrap();
   }
 
   /// The symbol `name` names in the root's `externs.ts`.

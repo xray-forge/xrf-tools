@@ -1,6 +1,5 @@
 //! Source trees, packed sets, and the assertions the pack tests are written against.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
@@ -30,7 +29,7 @@ pub(crate) fn create_config(scope: &str, files: &[(&str, &[u8])]) -> (ArchivePac
   let source: PathBuf = create_source(scope, files);
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/db"));
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "packed");
 
@@ -47,7 +46,7 @@ pub(crate) fn create_config(scope: &str, files: &[(&str, &[u8])]) -> (ArchivePac
 pub(crate) fn empty_destination(scope: &str) -> PathBuf {
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/db"));
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   destination
 }
@@ -118,7 +117,7 @@ pub(crate) fn read(project: &ArchiveProject, name: &str) -> Vec<u8> {
 /// Assert every produced volume file is within the cap its configuration advertised.
 pub(crate) fn assert_volumes_within(result: &ArchivePackResult, max_volume_size: u64) {
   for volume in &result.volumes {
-    let length: u64 = fs::metadata(volume).expect("volume metadata").len();
+    let length: u64 = xrf_fs::metadata(volume).expect("volume metadata").len();
 
     assert!(
       length <= max_volume_size,

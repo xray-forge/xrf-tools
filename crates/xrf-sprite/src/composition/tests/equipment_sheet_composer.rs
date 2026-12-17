@@ -40,7 +40,7 @@ fn open_tree(name: &str) -> XraySearch {
   let write = |path: &str, width: u32, colour: Rgba<u8>| {
     let path: PathBuf = root.join("textures/ui").join(path);
 
-    std::fs::create_dir_all(path.parent().unwrap_or(Path::new(""))).expect("its folder");
+    xrf_fs::create_dir_all(path.parent().unwrap_or(Path::new(""))).expect("its folder");
     ImageFileWriter::write_dds(
       &path,
       &RgbaImage::from_pixel(width, CELL, colour),

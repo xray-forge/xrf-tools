@@ -4,7 +4,7 @@ use crate::asset::render_assets::RenderAssets;
 
 /// Every file in the checkout's `assets/`, by its path there.
 fn list_sources(directory: &Path, names: &mut Vec<String>) {
-  for entry in std::fs::read_dir(directory).expect("the assets folder is readable") {
+  for entry in xrf_fs::read_dir(directory).expect("the assets folder is readable") {
     let path: PathBuf = entry.expect("an assets entry is readable").path();
 
     if path.is_dir() {
@@ -29,7 +29,7 @@ fn embeds_every_file_of_its_assets_folder_byte_for_byte() {
   assert!(names.iter().any(|name| name == "smaa/area.png"));
 
   for name in &names {
-    let source: Vec<u8> = std::fs::read(Path::new(RenderAssets::SOURCE).join(name)).expect("the asset is readable");
+    let source: Vec<u8> = xrf_fs::read(Path::new(RenderAssets::SOURCE).join(name)).expect("the asset is readable");
 
     assert_eq!(RenderAssets::read(name).ok(), Some(source.as_slice()), "{name}");
   }

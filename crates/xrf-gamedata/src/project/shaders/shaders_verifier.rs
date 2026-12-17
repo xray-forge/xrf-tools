@@ -268,7 +268,6 @@ impl<'a> ShadersVerifier<'a> {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_error::{XrfError, XrfResult};
@@ -314,7 +313,7 @@ mod tests {
     );
     assert!(result.get_findings().is_empty());
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -324,7 +323,7 @@ mod tests {
     let root: PathBuf = create_gamedata_root("missing-open-gl")?;
     let options: GamedataProjectVerifyOptions = GamedataProjectVerifyOptions::default();
 
-    fs::remove_dir(root.join(SHADERS_DIRECTORY).join("gl"))?;
+    xrf_fs::remove_dir(root.join(SHADERS_DIRECTORY).join("gl"))?;
     write_file(
       &root.join(SHADERS_DIRECTORY).join("r3/basic.s"),
       "function normal(shader, t_base, t_second, t_detail) end\n",
@@ -340,7 +339,7 @@ mod tests {
       "a renderer holding only scripts is still checked, not reported absent"
     );
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -369,7 +368,7 @@ mod tests {
     assert!(rule_ids.contains(&GamedataVerificationRule::ShadersIncludeMissing.to_string()));
     assert!(rule_ids.contains(&GamedataVerificationRule::ShadersIncludeCycle.to_string()));
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -381,8 +380,8 @@ mod tests {
   fn create_gamedata_root(test_name: &str) -> XrfResult<PathBuf> {
     let root: PathBuf = GeneratedResources::create_dir(&format!("shaders/{test_name}"))?;
 
-    fs::create_dir_all(root.join(SHADERS_DIRECTORY).join("r3"))?;
-    fs::create_dir_all(root.join(SHADERS_DIRECTORY).join("gl"))?;
+    xrf_fs::create_dir_all(root.join(SHADERS_DIRECTORY).join("r3"))?;
+    xrf_fs::create_dir_all(root.join(SHADERS_DIRECTORY).join("gl"))?;
 
     Ok(root)
   }
@@ -392,8 +391,8 @@ mod tests {
       .parent()
       .ok_or_else(|| XrfError::internal(format!("Shader test path has no parent: {}", path.display())))?;
 
-    fs::create_dir_all(parent)?;
-    fs::write(path, contents)?;
+    xrf_fs::create_dir_all(parent)?;
+    xrf_fs::write(path, contents)?;
 
     Ok(())
   }

@@ -107,15 +107,15 @@ fn level_directory(name: &str, radius: f32) -> XrfResult<PathBuf> {
   let directory: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
   let fog: LevelFogVolFile = LevelFogVolumeConversion::export(&EditableObjectPart::new(GUID, Vec::new()))?;
 
-  std::fs::write(
+  xrf_fs::write(
     directory.join(LevelGameFile::FILE_NAME),
     bytes_of(|writer| game().write(writer))?,
   )?;
-  std::fs::write(
+  xrf_fs::write(
     directory.join(LevelEnvModFile::FILE_NAME),
     bytes_of(|writer| environment(radius).write(writer))?,
   )?;
-  std::fs::write(
+  xrf_fs::write(
     directory.join(LevelFogVolFile::FILE_NAME),
     bytes_of(|writer| fog.write(writer))?,
   )?;
@@ -270,7 +270,7 @@ fn writes_each_object_under_the_objects_root_after_its_sidecar() -> XrfResult {
 
   for file in decompiled.clone().into_rawdata_files()? {
     assert_eq!(
-      std::fs::read(output.join(&file.path))?,
+      xrf_fs::read(output.join(&file.path))?,
       file.bytes,
       "held in memory, {} is what was written",
       file.path.display()
@@ -333,7 +333,7 @@ fn refuses_a_name_that_would_leave_its_root_and_writes_nothing() -> XrfResult {
   }
 
   assert_eq!(
-    std::fs::read_dir(&output)?.count(),
+    xrf_fs::read_dir(&output)?.count(),
     0,
     "nothing is written, not even the sidecar"
   );
@@ -349,8 +349,8 @@ fn refuses_a_link_below_a_root_where_asked_and_writes_nothing() -> XrfResult {
   let level: PathBuf = output.join("scenes").join("test_level.level");
   let mut decompiled: LevelSceneDecompile = decompile(&level_directory("linked", 10.0)?)?;
 
-  std::fs::create_dir_all(&elsewhere)?;
-  std::fs::create_dir_all(&objects)?;
+  xrf_fs::create_dir_all(&elsewhere)?;
+  xrf_fs::create_dir_all(&objects)?;
 
   if !HostFilesystem::link_directory(&elsewhere, &objects.join("levels")) {
     return Ok(());
@@ -371,7 +371,7 @@ fn refuses_a_link_below_a_root_where_asked_and_writes_nothing() -> XrfResult {
     !output.join("scenes").exists(),
     "nothing is written, not even the sidecar"
   );
-  assert_eq!(std::fs::read_dir(&elsewhere)?.count(), 0);
+  assert_eq!(xrf_fs::read_dir(&elsewhere)?.count(), 0);
 
   decompiled.write_to_path_with(&level, &objects, &output.join("textures"), HostLinkPolicy::Follow)?;
 
@@ -387,9 +387,9 @@ fn refuses_a_link_before_removing_an_earlier_scenes_parts() -> XrfResult {
   let elsewhere: PathBuf = output.join("elsewhere");
   let stale: PathBuf = elsewhere.join("stale.part");
 
-  std::fs::create_dir_all(&elsewhere)?;
-  std::fs::create_dir_all(output.join("levels"))?;
-  std::fs::write(&stale, b"earlier")?;
+  xrf_fs::create_dir_all(&elsewhere)?;
+  xrf_fs::create_dir_all(output.join("levels"))?;
+  xrf_fs::write(&stale, b"earlier")?;
 
   // The part directory is a link to an earlier scene's parts, which the scene writes through.
   if !HostFilesystem::link_directory(&elsewhere, &output.join("levels").join("test_level")) {
@@ -422,7 +422,7 @@ fn writes_the_scene_and_its_sidecar_and_reads_them_back() -> XrfResult {
 
   let read: EditableLevelScene = EditableLevelScene::read_from_path(&level_path)?;
   let sidecar: LevelSceneProvenance =
-    serde_json::from_slice(&std::fs::read(output.join("test_level.level.xrf.json"))?).map_serialization_err()?;
+    serde_json::from_slice(&xrf_fs::read(output.join("test_level.level.xrf.json"))?).map_serialization_err()?;
 
   assert_eq!(read.level.write_to_bytes()?, decompiled.scene.level.write_to_bytes()?);
   assert_eq!(read.tools.len(), decompiled.scene.tools.len());
@@ -449,7 +449,7 @@ fn exports_the_scene_back_to_the_files_it_came_from() -> XrfResult {
   );
 
   for (name, bytes) in &exported {
-    assert_eq!(bytes, &std::fs::read(directory.join(name))?, "{name} exports otherwise");
+    assert_eq!(bytes, &xrf_fs::read(directory.join(name))?, "{name} exports otherwise");
   }
 
   Ok(())
@@ -461,7 +461,7 @@ fn writes_an_export_saying_what_each_file_replaced() -> XrfResult {
   let mut exported: BTreeMap<&str, Vec<u8>> = LevelSceneExporter::export(&decompile(&directory)?.scene, &[])?;
 
   exported.insert("level.game", b"other".to_vec());
-  std::fs::remove_file(directory.join("level.fog_vol"))?;
+  xrf_fs::remove_file(directory.join("level.fog_vol"))?;
 
   let previous: Vec<(String, LevelExportedPrevious)> = LevelSceneExporter::write_to_directory(&exported, &directory)?
     .into_iter()
@@ -476,7 +476,7 @@ fn writes_an_export_saying_what_each_file_replaced() -> XrfResult {
       (String::from("level.game"), LevelExportedPrevious::Changed),
     ]
   );
-  assert_eq!(std::fs::read(directory.join("level.game"))?, b"other");
+  assert_eq!(xrf_fs::read(directory.join("level.game"))?, b"other");
 
   Ok(())
 }
@@ -579,9 +579,9 @@ fn removes_forced_only_the_stale_files_the_editor_reads_as_parts() -> XrfResult 
     ..LevelDecompileRequest::default()
   };
 
-  std::fs::create_dir_all(&parts)?;
-  std::fs::write(parts.join("old_tool.part1"), b"earlier")?;
-  std::fs::write(parts.join("notes.txt"), b"the user's")?;
+  xrf_fs::create_dir_all(&parts)?;
+  xrf_fs::write(parts.join("old_tool.part1"), b"earlier")?;
+  xrf_fs::write(parts.join("notes.txt"), b"the user's")?;
 
   LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())?;
 
@@ -604,15 +604,15 @@ fn owns_the_levels_objects_refused_unforced_and_removed_forced_where_no_longer_w
     ..LevelDecompileRequest::default()
   };
 
-  std::fs::create_dir_all(output.join("levels"))?;
-  std::fs::create_dir_all(output.join("objects/levels/test_level"))?;
-  std::fs::write(&stale, b"earlier")?;
-  std::fs::write(
+  xrf_fs::create_dir_all(output.join("levels"))?;
+  xrf_fs::create_dir_all(output.join("objects/levels/test_level"))?;
+  xrf_fs::write(&stale, b"earlier")?;
+  xrf_fs::write(
     ObjectProvenance::sidecar_path(&stale),
     ObjectProvenance::new(Vec::new(), TangentMethod::default()).to_json()?,
   )?;
-  std::fs::write(&kept, b"authored")?;
-  std::fs::write(&authored, b"authored")?;
+  xrf_fs::write(&kept, b"authored")?;
+  xrf_fs::write(&authored, b"authored")?;
 
   let error: String = LevelSceneDecompiler::decompile_to_path(&request, &JobHandle::inert())
     .expect_err("an object of the level's own is there")

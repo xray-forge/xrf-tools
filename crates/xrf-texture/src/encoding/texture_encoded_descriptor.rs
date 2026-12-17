@@ -109,7 +109,7 @@ mod tests {
   fn encoded(case: &str, format: ImageFormat, mipmaps: DdsMipmaps) -> XrfResult<DdsFile> {
     let path: PathBuf = GeneratedResources::path(&format!("xrf-texture/encoded_descriptor/{case}.dds"));
 
-    std::fs::create_dir_all(path.parent().expect("case directory"))?;
+    xrf_fs::create_dir_all(path.parent().expect("case directory"))?;
     DdsEncoding::new(format, Quality::Fast)
       .encode(&DdsMipChain::build(
         RgbaImage::from_pixel(16, 8, Rgba([10, 20, 30, 40])),

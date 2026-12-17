@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::ai::level_ai_header::LevelAiHeader;
 use crate::ai::level_ai_nodes::LevelAiNodes;

@@ -3,7 +3,6 @@
 //! Every name below is ordinary, so what decides where a write lands is the link and the run's link policy. Each test
 //! puts a sentinel outside the destination and asserts what reached it, rather than only whether the call failed.
 
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
@@ -24,8 +23,8 @@ fn refusing_links() -> ArchiveExtractOptions {
 fn create_sentinel(directory: &Path) -> PathBuf {
   let sentinel: PathBuf = directory.join("sentinel");
 
-  fs::create_dir_all(&sentinel).expect("sentinel directory");
-  fs::write(sentinel.join("keep.txt"), b"original").expect("sentinel file");
+  xrf_fs::create_dir_all(&sentinel).expect("sentinel directory");
+  xrf_fs::write(sentinel.join("keep.txt"), b"original").expect("sentinel file");
 
   sentinel
 }
@@ -36,7 +35,7 @@ fn assert_sentinel_untouched(sentinel: &Path) {
     "an archive entry was written outside the destination"
   );
   assert_eq!(
-    fs::read_to_string(sentinel.join("keep.txt")).expect("sentinel file"),
+    xrf_fs::read_to_string(sentinel.join("keep.txt")).expect("sentinel file"),
     "original",
     "an archive entry overwrote a file outside the destination"
   );
@@ -50,7 +49,7 @@ fn unpack_follows_a_directory_link_below_the_destination_by_default() {
   let sentinel: PathBuf = create_sentinel(&directory);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(&out).expect("destination");
+  xrf_fs::create_dir_all(&out).expect("destination");
 
   if !HostFilesystem::link_directory(&sentinel, &out.join("configs")) {
     return;
@@ -59,7 +58,7 @@ fn unpack_follows_a_directory_link_below_the_destination_by_default() {
   unpack_with(ONE, &project, &out).expect("unpack through the user's link");
 
   assert_eq!(
-    fs::read_to_string(sentinel.join("system.ltx")).expect("written file"),
+    xrf_fs::read_to_string(sentinel.join("system.ltx")).expect("written file"),
     "[section]"
   );
 }
@@ -71,7 +70,7 @@ fn unpack_refuses_a_directory_link_below_the_destination_when_asked() {
   let sentinel: PathBuf = create_sentinel(&directory);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(&out).expect("destination");
+  xrf_fs::create_dir_all(&out).expect("destination");
 
   if !HostFilesystem::link_directory(&sentinel, &out.join("configs")) {
     return;
@@ -91,7 +90,7 @@ fn unpack_refuses_a_file_link_in_place_of_an_entry_when_asked() {
   let sentinel: PathBuf = create_sentinel(&directory);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(out.join("configs")).expect("destination");
+  xrf_fs::create_dir_all(out.join("configs")).expect("destination");
 
   // Every directory on the way down is real; only the entry itself has been replaced by a link.
   if !HostFilesystem::link_file(&sentinel.join("keep.txt"), &out.join("configs").join("keep.txt")) {
@@ -115,7 +114,7 @@ fn extract_directory_refuses_a_directory_link_below_the_destination_when_asked()
   let sentinel: PathBuf = create_sentinel(&directory);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(&out).expect("destination");
+  xrf_fs::create_dir_all(&out).expect("destination");
 
   // The prefix is stripped, so `gameplay` is the first component written below the destination.
   if !HostFilesystem::link_directory(&sentinel, &out.join("gameplay")) {
@@ -141,7 +140,7 @@ fn extract_file_still_writes_to_the_linked_path_it_is_given() {
   let sentinel: PathBuf = create_sentinel(&directory);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(&out).expect("destination");
+  xrf_fs::create_dir_all(&out).expect("destination");
 
   if !HostFilesystem::link_file(&sentinel.join("keep.txt"), &out.join("chosen.ltx")) {
     return;
@@ -150,7 +149,7 @@ fn extract_file_still_writes_to_the_linked_path_it_is_given() {
   ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", out.join("chosen.ltx")).expect("extraction");
 
   assert_eq!(
-    fs::read_to_string(sentinel.join("keep.txt")).expect("sentinel file"),
+    xrf_fs::read_to_string(sentinel.join("keep.txt")).expect("sentinel file"),
     "[section]"
   );
 }
@@ -161,13 +160,13 @@ fn unpack_writes_into_a_destination_tree_that_already_exists() {
   let project: ArchiveProject = create_project(&directory, &[Entry::stored("configs\\system.ltx", b"[section]")]);
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(out.join("configs")).expect("destination");
-  fs::write(out.join("configs").join("system.ltx"), b"stale").expect("previous unpack");
+  xrf_fs::create_dir_all(out.join("configs")).expect("destination");
+  xrf_fs::write(out.join("configs").join("system.ltx"), b"stale").expect("previous unpack");
 
   ArchiveUnpacker::unpack_opt(&project, &out, refusing_links().with_forced(true)).expect("unpack");
 
   assert_eq!(
-    fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
+    xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
     "[section]"
   );
 }

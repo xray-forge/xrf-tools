@@ -180,7 +180,7 @@ impl LevelSceneDecompile {
 
   /// Whether the file at `path` holds `bytes`.
   fn is_same_file(path: &Path, bytes: &[u8]) -> bool {
-    std::fs::read(path).is_ok_and(|held| held == bytes)
+    xrf_fs::read(path).is_ok_and(|held| held == bytes)
   }
 
   /// What a write to `level_path` writes of the scene: its main file, its sidecar and each of its parts.

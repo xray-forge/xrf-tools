@@ -5,7 +5,6 @@
 //! [`LOOSE_COUNT`] configs mounted ahead of the set, as an installation's gamedata is. Everything sits in the page cache
 //! after the first round, so a loose read is the open and read calls, not the disk.
 
-use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
@@ -82,7 +81,7 @@ fn write_volume(path: &Path, first: usize, count: usize) {
   volume.extend_from_slice(&(table.len() as u32).to_le_bytes());
   volume.extend_from_slice(&table);
 
-  fs::write(path, volume).expect("a volume can be written");
+  xrf_fs::write(path, volume).expect("a volume can be written");
 }
 
 /// Writes the archive set and the loose tree under a fresh root, returning the set's and the tree's directories.
@@ -91,7 +90,7 @@ fn create_installation() -> (PathBuf, PathBuf) {
   let database: PathBuf = root.join("db");
   let gamedata: PathBuf = root.join("gamedata");
 
-  fs::create_dir_all(&database).expect("a volume directory can be created");
+  xrf_fs::create_dir_all(&database).expect("a volume directory can be created");
 
   for volume in 0..VOLUME_COUNT {
     write_volume(
@@ -106,8 +105,9 @@ fn create_installation() -> (PathBuf, PathBuf) {
   for index in 0..LOOSE_COUNT {
     let path: PathBuf = gamedata.join(loose_name(index).replace('\\', "/"));
 
-    fs::create_dir_all(path.parent().expect("a config has a directory")).expect("a config directory can be created");
-    fs::write(path, format!("[section_{index}]\r\nvalue = {index}\r\n")).expect("a config can be written");
+    xrf_fs::create_dir_all(path.parent().expect("a config has a directory"))
+      .expect("a config directory can be created");
+    xrf_fs::write(path, format!("[section_{index}]\r\nvalue = {index}\r\n")).expect("a config can be written");
   }
 
   (database, gamedata)

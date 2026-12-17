@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -75,10 +74,10 @@ impl LevelBundleFixture {
   pub(crate) fn write(&self, root: &Path) {
     let directory: PathBuf = root.join("levels").join(&self.name);
 
-    fs::create_dir_all(&directory).unwrap();
+    xrf_fs::create_dir_all(&directory).unwrap();
 
     for (name, bytes) in &self.files {
-      fs::write(directory.join(name), bytes).unwrap();
+      xrf_fs::write(directory.join(name), bytes).unwrap();
     }
   }
 }
@@ -298,11 +297,11 @@ impl GamedataFixture {
 
     // A fixture describes a whole tree, so `without` and `without_texture` only mean what they say while nothing
     // survives an earlier occupant of this root.
-    let _ = fs::remove_dir_all(&self.root);
+    let _ = xrf_fs::remove_dir_all(&self.root);
 
-    fs::create_dir_all(configs.join("$scheme")).unwrap();
-    fs::write(configs.join("system.ltx"), "").unwrap();
-    fs::write(
+    xrf_fs::create_dir_all(configs.join("$scheme")).unwrap();
+    xrf_fs::write(configs.join("system.ltx"), "").unwrap();
+    xrf_fs::write(
       configs.join("game_maps_single.ltx"),
       format!(
         "[level_maps_single]\n{}\n",
@@ -322,8 +321,8 @@ impl GamedataFixture {
         .join("textures")
         .join(format!("{}.dds", texture.replace('\\', "/")));
 
-      fs::create_dir_all(path.parent().unwrap()).unwrap();
-      fs::write(path, [1]).unwrap();
+      xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+      xrf_fs::write(path, [1]).unwrap();
     }
 
     for bundle in &self.bundles {
@@ -331,7 +330,7 @@ impl GamedataFixture {
     }
 
     if let Some(game_materials) = &self.game_materials {
-      fs::write(
+      xrf_fs::write(
         self.root.join(GameMtlFile::FILE_NAME),
         game_materials_bytes(game_materials),
       )
@@ -339,8 +338,8 @@ impl GamedataFixture {
     }
 
     if let Some(spawn) = &self.spawn {
-      fs::create_dir_all(self.root.join("spawns")).unwrap();
-      fs::write(self.root.join("spawns").join("all.spawn"), spawn).unwrap();
+      xrf_fs::create_dir_all(self.root.join("spawns")).unwrap();
+      xrf_fs::write(self.root.join("spawns").join("all.spawn"), spawn).unwrap();
     }
 
     let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {

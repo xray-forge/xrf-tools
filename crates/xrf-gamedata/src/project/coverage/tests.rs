@@ -3,7 +3,6 @@
 //! Arranged through real plans rather than a stub source, because what is under test is the record mounting keeps when
 //! it tolerates a source it cannot open — and only mounting can produce that record.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -47,15 +46,15 @@ fn installation_with_unreadable_volumes(name: &str, broken: &[(&str, &str)]) -> 
 
   for (alias, directory) in broken.iter().rev() {
     fsgame.push_str(&format!("{alias} = false | false | $fs_root$ | {directory}\\\n"));
-    fs::create_dir_all(root.join(directory)).expect("volume directory");
-    fs::write(root.join(directory).join("broken.db0"), "not a volume").expect("unreadable volume");
+    xrf_fs::create_dir_all(root.join(directory)).expect("volume directory");
+    xrf_fs::write(root.join(directory).join("broken.db0"), "not a volume").expect("unreadable volume");
   }
 
   fsgame.push_str("$game_data$ = true | true | $fs_root$ | gamedata\\\n");
 
-  fs::create_dir_all(&configs).expect("configs directory");
-  fs::write(root.join("fsgame.ltx"), fsgame).expect("fsgame");
-  fs::write(configs.join("system.ltx"), "[section]\r\nvalue = 1\r\n").expect("system.ltx");
+  xrf_fs::create_dir_all(&configs).expect("configs directory");
+  xrf_fs::write(root.join("fsgame.ltx"), fsgame).expect("fsgame");
+  xrf_fs::write(configs.join("system.ltx"), "[section]\r\nvalue = 1\r\n").expect("system.ltx");
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
     root: root.clone(),
@@ -119,7 +118,7 @@ fn reports_every_unopened_source_with_its_alias_and_reason() {
     result.get_findings()[0].message()
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 /// Full coverage is not a passing verdict, or a run whose selected checks judged nothing would read as success.
@@ -135,7 +134,7 @@ fn adds_nothing_to_the_verdict_when_every_declared_source_opened() {
   assert_eq!(result.get_summary(), "Every declared source opened");
   assert!(result.get_findings().is_empty());
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 /// The point of the issue: passing checks over part of an installation must not report that the whole one passed.
@@ -182,7 +181,7 @@ fn marks_a_run_incomplete_whose_selected_check_passed() {
     )]
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 /// Files registered outside gamedata answer no lookup, so the run saw less than the volumes hold.
@@ -222,10 +221,10 @@ fn does_not_treat_a_declared_alias_omitted_while_planning_as_lost_coverage() {
   let root: PathBuf = resource("planned_omissions");
   let configs: PathBuf = root.join("gamedata").join("configs");
 
-  fs::create_dir_all(&configs).expect("configs directory");
-  fs::create_dir_all(root.join("gamedata").join("meshes")).expect("meshes directory");
-  fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame");
-  fs::write(configs.join("system.ltx"), "[section]\r\nvalue = 1\r\n").expect("system.ltx");
+  xrf_fs::create_dir_all(&configs).expect("configs directory");
+  xrf_fs::create_dir_all(root.join("gamedata").join("meshes")).expect("meshes directory");
+  xrf_fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame");
+  xrf_fs::write(configs.join("system.ltx"), "[section]\r\nvalue = 1\r\n").expect("system.ltx");
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
     root: root.clone(),
@@ -246,5 +245,5 @@ fn does_not_treat_a_declared_alias_omitted_while_planning_as_lost_coverage() {
   assert_eq!(report.get_status(), GamedataVerificationStatus::Passed);
   assert_eq!(report.get_checks()[0].get_summary(), "Every declared source opened");
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }

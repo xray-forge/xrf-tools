@@ -1,7 +1,7 @@
 use std::ffi::{OsStr, OsString};
+use std::io;
 use std::path::{MAIN_SEPARATOR_STR, Path, PathBuf};
 use std::sync::Arc;
-use std::{fs, io};
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
@@ -19,7 +19,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
   fn read_document(&self, logical_path: &str) -> XrfResult<Option<Arc<LtxDocument>>> {
     let path: PathBuf = PathBuf::from(logical_path);
 
-    match fs::File::open(&path) {
+    match xrf_fs::File::open(&path) {
       Ok(mut file) => Ok(Some(Arc::new(Ltx::read_document_from(&mut file)?))),
       // A config generated from TypeScript is absent until the project is built, and a project that has not been built
       // must still parse.
@@ -48,7 +48,7 @@ impl LtxDocumentSource for LtxFilesystemSource {
   }
 
   fn list_file_names(&self, directory: &str) -> XrfResult<Vec<String>> {
-    let entries = match fs::read_dir(directory) {
+    let entries = match xrf_fs::read_dir(directory) {
       Ok(entries) => entries,
       Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
       Err(error) => return Err(error.into()),
@@ -88,7 +88,7 @@ impl LtxFilesystemSource {
       )));
     };
 
-    let entries: fs::ReadDir = match fs::read_dir(parent) {
+    let entries: xrf_fs::ReadDir = match xrf_fs::read_dir(parent) {
       Ok(entries) => entries,
       Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
       Err(error) => return Err(error.into()),
@@ -96,7 +96,7 @@ impl LtxFilesystemSource {
     let mut resolved: Vec<PathBuf> = Vec::new();
 
     for entry in entries {
-      let entry: fs::DirEntry = entry?;
+      let entry: xrf_fs::DirEntry = entry?;
       let file_name: OsString = entry.file_name();
 
       if LtxIncludeMask::matches(file_name.as_encoded_bytes(), mask) && entry.path().is_file() {
@@ -117,7 +117,6 @@ impl LtxFilesystemSource {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::XrfResult;
@@ -132,11 +131,11 @@ mod tests {
     let sections: PathBuf = root.join("sections");
     let root_ltx: PathBuf = root.join("root.ltx");
 
-    fs::create_dir_all(&sections)?;
-    fs::write(&root_ltx, "#include \"sections\\section_*.ltx\"\n")?;
-    fs::write(sections.join("section_first.ltx"), "[first]\n")?;
-    fs::write(sections.join("section_second.ltx"), "[second]\n")?;
-    fs::write(sections.join("ignored.ltx"), "[ignored]\n")?;
+    xrf_fs::create_dir_all(&sections)?;
+    xrf_fs::write(&root_ltx, "#include \"sections\\section_*.ltx\"\n")?;
+    xrf_fs::write(sections.join("section_first.ltx"), "[first]\n")?;
+    xrf_fs::write(sections.join("section_second.ltx"), "[second]\n")?;
+    xrf_fs::write(sections.join("ignored.ltx"), "[ignored]\n")?;
 
     let ltx: Ltx = Ltx::read_from_file_standard(&root_ltx)?;
 
@@ -144,7 +143,7 @@ mod tests {
     assert!(ltx.has_section("second"));
     assert!(!ltx.has_section("ignored"));
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -165,10 +164,10 @@ mod tests {
 
     assert!(non_unicode_name.to_str().is_none());
 
-    fs::create_dir_all(&sections)?;
-    fs::write(&root_ltx, "#include \"sections\\section_*.ltx\"\n")?;
-    fs::write(sections.join("section_readable.ltx"), "[readable]\n")?;
-    fs::write(sections.join(non_unicode_name), "[non_unicode]\n")?;
+    xrf_fs::create_dir_all(&sections)?;
+    xrf_fs::write(&root_ltx, "#include \"sections\\section_*.ltx\"\n")?;
+    xrf_fs::write(sections.join("section_readable.ltx"), "[readable]\n")?;
+    xrf_fs::write(sections.join(non_unicode_name), "[non_unicode]\n")?;
 
     let error: String = Ltx::read_from_file_standard(&root_ltx)
       .expect_err("a match whose name is not valid Unicode to be refused")
@@ -178,7 +177,7 @@ mod tests {
     assert!(error.contains("section_"), "{error}");
 
     // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }

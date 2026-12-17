@@ -1,5 +1,3 @@
-use std::fs;
-
 use uuid::uuid;
 use xrf_chunk::ChunkWriter;
 use xrf_error::XrfResult;
@@ -105,9 +103,9 @@ fn write_level(trees: &Trees, actor: f32) -> XrfResult {
   }
   .write(&mut spawn)?;
 
-  fs::create_dir_all(trees.gamedata.join("levels/l01"))?;
-  fs::write(trees.gamedata.join("levels/l01/level.ai"), ai_map.buffer)?;
-  fs::write(trees.gamedata.join("levels/l01/level.spawn"), spawn.buffer)?;
+  xrf_fs::create_dir_all(trees.gamedata.join("levels/l01"))?;
+  xrf_fs::write(trees.gamedata.join("levels/l01/level.ai"), ai_map.buffer)?;
+  xrf_fs::write(trees.gamedata.join("levels/l01/level.spawn"), spawn.buffer)?;
 
   Ok(())
 }
@@ -150,7 +148,7 @@ fn holds_a_spawn_as_its_levels_and_builds_it_back() -> XrfResult {
   assert!(result.unconverted.is_empty(), "{:?}", result.unconverted);
   assert_eq!(result.rules[&AssetRule::GameSpawn].written, 1);
   assert_eq!(
-    fs::read_to_string(trees.rawdata.join(RECIPE))?.replace("\r\n", "\n"),
+    xrf_fs::read_to_string(trees.rawdata.join(RECIPE))?.replace("\r\n", "\n"),
     "[game_spawn]\nlevels = l01\n"
   );
 
@@ -158,11 +156,11 @@ fn holds_a_spawn_as_its_levels_and_builds_it_back() -> XrfResult {
 
   assert_eq!(compiled.count_findings(), 0, "{:?}", compiled.refused);
   assert_eq!(
-    fs::read(trees.compiled.join("spawns/all.spawn"))?,
-    fs::read(trees.gamedata.join("spawns/all.spawn"))?
+    xrf_fs::read(trees.compiled.join("spawns/all.spawn"))?,
+    xrf_fs::read(trees.gamedata.join("spawns/all.spawn"))?
   );
 
-  let record: String = fs::read_to_string(trees.compiled.join("build.xrf.json"))?;
+  let record: String = xrf_fs::read_to_string(trees.compiled.join("build.xrf.json"))?;
 
   for used in [
     "levels/l01/level.ai",
@@ -233,7 +231,7 @@ fn refuses_a_spawn_of_a_level_not_compiled_or_held_two_ways() -> XrfResult {
   );
 
   // Nor is a spawn now held as its objects written beside the recipe.
-  fs::remove_file(trees.rawdata.join("spawns/all.spawn/header.ltx"))?;
+  xrf_fs::remove_file(trees.rawdata.join("spawns/all.spawn/header.ltx"))?;
   write_level(&trees, 0.0)?;
 
   let result: GamedataDecompileResult = decompile(&trees)?;

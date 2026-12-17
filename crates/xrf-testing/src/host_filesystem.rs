@@ -85,7 +85,7 @@ impl HostFilesystem {
   pub fn deny_listing(directory: &Path) -> bool {
     Self::set_listing_denied(directory, true);
 
-    if std::fs::read_dir(directory).is_ok() {
+    if xrf_fs::read_dir(directory).is_ok() {
       TestSkip::report(format_args!(
         "'{}' stays readable for the account running this",
         directory.display()
@@ -110,7 +110,7 @@ impl HostFilesystem {
 
     let mode: u32 = if is_denied { 0o000 } else { 0o755 };
 
-    std::fs::set_permissions(directory, std::fs::Permissions::from_mode(mode)).expect("directory mode");
+    xrf_fs::set_permissions(directory, xrf_fs::Permissions::from_mode(mode)).expect("directory mode");
   }
 
   /// Windows has no mode bits, so a deny entry for the running account is what stops this process listing the directory.

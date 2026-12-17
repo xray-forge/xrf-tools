@@ -1,7 +1,7 @@
-use std::fs::{self, File, Metadata};
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use xrf_fs::{File, Metadata};
 use xrf_testing::GeneratedResources;
 
 use crate::source::XrayFileStamp;
@@ -13,7 +13,7 @@ fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
     GeneratedResources::create_dir(&format!("vfs/file_stamp/{name}")).expect("the directory is made");
   let path: PathBuf = directory.join(name);
 
-  fs::write(&path, contents).expect("the file is written");
+  xrf_fs::write(&path, contents).expect("the file is written");
 
   let modified: SystemTime = UNIX_EPOCH + Duration::from_millis(modified_ms);
 
@@ -23,7 +23,7 @@ fn stamp_of(name: &str, contents: &str, modified_ms: u64) -> XrayFileStamp {
     .and_then(|file| file.set_modified(modified))
     .expect("the file's time is set");
 
-  let metadata: Metadata = fs::metadata(&path).expect("the file is there");
+  let metadata: Metadata = xrf_fs::metadata(&path).expect("the file is there");
 
   XrayFileStamp::of(&metadata)
 }

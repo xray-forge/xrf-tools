@@ -18,7 +18,7 @@ impl EditableScenePartSource for EditableScenePartDirectory {
 
     let mut names: Vec<String> = Vec::new();
 
-    for entry in std::fs::read_dir(&self.directory)? {
+    for entry in xrf_fs::read_dir(&self.directory)? {
       let entry = entry?;
 
       if entry.file_type()?.is_file()
@@ -34,7 +34,7 @@ impl EditableScenePartSource for EditableScenePartDirectory {
   fn read_file(&self, name: &str) -> XrfResult<Vec<u8>> {
     let path: PathBuf = self.directory.join(name);
 
-    std::fs::read(&path).map_err(|error| {
+    xrf_fs::read(&path).map_err(|error| {
       XrfError::io(
         format!("Level part {} was not read: {error}", format_path(&path)),
         error.kind(),

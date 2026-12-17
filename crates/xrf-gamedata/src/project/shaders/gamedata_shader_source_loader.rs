@@ -73,7 +73,6 @@ impl XrayShaderSourceLoader for GamedataShaderSourceLoader<'_> {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_error::XrfResult;
@@ -96,8 +95,8 @@ mod tests {
   fn a_header_is_read_once_for_each_loader_and_any_other_source_every_time() -> XrfResult {
     let root: PathBuf = GeneratedResources::create_dir("shaders/loader-headers")?;
 
-    fs::write(root.join("common.h"), "old")?;
-    fs::write(root.join("main.ps"), "old")?;
+    xrf_fs::write(root.join("common.h"), "old")?;
+    xrf_fs::write(root.join("main.ps"), "old")?;
 
     let search: XraySearch = mount(&root)?;
     let loader: GamedataShaderSourceLoader<'_> = GamedataShaderSourceLoader::new(&search);
@@ -106,8 +105,8 @@ mod tests {
     assert_eq!(loader.load_source(Path::new("main.ps"))?, Some(b"old".to_vec()));
     assert_eq!(loader.load_source(Path::new("absent.h"))?, None);
 
-    fs::write(root.join("common.h"), "new")?;
-    fs::write(root.join("main.ps"), "new")?;
+    xrf_fs::write(root.join("common.h"), "new")?;
+    xrf_fs::write(root.join("main.ps"), "new")?;
 
     assert_eq!(loader.load_source(Path::new("common.h"))?, Some(b"old".to_vec()));
     assert_eq!(loader.load_source(Path::new("main.ps"))?, Some(b"new".to_vec()));
@@ -117,7 +116,7 @@ mod tests {
       Some(b"new".to_vec())
     );
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -126,7 +125,7 @@ mod tests {
   fn a_cancelled_job_stops_a_header_already_held() -> XrfResult {
     let root: PathBuf = GeneratedResources::create_dir("shaders/loader-cancelled")?;
 
-    fs::write(root.join("common.h"), "float value;")?;
+    xrf_fs::write(root.join("common.h"), "float value;")?;
 
     let search: XraySearch = mount(&root)?;
     let job: JobHandle = JobHandle::inert();
@@ -137,7 +136,7 @@ mod tests {
 
     assert!(loader.load_source(Path::new("common.h")).is_err());
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }

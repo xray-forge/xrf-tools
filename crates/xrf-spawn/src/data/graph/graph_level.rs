@@ -83,7 +83,6 @@ impl LtxImportExport for GraphLevel {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
   use std::path::Path;
 
@@ -91,6 +90,7 @@ mod tests {
   use uuid::uuid;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
   use xrf_testing::{FileSlice, GeneratedResources};

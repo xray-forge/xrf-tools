@@ -1,9 +1,9 @@
-use std::fs::File;
 use std::panic;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use log::SetLoggerError;
+use xrf_fs::File;
 
 use crate::file::log_run::LogRun;
 use crate::levels::log_levels::LogLevels;

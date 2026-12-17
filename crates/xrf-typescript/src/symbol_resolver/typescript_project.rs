@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -138,7 +137,7 @@ impl TypeScriptConfig {
   /// The two failures are separated the way `TypeScriptSource::parse_file` separates its own: a configuration
   /// that cannot be read is an `XrfError::Io`, and one whose content is malformed an `XrfError::Invalid`.
   fn read(path: &Path) -> XrfResult<Self> {
-    let source: String = fs::read_to_string(path).map_err(|error| {
+    let source: String = xrf_fs::read_to_string(path).map_err(|error| {
       XrfError::io(
         format!(
           "Failed to read TypeScript configuration '{}': {error}",
@@ -169,7 +168,6 @@ struct TypeScriptCompilerOptions {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_testing::GeneratedResources;
@@ -179,7 +177,7 @@ mod tests {
   fn create_test_root(name: &str) -> PathBuf {
     let root: PathBuf = GeneratedResources::path(&format!("typescript-project/{name}"));
 
-    fs::create_dir_all(&root).unwrap();
+    xrf_fs::create_dir_all(&root).unwrap();
 
     root
   }
@@ -187,8 +185,8 @@ mod tests {
   fn write_source(root: &Path, name: &str, source: &str) {
     let path: PathBuf = root.join(name);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, source).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, source).unwrap();
   }
 
   fn resolve(root: &Path, specifier: &str) -> Option<PathBuf> {

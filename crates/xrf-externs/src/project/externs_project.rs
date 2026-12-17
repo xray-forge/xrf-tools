@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -53,7 +52,7 @@ impl ExternsProject {
     let source: &ExternSourceDescriptor = &declaration.source;
     // Stored with `/` separators regardless of platform, which `join` handles on both.
     let path: PathBuf = self.root.join(&source.path);
-    let content: String = fs::read_to_string(&path).map_err(|error| {
+    let content: String = xrf_fs::read_to_string(&path).map_err(|error| {
       XrfError::io(
         format!("Failed to read extern source '{}': {error}", format_path(&path)),
         error.kind(),

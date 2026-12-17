@@ -159,13 +159,13 @@ impl ParticleDomain {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
   use std::str::FromStr;
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter};
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
   use xrf_testing::{FileSlice, GeneratedResources};
 
   use crate::data::domain::particle_domain::ParticleDomain;

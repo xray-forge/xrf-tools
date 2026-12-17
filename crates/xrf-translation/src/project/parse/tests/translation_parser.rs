@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::{XrfError, XrfResult};
@@ -31,14 +30,14 @@ fn output(test_root: &str) -> XrfResult<PathBuf> {
   let path: PathBuf = GeneratedResources::path(&format!("{test_root}/output"));
 
   if path.exists() {
-    fs::remove_dir_all(&path)?;
+    xrf_fs::remove_dir_all(&path)?;
   }
 
   Ok(path)
 }
 
 fn read(path: &PathBuf) -> String {
-  fs::read_to_string(path).expect("Expected the written source")
+  xrf_fs::read_to_string(path).expect("Expected the written source")
 }
 
 /// Write a string table the way a shipped one is written: declared, and in its language's code page.
@@ -155,8 +154,8 @@ fn existing_text_survives_unless_overwrite_is_asked_for() -> XrfResult {
 
   GeneratedResources::write(&format!("{root}/eng/st_items.xml"), table("st_medkit", "Medkit"))?;
 
-  fs::create_dir_all(&output_dir)?;
-  fs::write(
+  xrf_fs::create_dir_all(&output_dir)?;
+  xrf_fs::write(
     output_dir.join("st_items.json"),
     r#"{"st_medkit":{"eng":"First aid kit"}}"#,
   )?;
@@ -382,8 +381,8 @@ fn linked_output(root: &str) -> XrfResult<Option<(PathBuf, PathBuf)>> {
   let sentinel: PathBuf = destination.join("sentinel");
   let output_dir: PathBuf = destination.join("output");
 
-  fs::create_dir_all(&sentinel)?;
-  fs::create_dir_all(&output_dir)?;
+  xrf_fs::create_dir_all(&sentinel)?;
+  xrf_fs::create_dir_all(&output_dir)?;
 
   if !HostFilesystem::link_directory(&sentinel, &output_dir.join("ui")) {
     return Ok(None);

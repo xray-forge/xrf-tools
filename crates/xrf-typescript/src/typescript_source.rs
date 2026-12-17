@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -28,7 +27,7 @@ impl TypeScriptSource {
   /// Caller-supplied input decides both failures, so neither aborts: a source that cannot be read is
   /// an `XrfError::Io` and any syntax diagnostic an `XrfError::Invalid` naming the position it holds.
   pub fn parse_file(path: &Path) -> XrfResult<Self> {
-    let text: String = fs::read_to_string(path).map_err(|error| {
+    let text: String = xrf_fs::read_to_string(path).map_err(|error| {
       XrfError::io(
         format!("Failed to read TypeScript file {}: {error}.", format_path(path)),
         error.kind(),
@@ -96,7 +95,6 @@ impl TypeScriptSource {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::io::ErrorKind;
   use std::path::{Path, PathBuf};
 
@@ -109,8 +107,8 @@ mod tests {
   fn write_source(name: &str, source: &str) -> PathBuf {
     let path: PathBuf = GeneratedResources::path(&format!("typescript-parser/{name}"));
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(&path, source).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(&path, source).unwrap();
 
     path
   }

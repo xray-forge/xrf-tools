@@ -1,6 +1,5 @@
 //! What a verification sweep reports about how far it has got.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,8 +18,8 @@ use crate::project::gamedata_verification_type::GamedataVerificationType;
 fn open(name: &str) -> (GamedataProject, PathBuf) {
   let root: PathBuf = GeneratedResources::path(&format!("gamedata_progress/{name}"));
 
-  fs::create_dir_all(root.join("configs")).expect("configs directory");
-  fs::write(root.join("configs/system.ltx"), "[system]\nversion = 1\n").expect("system config");
+  xrf_fs::create_dir_all(root.join("configs")).expect("configs directory");
+  xrf_fs::write(root.join("configs/system.ltx"), "[system]\nversion = 1\n").expect("system config");
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
     root: root.clone(),
@@ -89,7 +88,7 @@ fn a_sweep_counts_each_selected_check_once() {
     );
   }
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -112,5 +111,5 @@ fn a_check_running_alone_reports_its_own_levels_beneath_the_checks_level() {
   );
   assert_eq!(checks_counts(&reported).last(), Some(&(1, Some(1))));
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }

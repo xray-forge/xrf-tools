@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -53,7 +52,7 @@ impl XrayDiskJournal {
 
   /// Removes the journal once what it names is settled.
   pub(crate) fn remove(&self) {
-    if let Err(error) = fs::remove_file(&self.path) {
+    if let Err(error) = xrf_fs::remove_file(&self.path) {
       log::warn!(
         "Could not remove the commit journal {}: {error}",
         format_path(&self.path)
@@ -74,7 +73,7 @@ impl XrayDiskJournal {
     let journal: Self = Self {
       path: path.to_path_buf(),
     };
-    let text: String = match fs::read_to_string(path) {
+    let text: String = match xrf_fs::read_to_string(path) {
       Ok(text) => text,
       Err(error) => {
         log::warn!("Could not read the commit journal {}: {error}", format_path(path));

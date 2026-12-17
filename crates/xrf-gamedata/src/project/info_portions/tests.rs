@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -32,8 +31,8 @@ impl InfoPortionTree {
   fn with(self, relative: &str, contents: &str) -> Self {
     let path: PathBuf = self.root.join(relative);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, contents).unwrap();
 
     self
   }
@@ -53,7 +52,7 @@ impl InfoPortionTree {
 
 impl Drop for InfoPortionTree {
   fn drop(&mut self) {
-    let _ = fs::remove_dir_all(&self.root);
+    let _ = xrf_fs::remove_dir_all(&self.root);
   }
 }
 

@@ -247,10 +247,10 @@ impl LevelGeometryStep {
         continue;
       }
 
-      let object: Vec<u8> = std::fs::read(path)
+      let object: Vec<u8> = xrf_fs::read(path)
         .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
       let thumbnail: Option<Vec<u8>> =
-        std::fs::read(path.with_extension(LevelSceneLibraryFile::THUMBNAIL_EXTENSION)).ok();
+        xrf_fs::read(path.with_extension(LevelSceneLibraryFile::THUMBNAIL_EXTENSION)).ok();
 
       objects.push(LevelSceneLibraryObject {
         reference: reference.clone(),

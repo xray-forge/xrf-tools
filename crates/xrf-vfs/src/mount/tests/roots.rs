@@ -1,6 +1,5 @@
 #[cfg(any(unix, windows))]
 use std::ffi::OsString;
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -14,8 +13,8 @@ fn root(name: &str, logical: &str) -> PathBuf {
 
   let path: PathBuf = root.join(logical.replace('\\', "/"));
 
-  fs::create_dir_all(path.parent().expect("entry parent")).expect("root directory");
-  fs::write(&path, b"payload").expect("root file");
+  xrf_fs::create_dir_all(path.parent().expect("entry parent")).expect("root directory");
+  xrf_fs::write(&path, b"payload").expect("root file");
 
   root
 }
@@ -186,8 +185,8 @@ fn opens_a_non_unicode_root_without_changing_its_address() {
   let root: PathBuf = base.join(non_unicode_component());
   let asset: PathBuf = root.join("configs/system.ltx");
 
-  fs::create_dir_all(asset.parent().expect("entry parent")).expect("non-Unicode root directory");
-  fs::write(&asset, b"payload").expect("root file");
+  xrf_fs::create_dir_all(asset.parent().expect("entry parent")).expect("non-Unicode root directory");
+  xrf_fs::write(&asset, b"payload").expect("root file");
 
   let spec: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);
 
@@ -199,7 +198,7 @@ fn opens_a_non_unicode_root_without_changing_its_address() {
   );
 
   // Not left behind: the CI cache archives `target/` with tar, which cannot read a name that is not valid Unicode.
-  fs::remove_dir_all(&base).expect("non-Unicode root removal");
+  xrf_fs::remove_dir_all(&base).expect("non-Unicode root removal");
 }
 
 #[cfg(any(unix, windows))]
@@ -249,7 +248,7 @@ fn lists_each_installation_its_roots_sit_in_once_asset_first() {
   let second: PathBuf = root("installations/second", "fsgame.ltx");
   let bare: PathBuf = root("installations/bare", "configs/system.ltx");
 
-  fs::create_dir_all(first.join("gamedata")).expect("gamedata");
+  xrf_fs::create_dir_all(first.join("gamedata")).expect("gamedata");
 
   let roots: XrayRoots = XrayRoots {
     asset: Some(second.join("gamedata/meshes/a.ogf")),
@@ -267,7 +266,7 @@ fn lists_each_installation_its_roots_sit_in_once_asset_first() {
 fn lists_an_enhanced_edition_installation_by_its_game_named_fsgame() {
   let installation: PathBuf = root("installations/enhanced_edition", "fsgame_cs.ltx");
 
-  fs::create_dir_all(installation.join("gamedata/textures")).expect("gamedata");
+  xrf_fs::create_dir_all(installation.join("gamedata/textures")).expect("gamedata");
 
   let roots: XrayRoots = XrayRoots::one(installation.join("gamedata/textures"), XrayMountMode::Auto);
 

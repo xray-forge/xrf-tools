@@ -1,10 +1,8 @@
-use std::fs;
-use std::fs::{DirEntry, ReadDir};
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
-use xrf_fs::format_path;
+use xrf_fs::{DirEntry, ReadDir, format_path};
 
 use crate::pack::config::ArchivePackConfig;
 
@@ -29,7 +27,7 @@ impl ArchivePublishedSet {
   pub(crate) fn read(config: &ArchivePackConfig) -> XrfResult<Self> {
     // Every volume of the set opens with the name a single-volume set is published under.
     let prefix: String = config.single_volume_name();
-    let entries: ReadDir = match fs::read_dir(&config.destination) {
+    let entries: ReadDir = match xrf_fs::read_dir(&config.destination) {
       Ok(entries) => entries,
       Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Self { volumes: Vec::new() }),
       Err(error) => return Err(error.into()),
@@ -71,7 +69,7 @@ impl ArchivePublishedSet {
   /// its way to the caller, and a cleanup that could fail the run would replace a real diagnosis with its own.
   pub(crate) fn remove_all(&self) {
     for volume in &self.volumes {
-      if let Err(error) = fs::remove_file(volume) {
+      if let Err(error) = xrf_fs::remove_file(volume) {
         log::warn!(
           "Could not remove '{}' left by a failed archive pack: {error}",
           format_path(volume)

@@ -1,11 +1,10 @@
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_fs::{StagedFile, UnpackedDirectory, open_file};
+use xrf_fs::{File, StagedFile, UnpackedDirectory, open_file};
 use xrf_ltx::{LtxRecordReader, LtxRecordWriter};
 
 use crate::level::level_spawn_export::LevelSpawnExport;
@@ -188,7 +187,6 @@ impl LevelSpawnFile {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_chunk::ChunkWriter;
@@ -216,7 +214,7 @@ mod tests {
   ) -> XrfResult<(LevelSpawnFile, LevelSpawnExport, String)> {
     let path: PathBuf = GeneratedResources::create_dir(directory)?;
     let export: LevelSpawnExport = list.export_to_path(&path)?;
-    let text: String = fs::read_to_string(path.join(LevelSpawnFile::UNPACKED_FILE_NAME))?;
+    let text: String = xrf_fs::read_to_string(path.join(LevelSpawnFile::UNPACKED_FILE_NAME))?;
     let imported: LevelSpawnFile = LevelSpawnFile::import_from_path(&path)?;
 
     Ok((imported, export, text))
@@ -316,7 +314,7 @@ mod tests {
     let bolt: LevelSpawnObject = LevelSpawnObjects::bolt(0)?;
     let path: PathBuf = GeneratedResources::create_dir("level_spawn_file/verbatim_typed")?;
 
-    fs::write(
+    xrf_fs::write(
       path.join(LevelSpawnFile::UNPACKED_FILE_NAME),
       format!(
         "[0]\r\nform = verbatim\r\nreason = edited by hand\r\nsection = bolt\r\nname = zat_bolt\r\nscript_game_id = 0\r\n\
@@ -337,7 +335,7 @@ mod tests {
   fn refuses_a_record_of_another_form() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("level_spawn_file/other_form")?;
 
-    fs::write(
+    xrf_fs::write(
       path.join(LevelSpawnFile::UNPACKED_FILE_NAME),
       "[0]\r\nform = sketch\r\n",
     )?;

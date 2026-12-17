@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
-use xrf_fs::{StagedFile, open_file};
+use xrf_fs::{File, StagedFile, open_file};
 
 use crate::chunks::thm_bump_chunk::ThmBumpChunk;
 use crate::chunks::thm_chunks::ThmChunks;

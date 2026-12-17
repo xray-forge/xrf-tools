@@ -1,9 +1,8 @@
-use std::fs::{self, OpenOptions};
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use xrf_fs::StagedFile;
+use xrf_fs::{OpenOptions, StagedFile};
 
 /// One client's cache: a directory of entries, each written atomically. An entry's modification time is its last use,
 /// set on write and refreshed on read, so prunes need no shared index.
@@ -33,8 +32,8 @@ impl AppCacheStore {
   /// Reads `entry` and marks it used; `None` when it is missing or unreadable.
   pub fn read(&self, entry: &str) -> Option<Vec<u8>> {
     let path: PathBuf = self.directory.join(entry);
-    let bytes: Vec<u8> = fs::read(&path).ok()?;
-    let last_used: Option<SystemTime> = fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
+    let bytes: Vec<u8> = xrf_fs::read(&path).ok()?;
+    let last_used: Option<SystemTime> = xrf_fs::metadata(&path).and_then(|metadata| metadata.modified()).ok();
 
     log::info!(
       "Read the {} cache's '{entry}' ({} bytes), last used {}",

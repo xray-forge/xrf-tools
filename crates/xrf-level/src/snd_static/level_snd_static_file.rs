@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::snd_static::level_snd_static_sound::LevelSndStaticSound;
 

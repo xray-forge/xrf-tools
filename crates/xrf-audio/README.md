@@ -22,14 +22,14 @@ fn main() -> xrf_error::XrfResult {
   let _output = AudioOutput::start(mixer, AudioOutputChoice::SystemDefault)?;
 
   // A short sound, decoded once and shared by every voice that plays it.
-  let shot: Arc<[u8]> = std::fs::read("gamedata/sounds/weapons/shot.ogg")?.into();
+  let shot: Arc<[u8]> = xrf_fs::read("gamedata/sounds/weapons/shot.ogg")?.into();
   let sound = Arc::new(DecodedSound::decode(shot)?);
   let source = VoiceSource::Decoded { sound, start_frame: 0, is_looped: false };
 
   engine.play(AudioPlay::new(source, AudioBus::World)).expect("a voice is free");
 
   // A long one, decoded on a thread of its own as it plays.
-  let music: Arc<[u8]> = std::fs::read("gamedata/sounds/music/credits.ogg")?.into();
+  let music: Arc<[u8]> = xrf_fs::read("gamedata/sounds/music/credits.ogg")?.into();
   let format = SoundDecoder::open(music.clone())?.get_format();
   let reader = SoundStream::start(music, format, SoundStreamStart { frame: 0, is_looped: true })?;
   let voice = engine.play(AudioPlay::new(VoiceSource::Streamed(reader), AudioBus::Music)).expect("a voice is free");

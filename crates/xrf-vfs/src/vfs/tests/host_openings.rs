@@ -1,7 +1,6 @@
 //! What the host opens of a plan before its mount lock: served as opened where nothing on disk changed since, opened
 //! again where a change ran meanwhile, published or not, and never settling a commit's journal outside the lock.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -56,7 +55,7 @@ fn mounts_what_it_opened_where_nothing_changed_since() {
   let root: PathBuf = directory("opening_kept", &["inner/configs/system.ltx"]);
   let (host, inner, opening) = open_inner(&root);
 
-  fs::write(root.join("inner/configs/behind.ltx"), "behind").expect("file written");
+  xrf_fs::write(root.join("inner/configs/behind.ltx"), "behind").expect("file written");
 
   assert_eq!(list(&mount(&host, &inner, opening)), ["configs\\system.ltx"]);
 }
@@ -93,7 +92,7 @@ fn opens_again_where_a_commit_failed_since() {
   let outer: XraySearch = host.search(&roots(&root)).expect("the outer root is found");
   let revision = host.get_vfs().get_revision();
 
-  fs::write(root.join("inner/configs/behind.ltx"), "behind").expect("file written");
+  xrf_fs::write(root.join("inner/configs/behind.ltx"), "behind").expect("file written");
 
   // Refused, as the file it would create stands there already.
   assert!(
@@ -122,9 +121,9 @@ fn leaves_a_journal_to_the_mount() {
   let kept: PathBuf = configs.join(".system.ltx.xrf-replaced-1-1");
   let journal: PathBuf = configs.join(".system.ltx.xrf-commit-1-3");
 
-  fs::copy(&system, &kept).expect("the original is kept");
-  fs::write(&system, "swapped").expect("file swapped");
-  fs::write(&created, "created").expect("file created");
+  xrf_fs::copy(&system, &kept).expect("the original is kept");
+  xrf_fs::write(&system, "swapped").expect("file swapped");
+  xrf_fs::write(&created, "created").expect("file created");
   XrayDiskJournal::write_for_test(
     &journal,
     false,
@@ -141,11 +140,11 @@ fn leaves_a_journal_to_the_mount() {
   let beside: XrayHostOpening = host.open(&plan, false);
 
   assert!(journal.exists() && kept.exists() && created.exists());
-  assert_eq!(fs::read(&system).expect("the file reads"), b"swapped");
+  assert_eq!(xrf_fs::read(&system).expect("the file reads"), b"swapped");
 
   assert_eq!(list(&mount(&host, &plan, opening)), ["configs\\system.ltx"]);
   assert!(!journal.exists() && !kept.exists() && !created.exists());
-  assert_eq!(fs::read(&system).expect("the file reads"), b"opening_journal");
+  assert_eq!(xrf_fs::read(&system).expect("the file reads"), b"opening_journal");
 
   assert!(!beside.sources.is_whole());
   assert_ne!(

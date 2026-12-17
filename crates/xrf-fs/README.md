@@ -17,6 +17,16 @@ and mounted lookup are [xrf-vfs](../xrf-vfs/README.md)'s; file extensions are
 Everything is exported flat from the crate root (`xrf_fs::StagedFile`, `xrf_fs::HostDestination`). The sources are
 grouped like the sections below: `access/`, `binary/`, `host_path/`, `source/`, `staging/`, `unpacked/` and `written/`.
 
+## The standard library's calls
+
+Crates take `std::fs` from here too, tests included: `xrf_fs::read_dir`, `xrf_fs::create_dir_all`, `xrf_fs::File`. Where
+nothing is added, the item is `std::fs`'s own, re-exported in [lib.rs](src/lib.rs), and a call that gains behaviour is
+replaced there without its callers changing their import.
+
+- Reach for the crate's own first: `read_file` and `open_file` name the file they could not read, and `StagedFile` never
+  leaves a half-written one, where `read`, `File::open` and `write` do neither.
+- Build scripts keep `std::fs`, as do `xrf-error` and `xrf-collections`, which this crate depends on.
+
 ## Opening a file
 
 `open_file(path, failure)` opens a file for reading and `read_file(path, failure)` reads one whole. `failure` says which

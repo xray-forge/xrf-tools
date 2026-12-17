@@ -1,7 +1,6 @@
 //! Equipment extraction writes one icon per section name, cut from the source at its grid slot, so the name must not
 //! be able to leave the destination and the slot must lie inside the source.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use image::{Rgba, RgbaImage};
@@ -18,7 +17,7 @@ const SENTINEL: &[u8] = b"sentinel";
 fn create_root(name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("equipment-unpack/{name}")).expect("test root");
 
-  fs::write(root.join("victim.dds"), SENTINEL).expect("sentinel beside the destination");
+  xrf_fs::write(root.join("victim.dds"), SENTINEL).expect("sentinel beside the destination");
 
   root
 }
@@ -49,7 +48,7 @@ fn options_for(root: &Path, sections: &[&str]) -> EquipmentSpriteUnpackOptions {
 }
 
 fn list_output(root: &Path) -> Vec<PathBuf> {
-  fs::read_dir(root.join("out"))
+  xrf_fs::read_dir(root.join("out"))
     .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
     .unwrap_or_default()
 }
@@ -80,7 +79,7 @@ fn refuses_a_section_name_that_leaves_the_destination() {
       "section '{section}' must be refused by name"
     );
     assert_eq!(
-      fs::read(root.join("victim.dds")).expect("sentinel"),
+      xrf_fs::read(root.join("victim.dds")).expect("sentinel"),
       SENTINEL,
       "'{section}' overwrote the sentinel"
     );
@@ -96,7 +95,7 @@ fn writes_each_icon_under_its_section_name_as_spelled() {
 
   assert!(root.join("out").join("wpn_AK74.dds").is_file());
   assert!(root.join("out").join("wpn ak74 (old).dds").is_file());
-  assert_eq!(fs::read(root.join("victim.dds")).expect("sentinel"), SENTINEL);
+  assert_eq!(xrf_fs::read(root.join("victim.dds")).expect("sentinel"), SENTINEL);
 }
 
 #[test]

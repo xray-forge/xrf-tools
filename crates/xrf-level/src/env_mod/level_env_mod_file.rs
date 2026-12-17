@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::XrfResult;
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::env_mod::level_env_modifier::LevelEnvModifier;
 

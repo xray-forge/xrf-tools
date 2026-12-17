@@ -1,6 +1,7 @@
-use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::PathBuf;
+
+use xrf_fs::{File, OpenOptions};
 
 /// Open log file and its path, held on Windows without delete sharing.
 pub struct LogFile {

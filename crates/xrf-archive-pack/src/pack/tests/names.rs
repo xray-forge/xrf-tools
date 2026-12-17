@@ -40,7 +40,7 @@ fn refuses_a_source_file_whose_host_name_is_not_valid_unicode() {
     &[("configs\\system.ltx", CONFIG)],
   );
 
-  std::fs::write(
+  xrf_fs::write(
     config.source.join("configs").join(OsStr::from_bytes(b"broken\xff.ltx")),
     CONFIG,
   )

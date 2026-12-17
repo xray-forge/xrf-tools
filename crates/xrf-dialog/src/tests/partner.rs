@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_character::{CharacterProfile, SpecificCharacter};
@@ -58,11 +57,11 @@ fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("partner/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::write(gameplay.join("character_dialogs.xml"), CHARACTER_DIALOGS)?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::write(gameplay.join("character_dialogs.xml"), CHARACTER_DIALOGS)?;
 
   for (file, content) in files {
-    fs::write(gameplay.join(file), content)?;
+    xrf_fs::write(gameplay.join(file), content)?;
   }
 
   Ok(root)
@@ -73,7 +72,7 @@ fn read_partners(name: &str, files: &[(&str, &str)]) -> XrfResult<DialogPartners
   let root: PathBuf = lay_out(name, files)?;
   let partners: DialogPartners = DialogPartners::from_search(&open(&root)?, DialogProjectMode::DIALOGS_PREFIX)?;
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(partners)
 }
@@ -320,7 +319,7 @@ fn reads_only_the_listed_files_and_reports_a_missing_one() -> XrfResult {
   };
   let partners: DialogPartners = DialogPartners::from_listed(&open(&root)?, DialogProjectMode::DIALOGS_PREFIX, &listed);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   assert!(partners.find_profile("snag").is_some());
   assert!(partners.find_profile("stray").is_none());
@@ -377,7 +376,7 @@ fn lists_partner_files_by_name_without_the_parts_they_include() -> XrfResult {
   )?;
   let named: Vec<String> = DialogPartners::list_named_files(&open(&root)?, DialogProjectMode::DIALOGS_PREFIX)?;
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   assert_eq!(
     named,

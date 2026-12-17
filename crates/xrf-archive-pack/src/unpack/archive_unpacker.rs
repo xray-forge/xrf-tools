@@ -1,13 +1,11 @@
 use std::collections::hash_map::Entry;
-use std::fs;
-use std::fs::File;
 use std::path::Path;
 use std::time::Duration;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostDestination, HostRelativePath, format_path};
+use xrf_fs::{File, HostDestination, HostRelativePath, format_path};
 use xrf_vfs::XrayLogicalPath;
 
 use crate::path::{parse_host_relative, relative_to_prefix};
@@ -132,7 +130,7 @@ impl ArchiveUnpacker {
     }
 
     if let Some(parent) = destination.as_ref().parent() {
-      fs::create_dir_all(parent)?;
+      xrf_fs::create_dir_all(parent)?;
     }
 
     // One entry, so only its volume is opened, for the length of this call.

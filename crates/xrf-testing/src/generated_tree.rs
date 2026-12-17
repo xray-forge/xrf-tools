@@ -73,7 +73,6 @@ impl GeneratedTree {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::io::Result as IoResult;
   use std::path::PathBuf;
 
@@ -88,13 +87,13 @@ mod tests {
       tree.get_root().join("configs").join("weapons").join("w_ak.ltx")
     );
     assert_eq!(
-      fs::read_to_string(tree.get_root().join("configs/weapons/w_ak.ltx"))?,
+      xrf_fs::read_to_string(tree.get_root().join("configs/weapons/w_ak.ltx"))?,
       "[wpn_ak]\n"
     );
 
     let tree: GeneratedTree = GeneratedTree::create("generated_tree/written")?;
 
-    assert_eq!(fs::read_dir(tree.get_root())?.count(), 0);
+    assert_eq!(xrf_fs::read_dir(tree.get_root())?.count(), 0);
 
     Ok(())
   }
@@ -111,8 +110,8 @@ mod tests {
       ],
     )?;
 
-    assert_eq!(fs::read(root.join("fsgame.ltx"))?, b"alias");
-    assert_eq!(fs::read(root.join("gamedata/configs/system.ltx"))?, [0xEF, 0xBB]);
+    assert_eq!(xrf_fs::read(root.join("fsgame.ltx"))?, b"alias");
+    assert_eq!(xrf_fs::read(root.join("gamedata/configs/system.ltx"))?, [0xEF, 0xBB]);
     assert!(
       !root.join("leftover.txt").exists(),
       "an earlier tree's files are cleared"
@@ -125,8 +124,8 @@ mod tests {
   fn fills_a_tree_with_files_that_hold_the_same() -> IoResult<()> {
     let root: PathBuf = GeneratedTree::fill_with("generated_tree/alike", &["a.ogf", "meshes/b.ogf"], "payload")?;
 
-    assert_eq!(fs::read_to_string(root.join("a.ogf"))?, "payload");
-    assert_eq!(fs::read_to_string(root.join("meshes/b.ogf"))?, "payload");
+    assert_eq!(xrf_fs::read_to_string(root.join("a.ogf"))?, "payload");
+    assert_eq!(xrf_fs::read_to_string(root.join("meshes/b.ogf"))?, "payload");
 
     Ok(())
   }

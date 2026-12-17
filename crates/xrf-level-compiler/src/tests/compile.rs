@@ -24,10 +24,10 @@ fn level(name: &str, files: &[&str]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
   let level: PathBuf = root.join("levels").join("test_level");
 
-  std::fs::create_dir_all(&level)?;
+  xrf_fs::create_dir_all(&level)?;
 
   for file in files {
-    std::fs::write(level.join(file), b"")?;
+    xrf_fs::write(level.join(file), b"")?;
   }
 
   Ok(level)
@@ -37,7 +37,7 @@ fn level(name: &str, files: &[&str]) -> XrfResult<PathBuf> {
 fn gamedata(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), name))?;
 
-  std::fs::write(root.join(ShaderCompilerFile::FILE_NAME), b"")?;
+  xrf_fs::write(root.join(ShaderCompilerFile::FILE_NAME), b"")?;
 
   Ok(root)
 }
@@ -53,7 +53,7 @@ fn write_ground_thm(level: &Path, flags: ThmTextureFlags) -> XrfResult {
     height: 4,
     ..ThmTextureParamChunk::default()
   });
-  std::fs::create_dir_all(&textures)?;
+  xrf_fs::create_dir_all(&textures)?;
   thumbnail.write_to_path(&textures.join("ground.thm"))
 }
 
@@ -217,8 +217,8 @@ fn counts_every_file_a_step_writes_and_every_earlier_page_as_the_compiles() -> X
     )
   };
 
-  std::fs::create_dir_all(level.join("terrain"))?;
-  std::fs::write(level.join("terrain").join("terrain_Lm.dds"), b"")?;
+  xrf_fs::create_dir_all(level.join("terrain"))?;
+  xrf_fs::write(level.join("terrain").join("terrain_Lm.dds"), b"")?;
 
   // The geometry writes over its own files and every page an earlier compile left, in any case; an input is not one.
   assert_eq!(
@@ -258,7 +258,7 @@ fn counts_an_implicitly_lit_textures_maps_among_the_geometry_steps_outputs() -> 
       DdsMipmaps::Disabled,
     )?)?
     .write_to_path(&textures.join("ground.dds"))?;
-  std::fs::write(level.join("ground_lm.dds"), b"earlier")?;
+  xrf_fs::write(level.join("ground_lm.dds"), b"earlier")?;
 
   let check = |steps: &[LevelCompileStep], is_forced: bool| {
     let request: LevelCompileRequest = LevelCompileRequest {
@@ -300,7 +300,7 @@ fn checks_a_build_by_what_it_writes_before_it_writes() -> XrfResult {
   };
 
   // An earlier build's details are gone once a build of none is written.
-  std::fs::write(level.join("build.details"), b"")?;
+  xrf_fs::write(level.join("build.details"), b"")?;
 
   let details: String = check(&[LevelCompileStep::Details]).unwrap_err().to_string();
   let textures: String = check(&[LevelCompileStep::Geometry]).unwrap_err().to_string();

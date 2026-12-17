@@ -1,6 +1,6 @@
+use std::env;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::{env, fs};
 
 use crate::install_layout::InstallLayout;
 
@@ -97,9 +97,9 @@ impl DataDirectories {
   fn is_writable(directory: &Path) -> bool {
     let probe: PathBuf = directory.join(format!(".xrf-write-probe-{}", std::process::id()));
 
-    match fs::write(&probe, []) {
+    match xrf_fs::write(&probe, []) {
       Ok(()) => {
-        let _ = fs::remove_file(&probe);
+        let _ = xrf_fs::remove_file(&probe);
 
         true
       }

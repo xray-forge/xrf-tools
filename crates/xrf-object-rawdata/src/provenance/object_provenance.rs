@@ -83,7 +83,7 @@ impl ObjectProvenance {
   /// Returns an error when a sidecar stands there but cannot be read or is not one.
   pub fn read_beside(object: &Path) -> XrfResult<Option<Self>> {
     let sidecar: PathBuf = Self::sidecar_path(object);
-    let text: String = match std::fs::read_to_string(&sidecar) {
+    let text: String = match xrf_fs::read_to_string(&sidecar) {
       Ok(text) => text,
       Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
       Err(error) => {

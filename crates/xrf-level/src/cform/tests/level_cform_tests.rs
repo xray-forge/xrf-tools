@@ -295,10 +295,10 @@ fn reads_the_edge_material_ids_from_memory_and_from_a_file() -> XrfResult {
 
   let path = GeneratedResources::write("cform/edge_materials.cform", &bytes)?;
   let from_file =
-    LevelCformFile::read_with_materials_from_chunk(&mut ChunkReader::from_file(std::fs::File::open(&path)?)?)?;
+    LevelCformFile::read_with_materials_from_chunk(&mut ChunkReader::from_file(xrf_fs::File::open(&path)?)?)?;
   let from_memory = LevelCformFile::read_with_materials_from_chunk(&mut ChunkReader::from_vec(bytes)?)?;
 
-  std::fs::remove_file(path)?;
+  xrf_fs::remove_file(path)?;
 
   assert_eq!(
     from_memory.1.get_ids().iter().copied().collect::<Vec<u16>>(),

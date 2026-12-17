@@ -173,7 +173,7 @@ impl Scene {
       height: 4,
       ..ThmTextureParamChunk::default()
     });
-    std::fs::create_dir_all(path.parent().unwrap_or(root))?;
+    xrf_fs::create_dir_all(path.parent().unwrap_or(root))?;
     thumbnail.write_to_path(&path.with_extension("thm"))
   }
 
@@ -264,13 +264,13 @@ fn refuses_what_stops_the_sdk_s_lighter() -> XrfResult {
   // A texture with no .thm.
   let unthumbed: Scene = Scene::new("refusals_thm")?;
 
-  std::fs::remove_file(unthumbed.roots[0].join("wall.thm"))?;
+  xrf_fs::remove_file(unthumbed.roots[0].join("wall.thm"))?;
   assert!(error(unthumbed.load(&Scene::faces(&[0]))).contains("such as wall"));
 
   // An alpha image missing. One of another size than its .thm is taken as it is.
   let unimaged: Scene = Scene::new("refusals_image")?;
 
-  std::fs::remove_file(unimaged.roots[1].join("trees").join("leaf.dds"))?;
+  xrf_fs::remove_file(unimaged.roots[1].join("trees").join("leaf.dds"))?;
   assert!(error(unimaged.load(&Scene::faces(&[1]))).contains("trees\\leaf has no .dds"));
   Scene::write_leaf(&unimaged.roots[1].join("trees").join("leaf.dds"), 4)?;
   assert_eq!(

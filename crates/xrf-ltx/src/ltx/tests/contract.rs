@@ -1,6 +1,5 @@
 //! The standard-LTX contract, pinned as a whole rather than a rule at a time.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -541,7 +540,7 @@ fn reads_and_writes_windows_1251_bytes_unchanged() -> XrfResult {
   ]
   .concat();
 
-  fs::write(&path, &contents)?;
+  xrf_fs::write(&path, &contents)?;
 
   let ltx: Ltx = Ltx::read_from_path(&path)?;
 
@@ -551,7 +550,7 @@ fn reads_and_writes_windows_1251_bytes_unchanged() -> XrfResult {
 
   ltx.write_to_path(&round_tripped)?;
 
-  assert_eq!(fs::read(&round_tripped)?, contents);
+  assert_eq!(xrf_fs::read(&round_tripped)?, contents);
 
   Ok(())
 }

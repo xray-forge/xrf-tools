@@ -1,4 +1,3 @@
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
@@ -29,7 +28,7 @@ fn unpack_preserves_empty_files_and_directories() {
 
   assert!(out.join("configs").join("empty").is_dir());
   assert_eq!(
-    fs::metadata(out.join("configs").join("empty.ltx"))
+    xrf_fs::metadata(out.join("configs").join("empty.ltx"))
       .expect("empty file")
       .len(),
     0
@@ -54,7 +53,7 @@ fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
   // holds only volumes it read, and unpacking opens every one of them before it writes anything.
   let volumes: PathBuf = directory.join(OsStr::from_bytes(b"vol\xff"));
 
-  fs::create_dir_all(&volumes).expect("a directory whose name is not valid Unicode");
+  xrf_fs::create_dir_all(&volumes).expect("a directory whose name is not valid Unicode");
 
   let project: ArchiveProject = create_project(&volumes, &[Entry::stored("configs\\system.ltx", b"[section]")]);
   let out: PathBuf = directory.join(OsStr::from_bytes(b"out\xff"));
@@ -62,7 +61,7 @@ fn unpack_renders_a_summary_for_paths_that_are_not_valid_unicode() {
 
   // The write really did complete: the panic used to happen after this file was already on disk.
   assert_eq!(
-    fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
+    xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
     "[section]"
   );
 
@@ -85,7 +84,7 @@ fn unpack_writes_a_file_on_a_single_worker_without_a_runtime() {
   unpack_with(ONE, &project, &out).expect("unpack");
 
   assert_eq!(
-    fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
+    xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
     "[section]"
   );
 }
@@ -111,11 +110,11 @@ fn unpack_writes_every_entry_across_several_workers() {
 
   assert!(out.join("configs").join("empty").is_dir());
   assert_eq!(
-    fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
+    xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("written file"),
     "[section]"
   );
   assert_eq!(
-    fs::read(out.join("configs").join("alife.ltx")).expect("written file"),
+    xrf_fs::read(out.join("configs").join("alife.ltx")).expect("written file"),
     COMPRESSIBLE
   );
 }

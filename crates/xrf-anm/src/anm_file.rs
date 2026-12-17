@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::path::Path;
 use std::time::Duration;
 
@@ -6,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use xrf_animation_envelope::{AnimationChannel, AnimationEnvelope, AnimationPlayback};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 use xrf_math::Vector3d;
 
 use crate::anm_channel::AnmChannel;

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use image::{DynamicImage, ImageFormat, ImageResult, RgbaImage};
@@ -36,7 +35,7 @@ impl ImageFileReader {
   pub fn decode(path: &Path) -> ImageResult<DynamicImage> {
     let format: ImageFormat = ImageFormat::from_path(path)?;
 
-    image::load_from_memory_with_format(&fs::read(path)?, format)
+    image::load_from_memory_with_format(&xrf_fs::read(path)?, format)
   }
 }
 

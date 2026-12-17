@@ -9,7 +9,6 @@
 //! Tests in one binary share that scratch root and run in parallel, so each scopes its files to its own
 //! subdirectory.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_testing::GeneratedResources;
@@ -76,7 +75,7 @@ fn descriptor_asset() -> Vec<u8> {
 /// Write an asset to the scratch tree, pack it into a second file, and hand back both paths.
 fn pack_asset(scope: &str, name: &str, asset: &[u8]) -> (Vec<u8>, PathBuf) {
   let source_path: PathBuf = GeneratedResources::write(&format!("{scope}/{name}"), asset).expect("sample asset writes");
-  let source: Vec<u8> = fs::read(&source_path).expect("sample asset reads back");
+  let source: Vec<u8> = xrf_fs::read(&source_path).expect("sample asset reads back");
 
   assert_eq!(source, asset, "sample asset survives its own trip to disk");
 
@@ -88,7 +87,7 @@ fn pack_asset(scope: &str, name: &str, asset: &[u8]) -> (Vec<u8>, PathBuf) {
 }
 
 fn unpack_file(path: &Path) -> Vec<u8> {
-  let packed: Vec<u8> = fs::read(path).expect("packed file reads back");
+  let packed: Vec<u8> = xrf_fs::read(path).expect("packed file reads back");
 
   LzhufDecoder::decompress(&packed).expect("packed file unpacks")
 }
@@ -150,7 +149,7 @@ fn packs_each_sample_asset_into_its_own_file() {
 fn packed_configuration_is_smaller_than_its_source() {
   let scope: &str = "packed_configuration_is_smaller_than_its_source";
   let (source, packed_path) = pack_asset(scope, CONFIG_ASSET, &config_asset());
-  let packed_size: u64 = fs::metadata(&packed_path).expect("packed file is on disk").len();
+  let packed_size: u64 = xrf_fs::metadata(&packed_path).expect("packed file is on disk").len();
 
   assert!(
     packed_size < source.len() as u64,
@@ -163,7 +162,7 @@ fn packed_configuration_is_smaller_than_its_source() {
 fn unpacking_a_truncated_packed_file_fails() {
   let scope: &str = "unpacking_a_truncated_packed_file_fails";
   let (_, packed_path) = pack_asset(scope, CONFIG_ASSET, &config_asset());
-  let packed: Vec<u8> = fs::read(&packed_path).expect("packed file reads back");
+  let packed: Vec<u8> = xrf_fs::read(&packed_path).expect("packed file reads back");
   let truncated_path: PathBuf = GeneratedResources::write(
     &format!("{scope}/{CONFIG_ASSET}.truncated.lzhuf"),
     &packed[..packed.len() / 2],
@@ -172,7 +171,7 @@ fn unpacking_a_truncated_packed_file_fails() {
 
   // The header still declares the full size, so the stream runs out before it is produced.
   assert!(
-    LzhufDecoder::decompress(&fs::read(&truncated_path).expect("truncated file reads back")).is_err(),
+    LzhufDecoder::decompress(&xrf_fs::read(&truncated_path).expect("truncated file reads back")).is_err(),
     "a half written packed file must not unpack into plausible bytes"
   );
 }

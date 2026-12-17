@@ -14,6 +14,7 @@ xrf-cache = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-material = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-vfs = { workspace = true }

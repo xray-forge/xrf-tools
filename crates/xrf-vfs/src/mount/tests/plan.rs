@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -57,7 +56,7 @@ fn install_named(name: &str, file_name: &str, fsgame: &str, files: &[&str]) -> P
   let root: PathBuf =
     GeneratedTree::fill_with(&format!("xray_mount_plan/{name}"), files, "payload").expect("install root");
 
-  fs::write(root.join(file_name), fsgame).expect("fsgame written");
+  xrf_fs::write(root.join(file_name), fsgame).expect("fsgame written");
 
   root
 }
@@ -249,7 +248,7 @@ fn plans_an_empty_gamedata_because_it_is_still_where_an_override_would_go() {
   // left a writable scope with no mounts at all, so an override had nowhere to land.
   let root: PathBuf = install("empty_gamedata", &["db\\textures\\textures.db0"]);
 
-  fs::create_dir_all(root.join("gamedata")).expect("empty gamedata directory");
+  xrf_fs::create_dir_all(root.join("gamedata")).expect("empty gamedata directory");
 
   let plan: XrayMountPlan = XrayMountPlan::from_fsgame(&root).expect("fsgame plans");
 
@@ -280,8 +279,8 @@ fn plans_a_bare_root_without_any_fsgame() {
 fn plans_the_root_implied_by_an_asset_and_nothing_when_there_is_none() {
   let root: PathBuf = GeneratedResources::create_dir("xray_mount_plan/implied").expect("implied root");
 
-  fs::create_dir_all(root.join("meshes/dynamics")).expect("meshes directory");
-  fs::create_dir_all(root.join("textures")).expect("textures directory");
+  xrf_fs::create_dir_all(root.join("meshes/dynamics")).expect("meshes directory");
+  xrf_fs::create_dir_all(root.join("textures")).expect("textures directory");
 
   let implied: XrayMountPlan = XrayMountPlan::implied(root.join("meshes/dynamics/wpn.ogf")).expect("implied plans");
 
@@ -339,7 +338,7 @@ fn reads_an_installation_whose_gamedata_is_declared_by_absolute_path() {
   let root: PathBuf = install("absolute_gamedata", &["gamedata\\configs\\system.ltx"]);
   let gamedata: PathBuf = root.join("gamedata");
 
-  fs::write(
+  xrf_fs::write(
     root.join("fsgame.ltx"),
     format!(
       "$game_data$ = true | true | {}\n",

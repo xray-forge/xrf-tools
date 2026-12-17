@@ -181,14 +181,14 @@ impl ShaderLibrary {
 
     for name in EmbeddedShaders::list_names() {
       let path: PathBuf = EmbeddedShaders::get_file(&root, name);
-      let stamp: Option<SystemTime> = std::fs::metadata(&path).and_then(|it| it.modified()).ok();
+      let stamp: Option<SystemTime> = xrf_fs::metadata(&path).and_then(|it| it.modified()).ok();
 
       if self.stamps.get(name) == Some(&stamp) {
         continue;
       }
 
       // A file an editor holds mid-save is read again next time, its stamp not yet taken.
-      let Ok(source) = std::fs::read_to_string(&path) else {
+      let Ok(source) = xrf_fs::read_to_string(&path) else {
         continue;
       };
 

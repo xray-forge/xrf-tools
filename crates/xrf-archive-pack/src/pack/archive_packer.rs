@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -226,7 +225,7 @@ impl ArchivePacker {
     let descriptors: ArchiveDescriptorTable = ArchiveDescriptorTable::of_directories(names.get_directories())?;
     let layout: ArchiveVolumeLayout = ArchiveVolumeLayout::new(&config.volume_settings, &descriptors)?;
 
-    fs::create_dir_all(&config.destination)?;
+    xrf_fs::create_dir_all(&config.destination)?;
 
     let mut writer: ArchiveVolumeWriter<'_> =
       ArchiveVolumeWriter::open(config, emitter, payloads, layout, descriptors)?;
@@ -281,7 +280,7 @@ impl ArchivePacker {
     if let [only] = result.volumes.as_slice() {
       let renamed: PathBuf = config.destination.join(config.single_volume_name());
 
-      fs::rename(only, &renamed)?;
+      xrf_fs::rename(only, &renamed)?;
 
       result.volumes = vec![renamed.clone()];
       result.volumes_opened = vec![renamed];

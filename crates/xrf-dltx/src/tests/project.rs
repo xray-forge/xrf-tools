@@ -1,6 +1,5 @@
 //! The dialect chosen through a real project over a real directory.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -16,11 +15,11 @@ use crate::dltx_dialect::DltxDialect;
 fn patched_tree(name: &str) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("dltx_project/{name}"))?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("system.ltx"),
     "[wpn_base]\ncost = 100\nammo_class = ammo_a, ammo_b\n\n[wpn_ak74]:wpn_base\ncost = 4000\n",
   )?;
-  fs::write(
+  xrf_fs::write(
     root.join("mod_system_patch.ltx"),
     "![wpn_ak74]\ncost = 9999\n>ammo_class = ammo_c\n",
   )?;
@@ -48,7 +47,7 @@ fn standard_mode_refuses_the_patch_file_and_names_the_flag() -> XrfResult {
   assert!(error.contains("needs the dltx dialect"), "{error}");
   assert!(error.contains("--dltx"), "{error}");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -66,7 +65,7 @@ fn dltx_mode_treats_the_patch_file_as_an_attachment() -> XrfResult {
   );
   assert_eq!(project.ltx_files.len(), 2, "though it is still a file in the project");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -93,7 +92,7 @@ fn dltx_mode_resolves_the_patched_values() -> XrfResult {
     "the base is untouched"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -111,7 +110,7 @@ fn the_same_tree_resolves_differently_under_each_dialect() -> XrfResult {
   assert_eq!(standard.ltx.get_from("wpn_ak74", "cost"), Some("4000"));
   assert_eq!(dltx.ltx.get_from("wpn_ak74", "cost"), Some("9999"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -130,7 +129,7 @@ fn a_config_read_by_a_forward_slash_path_still_finds_its_patches() -> XrfResult 
     "the patch beside it wins"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -159,7 +158,7 @@ fn a_lean_project_resolves_the_patched_values_it_never_listed() -> XrfResult {
   // The patch beside `system.ltx` is found when it resolves, not from a listing.
   assert_eq!(weapon.get("cost"), Some("9999"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

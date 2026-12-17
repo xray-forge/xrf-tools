@@ -1,7 +1,7 @@
-use std::fs::File;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
+use xrf_fs::File;
 
 use crate::payload::archive_located_entry::ArchiveLocatedEntry;
 use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};

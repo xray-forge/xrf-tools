@@ -1,6 +1,5 @@
 //! That a resolved field can say where it is written, and that it costs nothing to a caller who does not ask.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -13,15 +12,15 @@ use crate::source::LtxFilesystemSource;
 ///
 /// `wpn_ak74` inherits `wpn_rifle`, which inherits `wpn_base`, and only `wpn_base` writes `cost`.
 fn write_tree(root: &Path) -> XrfResult<String> {
-  fs::create_dir_all(root.join("items"))?;
-  fs::write(
+  xrf_fs::create_dir_all(root.join("items"))?;
+  xrf_fs::write(
     root.join("items").join("w_base.ltx"),
     "[wpn_base]\ncost = 100\nslot = 2\n\n[wpn_rifle]:wpn_base\nslot = 1\nammo = 30\n",
   )?;
 
   let entry: PathBuf = root.join("system.ltx");
 
-  fs::write(
+  xrf_fs::write(
     &entry,
     "#include \"items\\w_base.ltx\"\n\n[wpn_ak74]:wpn_rifle\nrpm = 600\n",
   )?;
@@ -120,15 +119,15 @@ fn every_resolved_field_of_every_section_is_accounted_for() -> XrfResult {
 fn a_root_field_merged_from_a_second_file_is_attributed_to_the_first() -> XrfResult {
   let root: PathBuf = GeneratedResources::path("field_provenance/root_merge");
 
-  fs::create_dir_all(root.join("items"))?;
-  fs::write(
+  xrf_fs::create_dir_all(root.join("items"))?;
+  xrf_fs::write(
     root.join("items").join("w_base.ltx"),
     "included_root = 1\n\n[wpn_base]\ncost = 100\n",
   )?;
 
   let entry: PathBuf = root.join("system.ltx");
 
-  fs::write(&entry, "#include \"items\\w_base.ltx\"\n\nentry_root = 2\n")?;
+  xrf_fs::write(&entry, "#include \"items\\w_base.ltx\"\n\nentry_root = 2\n")?;
 
   let resolved: LtxResolution = LtxStandardDialect.resolve(
     &entry.to_string_lossy().replace('\\', "/"),

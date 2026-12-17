@@ -139,7 +139,7 @@ impl LevelConsoleDefaults {
       .ok()?
       .resolve(Self::APP_DATA_ROOT)?
       .join(Self::USER_CONSOLE);
-    let bytes: Vec<u8> = match std::fs::read(&path) {
+    let bytes: Vec<u8> = match xrf_fs::read(&path) {
       Ok(bytes) => bytes,
       Err(error) if error.kind() == ErrorKind::NotFound => return None,
       Err(error) => {

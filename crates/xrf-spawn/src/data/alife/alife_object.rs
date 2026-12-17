@@ -280,13 +280,13 @@ impl LtxImportExport for AlifeObject {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::{self, File};
   use std::io::{Seek, SeekFrom, Write, read_to_string};
   use std::path::PathBuf;
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource, XrayBytes, XrayWrite};
   use xrf_error::{MapXrfErr, XrfError, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::{Ltx, LtxImportExport};
   use xrf_math::Vector3d;
   use xrf_testing::{FileSlice, GeneratedResources};
@@ -356,7 +356,7 @@ mod tests {
     let result: XrfResult<AlifeObject> = AlifeObject::read(&mut reader);
 
     drop(reader);
-    fs::remove_file(path)?;
+    xrf_fs::remove_file(path)?;
 
     let error: XrfError = result.unwrap_err();
 

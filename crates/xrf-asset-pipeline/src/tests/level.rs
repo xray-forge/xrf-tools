@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_fs::{FileSource, HostRelativePath};
 use xrf_vfs::XrayLogicalPath;
@@ -116,7 +114,7 @@ fn keeps_a_level_no_scene_gives_back_whole_and_says_why() -> XrfResult {
     result.unconverted[0].reason
   );
   assert_eq!(
-    fs::read_to_string(trees.rawdata.join("levels/l01/notes/to_do.txt"))?,
+    xrf_fs::read_to_string(trees.rawdata.join("levels/l01/notes/to_do.txt"))?,
     "to do"
   );
 
@@ -130,7 +128,10 @@ fn keeps_a_level_no_scene_gives_back_whole_and_says_why() -> XrfResult {
   let compiled: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
   assert_eq!(compiled.count_findings(), 0);
-  assert_eq!(fs::read_to_string(trees.compiled.join("levels/l01/level"))?, "geometry");
+  assert_eq!(
+    xrf_fs::read_to_string(trees.compiled.join("levels/l01/level"))?,
+    "geometry"
+  );
 
   Ok(())
 }
@@ -162,14 +163,14 @@ fn refuses_a_level_held_both_ways_or_without_its_scene() -> XrfResult {
 
   // The level as it is would stand under its own scene.
   Trees::write(&trees.gamedata, "levels/l01/level.ltx", "[changed]")?;
-  fs::remove_file(trees.rawdata.join("levels/l01/level"))?;
+  xrf_fs::remove_file(trees.rawdata.join("levels/l01/level"))?;
 
   let seeded: GamedataDecompileResult = decompile(&trees)?;
 
   assert_eq!(seeded.refused.len(), 1);
   assert_eq!(seeded.refused[0].path, Trees::path("levels\\l01\\level"));
   assert_eq!(
-    fs::read_to_string(trees.rawdata.join("levels/l01/level.ltx"))?,
+    xrf_fs::read_to_string(trees.rawdata.join("levels/l01/level.ltx"))?,
     "[map_usage]"
   );
 

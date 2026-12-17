@@ -1,4 +1,3 @@
-use std::fs;
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use xrf_error::{XrfError, XrfResult};
@@ -59,7 +58,7 @@ impl TextureResolver {
       .ok()??
       .get_container()
     {
-      XrayAssetContainer::Directory { root, relative_path } => fs::metadata(root.join(relative_path))
+      XrayAssetContainer::Directory { root, relative_path } => xrf_fs::metadata(root.join(relative_path))
         .ok()
         .map(|metadata| XrayFileStamp::of(&metadata)),
       XrayAssetContainer::Archive { .. } => None,

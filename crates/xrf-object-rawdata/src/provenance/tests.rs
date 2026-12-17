@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -14,9 +13,9 @@ use crate::provenance::object_provenance::ObjectProvenance;
 fn directory(name: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("rawdata/provenance/{name}"));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
-  fs::create_dir_all(&directory).expect("test directory is creatable");
+  xrf_fs::create_dir_all(&directory).expect("test directory is creatable");
 
   directory
 }
@@ -37,7 +36,7 @@ fn reads_back_the_sidecar_it_writes() -> XrfResult {
     TangentMethod::MikkTSpace,
   );
 
-  fs::write(ObjectProvenance::sidecar_path(&object), provenance.to_json()?).expect("sidecar is writable");
+  xrf_fs::write(ObjectProvenance::sidecar_path(&object), provenance.to_json()?).expect("sidecar is writable");
 
   assert_eq!(ObjectProvenance::read_beside(&object)?, Some(provenance));
 
@@ -49,7 +48,7 @@ fn compiles_with_the_tangent_method_a_sidecar_records_and_the_editors_without_on
   // A sidecar written before the tangent method was recorded.
   let object: PathBuf = directory("older").join("crate.object");
 
-  fs::write(ObjectProvenance::sidecar_path(&object), r#"{"inferred":[]}"#).expect("sidecar is writable");
+  xrf_fs::write(ObjectProvenance::sidecar_path(&object), r#"{"inferred":[]}"#).expect("sidecar is writable");
 
   let older: Option<ObjectProvenance> = ObjectProvenance::read_beside(&object)?;
   let mut blender: ObjectProvenance = older.clone().expect("expect the older sidecar read");
@@ -102,7 +101,7 @@ fn keeps_a_detail_models_parameters_and_none_for_an_ogf() -> XrfResult {
   let provenance: ObjectProvenance =
     ObjectProvenance::new(Vec::new(), TangentMethod::ActorEditor).with_detail(Some(detail));
 
-  fs::write(ObjectProvenance::sidecar_path(&object), provenance.to_json()?).expect("sidecar is writable");
+  xrf_fs::write(ObjectProvenance::sidecar_path(&object), provenance.to_json()?).expect("sidecar is writable");
 
   assert_eq!(
     ObjectProvenance::read_beside(&object)?.and_then(|it| it.detail),
@@ -131,7 +130,7 @@ fn reads_no_provenance_beside_an_authored_object() -> XrfResult {
 fn refuses_a_sidecar_that_is_not_one() {
   let object: PathBuf = directory("broken").join("crate.object");
 
-  fs::write(ObjectProvenance::sidecar_path(&object), "not json").expect("sidecar is writable");
+  xrf_fs::write(ObjectProvenance::sidecar_path(&object), "not json").expect("sidecar is writable");
 
   assert!(ObjectProvenance::read_beside(&object).is_err());
 }

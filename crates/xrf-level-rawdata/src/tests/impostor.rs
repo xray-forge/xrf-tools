@@ -248,8 +248,8 @@ fn builds_an_impostor_from_the_strips_the_decompile_writes() -> XrfResult {
   for texture in &strips {
     let path: PathBuf = texture.get_path(&textures)?;
 
-    std::fs::create_dir_all(path.parent().expect("a directory"))?;
-    std::fs::write(path, &texture.bytes)?;
+    xrf_fs::create_dir_all(path.parent().expect("a directory"))?;
+    xrf_fs::write(path, &texture.bytes)?;
   }
 
   let placed = xrf_editable_level::EditableSceneObject {

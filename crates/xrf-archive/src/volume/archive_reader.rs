@@ -1,4 +1,3 @@
-use std::fs::{File, Metadata};
 use std::io::ErrorKind::UnexpectedEof;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -6,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_MASK, XrayRead};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{File, Metadata, format_path};
 use xrf_lzhuf::LzhufDecoder;
 use xrf_text::XrayEncoding;
 
@@ -200,7 +199,6 @@ impl ArchiveReader {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_chunk::{CHUNK_ID_COMPRESSED_MASK, XrayWrite};
@@ -215,11 +213,11 @@ mod tests {
   fn volume(name: &str, bytes: &[u8]) -> PathBuf {
     let root: PathBuf = GeneratedResources::path("archive_reader");
 
-    fs::create_dir_all(&root).expect("scratch root");
+    xrf_fs::create_dir_all(&root).expect("scratch root");
 
     let path: PathBuf = root.join(name);
 
-    fs::write(&path, bytes).expect("volume written");
+    xrf_fs::write(&path, bytes).expect("volume written");
 
     path
   }

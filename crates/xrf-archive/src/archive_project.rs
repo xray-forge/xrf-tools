@@ -356,7 +356,6 @@ impl ArchiveProject {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
@@ -392,7 +391,7 @@ mod tests {
     let root: PathBuf = GeneratedResources::create_dir("archive_project/repeated_name").expect("scratch root");
     let path: PathBuf = root.join("configs.db0");
 
-    fs::write(&path, bytes).expect("volume written");
+    xrf_fs::write(&path, bytes).expect("volume written");
 
     let project: ArchiveProject = ArchiveProject::new(&path).expect("the volume opens");
 
@@ -491,7 +490,7 @@ mod tests {
     bytes.write_u32(descriptors.len() as u32).expect("table chunk size");
     bytes.extend_from_slice(&descriptors);
 
-    fs::write(path, bytes).expect("volume written");
+    xrf_fs::write(path, bytes).expect("volume written");
   }
 
   #[test]
@@ -503,7 +502,7 @@ mod tests {
 
     let project: ArchiveProject = ArchiveProject::new(&root).expect("the set opens");
 
-    fs::remove_file(root.join("base.db0")).expect("the other volume is removed");
+    xrf_fs::remove_file(root.join("base.db0")).expect("the other volume is removed");
 
     assert_eq!(
       project.read_file_bytes("configs\\b.ltx").expect("its own volume opens"),

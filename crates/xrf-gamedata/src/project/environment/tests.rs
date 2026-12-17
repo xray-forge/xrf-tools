@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -50,14 +49,14 @@ impl EnvironmentTree {
   fn with(self, relative: &str, contents: &str) -> Self {
     let path: PathBuf = self.root.join(relative);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, contents).unwrap();
 
     self
   }
 
   fn without(self, relative: &str) -> Self {
-    fs::remove_file(self.root.join(relative)).unwrap();
+    xrf_fs::remove_file(self.root.join(relative)).unwrap();
 
     self
   }
@@ -78,7 +77,7 @@ impl EnvironmentTree {
 
 impl Drop for EnvironmentTree {
   fn drop(&mut self) {
-    let _ = fs::remove_dir_all(&self.root);
+    let _ = xrf_fs::remove_dir_all(&self.root);
   }
 }
 

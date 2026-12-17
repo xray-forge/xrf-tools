@@ -122,13 +122,12 @@ impl OgfMotionRefsProcessor {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
-  use std::fs::File;
   use std::io::Write;
   use std::path::PathBuf;
 
   use xrf_chunk::{ChunkReader, ChunkWriter};
   use xrf_error::XrfResult;
+  use xrf_fs::File;
   use xrf_testing::GeneratedResources;
 
   use crate::chunks::skeleton::ogf_kinematics_chunk::OgfKinematicsChunk;
@@ -165,11 +164,11 @@ mod tests {
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID, &refs)?;
 
     let rewritten: Vec<u8> =
-      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &refs)?;
+      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(xrf_fs::read(&path)?)?, &refs)?;
 
     assert_eq!(
       rewritten,
-      fs::read(&path)?,
+      xrf_fs::read(&path)?,
       "Expect rewriting existing refs to reproduce source bytes"
     );
 
@@ -182,12 +181,12 @@ mod tests {
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID, &[String::from("old\\ref")])?;
 
     let patched: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs(
-      ChunkReader::from_vec(fs::read(&path)?)?,
+      ChunkReader::from_vec(xrf_fs::read(&path)?)?,
       &[String::from("new\\much\\longer\\ref"), String::from("second")],
     )?;
 
     // Opaque chunk header and payload must survive untouched at the head of the file.
-    let original: Vec<u8> = fs::read(&path)?;
+    let original: Vec<u8> = xrf_fs::read(&path)?;
     let opaque_len: usize = 8 + OPAQUE_PAYLOAD.len();
 
     assert_eq!(
@@ -196,10 +195,10 @@ mod tests {
       "Expect leading opaque chunk to be copied verbatim"
     );
 
-    fs::write(&path, &patched)?;
+    xrf_fs::write(&path, &patched)?;
 
     assert_eq!(
-      OgfFile::read_motion_refs_from_bytes(fs::read(&path)?)?,
+      OgfFile::read_motion_refs_from_bytes(xrf_fs::read(&path)?)?,
       vec![String::from("new\\much\\longer\\ref"), String::from("second")],
       "Expect patched file to read back new refs"
     );
@@ -213,11 +212,11 @@ mod tests {
     let path: PathBuf = write_sample(&filename, OgfKinematicsChunk::CHUNK_ID_OLD, &[String::from("old\\ref")])?;
 
     let patched: Vec<u8> = OgfMotionRefsProcessor::write_motion_refs(
-      ChunkReader::from_vec(fs::read(&path)?)?,
+      ChunkReader::from_vec(xrf_fs::read(&path)?)?,
       &[String::from("replacement")],
     )?;
 
-    fs::write(&path, &patched)?;
+    xrf_fs::write(&path, &patched)?;
 
     let chunk_id: u32 = u32::from_le_bytes(
       patched[patched.len() - 8 - "replacement".len() - 1..][..4]
@@ -232,7 +231,7 @@ mod tests {
     );
 
     assert_eq!(
-      OgfFile::read_motion_refs_from_bytes(fs::read(&path)?)?,
+      OgfFile::read_motion_refs_from_bytes(xrf_fs::read(&path)?)?,
       vec![String::from("replacement")]
     );
 
@@ -250,7 +249,7 @@ mod tests {
     let path: PathBuf = GeneratedResources::path(&filename);
 
     assert!(
-      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &[String::from("any")])
+      OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(xrf_fs::read(&path)?)?, &[String::from("any")])
         .is_err(),
       "Expect rewrite to be refused when file has no motion refs chunk"
     );

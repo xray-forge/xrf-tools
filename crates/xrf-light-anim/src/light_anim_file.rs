@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::light_anim_item::LightAnimItem;
 

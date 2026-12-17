@@ -11,6 +11,7 @@ serde = { workspace = true }
 [dev-dependencies]
 serde_json = { workspace = true }
 xrf-bench = { workspace = true }
+xrf-fs = { workspace = true }
 
 # Sizes and durations, rendered on every report line.
 [[bench]]

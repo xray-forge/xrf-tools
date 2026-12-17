@@ -23,6 +23,7 @@ xrf-dlss = { workspace = true }
 xrf-engine-target = { workspace = true }
 xrf-env-flags = { workspace = true }
 xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }

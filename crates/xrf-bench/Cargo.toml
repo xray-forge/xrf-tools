@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+xrf-fs = { workspace = true }
 xrf-testing = { workspace = true }
 
 [lints]

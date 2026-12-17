@@ -1,7 +1,6 @@
 //! Volumes of one set under different entry points. The engine registers each entry under its volume's entry point, so
 //! the same authored name in two volumes is two files, and an entry outside gamedata is unreachable.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveProject, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FILE_DESCRIPTORS};
@@ -56,16 +55,16 @@ fn distinct_entry_points_keep_both_files() {
   );
 
   let unpacked: PathBuf = GeneratedResources::path(&format!("entry_points/{scope}/unpacked"));
-  let _ = fs::remove_dir_all(&unpacked);
+  let _ = xrf_fs::remove_dir_all(&unpacked);
   let result: ArchiveUnpackResult = ArchiveUnpacker::unpack(&project, &unpacked).expect("set unpacks");
 
   assert_eq!(result.files_unpacked, 2);
   assert_eq!(
-    fs::read(unpacked.join("gamedata/configs/common.ltx")).expect("configs file"),
+    xrf_fs::read(unpacked.join("gamedata/configs/common.ltx")).expect("configs file"),
     CONFIGS
   );
   assert_eq!(
-    fs::read(unpacked.join("gamedata/scripts/common.ltx")).expect("scripts file"),
+    xrf_fs::read(unpacked.join("gamedata/scripts/common.ltx")).expect("scripts file"),
     SCRIPTS
   );
 
@@ -233,7 +232,7 @@ fn an_installation_places_gamedata_where_its_fsgame_file_declares() {
     &[("configs\\gamedata.ltx", SCRIPTS)],
   );
 
-  fs::write(
+  xrf_fs::write(
     installation.join("fsgame.ltx"),
     "$arch_dir$ = false| false| $fs_root$| db\\\n$game_data$ = false| true| $fs_root$| data\\\n",
   )
@@ -294,7 +293,7 @@ fn a_volume_without_a_header_keeps_its_name_table_plain() {
   let volume: PathBuf = pack_volume("entry_points/headerless", "headerless", &files, |config| {
     config.volume_settings.header = None;
   });
-  let bytes: Vec<u8> = fs::read(&volume).expect("the volume reads");
+  let bytes: Vec<u8> = xrf_fs::read(&volume).expect("the volume reads");
   let mut position: usize = 0;
   let mut table_id: Option<u32> = None;
 

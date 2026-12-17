@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -38,15 +37,15 @@ fn create_gamedata(name: &str) -> XrfResult<PathBuf> {
   let english: PathBuf = root.join("configs").join("text").join("eng");
   let russian: PathBuf = root.join("configs").join("text").join("rus");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::create_dir_all(&english)?;
-  fs::create_dir_all(&russian)?;
-  fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
-  fs::write(
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::create_dir_all(&english)?;
+  xrf_fs::create_dir_all(&russian)?;
+  xrf_fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
+  xrf_fs::write(
     english.join("st_dialogs.xml"),
     table(&[("trader_hello", "Hello, stalker")]),
   )?;
-  fs::write(russian.join("st_dialogs.xml"), table(&[("other_key", "Other")]))?;
+  xrf_fs::write(russian.join("st_dialogs.xml"), table(&[("other_key", "Other")]))?;
 
   Ok(root)
 }
@@ -74,7 +73,7 @@ fn resolves_a_phrase_key_into_the_line_the_player_reads() -> XrfResult {
   assert_eq!(descriptor.phrases[0].text_key.as_deref(), Some("trader_hello"));
   assert_eq!(descriptor.phrases[0].text.as_deref(), Some("Hello, stalker"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -89,7 +88,7 @@ fn leaves_a_scripted_phrase_alone_rather_than_reporting_it_untranslated() -> Xrf
   assert_eq!(descriptor.phrases[1].text_key, None);
   assert_eq!(descriptor.phrases[1].text, None);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -108,7 +107,7 @@ fn keeps_the_key_when_a_language_has_no_line_for_it() -> XrfResult {
   assert!(project.get_text().contains_key("trader_hello"));
   assert!(!project.get_text().contains_key("trader_absent"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -122,7 +121,7 @@ fn takes_the_first_language_when_the_caller_names_none() -> XrfResult {
   assert_eq!(project.list_languages(), ["eng", "rus"]);
   assert_eq!(describe(&project, None).language.as_deref(), Some("eng"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -139,7 +138,7 @@ fn resolves_nothing_for_a_language_the_tree_does_not_hold() -> XrfResult {
   // The phrases still describe, so the graph draws with keys rather than failing to open.
   assert_eq!(descriptor.phrases.len(), 3);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -154,7 +153,7 @@ fn reports_what_the_text_tree_offered_on_the_project() -> XrfResult {
   // `trader_hello` and `other_key`; the tree never defines `trader_absent`.
   assert_eq!(descriptor.text_keys, 2);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -166,8 +165,8 @@ fn opens_without_a_text_tree_and_says_so() -> XrfResult {
   let root: PathBuf = GeneratedResources::create_dir("text/none")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
 
   let project: DialogProject = open(&root)?;
   let descriptor: DialogDescriptor = describe(&project, None);
@@ -178,7 +177,7 @@ fn opens_without_a_text_tree_and_says_so() -> XrfResult {
   assert_eq!(descriptor.phrases[0].text_key.as_deref(), Some("trader_hello"));
   assert_eq!(descriptor.phrases[0].text, None);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

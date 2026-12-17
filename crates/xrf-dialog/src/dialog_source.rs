@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
@@ -20,7 +19,7 @@ impl DialogSource {
   /// Returns an IO error when the file cannot be read, and an invalid error when the bytes are UTF-16
   /// or do not decode as the encoding they claim.
   pub(crate) fn read(path: &Path) -> XrfResult<Self> {
-    Self::decode(&fs::read(path)?)
+    Self::decode(&xrf_fs::read(path)?)
   }
 
   /// Decode dialog bytes that are already in hand, such as an archived entry.

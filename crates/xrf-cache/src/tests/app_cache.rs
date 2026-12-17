@@ -1,8 +1,7 @@
-use std::fs::{self, File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use xrf_fs::StagedFile;
+use xrf_fs::{File, OpenOptions, StagedFile};
 use xrf_testing::GeneratedResources;
 
 use crate::app_cache::AppCache;
@@ -15,7 +14,7 @@ const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 fn caches(name: &str) -> (AppCache, PathBuf) {
   let root: PathBuf = GeneratedResources::path(&format!("app_cache/{name}"));
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
   (AppCache::new(root.clone()), root)
 }
@@ -38,7 +37,7 @@ fn set_last_use(path: &Path, age: Duration) {
 }
 
 fn last_use_age(path: &Path) -> Duration {
-  fs::metadata(path)
+  xrf_fs::metadata(path)
     .and_then(|metadata| metadata.modified())
     .expect("the entry has a last use")
     .elapsed()
@@ -100,7 +99,7 @@ fn removes_nothing_outside_the_cache_directory() {
   let output: PathBuf = GeneratedResources::path("app_cache/outside/target");
   let root: PathBuf = data.join("cache");
 
-  let _ = fs::remove_dir_all(GeneratedResources::path("app_cache/outside"));
+  let _ = xrf_fs::remove_dir_all(GeneratedResources::path("app_cache/outside"));
 
   let cache: AppCache = AppCache::new(root.clone());
   let kept: Vec<PathBuf> = [
@@ -115,8 +114,8 @@ fn removes_nothing_outside_the_cache_directory() {
   .collect();
 
   for path in &kept {
-    fs::create_dir_all(path.parent().expect("a directory")).expect("its directory is made");
-    fs::write(path, [1; 64]).expect("the file is written");
+    xrf_fs::create_dir_all(path.parent().expect("a directory")).expect("its directory is made");
+    xrf_fs::write(path, [1; 64]).expect("the file is written");
     set_last_use(path, DAY * 365);
   }
 
@@ -141,7 +140,7 @@ fn removes_a_write_its_process_left_unfinished_and_keeps_one_under_way() {
   let under_way: PathBuf = StagedFile::name_sibling(&entry, "tmp").expect("a name");
 
   for path in [&leftover, &under_way] {
-    fs::write(path, [1; 20]).expect("the staged write is made");
+    xrf_fs::write(path, [1; 20]).expect("the staged write is made");
   }
 
   set_last_use(&leftover, Duration::from_secs(2 * 60 * 60));
@@ -178,7 +177,7 @@ fn prunes_where_due_once_a_day() {
 fn leaves_a_prune_another_instance_holds() {
   let (cache, root) = caches("held_by_another");
 
-  fs::create_dir_all(&root).expect("the caches' directory is made");
+  xrf_fs::create_dir_all(&root).expect("the caches' directory is made");
 
   let lock: File = OpenOptions::new()
     .create(true)

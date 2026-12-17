@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -57,11 +56,11 @@ impl XrayJournalEntry {
   pub(crate) fn roll_back(entries: &[Self]) {
     for entry in entries.iter().rev() {
       match &entry.backup {
-        Some(backup) if backup.exists() => match fs::rename(backup, &entry.target) {
+        Some(backup) if backup.exists() => match xrf_fs::rename(backup, &entry.target) {
           // POSIX `rename` does nothing when both names link one file, as they do where the swap kept the target as a
           // hard link and failed before replacing it: the target is then already as it was, and only the kept name goes.
           Ok(()) if backup.exists() => {
-            if let Err(error) = fs::remove_file(backup) {
+            if let Err(error) = xrf_fs::remove_file(backup) {
               log::warn!("Could not remove {} after a rollback: {error}", format_path(backup));
             }
           }
@@ -79,13 +78,13 @@ impl XrayJournalEntry {
         // Nothing was there before, so a target there now is the commit's, once its staged file has moved.
         None => {
           if entry.staged.as_ref().is_some_and(|staged| !staged.exists()) {
-            let _ = fs::remove_file(&entry.target);
+            let _ = xrf_fs::remove_file(&entry.target);
           }
         }
       }
 
       if let Some(staged) = &entry.staged {
-        let _ = fs::remove_file(staged);
+        let _ = xrf_fs::remove_file(staged);
       }
     }
   }
@@ -97,7 +96,7 @@ impl XrayJournalEntry {
       .flat_map(|entry| entry.backup.iter().chain(&entry.staged))
     {
       if path.exists()
-        && let Err(error) = fs::remove_file(path)
+        && let Err(error) = xrf_fs::remove_file(path)
       {
         log::warn!("Could not remove {} after a commit: {error}", format_path(path));
       }

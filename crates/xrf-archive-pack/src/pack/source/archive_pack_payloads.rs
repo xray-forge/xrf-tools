@@ -1,7 +1,5 @@
 //! Where one packing run reads the payloads of the entries it was given.
 
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_vfs::XraySearch;
 
@@ -24,7 +22,7 @@ impl ArchivePackPayloads<'_> {
   /// does not match the run's source — which registration makes unreachable and is reported rather than ignored.
   pub(crate) fn read(&self, entry: &ArchivePackEntry) -> XrfResult<Vec<u8>> {
     match (self, &entry.origin) {
-      (Self::Host, ArchivePackOrigin::Host(path)) => Ok(fs::read(path)?),
+      (Self::Host, ArchivePackOrigin::Host(path)) => Ok(xrf_fs::read(path)?),
       (Self::Mounted(search), ArchivePackOrigin::Mounted) => search.read(&entry.name),
       _ => Err(xrf_error::XrfError::internal(format!(
         "Packing entry '{}' came from a source this run does not read from",

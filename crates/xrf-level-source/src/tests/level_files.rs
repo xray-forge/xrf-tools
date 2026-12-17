@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -47,11 +46,11 @@ fn names_a_level_directorys_files_by_the_root_it_lies_under() {
   let level: PathBuf = root.join("levels").join("l01");
   let stray: PathBuf = GeneratedResources::path("level_read/stray").join("l01");
 
-  let _ = fs::remove_dir_all(&root);
-  let _ = fs::remove_dir_all(&stray);
+  let _ = xrf_fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&stray);
 
   for directory in [root.join("meshes"), root.join("textures"), level.clone(), stray.clone()] {
-    fs::create_dir_all(directory).expect("directory created");
+    xrf_fs::create_dir_all(directory).expect("directory created");
   }
 
   let directory = |path: &PathBuf| LevelSource::Directory {

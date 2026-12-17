@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter, FormatWidth, XrayRead, XrayWrite};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 use xrf_math::{Aabb, Vector3d};
 
 use crate::build_aimap::build_aimap_node::BuildAimapNode;

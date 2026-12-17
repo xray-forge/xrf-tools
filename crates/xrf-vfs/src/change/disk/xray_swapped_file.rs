@@ -1,8 +1,7 @@
-use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{File, StagedFile, format_path};
 
 use crate::change::disk::XrayJournalEntry;
 
@@ -46,7 +45,7 @@ impl XraySwappedFile {
 
     match self.staged.take() {
       Some(staged) => staged.publish(),
-      None => fs::remove_file(&self.target),
+      None => xrf_fs::remove_file(&self.target),
     }
     .map_err(|error| XrfError::invalid(format!("failed to write '{}': {error}", format_path(&self.target))))
   }
@@ -54,11 +53,11 @@ impl XraySwappedFile {
   /// A second name for the file at `target`, so it survives being replaced: a hard link where the volume takes one, else
   /// a synced copy.
   fn keep(target: &Path, backup: &Path) -> XrfResult<()> {
-    if fs::hard_link(target, backup).is_ok() {
+    if xrf_fs::hard_link(target, backup).is_ok() {
       return Ok(());
     }
 
-    fs::copy(target, backup)
+    xrf_fs::copy(target, backup)
       .and_then(|_| File::open(backup)?.sync_all())
       .map_err(|error| XrfError::invalid(format!("failed to keep '{}': {error}", format_path(target))))
   }

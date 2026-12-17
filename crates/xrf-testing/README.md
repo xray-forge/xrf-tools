@@ -20,7 +20,7 @@ fn main() -> std::io::Result<()> {
   let path: PathBuf = GeneratedResources::write("readme/example.ltx", "[actor]\nhealth = 100\n")?;
 
   assert_eq!(path, GeneratedResources::path("readme/example.ltx"));
-  assert_eq!(std::fs::read_to_string(path)?, "[actor]\nhealth = 100\n");
+  assert_eq!(xrf_fs::read_to_string(path)?, "[actor]\nhealth = 100\n");
 
   Ok(())
 }

@@ -92,7 +92,7 @@ mod tests {
       .expect("expect a test directory")
       .join("picture.png");
 
-    std::fs::write(&path, b"previous").expect("expect the previous file to be written");
+    xrf_fs::write(&path, b"previous").expect("expect the previous file to be written");
     StagingFaults::fail_next_write();
 
     assert!(ImageFileWriter::write_png(&path, &RgbaImage::new(4, 4)).is_err());

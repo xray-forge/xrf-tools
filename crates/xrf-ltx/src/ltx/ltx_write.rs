@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::Write;
 use std::path::Path;
 
@@ -28,7 +27,7 @@ impl Ltx {
   pub fn format_file<P: AsRef<Path>>(filename: P, write: bool) -> XrfResult<bool> {
     let formatted: String = Self::format_from_file(&filename)?;
     let existing: String =
-      XrayEncoding::WINDOWS_1251.read_to_string(&mut fs::OpenOptions::new().read(true).open(filename.as_ref())?)?;
+      XrayEncoding::WINDOWS_1251.read_to_string(&mut xrf_fs::OpenOptions::new().read(true).open(filename.as_ref())?)?;
 
     if existing == formatted {
       Ok(false)

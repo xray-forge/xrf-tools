@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -89,8 +88,8 @@ impl DialogTree {
   fn with(self, relative: &str, contents: &str) -> Self {
     let path: PathBuf = self.root.join(relative);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, contents).unwrap();
 
     self
   }
@@ -183,7 +182,7 @@ impl DialogTree {
 
 impl Drop for DialogTree {
   fn drop(&mut self) {
-    let _ = fs::remove_dir_all(&self.root);
+    let _ = xrf_fs::remove_dir_all(&self.root);
   }
 }
 
@@ -286,7 +285,7 @@ fn passes_a_tree_whose_dialogs_and_partners_hold_together() {
 fn skips_a_tree_without_dialog_files() {
   let tree: DialogTree = DialogTree::new();
 
-  fs::remove_file(tree.root.join("configs/gameplay/dialogs.xml")).unwrap();
+  xrf_fs::remove_file(tree.root.join("configs/gameplay/dialogs.xml")).unwrap();
 
   let result: GamedataDialogsVerificationResult = tree.verify();
 
@@ -429,7 +428,7 @@ fn fails_a_script_function_a_dialog_names_and_no_script_defines() {
 fn does_not_judge_functions_in_a_tree_holding_no_scripts() {
   let tree: DialogTree = DialogTree::new();
 
-  fs::remove_file(tree.root.join("scripts/dialogs.script")).unwrap();
+  xrf_fs::remove_file(tree.root.join("scripts/dialogs.script")).unwrap();
 
   let result: GamedataDialogsVerificationResult = tree
     .with(

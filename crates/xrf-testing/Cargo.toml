@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 fileslice = { workspace = true }
+xrf-fs = { workspace = true }
 
 [lints]
 workspace = true

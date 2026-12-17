@@ -1,6 +1,5 @@
 //! How many times a project reads and parses its configs.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -18,13 +17,13 @@ use crate::source::LtxVfsSource;
 fn open_nested_project(name: &str, is_caching_resolutions: bool) -> XrfResult<LtxProject> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("ltx_read_counters/{name}"))?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("system.ltx"),
     "#include \"first.ltx\"\n#include \"second.ltx\"\n[entry]\nvalue = 1\n",
   )?;
-  fs::write(root.join("first.ltx"), "#include \"nested.ltx\"\n[first]\na = 1\n")?;
-  fs::write(root.join("second.ltx"), "[second]\nb = 2\n")?;
-  fs::write(root.join("nested.ltx"), "[nested]\nc = 3\n")?;
+  xrf_fs::write(root.join("first.ltx"), "#include \"nested.ltx\"\n[first]\na = 1\n")?;
+  xrf_fs::write(root.join("second.ltx"), "[second]\nb = 2\n")?;
+  xrf_fs::write(root.join("nested.ltx"), "[nested]\nc = 3\n")?;
 
   LtxProject::open_at_path_opt(
     &root,

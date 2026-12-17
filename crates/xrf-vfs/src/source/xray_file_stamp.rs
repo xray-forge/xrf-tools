@@ -1,5 +1,6 @@
-use std::fs::Metadata;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use xrf_fs::Metadata;
 
 /// How a loose file looked on disk when it was read: its size and modification time, compared later to tell whether
 /// it changed behind every reader.

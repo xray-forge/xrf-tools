@@ -1,9 +1,8 @@
-use std::fs::DirEntry;
 use std::io::Error as IoError;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{DirEntry, format_path};
 
 /// Files of a level's directory a step reads by what their names hold rather than by a name it knows: those of
 /// `directory` whose name `takes` accepts, such as the parts the Build cuts out of the geometry, numbered as it found
@@ -37,7 +36,7 @@ impl LevelSceneListing {
       )
     };
 
-    for entry in std::fs::read_dir(&directory).map_err(unlisted)? {
+    for entry in xrf_fs::read_dir(&directory).map_err(unlisted)? {
       let entry: DirEntry = entry.map_err(unlisted)?;
 
       if let Some(name) = entry.file_name().to_str()

@@ -1,6 +1,5 @@
 //! Changing what a snapshot holds: a transaction committed to disk, or changes already there applied.
 
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -39,7 +38,7 @@ fn text(search: &XraySearch, path: &str) -> String {
 
 /// Every file name in a directory, staged and set-aside leftovers included.
 fn list_names(directory: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the directory lists")
     .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
     .collect();
@@ -61,7 +60,7 @@ fn overwrites_a_loose_file_in_place_and_moves_its_revision() {
     XrayTransaction::new(&before).with_write(SYSTEM_LTX, "edited").unwrap(),
   );
 
-  assert_eq!(fs::read(root.join("configs/system.ltx")).unwrap(), b"edited");
+  assert_eq!(xrf_fs::read(root.join("configs/system.ltx")).unwrap(), b"edited");
   assert_eq!(text(&after, SYSTEM_LTX), "edited");
   assert_eq!(changes.get_revision(), XrayRevision::MOUNTED.next());
   assert_eq!(changes.get_changes(), &[XrayChange::modified(id, SYSTEM_LTX).unwrap()]);
@@ -115,7 +114,7 @@ fn creates_a_path_only_archived_in_the_first_writable_mount_the_search_reaches()
       .unwrap(),
   );
 
-  assert_eq!(fs::read(front.join("configs/system.ltx")).unwrap(), b"overridden");
+  assert_eq!(xrf_fs::read(front.join("configs/system.ltx")).unwrap(), b"overridden");
   assert_eq!(text(&after, SYSTEM_LTX), "overridden", "the created file wins at once");
   assert_eq!(
     text(&before, SYSTEM_LTX),
@@ -194,7 +193,7 @@ fn refuses_to_write_under_a_prefix_the_loose_mount_leaves_out() {
   }
 
   assert_eq!(
-    fs::read(front.join("configs/wip/draft.ltx")).unwrap(),
+    xrf_fs::read(front.join("configs/wip/draft.ltx")).unwrap(),
     b"commit_ignored",
     "the left-out file keeps the bytes the fixture wrote"
   );
@@ -320,7 +319,7 @@ fn a_failing_write_leaves_every_file_as_it_was() {
 
   assert!(before.get_vfs().commit(&transaction).is_err());
   assert_eq!(
-    fs::read(root.join("configs/system.ltx")).unwrap(),
+    xrf_fs::read(root.join("configs/system.ltx")).unwrap(),
     b"commit_all_or_nothing"
   );
   assert_eq!(
@@ -526,7 +525,7 @@ fn applies_a_file_written_behind_the_snapshot() {
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", &root).expect("the tree mounts");
 
-  fs::write(root.join("configs/weather.ltx"), b"weather").expect("a file written outside the VFS");
+  xrf_fs::write(root.join("configs/weather.ltx"), b"weather").expect("a file written outside the VFS");
 
   let before: XraySearch = search(vfs);
 
@@ -551,7 +550,7 @@ fn refuses_to_create_over_a_file_written_behind_the_snapshot() {
   let before: XraySearch = search(vfs);
 
   // Written after the mount, so the snapshot holds no file there and the author never read one.
-  fs::write(root.join("configs/system.ltx"), b"authored").expect("a file written outside the VFS");
+  xrf_fs::write(root.join("configs/system.ltx"), b"authored").expect("a file written outside the VFS");
 
   let error: String = before
     .get_vfs()
@@ -564,7 +563,7 @@ fn refuses_to_create_over_a_file_written_behind_the_snapshot() {
     .to_string();
 
   assert!(error.contains("refusing a stale change"), "{error}");
-  assert_eq!(fs::read(root.join("configs/system.ltx")).unwrap(), b"authored");
+  assert_eq!(xrf_fs::read(root.join("configs/system.ltx")).unwrap(), b"authored");
   assert_eq!(
     list_names(&root.join("configs")),
     ["other.ltx", "system.ltx"],
@@ -712,9 +711,9 @@ fn writes_a_file_named_on_disk_in_the_mount_holding_it() {
       .with_file_write(back.join("configs/new.ltx"), "new"),
   );
 
-  assert_eq!(fs::read(back.join("configs/system.ltx")).unwrap(), b"back");
+  assert_eq!(xrf_fs::read(back.join("configs/system.ltx")).unwrap(), b"back");
   assert_eq!(
-    fs::read(front.join("configs/system.ltx")).unwrap(),
+    xrf_fs::read(front.join("configs/system.ltx")).unwrap(),
     b"commit_file_front"
   );
   assert_eq!(
@@ -744,7 +743,7 @@ fn refuses_a_file_no_writable_mount_holds_writing_nothing() {
 
   assert!(refused.is_err());
   assert_eq!(
-    fs::read(root.join("configs/system.ltx")).unwrap(),
+    xrf_fs::read(root.join("configs/system.ltx")).unwrap(),
     b"commit_file_refused"
   );
   assert!(!outside.exists());
@@ -941,7 +940,7 @@ fn a_swap_failing_part_way_puts_every_file_back() {
   assert!(before.get_vfs().commit(&transaction).is_err());
 
   for file in ["configs/system.ltx", "configs/game.ltx"] {
-    assert_eq!(fs::read(root.join(file)).unwrap(), b"commit_swap_undone", "{file}");
+    assert_eq!(xrf_fs::read(root.join(file)).unwrap(), b"commit_swap_undone", "{file}");
   }
 
   assert_eq!(
@@ -967,10 +966,10 @@ fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
     let orphan: PathBuf = configs.join(".game.ltx.xrf-staged-1-2");
 
     // As the crash left it: `system.ltx` swapped with its original kept beside it, `created.ltx` placed.
-    fs::copy(&system, &kept).unwrap();
-    fs::write(&system, "swapped").unwrap();
-    fs::write(&created, "created").unwrap();
-    fs::write(&orphan, "staged").unwrap();
+    xrf_fs::copy(&system, &kept).unwrap();
+    xrf_fs::write(&system, "swapped").unwrap();
+    xrf_fs::write(&created, "created").unwrap();
+    xrf_fs::write(&orphan, "staged").unwrap();
     crate::change::XrayDiskJournal::write_for_test(
       &configs.join(".system.ltx.xrf-commit-1-3"),
       is_done,
@@ -992,14 +991,14 @@ fn a_mount_settles_a_commit_cut_short_and_indexes_none_of_its_leftovers() {
       .collect();
 
     if is_done {
-      assert_eq!(fs::read(&system).unwrap(), b"swapped");
+      assert_eq!(xrf_fs::read(&system).unwrap(), b"swapped");
       assert_eq!(
         listed,
         ["configs\\created.ltx", "configs\\game.ltx", "configs\\system.ltx"]
       );
     } else {
       assert_eq!(
-        fs::read(&system).unwrap(),
+        xrf_fs::read(&system).unwrap(),
         format!("commit_recovered_{is_done}").as_bytes()
       );
       assert!(!created.exists(), "a file the commit created goes again");
@@ -1018,9 +1017,9 @@ fn a_mount_indexes_nothing_inside_a_staging_directory() {
   let root: PathBuf = directory("commit_staging_directory", &["spawns/all.spawn"]);
   let staging: PathBuf = root.join("spawns/.all.xrf-staged-1-0");
 
-  fs::create_dir_all(staging.join("graphs")).unwrap();
-  fs::write(staging.join("header.ltx"), "header").unwrap();
-  fs::write(staging.join("graphs/level.ltx"), "level").unwrap();
+  xrf_fs::create_dir_all(staging.join("graphs")).unwrap();
+  xrf_fs::write(staging.join("header.ltx"), "header").unwrap();
+  xrf_fs::write(staging.join("graphs/level.ltx"), "level").unwrap();
 
   let mut vfs: XrayVfs = XrayVfs::new();
 

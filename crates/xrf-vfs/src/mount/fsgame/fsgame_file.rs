@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveDataRoot;
@@ -68,7 +67,7 @@ impl FsgameFile {
     let root: &Path = path
       .parent()
       .ok_or_else(|| XrfError::invalid(format!("{} has no parent directory", format_path(path))))?;
-    let bytes: Vec<u8> = fs::read(path)
+    let bytes: Vec<u8> = xrf_fs::read(path)
       .map_err(|error| XrfError::io(format!("failed to read {}: {error}", format_path(path)), error.kind()))?;
 
     Self::parse(root, &XrayEncoding::WINDOWS_1251.decode(&bytes)?)

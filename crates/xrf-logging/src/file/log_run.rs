@@ -1,7 +1,7 @@
+use std::io;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
-use std::{fs, io};
 
 use xrf_error::{XrfError, XrfResult};
 
@@ -54,7 +54,7 @@ impl LogRun {
   ///
   /// Returns the filesystem error when the directory or log cannot be created.
   pub(crate) fn create_in(directory: &Path, name: LogRunName) -> io::Result<Self> {
-    fs::create_dir_all(directory)?;
+    xrf_fs::create_dir_all(directory)?;
     Self::prune(directory, name);
 
     Ok(Self {
@@ -67,7 +67,7 @@ impl LogRun {
   /// Removes the oldest runs of `about`'s application so at most [`Self::KEPT_RUNS`] remain with the new run. Files
   /// that cannot be removed, such as ones a running instance holds, stay for the next run to retry.
   fn prune(directory: &Path, about: LogRunName) {
-    let Ok(entries) = fs::read_dir(directory) else {
+    let Ok(entries) = xrf_fs::read_dir(directory) else {
       return;
     };
     let names: Vec<String> = entries
@@ -88,11 +88,11 @@ impl LogRun {
       let is_alone: bool = names
         .iter()
         .filter(|name| run.is_own_file(name) && **name != log)
-        .all(|name| fs::remove_file(directory.join(name)).is_ok());
+        .all(|name| xrf_fs::remove_file(directory.join(name)).is_ok());
 
       // The log goes last, as the next run finds this one by it.
       if is_alone {
-        let _ = fs::remove_file(directory.join(log));
+        let _ = xrf_fs::remove_file(directory.join(log));
       }
     }
   }

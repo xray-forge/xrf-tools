@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -92,7 +91,7 @@ fn assert_cancelled_without_publication(
   is_cancelling: impl Fn(&SpriteNotice) -> bool + Send + Sync + 'static,
 ) {
   let path: PathBuf = options.output_path.clone();
-  let before: Option<Vec<u8>> = path.exists().then(|| fs::read(&path).unwrap());
+  let before: Option<Vec<u8>> = path.exists().then(|| xrf_fs::read(&path).unwrap());
   let job: JobHandle = options.job.clone();
 
   options.listener = Some(Arc::new(move |notice: &SpriteNotice| {
@@ -107,7 +106,7 @@ fn assert_cancelled_without_publication(
   assert_eq!(result.packed_count, packed);
   assert_eq!(result.skipped_count, skipped);
   match before {
-    Some(bytes) => assert_eq!(fs::read(path).unwrap(), bytes),
+    Some(bytes) => assert_eq!(xrf_fs::read(path).unwrap(), bytes),
     None => assert!(!path.exists()),
   }
 }
@@ -143,7 +142,7 @@ fn cancellation_during_final_icon_preserves_destination() {
 fn cancellation_precedes_strict_missing_icon_validation() {
   for existing in [false, true] {
     let options = options("cancelled-missing-icon", 1, existing);
-    fs::remove_file(options.source.join("icon_0.png")).unwrap();
+    xrf_fs::remove_file(options.source.join("icon_0.png")).unwrap();
     assert_cancelled_without_publication(options, 0, 1, |notice| {
       matches!(notice, SpriteNotice::IconUnreadable { .. })
     });
@@ -289,9 +288,9 @@ fn a_run_without_a_readable_icon_preserves_destination() {
   for (existing, is_strict) in [(false, false), (false, true), (true, false), (true, true)] {
     let mut options = options(&format!("missing-icon-{is_strict}"), 1, existing);
     options.is_strict = is_strict;
-    fs::remove_file(options.source.join("icon_0.png")).unwrap();
+    xrf_fs::remove_file(options.source.join("icon_0.png")).unwrap();
     let path: PathBuf = options.output_path.clone();
-    let before: Option<Vec<u8>> = path.exists().then(|| fs::read(&path).unwrap());
+    let before: Option<Vec<u8>> = path.exists().then(|| xrf_fs::read(&path).unwrap());
     let recorder: SpriteNoticeRecorder = SpriteNoticeRecorder::default();
 
     options.listener = recorder.new_listener();
@@ -303,7 +302,7 @@ fn a_run_without_a_readable_icon_preserves_destination() {
       [SpriteNotice::IconUnreadable { section, .. }] if section == "icon_0"
     ));
     match before {
-      Some(bytes) => assert_eq!(fs::read(path).unwrap(), bytes),
+      Some(bytes) => assert_eq!(xrf_fs::read(path).unwrap(), bytes),
       None => assert!(!path.exists()),
     }
   }

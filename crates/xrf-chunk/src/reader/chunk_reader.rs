@@ -1,12 +1,11 @@
 use std::fmt;
-use std::fs::File;
 use std::io::{Read, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
 
 use fileslice::FileSlice;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::iterator::chunk_iterator::ChunkIterator;
 use crate::reader::chunk_children::ChunkChildren;

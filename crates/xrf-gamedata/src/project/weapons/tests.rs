@@ -1,6 +1,5 @@
 //! The weapons check over `system.ltx` trees written to disk, each problem a finding of its own.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -19,14 +18,14 @@ const WEAPON: &str = "[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\
 fn verify(name: &str, system_ltx: &str, sounds: &[&str]) -> GamedataWeaponVerificationResult {
   let root: PathBuf = GeneratedResources::create_dir(&format!("weapons/{name}")).unwrap();
 
-  fs::create_dir_all(root.join("configs")).unwrap();
-  fs::write(root.join("configs").join("system.ltx"), system_ltx).unwrap();
+  xrf_fs::create_dir_all(root.join("configs")).unwrap();
+  xrf_fs::write(root.join("configs").join("system.ltx"), system_ltx).unwrap();
 
   for sound in sounds {
     let path: PathBuf = root.join("sounds").join(format!("{sound}.ogg"));
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, [0]).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, [0]).unwrap();
   }
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
@@ -39,7 +38,7 @@ fn verify(name: &str, system_ltx: &str, sounds: &[&str]) -> GamedataWeaponVerifi
       .verify()
       .unwrap();
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 
   result
 }

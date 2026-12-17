@@ -176,7 +176,7 @@ fn a_textures_ltx_in_the_roots_is_named_and_otherwise_unread() {
   // incomplete on exactly the roots where it may be.
   let tree: FixtureTree = FixtureTree::new("textures_ltx").with_texture(BASE);
 
-  std::fs::write(tree.root().join("textures").join("textures.ltx"), "[specification]\n").expect("ltx written");
+  xrf_fs::write(tree.root().join("textures").join("textures.ltx"), "[specification]\n").expect("ltx written");
 
   let mut vfs: XrayVfs = XrayVfs::new();
   let id: XrayMountId = vfs.mount_directory("", tree.root()).expect("tree mounts");

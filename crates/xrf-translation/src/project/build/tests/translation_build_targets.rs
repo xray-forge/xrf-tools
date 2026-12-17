@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -80,7 +79,7 @@ fn assert_built_inside_output(source: &Path, output: &Path) -> XrfResult {
     source.display()
   );
   assert_eq!(
-    fs::read_to_string(source.with_extension("xml"))?,
+    xrf_fs::read_to_string(source.with_extension("xml"))?,
     "keep me",
     "building '{}' overwrote the file beside its source",
     source.display()
@@ -130,7 +129,7 @@ fn a_single_file_build_writes_inside_the_output_whatever_its_path_holds() -> Xrf
 
   for path in sources {
     if output.exists() {
-      fs::remove_dir_all(&output)?;
+      xrf_fs::remove_dir_all(&output)?;
     }
 
     assert_built_inside_output(&path, &output)?;
@@ -145,7 +144,7 @@ fn a_source_in_a_directory_builds_into_the_language_directory() -> XrfResult {
   let output_root = GeneratedResources::path(&format!("{test_root}/output"));
 
   if output_root.exists() {
-    fs::remove_dir_all(&output_root)?;
+    xrf_fs::remove_dir_all(&output_root)?;
   }
 
   GeneratedResources::write(&format!("{test_root}/source/ui/st_ui.json"), SOURCE_JSON)?;
@@ -199,7 +198,7 @@ fn builds_report_one_row_per_language() -> XrfResult {
   let output_root = GeneratedResources::path(&format!("{test_root}/output"));
 
   if output_root.exists() {
-    fs::remove_dir_all(&output_root)?;
+    xrf_fs::remove_dir_all(&output_root)?;
   }
 
   GeneratedResources::write(&format!("{test_root}/source/st_a.json"), SOURCE_JSON)?;

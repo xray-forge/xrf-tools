@@ -1,4 +1,3 @@
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
@@ -23,15 +22,15 @@ fn refuses_a_file_already_there_in_any_case_unless_forced() {
   );
   let out: PathBuf = directory.join("out");
 
-  fs::create_dir_all(&out).expect("the destination");
-  fs::write(out.join("System.LTX"), b"kept").expect("an earlier file");
+  xrf_fs::create_dir_all(&out).expect("the destination");
+  xrf_fs::write(out.join("System.LTX"), b"kept").expect("an earlier file");
 
   let error: String = ArchiveUnpacker::extract_directory(&project, "configs", &out)
     .expect_err("an earlier file is refused")
     .to_string();
 
   assert!(error.contains("System.LTX"), "{error}");
-  assert_eq!(fs::read(out.join("System.LTX")).expect("the earlier file"), b"kept");
+  assert_eq!(xrf_fs::read(out.join("System.LTX")).expect("the earlier file"), b"kept");
   assert!(!out.join("game.ltx").exists(), "a refusal writes nothing");
 
   let forced: ArchiveExtractDirectoryResult = ArchiveUnpacker::extract_directory_opt(
@@ -64,11 +63,11 @@ fn extract_directory_writes_every_file_under_the_prefix() {
   assert_eq!(result.extracted_count, 2);
   // The prefix is stripped: the user chose the destination for that directory already.
   assert_eq!(
-    fs::read_to_string(out.join("gameplay").join("dialogs.xml")).expect("nested file"),
+    xrf_fs::read_to_string(out.join("gameplay").join("dialogs.xml")).expect("nested file"),
     "<game_dialogs/>"
   );
   assert_eq!(
-    fs::read_to_string(out.join("system.ltx")).expect("root file"),
+    xrf_fs::read_to_string(out.join("system.ltx")).expect("root file"),
     "[section]"
   );
   assert!(!out.join("actor.ogf").exists(), "must not reach outside the prefix");
@@ -92,7 +91,7 @@ fn extract_directory_preserves_empty_files_and_skips_directory_records() {
 
   assert_eq!(result.extracted_count, 2);
   assert!(out.join("gameplay").join("dialogs.xml").exists());
-  assert_eq!(fs::metadata(out.join("empty.ltx")).expect("empty file").len(), 0);
+  assert_eq!(xrf_fs::metadata(out.join("empty.ltx")).expect("empty file").len(), 0);
 }
 
 #[test]
@@ -124,7 +123,7 @@ fn extract_file_writes_to_the_exact_path_it_is_given() {
 
   ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", &target).expect("extraction");
 
-  assert_eq!(fs::read_to_string(&target).expect("written file"), "[section]");
+  assert_eq!(xrf_fs::read_to_string(&target).expect("written file"), "[section]");
 }
 
 #[test]
@@ -228,7 +227,7 @@ fn extract_file_writes_a_compressed_entry_decompressed() {
   ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", &target).expect("extraction");
 
   // What lands on disk is the file, not the archive's compressed image of it.
-  assert_eq!(fs::read(&target).expect("written file"), COMPRESSIBLE);
+  assert_eq!(xrf_fs::read(&target).expect("written file"), COMPRESSIBLE);
 }
 
 /// The ordinary parallel run: more entries than workers, a directory record with nothing to write, and a compressed
@@ -261,11 +260,11 @@ fn extract_directory_writes_every_entry_across_several_workers() {
     (b"<game_dialogs/>".len() + b"[section]".len() + COMPRESSIBLE.len()) as u64
   );
   assert_eq!(
-    fs::read_to_string(out.join("gameplay").join("dialogs.xml")).expect("nested file"),
+    xrf_fs::read_to_string(out.join("gameplay").join("dialogs.xml")).expect("nested file"),
     "<game_dialogs/>"
   );
   assert_eq!(
-    fs::read(out.join("alife.ltx")).expect("decompressed file"),
+    xrf_fs::read(out.join("alife.ltx")).expect("decompressed file"),
     COMPRESSIBLE
   );
   assert!(!out.join("actor.ogf").exists(), "must not reach outside the prefix");
@@ -324,7 +323,7 @@ fn extract_directory_writes_a_file_the_engine_names_twice_once() {
   assert_eq!(result.outcome, JobOutcome::Completed);
   assert_eq!(result.extracted_count, 1);
   assert_eq!(
-    fs::read_to_string(out.join("system.ltx")).expect("the file"),
+    xrf_fs::read_to_string(out.join("system.ltx")).expect("the file"),
     "[lower]",
     "the later row wins, as the engine registers it"
   );

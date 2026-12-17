@@ -93,12 +93,12 @@ impl LtxImportExport for AlifeObjectSkeleton {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
   use xrf_error::{MapXrfErr, XrfError, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::{Ltx, LtxImportExport, LtxSectionWrite};
   use xrf_testing::{FileSlice, GeneratedResources};
 

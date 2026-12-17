@@ -96,14 +96,14 @@ list and labels; a mask the SDK has no name for reads as `Unknown` and is writte
 use xrf_sound::{SoundFile, XraySoundGameType};
 
 fn main() -> xrf_error::XrfResult {
-  let bytes: Vec<u8> = std::fs::read("gamedata/sounds/weapons/shot.ogg")?;
+  let bytes: Vec<u8> = xrf_fs::read("gamedata/sounds/weapons/shot.ogg")?;
   let mut parameters = SoundFile::read_from_bytes(&bytes)?.metadata.get_parameters();
 
   parameters.max_distance = 150.0;
   parameters.game_type = XraySoundGameType::WeaponShooting;
   parameters.clamp();
 
-  std::fs::write("shot.ogg", SoundFile::write_parameters(&bytes, &parameters)?)?;
+  xrf_fs::write("shot.ogg", SoundFile::write_parameters(&bytes, &parameters)?)?;
 
   Ok(())
 }
@@ -126,7 +126,7 @@ The SDK's sound thumbnails, which keep the parameters beside a source `.wav` bef
 use xrf_sound::VorbisDecoder;
 
 fn main() -> xrf_error::XrfResult {
-  let bytes: Vec<u8> = std::fs::read("gamedata/sounds/music/outro.ogg")?;
+  let bytes: Vec<u8> = xrf_fs::read("gamedata/sounds/music/outro.ogg")?;
   let mut decoder = VorbisDecoder::open(bytes.as_slice())?;
   let mut samples: Vec<f32> = Vec::new();
 

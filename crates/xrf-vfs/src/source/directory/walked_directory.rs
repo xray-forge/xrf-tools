@@ -1,8 +1,7 @@
-use std::fs::{self, DirEntry, FileType};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{DirEntry, FileType, StagedFile, format_path};
 
 use crate::change::XrayDiskJournal;
 
@@ -22,7 +21,7 @@ impl WalkedDirectory {
   pub(crate) fn read(root: &Path, relative: &Path) -> Self {
     let mut walked: Self = Self::default();
 
-    match fs::read_dir(root.join(relative)) {
+    match xrf_fs::read_dir(root.join(relative)) {
       Ok(entries) => {
         for entry in entries {
           if let Err(error) = entry.and_then(|entry| walked.take(relative, &entry)) {

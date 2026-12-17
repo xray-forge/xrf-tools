@@ -1,6 +1,5 @@
 //! That a resolved section remembers the config whose header declared it.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -12,15 +11,15 @@ use crate::ltx::Ltx;
 
 /// A root that declares one section and includes a file declaring two more, one inheriting the other.
 fn write_tree(root: &Path) -> XrfResult<String> {
-  fs::create_dir_all(root.join("items"))?;
-  fs::write(
+  xrf_fs::create_dir_all(root.join("items"))?;
+  xrf_fs::write(
     root.join("items").join("w_base.ltx"),
     "[wpn_base]\ncost = 100\n\n[wpn_child]:wpn_base\nrpm = 600\n",
   )?;
 
   let entry: PathBuf = root.join("system.ltx");
 
-  fs::write(&entry, "#include \"items\\w_base.ltx\"\n\n[own]\nkey = value\n")?;
+  xrf_fs::write(&entry, "#include \"items\\w_base.ltx\"\n\n[own]\nkey = value\n")?;
 
   Ok(entry.to_string_lossy().replace('\\', "/"))
 }
@@ -48,7 +47,7 @@ fn an_included_section_names_the_file_that_declared_it() -> XrfResult {
       .is_some_and(|origin| origin.ends_with("system.ltx"))
   );
 
-  fs::remove_dir_all(&root)?;
+  xrf_fs::remove_dir_all(&root)?;
 
   Ok(())
 }
@@ -65,7 +64,7 @@ fn inheritance_keeps_the_child_s_own_file_rather_than_its_parent_s() -> XrfResul
   assert!(child.get_origin().is_some_and(|origin| origin.ends_with("w_base.ltx")));
   assert_eq!(child.get("cost"), Some("100"), "the inherited field to be present");
 
-  fs::remove_dir_all(&root)?;
+  xrf_fs::remove_dir_all(&root)?;
 
   Ok(())
 }

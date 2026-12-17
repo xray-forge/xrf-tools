@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
@@ -22,7 +21,7 @@ impl ArchivePackConfig {
     match ArchiveConfigFormat::of_pack_config(path)? {
       ArchiveConfigFormat::Ltx => Ok(self.with_ltx(&Ltx::read_from_file_standard(path)?)),
       ArchiveConfigFormat::Json => {
-        let json: ArchivePackConfigJson = ArchivePackConfigJson::parse(&fs::read(path)?).map_err(|error| {
+        let json: ArchivePackConfigJson = ArchivePackConfigJson::parse(&xrf_fs::read(path)?).map_err(|error| {
           XrfError::invalid(format!(
             "Failed to parse packing configuration '{}': {error}",
             format_path(path)

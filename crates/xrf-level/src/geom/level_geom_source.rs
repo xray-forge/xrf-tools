@@ -1,9 +1,8 @@
-use std::fs::File;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, XrayBytes};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::geom::buffers::level_geom_index_buffer::LevelGeomIndexBuffer;
 use crate::geom::buffers::level_geom_vertex_buffer::LevelGeomVertexBuffer;

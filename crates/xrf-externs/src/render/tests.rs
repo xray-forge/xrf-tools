@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfError;
@@ -170,7 +169,7 @@ fn publishes_the_rendered_artifact_over_whatever_was_there() {
     .unwrap();
 
   assert_eq!(
-    fs::read_to_string(&path).unwrap(),
+    xrf_fs::read_to_string(&path).unwrap(),
     ExternManifest::default().render(ExternFormat::Json, None).unwrap()
   );
 
@@ -179,7 +178,7 @@ fn publishes_the_rendered_artifact_over_whatever_was_there() {
   manifest.write(&path, ExternFormat::Json, None).unwrap();
 
   assert_eq!(
-    fs::read_to_string(&path).unwrap(),
+    xrf_fs::read_to_string(&path).unwrap(),
     manifest.render(ExternFormat::Json, None).unwrap()
   );
 }
@@ -225,7 +224,7 @@ fn verifies_an_artifact_against_the_manifest_it_should_describe() {
     );
   }
 
-  fs::write(root.join("broken.json"), "{").unwrap();
+  xrf_fs::write(root.join("broken.json"), "{").unwrap();
 
   assert!(matches!(
     manifest.verify_artifact(&root.join("broken.json"), ExternFormat::Json, None),

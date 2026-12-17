@@ -8,7 +8,6 @@
 //! Depth is the variable because the cost of reaching a destination grows with the number of components on the way
 //! down: an entry four deep pays for four steps, and a tree of one directory pays for one.
 
-use std::fs;
 use std::hint::black_box;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
@@ -56,8 +55,8 @@ fn create_source_tree(scope: &str, depth: usize) -> PathBuf {
       path.push(format!("level_{level}_{:02}", index % 8));
     }
 
-    fs::create_dir_all(&path).expect("a source directory can be created");
-    fs::write(path.join(format!("entry_{index:04}.dds")), &payload).expect("a source entry can be written");
+    xrf_fs::create_dir_all(&path).expect("a source directory can be created");
+    xrf_fs::write(path.join(format!("entry_{index:04}.dds")), &payload).expect("a source entry can be written");
   }
 
   root
@@ -69,7 +68,7 @@ fn create_project(scope: &str, depth: usize) -> ArchiveProject {
   let destination: PathBuf = GeneratedResources::path(&format!("bench/{scope}/db"));
 
   if destination.exists() {
-    fs::remove_dir_all(&destination).expect("a destination can be replaced");
+    xrf_fs::remove_dir_all(&destination).expect("a destination can be replaced");
   }
 
   let config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "bench");
@@ -84,7 +83,7 @@ fn reset_destination(scope: &str) -> PathBuf {
   let path: PathBuf = GeneratedResources::path(&format!("bench/{scope}/out"));
 
   if path.exists() {
-    fs::remove_dir_all(&path).expect("a destination can be emptied");
+    xrf_fs::remove_dir_all(&path).expect("a destination can be emptied");
   }
 
   path

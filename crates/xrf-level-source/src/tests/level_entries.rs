@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_level::{LevelFile, LevelGeomFile};
@@ -10,8 +9,8 @@ use crate::level::LevelEntry;
 fn touch(tree: &FixtureTree, path: &str) {
   let file: PathBuf = tree.root().join(path);
 
-  fs::create_dir_all(file.parent().expect("a file has a directory")).expect("directory created");
-  fs::write(file, []).expect("file written");
+  xrf_fs::create_dir_all(file.parent().expect("a file has a directory")).expect("directory created");
+  xrf_fs::write(file, []).expect("file written");
 }
 
 // A picker offers a directory only for a level it can open, and says before it is opened whether it draws anything.

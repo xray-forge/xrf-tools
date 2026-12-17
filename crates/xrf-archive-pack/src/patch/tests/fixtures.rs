@@ -1,6 +1,5 @@
 //! Loose and archived comparison fixtures in per-test scratch directories.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
@@ -53,7 +52,7 @@ pub(crate) fn create_volumes_at(
       Some(ArchivePackHeader::default().with_overrides(&[ArchivePackHeaderEntry::new("entry_point", entry_point)]));
   }
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   let packed: ArchivePackResult = ArchivePacker::pack(&configured).expect("the fixture packs");
 
@@ -66,7 +65,7 @@ pub(crate) fn create_volumes_at(
 pub(crate) fn destination(scope: &str) -> PathBuf {
   let path: PathBuf = GeneratedResources::path(&format!("{scope}/published"));
 
-  let _ = fs::remove_dir_all(&path);
+  let _ = xrf_fs::remove_dir_all(&path);
 
   path
 }
@@ -148,23 +147,23 @@ pub(crate) fn create_installation(
 
   let packed: PathBuf = create_volumes(scope, &format!("{name}-db"), archived);
 
-  fs::create_dir_all(root.join("db")).expect("installation db directory");
+  xrf_fs::create_dir_all(root.join("db")).expect("installation db directory");
 
-  for volume in fs::read_dir(&packed).expect("the packed fixture lists") {
-    let volume: fs::DirEntry = volume.expect("a packed volume");
+  for volume in xrf_fs::read_dir(&packed).expect("the packed fixture lists") {
+    let volume: xrf_fs::DirEntry = volume.expect("a packed volume");
 
-    fs::copy(volume.path(), root.join("db").join(volume.file_name())).expect("volume copied into the installation");
+    xrf_fs::copy(volume.path(), root.join("db").join(volume.file_name())).expect("volume copied into the installation");
   }
 
   for (entry, contents) in loose {
     let path: PathBuf = root.join("gamedata").join(entry.replace('\\', "/"));
 
-    fs::create_dir_all(path.parent().expect("entry parent")).expect("loose directory");
-    fs::write(&path, contents).expect("loose file");
+    xrf_fs::create_dir_all(path.parent().expect("entry parent")).expect("loose directory");
+    xrf_fs::write(&path, contents).expect("loose file");
   }
 
-  fs::create_dir_all(root.join("gamedata")).expect("loose root");
-  fs::write(
+  xrf_fs::create_dir_all(root.join("gamedata")).expect("loose root");
+  xrf_fs::write(
     root.join("fsgame.ltx"),
     concat!(
       "$app_data_root$ = true|  false| $fs_root$|  _appdata_\\\n",

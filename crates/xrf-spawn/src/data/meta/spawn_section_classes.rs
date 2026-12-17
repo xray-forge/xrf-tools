@@ -139,12 +139,12 @@ mod tests {
   fn reads_the_game_datas_configs_under_the_dialect_asked_for() -> XrfResult {
     let gamedata: PathBuf = GeneratedResources::create_dir("spawn/section-classes/dltx")?;
 
-    std::fs::create_dir_all(gamedata.join("configs"))?;
-    std::fs::write(
+    xrf_fs::create_dir_all(gamedata.join("configs"))?;
+    xrf_fs::write(
       gamedata.join(SpawnSectionClasses::SYSTEM_LTX_PATH),
       "[ammo_base]\nclass = AMMO_S\n",
     )?;
-    std::fs::write(
+    xrf_fs::write(
       gamedata.join("configs/mod_system_tracers.ltx"),
       "[ammo_tracer]:ammo_base\ninv_name = tracer\n",
     )?;

@@ -9,13 +9,13 @@ use crate::shader::shader_watcher::ShaderWatcher;
 fn tells_once_a_shader_source_is_written() {
   let root: PathBuf = GeneratedResources::path("shader-watcher");
 
-  std::fs::create_dir_all(&root).expect("the folder is made");
+  xrf_fs::create_dir_all(&root).expect("the folder is made");
 
   let watcher: ShaderWatcher = ShaderWatcher::new(&root);
 
   assert!(!watcher.take_changed());
 
-  std::fs::write(root.join("probe.wgsl"), "fn main() {}").expect("the shader is written");
+  xrf_fs::write(root.join("probe.wgsl"), "fn main() {}").expect("the shader is written");
 
   let deadline: Instant = Instant::now() + Duration::from_secs(5);
   let mut is_told: bool = false;

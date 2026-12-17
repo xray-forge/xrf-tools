@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -120,7 +119,7 @@ impl ArchivePatchConfig {
     match ArchiveConfigFormat::of_patch_config(path)? {
       ArchiveConfigFormat::Ltx => Ok(self.with_ltx(&Ltx::read_from_file_standard(path)?)),
       ArchiveConfigFormat::Json => {
-        let json: ArchivePatchConfigJson = ArchivePatchConfigJson::parse(&fs::read(path)?).map_err(|error| {
+        let json: ArchivePatchConfigJson = ArchivePatchConfigJson::parse(&xrf_fs::read(path)?).map_err(|error| {
           XrfError::invalid(format!(
             "Failed to parse patching configuration '{}': {error}",
             format_path(path)

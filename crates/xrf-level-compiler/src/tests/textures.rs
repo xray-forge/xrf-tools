@@ -40,8 +40,8 @@ fn reads_each_file_from_the_first_root_holding_it() -> XrfResult {
   let roots: Vec<PathBuf> = vec![root.join("first"), root.join("second")];
 
   for (index, extension) in [(0, "thm"), (1, "thm"), (1, "dds")] {
-    std::fs::create_dir_all(roots[index].join("trees"))?;
-    std::fs::write(
+    xrf_fs::create_dir_all(roots[index].join("trees"))?;
+    xrf_fs::write(
       roots[index].join("trees").join(format!("leaf.{extension}")),
       format!("{index}"),
     )?;

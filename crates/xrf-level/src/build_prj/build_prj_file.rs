@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter, XrayWrite};
 use xrf_collections::HashSet;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 use xrf_math::Vector3d;
 
 use crate::build_prj::build_prj_params::BuildPrjParams;

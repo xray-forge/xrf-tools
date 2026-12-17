@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -41,7 +40,7 @@ fn descriptor(name: &str, path: &str, line: usize, end_line: usize) -> ExternDes
 fn project_of(name: &str, contents: &str, declarations: Vec<ExternDescriptor>) -> ExternsProject {
   let root: PathBuf = create_test_root(&format!("source-{name}"));
 
-  fs::write(root.join("declaration.ts"), contents).expect("temporary declaration");
+  xrf_fs::write(root.join("declaration.ts"), contents).expect("temporary declaration");
 
   ExternsProject {
     root,
@@ -128,8 +127,8 @@ fn reports_a_declaration_whose_file_is_gone() {
 fn write_source(root: &Path, name: &str, source: &str) {
   let path: PathBuf = root.join(name);
 
-  fs::create_dir_all(path.parent().unwrap()).unwrap();
-  fs::write(path, source).unwrap();
+  xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+  xrf_fs::write(path, source).unwrap();
 }
 
 #[test]

@@ -1,6 +1,5 @@
 //! Models held in rawdata as the objects they are exported from.
 
-use std::fs;
 use std::path::Path;
 
 use xrf_chunk::{ChunkReadWrite, ChunkWriter};
@@ -39,7 +38,7 @@ fn leaf(width: f32) -> DetailModel {
 
 fn write(root: &Path, path: &str, bytes: &[u8]) -> XrfResult {
   Trees::write(root, path, "")?;
-  fs::write(root.join(path), bytes)?;
+  xrf_fs::write(root.join(path), bytes)?;
 
   Ok(())
 }
@@ -278,8 +277,8 @@ fn never_mixes_a_model_with_its_object() -> XrfResult {
   assert_eq!((forced.count_written(), forced.count_findings()), (2, 0), "{forced:?}");
 
   // The same model kept beside its object: a compile takes neither.
-  fs::create_dir_all(trees.rawdata.join("meshes/props"))?;
-  fs::copy(
+  xrf_fs::create_dir_all(trees.rawdata.join("meshes/props"))?;
+  xrf_fs::copy(
     trees.gamedata.join("meshes/props/leaf.ogf"),
     trees.rawdata.join("meshes/props/leaf.ogf"),
   )?;

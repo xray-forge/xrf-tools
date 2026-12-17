@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -30,11 +29,11 @@ fn editors(name: &str) -> PathBuf {
   ] {
     let path: PathBuf = root.join(file);
 
-    fs::create_dir_all(path.parent().expect("a parent")).expect("tree");
-    fs::write(path, b"x").expect("file");
+    xrf_fs::create_dir_all(path.parent().expect("a parent")).expect("tree");
+    xrf_fs::write(path, b"x").expect("file");
   }
 
-  fs::write(root.join(XraySdkInstallation::FILE_NAME), CONTENTS).expect("fs.ltx");
+  xrf_fs::write(root.join(XraySdkInstallation::FILE_NAME), CONTENTS).expect("fs.ltx");
 
   root
 }

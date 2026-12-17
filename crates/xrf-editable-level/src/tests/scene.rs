@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -14,14 +13,14 @@ fn write_scene(root: &Path, part_guid: &EditableLevelGuid) -> XrfResult<PathBuf>
   let level: PathBuf = root.join("labx8.level");
   let parts: PathBuf = root.join("labx8");
 
-  fs::create_dir_all(&parts)?;
-  fs::write(&level, level_text(&GUID)?)?;
-  fs::write(parts.join("spawn.part"), spawn_part_text(part_guid, 2)?)?;
-  fs::write(parts.join("group.part"), spawn_part_text(&GUID, 2)?)?;
-  fs::write(parts.join("group.part1"), spawn_part_text(&GUID, 2)?)?;
-  fs::write(parts.join("group.part3"), spawn_part_text(&GUID, 2)?)?;
-  fs::write(parts.join("spawn.~part"), "not a part")?;
-  fs::write(
+  xrf_fs::create_dir_all(&parts)?;
+  xrf_fs::write(&level, level_text(&GUID)?)?;
+  xrf_fs::write(parts.join("spawn.part"), spawn_part_text(part_guid, 2)?)?;
+  xrf_fs::write(parts.join("group.part"), spawn_part_text(&GUID, 2)?)?;
+  xrf_fs::write(parts.join("group.part1"), spawn_part_text(&GUID, 2)?)?;
+  xrf_fs::write(parts.join("group.part3"), spawn_part_text(&GUID, 2)?)?;
+  xrf_fs::write(parts.join("spawn.~part"), "not a part")?;
+  xrf_fs::write(
     parts.join("ai_map.part"),
     binary_part_bytes(&[chunk(0x7000, &guid_bytes(&GUID)?), chunk(0x8000 + 13, b"nodes")])?,
   )?;
@@ -55,8 +54,8 @@ fn a_scene_written_to_a_new_place_reads_back_the_same() -> XrfResult {
 
   assert_eq!(EditableLevelScene::read_from_path(&copy)?, scene);
   assert_eq!(
-    fs::read(root.join("copy/labx8/spawn.part"))?,
-    fs::read(root.join("labx8/spawn.part"))?
+    xrf_fs::read(root.join("copy/labx8/spawn.part"))?,
+    xrf_fs::read(root.join("labx8/spawn.part"))?
   );
   assert!(root.join("copy/labx8/group.part1").is_file());
 
@@ -72,7 +71,7 @@ fn refuses_to_write_beside_a_part_the_scene_would_not_write() -> XrfResult {
   // `group.part3`, past the gap, would join the scene once a `group.part2` were written.
   assert!(scene.write_to_path(&level).is_err());
 
-  fs::remove_file(root.join("labx8/group.part3"))?;
+  xrf_fs::remove_file(root.join("labx8/group.part3"))?;
   scene.write_to_path(&level)?;
 
   assert_eq!(EditableLevelScene::read_from_path(&level)?, scene);
@@ -87,8 +86,8 @@ fn writes_over_a_part_held_in_another_case() -> XrfResult {
   let level: PathBuf = write_scene(&root, &GUID)?;
   let scene: EditableLevelScene = EditableLevelScene::read_from_path(&level)?;
 
-  fs::remove_file(root.join("labx8/group.part3"))?;
-  fs::rename(root.join("labx8/spawn.part"), root.join("labx8/SPAWN.part"))?;
+  xrf_fs::remove_file(root.join("labx8/group.part3"))?;
+  xrf_fs::rename(root.join("labx8/spawn.part"), root.join("labx8/SPAWN.part"))?;
 
   scene.check_writable(&level)?;
 

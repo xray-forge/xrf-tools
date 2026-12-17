@@ -344,7 +344,6 @@ e = 100
 
 #[cfg(test)]
 mod reported_path_test {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_error::XrfResult;
@@ -354,18 +353,18 @@ mod reported_path_test {
 
   /// Reads a file that inherits an undeclared section, and returns the rendered diagnostic.
   fn inherit_error_for(root: &Path, name: impl AsRef<Path>) -> XrfResult<String> {
-    fs::create_dir_all(root)?;
+    xrf_fs::create_dir_all(root)?;
 
     let path: PathBuf = root.join(name);
 
-    fs::write(&path, "[child]:missing\n")?;
+    xrf_fs::write(&path, "[child]:missing\n")?;
 
     let error: String = Ltx::read_from_path(&path)?
       .into_inherited()
       .expect_err("Expected inheriting an undeclared section to fail")
       .to_string();
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(error)
   }

@@ -129,7 +129,6 @@ impl DescriptionSpriteUnpacker {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use image::RgbaImage;
@@ -207,8 +206,8 @@ mod tests {
   fn options_for_sheet(name: &str, ids: &[&str], is_strict: bool) -> DescriptionSpriteOptions {
     let root: PathBuf = GeneratedResources::create_dir(&format!("description-unpack/{name}")).expect("sheet root");
 
-    fs::create_dir_all(root.join("base")).expect("sheet directory");
-    fs::write(root.join("victim.dds"), SENTINEL).expect("sentinel beside the destination");
+    xrf_fs::create_dir_all(root.join("base")).expect("sheet directory");
+    xrf_fs::write(root.join("victim.dds"), SENTINEL).expect("sentinel beside the destination");
     ImageFileWriter::write_dds(
       &root.join("base").join("sheet.dds"),
       &RgbaImage::new(8, 4),
@@ -228,7 +227,7 @@ mod tests {
       })
       .collect();
 
-    fs::write(
+    xrf_fs::write(
       root.join("description.xml"),
       format!("<w><file name=\"sheet\">{textures}</file></w>"),
     )
@@ -282,7 +281,7 @@ mod tests {
           "sprite id '{id}' must be refused by name"
         );
         assert_eq!(
-          fs::read(root.join("victim.dds")).expect("sentinel"),
+          xrf_fs::read(root.join("victim.dds")).expect("sentinel"),
           SENTINEL,
           "'{id}' overwrote the sentinel"
         );
@@ -301,7 +300,7 @@ mod tests {
     assert_eq!((result.files, result.sprites, result.skipped_sprites), (1, 2, 0));
     assert!(root.join("out").join("sheet").join("ui_icon_PDA.dds").is_file());
     assert!(root.join("out").join("sheet").join("ui icon (old).dds").is_file());
-    assert_eq!(fs::read(root.join("victim.dds")).expect("sentinel"), SENTINEL);
+    assert_eq!(xrf_fs::read(root.join("victim.dds")).expect("sentinel"), SENTINEL);
   }
 
   #[test]
@@ -317,7 +316,7 @@ mod tests {
       })
       .collect();
 
-    fs::write(root.join("description.xml"), format!("<w>{files}</w>")).expect("description");
+    xrf_fs::write(root.join("description.xml"), format!("<w>{files}</w>")).expect("description");
 
     // Requested last to first, so neither the description's order nor its map's matches the one asked for. No sheet
     // exists, so each one is passed over with a notice.
@@ -359,8 +358,8 @@ mod tests {
     let options: DescriptionSpriteOptions = options_for_sheet("existing", &["ui_icon", "ui_other"], true);
     let existing: PathBuf = root_of(&options).join("out").join("sheet").join("UI_Icon.dds");
 
-    fs::create_dir_all(existing.parent().expect("a sheet directory")).expect("sheet directory");
-    fs::write(&existing, SENTINEL).expect("an earlier sprite");
+    xrf_fs::create_dir_all(existing.parent().expect("a sheet directory")).expect("sheet directory");
+    xrf_fs::write(&existing, SENTINEL).expect("an earlier sprite");
 
     assert!(
       DescriptionSpriteUnpacker::unpack_xml_descriptions(&options)
@@ -368,7 +367,7 @@ mod tests {
         .to_string()
         .contains("UI_Icon.dds")
     );
-    assert_eq!(fs::read(&existing).expect("the earlier sprite"), SENTINEL);
+    assert_eq!(xrf_fs::read(&existing).expect("the earlier sprite"), SENTINEL);
     assert!(
       !root_of(&options)
         .join("out")
@@ -402,15 +401,15 @@ mod tests {
     let description = |other: &str| {
       let texture: &str = "<texture id=\"ui_icon\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" />";
 
-      fs::write(
+      xrf_fs::write(
         &options.description,
         format!("<w><file name=\"sheet\">{texture}</file>{other}</w>"),
       )
       .expect("description");
     };
 
-    fs::create_dir_all(sprite.parent().expect("a sheet directory")).expect("sheet directory");
-    fs::write(&sprite, SENTINEL).expect("an earlier sprite");
+    xrf_fs::create_dir_all(sprite.parent().expect("a sheet directory")).expect("sheet directory");
+    xrf_fs::write(&sprite, SENTINEL).expect("an earlier sprite");
 
     description("<file name=\"missing\"><texture id=\"a\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" /></file>");
     assert!(DescriptionSpriteUnpacker::unpack_xml_descriptions(&options).is_err());
@@ -418,6 +417,6 @@ mod tests {
 
     description("");
     DescriptionSpriteUnpacker::unpack_xml_descriptions(&options).expect("unpack");
-    assert_ne!(fs::read(&sprite).expect("the sprite"), SENTINEL);
+    assert_ne!(xrf_fs::read(&sprite).expect("the sprite"), SENTINEL);
   }
 }

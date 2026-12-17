@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfError;
@@ -14,8 +13,8 @@ fn create_test_root(name: &str) -> PathBuf {
 fn write_source(root: &Path, name: &str, source: &str) {
   let path: PathBuf = root.join(name);
 
-  fs::create_dir_all(path.parent().unwrap()).unwrap();
-  fs::write(path, source).unwrap();
+  xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+  xrf_fs::write(path, source).unwrap();
 }
 
 #[test]
@@ -501,7 +500,7 @@ fn rejects_a_missing_source_root() {
 fn rejects_a_source_it_cannot_read() {
   let root: PathBuf = create_test_root("unreadable");
 
-  fs::write(root.join("externs.ts"), b"export {}; extern(\"x\", () => {}); \xff").unwrap();
+  xrf_fs::write(root.join("externs.ts"), b"export {}; extern(\"x\", () => {}); \xff").unwrap();
 
   let error: XrfError = ExternManifestParser::parse_directory(&root).unwrap_err();
 

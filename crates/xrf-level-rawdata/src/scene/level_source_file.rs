@@ -31,7 +31,7 @@ impl LevelSourceFile {
   ///
   /// Returns an error naming the file when it cannot be read.
   pub fn read_from_path(path: &Path) -> XrfResult<Self> {
-    let bytes: Vec<u8> = std::fs::read(path)
+    let bytes: Vec<u8> = xrf_fs::read(path)
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(path)), error.kind()))?;
 
     Ok(Self::new(ProvenanceSidecar::format_source_name(path), bytes))

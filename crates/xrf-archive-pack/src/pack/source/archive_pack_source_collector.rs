@@ -4,7 +4,6 @@
 //! becomes an archive name is `crate::path`; which name the engine registers it under, and that it is registered once,
 //! is `names/archive_pack_name_table.rs`; and saying any of it out loud is `events/archive_pack_printer.rs`.
 
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -205,7 +204,7 @@ impl ArchivePackSourceCollector {
   /// other failure is a discovery failure: `Path::exists` reports a directory it may not read as absent too, and
   /// packing would then publish a volume set missing everything below it.
   fn is_present_source_root(root: &Path) -> XrfResult<bool> {
-    match fs::metadata(root) {
+    match xrf_fs::metadata(root) {
       Ok(_) => Ok(true),
       Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
       Err(error) => Err(XrfError::io(

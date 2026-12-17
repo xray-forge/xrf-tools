@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
@@ -41,14 +39,14 @@ fn an_already_complete_file_is_left_untouched() -> XrfResult {
     .collect::<Vec<_>>()
     .join(",");
   let path = GeneratedResources::write("initialize/complete.json", format!("{{\"st_test\":{{{languages}}}}}"))?;
-  let before: Vec<u8> = fs::read(&path)?;
+  let before: Vec<u8> = xrf_fs::read(&path)?;
 
   let result = TranslationInitializer::initialize(&path)?;
 
   // Nothing was added, so nothing is rewritten - a repeated run leaves the tree alone.
   assert_eq!(result.keys_added, 0);
   assert_eq!(result.files_initialized, 0);
-  assert_eq!(fs::read(&path)?, before);
+  assert_eq!(xrf_fs::read(&path)?, before);
 
   Ok(())
 }

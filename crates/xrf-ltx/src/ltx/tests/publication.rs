@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
@@ -12,7 +11,7 @@ use crate::ltx::Ltx;
 fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
   let path: PathBuf = GeneratedResources::create_dir("ltx_write/publication")?.join("system.ltx");
 
-  fs::write(&path, b"previous")?;
+  xrf_fs::write(&path, b"previous")?;
   StagingFaults::fail_next_write();
 
   assert!(Ltx::new().write_to_path(&path).is_err());

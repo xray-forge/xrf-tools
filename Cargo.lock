@@ -8158,6 +8158,7 @@ dependencies = [
  "xrf-collections",
  "xrf-directories",
  "xrf-error",
+ "xrf-fs",
  "xrf-math",
  "xrf-setting-schema",
  "xrf-sound",
@@ -8180,6 +8181,7 @@ name = "xrf-bench"
 version = "0.1.0"
 dependencies = [
  "criterion 0.8.2",
+ "xrf-fs",
  "xrf-testing",
 ]
 
@@ -8212,6 +8214,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-testing",
  "xrf-text",
@@ -8690,6 +8693,7 @@ dependencies = [
 name = "xrf-directories"
 version = "0.1.0"
 dependencies = [
+ "xrf-fs",
  "xrf-testing",
 ]
 
@@ -8716,6 +8720,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ltx",
  "xrf-ltx-project",
  "xrf-profiler",
@@ -9271,6 +9276,7 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+ "xrf-fs",
  "xrf-testing",
  "xrf-vfs",
 ]
@@ -9309,6 +9315,7 @@ dependencies = [
  "xrf-engine-target",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-job",
  "xrf-ltx",
@@ -10260,6 +10267,7 @@ dependencies = [
  "xrf-environment",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-ipc",
  "xrf-item",
  "xrf-job",
@@ -10545,6 +10553,7 @@ dependencies = [
  "xrf-bench",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-fs",
  "xrf-testing",
  "xrf-units",
 ]
@@ -10617,6 +10626,7 @@ dependencies = [
  "xrf-bench",
  "xrf-collections",
  "xrf-error",
+ "xrf-fs",
  "xrf-testing",
 ]
 
@@ -10631,6 +10641,7 @@ dependencies = [
  "xrf-collections",
  "xrf-error",
  "xrf-extension",
+ "xrf-fs",
  "xrf-material",
  "xrf-shaders",
  "xrf-testing",
@@ -10649,6 +10660,7 @@ dependencies = [
  "xrf-bench",
  "xrf-chunk",
  "xrf-error",
+ "xrf-fs",
  "xrf-testing",
 ]
 
@@ -10826,6 +10838,7 @@ dependencies = [
  "xrf-engine-target",
  "xrf-env-flags",
  "xrf-error",
+ "xrf-fs",
  "xrf-job",
  "xrf-light-anim",
  "xrf-material",
@@ -10922,6 +10935,7 @@ dependencies = [
  "xrf-collections",
  "xrf-directories",
  "xrf-error",
+ "xrf-fs",
  "xrf-material",
  "xrf-renderer-contract",
  "xrf-testing",
@@ -11092,6 +11106,7 @@ name = "xrf-testing"
 version = "0.1.0"
 dependencies = [
  "fileslice",
+ "xrf-fs",
 ]
 
 [[package]]
@@ -11187,6 +11202,7 @@ dependencies = [
  "serde",
  "serde_json",
  "xrf-bench",
+ "xrf-fs",
 ]
 
 [[package]]

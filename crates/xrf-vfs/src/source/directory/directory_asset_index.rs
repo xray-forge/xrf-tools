@@ -137,7 +137,6 @@ impl DirectoryAssetIndex {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_testing::{GeneratedResources, GeneratedTree};
@@ -175,7 +174,7 @@ mod tests {
   fn a_directory_that_is_not_there_indexes_nothing() {
     let root: PathBuf = GeneratedResources::create_dir("directory_asset_index/absent").expect("the tree is creatable");
 
-    fs::remove_dir(&root).expect("the directory is removed");
+    xrf_fs::remove_dir(&root).expect("the directory is removed");
 
     assert_eq!(DirectoryAssetIndex::read(&root).assets().count(), 0);
     assert_eq!(

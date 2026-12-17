@@ -4,7 +4,6 @@
 //! resolution over logical paths, and a directory source exercises that identically to an archive one while staying
 //! fast.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -195,8 +194,8 @@ fn a_loose_config_overrides_one_lower_in_the_mount_order() {
   let base: PathBuf = GeneratedResources::create_dir("ltx_vfs_read/override_base").expect("base root");
 
   for (root, value) in [(&overlay, "overridden"), (&base, "base")] {
-    fs::create_dir_all(root.join("configs")).expect("config directory");
-    fs::write(root.join("configs/system.ltx"), format!("[section]\nvalue = {value}\n")).expect("config file");
+    xrf_fs::create_dir_all(root.join("configs")).expect("config directory");
+    xrf_fs::write(root.join("configs/system.ltx"), format!("[section]\nvalue = {value}\n")).expect("config file");
   }
 
   let mut vfs: XrayVfs = XrayVfs::new();

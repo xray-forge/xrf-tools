@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, open_file};
+use xrf_fs::{File, StagedFile, open_file};
 use xrf_skeleton::SkeletonMotionBank;
 
 /// One motion bank on disk, the `.omf` file `motions_value::load` reads for a skinned visual's `motions` reference
@@ -63,7 +62,6 @@ impl OmfFile {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_chunk::ChunkReader;
@@ -124,7 +122,7 @@ mod tests {
   fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("omf_file/publication")?.join("motions.omf");
 
-    fs::write(&path, b"previous")?;
+    xrf_fs::write(&path, b"previous")?;
     StagingFaults::fail_next_write();
 
     assert!(new_mock(4).write_to_path(&path).is_err());

@@ -20,7 +20,7 @@ fn authored() -> ArchivePatchConfig {
 fn scratch(scope: &str, name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::path(&format!("patch_config/{scope}"));
 
-  std::fs::create_dir_all(&root).expect("scratch directory");
+  xrf_fs::create_dir_all(&root).expect("scratch directory");
 
   root.join(name)
 }
@@ -48,7 +48,7 @@ fn what_the_run_owns_is_neither_written_nor_read_back() {
 
   authored().write_config_to_path(&path).expect("the file is written");
 
-  let text: String = std::fs::read_to_string(&path).expect("the file reads");
+  let text: String = xrf_fs::read_to_string(&path).expect("the file reads");
 
   for absent in ["input", "target", "destination", "name", "mode"] {
     assert!(!text.contains(absent), "'{absent}' is a per-run field and was written");
@@ -102,7 +102,7 @@ fn an_unknown_key_is_refused_rather_than_ignored() {
 fn a_path_naming_no_supported_format_is_refused_rather_than_sniffed() {
   let path: PathBuf = scratch("bad_extension", "patch.txt");
 
-  std::fs::write(&path, b"{}").expect("the file is written");
+  xrf_fs::write(&path, b"{}").expect("the file is written");
 
   let error: String = ArchivePatchConfig::new("C:\\in", "C:\\out", "patch")
     .with_config_file(&path)

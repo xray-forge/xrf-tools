@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
@@ -20,7 +19,7 @@ fn keeps_the_previous_file_when_publication_fails() -> XrfResult {
     groups: ParticlesGroupsChunk { groups: Vec::new() },
   };
 
-  fs::write(&path, b"previous")?;
+  xrf_fs::write(&path, b"previous")?;
   StagingFaults::fail_next_write();
 
   assert!(library.write_to_path(&path).is_err());

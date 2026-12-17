@@ -3,8 +3,8 @@
   reason = "a bench says on the console which inputs its figures come from"
 )]
 
+use std::env;
 use std::path::{Path, PathBuf};
-use std::{env, fs};
 
 use crate::corpus_file::CorpusFile;
 
@@ -43,7 +43,7 @@ impl BenchCorpus {
     let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
 
     while let Some(directory) = pending.pop() {
-      let Ok(entries) = fs::read_dir(&directory) else {
+      let Ok(entries) = xrf_fs::read_dir(&directory) else {
         continue;
       };
 
@@ -51,7 +51,7 @@ impl BenchCorpus {
         if path.is_dir() {
           pending.push(path);
         } else if accepts(&path)
-          && let Ok(bytes) = fs::read(&path)
+          && let Ok(bytes) = xrf_fs::read(&path)
         {
           files.push(CorpusFile { path, bytes });
         }

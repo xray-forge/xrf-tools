@@ -1,5 +1,4 @@
 use std::f32::consts::FRAC_PI_2;
-use std::fs;
 use std::path::Path;
 
 use xrf_chunk::ChunkWriter;
@@ -133,7 +132,7 @@ fn takes_a_breakable_placed_from_another_frame_for_the_same_glass() -> XrfResult
   let trees: Trees = Trees::new(file!(), "breakable")?;
   let write = |root: &Path, path: &str, bytes: &[u8]| -> XrfResult {
     Trees::write(root, path, "")?;
-    fs::write(root.join(path), bytes)?;
+    xrf_fs::write(root.join(path), bytes)?;
 
     Ok(())
   };
@@ -232,7 +231,7 @@ fn finds_a_round_trip_the_same_and_names_each_difference() -> XrfResult {
 
   Trees::write(&trees.compiled, "configs/system.ltx", "[changed]")?;
   Trees::write(&trees.compiled, "configs/extra.ltx", "[extra]")?;
-  fs::remove_file(trees.compiled.join("textures/wpn/ak74.dds"))?;
+  xrf_fs::remove_file(trees.compiled.join("textures/wpn/ak74.dds"))?;
 
   let differing: GamedataComparison = GamedataComparison {
     identical: 1,

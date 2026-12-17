@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
@@ -17,8 +16,8 @@ fn gamedata(case: &str) -> XrfResult<(PathBuf, PathBuf)> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("spawn-builder/gamedata/{case}"))?;
   let (gamedata, levels) = (root.join("gamedata"), root.join("built"));
 
-  fs::create_dir_all(gamedata.join("configs"))?;
-  fs::write(
+  xrf_fs::create_dir_all(gamedata.join("configs"))?;
+  xrf_fs::write(
     gamedata.join("configs/game_levels.ltx"),
     "[levels]\nlevel108\nlevel150\n\n[level108]\nname = zaton\ncaption = \"st_zaton\"\noffset = 0, 0, 0\nid = 108\n\n\
      [level150]\nname = labx8\noffset = 0, 0, 0\nid = 150\n",
@@ -28,10 +27,10 @@ fn gamedata(case: &str) -> XrfResult<(PathBuf, PathBuf)> {
     ("labx8", ["level.ai", "level.spawn", "level.game"].as_slice()),
     ("zaton", ["level.ai", "level.spawn"].as_slice()),
   ] {
-    fs::create_dir_all(levels.join(level))?;
+    xrf_fs::create_dir_all(levels.join(level))?;
 
     for file in files {
-      fs::write(levels.join(level).join(file), b"")?;
+      xrf_fs::write(levels.join(level).join(file), b"")?;
     }
   }
 
@@ -152,7 +151,7 @@ fn refuses_levels_it_cannot_take_before_reading_any() -> XrfResult {
 fn reads_the_levels_where_the_configs_do_not_read() -> XrfResult {
   let (gamedata, levels) = gamedata("unread-configs")?;
 
-  fs::write(
+  xrf_fs::write(
     gamedata.join("configs/system.ltx"),
     "#include \"weapons\\weapons.ltx\"\n\n[actor]\nclass = S_ACTOR\n",
   )?;
@@ -184,9 +183,9 @@ fn refuses_to_write_over_a_spawn_in_any_case_of_its_name_unless_forced() -> XrfR
   let (gamedata, levels) = gamedata("game-spawn")?;
   let destination: PathBuf = gamedata.join("spawns");
 
-  fs::create_dir_all(&destination)?;
-  fs::write(destination.join("All.spawn"), b"shipped")?;
-  fs::write(destination.join("test.spawn"), b"earlier")?;
+  xrf_fs::create_dir_all(&destination)?;
+  xrf_fs::write(destination.join("All.spawn"), b"shipped")?;
+  xrf_fs::write(destination.join("test.spawn"), b"earlier")?;
 
   for name in ["all", "ALL", "test"] {
     let mut request: GameSpawnRequest = GameSpawnRequest {
@@ -201,8 +200,8 @@ fn refuses_to_write_over_a_spawn_in_any_case_of_its_name_unless_forced() -> XrfR
     assert_refused(&request, "Level labx8:");
   }
 
-  assert_eq!(fs::read(destination.join("All.spawn"))?, b"shipped");
-  assert_eq!(fs::read(destination.join("test.spawn"))?, b"earlier");
+  assert_eq!(xrf_fs::read(destination.join("All.spawn"))?, b"shipped");
+  assert_eq!(xrf_fs::read(destination.join("test.spawn"))?, b"earlier");
 
   Ok(())
 }

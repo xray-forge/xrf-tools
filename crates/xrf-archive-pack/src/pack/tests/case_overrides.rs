@@ -1,7 +1,6 @@
 //! A patch volume spelling a base file apart only by case: the engine folds the two names into one file and reads the
 //! patch's, so every way out of the set must write the patch's too.
 
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
@@ -35,14 +34,14 @@ fn create_set(scope: &str) -> PathBuf {
 
 /// The one file a run left in `configs`, with its bytes.
 fn read_only_file(directory: &Path) -> Vec<u8> {
-  let files: Vec<PathBuf> = fs::read_dir(directory)
+  let files: Vec<PathBuf> = xrf_fs::read_dir(directory)
     .expect("an extracted directory")
     .map(|entry| entry.expect("a directory entry").path())
     .collect();
 
   assert_eq!(files.len(), 1, "one file on every host: {files:?}");
 
-  fs::read(&files[0]).expect("the extracted file")
+  xrf_fs::read(&files[0]).expect("the extracted file")
 }
 
 #[test]
@@ -63,8 +62,8 @@ fn unpacking_and_extracting_write_the_patch_whatever_the_map_order() {
     let unpacked: PathBuf = GeneratedResources::path(&format!("case_overrides/writes/unpacked-{run}"));
     let extracted: PathBuf = GeneratedResources::path(&format!("case_overrides/writes/extracted-{run}"));
 
-    let _ = fs::remove_dir_all(&unpacked);
-    let _ = fs::remove_dir_all(&extracted);
+    let _ = xrf_fs::remove_dir_all(&unpacked);
+    let _ = xrf_fs::remove_dir_all(&extracted);
 
     let (unpack, extract): (ArchiveUnpackResult, ArchiveExtractDirectoryResult) = ExecutionRequest::Workers(workers)
       .resolve()

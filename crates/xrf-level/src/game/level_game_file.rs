@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader, ChunkWriter};
 use xrf_error::XrfResult;
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::game::level_game_rpoint::LevelGameRPoint;
 use crate::game::level_game_way::LevelGameWay;

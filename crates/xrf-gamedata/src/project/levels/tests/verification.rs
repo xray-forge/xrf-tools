@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -404,10 +403,10 @@ fn fails_the_check_when_the_game_graph_cannot_be_read() {
   let unique: u64 = NEXT_TEST_DIRECTORY_ID.fetch_add(1, Ordering::Relaxed);
   let root: PathBuf = GeneratedResources::create_dir(&format!("levels/unreadable-graph-{unique}")).unwrap();
 
-  fs::create_dir_all(root.join("configs").join("$scheme")).unwrap();
-  fs::write(root.join("configs").join("system.ltx"), "").unwrap();
-  fs::create_dir_all(root.join("spawns")).unwrap();
-  fs::write(root.join("spawns").join("all.spawn"), [1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+  xrf_fs::create_dir_all(root.join("configs").join("$scheme")).unwrap();
+  xrf_fs::write(root.join("configs").join("system.ltx"), "").unwrap();
+  xrf_fs::create_dir_all(root.join("spawns")).unwrap();
+  xrf_fs::write(root.join("spawns").join("all.spawn"), [1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
     root,

@@ -1,6 +1,5 @@
 //! Patching a visual the engine loads but the format does not describe.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_chunk::ChunkReader;
@@ -29,7 +28,7 @@ fn rewriting_existing_refs_lands_on_the_normalized_source() -> XrfResult {
   let existing: Vec<String> = fixtures::DECLARED_REFS.map(String::from).to_vec();
 
   let rewritten: Vec<u8> =
-    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &existing)?;
+    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(xrf_fs::read(&path)?)?, &existing)?;
 
   assert_ne!(
     rewritten, source,
@@ -79,7 +78,7 @@ fn patching_a_well_formed_visual_still_reproduces_it_exactly() -> XrfResult {
   let existing: Vec<String> = fixtures::DECLARED_REFS.map(String::from).to_vec();
 
   let rewritten: Vec<u8> =
-    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(fs::read(&path)?)?, &existing)?;
+    OgfMotionRefsProcessor::write_motion_refs(ChunkReader::from_vec(xrf_fs::read(&path)?)?, &existing)?;
 
   assert_eq!(rewritten, source, "Expect an unchanged rewrite to reproduce the source");
 
@@ -97,14 +96,18 @@ fn patching_a_well_formed_visual_still_reproduces_it_exactly() -> XrfResult {
 #[test]
 fn refuses_to_patch_a_visual_it_cannot_account_for() -> XrfResult {
   let path: PathBuf = write_fixture("patch_unexplained.ogf", fixtures::unexplained_residue()?)?;
-  let original: Vec<u8> = fs::read(&path)?;
+  let original: Vec<u8> = xrf_fs::read(&path)?;
 
   assert!(
     OgfMotionRefsProcessor::patch_motion_refs_to_path(&path, &path, &[String::from("actors\\anything")], false)
       .is_err(),
     "Expect a file the reader refuses to stay unpatched rather than be rewritten to its last good chunk"
   );
-  assert_eq!(fs::read(&path)?, original, "Expect the refused source to be untouched");
+  assert_eq!(
+    xrf_fs::read(&path)?,
+    original,
+    "Expect the refused source to be untouched"
+  );
 
   Ok(())
 }
@@ -116,7 +119,7 @@ fn renaming_a_texture_also_normalizes_the_motion_refs_chunk() -> XrfResult {
   let path: PathBuf = write_fixture("texture_rename.ogf", source.clone())?;
 
   let rewritten: OgfTextureRename =
-    OgfTextureRefsProcessor::write_texture_refs(ChunkReader::from_vec(fs::read(&path)?)?, "any", "any")?;
+    OgfTextureRefsProcessor::write_texture_refs(ChunkReader::from_vec(xrf_fs::read(&path)?)?, "any", "any")?;
 
   assert_eq!(
     rewritten.patched_count, 0,

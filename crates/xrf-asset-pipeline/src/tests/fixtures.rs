@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -36,8 +35,8 @@ impl Trees {
   pub(super) fn write(root: &Path, path: &str, text: &str) -> XrfResult {
     let file: PathBuf = root.join(path);
 
-    fs::create_dir_all(file.parent().expect("a directory"))?;
-    fs::write(file, text)?;
+    xrf_fs::create_dir_all(file.parent().expect("a directory"))?;
+    xrf_fs::write(file, text)?;
 
     Ok(())
   }

@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::io::{Cursor, Read, Seek};
 use std::path::Path;
 use std::time::Duration;
@@ -6,7 +5,7 @@ use std::time::Duration;
 use ogg::reading::PacketReader;
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{File, format_path};
 
 use crate::sound_metadata::SoundMetadata;
 use crate::vorbis::vorbis_stream::VorbisStream;

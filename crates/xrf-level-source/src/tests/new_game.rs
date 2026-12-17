@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_collections::HashMap;
 use xrf_dltx::DltxDialect;
 use xrf_error::XrfResult;
@@ -14,8 +12,8 @@ use crate::spawn::LevelSpawnRelease;
 fn write(tree: &FixtureTree, path: &str, text: &str) {
   let path = tree.root().join(path);
 
-  fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory is creatable");
-  fs::write(path, text).expect("config is writable");
+  xrf_fs::create_dir_all(path.parent().expect("a file sits in a directory")).expect("directory is creatable");
+  xrf_fs::write(path, text).expect("config is writable");
 }
 
 fn released(tree: &FixtureTree, is_dltx: bool) -> HashMap<String, LevelSpawnRelease> {

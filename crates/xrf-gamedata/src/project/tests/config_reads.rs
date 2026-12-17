@@ -1,6 +1,5 @@
 //! How many times a verification sweep reads the config tree.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_ltx_project::LtxReadCountersSnapshot;
@@ -28,10 +27,10 @@ fn install(name: &str) -> PathBuf {
     GeneratedResources::create_dir(&format!("gamedata_config_reads/{name}")).expect("installation root");
   let configs: PathBuf = root.join("gamedata").join("configs");
 
-  fs::create_dir_all(&configs).expect("configs directory");
-  fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame written");
-  fs::write(configs.join("system.ltx"), SYSTEM).expect("system.ltx written");
-  fs::write(configs.join("weapons.ltx"), WEAPONS).expect("weapons.ltx written");
+  xrf_fs::create_dir_all(&configs).expect("configs directory");
+  xrf_fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame written");
+  xrf_fs::write(configs.join("system.ltx"), SYSTEM).expect("system.ltx written");
+  xrf_fs::write(configs.join("weapons.ltx"), WEAPONS).expect("weapons.ltx written");
 
   root
 }
@@ -80,7 +79,7 @@ fn every_check_that_wants_system_ltx_shares_one_resolution() {
   assert_eq!(after_checks.reads, 2, "nothing was read a second time");
   assert_eq!(after_checks.parses, 2);
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -102,7 +101,7 @@ fn the_ltx_check_parses_each_config_once_and_reads_its_bytes_for_formatting() {
     "one content read and one formatting-comparison read per config"
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -130,5 +129,5 @@ fn a_whole_sweep_parses_each_config_once() {
   assert_eq!(counters.resolutions, 1);
   assert_eq!(counters.reads, 4);
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }

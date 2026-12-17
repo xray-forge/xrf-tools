@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
@@ -85,7 +84,7 @@ impl SnapshotFile {
 
   /// Says how the committed file differs from the contents, `None` when it holds them.
   fn read_drift(&self) -> Option<String> {
-    let kept: String = match fs::read_to_string(&self.path) {
+    let kept: String = match xrf_fs::read_to_string(&self.path) {
       Ok(kept) => kept.replace("\r\n", "\n"),
       Err(error) if error.kind() == ErrorKind::NotFound => {
         return Some(format!("snapshot {} is missing", self.path.display()));
@@ -105,10 +104,10 @@ impl SnapshotFile {
   /// Writes the contents to the file, with its parent directories.
   fn write(&self) {
     if let Some(parent) = self.path.parent() {
-      fs::create_dir_all(parent).expect("the snapshot's directory is made");
+      xrf_fs::create_dir_all(parent).expect("the snapshot's directory is made");
     }
 
-    fs::write(&self.path, &self.contents).expect("the snapshot is writable");
+    xrf_fs::write(&self.path, &self.contents).expect("the snapshot is writable");
   }
 
   /// Returns the first differing lines of `kept` and `actual`, each pair as `-` kept and `+` produced, with its line.
@@ -146,8 +145,8 @@ impl SnapshotFile {
 #[cfg(test)]
 mod tests {
   use std::any::Any;
+  use std::panic;
   use std::path::PathBuf;
-  use std::{fs, panic};
 
   use crate::generated_resources::GeneratedResources;
   use crate::snapshot_file::SnapshotFile;
@@ -174,18 +173,18 @@ mod tests {
     assert!(!path.exists(), "a missing file is not written unasked");
 
     SnapshotFile::settle(&first(), true);
-    assert_eq!(fs::read_to_string(&path).expect("written"), "first\n");
+    assert_eq!(xrf_fs::read_to_string(&path).expect("written"), "first\n");
     SnapshotFile::settle(&first(), false);
 
     assert!(fail(&second()).contains(SnapshotFile::VARIABLE));
     assert_eq!(
-      fs::read_to_string(&path).expect("kept"),
+      xrf_fs::read_to_string(&path).expect("kept"),
       "first\n",
       "a stale file is kept unasked"
     );
 
     SnapshotFile::settle(&second(), true);
-    assert_eq!(fs::read_to_string(&path).expect("written"), "second\n");
+    assert_eq!(xrf_fs::read_to_string(&path).expect("written"), "second\n");
     SnapshotFile::settle(&second(), false);
   }
 
@@ -193,8 +192,8 @@ mod tests {
   fn fails_once_naming_every_stale_file_and_reads_crlf_as_lf() {
     let directory: PathBuf = GeneratedResources::create_dir("snapshot_file/all").expect("the directory is made");
 
-    fs::write(directory.join("kept.txt"), "a\r\nb\r\n").expect("written");
-    fs::write(directory.join("stale.txt"), "a\n").expect("written");
+    xrf_fs::write(directory.join("kept.txt"), "a\r\nb\r\n").expect("written");
+    xrf_fs::write(directory.join("stale.txt"), "a\n").expect("written");
 
     let message: String = fail(&[
       SnapshotFile::new(directory.join("kept.txt"), "a\nb\n"),

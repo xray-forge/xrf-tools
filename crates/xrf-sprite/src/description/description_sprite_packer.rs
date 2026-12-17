@@ -130,7 +130,6 @@ impl DescriptionSpritePacker {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use image::{Rgba, RgbaImage};
@@ -146,7 +145,7 @@ mod tests {
   const GREEN: Rgba<u8> = Rgba([0, 255, 0, 255]);
 
   fn write_sprite(path: &Path, side: u32, colour: Rgba<u8>) {
-    fs::create_dir_all(path.parent().expect("a sheet directory")).expect("sheet directory");
+    xrf_fs::create_dir_all(path.parent().expect("a sheet directory")).expect("sheet directory");
     ImageFileWriter::write_dds(
       path,
       &RgbaImage::from_pixel(side, side, colour),
@@ -160,7 +159,7 @@ mod tests {
   fn options_for(name: &str, files: &str) -> DescriptionSpriteOptions {
     let root: PathBuf = GeneratedResources::create_dir(&format!("description-pack/{name}")).expect("test root");
 
-    fs::write(root.join("description.xml"), format!("<w>{files}</w>")).expect("description");
+    xrf_fs::write(root.join("description.xml"), format!("<w>{files}</w>")).expect("description");
 
     DescriptionSpriteOptions {
       listener: None,
@@ -211,7 +210,7 @@ mod tests {
     write_sprite(&sheet, 8, RED);
     options.listener = recorder.new_listener();
 
-    let before: Vec<u8> = fs::read(&sheet).expect("the sheet");
+    let before: Vec<u8> = xrf_fs::read(&sheet).expect("the sheet");
     let result: DescriptionSpriteResult = DescriptionSpritePacker::pack_xml_descriptions(&options).expect("pack");
 
     assert_eq!(
@@ -223,7 +222,7 @@ mod tests {
       ),
       (0, 1, 0, 1)
     );
-    assert_eq!(fs::read(&sheet).expect("the sheet"), before);
+    assert_eq!(xrf_fs::read(&sheet).expect("the sheet"), before);
     assert!(matches!(
       recorder.list_notices().as_slice(),
       [SpriteNotice::SpriteUnreadable { .. }, SpriteNotice::SheetWithoutSprites { name }] if name == "sheet"

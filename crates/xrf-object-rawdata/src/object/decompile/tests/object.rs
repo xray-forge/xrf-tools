@@ -199,12 +199,12 @@ fn writes_the_same_object_and_sidecar_wherever_the_source_stands() -> XrfResult 
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     leaf.write(&mut writer)?;
-    std::fs::write(&request.source, writer.into_bytes())?;
+    xrf_fs::write(&request.source, writer.into_bytes())?;
     ObjectDecompiler::decompile_to_path(&request)?;
 
     Ok([
-      std::fs::read(&request.destination)?,
-      std::fs::read(request.get_sidecar_path())?,
+      xrf_fs::read(&request.destination)?,
+      xrf_fs::read(request.get_sidecar_path())?,
     ])
   };
 

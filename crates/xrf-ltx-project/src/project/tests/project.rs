@@ -3,7 +3,6 @@
 //! Paths are **logical**, relative to the project's mount, since the project reads through a VFS whether its configs
 //! are loose or archived.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -26,8 +25,8 @@ fn create_root(name: &str) -> XrfResult<PathBuf> {
 fn a_format_hands_over_only_the_rewrites_and_commits_them_by_default() -> XrfResult {
   let root: PathBuf = create_root("format_rewrites")?;
 
-  fs::write(root.join("unformatted.ltx"), "[a]\nkey=value\n")?;
-  fs::write(root.join("formatted.ltx"), "[b]\r\nkey = value\r\n")?;
+  xrf_fs::write(root.join("unformatted.ltx"), "[a]\nkey=value\n")?;
+  xrf_fs::write(root.join("formatted.ltx"), "[b]\r\nkey = value\r\n")?;
 
   let project: LtxProject = LtxProject::open_at_path(&root)?;
   let mut handed: Vec<(PathBuf, Vec<u8>)> = Vec::new();
@@ -43,7 +42,7 @@ fn a_format_hands_over_only_the_rewrites_and_commits_them_by_default() -> XrfRes
   );
   assert_eq!((result.total_files, result.invalid_files), (2, 1));
   assert_eq!(
-    fs::read_to_string(root.join("unformatted.ltx"))?,
+    xrf_fs::read_to_string(root.join("unformatted.ltx"))?,
     "[a]\nkey=value\n",
     "handing over writes nothing"
   );
@@ -51,15 +50,15 @@ fn a_format_hands_over_only_the_rewrites_and_commits_them_by_default() -> XrfRes
   project.format_all_files()?;
 
   assert_eq!(
-    fs::read_to_string(root.join("unformatted.ltx"))?,
+    xrf_fs::read_to_string(root.join("unformatted.ltx"))?,
     "[a]\r\nkey = value\r\n"
   );
   assert_eq!(
-    fs::read_to_string(root.join("formatted.ltx"))?,
+    xrf_fs::read_to_string(root.join("formatted.ltx"))?,
     "[b]\r\nkey = value\r\n"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -69,17 +68,17 @@ fn does_not_treat_wildcard_included_files_as_entries() -> XrfResult {
   let root: PathBuf = create_root("wildcard")?;
   let sections: PathBuf = root.join("sections");
 
-  fs::create_dir_all(&sections)?;
-  fs::write(root.join("root.ltx"), "#include \"sections\\section_*.ltx\"\n")?;
-  fs::write(sections.join("section_first.ltx"), "[first]\n")?;
-  fs::write(sections.join("section_second.ltx"), "[second]\n")?;
+  xrf_fs::create_dir_all(&sections)?;
+  xrf_fs::write(root.join("root.ltx"), "#include \"sections\\section_*.ltx\"\n")?;
+  xrf_fs::write(sections.join("section_first.ltx"), "[first]\n")?;
+  xrf_fs::write(sections.join("section_second.ltx"), "[second]\n")?;
 
   let project: LtxProject = LtxProject::open_at_path(&root)?;
 
   assert_eq!(project.ltx_file_entries, vec![XrayLogicalPath::new("root.ltx")?]);
   assert_eq!(project.ltx_files.len(), 3, "every config is still listed");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -88,14 +87,14 @@ fn does_not_treat_wildcard_included_files_as_entries() -> XrfResult {
 fn does_not_treat_a_named_included_file_as_an_entry() -> XrfResult {
   let root: PathBuf = create_root("named")?;
 
-  fs::write(root.join("root.ltx"), "#include \"included.ltx\"\n")?;
-  fs::write(root.join("included.ltx"), "[section]\n")?;
+  xrf_fs::write(root.join("root.ltx"), "#include \"included.ltx\"\n")?;
+  xrf_fs::write(root.join("included.ltx"), "[section]\n")?;
 
   let project: LtxProject = LtxProject::open_at_path(&root)?;
 
   assert_eq!(project.ltx_file_entries, vec![XrayLogicalPath::new("root.ltx")?]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -106,14 +105,14 @@ fn does_not_treat_a_file_included_after_a_section_as_an_entry() -> XrfResult {
   // would be read standalone and reported as inheriting an unknown section.
   let root: PathBuf = create_root("trailing")?;
 
-  fs::write(root.join("root.ltx"), "[base]\nvalue = 1\n\n#include \"child.ltx\"\n")?;
-  fs::write(root.join("child.ltx"), "[child]:base\n")?;
+  xrf_fs::write(root.join("root.ltx"), "[base]\nvalue = 1\n\n#include \"child.ltx\"\n")?;
+  xrf_fs::write(root.join("child.ltx"), "[child]:base\n")?;
 
   let project: LtxProject = LtxProject::open_at_path(&root)?;
 
   assert_eq!(project.ltx_file_entries, vec![XrayLogicalPath::new("root.ltx")?]);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -124,7 +123,7 @@ fn renders_a_loose_path_for_a_person_and_reads_it_through_the_project() -> XrfRe
   // one is shown, and only the project knows how to open it.
   let root: PathBuf = create_root("paths")?;
 
-  fs::write(root.join("root.ltx"), "[section]\nvalue = 1\n")?;
+  xrf_fs::write(root.join("root.ltx"), "[section]\nvalue = 1\n")?;
 
   let project: LtxProject = LtxProject::open_at_path(&root)?;
   let entry: &XrayLogicalPath = project.ltx_file_entries.first().expect("one entry");
@@ -138,7 +137,7 @@ fn renders_a_loose_path_for_a_person_and_reads_it_through_the_project() -> XrfRe
     "the project reads its own files"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -150,8 +149,8 @@ fn places_config_names_in_whichever_scope_the_project_has() -> XrfResult {
   let root: PathBuf = create_root("scoped")?;
   let configs: PathBuf = root.join("configs");
 
-  fs::create_dir_all(&configs)?;
-  fs::write(configs.join("system.ltx"), "[section]\nvalue = 1\n")?;
+  xrf_fs::create_dir_all(&configs)?;
+  xrf_fs::write(configs.join("system.ltx"), "[section]\nvalue = 1\n")?;
 
   let at_configs: LtxProject = LtxProject::open_at_path(&configs)?;
 
@@ -186,7 +185,7 @@ fn places_config_names_in_whichever_scope_the_project_has() -> XrfResult {
     "the scoped path is the one that reads"
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -209,13 +208,13 @@ fn an_empty_project_holds_nothing_and_still_answers() -> XrfResult {
 fn an_unparseable_config_is_reported_per_entry_rather_than_ending_assembly() -> XrfResult {
   let root: PathBuf = create_root("unparseable")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("readable.ltx"),
     "[section]
 value = 1
 ",
   )?;
-  fs::write(
+  xrf_fs::write(
     root.join("broken.ltx"),
     "[unterminated
 ",
@@ -236,7 +235,7 @@ value = 1
   assert_eq!(result.findings[0].kind, LtxFindingKind::Unreadable);
   assert_eq!(result.findings[0].entry, "broken.ltx", "{:?}", result.findings);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -245,8 +244,8 @@ value = 1
 fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> XrfResult {
   let root: PathBuf = create_root("traced")?;
 
-  fs::write(root.join("ammo.scheme.ltx"), "[$ammo]\ncost = u32\nbox_size = u8\n")?;
-  fs::write(
+  xrf_fs::write(root.join("ammo.scheme.ltx"), "[$ammo]\ncost = u32\nbox_size = u8\n")?;
+  xrf_fs::write(
     root.join("ammo.ltx"),
     "[ammo_9x18]\n$scheme = $ammo\ncost = 10\nbox_size = 300\n",
   )?;
@@ -285,7 +284,7 @@ fn a_traced_verification_names_each_field_it_checks_and_counts_the_same() -> Xrf
   );
   assert_eq!(result.findings.len(), 1, "box_size = 300 does not fit a u8");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -295,12 +294,12 @@ fn a_lean_project_lists_nothing_and_still_resolves_system_ltx_with_its_includes_
   let root: PathBuf = create_root("lean")?;
   let configs: PathBuf = root.join("configs");
 
-  fs::create_dir_all(configs.join("zones"))?;
-  fs::write(
+  xrf_fs::create_dir_all(configs.join("zones"))?;
+  xrf_fs::write(
     configs.join("system.ltx"),
     "#include \"zones\\zones.ltx\"\n[campfire]:zone_base\nidle_light = on\n",
   )?;
-  fs::write(
+  xrf_fs::write(
     configs.join("zones").join("zones.ltx"),
     "[zone_base]\nidle_light_range = 8\nidle_light = off\n",
   )?;
@@ -324,16 +323,16 @@ fn a_project_over_a_recording_search_records_the_configs_it_resolves() -> XrfRes
   let root: PathBuf = create_root("recorded")?;
   let configs: PathBuf = root.join("configs");
 
-  fs::create_dir_all(configs.join("zones"))?;
-  fs::write(
+  xrf_fs::create_dir_all(configs.join("zones"))?;
+  xrf_fs::write(
     configs.join("system.ltx"),
     "#include \"zones\\*.ltx\"\n[campfire]:zone_base\n",
   )?;
-  fs::write(
+  xrf_fs::write(
     configs.join("zones").join("zones.ltx"),
     "[zone_base]\nidle_light = off\n",
   )?;
-  fs::write(root.join("unrelated.ltx"), "[unrelated]\n")?;
+  xrf_fs::write(root.join("unrelated.ltx"), "[unrelated]\n")?;
 
   let record: XrayInputRecord = XrayInputRecord::new();
   let search: XraySearch = XrayRoots::one(root.clone(), XrayMountMode::Directory)
@@ -374,10 +373,10 @@ fn a_project_over_a_recording_search_records_the_configs_it_resolves() -> XrfRes
 fn a_project_over_a_search_reads_what_its_search_reaches_within_the_prefix() -> XrfResult {
   let root: PathBuf = create_root("over_search")?;
 
-  fs::create_dir_all(root.join("configs"))?;
-  fs::write(root.join("configs").join("system.ltx"), "#include \"game.ltx\"\n")?;
-  fs::write(root.join("configs").join("game.ltx"), "[game]\n")?;
-  fs::write(root.join("unrelated.ltx"), "[unrelated]\n")?;
+  xrf_fs::create_dir_all(root.join("configs"))?;
+  xrf_fs::write(root.join("configs").join("system.ltx"), "#include \"game.ltx\"\n")?;
+  xrf_fs::write(root.join("configs").join("game.ltx"), "[game]\n")?;
+  xrf_fs::write(root.join("unrelated.ltx"), "[unrelated]\n")?;
 
   let search: XraySearch = XrayRoots::one(root.clone(), XrayMountMode::Directory)
     .to_search_plan()?

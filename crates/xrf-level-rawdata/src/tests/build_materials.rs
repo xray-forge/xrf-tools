@@ -77,8 +77,8 @@ fn builds_a_request_in_memory_writing_nothing() -> XrfResult {
   let mut writer: ChunkWriter = ChunkWriter::new();
 
   GameMtlFile::new(Vec::new(), Vec::new()).write(&mut writer)?;
-  std::fs::write(&game_materials, writer.buffer)?;
-  std::fs::create_dir_all(root.join("objects"))?;
+  xrf_fs::write(&game_materials, writer.buffer)?;
+  xrf_fs::create_dir_all(root.join("objects"))?;
 
   EditableLevelScene {
     level: EditableLevelFile::new(
@@ -139,7 +139,7 @@ impl FileSource for RecordedObjects {
 fn list_files(directory: &Path) -> XrfResult<BTreeMap<String, Vec<u8>>> {
   let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
 
-  for entry in std::fs::read_dir(directory)? {
+  for entry in xrf_fs::read_dir(directory)? {
     let path: PathBuf = entry?.path();
 
     if path.is_dir() {
@@ -152,7 +152,7 @@ fn list_files(directory: &Path) -> XrfResult<BTreeMap<String, Vec<u8>>> {
     } else {
       files.insert(
         path.file_name().unwrap_or_default().to_string_lossy().into_owned(),
-        std::fs::read(&path)?,
+        xrf_fs::read(&path)?,
       );
     }
   }
@@ -171,8 +171,8 @@ fn builds_in_memory_the_files_a_directory_build_writes_reading_objects_only_thro
   let mut writer: ChunkWriter = ChunkWriter::new();
 
   library.write(&mut writer)?;
-  std::fs::write(&game_materials, writer.buffer)?;
-  std::fs::create_dir_all(objects.join("statics").join("stol"))?;
+  xrf_fs::write(&game_materials, writer.buffer)?;
+  xrf_fs::create_dir_all(objects.join("statics").join("stol"))?;
   quad("materials\\stone", 0)?.write_to_path(&objects.join("statics").join("stol").join("stol_4.object"))?;
 
   let scene: EditableLevelScene = EditableLevelScene {

@@ -1,4 +1,3 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
@@ -7,7 +6,7 @@ use xrf_chunk::{
   XrayWrite,
 };
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, open_file};
+use xrf_fs::{File, StagedFile, open_file};
 
 use crate::bone::editable_bone::EditableBone;
 use crate::editable_chunks::EditableChunks;

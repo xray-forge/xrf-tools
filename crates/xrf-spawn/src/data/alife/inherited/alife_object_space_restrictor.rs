@@ -66,12 +66,12 @@ impl AlifePacketsReadWrite for AlifeObjectSpaceRestrictor {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
   use std::path::Path;
 
   use serde_json::to_string_pretty;
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::Ltx;
   use xrf_math::{Affine3d, Sphere, Vector3d};
   use xrf_testing::GeneratedResources;

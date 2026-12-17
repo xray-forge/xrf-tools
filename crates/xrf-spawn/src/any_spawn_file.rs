@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{UnpackedDirectory, format_path};
+use xrf_fs::{File, UnpackedDirectory, format_path};
 use xrf_ltx::DirectoryImportExport;
 
 use crate::level::level_spawn_export::LevelSpawnExport;
@@ -122,7 +121,6 @@ impl AnySpawnFile {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::{XrfError, XrfResult};
@@ -182,7 +180,7 @@ mod tests {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/neither")?.join("container.spawn");
 
     // One chunk holding four bytes: a container, but neither a game spawn's header nor a spawn packet.
-    fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
+    xrf_fs::write(&path, [7, 0, 0, 0, 4, 0, 0, 0, 1, 2, 3, 4])?;
 
     let error: String = AnySpawnFile::read_from_path(&path)
       .expect_err("neither kind")
@@ -255,7 +253,7 @@ mod tests {
   fn refuses_a_directory_of_neither_kind_or_both_naming_what_each_holds() -> XrfResult {
     let path: PathBuf = GeneratedResources::create_dir("any_spawn_file/neither_directory")?;
 
-    fs::write(path.join("notes.txt"), "unrelated")?;
+    xrf_fs::write(path.join("notes.txt"), "unrelated")?;
 
     let neither: String = AnySpawnFile::import_from_path(&path)
       .expect_err("a directory of neither kind")

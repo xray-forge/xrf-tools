@@ -50,7 +50,6 @@ impl<'e> ArchiveAliasTable<'e> {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_testing::GeneratedResources;
@@ -64,8 +63,8 @@ mod tests {
   fn write(scope: &str, name: &str, contents: &[u8]) -> ArchivePackEntry {
     let path: PathBuf = GeneratedResources::path(&format!("{scope}/{name}"));
 
-    fs::create_dir_all(path.parent().expect("scope directory")).expect("scope directory");
-    fs::write(&path, contents).expect("candidate file");
+    xrf_fs::create_dir_all(path.parent().expect("scope directory")).expect("scope directory");
+    xrf_fs::write(&path, contents).expect("candidate file");
 
     ArchivePackEntry::of_host(name, path)
   }

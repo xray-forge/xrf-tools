@@ -308,7 +308,7 @@ fn surveys_report_residue_rather_than_tolerating_it() -> XrfResult {
     &GeneratedResources::sample_name(file!(), "survey.ogf"),
     fixtures::split_motion_ref()?,
   )?;
-  let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(std::fs::read(path)?)?;
+  let mut reader: ChunkReader<InMemoryChunkDataSource> = ChunkReader::from_vec(xrf_fs::read(path)?)?;
 
   // Surveyed after the visual was read through the same reader, as `ogf info` does to read the file once.
   OgfFile::read_from_chunk(&mut reader)?;

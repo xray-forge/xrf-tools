@@ -126,7 +126,6 @@ impl FromStr for XrayMountMode {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_testing::{GeneratedResources, GeneratedTree};
@@ -137,8 +136,8 @@ mod tests {
   fn install(name: &str) -> PathBuf {
     let root: PathBuf = GeneratedResources::create_dir(&format!("xray_mount_mode/{name}")).expect("install root");
 
-    fs::create_dir_all(root.join("gamedata").join("configs")).expect("gamedata");
-    fs::write(
+    xrf_fs::create_dir_all(root.join("gamedata").join("configs")).expect("gamedata");
+    xrf_fs::write(
       root.join("fsgame.ltx"),
       "$fs_root$ = false| false| \n$game_data$ = false| true| $fs_root$| gamedata\\\n",
     )

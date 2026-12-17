@@ -1,6 +1,5 @@
 //! What packing refuses to publish over, and what a run that did not finish leaves behind.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,14 +35,14 @@ fn destination_of(scope: &str) -> PathBuf {
 fn clear_destination(scope: &str) -> PathBuf {
   let destination: PathBuf = destination_of(scope);
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   destination
 }
 
 /// File names in a destination, sorted, so an assertion reads as what is on disk.
 fn list_files(destination: &Path) -> Vec<String> {
-  let Ok(entries) = fs::read_dir(destination) else {
+  let Ok(entries) = xrf_fs::read_dir(destination) else {
     return Vec::new();
   };
 
@@ -89,7 +88,7 @@ fn refuses_a_destination_that_already_holds_the_set() {
 
   ArchivePacker::pack(&create_run(scope, "first", &[("configs\\first.ltx", CONFIG)])).expect("the first run publishes");
 
-  let published: Vec<u8> = fs::read(destination.join("packed.db")).expect("the first run's volume");
+  let published: Vec<u8> = xrf_fs::read(destination.join("packed.db")).expect("the first run's volume");
   let error: XrfError = ArchivePacker::pack(&create_run(scope, "second", &[("configs\\second.ltx", CONFIG)]))
     .expect_err("a second run over the same set is refused");
 
@@ -98,7 +97,10 @@ fn refuses_a_destination_that_already_holds_the_set() {
 
   // The point of refusing: the archive the caller already had is still the one on disk, byte for byte.
   assert_eq!(list_files(&destination), vec!["packed.db"]);
-  assert_eq!(fs::read(destination.join("packed.db")).expect("still there"), published);
+  assert_eq!(
+    xrf_fs::read(destination.join("packed.db")).expect("still there"),
+    published
+  );
 }
 
 #[test]
@@ -108,7 +110,7 @@ fn a_forced_run_replaces_the_set_it_was_pointed_at() {
 
   ArchivePacker::pack(&create_run(scope, "first", &[("configs\\first.ltx", CONFIG)])).expect("the first run publishes");
 
-  let published: Vec<u8> = fs::read(destination.join("packed.db")).expect("the first run's volume");
+  let published: Vec<u8> = xrf_fs::read(destination.join("packed.db")).expect("the first run's volume");
   let result: ArchivePackResult = ArchivePacker::pack_opt(
     &create_run(scope, "second", &[("configs\\second.ltx", CONFIG)]),
     ArchivePackOptions::default().with_force(true),
@@ -117,7 +119,7 @@ fn a_forced_run_replaces_the_set_it_was_pointed_at() {
 
   assert_eq!(result.volumes, vec![destination.join("packed.db")]);
   assert_ne!(
-    fs::read(destination.join("packed.db")).expect("the replacement"),
+    xrf_fs::read(destination.join("packed.db")).expect("the replacement"),
     published,
     "the forced run wrote its own set over the previous one"
   );
@@ -215,7 +217,7 @@ fn the_set_is_every_volume_of_that_name_whatever_its_index_or_case() {
   let scope: &str = "the_set_is_every_volume_of_that_name_whatever_its_index_or_case";
   let destination: PathBuf = clear_destination(scope);
 
-  fs::create_dir_all(&destination).expect("destination");
+  xrf_fs::create_dir_all(&destination).expect("destination");
 
   for name in [
     "packed.db",
@@ -229,11 +231,11 @@ fn the_set_is_every_volume_of_that_name_whatever_its_index_or_case() {
     "other.db1",
     "packed.db0x",
   ] {
-    fs::write(destination.join(name), b"volume").expect("volume");
+    xrf_fs::write(destination.join(name), b"volume").expect("volume");
   }
 
   // A directory named like a volume is not one, and removing it on a failed run would take whatever it holds.
-  fs::create_dir_all(destination.join("packed.db9")).expect("directory");
+  xrf_fs::create_dir_all(destination.join("packed.db9")).expect("directory");
 
   let config: ArchivePackConfig = ArchivePackConfig::new("gamedata", &destination, "packed");
   let mut published: Vec<String> = ArchivePacker::list_published_volumes(&config)
@@ -301,7 +303,7 @@ fn refuses_a_volume_name_that_would_leave_the_destination_before_writing() {
   let source: PathBuf = create_source(scope, &[("configs\\system.ltx", CONFIG)]);
   let destination: PathBuf = GeneratedResources::path(&format!("{scope}/db"));
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   for name in ["", "..\\outside", "nested\\name", "\\rooted", "C:\\outside"] {
     let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, name);
@@ -338,8 +340,8 @@ fn a_destination_inside_the_source_is_refused_before_anything_is_written() {
 
   for destination in [source.join("output"), source.clone()] {
     // A set an earlier build left there, which a forced rebuild walking the source would have packed as an asset.
-    fs::create_dir_all(&destination).expect("destination directory");
-    fs::write(destination.join("packed.db0"), b"previous").expect("previous volume");
+    xrf_fs::create_dir_all(&destination).expect("destination directory");
+    xrf_fs::write(destination.join("packed.db0"), b"previous").expect("previous volume");
 
     let config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "packed");
     let error: XrfError = ArchivePacker::pack_opt(&config, ArchivePackOptions::default().with_force(true))
@@ -348,7 +350,7 @@ fn a_destination_inside_the_source_is_refused_before_anything_is_written() {
     assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
     assert!(error.to_string().contains("is inside the source"), "{error}");
     assert_eq!(
-      fs::read(destination.join("packed.db0")).expect("previous volume"),
+      xrf_fs::read(destination.join("packed.db0")).expect("previous volume"),
       b"previous",
       "nothing in '{}' was replaced",
       destination.display()

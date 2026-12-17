@@ -126,7 +126,7 @@ fn compiles_with_no_covers_from_the_nodes_alone() -> XrfResult {
   let fixture: Fixture = level("draft", &aimap())?;
 
   for input in [BuildCformFile::FILE_NAME, "build.prj"] {
-    std::fs::remove_file(fixture.level.join(input))?;
+    xrf_fs::remove_file(fixture.level.join(input))?;
   }
 
   let report: LevelCompileReport = LevelCompiler::compile(

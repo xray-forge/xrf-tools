@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_testing::TestSkip;
 
@@ -31,7 +29,7 @@ fn writes_only_what_changed_and_records_what_each_file_was_built_from() -> XrfRe
   assert_eq!((second.count_written(), second.count_unchanged()), (0, 3));
   assert_eq!((third.count_written(), third.count_unchanged()), (1, 2));
   assert_eq!(
-    fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
+    xrf_fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
     "[mine__]"
   );
 
@@ -89,7 +87,7 @@ fn leaves_at_dev_what_nothing_changed_and_builds_everything_at_release() -> XrfR
 
   assert_eq!(tally(&compile()?), (1, 0, 2), "so does an edited output");
   assert_eq!(
-    fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
+    xrf_fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
     "[mine__]"
   );
 
@@ -177,7 +175,7 @@ fn builds_the_targets_alone_and_names_what_it_leaves_stale() -> XrfResult {
     "it times what it built or found up to date, never what it leaves stale"
   );
   assert_eq!(
-    fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
+    xrf_fs::read_to_string(trees.compiled.join("configs/system.ltx"))?,
     "[system]",
     "what it leaves stale stays as it was"
   );
@@ -211,7 +209,7 @@ fn names_what_no_rule_takes_and_what_no_source_gives() -> XrfResult {
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
   GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
   Trees::write(&trees.rawdata, "maps/l01.level", "an SDK source")?;
-  fs::remove_file(trees.rawdata.join("configs/system.ltx"))?;
+  xrf_fs::remove_file(trees.rawdata.join("configs/system.ltx"))?;
 
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
 
@@ -264,7 +262,7 @@ fn compiles_no_tree_but_a_decompiles_and_into_no_directory_of_anothers() -> XrfR
 
   assert!(GamedataCompiler::compile(&trees.rawdata, &trees.compiled).is_err());
   assert_eq!(
-    fs::read_to_string(trees.gamedata.join("configs/system.ltx"))?,
+    xrf_fs::read_to_string(trees.gamedata.join("configs/system.ltx"))?,
     "[system]"
   );
 
@@ -278,7 +276,7 @@ fn refuses_a_file_another_name_of_it_hides() -> XrfResult {
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
   Trees::write(&trees.rawdata, "configs/System.ltx", "[system]")?;
 
-  if fs::read_dir(trees.rawdata.join("configs"))?.count() < 2 {
+  if xrf_fs::read_dir(trees.rawdata.join("configs"))?.count() < 2 {
     TestSkip::report("the host's names ignore case");
 
     return Ok(());

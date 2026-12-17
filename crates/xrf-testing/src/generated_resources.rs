@@ -1,4 +1,3 @@
-use std::fs::{File, OpenOptions};
 use std::io::{Error as IoError, Result as IoResult, Write};
 use std::path::{Path, PathBuf};
 use std::str::RSplitN;
@@ -6,6 +5,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fileslice::FileSlice;
+use xrf_fs::{File, OpenOptions};
 
 /// The files a test generates, kept in one directory per test process under the workspace's `target/test-resources`.
 ///
@@ -49,13 +49,13 @@ impl GeneratedResources {
   pub fn create_dir(resource: &str) -> IoResult<PathBuf> {
     let directory: PathBuf = Self::path(resource);
 
-    match std::fs::remove_dir_all(&directory) {
+    match xrf_fs::remove_dir_all(&directory) {
       Ok(()) => {}
       Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
       Err(error) => return Err(error),
     }
 
-    std::fs::create_dir_all(&directory)?;
+    xrf_fs::create_dir_all(&directory)?;
 
     Ok(directory)
   }
@@ -84,7 +84,7 @@ impl GeneratedResources {
   pub fn overwrite_path<P: AsRef<Path>>(path: P) -> IoResult<File> {
     let path: &Path = path.as_ref();
 
-    std::fs::create_dir_all(path.parent().expect("a test file has a parent directory"))?;
+    xrf_fs::create_dir_all(path.parent().expect("a test file has a parent directory"))?;
 
     OpenOptions::new()
       .create(true)
@@ -161,7 +161,7 @@ impl GeneratedResources {
   /// function's to delete. Best effort throughout - a directory another user owns, or one held open on Windows, is left
   /// where it is rather than failing a test run over housekeeping.
   fn collect_stale(root: &Path, collect_before: u128) {
-    let Ok(entries) = std::fs::read_dir(root) else {
+    let Ok(entries) = xrf_fs::read_dir(root) else {
       return;
     };
 
@@ -176,7 +176,7 @@ impl GeneratedResources {
         && started_at < collect_before
         && entry.path().is_dir()
       {
-        let _ = std::fs::remove_dir_all(entry.path());
+        let _ = xrf_fs::remove_dir_all(entry.path());
       }
     }
   }
@@ -192,9 +192,10 @@ impl GeneratedResources {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::{self, File};
   use std::io::{Error as IoError, ErrorKind, Result as IoResult, Write};
   use std::path::{Path, PathBuf};
+
+  use xrf_fs::File;
 
   use crate::generated_resources::GeneratedResources;
 
@@ -202,7 +203,7 @@ mod tests {
   fn writes_a_resource_and_reports_where_it_landed() -> IoResult<()> {
     let path: PathBuf = GeneratedResources::write("generated_resources/written.txt", "contents")?;
 
-    assert_eq!(fs::read(&path)?, b"contents");
+    assert_eq!(xrf_fs::read(&path)?, b"contents");
     assert_eq!(path, GeneratedResources::path("generated_resources/written.txt"));
 
     Ok(())
@@ -212,7 +213,7 @@ mod tests {
   fn writes_bytes_as_readily_as_text() -> IoResult<()> {
     let path: PathBuf = GeneratedResources::write("generated_resources/written.bin", [0xEF, 0xBB, 0xBF])?;
 
-    assert_eq!(fs::read(path)?, vec![0xEF, 0xBB, 0xBF]);
+    assert_eq!(xrf_fs::read(path)?, vec![0xEF, 0xBB, 0xBF]);
 
     Ok(())
   }
@@ -224,7 +225,7 @@ mod tests {
     let path: PathBuf = GeneratedResources::write("generated_resources/replaced.txt", "second")?;
 
     // Truncating rather than appending, so a rerun does not read the previous run's tail.
-    assert_eq!(fs::read(path)?, b"second");
+    assert_eq!(xrf_fs::read(path)?, b"second");
 
     Ok(())
   }
@@ -287,7 +288,7 @@ mod tests {
     generated_file.write_all(b"generated")?;
     drop(generated_file);
 
-    assert_eq!(fs::read(GeneratedResources::path(resource))?, b"generated");
+    assert_eq!(xrf_fs::read(GeneratedResources::path(resource))?, b"generated");
     assert_eq!(
       GeneratedResources::open_slice(resource)?.bytes_remaining(),
       b"generated".len()
@@ -312,8 +313,8 @@ mod tests {
   fn collector_root(case: &str) -> PathBuf {
     let root: PathBuf = GeneratedResources::path(&format!("generated_resources/collector/{case}"));
 
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(&root).expect("scratch root");
+    let _ = xrf_fs::remove_dir_all(&root);
+    xrf_fs::create_dir_all(&root).expect("scratch root");
 
     root
   }
@@ -321,8 +322,8 @@ mod tests {
   fn run_directory(root: &Path, name: &str) -> PathBuf {
     let path: PathBuf = root.join(name);
 
-    fs::create_dir_all(path.join("nested")).expect("run directory");
-    fs::write(path.join("nested").join("written.bin"), b"x").expect("run output");
+    xrf_fs::create_dir_all(path.join("nested")).expect("run directory");
+    xrf_fs::write(path.join("nested").join("written.bin"), b"x").expect("run output");
 
     path
   }
@@ -344,11 +345,11 @@ mod tests {
   fn leaves_anything_that_is_not_a_run_directory_alone() {
     let root: PathBuf = collector_root("untouched");
 
-    fs::create_dir_all(root.join("notes")).expect("directory");
-    fs::create_dir_all(root.join("xrf_db-nope")).expect("directory");
+    xrf_fs::create_dir_all(root.join("notes")).expect("directory");
+    xrf_fs::create_dir_all(root.join("xrf_db-nope")).expect("directory");
     // Ends in a number old enough to collect, but names no process - a trailing timestamp alone is not a run.
-    fs::create_dir_all(root.join("notes-1000")).expect("directory");
-    fs::write(root.join("xrf_db-1234-1000"), b"a file, not a run").expect("file");
+    xrf_fs::create_dir_all(root.join("notes-1000")).expect("directory");
+    xrf_fs::write(root.join("xrf_db-1234-1000"), b"a file, not a run").expect("file");
 
     GeneratedResources::collect_stale(&root, u128::MAX);
 

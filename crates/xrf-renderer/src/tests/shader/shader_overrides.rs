@@ -67,7 +67,7 @@ fn exports_every_embedded_module_as_its_file() {
 
   for (name, source) in EmbeddedShaders::list() {
     assert_eq!(
-      std::fs::read_to_string(EmbeddedShaders::get_file(&folder, name)).expect("the file reads"),
+      xrf_fs::read_to_string(EmbeddedShaders::get_file(&folder, name)).expect("the file reads"),
       *source,
       "{name}"
     );

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_collections::HashMap;
@@ -133,8 +132,8 @@ impl TranslationBuildTargets {
   pub(crate) fn ensure_output_outside_source(source: &Path, output: &Path) -> XrfResult {
     let source_lexical: PathBuf = resolve_absolute_path(source)?;
     let output_lexical: PathBuf = resolve_absolute_path(output)?;
-    let source_resolved: PathBuf = fs::canonicalize(source).unwrap_or_else(|_| source_lexical.clone());
-    let output_resolved: PathBuf = fs::canonicalize(output).unwrap_or_else(|_| output_lexical.clone());
+    let source_resolved: PathBuf = xrf_fs::canonicalize(source).unwrap_or_else(|_| source_lexical.clone());
+    let output_resolved: PathBuf = xrf_fs::canonicalize(output).unwrap_or_else(|_| output_lexical.clone());
 
     if Self::is_within(&output_lexical, &source_lexical) || Self::is_within(&output_resolved, &source_resolved) {
       return Err(XrfError::invalid(format!(

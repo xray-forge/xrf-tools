@@ -1,7 +1,6 @@
 //! Round-trips the writer through the reader, which is the only check that matters: an archive is correct when the
 //! code that mounts one can read it back.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::ArchiveProject;
@@ -89,8 +88,8 @@ fn a_volume_in_a_subdirectory_is_read_through_the_project_root() {
   let packed: PathBuf = pack_volume(scope, "textures", &[("textures\\act.dds", BINARY)], |_| {});
   let nested: PathBuf = destination.join("textures");
 
-  fs::create_dir_all(&nested).expect("volume subdirectory");
-  fs::rename(&packed, nested.join(packed.file_name().expect("volume name"))).expect("volume moves");
+  xrf_fs::create_dir_all(&nested).expect("volume subdirectory");
+  xrf_fs::rename(&packed, nested.join(packed.file_name().expect("volume name"))).expect("volume moves");
 
   let project: ArchiveProject = open(&destination);
 

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -261,7 +260,7 @@ impl TranslationParser {
       return Ok(TranslationJson::default());
     }
 
-    match fs::read(target).map_err(XrfError::from).and_then(|data| {
+    match xrf_fs::read(target).map_err(XrfError::from).and_then(|data| {
       let subject: String = format_path(target).to_string();
 
       TranslationJsonReader::parse(&subject, &data)

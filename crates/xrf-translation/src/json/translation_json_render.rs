@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -27,7 +26,7 @@ impl TranslationJsonRender {
   /// Returns an IO error when an existing file cannot be read — which is not the same as it being absent — and a
   /// serialization error when the document cannot be rendered.
   pub(crate) fn render(path: &Path, document: &TranslationJson, line_endings: Option<LineEndings>) -> XrfResult<Self> {
-    let existing: Option<Vec<u8>> = match fs::read(path) {
+    let existing: Option<Vec<u8>> = match xrf_fs::read(path) {
       Ok(bytes) => Some(bytes),
       // Absent is a state, not a failure: the importer creates sources that were never there.
       Err(error) if error.kind() == ErrorKind::NotFound => None,

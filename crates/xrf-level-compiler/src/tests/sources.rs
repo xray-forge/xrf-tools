@@ -40,7 +40,7 @@ impl FileSource for RecordedTextures {
 fn read(directory: &Path, names: &[&str]) -> XrfResult<BTreeMap<String, Vec<u8>>> {
   names
     .iter()
-    .map(|name| Ok((String::from(*name), std::fs::read(directory.join(name))?)))
+    .map(|name| Ok((String::from(*name), xrf_fs::read(directory.join(name))?)))
     .collect()
 }
 
@@ -75,7 +75,7 @@ fn compiles_files_in_memory_as_a_directory_and_reads_textures_only_through_their
     LevelCompileSources {
       level: String::from("test_level"),
       files: inputs,
-      compiler_shaders: Some(std::fs::read(fixture.gamedata.join(ShaderCompilerFile::FILE_NAME))?),
+      compiler_shaders: Some(xrf_fs::read(fixture.gamedata.join(ShaderCompilerFile::FILE_NAME))?),
       textures: &textures,
     },
     &request.get_settings(),
@@ -128,12 +128,12 @@ fn writes_a_build_handed_over_in_memory_as_a_compile_of_the_written_build_does()
   };
 
   LevelCompiler::compile(&written, &JobHandle::inert())?;
-  std::fs::create_dir_all(&handed.level)?;
+  xrf_fs::create_dir_all(&handed.level)?;
 
   let compiled: LevelCompilation = LevelCompiler::prepare(&handed, &built, &[])?.run(&JobHandle::inert())?;
 
   assert_eq!(
-    std::fs::read_dir(&handed.level)?.count(),
+    xrf_fs::read_dir(&handed.level)?.count(),
     0,
     "a prepared compile writes nothing until asked"
   );
@@ -143,7 +143,7 @@ fn writes_a_build_handed_over_in_memory_as_a_compile_of_the_written_build_does()
   let outputs: [&str; 2] = [LevelAiFile::FILE_NAME, LevelDetailsFile::FILE_NAME];
 
   assert_eq!(read(&handed.level, &outputs)?, read(&fixture.level, &outputs)?);
-  assert_eq!(std::fs::read_dir(&handed.level)?.count(), outputs.len());
+  assert_eq!(xrf_fs::read_dir(&handed.level)?.count(), outputs.len());
 
   Ok(())
 }

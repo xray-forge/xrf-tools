@@ -60,7 +60,7 @@ impl ObjectDecompiler {
   pub fn decompile_to_path(request: &ObjectDecompileRequest) -> XrfResult<ObjectDecompileReport> {
     request.get_outputs().ensure_free(request.is_forced)?;
 
-    let bytes: Vec<u8> = std::fs::read(&request.source).map_err(|error| {
+    let bytes: Vec<u8> = xrf_fs::read(&request.source).map_err(|error| {
       XrfError::io(
         format!("{} was not read: {error}", format_path(&request.source)),
         error.kind(),

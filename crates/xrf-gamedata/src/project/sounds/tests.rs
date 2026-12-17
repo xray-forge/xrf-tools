@@ -3,7 +3,6 @@
 //! The project addresses its configs logically, so the check must read them through the project. A filesystem read of a
 //! logical path resolves nothing, and every config would be skipped as unreadable while the check still reported success.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_gamemtl::GameMtlFile;
@@ -33,21 +32,21 @@ fn open_project_with_materials(
   let root: PathBuf = GeneratedResources::create_dir(&format!("sounds/{name}")).unwrap();
   let configs: PathBuf = root.join("configs");
 
-  fs::create_dir_all(configs.join("weapons")).unwrap();
-  fs::create_dir_all(root.join("sounds").join("weapons")).unwrap();
-  fs::write(configs.join("system.ltx"), "").unwrap();
-  fs::write(configs.join("weapons").join("wpn.ltx"), config).unwrap();
-  fs::write(root.join("sounds").join("weapons").join("ak74_shot.ogg"), "").unwrap();
+  xrf_fs::create_dir_all(configs.join("weapons")).unwrap();
+  xrf_fs::create_dir_all(root.join("sounds").join("weapons")).unwrap();
+  xrf_fs::write(configs.join("system.ltx"), "").unwrap();
+  xrf_fs::write(configs.join("weapons").join("wpn.ltx"), config).unwrap();
+  xrf_fs::write(root.join("sounds").join("weapons").join("ak74_shot.ogg"), "").unwrap();
 
   if let Some(game_materials) = game_materials {
-    fs::write(root.join(GameMtlFile::FILE_NAME), game_materials_bytes(game_materials)).unwrap();
+    xrf_fs::write(root.join(GameMtlFile::FILE_NAME), game_materials_bytes(game_materials)).unwrap();
   }
 
   for (path, content) in files {
     let path: PathBuf = root.join(path);
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, content).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, content).unwrap();
   }
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
@@ -75,7 +74,7 @@ fn resolves_a_sound_reference_declared_in_a_config() {
     "the config reference is read and resolved: {message}"
   );
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -95,7 +94,7 @@ fn resolves_each_sound_material_pairs_list_once() {
     "Unknown sound reference: step sounds of 2 pairs = weapons\\missing"
   );
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -131,7 +130,7 @@ fn reads_xml_references_as_the_engine_does_through_an_include_and_a_comment_bann
   assert!(message.contains("1/2 sound references valid"), "{message}");
   assert_eq!(references, ["Unknown sound reference: <sound> = weapons\\missing"]);
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -144,5 +143,5 @@ fn reports_a_config_reference_with_no_sound_file() {
     "the missing reference is reported rather than skipped: {message}"
   );
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }

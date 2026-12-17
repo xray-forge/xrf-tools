@@ -129,7 +129,7 @@ fn gives_the_maps_rectangle_back_as_a_level_bound_shape_whose_box_writes_it_agai
 fn decompiles_a_levels_map_settings_into_its_options_and_a_level_bound_shape() -> XrfResult {
   let directory = GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "map"))?;
 
-  std::fs::write(directory.join(LevelMapConversion::FILE_NAME), SHIPPED)?;
+  xrf_fs::write(directory.join(LevelMapConversion::FILE_NAME), SHIPPED)?;
 
   let decompiled: LevelSceneDecompile = LevelSceneDecompiler::decompile(
     LevelDecompileSources::read_from_directory(&directory)?,

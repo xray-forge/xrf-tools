@@ -3,7 +3,6 @@
 //! Packing and reading back is the only honest check: an archive source is correct when it answers for volumes the
 //! packer actually wrote, in the name form the header actually stores.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
@@ -42,7 +41,7 @@ fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
     GeneratedTree::fill(&format!("archive_asset_source/{scope}/gamedata"), files).expect("source directory");
   let destination: PathBuf = GeneratedResources::path(&format!("archive_asset_source/{scope}/db"));
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   let mut config: ArchivePackConfig = ArchivePackConfig::new(&source, &destination, "packed");
 
@@ -64,7 +63,7 @@ fn mount(scope: &str, files: &[(&str, &[u8])]) -> XrayArchiveSource {
 fn mount_volumes(scope: &str, volumes: &[(&str, &str, &[u8])]) -> XrayArchiveSource {
   let destination: PathBuf = GeneratedResources::path(&format!("archive_asset_source/{scope}/db"));
 
-  let _ = fs::remove_dir_all(&destination);
+  let _ = xrf_fs::remove_dir_all(&destination);
 
   for (volume, name, contents) in volumes {
     let source: PathBuf = GeneratedTree::fill(&format!("archive_asset_source/{scope}/{volume}"), &[(name, contents)])
@@ -102,7 +101,7 @@ fn contains_and_reads_a_packed_entry_by_logical_path() {
 
 #[test]
 fn locates_an_entry_in_its_volume_set_rather_than_on_disk() {
-  // The container is the whole reason an archived asset cannot be handed to `fs::read`.
+  // The container is the whole reason an archived asset cannot be handed to `xrf_fs::read`.
   let source: XrayArchiveSource = mount("locates", &[("textures\\wpn\\wpn_ak74.dds", TEXTURE)]);
 
   assert!(matches!(
@@ -191,8 +190,8 @@ fn a_loose_file_wins_over_the_same_name_in_an_archive() {
 
   let loose: PathBuf = GeneratedResources::create_dir("archive_asset_source/override/loose").expect("loose directory");
 
-  fs::create_dir_all(loose.join("textures/wpn")).expect("loose directory");
-  fs::write(loose.join("textures/wpn/wpn_ak74.dds"), b"loose").expect("loose file");
+  xrf_fs::create_dir_all(loose.join("textures/wpn")).expect("loose directory");
+  xrf_fs::write(loose.join("textures/wpn/wpn_ak74.dds"), b"loose").expect("loose file");
 
   let mut vfs: XrayVfs = XrayVfs::new();
 
@@ -354,8 +353,8 @@ fn a_loose_source_records_no_checksum_of_its_own() {
   let root: PathBuf =
     GeneratedResources::create_dir("archive_asset_source/loose_crc/gamedata").expect("source directory");
 
-  fs::create_dir_all(root.join("configs")).expect("source directory");
-  fs::write(root.join("configs").join("system.ltx"), CONFIG).expect("source file");
+  xrf_fs::create_dir_all(root.join("configs")).expect("source directory");
+  xrf_fs::write(root.join("configs").join("system.ltx"), CONFIG).expect("source file");
 
   let search: XraySearch = search_root(&root);
 
@@ -375,8 +374,8 @@ fn a_checksum_is_read_through_the_mount_that_won() {
   let loose: PathBuf =
     GeneratedResources::create_dir(&format!("archive_asset_source/{scope}/loose")).expect("override directory");
 
-  fs::create_dir_all(loose.join("configs")).expect("override directory");
-  fs::write(loose.join("configs").join("system.ltx"), PATCHED).expect("override file");
+  xrf_fs::create_dir_all(loose.join("configs")).expect("override directory");
+  xrf_fs::write(loose.join("configs").join("system.ltx"), PATCHED).expect("override file");
 
   let mut vfs: XrayVfs = XrayVfs::new();
 

@@ -36,10 +36,10 @@ impl EmbeddedShaders {
       let file: PathBuf = Self::get_file(folder, name);
 
       if let Some(parent) = file.parent() {
-        std::fs::create_dir_all(parent)?;
+        xrf_fs::create_dir_all(parent)?;
       }
 
-      std::fs::write(&file, source)?;
+      xrf_fs::write(&file, source)?;
     }
 
     Ok(Self::MODULES.len())

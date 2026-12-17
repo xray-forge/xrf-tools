@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 
@@ -45,9 +43,9 @@ fn surveys_each_kind_and_level_against_the_last_compile_writing_nothing() -> Xrf
     },
   )?;
   Trees::write(&trees.rawdata, "levels/l01/level.ltx", "[l01_mine]")?;
-  fs::remove_file(trees.rawdata.join("sounds/notes"))?;
+  xrf_fs::remove_file(trees.rawdata.join("sounds/notes"))?;
 
-  let record: Vec<u8> = fs::read(trees.compiled.join("build.xrf.json"))?;
+  let record: Vec<u8> = xrf_fs::read(trees.compiled.join("build.xrf.json"))?;
   let changed: GamedataSurvey = survey()?;
 
   assert_eq!(changed.profile, Some(GamedataProfile::Dev));
@@ -65,7 +63,7 @@ fn surveys_each_kind_and_level_against_the_last_compile_writing_nothing() -> Xrf
   assert!(changed.levels["l02"].is_current());
   assert_eq!(changed.orphans, [Trees::path("sounds\\notes")]);
   assert_eq!(
-    fs::read(trees.compiled.join("build.xrf.json"))?,
+    xrf_fs::read(trees.compiled.join("build.xrf.json"))?,
     record,
     "nor writes the record"
   );

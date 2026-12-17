@@ -1,6 +1,7 @@
-use std::fs::File;
 use std::io::{self, Write};
 use std::sync::{Mutex, PoisonError};
+
+use xrf_fs::File;
 
 /// Log line destination: the console and, when open, the log file, written unbuffered so crashes lose nothing.
 pub(crate) struct LogSink {

@@ -1,10 +1,9 @@
-use std::fs::File;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReadWrite, ChunkReader};
 use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 
 use crate::library::ShaderBlender;
 

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -135,7 +134,7 @@ impl XrayDiskSwap {
       .collect();
 
     for directory in missing.into_iter().rev() {
-      fs::create_dir(directory)
+      xrf_fs::create_dir(directory)
         .map_err(|error| XrfError::invalid(format!("failed to create '{}': {error}", format_path(directory))))?;
 
       self.directories.push(directory.to_path_buf());
@@ -147,7 +146,7 @@ impl XrayDiskSwap {
   /// Removes the directories made for new files, deepest first, where nothing else came to sit in them.
   fn remove_directories(&mut self) {
     for directory in self.directories.drain(..).rev() {
-      let _ = fs::remove_dir(&directory);
+      let _ = xrf_fs::remove_dir(&directory);
     }
   }
 }

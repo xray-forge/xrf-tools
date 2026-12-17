@@ -129,12 +129,12 @@ impl AlifePacketsReadWrite for AlifeObjectInventoryBox {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
   use xrf_chunk::ChunkWriter;
   use xrf_error::{MapXrfErr, XrfResult};
+  use xrf_fs::File;
   use xrf_ltx::Ltx;
   use xrf_testing::GeneratedResources;
 

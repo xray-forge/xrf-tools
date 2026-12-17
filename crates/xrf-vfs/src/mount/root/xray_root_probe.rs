@@ -153,7 +153,6 @@ impl XrayRootProbe {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_testing::GeneratedTree;
@@ -164,7 +163,7 @@ mod tests {
     let root: PathBuf = GeneratedTree::fill(&format!("xray_root_probe/{name}"), files).expect("probe root");
 
     for directory in directories {
-      fs::create_dir_all(root.join(directory)).expect("probe directory");
+      xrf_fs::create_dir_all(root.join(directory)).expect("probe directory");
     }
 
     root

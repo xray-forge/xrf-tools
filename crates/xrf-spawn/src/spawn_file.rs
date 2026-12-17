@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, UnpackedDirectory};
+use xrf_fs::{File, StagedFile, UnpackedDirectory};
 use xrf_ltx::DirectoryImportExport;
 
 use crate::chunks::spawn_alife_spawns_chunk::SpawnALifeSpawnsChunk;
@@ -379,7 +378,6 @@ impl DirectoryImportExport for SpawnFile {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use uuid::uuid;
@@ -445,7 +443,7 @@ mod tests {
     let path: PathBuf = GeneratedResources::create_dir("spawn_file/publication")?.join("all.spawn");
     let spawn: SpawnFile = EmptySpawnFile::build();
 
-    fs::write(&path, b"previous")?;
+    xrf_fs::write(&path, b"previous")?;
     StagingFaults::fail_next_write();
 
     assert!(spawn.write_to_path(&path).is_err());

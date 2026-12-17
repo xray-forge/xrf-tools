@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -28,7 +27,7 @@ fn takes_the_tangent_method_a_sidecar_records_unless_told_otherwise() -> XrfResu
   let (decompiled, authored) = (root.join("decompiled.object"), root.join("authored.object"));
   let provenance: ObjectProvenance = ObjectProvenance::new(Vec::new(), TangentMethod::MikkTSpace);
 
-  fs::write(ObjectProvenance::sidecar_path(&decompiled), provenance.to_json()?)?;
+  xrf_fs::write(ObjectProvenance::sidecar_path(&decompiled), provenance.to_json()?)?;
 
   assert_eq!(get_tangents(&decompiled, None)?, TangentMethod::MikkTSpace);
   assert_eq!(
@@ -58,7 +57,7 @@ fn compiles_the_same_bytes_wherever_the_object_stands() -> XrfResult {
     authored()?.write_to_path(&request.source)?;
     ObjectCompiler::compile_to_path(&request)?;
 
-    Ok(fs::read(&request.destination)?)
+    Ok(xrf_fs::read(&request.destination)?)
   };
   let compiled: Vec<u8> = compile("first-place")?;
   let file: OgfFile = OgfFile::read_from_bytes(compiled.clone())?;

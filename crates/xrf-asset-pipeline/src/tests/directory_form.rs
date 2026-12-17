@@ -1,6 +1,5 @@
 //! Files held in rawdata as a directory of several.
 
-use std::fs;
 use std::path::Path;
 
 use xrf_error::XrfResult;
@@ -113,8 +112,8 @@ fn keeps_a_file_whose_directory_would_give_other_bytes() -> XrfResult {
   assert_eq!(decompiled.unconverted.len(), 1);
   assert_eq!(decompiled.unconverted[0].path, Trees::path("particles.xr"));
   assert_eq!(
-    fs::read(trees.compiled.join("particles.xr"))?,
-    fs::read(trees.gamedata.join("particles.xr"))?
+    xrf_fs::read(trees.compiled.join("particles.xr"))?,
+    xrf_fs::read(trees.gamedata.join("particles.xr"))?
   );
 
   Ok(())
@@ -133,7 +132,7 @@ fn writes_the_files_of_one_directory_all_or_none() -> XrfResult {
       },
     )
   };
-  let groups = || fs::read_to_string(trees.rawdata.join("particles.xr/groups.ltx"));
+  let groups = || xrf_fs::read_to_string(trees.rawdata.join("particles.xr/groups.ltx"));
 
   write_particles(&trees.gamedata, &["fire"])?;
   decompile(&[])?;
@@ -141,7 +140,7 @@ fn writes_the_files_of_one_directory_all_or_none() -> XrfResult {
   let seeded: String = groups()?;
 
   Trees::write(&trees.rawdata, "particles.xr/effects.ltx", "; mine")?;
-  fs::remove_file(trees.rawdata.join("particles.xr/header.ltx"))?;
+  xrf_fs::remove_file(trees.rawdata.join("particles.xr/header.ltx"))?;
 
   let left: GamedataDecompileResult = decompile(&[])?;
 
@@ -175,7 +174,7 @@ fn names_a_directory_that_does_not_compile_and_a_file_no_directory_holds() -> Xr
   write_spawn(&trees.gamedata)?;
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
   GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
-  fs::remove_file(trees.rawdata.join("particles.xr/header.ltx"))?;
+  xrf_fs::remove_file(trees.rawdata.join("particles.xr/header.ltx"))?;
   Trees::write(&trees.rawdata, "levels/l01/level.spawn/notes.txt", "to do")?;
 
   let result: GamedataCompileResult = GamedataCompiler::compile(&trees.rawdata, &trees.compiled)?;
@@ -211,7 +210,7 @@ fn never_mixes_the_two_forms_of_one_file() -> XrfResult {
   assert_eq!(kept.refused.len(), 1, "{kept:?}");
   assert!(kept.orphans.is_empty(), "{kept:?}");
 
-  fs::remove_dir_all(trees.rawdata.join("particles.xr"))?;
+  xrf_fs::remove_dir_all(trees.rawdata.join("particles.xr"))?;
 
   assert_eq!(decompile()?.count_findings(), 0);
 

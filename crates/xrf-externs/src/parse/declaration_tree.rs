@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -50,7 +49,7 @@ impl DeclarationTree {
         continue;
       }
 
-      let text: String = fs::read_to_string(entry.path()).map_err(|error| {
+      let text: String = xrf_fs::read_to_string(entry.path()).map_err(|error| {
         XrfError::io(
           format!("Failed to read extern source '{}': {error}", format_path(entry.path())),
           error.kind(),

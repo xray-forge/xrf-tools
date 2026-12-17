@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -87,7 +86,7 @@ impl<'a> AssetTreeWriter<'a> {
 
   /// The bytes of the file at `file`, or none where there is none.
   fn read_file(file: &Path) -> XrfResult<Option<Vec<u8>>> {
-    match fs::read(file) {
+    match xrf_fs::read(file) {
       Ok(bytes) => Ok(Some(bytes)),
       Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
       Err(error) => Err(XrfError::io(

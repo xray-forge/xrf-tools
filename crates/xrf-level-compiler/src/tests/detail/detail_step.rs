@@ -36,8 +36,8 @@ impl Fixture {
     let level: PathBuf = gamedata.join("levels").join("test_level");
     let mut thumbnail: ThmFile = ThmFile::new_texture();
 
-    std::fs::create_dir_all(&level)?;
-    std::fs::create_dir_all(gamedata.join("textures"))?;
+    xrf_fs::create_dir_all(&level)?;
+    xrf_fs::create_dir_all(gamedata.join("textures"))?;
     thumbnail.texture_param = Some(ThmTextureParamChunk {
       format: ThmFormat::Dxt1,
       width: 8,
@@ -93,7 +93,7 @@ impl Fixture {
     let mut writer: ChunkWriter = ChunkWriter::new();
 
     write(&mut writer)?;
-    std::fs::write(path, &writer.buffer)?;
+    xrf_fs::write(path, &writer.buffer)?;
 
     Ok(())
   }
@@ -213,14 +213,14 @@ fn refuses_to_overwrite_the_details_unless_forced() -> XrfResult {
   let fixture: Fixture = Fixture::new(file!(), "forced")?;
   let output: PathBuf = fixture.level.join(LevelDetailsFile::FILE_NAME);
 
-  std::fs::write(&output, b"kept")?;
+  xrf_fs::write(&output, b"kept")?;
 
   let error: String = LevelCompiler::compile(&fixture.request(false), &JobHandle::inert())
     .unwrap_err()
     .to_string();
 
   assert!(error.contains("force it to replace them"), "{error}");
-  assert_eq!(std::fs::read(&output)?, b"kept");
+  assert_eq!(xrf_fs::read(&output)?, b"kept");
 
   LevelCompiler::compile(&fixture.request(true), &JobHandle::inert())?;
 
@@ -233,7 +233,7 @@ fn refuses_to_overwrite_the_details_unless_forced() -> XrfResult {
 fn refuses_game_data_without_the_compiler_shader_library() -> XrfResult {
   let fixture: Fixture = Fixture::new(file!(), "no_library")?;
 
-  std::fs::remove_file(fixture.gamedata.join(ShaderCompilerFile::FILE_NAME))?;
+  xrf_fs::remove_file(fixture.gamedata.join(ShaderCompilerFile::FILE_NAME))?;
 
   let error: String = LevelCompiler::compile(&fixture.request(false), &JobHandle::inert())
     .unwrap_err()

@@ -1,5 +1,5 @@
+use std::fmt;
 use std::path::Path;
-use std::{fmt, fs};
 
 use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
@@ -26,7 +26,7 @@ impl TranslationJsonReader {
   /// Returns an IO error when the file cannot be read, and an invalid error when it is not valid JSON or repeats an id
   /// or a language.
   pub(crate) fn read(path: &Path) -> XrfResult<TranslationJson> {
-    Self::parse(&format_path(path).to_string(), &fs::read(path)?)
+    Self::parse(&format_path(path).to_string(), &xrf_fs::read(path)?)
   }
 
   /// Parse a source already in hand.

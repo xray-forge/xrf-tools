@@ -39,7 +39,7 @@ impl LevelDecompileSources {
 
     for name in LevelSceneDecompiler::list_source_files(directory)? {
       let path: PathBuf = directory.join(&name);
-      let bytes: Vec<u8> = std::fs::read(&path)
+      let bytes: Vec<u8> = xrf_fs::read(&path)
         .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(&path)), error.kind()))?;
 
       files.insert(name, bytes);

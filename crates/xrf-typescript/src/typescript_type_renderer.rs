@@ -229,7 +229,6 @@ impl TypeScriptTypeRenderer {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use swc_ecma_ast::{Decl, ModuleDecl, ModuleItem, Program, TsType};
@@ -244,7 +243,7 @@ mod tests {
       .unwrap()
       .join("types.ts");
 
-    fs::write(&path, source).unwrap();
+    xrf_fs::write(&path, source).unwrap();
 
     let source: TypeScriptSource = TypeScriptSource::parse_file(&path).unwrap();
     let Program::Module(module) = &source.program else {

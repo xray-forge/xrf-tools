@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -12,9 +11,9 @@ fn reads_the_module_files_under_the_shaders_folder_by_module_name() {
     GeneratedResources::create_dir(&GeneratedResources::sample_name(file!(), "tree")).expect("the tree is made");
   let shaders: PathBuf = root.join("shaders").join("xrf");
 
-  fs::create_dir_all(shaders.join("common")).expect("the module's folder is made");
-  fs::write(shaders.join("common").join("frame.wgsl"), "// overridden").expect("the override is written");
-  fs::write(shaders.join("nothing.wgsl"), "// no module").expect("a stray file is written");
+  xrf_fs::create_dir_all(shaders.join("common")).expect("the module's folder is made");
+  xrf_fs::write(shaders.join("common").join("frame.wgsl"), "// overridden").expect("the override is written");
+  xrf_fs::write(shaders.join("nothing.wgsl"), "// no module").expect("a stray file is written");
 
   let search: XraySearch = XrayVfsHost::default()
     .search(&XrayRoots::one(root, XrayMountMode::Directory))

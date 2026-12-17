@@ -1,9 +1,8 @@
-use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::format_path;
+use xrf_fs::{File, format_path};
 
 use crate::asset::XrayAssetContainer;
 use crate::path::{XrayPathCollision, is_component_prefix, resolve_host_relative};
@@ -120,7 +119,7 @@ impl XrayAssetSource for XrayDirectorySource {
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
     let absolute: PathBuf = self.require_file(path)?;
 
-    fs::read(&absolute).map_err(|error| Self::new_read_error(&absolute, &error))
+    xrf_fs::read(&absolute).map_err(|error| Self::new_read_error(&absolute, &error))
   }
 
   /// Reads no further into the file than `count` bytes.
@@ -179,14 +178,14 @@ impl XrayAssetSource for XrayDirectorySource {
       .find(path)
       .ok()
       .flatten()
-      .and_then(|asset| fs::metadata(asset.absolute_path()).ok())
+      .and_then(|asset| xrf_fs::metadata(asset.absolute_path()).ok())
       .map(|metadata| metadata.len())
   }
 
   fn get_stamp(&self, path: &str) -> Option<XrayFileStamp> {
     let asset = self.index.find(path).ok()??;
 
-    fs::metadata(asset.absolute_path())
+    xrf_fs::metadata(asset.absolute_path())
       .ok()
       .map(|metadata| XrayFileStamp::of(&metadata))
   }
@@ -198,7 +197,6 @@ impl XrayAssetSource for XrayDirectorySource {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_testing::{GeneratedResources, GeneratedTree};
@@ -256,7 +254,7 @@ mod tests {
   fn takes_created_and_deleted_files_without_walking_again() {
     let source: XrayDirectorySource = source("changes", &["configs/system.ltx", "configs/game.ltx"]);
 
-    fs::write(source.get_root_path().join("configs/weather.ltx"), b"weather").expect("a file is created");
+    xrf_fs::write(source.get_root_path().join("configs/weather.ltx"), b"weather").expect("a file is created");
 
     let changed = source
       .with_changes(&["configs\\weather.ltx"], &["configs\\game.ltx"])
@@ -273,7 +271,7 @@ mod tests {
     let root: PathBuf =
       GeneratedResources::create_dir("xray_directory_source/ignored_changes").expect("the tree is creatable");
 
-    fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
+    xrf_fs::create_dir_all(root.join("configs")).expect("the tree is creatable");
 
     let source: XrayDirectorySource =
       XrayDirectorySource::read_ignoring(&root, &[String::from("configs\\wip")]).expect("the root indexes");

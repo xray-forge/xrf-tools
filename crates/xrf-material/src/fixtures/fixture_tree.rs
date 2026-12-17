@@ -119,8 +119,8 @@ impl FixtureTree {
   fn write(&self, relative: &str, bytes: &[u8]) {
     let path: PathBuf = self.root.join(relative);
 
-    std::fs::create_dir_all(path.parent().expect("fixture file sits in a directory"))
+    xrf_fs::create_dir_all(path.parent().expect("fixture file sits in a directory"))
       .expect("fixture directory is creatable");
-    std::fs::write(&path, bytes).expect("fixture file is writable");
+    xrf_fs::write(&path, bytes).expect("fixture file is writable");
   }
 }

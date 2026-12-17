@@ -1,6 +1,5 @@
 //! Holds the format-neutral configuration boundary: two serializations, one payload, one publication rule.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfError;
@@ -55,7 +54,7 @@ fn equivalent_ltx_and_json_produce_the_same_file_owned_fields() {
   let ltx_path: PathBuf = directory.join("pack.ltx");
   let json_path: PathBuf = directory.join("pack.json");
 
-  fs::write(
+  xrf_fs::write(
     &ltx_path,
     "[options]\nexclude_exts = *.txt, *.json\n\n\
      [include_files]\ngamemtl.xr\nshaders.xr\n\n\
@@ -65,7 +64,7 @@ fn equivalent_ltx_and_json_produce_the_same_file_owned_fields() {
   )
   .expect("ltx is written");
 
-  fs::write(
+  xrf_fs::write(
     &json_path,
     r#"{
       "excludeExtensions": ["*.txt", "*.json"],
@@ -190,7 +189,7 @@ fn refuses_malformed_json_rather_than_applying_defaults() {
   for (name, source) in cases {
     let path: PathBuf = directory.join(name);
 
-    fs::write(&path, source).expect("json is written");
+    xrf_fs::write(&path, source).expect("json is written");
 
     let error: XrfError = blank().with_config_file(&path).expect_err("malformed json is refused");
 
@@ -203,7 +202,7 @@ fn an_absent_field_leaves_what_the_caller_holds() {
   let directory: PathBuf = test_directory("partial");
   let path: PathBuf = directory.join("pack.json");
 
-  fs::write(&path, r#"{ "includeFiles": ["gamemtl.xr"] }"#).expect("json is written");
+  xrf_fs::write(&path, r#"{ "includeFiles": ["gamemtl.xr"] }"#).expect("json is written");
 
   let applied: ArchivePackConfig = populated().with_config_file(&path).expect("json applies");
 
@@ -223,16 +222,20 @@ fn keeps_the_previous_configuration_when_a_write_is_refused() {
   for name in ["pack.ltx", "pack.json"] {
     let path: PathBuf = directory.join(name);
 
-    fs::write(&path, b"previous").expect("previous configuration is written");
+    xrf_fs::write(&path, b"previous").expect("previous configuration is written");
 
     // A destination inside a directory that does not exist cannot be staged, in either format.
     let unreachable: PathBuf = directory.join("missing").join(name);
 
     assert!(populated().write_config_to_path(&unreachable).is_err(), "{name}");
-    assert_eq!(fs::read(&path).expect("previous is readable"), b"previous", "{name}");
+    assert_eq!(
+      xrf_fs::read(&path).expect("previous is readable"),
+      b"previous",
+      "{name}"
+    );
   }
 
-  let leftovers: Vec<String> = fs::read_dir(&directory)
+  let leftovers: Vec<String> = xrf_fs::read_dir(&directory)
     .expect("directory is readable")
     .filter_map(Result::ok)
     .map(|entry| entry.file_name().to_string_lossy().into_owned())

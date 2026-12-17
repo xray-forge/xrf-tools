@@ -1,6 +1,5 @@
 //! Verifies the game material library and the names resolved against it, over projects written to disk.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_gamemtl::GameMtlFile;
@@ -19,13 +18,13 @@ use crate::project::tests::fixtures::{engine_game_materials, game_materials_byte
 fn verify(name: &str, library: Option<&GameMtlFile>, config: &str) -> GamedataMaterialsVerificationResult {
   let root: PathBuf = GeneratedResources::create_dir(&format!("materials/{name}")).unwrap();
 
-  fs::create_dir_all(root.join("configs")).unwrap();
-  fs::create_dir_all(root.join("textures").join("wm")).unwrap();
-  fs::write(root.join("configs").join("system.ltx"), config).unwrap();
-  fs::write(root.join("textures").join("wm").join("wm_hit.dds"), [1]).unwrap();
+  xrf_fs::create_dir_all(root.join("configs")).unwrap();
+  xrf_fs::create_dir_all(root.join("textures").join("wm")).unwrap();
+  xrf_fs::write(root.join("configs").join("system.ltx"), config).unwrap();
+  xrf_fs::write(root.join("textures").join("wm").join("wm_hit.dds"), [1]).unwrap();
 
   if let Some(library) = library {
-    fs::write(root.join(GameMtlFile::FILE_NAME), game_materials_bytes(library)).unwrap();
+    xrf_fs::write(root.join(GameMtlFile::FILE_NAME), game_materials_bytes(library)).unwrap();
   }
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
@@ -39,7 +38,7 @@ fn verify(name: &str, library: Option<&GameMtlFile>, config: &str) -> GamedataMa
       .verify()
       .expect("materials verified");
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 
   result
 }

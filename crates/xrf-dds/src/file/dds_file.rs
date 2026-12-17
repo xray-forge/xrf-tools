@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
 
 use ddsfile::{Dds, DxgiFormat};
 use image::{GrayImage, RgbaImage};
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
-use xrf_fs::{StagedFile, format_path};
+use xrf_fs::{File, StagedFile, format_path};
 
 use crate::encode::dds_image_difference::DdsImageDifference;
 use crate::file::dds_block_decoder::DdsBlockDecoder;
@@ -394,7 +393,7 @@ mod tests {
       .expect("expect a test directory")
       .join("texture.dds");
 
-    std::fs::write(&path, b"previous").expect("expect the previous file to be written");
+    xrf_fs::write(&path, b"previous").expect("expect the previous file to be written");
     StagingFaults::fail_next_write();
 
     assert!(encoded_file(4, 4, DdsMipmaps::Disabled).write_to_path(&path).is_err());

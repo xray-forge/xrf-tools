@@ -1,5 +1,4 @@
 use std::borrow::Cow;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject};
@@ -248,7 +247,7 @@ impl XrayMountPlan {
 
   /// Classifies what listing a declared directory said about the volumes it holds directly.
   fn scan_volumes(path: &Path) -> VolumeScan {
-    let entries: fs::ReadDir = match fs::read_dir(path) {
+    let entries: xrf_fs::ReadDir = match xrf_fs::read_dir(path) {
       Ok(entries) => entries,
       Err(error) => {
         log::warn!("Cannot list declared directory {}: {error}", format_path(path));
@@ -286,7 +285,6 @@ impl XrayMountPlan {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_testing::{GeneratedResources, GeneratedTree};
@@ -313,8 +311,8 @@ mod tests {
     assert_eq!(XrayMountPlan::scan_volumes(&without), VolumeScan::Absent);
     assert!(!XrayMountPlan::holds_volumes(&without));
 
-    fs::remove_dir_all(with_volume).expect("cleanup");
-    fs::remove_dir_all(without).expect("cleanup");
+    xrf_fs::remove_dir_all(with_volume).expect("cleanup");
+    xrf_fs::remove_dir_all(without).expect("cleanup");
   }
 
   /// A directory the host refuses to list is the case the predicate cannot express.
@@ -322,7 +320,7 @@ mod tests {
   fn reports_a_directory_it_cannot_list_as_unknown_rather_than_empty() {
     let absent: PathBuf = GeneratedResources::path("xray_mount_plan/scan_unreadable");
 
-    let _ = fs::remove_dir_all(&absent);
+    let _ = xrf_fs::remove_dir_all(&absent);
 
     assert_eq!(XrayMountPlan::scan_volumes(&absent), VolumeScan::Unreadable);
     assert!(

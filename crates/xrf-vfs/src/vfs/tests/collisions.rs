@@ -3,7 +3,6 @@
 //! Both are properties of a single source: a collision has no priority order to appeal to inside one mount, and
 //! ignoring is per source so an override tree can skip what the installation beneath it still serves.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedTree;
@@ -67,7 +66,7 @@ fn a_clean_mount_reports_nothing() {
 
   assert!(search_all(vfs).list_collisions().is_empty());
 
-  let _ = fs::remove_dir_all(root);
+  let _ = xrf_fs::remove_dir_all(root);
 }
 
 #[test]
@@ -103,7 +102,7 @@ fn an_ignored_prefix_is_absent_from_the_mount() {
   );
   assert_eq!(vfs.list_entries_in(&scope).len(), 2);
 
-  let _ = fs::remove_dir_all(root);
+  let _ = xrf_fs::remove_dir_all(root);
 }
 
 #[test]
@@ -129,7 +128,7 @@ fn ignoring_matches_on_component_boundaries() {
     vec![String::from("textures\\wipers\\blade.dds")]
   );
 
-  let _ = fs::remove_dir_all(root);
+  let _ = xrf_fs::remove_dir_all(root);
 }
 
 #[test]
@@ -143,7 +142,7 @@ fn rejects_an_ignored_prefix_that_is_not_a_logical_path() {
       .is_err()
   );
 
-  let _ = fs::remove_dir_all(root);
+  let _ = xrf_fs::remove_dir_all(root);
 }
 
 #[test]
@@ -177,7 +176,7 @@ fn a_source_that_cannot_be_opened_is_recorded_rather_than_silently_dropped() {
       .is_some()
   );
 
-  let _ = fs::remove_dir_all(root);
+  let _ = xrf_fs::remove_dir_all(root);
 }
 
 #[test]

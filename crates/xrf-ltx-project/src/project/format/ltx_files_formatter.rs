@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfResult;
@@ -78,7 +77,7 @@ impl LtxFilesFormatter {
         break;
       }
 
-      result.record_checked(file.clone(), Ltx::is_formatted(&fs::read(file)?)?);
+      result.record_checked(file.clone(), Ltx::is_formatted(&xrf_fs::read(file)?)?);
       checking.advance();
     }
 
@@ -100,7 +99,6 @@ impl LtxFilesFormatter {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::XrfResult;
@@ -118,8 +116,8 @@ mod tests {
     let first: PathBuf = root.join("first.ltx");
     let second: PathBuf = root.join("second.ltx");
 
-    fs::write(&first, "[a]\nkey=value\n")?;
-    fs::write(&second, "[b]\nkey=value\n")?;
+    xrf_fs::write(&first, "[a]\nkey=value\n")?;
+    xrf_fs::write(&second, "[b]\nkey=value\n")?;
 
     let result: LtxProjectFormatResult = LtxFilesFormatter::format(std::slice::from_ref(&first))?;
 
@@ -127,10 +125,10 @@ mod tests {
     assert_eq!(result.invalid_files, 1);
     assert_eq!(result.to_format, vec![first.clone()]);
 
-    assert_eq!(fs::read_to_string(&first)?, "[a]\r\nkey = value\r\n");
-    assert_eq!(fs::read_to_string(&second)?, "[b]\nkey=value\n");
+    assert_eq!(xrf_fs::read_to_string(&first)?, "[a]\r\nkey = value\r\n");
+    assert_eq!(xrf_fs::read_to_string(&second)?, "[b]\nkey=value\n");
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -140,7 +138,7 @@ mod tests {
     let root: PathBuf = create_root("valid")?;
     let file: PathBuf = root.join("formatted.ltx");
 
-    fs::write(&file, "[a]\r\nkey = value\r\n")?;
+    xrf_fs::write(&file, "[a]\r\nkey = value\r\n")?;
 
     let result: LtxProjectFormatResult = LtxFilesFormatter::format(&[file])?;
 
@@ -149,7 +147,7 @@ mod tests {
     assert_eq!(result.invalid_files, 0);
     assert!(result.to_format.is_empty());
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -159,16 +157,16 @@ mod tests {
     let root: PathBuf = create_root("check")?;
     let file: PathBuf = root.join("unformatted.ltx");
 
-    fs::write(&file, "[a]\nkey=value\n")?;
+    xrf_fs::write(&file, "[a]\nkey=value\n")?;
 
     let result: LtxProjectFormatResult = LtxFilesFormatter::check_format(std::slice::from_ref(&file))?;
 
     assert_eq!(result.total_files, 1);
     assert_eq!(result.invalid_files, 1);
     assert_eq!(result.to_format, vec![file.clone()]);
-    assert_eq!(fs::read_to_string(&file)?, "[a]\nkey=value\n");
+    assert_eq!(xrf_fs::read_to_string(&file)?, "[a]\nkey=value\n");
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }
@@ -178,7 +176,7 @@ mod tests {
     let root: PathBuf = create_root("standalone")?;
     let file: PathBuf = root.join("standalone.ltx");
 
-    fs::write(
+    xrf_fs::write(
       &file,
       "#include \"missing\\absent.ltx\"\n[af_custom]:af_base\ncost=100\n",
     )?;
@@ -187,11 +185,11 @@ mod tests {
 
     assert_eq!(result.total_files, 1);
     assert_eq!(
-      fs::read_to_string(&file)?,
+      xrf_fs::read_to_string(&file)?,
       "#include \"missing\\absent.ltx\"\r\n\r\n[af_custom]:af_base\r\ncost = 100\r\n"
     );
 
-    fs::remove_dir_all(root)?;
+    xrf_fs::remove_dir_all(root)?;
 
     Ok(())
   }

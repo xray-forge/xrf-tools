@@ -102,14 +102,13 @@ impl DirectoryImportExport for SpawnHeaderChunk {
 
 #[cfg(test)]
 mod tests {
-  use std::fs::File;
   use std::io::{Seek, SeekFrom, Write, read_to_string};
 
   use serde_json::to_string_pretty;
   use uuid::{Uuid, uuid};
   use xrf_chunk::{ChunkReadWrite, ChunkReader, ChunkWriter, InMemoryChunkDataSource};
   use xrf_error::{MapXrfErr, XrfResult};
-  use xrf_fs::UnpackedDirectory;
+  use xrf_fs::{File, UnpackedDirectory};
   use xrf_ltx::DirectoryImportExport;
   use xrf_testing::{FileSlice, GeneratedResources};
 

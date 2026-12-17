@@ -1,6 +1,5 @@
 //! Synthetic archive projects the unpack tests are written against.
 
-use std::fs;
 use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
@@ -71,7 +70,7 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
     rows.push(descriptor);
   }
 
-  fs::File::create(&source)
+  xrf_fs::File::create(&source)
     .expect("test archive file")
     .write_all(&payload)
     .expect("test archive payload");

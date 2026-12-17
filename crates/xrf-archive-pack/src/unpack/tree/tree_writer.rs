@@ -1,12 +1,11 @@
 use std::ffi::OsStr;
-use std::fs::File;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use xrf_collections::{HashMap, HashSet};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{HostDestination, HostRelativePath, WrittenFiles};
+use xrf_fs::{File, HostDestination, HostRelativePath, WrittenFiles};
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 

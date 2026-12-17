@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -43,15 +42,15 @@ impl EnvironmentFixture {
   pub(super) fn with(self, relative: &str, contents: &str) -> Self {
     let path: PathBuf = self.root.join(relative.replace('\\', "/"));
 
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, contents).unwrap();
+    xrf_fs::create_dir_all(path.parent().unwrap()).unwrap();
+    xrf_fs::write(path, contents).unwrap();
 
     self
   }
 
   /// Takes one config away again.
   pub(super) fn without(self, relative: &str) -> Self {
-    let _ = fs::remove_file(self.root.join(relative.replace('\\', "/")));
+    let _ = xrf_fs::remove_file(self.root.join(relative.replace('\\', "/")));
 
     self
   }
@@ -88,7 +87,7 @@ impl EnvironmentFixture {
 
 impl Drop for EnvironmentFixture {
   fn drop(&mut self) {
-    let _ = fs::remove_dir_all(&self.root);
+    let _ = xrf_fs::remove_dir_all(&self.root);
   }
 }
 

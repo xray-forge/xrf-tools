@@ -361,7 +361,7 @@ mod tests {
   fn options(case: &str, height: RgbaImage) -> GenerateBumpOptions {
     let texture: PathBuf = GeneratedResources::path(&format!("xrf-texture/bump/{case}"));
 
-    std::fs::create_dir_all(texture.parent().expect("case directory")).expect("scratch directory");
+    xrf_fs::create_dir_all(texture.parent().expect("case directory")).expect("scratch directory");
 
     GenerateBumpOptions {
       job: JobHandle::inert(),

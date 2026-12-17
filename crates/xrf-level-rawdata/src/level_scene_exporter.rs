@@ -147,7 +147,7 @@ impl LevelSceneExporter {
     for (name, bytes) in files {
       let name: &str = name.borrow();
       let path: PathBuf = directory.join(name);
-      let previous: LevelExportedPrevious = match std::fs::read(&path) {
+      let previous: LevelExportedPrevious = match xrf_fs::read(&path) {
         Ok(existing) if existing == *bytes => LevelExportedPrevious::Same,
         Ok(_) => LevelExportedPrevious::Changed,
         Err(error) if error.kind() == ErrorKind::NotFound => LevelExportedPrevious::New,

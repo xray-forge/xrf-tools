@@ -1,4 +1,3 @@
-use std::fs;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
@@ -44,7 +43,7 @@ fn layered(name: &str) -> (XrayVfs, Vec<XraySearchPath>) {
 fn destination(name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::path(&format!("xray_world_extractor/{name}_out"));
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
   root
 }
@@ -63,7 +62,7 @@ fn a_directory_extraction_writes_the_copy_the_world_resolves() {
 
   // The prefix itself is not repeated below the destination, as an archive extraction also declines to do.
   assert_eq!(
-    fs::read_to_string(out.join("system.ltx")).expect("the winner is written"),
+    xrf_fs::read_to_string(out.join("system.ltx")).expect("the winner is written"),
     "front",
     "the shadowed copy is never the one written"
   );
@@ -106,7 +105,7 @@ fn a_whole_world_extracts_across_several_workers() {
   assert_eq!(result.outcome, JobOutcome::Completed);
   assert_eq!(result.extracted_count, 4);
   assert_eq!(
-    fs::read_to_string(out.join("configs").join("system.ltx")).expect("the winner is written"),
+    xrf_fs::read_to_string(out.join("configs").join("system.ltx")).expect("the winner is written"),
     "front"
   );
   assert!(out.join("textures").join("outside.dds").is_file());
@@ -159,7 +158,7 @@ fn one_file_is_written_where_the_caller_pointed() {
   assert_eq!(result.name, "configs\\system.ltx");
   assert_eq!(result.size, "front".len() as u64);
   assert_eq!(
-    fs::read_to_string(&target).expect("the file is written"),
+    xrf_fs::read_to_string(&target).expect("the file is written"),
     "front",
     "a single extraction resolves the same copy a browser previews"
   );
@@ -202,7 +201,7 @@ fn an_entry_name_cannot_write_outside_the_destination() {
 fn walk(root: &Path) -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = Vec::new();
 
-  for entry in fs::read_dir(root).expect("the destination exists").flatten() {
+  for entry in xrf_fs::read_dir(root).expect("the destination exists").flatten() {
     let path: PathBuf = entry.path();
 
     if path.is_dir() {

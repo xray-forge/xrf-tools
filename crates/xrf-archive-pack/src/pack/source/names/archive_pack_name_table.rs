@@ -1,7 +1,5 @@
 //! The engine-name table one packing run registers: what makes each collected name a row the engine can read.
 
-use std::fs;
-
 use xrf_error::{XrfError, XrfResult};
 use xrf_vfs::XrayLogicalPath;
 
@@ -95,7 +93,7 @@ impl ArchivePackNameTable {
   fn is_same_file(left: &ArchivePackOrigin, right: &ArchivePackOrigin) -> bool {
     match (left, right) {
       (ArchivePackOrigin::Host(left), ArchivePackOrigin::Host(right)) => {
-        match (fs::canonicalize(left), fs::canonicalize(right)) {
+        match (xrf_fs::canonicalize(left), xrf_fs::canonicalize(right)) {
           (Ok(left), Ok(right)) => left == right,
           _ => false,
         }
@@ -165,7 +163,6 @@ impl ArchivePackNameRegistration {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::{Path, PathBuf};
 
   use xrf_error::XrfResult;
@@ -256,8 +253,8 @@ mod tests {
     let root: PathBuf = GeneratedResources::path("archive_pack_name_table/two_spellings_of_one_host_file");
     let path: PathBuf = root.join("system.ltx");
 
-    fs::create_dir_all(&root).expect("scratch directory");
-    fs::write(&path, b"[section]").expect("scratch file");
+    xrf_fs::create_dir_all(&root).expect("scratch directory");
+    xrf_fs::write(&path, b"[section]").expect("scratch file");
 
     let files: Vec<ArchivePackEntry> = ["configs\\system.ltx", "Configs\\System.ltx"]
       .into_iter()

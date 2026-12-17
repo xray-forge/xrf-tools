@@ -143,7 +143,6 @@ mod tests {
   #[test]
   #[cfg(unix)]
   fn discovery_fails_on_an_unreadable_directory() -> XrfResult {
-    use std::fs;
     use std::os::unix::fs::PermissionsExt;
 
     use xrf_testing::{GeneratedResources, TestSkip};
@@ -153,17 +152,17 @@ mod tests {
     let root: PathBuf = GeneratedResources::path("archive_project_unreadable");
     let locked: PathBuf = root.join("locked");
 
-    fs::create_dir_all(&locked)?;
-    fs::write(root.join("configs.db0"), b"")?;
-    fs::write(locked.join("textures.db0"), b"")?;
-    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000))?;
+    xrf_fs::create_dir_all(&locked)?;
+    xrf_fs::write(root.join("configs.db0"), b"")?;
+    xrf_fs::write(locked.join("textures.db0"), b"")?;
+    xrf_fs::set_permissions(&locked, xrf_fs::Permissions::from_mode(0o000))?;
 
-    let is_enforced: bool = fs::read_dir(&locked).is_err();
+    let is_enforced: bool = xrf_fs::read_dir(&locked).is_err();
     let discovered: XrfResult<Vec<PathBuf>> = ArchiveProject::discover_volumes(&root);
 
     // Restored before asserting, or the failure leaves a directory the run cannot clean up.
-    fs::set_permissions(&locked, fs::Permissions::from_mode(0o700))?;
-    fs::remove_dir_all(&root)?;
+    xrf_fs::set_permissions(&locked, xrf_fs::Permissions::from_mode(0o700))?;
+    xrf_fs::remove_dir_all(&root)?;
 
     if is_enforced {
       assert!(

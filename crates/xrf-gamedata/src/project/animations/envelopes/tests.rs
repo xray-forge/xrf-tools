@@ -1,6 +1,5 @@
 //! Verifies the object motions and post-process effects a project holds under `anims\`, through the animations check.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_animation_envelope::{AnimationEnvelope, AnimationKey, AnimationShape};
@@ -85,12 +84,12 @@ fn write_effect(effect: &PpeFile) -> Vec<u8> {
 fn open_project(name: &str, files: &[(&str, Vec<u8>)]) -> (PathBuf, GamedataProject) {
   let root: PathBuf = GeneratedResources::create_dir(&format!("animations/{name}")).unwrap();
 
-  fs::create_dir_all(root.join("configs")).unwrap();
-  fs::create_dir_all(root.join("anims")).unwrap();
-  fs::write(root.join("configs").join("system.ltx"), "").unwrap();
+  xrf_fs::create_dir_all(root.join("configs")).unwrap();
+  xrf_fs::create_dir_all(root.join("anims")).unwrap();
+  xrf_fs::write(root.join("configs").join("system.ltx"), "").unwrap();
 
   for (path, bytes) in files {
-    fs::write(root.join("anims").join(path), bytes).unwrap();
+    xrf_fs::write(root.join("anims").join(path), bytes).unwrap();
   }
 
   let project: GamedataProject = GamedataProject::open(&GamedataProjectReadOptions {
@@ -121,7 +120,7 @@ fn passes_motions_and_effects_that_read_write_back_and_evaluate() {
     result.get_summary()
   );
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -195,5 +194,5 @@ fn reports_each_way_a_motion_or_effect_is_invalid_under_its_own_rule() {
     "Noise granularity reaches 0.000 at time 1.000, which the engine refuses at full strength"
   );
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 }

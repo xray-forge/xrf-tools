@@ -1,7 +1,5 @@
 //! The bump half of the textures check, against descriptor trees built from `xrf-material`'s own fixtures.
 
-use std::fs;
-
 use xrf_material::fixtures::{FixtureTree, ThmFixture};
 use xrf_report::Finding;
 use xrf_thm::{ThmBumpMode, ThmFile, ThmTextureType};
@@ -23,8 +21,8 @@ const COMPANION: &str = "act\\act_stalker_bump#";
 fn project(tree: &FixtureTree) -> GamedataProject {
   let configs = tree.root().join("configs");
 
-  fs::create_dir_all(&configs).expect("configs directory");
-  fs::write(configs.join("system.ltx"), "").expect("system.ltx written");
+  xrf_fs::create_dir_all(&configs).expect("configs directory");
+  xrf_fs::write(configs.join("system.ltx"), "").expect("system.ltx written");
 
   GamedataProject::open(&GamedataProjectReadOptions {
     root: tree.root().to_path_buf(),

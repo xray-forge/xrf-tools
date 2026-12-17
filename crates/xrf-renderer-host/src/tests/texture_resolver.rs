@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_material::XrayTextureScope;
@@ -16,9 +15,9 @@ const REFERENCE: &str = "prop\\prop_fence";
 fn resolves_a_reference_once_and_again_after_forget() {
   let root: PathBuf = GeneratedResources::path("render/texture_resolver");
 
-  let _ = fs::remove_dir_all(&root);
+  let _ = xrf_fs::remove_dir_all(&root);
 
-  fs::create_dir_all(&root).expect("tree made");
+  xrf_fs::create_dir_all(&root).expect("tree made");
 
   let host: XrayVfsHost = XrayVfsHost::default();
   let roots: XrayRoots = XrayRoots::one(root, XrayMountMode::Directory);

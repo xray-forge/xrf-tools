@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 
 use xrf_error::XrfResult;
 
@@ -30,7 +29,7 @@ fn keeps_one_file_to_a_line_and_reads_back() -> XrfResult {
   const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
   assert_eq!(
-    fs::read_to_string(trees.gamedata.join(RawdataRecord::FILE_NAME))?,
+    xrf_fs::read_to_string(trees.gamedata.join(RawdataRecord::FILE_NAME))?,
     format!(
       "{{\n  \"schema\": 1,\n  \"seed\": {{\n    \"tool\": \"1.0.0\",\n    \"excluded\": [\n      \"levels/mp_*\"\n    \
        ]\n  }},\n  \"files\": {{\n    \"configs/a.ltx\": {{\"seeded\":\"{ABC}\"}},\n    \"textures/b.dds\": \

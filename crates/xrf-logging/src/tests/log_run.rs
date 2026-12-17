@@ -1,4 +1,3 @@
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -16,7 +15,7 @@ const NEW_YEAR_2026: u64 = 1_767_225_600;
 fn fresh(case: &str) -> PathBuf {
   let directory: PathBuf = GeneratedResources::path(&format!("log_file/{case}"));
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
   directory
 }
@@ -56,7 +55,7 @@ fn list_runs(directory: &Path) -> Vec<LogRunName> {
 }
 
 fn list_names(directory: &Path) -> Vec<String> {
-  let mut names: Vec<String> = fs::read_dir(directory)
+  let mut names: Vec<String> = xrf_fs::read_dir(directory)
     .expect("the logs list")
     .filter_map(Result::ok)
     .filter_map(|entry| entry.file_name().into_string().ok())
@@ -156,7 +155,7 @@ fn keeps_a_running_instances_log_through_two_later_instances() {
   first.log.file.flush().expect("the first flushes");
 
   assert_eq!(
-    fs::read_to_string(&first.log.path).expect("the first log reads"),
+    xrf_fs::read_to_string(&first.log.path).expect("the first log reads"),
     "first start\nfirst later\n",
     "every line of the first run under its own name"
   );
@@ -169,10 +168,10 @@ fn keeps_a_running_instances_log_through_two_later_instances() {
 fn prunes_the_oldest_runs_beyond_what_it_keeps_and_leaves_other_files() {
   let directory: PathBuf = fresh("pruned");
 
-  fs::create_dir_all(&directory).expect("the logs directory is made");
-  fs::write(directory.join("xrf-editor.log"), "an earlier version's").expect("a single log");
-  fs::write(directory.join("xrf-editor.previous.log"), "an earlier version's").expect("a single log");
-  fs::write(
+  xrf_fs::create_dir_all(&directory).expect("the logs directory is made");
+  xrf_fs::write(directory.join("xrf-editor.log"), "an earlier version's").expect("a single log");
+  xrf_fs::write(directory.join("xrf-editor.previous.log"), "an earlier version's").expect("a single log");
+  xrf_fs::write(
     directory.join("xrf-game.2026-01-01T00-00-00Z.1.log"),
     "another application's",
   )
@@ -253,7 +252,7 @@ fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
   let held: PathBuf = directory.join(run(0, 1).format_companion(COMPANION));
 
   // A directory by the companion's name is no file to remove, as one another program holds is not.
-  fs::create_dir_all(&held).expect("the companion's place is taken");
+  xrf_fs::create_dir_all(&held).expect("the companion's place is taken");
 
   for second in 0..LogRun::KEPT_RUNS as u64 + 2 {
     create_run(&directory, run(second, 1));
@@ -268,7 +267,7 @@ fn keeps_a_run_whose_companion_cannot_be_removed_for_a_later_run_to_prune() {
     "the next goes"
   );
 
-  fs::remove_dir(&held).expect("the companion is let go");
+  xrf_fs::remove_dir(&held).expect("the companion is let go");
   create_run(&directory, run(LogRun::KEPT_RUNS as u64 + 2, 1));
 
   assert!(

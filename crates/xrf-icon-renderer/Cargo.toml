@@ -32,6 +32,9 @@ xrf-visual = { workspace = true }
 xrf-weapon = { workspace = true }
 xrf-world = { workspace = true }
 
+[dev-dependencies]
+xrf-fs = { workspace = true }
+
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 xrf-job = { workspace = true }
 xrf-testing = { workspace = true }

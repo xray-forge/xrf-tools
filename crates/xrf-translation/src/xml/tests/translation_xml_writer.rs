@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use xrf_error::XrfResult;
@@ -125,7 +124,7 @@ fn writing_a_file_leaves_every_untouched_byte_alone() -> XrfResult {
   let expected: Vec<u8> =
     XrayEncoding::WINDOWS_1251.encode(&SOURCE.replace("<text>first</text>", "<text>Привет</text>"))?;
 
-  assert_eq!(fs::read(&path)?, expected);
+  assert_eq!(xrf_fs::read(&path)?, expected);
 
   Ok(())
 }
@@ -142,7 +141,7 @@ fn a_byte_order_mark_survives_a_rewrite() -> XrfResult {
 
   TranslationXmlWriter::apply_edits(&path, &[set("st_a", "B")])?;
 
-  let written: Vec<u8> = fs::read(&path)?;
+  let written: Vec<u8> = xrf_fs::read(&path)?;
 
   // Dropping it would change the first three bytes of a file the edit never asked to touch.
   assert!(written.starts_with(&[0xEF, 0xBB, 0xBF]));
@@ -185,7 +184,7 @@ fn an_empty_edit_list_does_not_touch_the_file() -> XrfResult {
 
   TranslationXmlWriter::apply_edits(&path, &[])?;
 
-  assert_eq!(fs::read(&path)?, body.as_bytes());
+  assert_eq!(xrf_fs::read(&path)?, body.as_bytes());
 
   Ok(())
 }

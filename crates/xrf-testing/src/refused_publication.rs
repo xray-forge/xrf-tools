@@ -13,12 +13,12 @@ impl RefusedPublication {
   /// Panics when the file changed or its directory holds anything else.
   pub fn assert_left_previous(path: &Path, previous: &[u8]) {
     assert_eq!(
-      std::fs::read(path).expect("Expected the previous file to remain"),
+      xrf_fs::read(path).expect("Expected the previous file to remain"),
       previous,
       "a refused publication must leave the previous file"
     );
 
-    let names: Vec<String> = std::fs::read_dir(path.parent().expect("Parent directory"))
+    let names: Vec<String> = xrf_fs::read_dir(path.parent().expect("Parent directory"))
       .expect("Expected the directory to be readable")
       .filter_map(Result::ok)
       .map(|entry| entry.file_name().to_string_lossy().into_owned())

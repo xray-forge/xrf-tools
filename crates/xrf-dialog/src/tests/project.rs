@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -26,10 +25,10 @@ fn create_gamedata(name: &str) -> XrfResult<PathBuf> {
   let gameplay: PathBuf = root.join("configs").join("gameplay");
   let text: PathBuf = root.join("configs").join("text").join("rus");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::create_dir_all(&text)?;
-  fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
-  fs::write(text.join("st_dialogs.xml"), "<string_table/>")?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::create_dir_all(&text)?;
+  xrf_fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
+  xrf_fs::write(text.join("st_dialogs.xml"), "<string_table/>")?;
 
   Ok(root)
 }
@@ -40,10 +39,10 @@ fn create_source(name: &str) -> XrfResult<PathBuf> {
   let gameplay: PathBuf = root.join("configs").join("gameplay");
   let translations: PathBuf = root.join("translations");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::create_dir_all(&translations)?;
-  fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
-  fs::write(translations.join("st_dialogs.json"), "{}")?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::create_dir_all(&translations)?;
+  xrf_fs::write(gameplay.join("dialogs.xml"), DIALOG)?;
+  xrf_fs::write(translations.join("st_dialogs.json"), "{}")?;
 
   Ok(root)
 }
@@ -111,7 +110,7 @@ fn detects_source_from_a_translations_prefix_holding_json() -> XrfResult {
 
   assert_eq!(DialogProjectMode::detect(&roots(&root))?, DialogProjectMode::Source);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -128,8 +127,8 @@ fn detects_gamedata_for_anything_else() -> XrfResult {
   // A roots the heuristic cannot make sense of reads as the mode the tooling targets.
   assert_eq!(DialogProjectMode::detect(&roots(&empty))?, DialogProjectMode::Gamedata);
 
-  fs::remove_dir_all(gamedata)?;
-  fs::remove_dir_all(empty)?;
+  xrf_fs::remove_dir_all(gamedata)?;
+  xrf_fs::remove_dir_all(empty)?;
 
   Ok(())
 }
@@ -164,7 +163,7 @@ fn opens_a_gamedata_tree_and_indexes_it_by_logical_path() -> XrfResult {
   assert_eq!(file.dialogs[0].phrases, 1);
   assert_eq!(file.dialogs[0].priority, Some(-5));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -179,7 +178,7 @@ fn opens_the_same_dialogs_in_source_mode_with_a_different_text_prefix() -> XrfRe
   assert_eq!(descriptor.translations_prefix, "translations");
   assert!(descriptor.files.contains_key(r"configs\gameplay\dialogs.xml"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -199,7 +198,7 @@ fn reports_a_loose_tree_as_editable_with_a_physical_path_per_file() -> XrfResult
       .is_some()
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -210,8 +209,8 @@ fn refuses_roots_exposing_no_dialog_files() -> XrfResult {
   let root: PathBuf = create_root("no-dialog-files")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::write(gameplay.join("info_zaton.xml"), "<game_information_portions/>")?;
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::write(gameplay.join("info_zaton.xml"), "<game_information_portions/>")?;
 
   // Mapped to unit so the assertion does not force `Debug` onto a project holding mounted roots.
   let error = open(&root, DialogProjectMode::Gamedata)
@@ -220,7 +219,7 @@ fn refuses_roots_exposing_no_dialog_files() -> XrfResult {
 
   assert!(error.to_string().contains("No dialog files under"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -232,12 +231,12 @@ fn tells_a_file_only_this_reader_cannot_model_from_one_the_engine_refuses() -> X
   let root: PathBuf = create_gamedata("including")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::write(
+  xrf_fs::write(
     gameplay.join("dialogs_including.xml"),
     "<game_dialogs>\n#include \"gameplay\\dialogs_part.xml\"\n</game_dialogs>\n",
   )?;
-  fs::write(gameplay.join("dialogs_part.xml"), "<dialog id=\"spliced\"></dialog>\n")?;
-  fs::write(
+  xrf_fs::write(gameplay.join("dialogs_part.xml"), "<dialog id=\"spliced\"></dialog>\n")?;
+  xrf_fs::write(
     gameplay.join("dialogs_gone_part.xml"),
     "<game_dialogs>\n#include \"gameplay\\gone.xml\"\n</game_dialogs>\n",
   )?;
@@ -256,7 +255,7 @@ fn tells_a_file_only_this_reader_cannot_model_from_one_the_engine_refuses() -> X
       .map(|finding| finding.rule.as_str())
   };
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   assert_eq!(rule("dialogs_including.xml"), Some(DialogProject::UNMODELLED_RULE));
   assert_eq!(rule("dialogs_gone_part.xml"), Some(DialogProject::UNREADABLE_RULE));
@@ -269,7 +268,7 @@ fn opens_despite_one_unreadable_file_and_reports_it() -> XrfResult {
   let root: PathBuf = create_gamedata("partial")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::write(gameplay.join("dialogs_broken.xml"), "<game_dialogs><dialog id=\"d\">")?;
+  xrf_fs::write(gameplay.join("dialogs_broken.xml"), "<game_dialogs><dialog id=\"d\">")?;
 
   let project: DialogProject = open(&root, DialogProjectMode::Gamedata)?;
 
@@ -283,7 +282,7 @@ fn opens_despite_one_unreadable_file_and_reports_it() -> XrfResult {
     Some(r"configs\gameplay\dialogs_broken.xml")
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -294,8 +293,8 @@ fn opens_only_the_listed_dialog_files_in_list_order_and_reports_a_missing_one() 
   let root: PathBuf = create_gamedata("listed")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::write(gameplay.join("dialogs_first.xml"), DIALOG)?;
-  fs::write(gameplay.join("dialogs_unlisted.xml"), DIALOG)?;
+  xrf_fs::write(gameplay.join("dialogs_first.xml"), DIALOG)?;
+  xrf_fs::write(gameplay.join("dialogs_unlisted.xml"), DIALOG)?;
 
   let listed: DialogListedFiles = DialogListedFiles {
     dialogs: vec![
@@ -327,7 +326,7 @@ fn opens_only_the_listed_dialog_files_in_list_order_and_reports_a_missing_one() 
     Some(r"configs\gameplay\dialogs_gone.xml")
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -337,8 +336,8 @@ fn reports_an_off_schema_element_as_a_project_finding() -> XrfResult {
   let root: PathBuf = create_root("schema")?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::create_dir_all(&gameplay)?;
-  fs::write(
+  xrf_fs::create_dir_all(&gameplay)?;
+  xrf_fs::write(
     gameplay.join("dialogs.xml"),
     r#"<game_dialogs><dialog id="d"><phrase_list><phrase id="0"><go_back>1</go_back></phrase></phrase_list></dialog></game_dialogs>"#,
   )?;
@@ -349,7 +348,7 @@ fn reports_an_off_schema_element_as_a_project_finding() -> XrfResult {
   assert_eq!(project.get_findings()[0].rule, "dialog.schema");
   assert!(project.get_findings()[0].message.contains("go_back"));
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -364,7 +363,7 @@ fn finds_a_file_by_logical_path_regardless_of_case() -> XrfResult {
   assert!(project.find_file(r"CONFIGS\GAMEPLAY\DIALOGS.XML").is_some());
   assert!(project.find_file(r"configs\gameplay\nothing.xml").is_none());
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -386,7 +385,7 @@ fn describes_one_dialog_addressed_by_file_and_id() -> XrfResult {
   // key rather than an empty node, which is why the two are separate fields.
   assert_eq!(descriptor.phrases[0].text, None);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -404,7 +403,7 @@ fn echoes_the_projects_own_spelling_of_the_path_not_the_callers() -> XrfResult {
 
   assert_eq!(descriptor.logical_path, r"configs\gameplay\dialogs.xml");
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -427,7 +426,7 @@ fn answers_nothing_for_an_unknown_file_or_an_unknown_dialog() -> XrfResult {
   // Right id, wrong file: the pair addresses it, not the id alone.
   assert!(project.describe_dialog("", "d", None).is_none());
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -437,8 +436,8 @@ fn keeps_nested_files_under_their_logical_path() -> XrfResult {
   let root: PathBuf = create_gamedata("nested")?;
   let nested: PathBuf = root.join("configs").join("gameplay").join("extra");
 
-  fs::create_dir_all(&nested)?;
-  fs::write(nested.join("dialogs_extra.xml"), DIALOG)?;
+  xrf_fs::create_dir_all(&nested)?;
+  xrf_fs::write(nested.join("dialogs_extra.xml"), DIALOG)?;
 
   let descriptor: DialogProjectDescriptor = open(&root, DialogProjectMode::Gamedata)?.describe();
 
@@ -449,7 +448,7 @@ fn keeps_nested_files_under_their_logical_path() -> XrfResult {
       .contains_key(r"configs\gameplay\extra\dialogs_extra.xml")
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }
@@ -458,7 +457,7 @@ fn keeps_nested_files_under_their_logical_path() -> XrfResult {
 fn lists_every_element_a_search_accepts_and_marks_the_entry_conditions_the_engine_skips() -> XrfResult {
   let root: PathBuf = create_gamedata("references")?;
 
-  fs::write(
+  xrf_fs::write(
     root.join("configs").join("gameplay").join("dialogs_drinks.xml"),
     r#"<game_dialogs>
       <dialog id="drink">
@@ -510,7 +509,7 @@ fn lists_every_element_a_search_accepts_and_marks_the_entry_conditions_the_engin
       .all(|reference| reference.logical_path == r"configs\gameplay\dialogs_drinks.xml")
   );
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok(())
 }

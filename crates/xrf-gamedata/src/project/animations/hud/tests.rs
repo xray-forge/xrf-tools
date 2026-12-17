@@ -1,7 +1,6 @@
 //! How the player HUD check binds a weapon HUD's motions to the hands, as each engine does, and how it reports them.
 
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_engine_target::XrayEngine;
@@ -139,8 +138,8 @@ fn hands_whose_model_is_missing_are_one_finding_and_judge_no_weapon() {
   // rather than one more message for every motion a weapon asks of it.
   let root: PathBuf = GeneratedResources::create_dir("player_hud/missing_model").unwrap();
 
-  fs::create_dir_all(root.join("configs")).unwrap();
-  fs::write(
+  xrf_fs::create_dir_all(root.join("configs")).unwrap();
+  xrf_fs::write(
     root.join("configs").join("system.ltx"),
     "[actor_hud_radiation]\nvisual = anomaly_weapons\\hands\\wpn_hand_radiation_suit\nposition = 0, 0, 0\n\
      orientation = 0, 0, 0\nancor_0 = a\nancor_1 = a\n\n[wpn_test]\nclass = WP_AK74\nweapon_class = assault_rifle\n\
@@ -158,7 +157,7 @@ fn hands_whose_model_is_missing_are_one_finding_and_judge_no_weapon() {
       .verify()
       .unwrap();
 
-  fs::remove_dir_all(root).unwrap();
+  xrf_fs::remove_dir_all(root).unwrap();
 
   assert_eq!(result.get_summary(), "0/1 player HUD sections valid");
   assert_eq!(

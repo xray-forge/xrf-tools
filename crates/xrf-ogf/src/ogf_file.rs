@@ -1,9 +1,8 @@
-use std::fs::File;
 use std::path::Path;
 
 use xrf_chunk::{ChunkDataSource, ChunkReader};
 use xrf_error::XrfResult;
-use xrf_fs::open_file;
+use xrf_fs::{File, open_file};
 use xrf_skeleton::SkeletonMotionBank;
 
 use crate::chunks::level::ogf_children_link_chunk::OgfChildrenLinkChunk;

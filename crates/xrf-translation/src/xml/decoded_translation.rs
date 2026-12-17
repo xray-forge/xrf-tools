@@ -45,7 +45,7 @@ impl DecodedTranslation {
   /// Returns an IO error when the file cannot be read, and an invalid error when its bytes do not decode.
   #[cfg(test)]
   pub(crate) fn read(path: &std::path::Path) -> XrfResult<Self> {
-    Self::decode(TranslationIdentity::from_path(path), &std::fs::read(path)?)
+    Self::decode(TranslationIdentity::from_path(path), &xrf_fs::read(path)?)
   }
 
   /// The bytes `text` is written back as: this table's byte order mark, then `text` in this table's encoding.

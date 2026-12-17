@@ -278,7 +278,7 @@ impl LevelCompiler {
       let path: PathBuf = request.level.join(name);
 
       if path.is_file() {
-        let bytes: Vec<u8> = std::fs::read(&path)
+        let bytes: Vec<u8> = xrf_fs::read(&path)
           .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(&path)), error.kind()))?;
 
         files.insert(name.to_owned(), bytes);
@@ -296,7 +296,7 @@ impl LevelCompiler {
 
     let path: PathBuf = request.gamedata.join(ShaderCompilerFile::FILE_NAME);
 
-    std::fs::read(&path)
+    xrf_fs::read(&path)
       .map(Some)
       .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(&path)), error.kind()))
   }

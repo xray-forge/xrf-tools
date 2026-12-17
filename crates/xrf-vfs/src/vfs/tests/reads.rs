@@ -1,6 +1,5 @@
 //! Reading an asset back from the mount that resolved it, and planning one source twice.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_error::XrfError;
@@ -55,7 +54,7 @@ fn reads_an_asset_from_the_mount_of_its_root_that_holds_it() {
   vfs.mount_directory("", &root).expect("root mounts");
   vfs.mount_directory("other", &root).expect("root mounts at a base");
 
-  fs::write(root.join("system.ltx"), b"based").expect("the based copy is written");
+  xrf_fs::write(root.join("system.ltx"), b"based").expect("the based copy is written");
 
   let asset: XrayAsset = vfs
     .find_in(&XrayLookupScope::all(), "other\\system.ltx")

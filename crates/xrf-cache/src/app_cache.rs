@@ -1,9 +1,8 @@
-use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use xrf_fs::StagedFile;
+use xrf_fs::{File, OpenOptions, StagedFile, TryLockError};
 
 use crate::app_cache_eviction::AppCacheEviction;
 use crate::app_cache_policy::AppCachePolicy;
@@ -90,7 +89,7 @@ impl AppCache {
 
   /// Returns whether no prune ran within the interval.
   fn is_prune_due(&self) -> bool {
-    fs::metadata(self.root.join(Self::LAST_PRUNE_FILE))
+    xrf_fs::metadata(self.root.join(Self::LAST_PRUNE_FILE))
       .and_then(|metadata| metadata.modified())
       .ok()
       .and_then(|pruned| pruned.elapsed().ok())
@@ -99,7 +98,7 @@ impl AppCache {
 
   /// Takes the caches' lock, held while the returned file lives; `None` when another instance holds it.
   fn try_lock(&self) -> Option<File> {
-    let file: IoResult<File> = fs::create_dir_all(&self.root).and_then(|()| {
+    let file: IoResult<File> = xrf_fs::create_dir_all(&self.root).and_then(|()| {
       OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -162,7 +161,7 @@ impl AppCache {
 
   /// Lists every client entry and leftover staged write, skipping bookkeeping files and the writes under way at `now`.
   fn list_entries(&self, now: SystemTime) -> Vec<AppCacheEntry> {
-    let Ok(clients) = fs::read_dir(&self.root) else {
+    let Ok(clients) = xrf_fs::read_dir(&self.root) else {
       return Vec::new();
     };
     let mut pending: Vec<PathBuf> = clients
@@ -173,7 +172,7 @@ impl AppCache {
     let mut entries: Vec<AppCacheEntry> = Vec::new();
 
     while let Some(directory) = pending.pop() {
-      let Ok(children) = fs::read_dir(&directory) else {
+      let Ok(children) = xrf_fs::read_dir(&directory) else {
         continue;
       };
 
@@ -210,7 +209,7 @@ impl AppCache {
   }
 
   fn remove(path: &Path) -> bool {
-    match fs::remove_file(path) {
+    match xrf_fs::remove_file(path) {
       Ok(()) => true,
       Err(error) => {
         log::debug!("Could not remove the cache entry '{}': {error}", path.display());

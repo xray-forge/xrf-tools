@@ -1,6 +1,5 @@
 //! Covers what a project accepts as openable, across the mount modes.
 
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedResources;
@@ -27,9 +26,9 @@ fn install(name: &str) -> PathBuf {
   let root: PathBuf = GeneratedResources::create_dir(&format!("gamedata_opening/{name}")).expect("installation root");
   let configs: PathBuf = root.join("gamedata").join("configs");
 
-  fs::create_dir_all(&configs).expect("configs directory");
-  fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame written");
-  fs::write(configs.join("system.ltx"), "[section]\nvalue = 1\n").expect("system.ltx written");
+  xrf_fs::create_dir_all(&configs).expect("configs directory");
+  xrf_fs::write(root.join("fsgame.ltx"), FSGAME).expect("fsgame written");
+  xrf_fs::write(configs.join("system.ltx"), "[section]\nvalue = 1\n").expect("system.ltx written");
 
   root
 }
@@ -53,7 +52,7 @@ fn opens_an_installation_whose_configs_are_declared_by_fsgame() {
     "configs resolve through the declared mount"
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -69,7 +68,7 @@ fn auto_opens_an_installation_that_declares_itself() {
     "the config project is scoped to configs inside the game tree"
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -97,14 +96,14 @@ fn opens_when_an_ignore_hides_the_root_config() {
 
   assert!(project.is_ok(), "an unrelated ignored prefix still opens");
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
 fn refuses_a_directory_that_resolves_no_system_ltx() {
   let root: PathBuf = GeneratedResources::create_dir("gamedata_opening/empty").expect("installation root");
 
-  fs::create_dir_all(root.join("configs")).expect("configs directory");
+  xrf_fs::create_dir_all(root.join("configs")).expect("configs directory");
 
   let error = GamedataProject::open(&options(root.clone())).expect_err("nothing resolves system.ltx");
 
@@ -113,7 +112,7 @@ fn refuses_a_directory_that_resolves_no_system_ltx() {
     "the refusal names what failed to resolve, got: {error}"
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }
 
 #[test]
@@ -130,5 +129,5 @@ fn directory_mode_ignores_a_declaration_and_reads_the_path_itself() {
     "the refusal names what failed to resolve, got: {error}"
   );
 
-  fs::remove_dir_all(root).expect("cleanup");
+  xrf_fs::remove_dir_all(root).expect("cleanup");
 }

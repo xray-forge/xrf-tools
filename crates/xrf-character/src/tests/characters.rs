@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_error::XrfResult;
@@ -50,14 +49,14 @@ fn lay_out(name: &str, files: &[(&str, &str)]) -> XrfResult<PathBuf> {
   let root: PathBuf = GeneratedResources::create_dir(&format!("character/{name}"))?;
   let gameplay: PathBuf = root.join("configs").join("gameplay");
 
-  fs::create_dir_all(gameplay.join("profiles"))?;
-  fs::write(
+  xrf_fs::create_dir_all(gameplay.join("profiles"))?;
+  xrf_fs::write(
     gameplay.join("profiles").join("character_desc_stalker_0.xml"),
     STALKER_PART,
   )?;
 
   for (file, content) in files {
-    fs::write(gameplay.join(file), content)?;
+    xrf_fs::write(gameplay.join(file), content)?;
   }
 
   Ok(root)
@@ -79,7 +78,7 @@ fn read_listed(
   let mut characters: Characters = Characters::default();
   let findings: Vec<CharacterFinding> = characters.read_listed(&open(&root)?, PREFIX, listed);
 
-  fs::remove_dir_all(root)?;
+  xrf_fs::remove_dir_all(root)?;
 
   Ok((characters, findings))
 }

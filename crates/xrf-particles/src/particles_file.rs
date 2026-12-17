@@ -1,11 +1,10 @@
-use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use xrf_chunk::{ChunkDataSource, ChunkReader, ChunkWriter};
 use xrf_error::{XrfError, XrfResult};
-use xrf_fs::{StagedFile, UnpackedDirectory, format_path};
+use xrf_fs::{File, StagedFile, UnpackedDirectory, format_path};
 use xrf_ltx::DirectoryImportExport;
 
 use crate::chunks::particles_effects_chunk::ParticlesEffectsChunk;

@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_job::JobHandle;
 
@@ -18,7 +16,7 @@ fn seeds_every_file_once_and_writes_nothing_the_second_time() -> XrfResult {
   Trees::write(&trees.rawdata, ".gitattributes", "lfs")?;
 
   let first: GamedataDecompileResult = GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
-  let record: String = fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?;
+  let record: String = xrf_fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?;
   let second: GamedataDecompileResult =
     GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
 
@@ -34,9 +32,9 @@ fn seeds_every_file_once_and_writes_nothing_the_second_time() -> XrfResult {
     ),
     (0, 3, 0)
   );
-  assert_eq!(fs::read_to_string(trees.rawdata.join("sounds/notes"))?, "to do");
+  assert_eq!(xrf_fs::read_to_string(trees.rawdata.join("sounds/notes"))?, "to do");
   assert_eq!(
-    fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?,
+    xrf_fs::read_to_string(trees.rawdata.join(RawdataRecord::FILE_NAME))?,
     record
   );
   assert!(!trees.rawdata.join("readme.md").exists());
@@ -53,7 +51,7 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
 
   decompile(&GamedataDecompileOptions::default())?;
   Trees::write(&trees.rawdata, "configs/system.ltx", "[mine]")?;
-  fs::remove_file(trees.rawdata.join("textures/wpn/ak74.dds"))?;
+  xrf_fs::remove_file(trees.rawdata.join("textures/wpn/ak74.dds"))?;
 
   // The gamedata gives what it gave, so there is nothing to lose by leaving both alone.
   let left: GamedataDecompileResult = decompile(&GamedataDecompileOptions::default())?;
@@ -76,7 +74,10 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
   let refused: GamedataDecompileResult = decompile(&GamedataDecompileOptions::default())?;
 
   assert_eq!(refused.refused.len(), 2, "{refused:?}");
-  assert_eq!(fs::read_to_string(trees.rawdata.join("configs/system.ltx"))?, "[mine]");
+  assert_eq!(
+    xrf_fs::read_to_string(trees.rawdata.join("configs/system.ltx"))?,
+    "[mine]"
+  );
   assert!(!trees.rawdata.join("textures/wpn/ak74.dds").exists());
 
   let forced: GamedataDecompileResult = decompile(&GamedataDecompileOptions {
@@ -86,7 +87,7 @@ fn never_writes_over_an_edit_but_where_forced() -> XrfResult {
 
   assert_eq!((forced.count_written(), forced.refused.len()), (1, 1), "{forced:?}");
   assert_eq!(
-    fs::read_to_string(trees.rawdata.join("configs/system.ltx"))?,
+    xrf_fs::read_to_string(trees.rawdata.join("configs/system.ltx"))?,
     "[theirs]"
   );
   assert!(
@@ -105,7 +106,7 @@ fn names_a_file_the_gamedata_lost_and_one_authored_where_it_gives_another() -> X
   let trees: Trees = Trees::new(file!(), "orphan")?;
 
   GamedataDecompiler::decompile(&Trees::search(&trees.gamedata)?, &trees.rawdata)?;
-  fs::remove_file(trees.gamedata.join("configs/system.ltx"))?;
+  xrf_fs::remove_file(trees.gamedata.join("configs/system.ltx"))?;
   Trees::write(&trees.rawdata, "configs/mine.ltx", "[mine]")?;
   Trees::write(&trees.rawdata, "configs/both.ltx", "[mine]")?;
   Trees::write(&trees.gamedata, "configs/both.ltx", "[theirs]")?;
@@ -170,7 +171,7 @@ fn writes_into_no_directory_of_anothers_and_nothing_once_cancelled() -> XrfResul
     )
     .is_err()
   );
-  assert_eq!(fs::read_dir(&trees.compiled)?.count(), 0);
+  assert_eq!(xrf_fs::read_dir(&trees.compiled)?.count(), 0);
 
   Ok(())
 }

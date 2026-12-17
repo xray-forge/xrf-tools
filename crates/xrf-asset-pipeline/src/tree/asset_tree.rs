@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_collections::HashMap;
@@ -142,7 +141,7 @@ impl AssetTree {
     self
       .find(path)
       .map(|file| {
-        fs::read(file)
+        xrf_fs::read(file)
           .map_err(|error| XrfError::io(format!("{} was not read: {error}", format_path(file)), error.kind()))
       })
       .transpose()
@@ -159,14 +158,14 @@ impl AssetTree {
       return Ok(());
     };
 
-    fs::remove_file(file)
+    xrf_fs::remove_file(file)
       .map_err(|error| XrfError::io(format!("{} was not deleted: {error}", format_path(file)), error.kind()))?;
 
     let mut directory: Option<&Path> = file.parent();
 
     // A directory still holding a file refuses to go, which ends the walk; none at or above the root is tried.
     while let Some(parent) = directory
-      .filter(|parent| parent.starts_with(&self.root) && *parent != self.root && fs::remove_dir(parent).is_ok())
+      .filter(|parent| parent.starts_with(&self.root) && *parent != self.root && xrf_fs::remove_dir(parent).is_ok())
     {
       directory = parent.parent();
     }

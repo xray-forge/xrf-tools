@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_testing::GeneratedTree;
@@ -12,7 +11,7 @@ fn root(name: &str, files: &[&str]) -> PathBuf {
   let root: PathBuf = GeneratedTree::fill_with(&format!("xray_search_plan/{name}"), files, name).expect("search root");
 
   for directory in ["meshes", "textures"] {
-    fs::create_dir_all(root.join(directory)).expect("root holds the directories an implied plan looks for");
+    xrf_fs::create_dir_all(root.join(directory)).expect("root holds the directories an implied plan looks for");
   }
 
   root

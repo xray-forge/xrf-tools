@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::fs;
 use std::io::Error as IoError;
 use std::path::{Path, PathBuf};
 
@@ -41,7 +40,7 @@ impl GeneratedMirror {
 
     for directory in [Self::TYPES_DIRECTORY, Self::COMMANDS_DIRECTORY] {
       for path in Self::list_modules(&root.join(directory))? {
-        let source: String = fs::read_to_string(&path).map_err(|error| Self::describe_io("read", &path, &error))?;
+        let source: String = xrf_fs::read_to_string(&path).map_err(|error| Self::describe_io("read", &path, &error))?;
         let file: String = path
           .file_name()
           .map(|file| file.to_string_lossy().into_owned())
@@ -64,17 +63,17 @@ impl GeneratedMirror {
     for directory in [Self::TYPES_DIRECTORY, Self::COMMANDS_DIRECTORY] {
       let directory: PathBuf = root.join(directory);
 
-      fs::create_dir_all(&directory).map_err(|error| Self::describe_io("create", &directory, &error))?;
+      xrf_fs::create_dir_all(&directory).map_err(|error| Self::describe_io("create", &directory, &error))?;
 
       for path in Self::list_modules(&directory)? {
-        fs::remove_file(&path).map_err(|error| Self::describe_io("remove", &path, &error))?;
+        xrf_fs::remove_file(&path).map_err(|error| Self::describe_io("remove", &path, &error))?;
       }
     }
 
     for (module, source) in &self.modules {
       let path: PathBuf = root.join(module);
 
-      fs::write(&path, source).map_err(|error| Self::describe_io("write", &path, &error))?;
+      xrf_fs::write(&path, source).map_err(|error| Self::describe_io("write", &path, &error))?;
     }
 
     Ok(())
@@ -84,7 +83,7 @@ impl GeneratedMirror {
   fn list_modules(directory: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut modules: Vec<PathBuf> = Vec::new();
 
-    for entry in fs::read_dir(directory).map_err(|error| Self::describe_io("read", directory, &error))? {
+    for entry in xrf_fs::read_dir(directory).map_err(|error| Self::describe_io("read", directory, &error))? {
       let path: PathBuf = entry
         .map_err(|error| Self::describe_io("read an entry of", directory, &error))?
         .path();
@@ -108,7 +107,6 @@ impl GeneratedMirror {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_error::XrfResult;
@@ -123,7 +121,7 @@ mod tests {
 
     mirror.insert(GeneratedMirror::TYPES_DIRECTORY, "xrf-earlier", "");
     mirror.write(&root)?;
-    fs::write(root.join("types/notes.md"), "kept")?;
+    xrf_fs::write(root.join("types/notes.md"), "kept")?;
 
     let mut mirror: GeneratedMirror = GeneratedMirror::default();
 

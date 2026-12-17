@@ -1,5 +1,4 @@
 use std::cmp::Reverse;
-use std::fs;
 use std::ops::Range;
 use std::path::Path;
 
@@ -34,7 +33,7 @@ impl TranslationXmlWriter {
       return Ok(());
     }
 
-    let existing: Vec<u8> = fs::read(path)?;
+    let existing: Vec<u8> = xrf_fs::read(path)?;
 
     Ok(StagedFile::write(path, &Self::render_edits(path, &existing, edits)?)?)
   }

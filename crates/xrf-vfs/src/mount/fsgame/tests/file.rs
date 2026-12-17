@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 
 use xrf_archive::ArchiveDataRoot;
@@ -67,7 +66,7 @@ fn finds_nothing_in_a_directory_without_an_fsgame_file() {
 fn ignores_a_directory_named_like_an_fsgame_file() {
   let root: PathBuf = installation("directory", &[]);
 
-  fs::create_dir_all(root.join("fsgame.ltx")).expect("directory");
+  xrf_fs::create_dir_all(root.join("fsgame.ltx")).expect("directory");
 
   assert_eq!(FsgameFile::find(&root), None);
 }

@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use xrf_collections::OrderedMap;
@@ -50,7 +49,7 @@ impl XmlDescriptionCollection {
   fn list_descriptions(directory: &Path) -> XrfResult<Vec<PathBuf>> {
     let mut paths: Vec<PathBuf> = Vec::new();
 
-    for entry in fs::read_dir(directory)? {
+    for entry in xrf_fs::read_dir(directory)? {
       let path: PathBuf = entry?.path();
 
       if XrayExtension::Xml.matches_path(&path) {
@@ -66,7 +65,7 @@ impl XmlDescriptionCollection {
   /// Adds the sheets one description file declares.
   fn read_description(&mut self, options: &DescriptionSpriteOptions, path: &Path) -> XrfResult {
     let listener: Option<&SpriteListener> = options.listener.as_ref();
-    let contents: Vec<u8> = fs::read(path)?;
+    let contents: Vec<u8> = xrf_fs::read(path)?;
     let document: XmlDocument = match XmlDocument::parse_bytes(&contents, XmlParseOptions { allow_dtd: true }) {
       Ok(document) => document,
       Err(error) if options.is_strict => {
@@ -218,7 +217,6 @@ impl XmlDescriptionCollection {
 
 #[cfg(test)]
 mod tests {
-  use std::fs;
   use std::path::PathBuf;
 
   use xrf_dds::ImageFormat;
@@ -250,7 +248,7 @@ mod tests {
 
     let result = XmlDescriptionCollection::read(&options_for(path.clone()));
 
-    fs::remove_file(&path).unwrap();
+    xrf_fs::remove_file(&path).unwrap();
 
     assert!(result.is_err());
   }
@@ -286,7 +284,7 @@ mod tests {
       ("b.xml", "\\UI/Sheet", "second"),
       ("a.xml", "ui\\sheet", "first"),
     ] {
-      fs::write(
+      xrf_fs::write(
         directory.join(file),
         format!("<w><file name=\"{sheet}\">{}</file></w>", sprite(id)),
       )

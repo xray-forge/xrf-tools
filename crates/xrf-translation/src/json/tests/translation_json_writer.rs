@@ -1,5 +1,3 @@
-use std::fs;
-
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
@@ -103,7 +101,7 @@ fn a_file_without_a_trailing_newline_gains_one() -> XrfResult {
 
   TranslationJsonWriter::apply_edits(&path, "eng", &[set("st_a", "B")])?;
 
-  assert!(fs::read(&path)?.ends_with(b"\n"));
+  assert!(xrf_fs::read(&path)?.ends_with(b"\n"));
 
   Ok(())
 }
@@ -117,7 +115,7 @@ fn a_file_with_a_trailing_newline_keeps_it() -> XrfResult {
 
   TranslationJsonWriter::apply_edits(&path, "eng", &[set("st_a", "B")])?;
 
-  assert!(fs::read(&path)?.ends_with(b"\n"));
+  assert!(xrf_fs::read(&path)?.ends_with(b"\n"));
 
   Ok(())
 }

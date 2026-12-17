@@ -4,7 +4,6 @@
 //! kilobytes, about a mod's `configs` beside a texture pack. The patch compares that tree with a copy where every tenth
 //! file changed, as a mod's update does; equality is by size and CRC32, which reads every loose file.
 
-use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
@@ -40,16 +39,16 @@ fn write_tree(root: &Path, changed_every: Option<usize>) {
     let configs: PathBuf = root.join("configs").join(format!("group_{:02}", index % 16));
     let textures: PathBuf = root.join("textures").join(format!("set_{:02}", index % 16));
 
-    fs::create_dir_all(&configs).expect("a config directory");
-    fs::create_dir_all(&textures).expect("a texture directory");
-    fs::write(configs.join(format!("items_{index:03}.ltx")), config(index, revision)).expect("a config");
-    fs::write(textures.join(format!("item_{index:03}.dds")), texture(index, revision)).expect("a texture");
+    xrf_fs::create_dir_all(&configs).expect("a config directory");
+    xrf_fs::create_dir_all(&textures).expect("a texture directory");
+    xrf_fs::write(configs.join(format!("items_{index:03}.ltx")), config(index, revision)).expect("a config");
+    xrf_fs::write(textures.join(format!("item_{index:03}.dds")), texture(index, revision)).expect("a texture");
   }
 }
 
 fn reset(path: &Path) {
   if path.exists() {
-    fs::remove_dir_all(path).expect("a destination can be emptied");
+    xrf_fs::remove_dir_all(path).expect("a destination can be emptied");
   }
 }
 
