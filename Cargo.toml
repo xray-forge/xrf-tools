@@ -303,6 +303,17 @@ opt-level = 3
 [profile.release.package.xrf-geometry]
 opt-level = 3
 
+# The crates textures are made and sounds are mixed in, at level 3 likewise: a bump pair is made in about a quarter less
+# time and a texture converted with its mips in about half, for 0.3% larger binaries.
+[profile.release.package.xrf-texture]
+opt-level = 3
+
+[profile.release.package.xrf-dds]
+opt-level = 3
+
+[profile.release.package.xrf-audio]
+opt-level = 3
+
 # Keep development builds fast. Line tables keep panics and backtraces readable; full debug information for a debugger
 # lives in the `debugging` profile, as it slows every compile and link and doubles the target directory.
 [profile.dev]
