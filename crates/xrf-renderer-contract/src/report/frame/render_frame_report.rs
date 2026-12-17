@@ -71,6 +71,9 @@ pub struct RenderFrameReport {
   /// What each pass cost on the GPU, in frame order; none while untimed. Copies and structure builds are left out where
   /// the device stamps passes' own ends alone, as Apple's GPUs do.
   pub passes: Vec<RenderPassCost>,
+  /// Pipelines made on first use since the renderer drew its first frame, each stalling the frame that asked for it;
+  /// those a shader reload makes again are not counted.
+  pub late_pipelines: u32,
   /// The level's static draws' pools and cull, empty without a level.
   pub static_draws: RenderStaticReport,
   /// The level's local lights, empty without a level.

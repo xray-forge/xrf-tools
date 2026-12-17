@@ -41,6 +41,17 @@ impl BackdropPass {
     }
   }
 
+  /// Builds the pipeline drawing into a window format, unless it is built.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the shader does not compose or compile.
+  pub(crate) fn build(&mut self, source: PipelineSource<'_>, format: wgpu::TextureFormat) -> XrfResult {
+    self
+      .pipelines
+      .prepare(format, |format| Self::create_pipeline(source, &self.layout, format))
+  }
+
   /// Builds the pipeline drawing into a window format, unless it is built, and writes a window's backdrop where it
   /// changed, making the window's uniform the first time.
   ///
@@ -84,9 +95,7 @@ impl BackdropPass {
       window.written = Some(*backdrop);
     }
 
-    self
-      .pipelines
-      .prepare(format, |format| Self::create_pipeline(source, &self.layout, format))
+    self.build(source, format)
   }
 
   fn create_pipeline(

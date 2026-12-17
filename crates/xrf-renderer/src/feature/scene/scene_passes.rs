@@ -1,5 +1,6 @@
 use xrf_error::XrfResult;
 
+use crate::feature::page::helper_pick_pass::HelperPickPass;
 use crate::feature::scene::ai_map::ai_map_pass::AiMapPass;
 use crate::feature::scene::calibration::calibration_pass::CalibrationPass;
 use crate::feature::scene::grass::colour::grass_colour_pass::GrassColourPass;
@@ -15,7 +16,8 @@ use crate::pass::build::pipeline_source::PipelineSource;
 use crate::shader::generated_modules::GeneratedModules;
 
 /// The passes drawing the scene into the G-buffer: the static scene's cull, its depth pyramid and its draws, the grass,
-/// its colours and its slots' light view, the quad overdraw's and the AI map's views, and the calibration props.
+/// its colours and its slots' light view, the quad overdraw's and the AI map's views, and the calibration props; and the
+/// pass the helpers over it are picked by.
 pub(crate) struct ScenePasses {
   pub cull: StaticCullPass,
   pub gbuffer: StaticGBufferPass,
@@ -26,6 +28,7 @@ pub(crate) struct ScenePasses {
   pub grass_slot_light: GrassSlotLightPass,
   pub ai_map: AiMapPass,
   pub calibration: CalibrationPass,
+  pub helper_pick: HelperPickPass,
 }
 
 impl ScenePasses {
@@ -49,6 +52,7 @@ impl ScenePasses {
       let grass_slot_light = threads.spawn(move || GrassSlotLightPass::new(source, view));
       let ai_map = threads.spawn(move || AiMapPass::new(source, view));
       let calibration = threads.spawn(move || CalibrationPass::new(source, view));
+      let helper_pick = threads.spawn(move || HelperPickPass::new(source, view));
 
       Ok(Self {
         cull: PassBuild::join(cull)?,
@@ -60,6 +64,7 @@ impl ScenePasses {
         grass_slot_light: PassBuild::join(grass_slot_light)?,
         ai_map: PassBuild::join(ai_map)?,
         calibration: PassBuild::join(calibration)?,
+        helper_pick: PassBuild::join(helper_pick)?,
       })
     })
   }
@@ -75,6 +80,7 @@ impl ScenePasses {
     self.grass_slot_light.refresh(source);
     self.ai_map.refresh(source);
     self.calibration.refresh(source);
+    self.helper_pick.refresh(source);
   }
 
   /// Declares the generated WGSL its passes draw with: the structs their uniforms and storage share and each module's

@@ -1,5 +1,5 @@
 mod geometry_clusters;
-mod sector_fixture;
+pub(crate) mod sector_fixture;
 mod static_batch;
 mod static_change_log;
 mod static_row;

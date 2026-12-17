@@ -80,6 +80,7 @@ export const EMPTY_RENDER_FRAME_REPORT: RenderFrameReport = {
   isGpuTimed: false,
   isReflex: false,
   job: null,
+  latePipelines: 0,
   lights: EMPTY_RENDER_LIGHTS_REPORT,
   memory: {
     allocated: null,

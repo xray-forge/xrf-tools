@@ -140,6 +140,7 @@ impl RenderThread {
           timer: &mut starting.runtime.timer,
           composition: &[],
           graph: None,
+          late_pipelines: starting.pipelines.get_late_count() as u32,
         },
       );
     }

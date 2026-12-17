@@ -7,12 +7,12 @@ use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, Weak};
 
 use xrf_renderer_contract::{
-  RenderEventSink, RenderFrameRate, RenderRect, RenderSettings, RenderViewportEvent, RenderViewportId,
-  RenderViewportLayout, RenderWindowHost,
+  RenderFrameRate, RenderRect, RenderSettings, RenderViewportId, RenderViewportLayout, RenderWindowHost,
 };
 
 use crate::shader::shader_library::ShaderLibrary;
 use crate::tests::support::test_libraries::NoLibraries;
+use crate::tests::support::test_window::{OffscreenWindow, Unheard};
 use crate::tests::support::test_workers::create_workers;
 use crate::tests::support::test_world::UndrawnWorld;
 use crate::thread::queue::render_command::RenderCommand;
@@ -37,36 +37,6 @@ unsafe impl RenderWindowHost for CoveredWindow {
   }
 
   fn is_hidden(&self) -> bool {
-    true
-  }
-}
-
-/// A window of no screen.
-struct OffscreenWindow;
-
-// SAFETY: it names no window to present into.
-unsafe impl RenderWindowHost for OffscreenWindow {
-  fn get_key(&self) -> u64 {
-    2
-  }
-
-  fn get_surface_target(&self) -> Option<wgpu::SurfaceTargetUnsafe> {
-    None
-  }
-
-  fn get_client_size(&self) -> (u32, u32) {
-    (640, 360)
-  }
-
-  fn is_hidden(&self) -> bool {
-    false
-  }
-}
-
-struct Unheard;
-
-impl RenderEventSink for Unheard {
-  fn send(&self, _: RenderViewportEvent) -> bool {
     true
   }
 }

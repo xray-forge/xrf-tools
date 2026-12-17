@@ -45,8 +45,8 @@ impl RenderViewport {
 
   /// Reports the frames since the last report, once one is due: `memory` the totals the renderer holds on the GPU and
   /// what the GPU's own memory holds and allows, `scenes` every scene, its own among them, `timer` what the frames' passes cost, its own taken from
-  /// it, `composition` what the windows' own passes cost this report round, and `graph` what the frame graph made of
-  /// the latest described frame.
+  /// it, `composition` what the windows' own passes cost this report round, `graph` what the frame graph made of the
+  /// latest described frame, and `late_pipelines` how many pipelines were made after the first frame.
   pub(crate) fn report(
     &mut self,
     now: Instant,
@@ -56,6 +56,7 @@ impl RenderViewport {
       timer,
       composition,
       graph,
+      late_pipelines,
     }: ReportedGraph<'_>,
   ) {
     let Some(summary) = self.statistics.take(now) else {
@@ -146,6 +147,7 @@ impl RenderViewport {
       is_ray_reconstructed,
       is_gpu_timed,
       passes,
+      late_pipelines,
       static_draws,
       lights,
       particles,

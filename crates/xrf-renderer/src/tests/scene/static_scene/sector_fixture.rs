@@ -5,7 +5,7 @@ use xrf_visual::{
 
 /// Sector `sector` of two sections: a ground quad two metres across at the origin, and a triangle five metres up ten
 /// along.
-pub(super) fn create_sector(sector: u32) -> SectorPackage {
+pub(crate) fn create_sector(sector: u32) -> SectorPackage {
   let positions: [[f32; 3]; 7] = [
     [-1.0, 0.0, -1.0],
     [1.0, 0.0, -1.0],

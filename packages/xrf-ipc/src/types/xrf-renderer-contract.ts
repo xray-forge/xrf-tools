@@ -2979,6 +2979,11 @@ export type RenderFrameReport = {
    * the device stamps passes' own ends alone, as Apple's GPUs do.
    */
   passes: Array<RenderPassCost>;
+  /**
+   * Pipelines made on first use since the renderer drew its first frame, each stalling the frame that asked for it;
+   * those a shader reload makes again are not counted.
+   */
+  latePipelines: number;
   /** The level's static draws' pools and cull, empty without a level. */
   staticDraws: RenderStaticReport;
   /** The level's local lights, empty without a level. */

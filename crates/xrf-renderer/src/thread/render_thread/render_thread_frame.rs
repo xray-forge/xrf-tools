@@ -467,6 +467,7 @@ impl RenderThread {
           timer: &mut runtime.timer,
           composition: &composition,
           graph: self.graph_report.as_ref().map(|(_, report)| report),
+          late_pipelines: gpu.pipelines.get_late_count() as u32,
         },
       );
 

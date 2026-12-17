@@ -182,6 +182,17 @@ impl RenderThread {
         let _ = self.build_display(gpu, format);
       }
 
+      // The page's backdrop is painted once a viewport leaves some of the window to it, perhaps long after the first
+      // frame.
+      let _ = gpu.backdrop.build(
+        PipelineSource {
+          cache: &gpu.pipelines,
+          device: &gpu.context.device,
+          shaders: &self.shaders,
+        },
+        format,
+      );
+
       let Some(window) = surfaces.swapchains.get_mut(key) else {
         continue;
       };

@@ -439,7 +439,7 @@ impl SceneView {
         &mut *bindings,
         PickPass {
           gbuffer: &passes.scene.gbuffer,
-          pipelines: passes.pipelines,
+          helper_pick: &passes.scene.helper_pick,
           textures: record.textures,
           scene: &statics,
           helpers: self.features.helpers.get_draws(),

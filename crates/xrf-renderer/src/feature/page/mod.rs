@@ -1,3 +1,4 @@
+pub(crate) mod helper_pick_pass;
 pub(crate) mod helpers_feature;
 pub(crate) mod overlays_feature;
 pub(crate) mod pick_feature;

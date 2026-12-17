@@ -1,4 +1,5 @@
 mod frame_task;
+mod late_pipelines;
 mod render_queue;
 mod retry_backoff;
 mod skeleton_feedback;

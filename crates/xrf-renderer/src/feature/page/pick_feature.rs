@@ -1,7 +1,7 @@
 use xrf_error::XrfResult;
 use xrf_renderer_core::{
   FrameGraph, GraphBindings, GraphBuffer, GraphBufferAccess, GraphColorAttachment, GraphDepthAttachment, GraphTexture,
-  GraphTextureAccess, RenderPipelineDescription, VertexLayout,
+  GraphTextureAccess,
 };
 
 use crate::feature::page::pick_glass::PickGlass;
@@ -11,12 +11,8 @@ use crate::feature::view::view_feature::ViewFeature;
 use crate::frame::frame_encoder::FrameEncoder;
 use crate::frame::readback::pick_pass::PickPass;
 use crate::frame::readback::pick_target::PickTarget;
-use crate::pass::build::pipeline_source::PipelineSource;
 use crate::pass::view::camera_uniform::CameraUniform;
 use crate::pass::view::view_binding::ViewBinding;
-use crate::scene::level::page::helpers::gpu::helper_buffer::HelperBuffer;
-use crate::scene::level::page::helpers::gpu::helper_icon_instance::HelperIconInstance;
-use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 
 /// What a view's picks are drawn into and read back from: the one-texel target with its readbacks, and the narrowed
 /// camera the frame's visible clusters and its helpers' wires and icons are drawn again through, both made on the first
@@ -25,8 +21,6 @@ use crate::scene::level::page::helpers::gpu::helper_vertex::HelperVertex;
 pub(crate) struct PickFeature {
   target: Option<PickTarget>,
   view: Option<ViewBinding>,
-  /// The layout the narrowed camera binds by, which the wires' and icons' pipelines are made with.
-  view_layout: Option<wgpu::BindGroupLayout>,
 }
 
 impl PickFeature {
@@ -44,7 +38,6 @@ impl PickFeature {
       .get_or_insert_with(|| PickTarget::new(device))
       .find_free_readback()?;
 
-    self.view_layout.get_or_insert_with(|| view_layout.clone());
     self
       .view
       .get_or_insert_with(|| ViewBinding::new(device, view_layout))
@@ -67,7 +60,7 @@ impl PickFeature {
     };
     let PickPass {
       gbuffer,
-      pipelines,
+      helper_pick,
       textures,
       scene,
       helpers,
@@ -78,35 +71,6 @@ impl PickFeature {
     let depth: GraphTexture = bindings.import_view(graph, "pick depth", &target.depth);
     let draws: StaticDraws = scene.get_camera_draws();
     let args: [GraphBuffer; 2] = [scene.args, scene.late];
-    let parts = helpers.in_order();
-    let picked: [Option<HelperPick<'a>>; 2] = [
-      self.to_helper_pick(
-        pipelines,
-        HelperPickKind {
-          vertex: "vs_helper_pick",
-          layout: VertexLayout::new(
-            HelperVertex::SIZE * 2,
-            wgpu::VertexStepMode::Instance,
-            &HelperVertex::SEGMENT_ATTRIBUTES,
-          ),
-          per_instance: 2,
-        },
-        parts.map(|part| part.wires),
-      ),
-      self.to_helper_pick(
-        pipelines,
-        HelperPickKind {
-          vertex: "vs_helper_icon_pick",
-          layout: VertexLayout::new(
-            HelperIconInstance::SIZE,
-            wgpu::VertexStepMode::Instance,
-            &HelperIconInstance::PICK_ATTRIBUTES,
-          ),
-          per_instance: 1,
-        },
-        parts.map(|part| part.icons),
-      ),
-    ];
 
     draws
       .declare_impostored(
@@ -130,17 +94,7 @@ impl PickFeature {
           PickGlass::of(is_through),
         );
 
-        let pass: &mut wgpu::RenderPass<'static> = context.get_pass();
-
-        for pick in picked.iter().flatten() {
-          pass.set_pipeline(&pick.pipeline);
-          pass.set_bind_group(0, &view.bind_group, &[]);
-
-          for buffer in &pick.buffers {
-            pass.set_vertex_buffer(0, buffer.buffer.slice(..));
-            pass.draw(0..6, 0..buffer.count / pick.per_instance);
-          }
-        }
+        helper_pick.draw(context.get_pass(), view, helpers);
       });
 
     graph
@@ -148,54 +102,6 @@ impl PickFeature {
       .texture(color, GraphTextureAccess::CopySource)
       .keep()
       .record(move |context| target.copy_out(context.get_encoder(), slot));
-  }
-
-  /// How the helpers of `kind` are picked from `buffers`, each part's in turn, with its pipeline; none where no part
-  /// holds any, or where the shader is rejected.
-  fn to_helper_pick<'a>(
-    &self,
-    pipelines: PipelineSource<'_>,
-    kind: HelperPickKind,
-    buffers: [Option<&'a HelperBuffer>; 3],
-  ) -> Option<HelperPick<'a>> {
-    let buffers: Vec<&'a HelperBuffer> = buffers.into_iter().flatten().collect();
-
-    if buffers.is_empty() {
-      return None;
-    }
-
-    self
-      .create_helper_pipeline(pipelines, &kind)
-      .inspect_err(|error| log::error!("Helper pick shader rejected, picking no helper: {error}"))
-      .ok()
-      .map(|pipeline| HelperPick {
-        buffers,
-        pipeline,
-        per_instance: kind.per_instance,
-      })
-  }
-
-  /// A helper pick pipeline: each wire or icon an instance read as `kind` reads it, drawn over whatever the clusters
-  /// left, with no depth test.
-  fn create_helper_pipeline(
-    &self,
-    pipelines: PipelineSource<'_>,
-    kind: &HelperPickKind,
-  ) -> XrfResult<wgpu::RenderPipeline> {
-    pipelines.get_render_pipeline(
-      &RenderPipelineDescription::new("helper pick", "frame/helper_pick", kind.vertex)
-        .with_fragment("fs_helper_pick")
-        .with_bind_group_layouts(&[self.view_layout.as_ref()])
-        .with_vertex_layout(kind.layout.clone())
-        .with_depth_stencil(wgpu::DepthStencilState {
-          format: PickTarget::DEPTH_FORMAT,
-          depth_write_enabled: Some(false),
-          depth_compare: Some(wgpu::CompareFunction::Always),
-          stencil: wgpu::StencilState::default(),
-          bias: wgpu::DepthBiasState::default(),
-        })
-        .with_target(PickTarget::FORMAT.into()),
-    )
   }
 
   /// Asks for a pick's texel back, its frame just submitted.
@@ -212,21 +118,6 @@ impl PickFeature {
       None => Some(Ok([0; 4])),
     }
   }
-}
-
-/// What a helper pick draws of one kind, wires or icons: its vertex entry, how its instances are read, and how many
-/// of its buffer's items one instance takes.
-struct HelperPickKind {
-  vertex: &'static str,
-  layout: VertexLayout,
-  per_instance: u32,
-}
-
-/// One kind of helper picked: the parts' buffers it draws, its pipeline, and how many items one instance takes.
-struct HelperPick<'a> {
-  buffers: Vec<&'a HelperBuffer>,
-  pipeline: wgpu::RenderPipeline,
-  per_instance: u32,
 }
 
 impl ViewFeature for PickFeature {
