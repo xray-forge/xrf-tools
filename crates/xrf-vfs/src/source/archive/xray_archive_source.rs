@@ -4,7 +4,7 @@ use std::fmt::{Debug, Formatter};
 use std::ops::Bound;
 use std::path::Path;
 
-use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject};
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject};
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
 
@@ -85,7 +85,7 @@ impl XrayArchiveSource {
             XrayLogicalPath::from_normalized(logical_path.to_string()),
             XrayArchiveIndex::resolve_volume_container(project, winner.volume),
           );
-          let mut entry: XrayShadowingEntry = XrayShadowingEntry::new(asset, u64::from(winner.size_real));
+          let mut entry: XrayShadowingEntry = XrayShadowingEntry::new(asset, winner.size_real);
 
           entry.shadowed.push(copy);
           overrides.push(entry);
@@ -120,7 +120,6 @@ impl XrayArchiveSource {
     &self.project
   }
 
-  /// The copy that answers for a normalized logical path, read through its position in the project.
   /// Every engine identity under a component prefix, or all of them, with its row's position.
   fn list_positions<'a>(&'a self, prefix: Option<&'a str>) -> Box<dyn Iterator<Item = (&'a String, &'a u32)> + 'a> {
     let Some(prefix) = prefix else {
@@ -138,11 +137,27 @@ impl XrayArchiveSource {
     )
   }
 
+  /// The copy that answers for a normalized logical path, read through its position in the project.
   fn find_entry(&self, path: &str) -> Option<&ArchiveFileDescriptor> {
     self
       .entries
       .get(path)
       .and_then(|position| self.project.get_entry(*position))
+  }
+
+  /// [`Self::find_entry`] for a read, with the entry's own volume opened for it: a read costs one open however many
+  /// volumes the set holds.
+  ///
+  /// # Errors
+  ///
+  /// Returns a not-found error for a path the set does not hold, which lets a caller fall back rather than fail, and an
+  /// IO error when the volume cannot be opened.
+  fn open_entry(&self, path: &str) -> XrfResult<(ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor)> {
+    let entry: &ArchiveFileDescriptor = self
+      .find_entry(path)
+      .ok_or_else(|| XrfError::not_found(format!("no archive entry '{path}' in {}", self.label)))?;
+
+    Ok((self.project.open_volume_of(entry)?, entry))
   }
 }
 
@@ -191,21 +206,31 @@ impl XrayAssetSource for XrayArchiveSource {
   }
 
   fn read(&self, path: &str) -> XrfResult<Vec<u8>> {
-    let Some(entry) = self.find_entry(path) else {
-      // Absent, not unreadable: the distinction lets a caller fall back rather than fail.
-      return Err(XrfError::not_found(format!(
-        "no archive entry '{path}' in {}",
-        self.label
-      )));
-    };
+    let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
 
-    // Only the entry's own volume is opened, so a read costs one open however many volumes the set holds.
-    self.project.open_volume_of(entry)?.read_bytes(entry)
+    volumes.read_bytes(entry)
+  }
+
+  fn read_verified(&self, path: &str) -> XrfResult<Vec<u8>> {
+    let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
+
+    volumes.read_verified(entry)
+  }
+
+  /// Reads no more of the volume than the start lies in, except of an LZO entry, which is compressed whole.
+  fn read_head(&self, path: &str, count: usize) -> XrfResult<Vec<u8>> {
+    let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
+    let size: usize = usize::try_from(entry.size_real).map_or(count, |size| size.min(count));
+    let mut head: Vec<u8> = vec![0; size];
+
+    volumes.read_range(entry, 0, &mut head)?;
+
+    Ok(head)
   }
 
   /// Answers from the volume's name table, so no entry is decompressed to learn its size.
   fn get_size(&self, path: &str) -> Option<u64> {
-    self.find_entry(path).map(|entry| u64::from(entry.size_real))
+    self.find_entry(path).map(|entry| entry.size_real)
   }
 
   /// Answers from the keyed name table, which already folded away directory records and unreachable duplicates.
@@ -260,7 +285,11 @@ mod tests {
   use std::path::{Path, PathBuf};
   use std::sync::Arc;
 
-  use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
+  use xrf_archive::{
+    ArchiveBlockTable, ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject,
+    ArchiveVolumeContents, ArchiveVolumeFormat, XrfdbPayload, XrfdbVolumeWriter,
+  };
+  use xrf_testing::GeneratedResources;
 
   use super::XrayArchiveSource;
   use crate::asset::XrayAssetContainer;
@@ -273,12 +302,12 @@ mod tests {
   const PATCH: &str = "C:\\game\\db\\patch.db1";
 
   /// A merged name table, as [`ArchiveProject`] hands one over: volumes in merge order, entries keyed as authored.
-  fn project(volumes: &[&str], files: &[(&str, &str, u32)]) -> ArchiveProject {
+  fn project(volumes: &[&str], files: &[(&str, &str, u64)]) -> ArchiveProject {
     project_mounted_at(volumes, &vec!["gamedata\\"; volumes.len()], files)
   }
 
   /// Merges the cases the way [`ArchiveProject`] does, its volumes mounted at `mount_prefixes` in `volumes` order.
-  fn project_mounted_at(volumes: &[&str], mount_prefixes: &[&str], files: &[(&str, &str, u32)]) -> ArchiveProject {
+  fn project_mounted_at(volumes: &[&str], mount_prefixes: &[&str], files: &[(&str, &str, u64)]) -> ArchiveProject {
     // Cases name their volume, which reads better than a position; each volume's rows keep the order the cases list
     // them in, which is the order of their rows, however a case interleaves its volumes.
     let contents: Vec<ArchiveVolumeContents> = volumes
@@ -288,6 +317,7 @@ mod tests {
         descriptor: ArchiveDescriptor {
           created_at: None,
           entries: 0,
+          format: ArchiveVolumeFormat::Db,
           modified_at: None,
           output_root_path: PathBuf::from("gamedata"),
           mount_prefix: String::from(*mount_prefix),
@@ -300,13 +330,14 @@ mod tests {
           .filter(|(owner, _, _)| owner == volume)
           .map(|(_, name, size)| ArchiveFileDescriptor::new(0, Arc::from(*name), 0, *size, *size))
           .collect(),
+        blocks: ArchiveBlockTable::default(),
       })
       .collect();
 
     ArchiveProject::from_volumes(contents, PathBuf::from("C:\\game\\db")).expect("the cases merge")
   }
 
-  fn source(volumes: &[&str], files: &[(&str, &str, u32)]) -> XrayArchiveSource {
+  fn source(volumes: &[&str], files: &[(&str, &str, u64)]) -> XrayArchiveSource {
     XrayArchiveSource::from_project(project(volumes, files), String::from("db"), &ArchiveDataRoot::default())
   }
 
@@ -327,6 +358,41 @@ mod tests {
       }
       XrayCollisionSite::Loose(path) => panic!("archived entry expected, got loose {}", path.display()),
     }
+  }
+
+  #[test]
+  fn a_head_is_read_without_the_rest_and_a_verified_read_checks_it_all() {
+    let path: PathBuf = GeneratedResources::path("xray_archive_source/head.xrfdb");
+    let contents: Vec<u8> = (0..4000u32).flat_map(|value| (value * value).to_le_bytes()).collect();
+
+    xrf_fs::create_dir_all(path.parent().expect("a parent")).expect("scratch root");
+
+    let mut writer: XrfdbVolumeWriter = XrfdbVolumeWriter::create(&path, "gamedata\\").expect("volume opens");
+    let payload: XrfdbPayload = XrfdbPayload::new_raw(contents.clone());
+
+    writer.write_entry("noise.ogg", &payload).expect("entry writes");
+    writer.finish().expect("volume closes");
+
+    let source: XrayArchiveSource = XrayArchiveSource::read(&path).expect("volume opens");
+
+    assert_eq!(source.read_head("noise.ogg", 8).expect("a head"), &contents[..8]);
+    assert_eq!(source.read_head("noise.ogg", usize::MAX).expect("a whole"), contents);
+    assert_eq!(source.read_verified("noise.ogg").expect("a checked read"), contents);
+
+    // The payload's last byte changes: the head never reaches it and a checked read must.
+    let mut bytes: Vec<u8> = xrf_fs::read(&path).expect("volume reads");
+    let last: usize = bytes
+      .windows(contents.len())
+      .position(|window| window == contents)
+      .expect("a raw payload")
+      + contents.len()
+      - 1;
+
+    bytes[last] ^= 1;
+    xrf_fs::write(&path, bytes).expect("damage writes");
+
+    assert_eq!(source.read_head("noise.ogg", 8).expect("a head"), &contents[..8]);
+    assert!(source.read_verified("noise.ogg").is_err());
   }
 
   #[test]
@@ -502,7 +568,7 @@ mod tests {
   fn source_mounted_at(
     volumes: &[&str],
     mount_prefixes: &[&str],
-    files: &[(&str, &str, u32)],
+    files: &[(&str, &str, u64)],
     data_root: &ArchiveDataRoot,
   ) -> XrayArchiveSource {
     XrayArchiveSource::from_project(

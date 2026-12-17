@@ -60,7 +60,7 @@ mod tests {
   use std::path::PathBuf;
 
   use super::ArchiveEntryNaming;
-  use crate::volume::ArchiveDescriptor;
+  use crate::volume::{ArchiveDescriptor, ArchiveVolumeFormat};
 
   /// Returns the name an entry gets in a volume with `prefix`.
   fn name(prefix: &str, authored_name: &str) -> String {
@@ -68,6 +68,7 @@ mod tests {
       created_at: None,
       modified_at: None,
       entries: 0,
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::new(),
       mount_prefix: String::from(prefix),
       path: PathBuf::from("a.db0"),

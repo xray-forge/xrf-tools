@@ -12,7 +12,7 @@ pub struct ArchiveReadResult {
   /// Text decoded from Windows-1251, like every engine text format.
   pub content: String,
   /// Bytes once unpacked, before decoding.
-  pub size: u32,
+  pub size: u64,
 }
 
 impl ArchiveReadResult {
@@ -21,7 +21,7 @@ impl ArchiveReadResult {
   /// # Errors
   ///
   /// Returns an invalid error when the bytes are not decodable Windows-1251.
-  pub fn decode(name: &str, bytes: &[u8], size: u32) -> XrfResult<Self> {
+  pub fn decode(name: &str, bytes: &[u8], size: u64) -> XrfResult<Self> {
     Ok(Self {
       name: name.into(),
       content: XrayEncoding::WINDOWS_1251.decode(bytes)?,

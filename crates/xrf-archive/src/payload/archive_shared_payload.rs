@@ -8,9 +8,9 @@ use crate::volume::ArchiveFileDescriptor;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct PayloadLocation {
   volume: u32,
-  offset: u32,
-  size_compressed: u32,
-  size_real: u32,
+  offset: u64,
+  size_compressed: u64,
+  size_real: u64,
   crc: u32,
 }
 
@@ -29,11 +29,11 @@ pub struct ArchiveSharedPayload {
   /// Which volume holds the bytes, as a position in [`crate::ArchiveProject::list_archives`].
   pub volume: u32,
   /// Byte offset of the payload inside its volume.
-  pub offset: u32,
+  pub offset: u64,
   /// Payload bytes as stored in the volume.
-  pub size_compressed: u32,
+  pub size_compressed: u64,
   /// Payload bytes once unpacked.
-  pub size_real: u32,
+  pub size_real: u64,
   /// CRC32 of the unpacked payload.
   pub crc: u32,
   /// Authored names of every file entry located here, in name order; always two or more.
@@ -117,9 +117,9 @@ mod tests {
   fn entry(
     name: &str,
     volume: u32,
-    offset: u32,
-    size_compressed: u32,
-    size_real: u32,
+    offset: u64,
+    size_compressed: u64,
+    size_real: u64,
     crc: u32,
   ) -> ArchiveFileDescriptor {
     ArchiveFileDescriptor::new(crc, Arc::from(name), offset, size_compressed, size_real).in_volume(volume)

@@ -116,7 +116,16 @@ impl ArchiveNameTable {
       // A table is held in one chunk, whose size is a `u32`, so its row count is one too.
       let row: u32 = entries.len() as u32;
 
-      entries.push(ArchiveFileDescriptor::new(crc, name, offset, size_compressed, size_real).at_row(row));
+      entries.push(
+        ArchiveFileDescriptor::new(
+          crc,
+          name,
+          u64::from(offset),
+          u64::from(size_compressed),
+          u64::from(size_real),
+        )
+        .at_row(row),
+      );
     }
 
     Ok(entries)

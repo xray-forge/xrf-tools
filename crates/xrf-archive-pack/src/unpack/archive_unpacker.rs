@@ -136,12 +136,12 @@ impl ArchiveUnpacker {
     // One entry, so only its volume is opened, for the length of this call.
     project
       .open_volume_of(descriptor)?
-      .write_contents(&mut Self::create_target(destination.as_ref())?, descriptor)?;
+      .write_verified(&mut Self::create_target(destination.as_ref())?, descriptor)?;
 
     Ok(ArchiveExtractResult {
       name: descriptor.name.to_string(),
       destination: format_path(destination.as_ref()).to_string(),
-      size: u64::from(descriptor.size_real),
+      size: descriptor.size_real,
     })
   }
 
@@ -193,9 +193,9 @@ impl ArchiveUnpacker {
     options: &ArchiveExtractOptions,
   ) -> XrfResult<TreeWriteSummary> {
     TreeWriter::write(destination, entries, options, |descriptor, target| {
-      volumes.write_contents(target, descriptor)?;
+      volumes.write_verified(target, descriptor)?;
 
-      Ok(u64::from(descriptor.size_real))
+      Ok(descriptor.size_real)
     })
   }
 

@@ -17,6 +17,8 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
+xrf-job = { workspace = true }
+xrf-lz4 = { workspace = true }
 xrf-lzhuf = { workspace = true }
 xrf-lzo = { workspace = true }
 xrf-text = { workspace = true }
@@ -30,6 +32,7 @@ workspace = true
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-testing = { workspace = true }
 
 # Opening, reading and packing a synthetic volume set written by the bench, so the figure is the crate and not one

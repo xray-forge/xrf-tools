@@ -25,11 +25,11 @@ impl ArchiveStatisticsEntry for ArchiveFileDescriptor {
   }
 
   fn get_size_real(&self) -> u64 {
-    u64::from(self.size_real)
+    self.size_real
   }
 
   fn get_size_compressed(&self) -> Option<u64> {
-    Some(u64::from(self.size_compressed))
+    Some(self.size_compressed)
   }
 
   fn is_directory(&self) -> bool {

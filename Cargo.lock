@@ -8051,6 +8051,8 @@ dependencies = [
  "xrf-extension",
  "xrf-fs",
  "xrf-ipc",
+ "xrf-job",
+ "xrf-lz4",
  "xrf-lzhuf",
  "xrf-lzo",
  "xrf-testing",

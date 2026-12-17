@@ -81,11 +81,10 @@ impl ArchiveWorld {
     let entry: &ArchiveWorldEntry = self
       .find(name)
       .ok_or_else(|| XrfError::not_found(format!("File '{name}' is not found in the opened game folder")))?;
-    let size: u32 = entry.size_real.try_into().unwrap_or(u32::MAX);
 
-    policy.ensure_can_read_as_text(name, size)?;
+    policy.ensure_can_read_as_text(name, entry.size_real)?;
 
-    ArchiveReadResult::decode(name, &self.search.read(name)?, size)
+    ArchiveReadResult::decode(name, &self.search.read(name)?, entry.size_real)
   }
 
   /// The mounted asset behind an engine path, in the snapshot this world was listed from.

@@ -4,6 +4,8 @@ import {
   ArchiveFileDescriptor,
   ArchiveReadPolicy,
   ArchiveSharedPayload,
+  EArchiveEntryCoding,
+  EArchiveVolumeFormat,
 } from "@xrf/ipc/types/xrf-archive";
 import { ArchiveExtractDirectoryResult, ArchivePackResult } from "@xrf/ipc/types/xrf-archive-pack";
 import { ArchiveStatistics } from "@xrf/ipc/types/xrf-archive-stats";
@@ -132,7 +134,7 @@ export function mockArchiveReadPolicy(overrides: Partial<ArchiveReadPolicy> = {}
  * @returns An archive file descriptor fixture.
  */
 export function mockArchiveFileDescriptor(overrides: Partial<ArchiveFileDescriptor> = {}): ArchiveFileDescriptor {
-  const descriptor: ArchiveFileDescriptor = {
+  const descriptor: Omit<ArchiveFileDescriptor, "coding"> = {
     crc: 0x12345678,
     isDirectory: false,
     name: "configs\\system.ltx",
@@ -147,6 +149,9 @@ export function mockArchiveFileDescriptor(overrides: Partial<ArchiveFileDescript
   // never produce - a payload-less entry that is somehow still a file.
   return {
     ...descriptor,
+    coding:
+      overrides.coding ??
+      (descriptor.sizeCompressed === descriptor.sizeReal ? EArchiveEntryCoding.RAW : EArchiveEntryCoding.LZO),
     isDirectory: overrides.isDirectory ?? (!descriptor.sizeReal || /[\\/]$/.test(descriptor.name)),
   };
 }
@@ -193,6 +198,7 @@ export function mockArchivesProject(files?: Array<ArchiveFileDescriptor>): Archi
   const archive: ArchiveDescriptor = {
     createdAt: null,
     entries: 0,
+    format: EArchiveVolumeFormat.DB,
     modifiedAt: null,
     outputRootPath: "gamedata",
     path: "C:\\game\\database\\configs.db0",

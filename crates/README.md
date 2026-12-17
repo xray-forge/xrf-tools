@@ -42,7 +42,7 @@ README is also its crate's rustdoc page.
 
 | Crate                                            | Purpose                                                                         |
 | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| [xrf-archive](xrf-archive/README.md)             | Read `.db` / `.xdb` volume headers, entries, and payloads                       |
+| [xrf-archive](xrf-archive/README.md)             | Read `.db` and `.xrfdb` volume headers, entries, and payloads                   |
 | [xrf-archive-pack](xrf-archive-pack/README.md)   | Pack, extract, and patch archive volumes or extract mounted assets              |
 | [xrf-archive-stats](xrf-archive-stats/README.md) | Break an archive subject down by extension, directory, size, volume, and origin |
 | [xrf-extension](xrf-extension/README.md)         | Split file extensions and name the ones X-Ray game data ships                   |

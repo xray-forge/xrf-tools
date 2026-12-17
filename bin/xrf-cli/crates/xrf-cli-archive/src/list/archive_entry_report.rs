@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
+use xrf_archive::{ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveProject};
 
 use crate::list::archive_shared_payload_index::ArchiveSharedPayloadIndex;
 
@@ -14,6 +14,8 @@ use crate::list::archive_shared_payload_index::ArchiveSharedPayloadIndex;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ArchiveEntryReport {
+  /// How the payload is stored, raw for a directory, which has none.
+  coding: ArchiveEntryCoding,
   is_directory: bool,
   name: String,
   /// Other entries a reader locates at the same stored bytes, by authored name.
@@ -34,11 +36,12 @@ impl ArchiveEntryReport {
     shared: &ArchiveSharedPayloadIndex<'_>,
   ) -> Self {
     Self {
+      coding: entry.coding,
       is_directory: entry.is_directory,
       name: entry.name.to_string(),
       shared_with: shared.list_others_of(entry),
-      size_compressed: u64::from(entry.size_compressed),
-      size_real: u64::from(entry.size_real),
+      size_compressed: entry.size_compressed,
+      size_real: entry.size_real,
       // An entry names its volume by position, so the set it belongs to is what turns that back into a path a reader
       // of the report can act on. An entry whose volume the project does not hold reports no source rather than
       // failing a listing over a diagnostic field.

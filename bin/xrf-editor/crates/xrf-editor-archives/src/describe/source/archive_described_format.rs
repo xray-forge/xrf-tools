@@ -199,7 +199,7 @@ impl ArchiveDescribedFormat {
 
     let size: u64 = entry.size();
 
-    if !policy.allows_describe_read(u32::try_from(size).unwrap_or(u32::MAX)) {
+    if !policy.allows_describe_read(size) {
       return Ok(Some(ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
         size,
         maximum: policy.maximum_describe_size,

@@ -11,7 +11,8 @@ use crate::archive_read_result::ArchiveReadResult;
 use crate::archive_volume_discovery::ArchiveVolumeDiscovery;
 use crate::payload::{ArchiveOpenVolumes, ArchiveSharedPayload};
 use crate::volume::{
-  ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader, ArchiveVolumeContents,
+  ArchiveBlockTable, ArchiveDescriptor, ArchiveEntryNaming, ArchiveFileDescriptor, ArchiveReader,
+  ArchiveVolumeContents, ArchiveVolumeFormat,
 };
 
 /// One volume set at a caller-given path, merged into a single name table. Entries merge by their registered path, so
@@ -23,6 +24,8 @@ use crate::volume::{
 pub struct ArchiveProject {
   /// Volumes in merge order: a later one wins the name table.
   archives: Vec<ArchiveDescriptor>,
+  /// How each volume's LZ4 entries are cut into blocks, at the volume's position in `archives`.
+  blocks: Vec<ArchiveBlockTable>,
   /// Every row of every volume, each held once, in merge order - by volume, then by row - so a later position always
   /// outranks an earlier one ([`ArchiveFileDescriptor::get_precedence`]).
   entries: Vec<ArchiveFileDescriptor>,
@@ -45,7 +48,8 @@ impl ArchiveProject {
   ///
   /// # Errors
   ///
-  /// Returns an error when the path cannot be walked, no archive volume is found, or a volume cannot be read.
+  /// Returns an error when the path cannot be walked, no archive volume is found, volumes of both formats are, or a
+  /// volume cannot be read.
   pub fn new(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::read_to_depth(path.as_ref(), usize::MAX)
   }
@@ -54,7 +58,8 @@ impl ArchiveProject {
   ///
   /// # Errors
   ///
-  /// Returns an error when the path cannot be walked, no archive volume is found, or a volume cannot be read.
+  /// Returns an error when the path cannot be walked, no archive volume is found, volumes of both formats are, or a
+  /// volume cannot be read.
   pub fn new_shallow(path: impl AsRef<Path>) -> XrfResult<Self> {
     Self::read_to_depth(path.as_ref(), 1)
   }
@@ -65,12 +70,16 @@ impl ArchiveProject {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error when the set holds more volumes, or more rows, than a `u32` position addresses.
+  /// Returns an invalid error when the set holds volumes of both formats ([`ArchiveVolumeFormat::ensure_single`]), or
+  /// more volumes or rows than a `u32` position addresses.
   pub fn from_volumes(volumes: Vec<ArchiveVolumeContents>, root: PathBuf) -> XrfResult<Self> {
+    ArchiveVolumeFormat::ensure_single(volumes.iter().map(|volume| volume.descriptor.path.as_path()))?;
+
     // Sized for every row of every volume at once, so the store never moves the rows it already holds while it grows.
     let rows: usize = volumes.iter().map(|volume| volume.entries.len()).sum();
     let mut project: Self = Self {
       archives: Vec::with_capacity(volumes.len()),
+      blocks: Vec::with_capacity(volumes.len()),
       entries: Vec::with_capacity(rows),
       names: HashMap::with_capacity(rows),
       answers: Vec::with_capacity(rows),
@@ -102,6 +111,9 @@ impl ArchiveProject {
       )));
     }
 
+    // Before any is read, so a mixed set is told as one rather than by what is wrong inside a volume of it.
+    ArchiveVolumeFormat::ensure_single(volumes.iter().map(PathBuf::as_path))?;
+
     // A named volume is its own root. Its parent would be a wider path than the project, and mounting that to read an
     // entry back would answer out of whichever sibling volume shadows the name.
     let root: PathBuf = if is_single_volume {
@@ -126,6 +138,7 @@ impl ArchiveProject {
     let ArchiveVolumeContents {
       descriptor: archive,
       entries,
+      blocks,
     } = contents;
 
     // A set of more than `u32::MAX` volumes or rows cannot be addressed by a descriptor, and a silent narrowing here
@@ -163,13 +176,14 @@ impl ArchiveProject {
     }
 
     self.archives.push(archive);
+    self.blocks.push(blocks);
 
     Ok(())
   }
 
   /// The project with its unpacked size summed over the merged name table.
   fn summed(mut self) -> Self {
-    self.size_real = self.list_files().map(|file| u64::from(file.size_real)).sum();
+    self.size_real = self.list_files().map(|file| file.size_real).sum();
     self
   }
 
@@ -198,6 +212,11 @@ impl ArchiveProject {
     })
   }
 
+  /// The block table of the volume at `volume` of [`Self::list_archives`].
+  pub(crate) fn get_blocks(&self, volume: usize) -> &ArchiveBlockTable {
+    &self.blocks[volume]
+  }
+
   /// Volumes in merge order: a later one wins the name table, so a caller searching them as separate sources must
   /// search them in reverse to resolve an entry to the bytes this project's table names. A descriptor's
   /// [`ArchiveFileDescriptor::volume`] is a position here.
@@ -219,7 +238,7 @@ impl ArchiveProject {
 
   /// Bytes the merged name table's entries occupy as stored.
   pub fn sum_compressed_size(&self) -> u64 {
-    self.list_files().map(|file| u64::from(file.size_compressed)).sum()
+    self.list_files().map(|file| file.size_compressed).sum()
   }
 
   /// Every row of every volume, displaced copies and directory records included, in merge order: by volume, then by
@@ -363,7 +382,9 @@ mod tests {
   use xrf_testing::GeneratedResources;
 
   use super::ArchiveProject;
-  use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveVolumeContents};
+  use crate::volume::{
+    ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveVolumeContents, ArchiveVolumeFormat,
+  };
 
   #[test]
   fn a_name_one_volume_records_twice_keeps_the_later_row_and_shadows_the_earlier() {
@@ -413,6 +434,7 @@ mod tests {
       descriptor: ArchiveDescriptor {
         created_at: None,
         entries: names.len(),
+        format: ArchiveVolumeFormat::Db,
         modified_at: None,
         output_root_path: PathBuf::new(),
         mount_prefix: String::from(mount_prefix),
@@ -424,6 +446,7 @@ mod tests {
         .iter()
         .map(|name| ArchiveFileDescriptor::new(0, Arc::from(*name), 0, 1, 1))
         .collect(),
+      blocks: ArchiveBlockTable::default(),
     };
     let project: ArchiveProject = ArchiveProject::from_volumes(
       vec![

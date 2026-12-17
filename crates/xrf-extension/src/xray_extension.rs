@@ -338,7 +338,7 @@ mod tests {
 
   #[test]
   fn an_archive_volume_spelling_is_not_a_member() {
-    for spelling in ["db", "db0", "db9", "xdb", "xdb0", "xdb9"] {
+    for spelling in ["db", "db0", "db9", "xdb", "xdb0", "xdb9", "xrfdb", "xrfdb0"] {
       assert_eq!(XrayExtension::parse(spelling), None, "{spelling} is not vocabulary");
     }
   }

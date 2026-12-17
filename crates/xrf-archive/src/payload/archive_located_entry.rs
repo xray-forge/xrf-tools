@@ -1,18 +1,23 @@
 use std::cmp::min;
 use std::io::Write;
 
+use crc32fast::Hasher;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{File, format_path, read_exact_at};
+use xrf_job::parallel::current_thread_index;
+use xrf_job::parallel::prelude::*;
 use xrf_lzo::LzoDecoder;
 
 use crate::archive_buffer::new_archive_buffer;
-use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
+use crate::payload::archive_block_piece::ArchiveBlockPiece;
+use crate::volume::{ArchiveBlockTable, ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor};
 
 /// An entry whose stored byte range has been checked against its open volume.
 pub(super) struct ArchiveLocatedEntry<'a> {
   pub(super) file: &'a File,
-  pub(super) offset: u64,
   pub(super) volume: &'a ArchiveDescriptor,
+  /// Its volume's blocks, which an LZ4 entry finds its own among.
+  pub(super) blocks: &'a ArchiveBlockTable,
   pub(super) descriptor: &'a ArchiveFileDescriptor,
 }
 
@@ -24,101 +29,231 @@ impl ArchiveLocatedEntry<'_> {
   /// core for nothing - 1MB adds 4.4MB of resident set across 32 of them.
   const COPY_BUFFER_SIZE: usize = 256 * 1024;
 
-  /// Reads one entry into memory, decompressing it when it is stored compressed.
+  /// Least unpacked bytes [`Self::read_bytes_parallel`] takes several workers for.
+  ///
+  /// Four blocks of 256 KiB decompress 2.8 times as fast on four workers and two blocks 1.5 times. Under this the most
+  /// there is to win is 0.2 ms, and the workers are better left to other files.
+  const PARALLEL_SIZE_MIN: u64 = 1024 * 1024;
+
+  /// Reads one entry into memory, decompressing it when it is stored compressed. An LZO entry is held to its checksum.
   ///
   /// # Errors
   ///
-  /// Returns an error when reading or allocating the payload fails, or a compressed payload fails decompression,
-  /// size validation, or checksum validation.
+  /// Returns an error when reading or allocating the payload fails, it does not decompress to what its volume
+  /// recorded, or its coding is unknown.
   pub(super) fn read_bytes(&self) -> XrfResult<Vec<u8>> {
-    let stored: Vec<u8> = self.read_stored()?;
-
-    if self.descriptor.is_compressed() {
-      self.decompress(&stored)
-    } else {
-      Ok(stored)
+    if self.descriptor.coding == ArchiveEntryCoding::Lzo {
+      return self.read_lzo();
     }
+
+    self.ensure_known()?;
+
+    let mut contents: Vec<u8> = self.new_buffer(self.descriptor.size_real, "an unpacked archive entry")?;
+
+    self.read_range(0, &mut contents)?;
+
+    Ok(contents)
   }
 
-  /// Copies one entry into an already opened target, decompressing when it is stored compressed.
+  /// Reads one entry as [`Self::read_bytes`] does, a large LZ4 one on every worker of the pool it was called on.
+  ///
+  /// A caller on no pool reads alone: fanning out would start Rayon's global one, which nothing bounds.
   ///
   /// # Errors
   ///
-  /// Returns an error when reading, allocating, writing, or resizing fails, or a compressed payload fails
-  /// decompression, size validation, or checksum validation.
-  pub(super) fn write_contents(&self, target: &mut File) -> XrfResult {
-    if self.descriptor.is_compressed() {
-      target.write_all(&self.decompress(&self.read_stored()?)?)?;
-    } else {
-      self.copy_stored(target)?;
+  /// Returns what [`Self::read_bytes`] does.
+  pub(super) fn read_bytes_parallel(&self) -> XrfResult<Vec<u8>> {
+    if self.descriptor.coding != ArchiveEntryCoding::Lz4
+      || self.descriptor.size_real < Self::PARALLEL_SIZE_MIN
+      || current_thread_index().is_none()
+    {
+      return self.read_bytes();
     }
 
-    target.set_len(u64::from(self.descriptor.size_real))?;
+    let mut contents: Vec<u8> = self.new_buffer(self.descriptor.size_real, "an unpacked archive entry")?;
 
-    Ok(())
+    ArchiveBlockPiece::split(self.blocks, self.descriptor, 0, &mut contents)?
+      .into_par_iter()
+      .try_for_each_init(Vec::new, |scratch, piece| piece.read(self.file, scratch))
+      .map_err(|error| self.describe_failure(error))?;
+
+    Ok(contents)
   }
 
-  /// The payload's bytes as the volume stores them.
-  fn read_stored(&self) -> XrfResult<Vec<u8>> {
-    let mut stored: Vec<u8> = new_archive_buffer(self.descriptor.size_compressed as usize, "an archived entry")?;
+  /// Reads one entry and holds it to its checksum however it is stored.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`Self::read_bytes`] does, and an invalid error when the checksum disagrees.
+  pub(super) fn read_verified(&self) -> XrfResult<Vec<u8>> {
+    let contents: Vec<u8> = self.read_bytes()?;
 
-    read_exact_at(self.file, stored.as_mut_slice(), self.offset)?;
-
-    Ok(stored)
-  }
-
-  /// Copies an uncompressed payload through a fixed buffer, since a stored entry can be arbitrarily large.
-  fn copy_stored(&self, target: &mut File) -> XrfResult {
-    let mut remaining: usize = self.descriptor.size_real as usize;
-    let mut buffer: Vec<u8> = vec![0u8; min(Self::COPY_BUFFER_SIZE, remaining.max(1))];
-    let mut position: u64 = self.offset;
-
-    while remaining > 0 {
-      let block: usize = min(buffer.len(), remaining);
-
-      read_exact_at(self.file, &mut buffer[..block], position)?;
-
-      // `write_all`, not `write`: a short write would otherwise drop the tail of this block silently, and the caller's
-      // `set_len` would pad the file to the right length, hiding the corruption.
-      target.write_all(&buffer[..block])?;
-
-      position += block as u64;
-      remaining -= block;
+    if self.descriptor.coding != ArchiveEntryCoding::Lzo {
+      self.ensure_crc(ArchiveFileDescriptor::crc_of(&contents))?;
     }
 
-    Ok(())
+    Ok(contents)
   }
 
-  /// Decompresses a stored payload and verifies it against the size and checksum the volume recorded.
-  fn decompress(&self, stored: &[u8]) -> XrfResult<Vec<u8>> {
+  /// Fills `target` with the entry's unpacked bytes from `start` on.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`Self::read_bytes`] does, and an invalid error when the range reaches past the entry's end.
+  pub(super) fn read_range(&self, start: u64, target: &mut [u8]) -> XrfResult {
     let descriptor: &ArchiveFileDescriptor = self.descriptor;
-    let mut decompressed: Vec<u8> = new_archive_buffer(descriptor.size_real as usize, "a decompressed archive entry")?;
+    let is_within: bool = start
+      .checked_add(target.len() as u64)
+      .is_some_and(|end| end <= descriptor.size_real);
 
-    let volume = format_path(&self.volume.path);
-
-    let written: usize = LzoDecoder::decompress_into(stored, &mut decompressed).map_err(|error| {
-      XrfError::invalid(format!(
-        "Failed to decompress '{}' from '{volume}': {error}.",
-        descriptor.name
-      ))
-    })?;
-
-    if written != decompressed.len() {
+    if !is_within {
       return Err(XrfError::invalid(format!(
-        "'{}' from '{volume}' decompressed to {written} bytes, and its descriptor records {}.",
-        descriptor.name, descriptor.size_real
+        "cannot read {} bytes of '{}' from {start}, as it holds {}",
+        target.len(),
+        descriptor.name,
+        descriptor.size_real
       )));
     }
 
-    let crc: u32 = ArchiveFileDescriptor::crc_of(&decompressed);
+    match descriptor.coding {
+      // In range: the stored bytes end inside the volume, and a raw entry has as many as it unpacks to.
+      ArchiveEntryCoding::Raw => Ok(read_exact_at(self.file, target, descriptor.offset + start)?),
+      ArchiveEntryCoding::Lz4 => self.read_blocks(start, target),
+      ArchiveEntryCoding::Lzo => {
+        // In a `usize`: the whole entry is, once it was read.
+        let contents: Vec<u8> = self.read_lzo()?;
 
-    if crc != descriptor.crc {
+        target.copy_from_slice(&contents[start as usize..][..target.len()]);
+
+        Ok(())
+      }
+      ArchiveEntryCoding::Unknown(_) => self.ensure_known(),
+    }
+  }
+
+  /// Copies one entry into an already opened target, a buffer at a time since it can be arbitrarily large, and holds
+  /// what was written to its checksum. An LZO entry goes whole, and is checked before any of it is written.
+  ///
+  /// # Errors
+  ///
+  /// Returns what [`Self::read_verified`] does, and an error when writing or resizing fails.
+  pub(super) fn write_verified(&self, target: &mut File) -> XrfResult {
+    let size: u64 = self.descriptor.size_real;
+
+    self.ensure_known()?;
+
+    if self.descriptor.coding == ArchiveEntryCoding::Lzo {
+      target.write_all(&self.read_lzo()?)?;
+    } else {
+      // A block at a time for an LZ4 entry, so that none is decompressed twice.
+      let step: usize = if self.descriptor.coding == ArchiveEntryCoding::Lz4 {
+        self.blocks.get_block_size() as usize
+      } else {
+        Self::COPY_BUFFER_SIZE
+      };
+      let mut buffer: Vec<u8> = self.new_buffer(min(step as u64, size), "a part of an archive entry")?;
+      let mut position: u64 = 0;
+      let mut hasher: Hasher = Hasher::new();
+
+      while position < size {
+        let part: &mut [u8] = &mut buffer[..min(step as u64, size - position) as usize];
+
+        self.read_range(position, part)?;
+        hasher.update(part);
+
+        // `write_all`, not `write`: a short write would otherwise drop the tail of this part silently, and `set_len`
+        // would pad the file to the right length.
+        target.write_all(part)?;
+
+        position += part.len() as u64;
+      }
+
+      self.ensure_crc(hasher.finalize())?;
+    }
+
+    target.set_len(size)?;
+
+    Ok(())
+  }
+
+  /// Reads a range of an LZ4 entry by the blocks it lies in.
+  fn read_blocks(&self, start: u64, target: &mut [u8]) -> XrfResult {
+    let mut scratch: Vec<u8> = Vec::new();
+
+    ArchiveBlockPiece::split(self.blocks, self.descriptor, start, target)?
+      .into_iter()
+      .try_for_each(|piece| piece.read(self.file, &mut scratch))
+      .map_err(|error| self.describe_failure(error))
+  }
+
+  /// Reads a payload LZO compressed whole and checks it against the size and checksum the volume recorded.
+  fn read_lzo(&self) -> XrfResult<Vec<u8>> {
+    let descriptor: &ArchiveFileDescriptor = self.descriptor;
+    let mut stored: Vec<u8> = self.new_buffer(descriptor.size_compressed, "an archived entry")?;
+
+    read_exact_at(self.file, &mut stored, descriptor.offset)?;
+
+    let mut contents: Vec<u8> = self.new_buffer(descriptor.size_real, "a decompressed archive entry")?;
+    let written: usize =
+      LzoDecoder::decompress_into(&stored, &mut contents).map_err(|error| self.describe_failure(error))?;
+
+    if written != contents.len() {
       return Err(XrfError::invalid(format!(
-        "'{}' from '{volume}' decompressed with CRC {crc:#010x}, and its descriptor records {:#010x}.",
-        descriptor.name, descriptor.crc
+        "'{}' from '{}' decompressed to {written} bytes, and its descriptor records {}.",
+        descriptor.name,
+        format_path(&self.volume.path),
+        descriptor.size_real
       )));
     }
 
-    Ok(decompressed)
+    self.ensure_crc(ArchiveFileDescriptor::crc_of(&contents))?;
+
+    Ok(contents)
+  }
+
+  fn ensure_crc(&self, crc: u32) -> XrfResult {
+    if crc != self.descriptor.crc {
+      return Err(XrfError::invalid(format!(
+        "'{}' from '{}' unpacked with CRC {crc:#010x}, and its descriptor records {:#010x}.",
+        self.descriptor.name,
+        format_path(&self.volume.path),
+        self.descriptor.crc
+      )));
+    }
+
+    Ok(())
+  }
+
+  /// Refuses an entry of a coding these tools do not know, before its declared size is worth anything.
+  fn ensure_known(&self) -> XrfResult {
+    if let ArchiveEntryCoding::Unknown(code) = self.descriptor.coding {
+      return Err(XrfError::unsupported(format!(
+        "'{}' from '{}' is stored in coding {code}, which these tools do not read",
+        self.descriptor.name,
+        format_path(&self.volume.path)
+      )));
+    }
+
+    Ok(())
+  }
+
+  /// Names the entry a decompression failed in. A failed read keeps its own kind.
+  fn describe_failure(&self, error: XrfError) -> XrfError {
+    if matches!(error, XrfError::Io { .. }) {
+      return error;
+    }
+
+    XrfError::invalid(format!(
+      "Failed to decompress '{}' from '{}': {error}.",
+      self.descriptor.name,
+      format_path(&self.volume.path)
+    ))
+  }
+
+  fn new_buffer(&self, size: u64, what: &str) -> XrfResult<Vec<u8>> {
+    let size: usize = usize::try_from(size)
+      .map_err(|_| XrfError::invalid(format!("cannot hold the {size} bytes of '{}'", self.descriptor.name)))?;
+
+    new_archive_buffer(size, what)
   }
 }

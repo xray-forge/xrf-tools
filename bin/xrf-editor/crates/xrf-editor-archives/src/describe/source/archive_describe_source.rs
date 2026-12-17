@@ -52,7 +52,7 @@ impl ArchiveDescribeSource<'_> {
     match self {
       Self::Volumes { project, names } => names
         .find(project, path)
-        .map(|descriptor: &ArchiveFileDescriptor| (descriptor.name.as_ref(), u64::from(descriptor.size_real))),
+        .map(|descriptor: &ArchiveFileDescriptor| (descriptor.name.as_ref(), descriptor.size_real)),
       Self::World { world } => world.find(path).map(|entry| (entry.name.as_str(), entry.size_real)),
     }
   }

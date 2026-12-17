@@ -1,14 +1,17 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
+use xrf_archive::{
+  ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents,
+  ArchiveVolumeFormat,
+};
 
 use crate::report::archive_compression::ArchiveCompression;
 use crate::report::archive_extension_usage::ArchiveExtensionUsage;
 use crate::report::archive_statistics::ArchiveStatistics;
 use crate::report::archive_volume_summary::ArchiveVolumeSummary;
 
-fn descriptor(name: &str, size_real: u32, size_compressed: u32, is_directory: bool) -> ArchiveFileDescriptor {
+fn descriptor(name: &str, size_real: u64, size_compressed: u64, is_directory: bool) -> ArchiveFileDescriptor {
   let mut descriptor: ArchiveFileDescriptor =
     ArchiveFileDescriptor::new(0, Arc::from(name), 0, size_compressed, size_real);
 
@@ -24,6 +27,7 @@ fn textures_volume() -> ArchiveVolumeContents {
       created_at: None,
       modified_at: Some(1_700_000_000_000),
       entries: 7,
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::from("gamedata/"),
       mount_prefix: String::from("gamedata\\"),
       path: PathBuf::from("C:/game/db/textures.db0"),
@@ -39,6 +43,7 @@ fn textures_volume() -> ArchiveVolumeContents {
       descriptor("meshes\\actor.mdl", 512, 512, false),
       descriptor("textures\\", 0, 0, true),
     ],
+    blocks: ArchiveBlockTable::default(),
   }
 }
 
@@ -208,6 +213,7 @@ fn a_volume_set_reports_the_copies_its_merge_displaced() {
       created_at: None,
       modified_at: None,
       entries: 1,
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::from("gamedata/"),
       mount_prefix: String::from("gamedata\\"),
       path: PathBuf::from("C:/game/db/base.db0"),
@@ -215,6 +221,7 @@ fn a_volume_set_reports_the_copies_its_merge_displaced() {
       size_real: 900,
     },
     entries: vec![descriptor("configs\\system.ltx", 900, 100, false)],
+    blocks: ArchiveBlockTable::default(),
   };
   let project: ArchiveProject =
     ArchiveProject::from_volumes(vec![base, textures_volume()], PathBuf::from("C:/game/db")).expect("the set merges");

@@ -4,7 +4,10 @@ use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
+use xrf_archive::{
+  ArchiveBlockTable, ArchiveCompressor, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject,
+  ArchiveVolumeContents, ArchiveVolumeFormat,
+};
 use xrf_error::XrfResult;
 use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedResources;
@@ -45,7 +48,7 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
 
   // Rows in the order the case lists them, as a volume's name table lists its entries.
   for entry in entries {
-    let offset: u32 = payload.len() as u32;
+    let offset: u64 = payload.len() as u64;
 
     // A compressed entry stores fewer bytes than it yields, which is exactly the case the reader used
     // to get wrong by copying `size_real` bytes straight out of the archive.
@@ -61,8 +64,8 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
       ArchiveFileDescriptor::crc_of(entry.contents),
       entry.name.into(),
       offset,
-      stored.len() as u32,
-      entry.contents.len() as u32,
+      stored.len() as u64,
+      entry.contents.len() as u64,
     );
 
     rows.push(descriptor);
@@ -79,6 +82,7 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
     descriptor: ArchiveDescriptor {
       created_at: None,
       entries: rows.len(),
+      format: ArchiveVolumeFormat::Db,
       modified_at: None,
       output_root_path: PathBuf::new(),
       mount_prefix: String::from("gamedata\\"),
@@ -87,6 +91,7 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
       size_real: payload.len() as u64,
     },
     entries: rows,
+    blocks: ArchiveBlockTable::default(),
   };
 
   ArchiveProject::from_volumes(vec![volume], directory.into()).expect("the fixture merges")

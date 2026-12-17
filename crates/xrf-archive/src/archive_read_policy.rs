@@ -10,23 +10,23 @@ pub struct ArchiveReadPolicy {
   /// Extensions read as text and decoded from Windows-1251 for display.
   pub text_extensions: &'static [XrayExtension],
   /// Ceiling on a text read, which holds the whole entry and its decoded copy in memory.
-  pub maximum_text_size: u32,
+  pub maximum_text_size: u64,
   /// Extensions decoded into a picture. Compression does not apply: it is undone before decoding.
   pub texture_extensions: &'static [XrayExtension],
   /// Ceiling on a texture entry, which is held whole in memory to decode.
-  pub maximum_texture_size: u32,
+  pub maximum_texture_size: u64,
   /// Extensions the webview renders itself, so the backend hands the bytes over rather than decoding them.
   pub image_extensions: &'static [XrayExtension],
   /// Ceiling on a picture handed over whole, the same bound a decoded one answers to.
-  pub maximum_image_size: u32,
+  pub maximum_image_size: u64,
   /// Extensions played by the webview itself, so the backend only has to hand over the bytes.
   pub audio_extensions: &'static [XrayExtension],
   /// Ceiling on an audio entry, which is held whole in memory on the way to the webview.
-  pub maximum_audio_size: u32,
+  pub maximum_audio_size: u64,
   /// Ceiling on an entry read whole to describe its format.
-  pub maximum_describe_size: u32,
+  pub maximum_describe_size: u64,
   /// Ceiling on an entry read whole only to walk the container it is, which buys far less and so admits far less.
-  pub maximum_chunk_tree_size: u32,
+  pub maximum_chunk_tree_size: u64,
 }
 
 impl ArchiveReadPolicy {
@@ -38,12 +38,12 @@ impl ArchiveReadPolicy {
   }
 
   /// Whether an entry of `size` bytes may be read whole so its format can be described.
-  pub const fn allows_describe_read(&self, size: u32) -> bool {
+  pub const fn allows_describe_read(&self, size: u64) -> bool {
     size <= self.maximum_describe_size
   }
 
   /// Whether an entry of `size` bytes may be read whole only to walk the container it is.
-  pub const fn allows_chunk_tree_read(&self, size: u32) -> bool {
+  pub const fn allows_chunk_tree_read(&self, size: u64) -> bool {
     size <= self.maximum_chunk_tree_size
   }
 
@@ -52,7 +52,7 @@ impl ArchiveReadPolicy {
   /// # Errors
   ///
   /// Returns an invalid error when the extension is not one this policy reads as text, or the file exceeds its limit.
-  pub fn ensure_can_read_as_text(&self, filename: &str, size: u32) -> XrfResult {
+  pub fn ensure_can_read_as_text(&self, filename: &str, size: u64) -> XrfResult {
     if !self.is_text_file(filename) {
       return Err(XrfError::invalid(format!(
         "File '{filename}' cannot be read, file extension is not allowed to be read"

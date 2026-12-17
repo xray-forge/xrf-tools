@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
-use crate::volume::{ArchiveEntryNaming, ArchivePrecedence};
+use crate::volume::{ArchiveEntryCoding, ArchiveEntryNaming, ArchivePrecedence};
 
 /// One entry of a volume's name table: where its payload sits and how to verify it.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -14,8 +14,14 @@ pub struct ArchiveFileDescriptor {
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub authored_name: Arc<str>,
-  /// CRC32 of the unpacked payload, recorded by the packer and verified on decompression.
+  /// How the payload is stored.
+  pub coding: ArchiveEntryCoding,
+  /// CRC32 of the unpacked payload, recorded by the packer.
   pub crc: u32,
+  /// Where an LZ4 payload's run of blocks starts in its volume's [`crate::ArchiveBlockTable`].
+  #[serde(skip)]
+  #[cfg_attr(feature = "typescript-bindings", specta(skip))]
+  pub first_block: u32,
   /// Whether the entry names a directory rather than a file with bytes.
   pub is_directory: bool,
   /// Entry name within its project ([`crate::ArchiveDescriptor::join_entry_name`]): its path below gamedata, or behind
@@ -23,11 +29,11 @@ pub struct ArchiveFileDescriptor {
   #[cfg_attr(feature = "typescript-bindings", specta(type = String))]
   pub name: Arc<str>,
   /// Byte offset of the payload inside its volume.
-  pub offset: u32,
+  pub offset: u64,
   /// Payload bytes as stored in the volume.
-  pub size_compressed: u32,
+  pub size_compressed: u64,
   /// Payload bytes once unpacked.
-  pub size_real: u32,
+  pub size_real: u64,
   /// Position of the entry's row in its volume's name table, which orders two copies of one engine path inside one
   /// volume as the engine registers them: the later row overwrites the earlier.
   #[serde(skip)]
@@ -38,12 +44,15 @@ pub struct ArchiveFileDescriptor {
 }
 
 impl ArchiveFileDescriptor {
-  /// Creates a descriptor from the fields a name table records.
-  pub fn new(crc: u32, name: Arc<str>, offset: u32, size_compressed: u32, size_real: u32) -> Self {
+  /// Creates a descriptor from the fields a `.db` name table records, its coding told by the
+  /// sizes, which differ where it is compressed.
+  pub fn new(crc: u32, name: Arc<str>, offset: u64, size_compressed: u64, size_real: u64) -> Self {
     Self {
       authored_name: Arc::clone(&name),
+      coding: ArchiveEntryCoding::of_db_sizes(size_compressed, size_real),
       crc,
-      is_directory: name.ends_with(['\\', '/']),
+      first_block: 0,
+      is_directory: Self::is_directory_name(&name),
       name,
       offset,
       size_compressed,
@@ -51,6 +60,13 @@ impl ArchiveFileDescriptor {
       row: 0,
       volume: 0,
     }
+  }
+
+  /// The same entry, stored as an `.xrfdb` row says: in `coding`, an LZ4 one in blocks from `first_block` on.
+  pub(crate) fn coded_as(mut self, coding: ArchiveEntryCoding, first_block: u32) -> Self {
+    self.coding = coding;
+    self.first_block = first_block;
+    self
   }
 
   /// The same entry, read from row `row` of its volume's name table.
@@ -86,12 +102,18 @@ impl ArchiveFileDescriptor {
     }
   }
 
-  /// Whether the payload is stored LZO-compressed. Equal sizes are how the format says "stored as is".
+  /// Whether the payload is stored in any other form than the file itself.
   pub fn is_compressed(&self) -> bool {
-    self.size_compressed != self.size_real
+    self.coding != ArchiveEntryCoding::Raw
   }
 
-  /// The checksum a descriptor records for an unpacked payload, [`Self::crc`]: CRC32, as xrCompress writes it.
+  /// Whether a name is a directory's, which a separator closes.
+  pub(crate) fn is_directory_name(name: &str) -> bool {
+    name.ends_with(['\\', '/'])
+  }
+
+  /// The checksum a descriptor records for an unpacked payload, [`Self::crc`]: CRC32, as xrCompress writes it,
+  /// in either volume format.
   pub fn crc_of(contents: &[u8]) -> u32 {
     crc32fast::hash(contents)
   }
@@ -103,7 +125,7 @@ mod tests {
   use std::sync::Arc;
 
   use super::ArchiveFileDescriptor;
-  use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming};
+  use crate::volume::{ArchiveDescriptor, ArchiveEntryNaming, ArchiveVolumeFormat};
 
   #[test]
   fn records_the_payload_crc32_as_xr_compress_does() {
@@ -126,6 +148,7 @@ mod tests {
       created_at: None,
       modified_at: None,
       entries: 0,
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::new(),
       mount_prefix: String::from(mount_prefix),
       path: PathBuf::from("a.db0"),
@@ -165,7 +188,7 @@ mod tests {
   }
 
   #[test]
-  fn an_entry_is_compressed_when_its_sizes_differ() {
+  fn a_db_entry_is_compressed_when_its_sizes_differ() {
     assert!(ArchiveFileDescriptor::new(0, "configs\\system.ltx".into(), 0, 20, 80).is_compressed());
     assert!(!ArchiveFileDescriptor::new(0, "textures\\wall.dds".into(), 0, 40, 40).is_compressed());
     assert!(!ArchiveFileDescriptor::new(0, "configs\\empty.ltx".into(), 0, 0, 0).is_compressed());

@@ -66,8 +66,8 @@ impl ArchiveMetadata {
   }
 
   /// Returns the prefix the engine puts before a volume's entry names under `$fs_root$`, given its entry point or
-  /// `None` without metadata (`CLocatorAPI::ProcessArchive`).
-  pub(crate) fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
+  /// `None` without metadata (`CLocatorAPI::ProcessArchive`). An `.xrfdb` volume records this prefix itself.
+  pub fn resolve_mount_prefix(entry_point: Option<&str>) -> String {
     match entry_point {
       Some(entry_point) if !entry_point.eq_ignore_ascii_case(ArchiveDescriptor::GAMEDATA_DIRECTORY) => {
         Self::strip_root_alias(entry_point).replace('/', "\\")

@@ -41,10 +41,15 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Reads an existing entry.
   fn read(&self, path: &str) -> XrfResult<Vec<u8>>;
 
+  /// Reads an existing entry and holds it to the checksum the source recorded for it, for a reader that keeps the bytes
+  /// rather than using them once. This default has none to hold a loose file to.
+  fn read_verified(&self, path: &str) -> XrfResult<Vec<u8>> {
+    self.read(path)
+  }
+
   /// The first `count` bytes of an existing entry, or the whole of a shorter one, for a reader wanting only a header.
   ///
-  /// This default reads the entry whole, which is all an entry compressed whole allows; a loose-file source reads the
-  /// start alone.
+  /// This default reads the entry whole; a source that can reach the start alone does.
   fn read_head(&self, path: &str, count: usize) -> XrfResult<Vec<u8>> {
     let mut bytes: Vec<u8> = self.read(path)?;
 

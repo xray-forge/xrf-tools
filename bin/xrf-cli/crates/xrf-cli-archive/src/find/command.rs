@@ -70,16 +70,17 @@ impl GenericCommand for FindCommand {
     let shared: ArchiveSharedPayloadIndex<'_> = ArchiveSharedPayloadIndex::new(&shared);
 
     for entry in &entries {
-      let size: String = xrf_units::format_bytes(u64::from(entry.size_real));
+      let size: String = xrf_units::format_bytes(entry.size_real);
 
       if context.is_verbose() {
         let (compressed, unpacked): (String, String) =
-          xrf_units::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
+          xrf_units::format_bytes_pair(entry.size_compressed, entry.size_real);
 
         xrf_output::info!(
           output,
-          "{} [{size}, {compressed} stored, {unpacked} unpacked, {}{}]",
+          "{} [{size}, {compressed} stored, {unpacked} unpacked, {}, {}{}]",
           entry.name,
+          entry.coding,
           format_path(&project.get_volume_of(entry)?.path),
           shared.describe_others_of(entry),
         );

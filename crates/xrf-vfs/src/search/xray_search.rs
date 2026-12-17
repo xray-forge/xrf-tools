@@ -380,8 +380,21 @@ impl XraySearch {
     self.vfs.read_asset_bytes(asset)
   }
 
+  /// Reads a resolved asset as [`Self::read_asset`] does and holds an archived one to the checksum its volume recorded,
+  /// for a caller writing the bytes out again.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_asset`], and an invalid error when the checksum disagrees.
+  pub fn read_verified_asset(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
+    self.record(|| Some(XrayInputKind::File(asset.get_logical_path().clone())));
+
+    self.vfs.read_verified_asset(asset)
+  }
+
   /// The first `count` bytes of the copy of an exact logical path this search finds, or the whole of a shorter one,
-  /// recorded as [`Self::read`] records a read. A loose file gives them without reading the rest.
+  /// recorded as [`Self::read`] records a read. A loose file gives them without reading the rest, as does an archived
+  /// one that is not compressed whole.
   ///
   /// # Errors
   ///

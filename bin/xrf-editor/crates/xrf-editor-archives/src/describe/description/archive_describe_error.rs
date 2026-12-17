@@ -9,5 +9,5 @@ pub enum ArchiveDescribeError {
   /// extension is the authored spelling, empty for a name without one.
   NoDescriber { extension: String },
   /// The entry is larger than the policy admits for a read that holds the payload.
-  TooLarge { size: u64, maximum: u32 },
+  TooLarge { size: u64, maximum: u64 },
 }

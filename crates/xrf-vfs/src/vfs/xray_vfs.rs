@@ -443,6 +443,20 @@ impl XrayVfs {
     self.read_from_mount(mount, source_path, asset.get_logical_path().as_str())
   }
 
+  /// Reads the copy an asset this VFS already resolved names, as [`XrayAssetSource::read_verified`] reads it.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_asset_bytes`], and an invalid error when the bytes disagree with their recorded checksum.
+  pub(crate) fn read_verified_asset(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
+    let (mount, source_path) = self.locate_copy(asset)?;
+    let bytes: Vec<u8> = mount.get_source().read_verified(source_path)?;
+
+    self.trace_read(asset.get_logical_path().as_str(), &bytes);
+
+    Ok(bytes)
+  }
+
   /// The first `count` bytes of the copy an asset this VFS already resolved names, or the whole of a shorter one, as
   /// [`XrayAssetSource::read_head`] reads them.
   ///

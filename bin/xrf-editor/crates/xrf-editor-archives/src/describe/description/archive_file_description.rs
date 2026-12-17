@@ -28,15 +28,12 @@ impl ArchiveFileDescription {
       .get_size_of(name)
       .ok_or_else(|| XrfError::not_found(format!("File '{name}' is not held by the open subject")))?;
 
-    // Narrowed rather than compared as a `u64`: an entry past `u32` is past every ceiling this policy sets anyway.
-    let weighed: u32 = u32::try_from(size).unwrap_or(u32::MAX);
-
     let format: ArchiveFormatDescription = match ArchiveDescribedFormat::of(name) {
-      None => Self::describe_container(source, name, size, weighed, policy)?,
+      None => Self::describe_container(source, name, size, policy)?,
       // The ceiling bounds what a describer holds, and one that seeks holds a chunk header at a time however large
       // the entry is. Where the subject can only hand the entry over whole it is held after all, and the format is
       // what says whether that is a size worth refusing - see `reads_by_seeking`.
-      Some(format) if !format.reads_by_seeking() && !policy.allows_describe_read(weighed) => {
+      Some(format) if !format.reads_by_seeking() && !policy.allows_describe_read(size) => {
         ArchiveFormatDescription::refuse(ArchiveDescribeError::TooLarge {
           size,
           maximum: policy.maximum_describe_size,
@@ -46,7 +43,7 @@ impl ArchiveFileDescription {
       // entry is: the file is still a file, and its shape is still readable.
       Some(format) => match format.describe(source, name, policy)? {
         Some(description) => description,
-        None => Self::describe_container(source, name, size, weighed, policy)?,
+        None => Self::describe_container(source, name, size, policy)?,
       },
     };
 
@@ -66,10 +63,9 @@ impl ArchiveFileDescription {
     source: &ArchiveDescribeSource<'_>,
     name: &str,
     size: u64,
-    weighed: u32,
     policy: &ArchiveReadPolicy,
   ) -> XrfResult<ArchiveFormatDescription> {
-    if !policy.allows_chunk_tree_read(weighed) {
+    if !policy.allows_chunk_tree_read(size) {
       return Ok(Self::refuse_chunk_tree(size, policy));
     }
 
@@ -85,7 +81,7 @@ impl ArchiveFileDescription {
   ) -> ArchiveFormatDescription {
     let size: u64 = entry.size();
 
-    if !policy.allows_chunk_tree_read(u32::try_from(size).unwrap_or(u32::MAX)) {
+    if !policy.allows_chunk_tree_read(size) {
       return Self::refuse_chunk_tree(size, policy);
     }
 

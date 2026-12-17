@@ -197,7 +197,7 @@ fn read_file_as_string_accepts_a_compressed_entry() {
 
   // Previously refused outright, because reading raw bytes at the offset would have produced rubbish.
   assert_eq!(result.content, String::from_utf8_lossy(COMPRESSIBLE));
-  assert_eq!(result.size, COMPRESSIBLE.len() as u32);
+  assert_eq!(result.size, COMPRESSIBLE.len() as u64);
 }
 
 #[test]

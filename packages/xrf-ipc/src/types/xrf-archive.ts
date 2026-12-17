@@ -53,7 +53,12 @@ export type ArchiveDescriptor = {
   modifiedAt: number | null;
   /** Entries this volume's name table holds, before any merge shadows one of them. */
   entries: number;
-  /** Root the volume unpacks under, from `[header] entry_point` with its alias stripped. */
+  /** How the volume file is laid out, which its extension says. */
+  format: ArchiveVolumeFormat;
+  /**
+   * Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
+   * volume's mount prefix.
+   */
   outputRootPath: string;
   /** The volume file this descriptor was read from. */
   path: string;
@@ -63,9 +68,26 @@ export type ArchiveDescriptor = {
   sizeReal: number;
 };
 
+/** How an entry's payload is stored in its volume. */
+export enum EArchiveEntryCoding {
+  /** As the file is. */
+  RAW = "raw",
+  /** LZO1X, compressed whole: a `.db` entry that shrank. */
+  LZO = "lzo",
+  /** LZ4 blocks, each decompressed alone: an `.xrfdb` entry that shrank. */
+  LZ4 = "lz4",
+  /** A coding these tools do not know, by its number in the volume. The entry is listed and refused once it is read. */
+  UNKNOWN = "unknown",
+}
+
+/** Every `EArchiveEntryCoding` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type ArchiveEntryCoding = `${EArchiveEntryCoding}`;
+
 /** One entry of a volume's name table: where its payload sits and how to verify it. */
 export type ArchiveFileDescriptor = {
-  /** CRC32 of the unpacked payload, recorded by the packer and verified on decompression. */
+  /** How the payload is stored. */
+  coding: ArchiveEntryCoding;
+  /** CRC32 of the unpacked payload, recorded by the packer. */
   crc: number;
   /** Whether the entry names a directory rather than a file with bytes. */
   isDirectory: boolean;
@@ -133,3 +155,14 @@ export type ArchiveSharedPayload = {
   /** Authored names of every file entry located here, in name order; always two or more. */
   names: Array<string>;
 };
+
+/** How a volume file is laid out, which its extension says. */
+export enum EArchiveVolumeFormat {
+  /** The engine's own chunked volume, `.db*` and `.xdb*`. */
+  DB = "db",
+  /** The volume only these tools and the native game read, `.xrfdb*`: LZ4 blocks that decompress alone. */
+  XRFDB = "xrfdb",
+}
+
+/** Every `EArchiveVolumeFormat` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type ArchiveVolumeFormat = `${EArchiveVolumeFormat}`;

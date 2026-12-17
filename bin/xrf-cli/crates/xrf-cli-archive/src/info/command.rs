@@ -36,7 +36,16 @@ impl GenericCommand for InfoCommand {
       xrf_units::format_bytes_pair(project.sum_compressed_size(), project.get_real_size());
 
     xrf_output::info!(output, "Archive root: {}", format_path(project.get_root()));
-    xrf_output::info!(output, "Volumes: {}", project.list_archives().len());
+    // One format for all of them, since a set of two is refused when it is opened.
+    xrf_output::info!(
+      output,
+      "Volumes: {}{}",
+      project.list_archives().len(),
+      project
+        .list_archives()
+        .first()
+        .map_or_else(String::new, |archive| format!(", {}", archive.format)),
+    );
     xrf_output::info!(
       output,
       "Entries: {} file(s), {} directory record(s)",
@@ -51,8 +60,9 @@ impl GenericCommand for InfoCommand {
 
       xrf_output::verbose!(
         output,
-        "  {}: {} entry(s), {compressed} compressed, {unpacked} unpacked, root {}",
+        "  {}: {}, {} entry(s), {compressed} compressed, {unpacked} unpacked, root {}",
         format_path(&archive.path),
+        archive.format,
         archive.entries,
         format_path(&archive.output_root_path),
       );

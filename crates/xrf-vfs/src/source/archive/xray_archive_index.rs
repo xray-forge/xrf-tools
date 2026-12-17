@@ -177,7 +177,7 @@ impl XrayArchiveIndex {
             Self::resolve_volume_container(project, loser.volume),
           );
 
-          shadowed.push(XrayShadowedCopy::new(asset, u64::from(loser.size_real)));
+          shadowed.push(XrayShadowedCopy::new(asset, loser.size_real));
         }
       }
     }

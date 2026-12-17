@@ -12,12 +12,16 @@ use xrf_text::XrayEncoding;
 use crate::archive_buffer::new_archive_buffer;
 use crate::volume::archive_constants::{CHUNK_ID_FILE_DESCRIPTORS_READ, CHUNK_ID_METADATA_READ};
 use crate::volume::archive_header::ArchiveHeader;
-use crate::volume::archive_volume_contents::ArchiveVolumeContents;
 use crate::volume::metadata::ArchiveMetadata;
 use crate::volume::name_table::{ArchiveNameTable, ArchiveNameTableCoding};
-use crate::volume::{ArchiveDescriptor, ArchiveFileDescriptor};
+use crate::volume::{
+  ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveListing, ArchiveVolumeContents,
+  ArchiveVolumeFormat,
+};
+use crate::xrfdb::{XRFDB_MAGIC, XrfdbVolumeReader};
 
-/// Reads one archive volume's header chunks.
+/// Reads what one archive volume holds: a `.db` volume's header chunks here, an `.xrfdb` one's tables through
+/// [`XrfdbVolumeReader`].
 pub(crate) struct ArchiveReader {
   path: PathBuf,
   file: File,
@@ -44,17 +48,76 @@ impl ArchiveReader {
     }
   }
 
-  /// Reads a volume's header chunks into its descriptor and its entries.
+  /// Reads a volume's own tables into its descriptor and its entries. A volume whose extension names neither format is
+  /// taken for a `.db` one.
   ///
   /// # Errors
   ///
-  /// Returns an error when the volume cannot be read, declares chunk or entry sizes its bytes cannot hold, contains no
-  /// file descriptors chunk, a second one or a second metadata chunk, or holds a compressed name table without metadata
-  /// that neither release's key opens. Malformed volumes are errors, never panics: a corrupt `.db` must become a
-  /// skipped or reported mount rather than aborting the tool.
+  /// Returns an error when the volume cannot be read, starts as the other format does, declares sizes its bytes cannot
+  /// hold, contains no file descriptors chunk, a second one or a second metadata chunk, or holds a compressed name
+  /// table without metadata that neither release's key opens. Malformed volumes are errors, never panics: a corrupt
+  /// volume must become a skipped or reported mount rather than aborting the tool.
   pub(crate) fn read_archive(&mut self) -> XrfResult<ArchiveVolumeContents> {
     let metadata: Metadata = self.file.metadata()?;
-    let header: ArchiveHeader = self.read_header(metadata.len())?;
+    let format: ArchiveVolumeFormat = ArchiveVolumeFormat::of_path(&self.path).unwrap_or(ArchiveVolumeFormat::Db);
+
+    self.ensure_format(format)?;
+
+    let ArchiveListing {
+      mount_prefix,
+      output_root_path,
+      entries,
+      blocks,
+    } = match format {
+      ArchiveVolumeFormat::Db => self.read_db(metadata.len())?,
+      ArchiveVolumeFormat::Xrfdb => XrfdbVolumeReader::new(&self.path, &self.file, metadata.len()).read()?,
+    };
+
+    // Summed here because this is the last point the volume's own entries are known: after the merge a later volume
+    // may shadow one of them, and a per-volume total counts what the volume holds rather than what survives.
+    let size_compressed: u64 = entries.iter().map(|entry| entry.size_compressed).sum();
+    let size_real: u64 = entries.iter().map(|entry| entry.size_real).sum();
+
+    Ok(ArchiveVolumeContents {
+      descriptor: ArchiveDescriptor {
+        created_at: Self::timestamp_millis(metadata.created().ok()),
+        entries: entries.len(),
+        format,
+        modified_at: Self::timestamp_millis(metadata.modified().ok()),
+        output_root_path,
+        mount_prefix,
+        path: self.path.clone(),
+        size_compressed,
+        size_real,
+      },
+      entries,
+      blocks,
+    })
+  }
+
+  /// Refuses a volume that starts as the other format does, and leaves the file at its start.
+  fn ensure_format(&mut self, format: ArchiveVolumeFormat) -> XrfResult {
+    let mut magic: Vec<u8> = Vec::with_capacity(XRFDB_MAGIC.len());
+
+    (&self.file).take(XRFDB_MAGIC.len() as u64).read_to_end(&mut magic)?;
+    self.file.rewind()?;
+
+    match (format, magic == XRFDB_MAGIC) {
+      (ArchiveVolumeFormat::Db, true) => Err(XrfError::invalid(format!(
+        "archive {} holds an xrfdb volume, and its extension names another format",
+        format_path(&self.path)
+      ))),
+      (ArchiveVolumeFormat::Xrfdb, false) => Err(XrfError::invalid(format!(
+        "archive {} is named as an xrfdb volume, and does not start as one",
+        format_path(&self.path)
+      ))),
+      (ArchiveVolumeFormat::Db, false) | (ArchiveVolumeFormat::Xrfdb, true) => Ok(()),
+    }
+  }
+
+  /// Reads a `.db` volume's header chunks, the file being at its start.
+  fn read_db(&mut self, volume_size: u64) -> XrfResult<ArchiveListing> {
+    let header: ArchiveHeader = self.read_header(volume_size)?;
     let name_table: ArchiveNameTable = if header.entry_point.is_none() && !self.is_xdb() {
       header.name_table.into_enciphered()
     } else {
@@ -63,25 +126,13 @@ impl ArchiveReader {
     let entries: Vec<ArchiveFileDescriptor> = name_table.read_entries(&self.path)?;
     let entry_point: Option<&str> = header.entry_point.as_deref();
 
-    // Summed here because this is the last point the volume's own entries are known: after the merge a later volume
-    // may shadow one of them, and a per-volume total counts what the volume holds rather than what survives.
-    let size_compressed: u64 = entries.iter().map(|entry| u64::from(entry.size_compressed)).sum();
-    let size_real: u64 = entries.iter().map(|entry| u64::from(entry.size_real)).sum();
-
-    Ok(ArchiveVolumeContents {
-      descriptor: ArchiveDescriptor {
-        created_at: Self::timestamp_millis(metadata.created().ok()),
-        entries: entries.len(),
-        modified_at: Self::timestamp_millis(metadata.modified().ok()),
-        output_root_path: entry_point
-          .map(|entry_point| PathBuf::from(ArchiveMetadata::find_root_path(entry_point)))
-          .unwrap_or_default(),
-        mount_prefix: ArchiveMetadata::resolve_mount_prefix(entry_point),
-        path: self.path.clone(),
-        size_compressed,
-        size_real,
-      },
+    Ok(ArchiveListing {
+      mount_prefix: ArchiveMetadata::resolve_mount_prefix(entry_point),
+      output_root_path: entry_point
+        .map(|entry_point| PathBuf::from(ArchiveMetadata::find_root_path(entry_point)))
+        .unwrap_or_default(),
       entries,
+      blocks: ArchiveBlockTable::default(),
     })
   }
 
@@ -206,7 +257,7 @@ mod tests {
   use xrf_testing::GeneratedResources;
 
   use super::ArchiveReader;
-  use crate::volume::archive_volume_contents::ArchiveVolumeContents;
+  use crate::volume::ArchiveVolumeContents;
   use crate::volume::name_table::ArchiveHeaderCipher;
 
   /// Writes raw bytes as a volume file, since malformed input is a byte-level condition.

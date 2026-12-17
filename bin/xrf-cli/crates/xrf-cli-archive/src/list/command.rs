@@ -58,12 +58,13 @@ impl GenericCommand for ListCommand {
     for entry in &entries {
       if context.is_verbose() {
         let (compressed, unpacked): (String, String) =
-          xrf_units::format_bytes_pair(u64::from(entry.size_compressed), u64::from(entry.size_real));
+          xrf_units::format_bytes_pair(entry.size_compressed, entry.size_real);
 
         xrf_output::info!(
           output,
-          "{} [{compressed} stored, {unpacked} unpacked, {}{}]",
+          "{} [{compressed} stored, {unpacked} unpacked, {}, {}{}]",
           entry.name,
+          entry.coding,
           format_path(&project.get_volume_of(entry)?.path),
           shared.describe_others_of(entry),
         );

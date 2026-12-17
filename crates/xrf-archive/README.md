@@ -4,6 +4,13 @@ Opens X-Ray archive volumes, lists their entries, and reads or copies their unpa
 such as `configs.db0` or `patch.xdb`. A **volume set** is a group of volumes merged into one name table through
 `ArchiveProject`.
 
+Volumes come in two formats, both read through the same calls:
+
+| Format  | Extensions      | Read by                              | Payloads                            |
+| ------- | --------------- | ------------------------------------ | ----------------------------------- |
+| `Db`    | `.db*`, `.xdb*` | X-Ray engines and these tools        | LZO1X, each entry compressed whole  |
+| `Xrfdb` | `.xrfdb*`       | These tools and the native game only | LZ4 blocks, each decompressed alone |
+
 Use [xrf-vfs](../xrf-vfs/README.md) to resolve assets across loose files and archives with installation-level
 precedence. Use [xrf-archive-pack](../xrf-archive-pack/README.md) to create archives or extract files and
 directories to disk.
@@ -33,13 +40,19 @@ that every file can be decompressed.
 | `ArchiveProject::new_shallow(path)`      | One file, or archive volumes directly inside a directory         |
 | `ArchiveProject::discover_volumes(path)` | The paths `new` would open, in merge order, without reading them |
 
-Directory discovery recognizes extensions beginning with `db` or `xdb`, ignoring case, including `.db0` and `.xdb1`. A
-directly named file is opened as a volume regardless of its extension. Opening fails when no volume is found, a volume
-cannot be parsed or holds no file-descriptor chunk, or any entry below the directory cannot be walked; an unreadable
-subdirectory is an error rather than a set quietly missing its volumes. Discovery alone may return an empty list.
+Directory discovery recognizes extensions beginning with `db`, `xdb` or `xrfdb`, ignoring case, including `.db0`,
+`.xdb1` and `.xrfdb0`. A directly named file is opened as a volume regardless of its extension. Opening fails when no
+volume is found, a volume cannot be parsed or holds no file list, or any entry below the directory cannot be walked; an
+unreadable subdirectory is an error rather than a set quietly missing its volumes. Discovery alone may return an empty
+list.
 
-`project.get_root()` is the tightest path holding exactly these volumes: the volume itself when one file was named, otherwise
-the volumes' common parent directory.
+The extension says which format a volume is, and `ArchiveDescriptor::format` carries it; a file of any other extension
+is taken for a `.db` one. A file that starts as the other format does is refused, and so is a set holding volumes of
+both, with an error naming one of each. `ArchiveVolumeFormat::ensure_single` is that second check for a caller that
+opens volumes one by one.
+
+`project.get_root()` is the tightest path holding exactly these volumes: the volume itself when one file was named,
+otherwise the volumes' common parent directory.
 
 ### Names and precedence
 
@@ -53,9 +66,9 @@ gamedata, where nearly every entry registers, the name is the path from there, s
 such as `$fs_root$\levels\l01_escape\level`. A name depends only on its own volume, so it is the same in any set.
 `entry.authored_name` keeps the name as the volume records it.
 
-Entry names are decoded from Windows-1251. Reads by name use an exact lookup: they do not fold case, replace
-separators, or add a volume's unpack root. Use a name from `project.list_files()` when its spelling is unknown; use `xrf-vfs`
-when the input is an engine logical path that needs normalization and resolution.
+A `.db` volume's names are decoded from Windows-1251, an `.xrfdb` one's are UTF-8. Reads by name use an exact lookup:
+they do not fold case, replace separators, or add a volume's unpack root. Use a name from `project.list_files()` when
+its spelling is unknown; use `xrf-vfs` when the input is an engine logical path that needs normalization and resolution.
 
 ## Inspect entries and volumes
 
@@ -75,7 +88,9 @@ A position never changes for the life of the project, so a consumer indexing the
 engine path) keeps positions rather than copies of the descriptors. `ArchiveProject::from_volumes` merges volumes
 already in memory exactly as opening them would, for tests and fixtures.
 
-Each `ArchiveFileDescriptor` carries its name, stored and unpacked sizes, CRC32, payload offset, and volume index.
+Each `ArchiveFileDescriptor` carries its name, stored and unpacked sizes, coding, CRC32, payload offset, and volume
+index. `coding` says how the payload is stored: `Raw`, `Lzo`, `Lz4`, or `Unknown` for a number these tools do not know,
+whose entry is listed and refused only when it is read. A `.db` volume has no such field, and equal sizes mean raw.
 `project.get_volume_of(entry)` returns the corresponding `ArchiveDescriptor`. Keep descriptors with the project that
 owns them: a volume index refers to a position in that project's `list_archives()`.
 
@@ -86,14 +101,15 @@ Each volume records where it unpacks to:
 
 - `ArchiveDescriptor::output_root_path` is the metadata's `[header] entry_point` without its leading alias: everything
   up to the first `\` is removed, whatever it spells, so `$fs_root$\gamedata\` becomes `gamedata\`. It is empty for a
-  volume with no metadata chunk. It is an unpack root, not a prefix to pass to `read_file_bytes`.
+  volume with no metadata chunk. For an `.xrfdb` volume it is the mount prefix. It is an unpack root, not a prefix to
+  pass to `read_file_bytes`.
 - `ArchiveDescriptor::mount_prefix` is the prefix the engine puts before every entry name under `$fs_root$`: the entry
   point as written, or `gamedata\` for the `gamedata` literal and volumes without metadata, which `output_root_path`
-  cannot tell apart from `$fs_root$\`. The engine concatenates prefix and name, so `$fs_root$\gamedata` without a
-  trailing `\` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`; the packer refuses such headers.
-  `join_registered_path` returns an entry's registered path and `join_entry_name` its project name. For example, a
-  volume mounted at `$fs_root$\` lists `gamedata\configs\system.ltx` as `configs\system.ltx` and `bin\xrcore.dll` as
-  `$fs_root$\bin\xrcore.dll`.
+  cannot tell apart from `$fs_root$\`. An `.xrfdb` volume records the prefix itself. The engine concatenates prefix and
+  name, so `$fs_root$\gamedata` without a trailing `\` registers `configs\system.ltx` at `gamedataconfigs\system.ltx`;
+  the packer refuses such headers. `join_registered_path` returns an entry's registered path and `join_entry_name` its
+  project name. For example, a volume mounted at `$fs_root$\` lists `gamedata\configs\system.ltx` as
+  `configs\system.ltx` and `bin\xrcore.dll` as `$fs_root$\bin\xrcore.dll`.
 - `ArchiveMetadata::read_header` reads the metadata as the engine's INI loader does: `;` and `//` comments outside
   quotes are dropped, a section name ends at its first `]` and ignores case, and a value loses all whitespace outside
   quotes. A metadata chunk without an `entry_point` fails the open.
@@ -173,27 +189,116 @@ fn main() -> xrf_error::XrfResult {
 }
 ```
 
+| Method                             | Result                                                              |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `read_bytes(entry)`                | The unpacked contents                                               |
+| `read_range(entry, start, target)` | `target` filled with the unpacked bytes from `start` on             |
+| `read_verified(entry)`             | The unpacked contents, held to their CRC32 however they are stored  |
+| `write_verified(target, entry)`    | The unpacked contents copied into an open file, held to their CRC32 |
+
+A range of a raw entry reads only its own bytes, and one of an LZ4 entry only the blocks it lies in. An LZO entry is
+decompressed whole for any range of it.
+
+Every one of these runs on the calling thread alone, so it is safe under a lock. `read_bytes_parallel(entry)` reads as
+`read_bytes` does, but decompresses an LZ4 entry of 1 MiB or more on every worker of the Rayon pool it is called on. A
+worker waiting for the rest takes up the pool's other jobs, so a caller must hold no lock that another job of the pool
+may wait for, a `OnceLock` being filled included: that job would never return.
+
 `volumes.read_bytes(entry)` can also read a descriptor from `project.list_shadowed()` when an older copy is needed.
 `volumes.get_unpack_root_of(entry)` returns its volume's unpack root.
 
-To copy one entry into an already opened file, use `volumes.write_contents(&mut target, entry)`. Position the target at
+To copy one entry into an already opened file, use `volumes.write_verified(&mut target, entry)`. Position the target at
 offset zero before calling: the method writes at its current cursor and sets its final length to the unpacked size.
-Stored entries are copied through a bounded buffer; compressed entries are decompressed in memory before writing. This
+Raw and LZ4 entries are copied through a bounded buffer; LZO entries are decompressed in memory before writing. This
 method copies a payload out of an archive. Archive creation and extraction-path handling belong to `xrf-archive-pack`. A
 failed copy can leave a partially written target.
 
-The volume format's codec lives here for both directions, so no other crate depends on [xrf-lzo](../xrf-lzo/README.md)
-or computes the checksum itself: `ArchiveCompressor` compresses a payload as a volume stores it, keeping its working
-tables between entries (one per packing worker), and `ArchiveFileDescriptor::crc_of` gives the CRC32 a descriptor
-records.
+The codecs of both formats live here for both directions, so no other crate depends on
+[xrf-lzo](../xrf-lzo/README.md) or [xrf-lz4](../xrf-lz4/README.md) for an archive, or computes the checksum itself.
+`ArchiveCompressor` compresses a payload as a `.db` volume stores it, and `XrfdbEncoder` as an `.xrfdb` one does; each
+keeps its working tables between entries, so make one per packing worker. `ArchiveFileDescriptor::crc_of` gives the
+CRC32 a descriptor records.
+
+## Write an `.xrfdb` volume
+
+Encoding is apart from writing, so entries can be encoded on several threads and written by one, in any order.
+
+```rust,no_run
+use xrf_archive::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation, XrfdbVolumeWriter};
+
+fn main() -> xrf_error::XrfResult {
+  let mut encoder = XrfdbEncoder::new();
+  let mut writer = XrfdbVolumeWriter::create("game/db/configs.xrfdb0", r"gamedata\")?;
+
+  let payload: XrfdbPayload = encoder.encode(b"[header]".to_vec());
+  let location: XrfdbPayloadLocation = writer.write_entry(r"configs\system.ltx", &payload)?;
+
+  writer.write_alias(r"configs\copy.ltx", &location)?;
+  writer.write_directory(r"configs\")?;
+
+  println!("{} bytes", writer.finish()?);
+
+  Ok(())
+}
+```
+
+`encode` picks blocks or raw by what compressing saves; `XrfdbPayload::new_raw` stores contents raw without trying. The
+mount prefix is what `ArchiveMetadata::resolve_mount_prefix` makes of an entry point. The writer keeps no names, so
+telling equal contents and repeated names apart is its caller's work.
+
+To split a set by size, ask `get_closed_size_with(name, payload)` before each write: it bounds from above what the
+volume takes if it is finished right after that entry. `XrfdbVolumeWriter::measure_rows` says the same of rows that
+every volume repeats before one exists. A volume dropped before `finish` is refused when it is read.
+
+## The `.xrfdb` layout
+
+Numbers are little-endian. The file is a header, the mount prefix, the payloads back to back, and the file list, which
+ends the file.
+
+| Offset | Size | Header field                                                          |
+| ------ | ---- | --------------------------------------------------------------------- |
+| 0      | 8    | Magic, `XRFDB` and three zero bytes                                   |
+| 8      | 4    | Version, 1; any other is refused                                      |
+| 12     | 4    | Unpacked bytes a block holds, 1 to 16 MiB; written as 256 KiB         |
+| 16     | 8    | Offset of the file list, 0 until the volume is finished               |
+| 24     | 8    | Bytes the file list takes in the file                                 |
+| 32     | 8    | Bytes the file list unpacks to; the same number when it is stored raw |
+| 40     | 4    | CRC32 of the unpacked file list                                       |
+| 44     | 4    | Bytes of the mount prefix                                             |
+| 48     |      | Mount prefix, UTF-8: empty, or directories each closed by `\`         |
+
+The file list is one LZ4 block, or raw where that does not shrink it. Unpacked it is a block table and the entries'
+rows, which run to its end:
+
+| Size        | Field                                                    |
+| ----------- | -------------------------------------------------------- |
+| 4           | Number of blocks in the volume                           |
+| 4 per block | Bytes the block takes in the file                        |
+| 1           | Row: coding, 0 raw or 1 LZ4                              |
+| 4           | Row: CRC32 of the unpacked contents                      |
+| 8           | Row: offset of the payload in the file                   |
+| 8           | Row: bytes the payload takes in the file                 |
+| 8           | Row: bytes it unpacks to                                 |
+| 4           | Row: index of the entry's first block, 0 for a raw entry |
+| 2           | Row: bytes of the name                                   |
+|             | Row: name, UTF-8, separated by `\`                       |
+
+- An LZ4 entry is cut into blocks of the volume's block size, the last one shorter. They lie back to back from its
+  offset and follow each other in the block table. A block that takes as many bytes as it unpacks to is raw.
+- Equal contents are stored once: several rows name one payload.
+- A directory is a row whose name ends in a separator, with sizes of 0. A file with a size of 0 is empty.
+- The sizes of all entries of a volume add up to at most 2^53 bytes, stored and unpacked alike.
 
 ## Validation and errors
 
 - Header reads check chunk bounds, descriptor row sizes, and that each entry name fits the engine's 520-byte buffer
   with its terminator.
-- Payload reads and copies check that the stored byte range fits its volume.
-- When stored and unpacked sizes differ, the payload is LZO-decompressed and both the resulting size and CRC32 are
-  checked. When they are equal, the payload is stored uncompressed and its CRC is not checked.
+- Opening an `.xrfdb` volume checks its file list's CRC32, and every offset, size and block against the file's length
+  and each other, before any of them is used.
+- Payload reads and copies check that the stored byte range fits its volume, and that a payload decompresses to the
+  size its volume records.
+- `read_verified` and `write_verified` check the contents against the recorded CRC32, whatever the format and coding.
+  `read_bytes` checks it for LZO entries alone.
 
 Missing entry names, invalid volume indexes, out-of-bounds payloads, decompression failures, failed size or CRC checks,
 and I/O failures return `XrfError`. The crate checks archive structure and payload decoding only; the unpacked asset's
@@ -209,4 +314,6 @@ cargo doc --locked -p xrf-archive --no-deps
 ```
 
 Sources: the [project operations](src/archive_project.rs),
-[payload reads and copies](src/payload/archive_open_volumes.rs), and [public exports](src/lib.rs).
+[payload reads and copies](src/payload/archive_open_volumes.rs), the
+[`.xrfdb` reader](src/xrfdb/xrfdb_volume_reader.rs) and [writer](src/xrfdb/xrfdb_volume_writer.rs), and
+[public exports](src/lib.rs).

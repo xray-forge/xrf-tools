@@ -2,9 +2,8 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
-use xrf_extension::get_path_extension;
 
-use crate::volume::ArchiveEntryNaming;
+use crate::volume::{ArchiveEntryNaming, ArchiveVolumeFormat};
 
 /// One volume of a set: where it is, where it mounts, and what it holds, counted at read time.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -17,12 +16,15 @@ pub struct ArchiveDescriptor {
   pub modified_at: Option<u64>,
   /// Entries this volume's name table holds, before any merge shadows one of them.
   pub entries: usize,
-  /// Root the volume unpacks under, from `[header] entry_point` with its alias stripped.
+  /// How the volume file is laid out, which its extension says.
+  pub format: ArchiveVolumeFormat,
+  /// Root the volume unpacks under: a `.db` volume's `[header] entry_point` with its alias stripped, an `.xrfdb`
+  /// volume's mount prefix.
   pub output_root_path: PathBuf,
   /// Backslash prefix the engine puts before every entry name under `$fs_root$`
   /// (`ArchiveMetadata::resolve_mount_prefix`). It is the entry point without its alias, or `gamedata\` for the
   /// `gamedata` literal and volumes without metadata. Unlike `output_root_path`, it tells a volume without metadata
-  /// from an entry point of `$fs_root$\`.
+  /// from an entry point of `$fs_root$\`. An `.xrfdb` volume records it as it stands here.
   #[serde(skip)]
   #[cfg_attr(feature = "typescript-bindings", specta(skip))]
   pub mount_prefix: String,
@@ -41,13 +43,10 @@ impl ArchiveDescriptor {
   /// Alias prefixing entry names registered outside [`Self::GAMEDATA_DIRECTORY`].
   pub const FS_ROOT_ALIAS: &'static str = "$fs_root$";
 
-  /// Whether a path names an archive volume by its extension alone, matching `.db*` and `.xdb*` without case.
+  /// Whether a path names an archive volume of either format by its extension alone, matching `.db*`, `.xdb*` and
+  /// `.xrfdb*` without case.
   pub fn is_volume_path(path: impl AsRef<Path>) -> bool {
-    get_path_extension(path.as_ref()).is_some_and(|extension| {
-      let extension: String = extension.to_ascii_lowercase();
-
-      extension.starts_with("db") || extension.starts_with("xdb")
-    })
+    ArchiveVolumeFormat::of_path(path).is_some()
   }
 
   /// Returns the path relative to `$fs_root$` where the engine registers an entry: the mount prefix plus the authored
@@ -88,13 +87,14 @@ impl ArchiveDescriptor {
 mod tests {
   use std::path::PathBuf;
 
-  use super::ArchiveDescriptor;
+  use super::{ArchiveDescriptor, ArchiveVolumeFormat};
 
   #[test]
   fn recognizes_volume_extensions_without_case() {
     assert!(ArchiveDescriptor::is_volume_path("game.db0"));
     assert!(ArchiveDescriptor::is_volume_path("GAME.DB0"));
     assert!(ArchiveDescriptor::is_volume_path("mod.xdb1"));
+    assert!(ArchiveDescriptor::is_volume_path("game.xrfdb0"));
     assert!(!ArchiveDescriptor::is_volume_path("readme.txt"));
     assert!(!ArchiveDescriptor::is_volume_path("noextension"));
   }
@@ -104,6 +104,7 @@ mod tests {
       created_at: None,
       modified_at: None,
       entries: 0,
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::new(),
       mount_prefix: String::from(mount_prefix),
       path: PathBuf::from("a.db0"),

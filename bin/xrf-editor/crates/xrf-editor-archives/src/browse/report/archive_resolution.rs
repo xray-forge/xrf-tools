@@ -60,7 +60,10 @@ mod tests {
   use std::path::PathBuf;
   use std::sync::Arc;
 
-  use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
+  use xrf_archive::{
+    ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents,
+    ArchiveVolumeFormat,
+  };
   use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots, XraySourceKind};
 
   use super::ArchiveResolution;
@@ -70,6 +73,7 @@ mod tests {
     ArchiveDescriptor {
       created_at: None,
       entries,
+      format: ArchiveVolumeFormat::Db,
       modified_at: None,
       output_root_path: PathBuf::from("gamedata/"),
       mount_prefix: String::from("gamedata\\"),
@@ -92,10 +96,12 @@ mod tests {
     let base: ArchiveVolumeContents = ArchiveVolumeContents {
       descriptor: volume("base.db0", 5),
       entries: vec![descriptor("configs\\system.ltx", false), descriptor("configs\\", true)],
+      blocks: ArchiveBlockTable::default(),
     };
     let patch: ArchiveVolumeContents = ArchiveVolumeContents {
       descriptor: volume("patch.db1", 2),
       entries: Vec::new(),
+      blocks: ArchiveBlockTable::default(),
     };
     let project: ArchiveProject =
       ArchiveProject::from_volumes(vec![base, patch], PathBuf::from("C:/game/db")).expect("the set merges");

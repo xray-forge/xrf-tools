@@ -1,5 +1,6 @@
 //! Access to stored entry payloads, including decompression, copying, and shared payload identification.
 
+mod archive_block_piece;
 mod archive_compressor;
 mod archive_located_entry;
 mod archive_open_volume;

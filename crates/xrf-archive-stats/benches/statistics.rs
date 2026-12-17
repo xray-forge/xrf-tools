@@ -4,7 +4,10 @@ use std::hint::black_box;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_archive::{ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents};
+use xrf_archive::{
+  ArchiveBlockTable, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject, ArchiveVolumeContents,
+  ArchiveVolumeFormat,
+};
 use xrf_archive_stats::{ArchiveStatistics, ArchiveStatisticsEntry, ArchiveWorldStatisticsEntry};
 use xrf_bench::{Criterion, Throughput, bench_main};
 use xrf_vfs::XrayAssetContainer;
@@ -75,7 +78,7 @@ fn volume(volume: usize) -> ArchiveVolumeContents {
   let entries: Vec<ArchiveFileDescriptor> = (0..FILES)
     .filter(|index| index % VOLUMES == volume || (index % OVERRIDDEN == 0 && (index + 1) % VOLUMES == volume))
     .map(|index| {
-      let size: u32 = size_of(index);
+      let size: u64 = u64::from(size_of(index));
 
       ArchiveFileDescriptor::new(0, Arc::from(name_of(index).as_str()), 0, size / 2, size)
     })
@@ -86,6 +89,7 @@ fn volume(volume: usize) -> ArchiveVolumeContents {
       created_at: None,
       modified_at: None,
       entries: entries.len(),
+      format: ArchiveVolumeFormat::Db,
       output_root_path: PathBuf::from("gamedata/"),
       mount_prefix: String::from("gamedata\\"),
       path: volume_path(volume),
@@ -93,6 +97,7 @@ fn volume(volume: usize) -> ArchiveVolumeContents {
       size_real: 0,
     },
     entries,
+    blocks: ArchiveBlockTable::default(),
   }
 }
 

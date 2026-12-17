@@ -72,7 +72,7 @@ impl XrayWorldExtractor {
     }
 
     let summary: TreeWriteSummary = TreeWriter::write(&destination, &selected, &options, |entry, target| {
-      let bytes: Vec<u8> = search.read_asset(&entry.asset)?;
+      let bytes: Vec<u8> = search.read_verified_asset(&entry.asset)?;
 
       target.write_all(&bytes)?;
 
@@ -100,7 +100,7 @@ impl XrayWorldExtractor {
       .find(name)?
       .ok_or_else(|| XrfError::not_found(format!("Cannot extract '{name}' - nothing here resolves it.")))?;
 
-    let bytes: Vec<u8> = search.read_asset(&asset)?;
+    let bytes: Vec<u8> = search.read_verified_asset(&asset)?;
 
     // The caller named this path, so it is written where it points rather than through a rooted destination — the
     // same rule an archive extraction of one file follows. Staged, so a failed write leaves what was there.
