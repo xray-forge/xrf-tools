@@ -143,6 +143,7 @@ pub(crate) fn shot(direction: Vec3) -> Shot {
     impulse: 100.0,
     range: 500.0,
     armor_piercing: 0.5,
+    hit_probability: 1.0,
     pellets: 1,
     is_ricochet_allowed: true,
   }
@@ -196,6 +197,7 @@ pub(crate) struct Scene {
   bullets: Vec<Bullet>,
   pub(crate) physics: PhysicsWorld,
   pub(crate) bodies: SphereBodies,
+  pub(crate) player: Option<ObjectId>,
   pub(crate) time: LoopTime,
   pub(crate) hits: Vec<BulletHit>,
   shots: Vec<Shot>,
@@ -210,6 +212,7 @@ impl Scene {
       bullets: Vec::new(),
       physics,
       bodies: SphereBodies::default(),
+      player: None,
       time: LoopTime::new(Duration::from_micros(16_667)),
       hits: Vec::new(),
       shots: Vec::new(),
@@ -244,6 +247,7 @@ impl Scene {
           shots: &shots,
           physics: &self.physics,
           targets: &self.bodies,
+          player: self.player,
           hits: &mut self.hits,
         },
       )

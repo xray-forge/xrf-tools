@@ -13,6 +13,9 @@ pub struct BallisticsConfig {
   pub collision_energy_min: f32,
   /// The most of its speed a ricochet keeps (`collision_energy_max`).
   pub collision_energy_max: f32,
+  /// Metres of flight over which a bullet's chance to hit the player falls from certain to its weapon's
+  /// (`hit_probability_max_dist`).
+  pub hit_probability_distance: f32,
 }
 
 impl Default for BallisticsConfig {
@@ -23,6 +26,7 @@ impl Default for BallisticsConfig {
       air_resistance: 1.0,
       collision_energy_min: 0.8,
       collision_energy_max: 0.5,
+      hit_probability_distance: 3.0,
     }
   }
 }
@@ -40,6 +44,7 @@ impl BallisticsConfig {
       air_resistance: section.require_or("air_resistance_k", defaults.air_resistance),
       collision_energy_min: section.require_or("collision_energy_min", defaults.collision_energy_min),
       collision_energy_max: section.require_or("collision_energy_max", defaults.collision_energy_max),
+      hit_probability_distance: section.require_or("hit_probability_max_dist", defaults.hit_probability_distance),
     }
   }
 

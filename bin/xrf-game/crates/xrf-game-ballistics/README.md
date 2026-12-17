@@ -5,8 +5,9 @@ Flies bullets in the game loop the way X-Ray's single-player bullet manager does
 ## Shots
 
 A `Shot` (from [xrf-game-contract](../xrf-game-contract/README.md)) is a round leaving a barrel: its aim, the dispersion
-its pellets draw from, and each pellet's speed, power, impulse, range and piercing. Each pellet leaves at an angle off
-the aim drawn roughly normally, with a third of the dispersion as its deviation and the dispersion as its limit.
+its pellets draw from, and each pellet's speed, power, impulse, range, piercing and chance to hit the player. Each
+pellet leaves at an angle off the aim drawn roughly normally, with a third of the dispersion as its deviation and the
+dispersion as its limit.
 
 ## Flight
 
@@ -38,6 +39,11 @@ impulse from the speed lost.
 The caller passes the bodies a bullet can hit as `BulletTargets` (`()` for none). Each hit names the object, the bone,
 the distance, the bone's material and the shape's centre. The shooter's own body is ignored for the first 3 m of flight
 (`parent_ignore_distance`).
+
+The caller also names the living player, whom another's bullet may miss, as X-Ray favours the actor. The chance to hit
+falls from certain at the muzzle to the weapon's `hit_probability_gd_novice` over `[bullet_manager]`
+`hit_probability_max_dist` metres of flight, and is drawn where a traced line first meets one of the player's shapes. A
+bullet that misses flies on as if the player were not there.
 
 Random draws come from one stream per tick, keyed by the game seed.
 

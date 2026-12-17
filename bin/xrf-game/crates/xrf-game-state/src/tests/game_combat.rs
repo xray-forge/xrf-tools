@@ -8,14 +8,15 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xrf_game_ballistics::BulletHit;
+use xrf_game_ballistics::{Bullet, BulletHit};
 use xrf_game_behaviour::AttackController;
-use xrf_game_contract::{Hit, MovementAction, Shot, SoundKind, ViewState, WeaponCommand};
+use xrf_game_contract::{Hit, MovementAction, Shot, ShotAim, SoundKind, ViewState, WeaponCommand};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::{LoopModelRead, LoopStepper};
-use xrf_game_objects::ObjectId;
+use xrf_game_objects::{ObjectCreature, ObjectId};
 use xrf_game_sound::{MaterialSoundSet, MaterialSoundTable};
 use xrf_game_weapons::WeaponEventKind;
+use xrf_math::glam::Vec3;
 
 use crate::fixtures::combat_fixtures::{
   add_shooter, add_shooter_at, arm, armed_state, armed_walking_state, attack, run,
@@ -168,6 +169,49 @@ fn the_next_ammo_type_unloads_the_loaded_rounds_into_a_box_the_inventory_carries
     (Some("ammo_5.45x39_fmj"), 30, 30),
     "the unloaded rounds' box is carried where the inventory placed it"
   );
+}
+
+/// The creatures hit by another's bullet of no chance to hit the player from afar, fired at its chest from 20 m, the
+/// player at `health`.
+fn fire_without_chance(health: f32) -> Vec<ObjectId> {
+  let mut game: GameState = armed_state();
+  // The fixture's spine box, 1 m up and 1 m ahead of the player's feet.
+  let chest: Vec3 = Vec3::new(0.0, 1.0, 1.0);
+  let shot: Shot = Shot {
+    weapon: ObjectId::of_index(91),
+    shooter: ObjectId::of_index(90),
+    ammo: String::from("ammo_5.45x39_fmj"),
+    aim: ShotAim {
+      origin: chest + Vec3::Z * 20.0,
+      direction: Vec3::NEG_Z,
+    },
+    dispersion: 0.0,
+    speed: 900.0,
+    power: 0.5,
+    impulse: 100.0,
+    range: 500.0,
+    armor_piercing: 0.5,
+    hit_probability: 0.0,
+    pellets: 1,
+    is_ricochet_allowed: true,
+  };
+
+  game.world.objects.set_creature(player_id(), ObjectCreature { health });
+  game.world.stores.bullets.push(Bullet::fire(&shot, shot.aim.direction));
+
+  run(&mut LoopStepper::new(Duration::from_millis(10), game), Vec::new(), 5)
+    .iter()
+    .filter_map(|event| match event {
+      GameEvent::Bullet(hit) => hit.target.map(|target| target.object),
+      _ => None,
+    })
+    .collect()
+}
+
+#[test]
+fn anothers_bullet_of_no_chance_misses_the_living_player_and_hits_it_dead() {
+  assert_eq!(fire_without_chance(1.0), []);
+  assert_eq!(fire_without_chance(0.0).first(), Some(&player_id()));
 }
 
 /// A stalker's first pull: its shot, its bullet's hit, and the damage it did with the health lost and the wound.

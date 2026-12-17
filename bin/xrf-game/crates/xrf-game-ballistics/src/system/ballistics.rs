@@ -43,6 +43,7 @@ impl Ballistics<'_> {
       shots,
       physics,
       targets,
+      player,
       hits,
     } = context;
     let ballistics: Ballistics<'_> = Ballistics { config, materials };
@@ -64,6 +65,7 @@ impl Ballistics<'_> {
       let mut flight: FlightContext<'_> = FlightContext {
         physics,
         targets,
+        player,
         random: random.next(Self::IMPACT_DOMAIN, bullet.weapon, time.tick),
         hits: &mut *hits,
       };

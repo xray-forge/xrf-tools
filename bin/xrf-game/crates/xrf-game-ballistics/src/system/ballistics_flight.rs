@@ -70,8 +70,9 @@ impl Ballistics<'_> {
   /// `trajectory_check_error`: traces the straight line from `low` to `high` on `bullet`'s trajectory through the level
   /// and its bodies, nearest contact first, each by `firetrace_callback`: one the bullet meets no time on is skipped,
   /// as is the face it starts on; the first it meets later is its hit, after which its trajectory starts again where it
-  /// met it, heading as the hit left it. Answers the seconds from `low`'s start to the meeting, `None` when the line
-  /// meets nothing.
+  /// met it, heading as the hit left it. Another's bullet that reaches the living player draws once whether it hits it,
+  /// and flies on as if no body stood there where it does not. Answers the seconds from `low`'s start to the meeting,
+  /// `None` when the line meets nothing.
   fn trace(
     &self,
     bullet: &mut Bullet,
@@ -92,8 +93,18 @@ impl Ballistics<'_> {
 
     let crossed: Vec<BulletContact> = Self::find_contacts(bullet, (start, line), context)?;
     let mut met: Option<(f32, Vec3)> = None;
+    let mut nearest: Option<f32> = None;
+    let mut is_player_missed: Option<bool> = None;
 
     for hit in &crossed {
+      if Self::is_chance_target(bullet, hit, context.player)
+        && *is_player_missed.get_or_insert_with(|| self.is_missed(bullet, hit.distance, context))
+      {
+        continue;
+      }
+
+      nearest.get_or_insert(hit.distance);
+
       // The bullet's heading changes with each meeting, so later contacts are placed along the heading the last left,
       // as X-Ray places them.
       let point: Vec3 = bullet.position + bullet.direction * hit.distance;
@@ -124,7 +135,7 @@ impl Ballistics<'_> {
     };
     bullet.position = position;
     bullet.life_time = 0.0;
-    bullet.distance += crossed.first().map_or(0.0, |hit| hit.distance);
+    bullet.distance += nearest.unwrap_or(0.0);
 
     Ok(Some(time))
   }
@@ -165,6 +176,24 @@ impl Ballistics<'_> {
     contacts.sort_by(|left, right| left.distance.total_cmp(&right.distance));
 
     Ok(contacts)
+  }
+
+  /// Whether `hit` is on a body `bullet` may miss by chance: the living `player`'s, unless it fired the bullet.
+  fn is_chance_target(bullet: &Bullet, hit: &BulletContact, player: Option<ObjectId>) -> bool {
+    let BulletSurface::Body { target, .. } = hit.surface else {
+      return false;
+    };
+
+    Some(target.object) == player && target.object != bullet.owner
+  }
+
+  /// `test_callback`'s draw of whether `bullet` misses the player it meets `distance` metres on. X-Ray draws as the
+  /// line crosses the player's bounding sphere; drawn at its first shape instead, as likely, the draws of a bullet that
+  /// passes it by stay as they were. A certain hit draws nothing.
+  fn is_missed(&self, bullet: &Bullet, distance: f32, context: &mut FlightContext<'_>) -> bool {
+    let chance: f32 = bullet.get_hit_chance(self.get_config(), distance);
+
+    chance < 1.0 && !context.random.chance(chance)
   }
 
   /// `update_bullet`: when `bullet` meets the point `position` on the traced line, no later than `high`, setting its

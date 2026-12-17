@@ -60,6 +60,7 @@ fn a_round_leaves_with_the_weapons_ballistics_by_its_factors() {
   assert!((shot.range - 720.0).abs() < 1e-3);
   assert!((shot.armor_piercing - 0.45).abs() < 1e-6);
   assert_eq!(shot.impulse, 120.0);
+  assert_eq!(shot.hit_probability, 0.8);
   assert_eq!(shot.pellets, 1);
   assert!(shot.is_ricochet_allowed);
   let worn: f32 = 0.4 * (1.0 + 2.0 * 0.002);

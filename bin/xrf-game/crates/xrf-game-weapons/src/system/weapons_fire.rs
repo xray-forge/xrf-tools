@@ -137,8 +137,8 @@ impl Weapons<'_> {
   /// `FireTrace` and `FireBullet`'s share of a shot: the round's bullets leave the holder's eye along its aim with the
   /// dispersion of the weapon worn to
   /// `condition` by this shot plus the holder's share, not the crosshair's eased one, as `GetFireDispersion` gives it;
-  /// the weapon's speed, hit power at the holder's difficulty, impulse and range by the round's factors, and the
-  /// round's piercing by the weapon's.
+  /// the weapon's speed, hit power at the holder's difficulty, impulse and range by the round's factors, the
+  /// round's piercing by the weapon's, and the weapon's chance to hit the player.
   fn fire_trace(
     &self,
     hand: &WeaponHand,
@@ -158,6 +158,7 @@ impl Weapons<'_> {
       impulse: ballistics.hit_impulse * ammo.impulse_factor,
       range: ballistics.fire_distance * ammo.distance_factor,
       armor_piercing: ammo.armor_piercing * ballistics.armor_piercing_factor,
+      hit_probability: ballistics.hit_probability,
       pellets: ammo.pellets,
       is_ricochet_allowed: ammo.is_ricochet_allowed,
     });

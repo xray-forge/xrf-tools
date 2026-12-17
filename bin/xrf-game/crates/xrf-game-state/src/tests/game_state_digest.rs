@@ -613,6 +613,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
       impulse: 100.0,
       range: 500.0,
       armor_piercing: 0.5,
+      hit_probability: 1.0,
       pellets: 1,
       is_ricochet_allowed: true,
     };
@@ -627,6 +628,7 @@ fn change_each_part(moves: &dyn Fn(&[&str], PartChange)) {
         shots: &[shot],
         physics: &game.level.physics,
         targets: &(),
+        player: None,
         hits: &mut Vec::new(),
       },
     )

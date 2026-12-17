@@ -3,6 +3,7 @@ use xrf_game_contract::Shot;
 use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
+use crate::config::ballistics_config::BallisticsConfig;
 use crate::flight::bullet_density::BulletDensity;
 use crate::flight::bullet_trajectory::BulletTrajectory;
 
@@ -32,6 +33,9 @@ pub struct Bullet {
   pub power: f32,
   pub impulse: f32,
   pub armor_piercing: f32,
+  /// Chance, from 0 to 1, that it hits the player it meets once it flew [`BallisticsConfig::hit_probability_distance`].
+  #[archived(default = "Bullet::certain_hit")]
+  pub hit_probability: f32,
   /// Whether it may still ricochet, once at most, and whether it did on its last trace.
   pub is_ricochet_allowed: bool,
   pub has_ricocheted: bool,
@@ -60,9 +64,23 @@ impl Bullet {
       power: shot.power,
       impulse: shot.impulse,
       armor_piercing: shot.armor_piercing,
+      hit_probability: shot.hit_probability,
       is_ricochet_allowed: shot.is_ricochet_allowed,
       has_ricocheted: false,
       density: None,
     }
+  }
+
+  /// The chance it hits the player `distance` metres on from where it stands: certain at the muzzle, falling evenly to
+  /// its weapon's over [`BallisticsConfig::hit_probability_distance`].
+  pub(crate) fn get_hit_chance(&self, config: &BallisticsConfig, distance: f32) -> f32 {
+    let share: f32 = ((self.distance + distance) / config.hit_probability_distance).min(1.0);
+
+    1.0 + (self.hit_probability - 1.0) * share
+  }
+
+  /// The chance of a bullet saved without one, which hits whatever it meets.
+  fn certain_hit() -> f32 {
+    1.0
   }
 }

@@ -1,4 +1,5 @@
 use xrf_game_contract::Shot;
+use xrf_game_objects::ObjectId;
 use xrf_game_world::RandomStreams;
 use xrf_physics::PhysicsWorld;
 
@@ -23,5 +24,7 @@ pub struct BallisticsContext<'a> {
   pub physics: &'a PhysicsWorld,
   /// The bodies they meet in it.
   pub targets: &'a dyn BulletTargets,
+  /// The living player among them, whom another's bullet may miss by its chance; `None` while no one living plays.
+  pub player: Option<ObjectId>,
   pub hits: &'a mut Vec<BulletHit>,
 }

@@ -5,7 +5,7 @@ use crate::config::weapon_pdm::WeaponPdm;
 
 /// How a firearm's bullets fly and hit, `CShootingObject::LoadFireParams` and `CWeapon::Load`: its base dispersion and
 /// how wear widens it, its hit power by difficulty, impulse, range and bullet speed, the crosshair's ease, the factor
-/// on its rounds' piercing, and how it scales its holder's dispersion.
+/// on its rounds' piercing, the chance one meeting the player hits it, and how it scales its holder's dispersion.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeaponBallistics {
   /// Radians (`fire_dispersion_base`, read in degrees).
@@ -25,6 +25,9 @@ pub struct WeaponBallistics {
   pub crosshair_inertion: f32,
   /// On its rounds' armour piercing (`ap_modifier`, else 1).
   pub armor_piercing_factor: f32,
+  /// Chance, from 0 to 1, that a round meeting the player from afar hits it (`hit_probability_gd_novice`, else 1).
+  /// X-Ray reads one for each difficulty and answers the novice's at every one (`CWeapon::hit_probability`).
+  pub hit_probability: f32,
   pub pdm: WeaponPdm,
 }
 
@@ -39,6 +42,7 @@ impl Default for WeaponBallistics {
       bullet_speed: 0.0,
       crosshair_inertion: Self::DEFAULT_CROSSHAIR_INERTION,
       armor_piercing_factor: 1.0,
+      hit_probability: 1.0,
       pdm: WeaponPdm::default(),
     }
   }
@@ -59,6 +63,7 @@ impl WeaponBallistics {
       bullet_speed: section.require_or("bullet_speed", 0.0),
       crosshair_inertion: section.read_or("crosshair_inertion", Self::DEFAULT_CROSSHAIR_INERTION),
       armor_piercing_factor: section.read_or("ap_modifier", 1.0),
+      hit_probability: section.read_or("hit_probability_gd_novice", 1.0),
       pdm: WeaponPdm::read(section),
     }
   }

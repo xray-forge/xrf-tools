@@ -209,6 +209,7 @@ fn a_rifle_reads_its_ballistics_and_a_round_its_factors() {
   assert_eq!(ballistics.get_hit_power(Difficulty::Master), 0.6);
   assert_eq!(ballistics.bullet_speed, 900.0);
   assert_eq!(ballistics.armor_piercing_factor, 1.5);
+  assert_eq!(ballistics.hit_probability, 0.8, "the novice's at every difficulty");
   assert_eq!(ballistics.pdm.base, 2.0);
   assert_eq!(ballistics.pdm.buckshot, 1.0, "no buckshot factor given");
   assert_eq!(

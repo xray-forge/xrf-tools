@@ -9,7 +9,8 @@ Firearms as monolith's `CWeapon`, `CWeaponMagazined`, `CWeaponShotgun` and `CWea
 - **`WeaponConfigs`** reads:
   - every firearm section (`WeaponConfig`): rate of fire and burst rate, fire modes, magazine, ammo classes, the
     misfire curve, wear per shot, addons ([xrf-weapon](../../../../crates/xrf-weapon/README.md)), sounds, flame and flash, recoil, and ballistics (dispersion, hit power
-    by difficulty, impulse, range, bullet speed, crosshair inertia, piercing and the holder's dispersion factors);
+    by difficulty, impulse, range, bullet speed, crosshair inertia, piercing, the chance to hit the player and the
+    holder's dispersion factors);
   - each HUD section the firearms name (`WeaponHudConfig`): the first-person model and its `anm_*` motions;
   - each ammo section they load (`AmmoConfig`): the cartridge factors, piercing, pellets, wear and ricochet;
   - `[actor]`'s own dispersion (`ShooterAccuracy`).

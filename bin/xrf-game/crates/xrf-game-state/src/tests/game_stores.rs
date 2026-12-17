@@ -25,6 +25,7 @@ fn entering_a_level_drops_the_bullets_and_corpses_left_and_updates_a_life_at_onc
     impulse: 100.0,
     range: 500.0,
     armor_piercing: 0.5,
+    hit_probability: 1.0,
     pellets: 1,
     is_ricochet_allowed: true,
   };

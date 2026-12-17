@@ -56,7 +56,7 @@ depends on another.
 - **`Shot`**: a round leaving a barrel, as X-Ray's `CShootingObject::FireBullet` receives it. It names the weapon,
   shooter and ammo section, the aim (`ShotAim`: origin and direction in engine space, filled from the holder's eye),
   the dispersion its pellets draw from, and each pellet's speed, power, impulse, range and piercing with the round's
-  factors applied. A shot needs nothing else to fly.
+  factors applied, and the weapon's chance to hit the player from afar. A shot needs nothing else to fly.
 - **`Hit`**: what a creature takes, as X-Ray's `SHit`. It names the target, the object that caused it, the weapon if
   any, the bone hit (none when no bone), the hit kind, the power and the armour piercing.
 - **`ViewState`**: the extra turn recoil gives a creature's view, beyond where its controller faces it. It is game

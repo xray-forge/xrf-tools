@@ -47,6 +47,7 @@ impl GameState {
             objects: &self.world.objects,
             time: *time,
           },
+          player: Some(self.world.player).filter(|player| self.world.objects.is_alive(*player)),
           hits: self.channels.bullet_hits.write(&phase),
         },
       )?,
