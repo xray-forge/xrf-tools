@@ -318,6 +318,9 @@ nothing.
   and keeps reading the snapshot it was given.
 - The cache policy and read trace set on the first `XrayVfs` passed to `XrayVfsHost::new` carry to every later
   snapshot.
+- Reads stay on the calling thread. `XraySearch::read_asset_parallel` alone decodes a large `.xrfdb` entry on every
+  worker of the caller's pool, for a file read whole under no lock a job of that pool may wait for: never inside a
+  `read_parsed` parse or a `OnceLock` being filled.
 
 More flows are documented on their types:
 
@@ -327,15 +330,15 @@ More flows are documented on their types:
 
 ## Errors
 
-| Operation                           | Absent asset                        | Failure                                      |
-| ----------------------------------- | ----------------------------------- | -------------------------------------------- |
-| `find`, `find_beside`               | `Ok(None)`                          | `Err` — invalid path, or a kind with no home |
-| `locate`, `resolve`                 | `Ok(XrayResolution::Missing)`       | `Err` — invalid path or reference            |
-| `read`, `read_asset`                | `Err` (`NotFound` variant)          | `Err` — the source's own read error          |
-| `read_size`, `read_recorded_crc`    | `None`                              | `None` — a gate discards the difference      |
-| `XraySearchPlan::with_root_mode`    | Empty search path, reported skipped | `Err` — an existing root cannot be planned   |
-| `XraySearchPlan::open`              | n/a                                 | `Err` only when a plan cannot be mounted     |
-| `XrayVfs::commit`, `XrayVfs::apply` | n/a                                 | `Err`, with nothing changed                  |
+| Operation                                   | Absent asset                        | Failure                                      |
+| ------------------------------------------- | ----------------------------------- | -------------------------------------------- |
+| `find`, `find_beside`                       | `Ok(None)`                          | `Err` — invalid path, or a kind with no home |
+| `locate`, `resolve`                         | `Ok(XrayResolution::Missing)`       | `Err` — invalid path or reference            |
+| `read`, `read_asset`, `read_asset_parallel` | `Err` (`NotFound` variant)          | `Err` — the source's own read error          |
+| `read_size`, `read_recorded_crc`            | `None`                              | `None` — a gate discards the difference      |
+| `XraySearchPlan::with_root_mode`            | Empty search path, reported skipped | `Err` — an existing root cannot be planned   |
+| `XraySearchPlan::open`                      | n/a                                 | `Err` only when a plan cannot be mounted     |
+| `XrayVfs::commit`, `XrayVfs::apply`         | n/a                                 | `Err`, with nothing changed                  |
 
 More detail:
 

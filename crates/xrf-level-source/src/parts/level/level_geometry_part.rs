@@ -52,13 +52,30 @@ impl LevelGeometryPart {
     current.parts.release::<Self>();
   }
 
-  /// Reads a level's render geometry, keeping payloads in memory.
+  /// Reads a level's render geometry, keeping payloads in memory. On the calling thread alone, since [`Self::get`] reads
+  /// it inside the part's lock.
   ///
   /// # Errors
   ///
   /// Returns an error when `level.geom` cannot be read.
   pub(crate) fn read(source: &LevelSource, search: &XraySearch) -> XrfResult<LevelGeomSource<InMemoryChunkDataSource>> {
-    LevelGeomSource::open_from_bytes(source.read_file(search, LevelGeomFile::FILE_NAME)?)
-      .map_err(|error| source.create_read_error(LevelGeomFile::FILE_NAME, &error))
+    Self::parse(source, source.read_file(search, LevelGeomFile::FILE_NAME)?)
+  }
+
+  /// Reads a level's render geometry as [`Self::read`] does, decoding `level.geom` on every worker of the pool the call
+  /// runs on, for an open holding no lock ([`LevelSource::read_file_parallel`]).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `level.geom` cannot be read.
+  pub(crate) fn read_parallel(
+    source: &LevelSource,
+    search: &XraySearch,
+  ) -> XrfResult<LevelGeomSource<InMemoryChunkDataSource>> {
+    Self::parse(source, source.read_file_parallel(search, LevelGeomFile::FILE_NAME)?)
+  }
+
+  fn parse(source: &LevelSource, bytes: Vec<u8>) -> XrfResult<LevelGeomSource<InMemoryChunkDataSource>> {
+    LevelGeomSource::open_from_bytes(bytes).map_err(|error| source.create_read_error(LevelGeomFile::FILE_NAME, &error))
   }
 }

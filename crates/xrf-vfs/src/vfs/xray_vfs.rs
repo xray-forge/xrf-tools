@@ -443,6 +443,21 @@ impl XrayVfs {
     self.read_from_mount(mount, source_path, asset.get_logical_path().as_str())
   }
 
+  /// Reads the copy an asset this VFS already resolved names, as [`XrayAssetSource::read_parallel`] reads it, under the
+  /// lock rule that method states.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_asset_bytes`].
+  pub(crate) fn read_asset_bytes_parallel(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
+    let (mount, source_path) = self.locate_copy(asset)?;
+    let bytes: Vec<u8> = mount.get_source().read_parallel(source_path)?;
+
+    self.trace_read(asset.get_logical_path().as_str(), &bytes);
+
+    Ok(bytes)
+  }
+
   /// Reads the copy an asset this VFS already resolved names, as [`XrayAssetSource::read_verified`] reads it.
   ///
   /// # Errors

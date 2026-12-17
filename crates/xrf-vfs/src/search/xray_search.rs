@@ -380,6 +380,22 @@ impl XraySearch {
     self.vfs.read_asset_bytes(asset)
   }
 
+  /// Reads a resolved asset as [`Self::read_asset`] does, decoding a large compressed one on every worker of the Rayon
+  /// pool the call runs on: for a large file read whole, such as a level's geometry.
+  ///
+  /// The caller must hold no lock another job of that pool may wait for, a `OnceLock` being filled included: while it
+  /// waits for the other workers its thread takes up the pool's jobs, and one that waits for that lock never returns.
+  /// A read inside [`Self::read_parsed`]'s parse is under such a lock.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_asset`].
+  pub fn read_asset_parallel(&self, asset: &XrayAsset) -> XrfResult<Vec<u8>> {
+    self.record(|| Some(XrayInputKind::File(asset.get_logical_path().clone())));
+
+    self.vfs.read_asset_bytes_parallel(asset)
+  }
+
   /// Reads a resolved asset as [`Self::read_asset`] does and holds an archived one to the checksum its volume recorded,
   /// for a caller writing the bytes out again.
   ///

@@ -37,7 +37,8 @@ impl DrawnReads {
       || {
         xrf_profiler::scope!("level geometry");
 
-        RecordedRead::of(search, |search| LevelGeometryPart::read(source, search))
+        // An open holds no lock, so the largest file of a level decodes on every worker.
+        RecordedRead::of(search, |search| LevelGeometryPart::read_parallel(source, search))
       },
     );
     let bundle: LevelBundle = bundle?;

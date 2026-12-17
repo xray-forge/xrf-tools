@@ -211,6 +211,13 @@ impl XrayAssetSource for XrayArchiveSource {
     volumes.read_bytes(entry)
   }
 
+  /// Decodes a large LZ4 entry's blocks on the pool's workers; every other entry reads as [`Self::read`] reads it.
+  fn read_parallel(&self, path: &str) -> XrfResult<Vec<u8>> {
+    let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
+
+    volumes.read_bytes_parallel(entry)
+  }
+
   fn read_verified(&self, path: &str) -> XrfResult<Vec<u8>> {
     let (volumes, entry): (ArchiveOpenVolumes<'_>, &ArchiveFileDescriptor) = self.open_entry(path)?;
 
@@ -286,9 +293,10 @@ mod tests {
   use std::sync::Arc;
 
   use xrf_archive::{
-    ArchiveBlockTable, ArchiveDataRoot, ArchiveDescriptor, ArchiveFileDescriptor, ArchiveProject,
-    ArchiveVolumeContents, ArchiveVolumeFormat, XrfdbPayload, XrfdbVolumeWriter,
+    ArchiveBlockTable, ArchiveDataRoot, ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveProject,
+    ArchiveVolumeContents, ArchiveVolumeFormat, XrfdbEncoder, XrfdbPayload, XrfdbVolumeWriter,
   };
+  use xrf_job::testing::create_test_pool;
   use xrf_testing::GeneratedResources;
 
   use super::XrayArchiveSource;
@@ -393,6 +401,29 @@ mod tests {
 
     assert_eq!(source.read_head("noise.ogg", 8).expect("a head"), &contents[..8]);
     assert!(source.read_verified("noise.ogg").is_err());
+  }
+
+  #[test]
+  fn a_large_compressed_entry_reads_the_same_on_every_worker() {
+    let path: PathBuf = GeneratedResources::path("xray_archive_source/parallel.xrfdb");
+    // Text LZ4 shrinks, over enough blocks for the read to take several workers.
+    let contents: Vec<u8> = "configs\\system.ltx = 1\n".repeat(80_000).into_bytes();
+
+    xrf_fs::create_dir_all(path.parent().expect("a parent")).expect("scratch root");
+
+    let mut writer: XrfdbVolumeWriter = XrfdbVolumeWriter::create(&path, "gamedata\\").expect("volume opens");
+    let payload: XrfdbPayload = XrfdbEncoder::new().encode(contents.clone());
+
+    assert_eq!(payload.get_coding(), ArchiveEntryCoding::Lz4);
+
+    writer.write_entry("level.geom", &payload).expect("entry writes");
+    writer.finish().expect("volume closes");
+
+    let source: XrayArchiveSource = XrayArchiveSource::read(&path).expect("volume opens");
+    let read: Vec<u8> = create_test_pool(4).install(|| source.read_parallel("level.geom").expect("a parallel read"));
+
+    assert!(read == contents);
+    assert!(source.read_parallel("missing.geom").is_err());
   }
 
   #[test]

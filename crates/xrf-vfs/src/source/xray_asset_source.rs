@@ -41,6 +41,15 @@ pub trait XrayAssetSource: Debug + Send + Sync {
   /// Reads an existing entry.
   fn read(&self, path: &str) -> XrfResult<Vec<u8>>;
 
+  /// Reads an existing entry as [`Self::read`] does, decoding it on every worker of the Rayon pool the call runs on
+  /// where the source stores it in parts that decode alone. This default reads on the calling thread.
+  ///
+  /// The caller must hold no lock another job of that pool may wait for, a `OnceLock` being filled included: while it
+  /// waits for the other workers its thread takes up the pool's jobs, and one that waits for that lock never returns.
+  fn read_parallel(&self, path: &str) -> XrfResult<Vec<u8>> {
+    self.read(path)
+  }
+
   /// Reads an existing entry and holds it to the checksum the source recorded for it, for a reader that keeps the bytes
   /// rather than using them once. This default has none to hold a loose file to.
   fn read_verified(&self, path: &str) -> XrfResult<Vec<u8>> {

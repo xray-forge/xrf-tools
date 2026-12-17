@@ -89,19 +89,41 @@ impl LevelSource {
       .ok_or_else(|| XrfError::not_found(format!("Level '{}' has no '{file}'", self.get_label())))
   }
 
+  /// Reads a large level file as [`Self::read_file`] does, decoding it on every worker of the Rayon pool the call runs
+  /// on ([`XraySearch::read_asset_parallel`]), so under the lock rule that read states.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_file`].
+  pub(crate) fn read_file_parallel(&self, search: &XraySearch, file: &str) -> XrfResult<Vec<u8>> {
+    self
+      .read_found_file(search, file, XraySearch::read_asset_parallel)?
+      .ok_or_else(|| XrfError::not_found(format!("Level '{}' has no '{file}'", self.get_label())))
+  }
+
   /// Reads a level file through `search`; `None` only when it is missing.
   ///
   /// # Errors
   ///
   /// Returns an error when the file is refused or unreadable.
   pub fn read_optional_file(&self, search: &XraySearch, file: &str) -> XrfResult<Option<Vec<u8>>> {
+    self.read_found_file(search, file, XraySearch::read_asset)
+  }
+
+  /// Finds a level file through `search` and reads it with `read`; `None` only when it is missing.
+  fn read_found_file(
+    &self,
+    search: &XraySearch,
+    file: &str,
+    read: impl FnOnce(&XraySearch, &XrayAsset) -> XrfResult<Vec<u8>>,
+  ) -> XrfResult<Option<Vec<u8>>> {
     let logical_path: XrayLogicalPath = self.to_file_logical_path(file)?;
     let found: Option<XrayAsset> = search
       .find(logical_path.as_str())
       .map_err(|error| XrfError::invalid(format!("Rejected level file '{logical_path}': {error}")))?;
 
     found
-      .map(|asset| search.read_asset(&asset))
+      .map(|asset| read(search, &asset))
       .transpose()
       .map_err(|error| XrfError::invalid(format!("Failed to read level file '{logical_path}': {error}")))
   }
