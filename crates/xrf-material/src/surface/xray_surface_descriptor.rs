@@ -79,6 +79,30 @@ impl XraySurfaceDescriptor {
     }
   }
 
+  /// Every texture it is drawn with, each as the surface names it; one named twice is listed twice.
+  pub fn list_textures(&self) -> Vec<&str> {
+    let bumps = self
+      .bump
+      .iter()
+      .chain(self.detail.iter().filter_map(|detail| detail.bump.as_ref()))
+      .flat_map(|bump| [&bump.bump.reference, &bump.companion.reference]);
+    let terrain = self.terrain.iter().flat_map(|terrain| {
+      std::iter::once(&terrain.mask).chain(terrain.layers.iter().flat_map(|layer| [&layer.reference, &layer.bump]))
+    });
+
+    self
+      .textures
+      .iter()
+      .chain(self.detail.iter().map(|detail| &detail.reference))
+      .chain(bumps)
+      .chain(terrain)
+      .chain(self.samplers.iter().map(|sampler| &sampler.texture))
+      .chain(&self.environment)
+      .map(String::as_str)
+      .filter(|texture| !texture.is_empty())
+      .collect()
+  }
+
   /// The texture its script binds to a sampler of an element, none where it binds none there.
   pub fn find_sampler(&self, element: &str, name: &str) -> Option<&str> {
     self

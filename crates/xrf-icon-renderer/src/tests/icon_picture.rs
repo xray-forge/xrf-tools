@@ -68,3 +68,17 @@ fn an_icon_is_the_file_its_name_asks_for() {
   assert!(encode("wpn_pm.DDS").starts_with(b"DDS "));
   assert!(encode("wpn_pm.png").starts_with(b"\x89PNG"));
 }
+
+#[test]
+fn an_icon_kept_as_a_png_is_read_back_as_it_was() {
+  let icon: RgbaImage = RgbaImage::from_fn(5, 3, |x, y| {
+    image::Rgba([x as u8 * 50, y as u8 * 80, 7, (x * y) as u8 * 30])
+  });
+  let kept: Vec<u8> = IconPicture::encode_png(&icon).expect("the icon encodes");
+
+  assert_eq!(IconPicture::decode_png(&kept).expect("the PNG decodes"), icon);
+  assert!(
+    IconPicture::decode_png(&kept[..kept.len() / 2]).is_err(),
+    "half a file is no icon"
+  );
+}

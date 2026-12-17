@@ -1,3 +1,5 @@
+mod fixtures;
+mod icon_fingerprint;
 mod icon_picture;
 // On Windows the renderer compiles with the DXC an installed application ships, which a test has none of.
 #[cfg(target_os = "macos")]

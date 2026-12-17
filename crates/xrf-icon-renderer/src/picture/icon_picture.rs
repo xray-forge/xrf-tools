@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
-use image::RgbaImage;
+use image::{ImageFormat as PictureFormat, RgbaImage};
 use xrf_dds::{DdsPng, ImageFormat};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
@@ -84,7 +84,27 @@ impl IconPicture {
     if XrayExtension::Dds.matches_path(path) {
       ImageFileWriter::encode_dds(icon, ImageFormat::BC7RgbaUnorm, ImageFileWriter::UI_MIPMAPS)?.write_to_bytes()
     } else {
-      Ok(DdsPng::encode(icon)?.bytes)
+      Self::encode_png(icon)
     }
+  }
+
+  /// `icon` as a PNG, which loses nothing of it.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it cannot be encoded.
+  pub fn encode_png(icon: &RgbaImage) -> XrfResult<Vec<u8>> {
+    Ok(DdsPng::encode(icon)?.bytes)
+  }
+
+  /// The icon a PNG holds.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when `bytes` are no PNG that decodes.
+  pub fn decode_png(bytes: &[u8]) -> XrfResult<RgbaImage> {
+    image::load_from_memory_with_format(bytes, PictureFormat::Png)
+      .map(|icon| icon.into_rgba8())
+      .map_err(|error| XrfError::invalid(format!("An icon's PNG does not decode: {error}")))
   }
 }

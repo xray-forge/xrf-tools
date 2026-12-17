@@ -8,6 +8,8 @@ use xrf_visual::{
   VisualSurfaces,
 };
 
+use crate::scene::ModelFiles;
+
 /// A model with everything a scene draws it by, read once.
 pub struct SceneModel {
   /// What it is called in the log.
@@ -22,18 +24,19 @@ pub struct SceneModel {
 }
 
 impl SceneModel {
-  /// Reads the model a tree holds at `path`, through a `search` of `roots`.
+  /// Reads the model `files` hold at `path`.
   ///
   /// # Errors
   ///
   /// Returns an error when the tree holds no such model or it cannot be read.
-  pub fn read(path: &XrayLogicalPath, search: &XraySearch, roots: &XrayRoots) -> XrfResult<Self> {
+  pub fn read(path: &XrayLogicalPath, files: &ModelFiles) -> XrfResult<Self> {
+    let search: &XraySearch = files.get_search();
     let asset = search
       .find(path.as_str())?
       .ok_or_else(|| XrfError::not_found(format!("The tree holds no model '{path}'")))?;
     let file = search.read_parsed(&asset, OgfFile::read_from_bytes)?;
 
-    Ok(Self::of_file(path.as_str(), &file, search, roots))
+    Ok(Self::of_file(path.as_str(), &file, search, files.get_roots()))
   }
 
   /// The model `file` holds, its references resolved through a `search` of `roots`.

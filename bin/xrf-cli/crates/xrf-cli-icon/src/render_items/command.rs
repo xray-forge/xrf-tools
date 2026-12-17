@@ -1,5 +1,6 @@
 use std::fs::create_dir_all;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use clap::builder::PossibleValuesParser;
@@ -10,11 +11,11 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconRenderer, IconSettings, IconView};
+use xrf_icon_renderer::{IconModel, IconPicture, IconSettings, IconView, ModelFiles, OffscreenRenderer};
 use xrf_item::{Item, ItemList};
 use xrf_job::JobScope;
 use xrf_output::OutputOptions;
-use xrf_vfs::{XrayMountMode, XrayRoots};
+use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
 use crate::arguments::IconPictureArguments;
 use crate::icon_rendering::IconRendering;
@@ -81,13 +82,16 @@ impl GenericCommand for RenderItemsCommand {
     let format: &String = matches
       .get_one::<String>("format")
       .expect("Expected the format to default");
-    let rendering: IconRendering = IconRendering::open(XrayRoots::from_paths(
-      InputArgument::list_of(matches).into_iter().cloned(),
-      XrayRootsArguments::source_of(matches)?,
-    ))?;
+    let files: ModelFiles = ModelFiles::open(
+      Arc::new(XrayVfsHost::default()),
+      XrayRoots::from_paths(
+        InputArgument::list_of(matches).into_iter().cloned(),
+        XrayRootsArguments::source_of(matches)?,
+      ),
+    )?;
     let items: Vec<Item> = ItemList::read(
-      &rendering.search,
-      rendering.roots.describe(),
+      files.get_search(),
+      files.get_roots().describe(),
       LtxDialectArgument::of(matches),
     )?
     .items;
@@ -108,7 +112,7 @@ impl GenericCommand for RenderItemsCommand {
 
     xrf_output::info!(output, "Drawing the icons of {} items", selected.len());
 
-    let renderer: IconRenderer = rendering.start_renderer()?;
+    let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
     let icons: StagedBatch = StagedBatch::default();
     let working: JobScope = CliJob::for_output(&output).enter("Drawing icons", Some(selected.len() as u64));
     let mut rendered: Vec<String> = Vec::new();
@@ -118,8 +122,8 @@ impl GenericCommand for RenderItemsCommand {
 
     for (item, name) in selected.into_iter().zip(names) {
       let settings: IconSettings = IconPictureArguments::of(matches, IconView::of_category(item.category));
-      let drawn: XrfResult<RgbaImage> = IconModel::read_item(item, &rendering.search, &rendering.roots)
-        .and_then(|model| renderer.render(&model, &settings, item.icon.cells));
+      let drawn: XrfResult<RgbaImage> = IconModel::read_item(item, &files)
+        .and_then(|model| renderer.get_icons().render(&model, &settings, item.icon.cells));
 
       working.advance();
 

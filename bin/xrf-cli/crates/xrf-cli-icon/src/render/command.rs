@@ -8,11 +8,11 @@ use xrf_cli_core::arguments::{InputArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconSettings, SceneModel};
+use xrf_icon_renderer::{IconModel, IconPicture, IconSettings, ModelFiles, OffscreenRenderer, SceneModel};
 use xrf_item::ItemCells;
 use xrf_ogf::OgfFile;
 use xrf_output::OutputOptions;
-use xrf_vfs::{XrayMountMode, XrayRoots};
+use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
 use crate::icon_rendering::IconRendering;
@@ -105,7 +105,8 @@ impl GenericCommand for RenderCommand {
 
     WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
 
-    let rendering: IconRendering = IconRendering::open(
+    let files: ModelFiles = ModelFiles::open(
+      Arc::new(XrayVfsHost::default()),
       XrayRoots::from_paths(
         matches.get_one::<PathBuf>("gamedata").cloned(),
         XrayRootsArguments::source_of(matches)?,
@@ -115,17 +116,20 @@ impl GenericCommand for RenderCommand {
     let model: Arc<SceneModel> = Arc::new(SceneModel::of_file(
       &format_path(source).to_string(),
       &OgfFile::read_from_path(source)?,
-      &rendering.search,
-      &rendering.roots,
+      files.get_search(),
+      files.get_roots(),
     ));
 
     if let Some(unknown) = hidden.iter().find(|bone| !model.has_bone(bone)) {
       return Err(XrfError::not_found(format!("The model has no bone '{unknown}'")).into());
     }
 
-    let model: IconModel = IconModel::new(model, |bone| hidden.iter().any(|it| *it == bone))?;
+    let model: IconModel = IconModel::new(model, Arc::clone(files.get_vfs()), |bone| {
+      hidden.iter().any(|it| *it == bone)
+    })?;
     let settings: IconSettings = IconPictureArguments::of(matches, IconViewArguments::of(matches));
-    let icon: RgbaImage = rendering.start_renderer()?.render(&model, &settings, cells)?;
+    let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
+    let icon: RgbaImage = renderer.get_icons().render(&model, &settings, cells)?;
 
     StagedFile::write_creating_directories(destination, &IconPicture::encode(&icon, destination)?)?;
     context.set_result(|| IconRenderReport::new(source, destination, icon.dimensions()))?;

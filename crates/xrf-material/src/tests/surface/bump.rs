@@ -44,6 +44,16 @@ fn a_lightmapped_surface_binds_its_base_texture_pair_and_shades_with_its_model()
 }
 
 #[test]
+fn lists_the_textures_a_surface_is_drawn_with() {
+  let tree: FixtureTree = bumped_tree(
+    "surface_textures_listed",
+    ShaderBlenderFixture::of(ShaderBlenderClass::DEFAULT, "default"),
+  );
+
+  assert_eq!(describe(&tree, "default").list_textures(), [BASE, BUMP, COMPANION]);
+}
+
+#[test]
 fn every_class_compiling_through_uber_deffer_binds_the_pair() {
   for (case, name, blender) in [
     (
