@@ -119,11 +119,13 @@ fn reads_and_writes_a_supplied_choice_as_its_word() {
 }
 
 #[test]
-fn writes_a_fraction_in_its_shortest_text_a_whole_one_with_a_point() {
+fn writes_a_fraction_in_its_shortest_text() {
   let kind: SettingKind = number(false);
   let format = |value: f32| SettingWords::format(&kind, Some(&SettingValue::Fraction(value)));
 
-  assert_eq!(format(1.0), "1.0");
+  assert_eq!(format(1.0), "1");
+  assert_eq!(format(63.0), "63");
+  assert_eq!(format(1.9), "1.9");
   assert_eq!(format(0.7), "0.7");
   assert_eq!(format(0.00001), "0.00001");
   assert_eq!(SettingWords::format(&kind, None), "none");

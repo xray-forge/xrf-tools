@@ -8,12 +8,13 @@ import { EquipmentDraftPanel } from "@/tools/sprite-equipment-editor/components/
 import { EquipmentFindingsPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentFindingsPanel";
 import { EquipmentIconPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentIconPanel";
 import { EquipmentSpritesPanel } from "@/tools/sprite-equipment-editor/components/panels/EquipmentSpritesPanel";
+import { EEquipmentPanelId } from "@/tools/sprite-equipment-editor/lib/panels/equipment-panel-id";
 
 /** The panels the sprite editor offers. */
 export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
   {
     icon: <ListIcon />,
-    id: "sprites",
+    id: EEquipmentPanelId.SPRITES,
     isOpenByDefault: true,
     label: "Sprites",
     side: "left",
@@ -21,19 +22,19 @@ export const SPRITE_EQUIPMENT_EDITOR_PANELS: Array<IShellPanel> = [
   },
   {
     icon: <Inventory2Icon />,
-    id: "icon",
+    id: EEquipmentPanelId.ICON,
     label: "Icon",
     render: () => <EquipmentIconPanel />,
   },
   {
     icon: <AutoAwesomeIcon />,
-    id: "new-sheet",
+    id: EEquipmentPanelId.DRAFT,
     label: "New sheet",
     render: () => <EquipmentDraftPanel />,
   },
   {
     icon: <WarningIcon />,
-    id: "problems",
+    id: EEquipmentPanelId.PROBLEMS,
     label: "Problems",
     render: () => <EquipmentFindingsPanel />,
   },

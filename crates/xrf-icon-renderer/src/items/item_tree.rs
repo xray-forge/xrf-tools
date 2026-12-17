@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_item::{Item, ItemList};
+use xrf_item::{Item, ItemIconRender, ItemList};
 use xrf_ltx::{LtxDialect, LtxResolution};
 use xrf_vfs::XrayLogicalPath;
 
@@ -12,7 +12,8 @@ use crate::settings::{IconRenderConfig, ModelRest};
 /// A tree whose items are drawn: its files, the configs declaring the items, and the items.
 pub struct ItemTree {
   pub files: ModelFiles,
-  pub configs: Arc<LtxResolution>,
+  /// With where each field was written.
+  pub configs: LtxResolution,
   pub list: ItemList,
 }
 
@@ -23,8 +24,7 @@ impl ItemTree {
   ///
   /// Returns an error when the configs do not resolve, or declare a sheet no icon can be read from.
   pub fn read(files: ModelFiles, dialect: Arc<dyn LtxDialect>) -> XrfResult<Self> {
-    let configs: Arc<LtxResolution> =
-      ItemList::read_configs(files.get_search(), files.get_roots().describe(), dialect)?;
+    let configs: LtxResolution = ItemList::explain_configs(files.get_search(), files.get_roots().describe(), dialect)?;
     let list: ItemList = ItemList::of_configs(&configs.ltx, files.get_search())?;
 
     Ok(Self { files, configs, list })
@@ -44,7 +44,18 @@ impl ItemTree {
       configured: IconRenderConfig::read_item(&self.configs.ltx, item, &find_rest)?.unwrap_or_else(|| standard.clone()),
       item: item.clone(),
       standard,
+      follows: self.iter_drawn_as(item).skip(1).map(String::from).collect(),
     })
+  }
+
+  /// The sections that may name what `item` is drawn by, its own first and then those it inherits from; the first that
+  /// does decides.
+  pub fn iter_drawn_as<'s>(&'s self, item: &'s Item) -> impl Iterator<Item = &'s str> {
+    self
+      .configs
+      .provenance
+      .list_lineage(&item.section, ItemIconRender::KEY)
+      .into_iter()
   }
 
   /// How the model at `path` rests, which turns an outfit or a helmet.

@@ -10,7 +10,8 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Use the grid and zoom controls to inspect the sheet. Select a cell to see the sections using it.",
     "Open `New sheet` to draw every item from its model. Compare the new sheet with the open one slot by slot, then " +
       "save it as a `.dds` or a `.png`.",
-    "Pick an item and open `Icon` to turn and light its model. Save it into the item's configs once it looks right.",
+    "Pick an item and open `Icon` to turn and light its model. Change as many items as needed, then select `Save " +
+      "items` to write them all into their configs at once.",
     "After editing loose icons outside the application, use `Repack sprite` and confirm the displayed source and output.",
   ],
   nuances: [
@@ -18,8 +19,11 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
       "saved, discarded or made again, and nothing is written before it is saved.",
     "Each slot of a new sheet shows the look most of its items share. Where there is none, or no item has a model, it " +
       "keeps the old picture and the panel says why.",
-    "An icon's settings are written beside the item, or into the section it already names. The game, the next new " +
-      "sheets and the items inheriting from it are drawn by them. A new sheet on screen has the item drawn again.",
+    "Every change is a step of `Undo` and `Redo`, which pick the item it changed, also past a save. Items changed " +
+      "and not saved are marked in `Sprites`.",
+    "An icon's settings are written into the section the item names where that section draws it alone, else into a " +
+      "new section beside it. Items inheriting from it are drawn as it is, on screen and in the game.",
+    "A new sheet draws items as they are changed, saved or not, and draws them again once a change rests.",
     "A picture file of the item's own is shown in place of its model, whatever the settings say.",
     "A finer new sheet needs its cell size in the configs, and only engines that read it can show the sheet.",
     "Opening reads the sprite and configuration without writing either file.",
@@ -31,7 +35,8 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
   limitations: [
     "Single icons cannot be painted or replaced here, nor their configuration coordinates edited. Make those changes " +
       "in the source files.",
-    "Archived configs and `DLTX` patches cannot be saved into. Settings saved into a built game folder are lost with " +
+    "Archived configs and `DLTX` patches cannot be saved into, and a save writes nothing where a config changed since " +
+      "it was read. Settings saved into a built game folder are lost with " +
       "the next build, so save them into the configs it is built from.",
     "Repack overwrites the open DDS and has no undo. Use the equipment sprite packer to choose another output path.",
   ],

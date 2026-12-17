@@ -19,6 +19,7 @@ import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/s
 import { mockImageLoading } from "@/fixtures/mocks/image.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockShownEquipmentSprite } from "@/tools/sprite-equipment-editor/fixtures/editor.mocks";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
@@ -52,6 +53,7 @@ function renderPanel(sheet: EquipmentSpriteMetadata): ReturnType<typeof renderWi
       SpriteEquipmentPackerService,
       { token: SpriteEquipmentEditorService, type: "Instance", value: TestSpriteEquipmentEditorService },
       EquipmentGridService,
+      EquipmentDocumentService,
       EquipmentDraftService,
       EquipmentSheetViewService,
     ],

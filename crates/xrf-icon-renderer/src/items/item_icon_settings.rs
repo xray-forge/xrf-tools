@@ -13,4 +13,7 @@ pub struct ItemIconSettings {
   pub configured: IconRenderConfig,
   /// As any item of its category and model is drawn unless its configs say otherwise.
   pub standard: IconRenderConfig,
+  /// The sections it is drawn as while its own says nothing of that, the first to say anything deciding: giving one of
+  /// them another render gives it to this item too. None where it says it itself.
+  pub follows: Vec<String>,
 }

@@ -1,12 +1,11 @@
 import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
-import { BoundAction, comparer, Computed, flowResult, Observable, reaction, RefObservable } from "@wirestate/mobx";
+import { BoundAction, comparer, Computed, Observable, reaction, RefObservable } from "@wirestate/mobx";
 import { AsyncState } from "@xrf/async";
 import { transformError } from "@xrf/errors";
-import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
+import { call, LatestFlow, TFlow } from "@xrf/flow";
 import { fetchBulk } from "@xrf/ipc";
-import { itemsCommands } from "@xrf/ipc/commands/items";
 import { itemsBulkRoutes } from "@xrf/ipc/commands/items-bulk";
-import { ItemRequest, SavedIconRender } from "@xrf/ipc/types/xrf-editor-items";
+import { ItemRequest } from "@xrf/ipc/types/xrf-editor-items";
 import { EquipmentSpriteMetadata } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { IconRenderConfig, ItemIconSettings } from "@xrf/ipc/types/xrf-icon-renderer";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
@@ -15,23 +14,17 @@ import { Maybe, Nullable } from "@xrf/types";
 
 import {
   DEFAULT_ICON_SETTINGS,
-  ICON_EDIT_REST,
+  describeIconChange,
   IIconSettings,
+  restIconEdit,
   toIconRender,
   toIconSettings,
 } from "@/core/icons/lib/icon-settings";
-import { CommandOperation } from "@/core/operations/lib/command-operation";
-import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
-
-/** An item as it was read, and what it was asked for by. */
-interface IReadItemIcon {
-  request: ItemRequest;
-  settings: ItemIconSettings;
-}
 
 /** What an icon is drawn of. */
 interface IEquipmentIconShot {
@@ -41,19 +34,12 @@ interface IEquipmentIconShot {
 }
 
 /**
- * How the icon of the item picked on the sheet is drawn from its model: read from its configs, changed and looked at
- * here, and written back into them once saved. What is changed of an item is kept while others are looked at, and lost
- * once another sheet is opened.
+ * The item picked on the sheet, how its icon is drawn as the document says, and the picture of it. A change made here
+ * is a step of the document, named after the item and the setting.
  */
 @Injectable()
 export class EquipmentIconService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
-
-  /** Reading the item picked. */
-  public readonly reading: CommandOperation<IReadItemIcon> = new CommandOperation(this.log);
-
-  /** Writing it into its configs. */
-  public readonly saving: CommandOperation<SavedIconRender> = new CommandOperation(this.log);
 
   /** An object URL of the icon last drawn, kept while the next one is; this service's to let go. */
   @RefObservable()
@@ -63,15 +49,12 @@ export class EquipmentIconService {
   @Observable()
   private isShown: boolean = false;
 
-  /** What is changed and not saved, by the section declaring the item. */
-  @RefObservable()
-  private edits: ReadonlyMap<string, IIconSettings> = new Map();
-
   private followed: Array<() => void> = [];
 
   public constructor(
     private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
     private readonly gridService: EquipmentGridService = inject(EquipmentGridService),
+    private readonly documentService: EquipmentDocumentService = inject(EquipmentDocumentService),
     private readonly draftService: EquipmentDraftService = inject(EquipmentDraftService),
     private readonly viewService: EquipmentSheetViewService = inject(EquipmentSheetViewService)
   ) {}
@@ -93,17 +76,15 @@ export class EquipmentIconService {
   /** It as its configs describe it, or null until they are read. */
   @Computed()
   public get item(): Nullable<ItemIconSettings> {
-    const read: Nullable<IReadItemIcon> = this.reading.value;
-
-    return read && comparer.structural(read.request, this.request) ? read.settings : null;
+    return (this.sprite && this.documentService.document.source?.items.get(this.sprite.section)) ?? null;
   }
 
   /** How its icon is drawn here, saved or not; null until its configs are read. */
   @Computed()
   public get settings(): Nullable<IIconSettings> {
-    const { item } = this;
+    const render: Nullable<IconRenderConfig> = this.item && this.documentService.getRender(this.item.item.section);
 
-    return item && (this.edits.get(item.item.section) ?? toIconSettings(item.configured));
+    return render && toIconSettings(render);
   }
 
   /** What each of its settings goes back to: how any item of its kind is drawn. */
@@ -112,10 +93,10 @@ export class EquipmentIconService {
     return this.item ? toIconSettings(this.item.standard) : DEFAULT_ICON_SETTINGS;
   }
 
-  /** Whether it is drawn here otherwise than its configs say. */
+  /** Whether its own section is changed and not saved. */
   @Computed()
   public get isChanged(): boolean {
-    return Boolean(this.item && !comparer.structural(this.settings, toIconSettings(this.item.configured)));
+    return Boolean(this.item && this.documentService.renders.isEdited(this.item.item.section));
   }
 
   /** Whether it names a model to be drawn from. */
@@ -124,32 +105,37 @@ export class EquipmentIconService {
     return Boolean(this.item?.configured.visual ?? this.item?.item.visual);
   }
 
-  /** Who is asked for, or null while nobody looks at an item of a game folder. */
+  /** Why its configs could not be read, else why the new sheet could not draw it again, or null. */
   @Computed()
-  private get request(): Nullable<ItemRequest> {
-    const sheet: Nullable<EquipmentSpriteMetadata> = this.editorService.sprite.value;
+  public get failure(): Nullable<string> {
+    const section: Nullable<string> = this.sprite?.section ?? null;
 
-    return this.isShown && sheet?.canCompose && this.sprite
-      ? { isDltx: sheet.open.isDltx, roots: sheet.open.roots, section: this.sprite.section }
-      : null;
+    return section && (this.documentService.findFailure(section) ?? this.draftService.findFailure(section));
   }
 
   /** The icon to draw, as fine as the new sheet is. */
   @Computed()
   private get shot(): Nullable<IEquipmentIconShot> {
-    const { item, request, settings } = this;
+    const sheet: Nullable<EquipmentSpriteMetadata> = this.editorService.sprite.value;
+    const { item } = this;
+    const render: Nullable<IconRenderConfig> = item && this.documentService.getRender(item.item.section);
 
-    return item && request && settings && this.hasModel
-      ? { density: this.draftService.density, item: request, render: toIconRender(settings, item.configured) }
+    return this.isShown && sheet && item && render && this.hasModel
+      ? {
+          density: this.draftService.density,
+          item: { isDltx: sheet.open.isDltx, roots: sheet.open.roots, section: item.item.section },
+          render,
+        }
       : null;
   }
 
   @OnProvision()
   public onProvision(): void {
     this.followed = [
-      reaction(() => this.request, this.read, { equals: comparer.structural, fireImmediately: true }),
+      reaction(() => (this.isShown ? (this.sprite?.section ?? null) : null), this.documentService.look, {
+        fireImmediately: true,
+      }),
       reaction(() => this.shot, this.draw, { equals: comparer.structural, fireImmediately: true }),
-      reaction(() => this.editorService.sprite.value?.open ?? null, this.forgetEdits, { equals: comparer.structural }),
     ];
   }
 
@@ -186,89 +172,46 @@ export class EquipmentIconService {
    */
   @BoundAction()
   public change(change: Partial<IIconSettings>): void {
-    if (this.item && this.settings) {
-      this.edits = new Map(this.edits).set(this.item.item.section, { ...this.settings, ...change });
+    if (this.settings) {
+      const next: IIconSettings = { ...this.settings, ...change };
+
+      this.put(`Change ${describeIconChange(this.settings, next)}`, next);
     }
   }
 
   /** Draws the item as any of its kind is. */
   @BoundAction()
   public reset(): void {
-    this.change(this.defaults);
+    this.put("Reset icon", this.defaults);
   }
 
   /** Draws the item as its configs say again. */
   @BoundAction()
   public revert(): void {
-    if (this.item) {
-      this.forget(this.item.item.section);
+    const { item } = this;
+
+    if (item) {
+      this.documentService.document.edit(`Discard changes of ${item.item.section}`, () =>
+        this.documentService.renders.revert([item.item.section])
+      );
     }
   }
 
-  /** Writes how the item is drawn into its configs, and draws it so on the new sheet where there is one. */
-  @LeadingFlow("saving")
-  public *save(): TFlow {
-    const { item, request, settings } = this;
+  /**
+   * Draws the item otherwise, as one step of the document.
+   *
+   * @param action - What the step does, which the item is named after: "Change yaw".
+   * @param settings - How the item is to be drawn.
+   */
+  private put(action: string, settings: IIconSettings): void {
+    const { item } = this;
+    const render: Nullable<IconRenderConfig> = item && this.documentService.getRender(item.item.section);
 
-    if (!item || !request || !settings) {
-      return;
+    if (item && render && this.documentService.canEdit) {
+      this.documentService.document.edit(`${action} of ${item.item.section}`, () =>
+        this.documentService.renders.change({ [item.item.section]: toIconRender(settings, render) })
+      );
     }
-
-    const { section } = request;
-    const completion: TCommandCompletion<SavedIconRender> = yield* this.saving.run({
-      command: () => itemsCommands.saveIconRender(request, toIconRender(settings, item.configured)),
-      failure: "Could not save how the icon is drawn",
-      name: "Save icon render",
-      subject: section,
-      success: (saved: SavedIconRender) => ({
-        details: `[${saved.section}] of ${saved.path}`,
-        title: `Saved how ${section} is drawn`,
-      }),
-    });
-
-    if (completion.error !== null) {
-      return;
-    }
-
-    // Only once it is read again, or what was saved would be drawn as it was before in between. Picking another item
-    // meanwhile reads that one instead.
-    yield* call(flowResult(this.read(this.request)));
-
-    if (comparer.structural(this.edits.get(section), settings)) {
-      this.forget(section);
-    }
-
-    this.draftService.redraw(section);
-  }
-
-  /** Forgets what is changed of one item. */
-  @BoundAction()
-  private forget(section: string): void {
-    const edits: Map<string, IIconSettings> = new Map(this.edits);
-
-    edits.delete(section);
-    this.edits = edits;
-  }
-
-  /** Forgets what is changed of every item: another sheet is open. */
-  @BoundAction()
-  private forgetEdits(): void {
-    this.edits = new Map();
-  }
-
-  /** Reads the item asked for, latest wins; none leaves the last one read. */
-  @LatestFlow()
-  private *read(request: Nullable<ItemRequest>): TFlow {
-    if (!request) {
-      return;
-    }
-
-    yield* this.reading.run({
-      command: async () => ({ request, settings: await itemsCommands.readIcon(request) }),
-      failure: "Could not read how the item's icon is drawn",
-      name: "Read item icon",
-      subject: request.section,
-    });
   }
 
   /** Draws the icon once its edit rests, latest wins; none to draw lets the last one go. */
@@ -283,7 +226,7 @@ export class EquipmentIconService {
     this.picture = this.picture.asLoading();
 
     try {
-      yield* call(new Promise<void>((resolve) => setTimeout(resolve, ICON_EDIT_REST)));
+      yield* call(restIconEdit());
 
       const png: ArrayBuffer = yield* call(fetchBulk(itemsBulkRoutes.drawIcon(shot.item, shot.render, shot.density)));
 

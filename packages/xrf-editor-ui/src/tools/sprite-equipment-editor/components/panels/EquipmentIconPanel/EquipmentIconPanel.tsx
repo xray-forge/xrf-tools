@@ -8,7 +8,6 @@ import { EditorPopoverSelectRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
 import { RestartAltIcon } from "@xrf/ui/icons/restart-alt";
-import { SaveIcon } from "@xrf/ui/icons/save";
 import { UndoIcon } from "@xrf/ui/icons/undo";
 import { MenuItem } from "@xrf/ui/menu";
 import { ReactElement, useCallback, useEffect } from "react";
@@ -18,6 +17,7 @@ import { IconSettingsReference } from "@/core/icons/components/IconSettingsRefer
 import { IconViewControls } from "@/core/icons/components/IconViewControls";
 import { IIconSettings, TIconLook } from "@/core/icons/lib/icon-settings";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
@@ -25,8 +25,8 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 import { EquipmentIconPictures } from "./EquipmentIconPictures";
 
 /**
- * Changes how the picked item's icon is drawn from its model, shows it at once, and saves it into the item's configs.
- * The pictures stay in sight over the settings they are drawn by.
+ * Changes how the picked item's icon is drawn from its model and shows it at once; the tool's Save writes it into the
+ * item's configs. The pictures stay in sight over the settings they are drawn by.
  */
 export function EquipmentIconPanel({
   "data-testid": dataTestId = "equipment-icon-panel",
@@ -36,11 +36,11 @@ export function EquipmentIconPanel({
   const editorService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
   const iconService: EquipmentIconService = useInjection(EquipmentIconService);
+  const documentService: EquipmentDocumentService = useInjection(EquipmentDocumentService);
 
-  const { defaults, hasModel, isChanged, item, sprite } = iconService;
+  const { defaults, failure, hasModel, isChanged, item, sprite } = iconService;
+  const { canEdit } = documentService;
   const settings: Nullable<IIconSettings> = hasModel ? iconService.settings : null;
-  const { error } = iconService.reading;
-  const isBusy: boolean = iconService.saving.isLoading || iconService.reading.isLoading;
 
   const onLookChange = useCallback((look: TIconLook) => iconService.change({ look }), [iconService]);
 
@@ -76,7 +76,7 @@ export function EquipmentIconPanel({
             label={"Reset icon"}
             description={"Draw it as any item of its kind is drawn"}
             icon={<RestartAltIcon />}
-            isDisabled={!settings || comparer.structural(settings, defaults)}
+            isDisabled={!canEdit || !settings || comparer.structural(settings, defaults)}
             onClick={iconService.reset}
           />
 
@@ -86,14 +86,6 @@ export function EquipmentIconPanel({
             icon={<UndoIcon />}
             isDisabled={!isChanged}
             onClick={iconService.revert}
-          />
-
-          <EditorIconAction
-            label={"Save to configs"}
-            description={"Write how it is drawn into the item's configs, which the game and the next sheets read"}
-            icon={<SaveIcon />}
-            isDisabled={!isChanged || isBusy}
-            onClick={() => void iconService.save()}
           />
         </>
       }
@@ -125,11 +117,17 @@ export function EquipmentIconPanel({
 
           <EquipmentIconPictures className={"mt-2"} />
 
-          {error ? (
+          {failure ? (
             <Alert className={"mt-2 wrap-anywhere"} severity={"error"}>
-              {error.message}
+              {failure}
             </Alert>
           ) : null}
+
+          {canEdit ? null : (
+            <Alert className={"mt-2"} severity={"info"}>
+              The configs are patched by DLTX files, so how an item is drawn is shown here but not changed.
+            </Alert>
+          )}
         </EditorPanelSection>
 
         {settings ? (

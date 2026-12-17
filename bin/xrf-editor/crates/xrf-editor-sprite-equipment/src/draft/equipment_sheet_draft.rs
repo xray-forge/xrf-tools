@@ -6,7 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::session::SessionId;
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree};
+use xrf_icon_renderer::{IconRenderer, ItemRenders, ItemTree};
 use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, ItemIconPictures};
@@ -21,8 +21,8 @@ pub struct EquipmentSheetDraft {
 }
 
 impl EquipmentSheetDraft {
-  /// Makes the sheet of `tree` for the open sheet `sheet_id`, `density` pixels a cell, as the game would show its items:
-  /// a picture of their own, else their model as their configs say it is drawn.
+  /// Makes the sheet of the tree of `renders` for the open sheet `sheet_id`, as fine as they are drawn, as the game would
+  /// show its items: a picture of their own, else their model drawn as `renders` say.
   ///
   /// Waits for `icons` to draw each model, so it runs off the application's pool.
   ///
@@ -32,13 +32,12 @@ impl EquipmentSheetDraft {
   /// stopped.
   pub fn compose(
     sheet_id: SessionId,
-    density: u32,
-    tree: &ItemTree,
+    renders: &ItemRenders<'_>,
     icons: &mut IconRenderer,
     job: JobHandle,
   ) -> XrfResult<Self> {
-    let renders: ItemRenders<'_> = ItemRenders::of_configs(tree, IconQuality::of_density(density));
-    let sheet: EquipmentSheet = Self::create_composer(tree, density, job).compose(
+    let tree: &ItemTree = renders.get_tree();
+    let sheet: EquipmentSheet = Self::create_composer(tree, renders.get_quality().density, job).compose(
       &EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items),
       &|item| renders.find_model(item),
       &mut |item| renders.draw(item, icons),
@@ -47,18 +46,31 @@ impl EquipmentSheetDraft {
     Self::new(sheet_id, tree.list.cell_size, sheet)
   }
 
-  /// This sheet with the slots of the item `section` made again as the configs of `tree`, its trees as they now stand,
-  /// say it is drawn, and those of every other item drawn by the same section of them.
+  /// This sheet with the slots of the items `sections` made again as `renders` say they are drawn, the tree of those as
+  /// its files now stand, and of every other item that follows how one of them is drawn or shares the section drawing
+  /// it.
   ///
   /// # Errors
   ///
   /// As [`Self::compose`], and an error when the tree has no such item or places one where this sheet has no slot.
-  pub fn redraw(&self, tree: &ItemTree, section: &str, icons: &mut IconRenderer) -> XrfResult<Self> {
+  pub fn redraw(&self, renders: &ItemRenders<'_>, sections: &[String], icons: &mut IconRenderer) -> XrfResult<Self> {
     let EquipmentSheetDraftMetadata { sheet_id, density, .. } = self.metadata;
-    let renders: ItemRenders<'_> = ItemRenders::of_configs(tree, IconQuality::of_density(density));
-    let render: &ItemIconRender = &tree.list.require(section)?.icon_render;
+    let tree: &ItemTree = renders.get_tree();
+    let mut named: Vec<&ItemIconRender> = Vec::new();
+
+    for section in sections {
+      let render: &ItemIconRender = &tree.list.require(section)?.icon_render;
+
+      if matches!(render, ItemIconRender::Section { .. }) {
+        named.push(render);
+      }
+    }
+
     let is_drawn_alike = |item: &Item| {
-      item.section == section || (matches!(render, ItemIconRender::Section { .. }) && item.icon_render == *render)
+      named.contains(&&item.icon_render)
+        || tree
+          .iter_drawn_as(item)
+          .any(|drawn| sections.iter().any(|it| it == drawn))
     };
     let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items)
       .into_iter()

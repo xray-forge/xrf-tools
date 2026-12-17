@@ -1,10 +1,11 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { AssetSource } from "#/types/xrf-editor-core";
+import { IconRenderConfig, ItemIconSettings } from "#/types/xrf-icon-renderer";
 import { JobOutcome } from "#/types/xrf-job";
 import { SessionId } from "#/types/xrf-session";
 import { EquipmentSheetPicture, EquipmentSprite } from "#/types/xrf-sprite";
-import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
+import { XrayAsset, XrayLogicalPath, XrayRoots } from "#/types/xrf-vfs";
 
 /** Making an equipment sprite sheet from its items, their models drawn. */
 export const SPRITE_EQUIPMENT_JOB_COMPOSE = "sprite-equipment.compose" as const;
@@ -17,6 +18,25 @@ export type EquipmentDraftEntry = {
   /** What to ask its image by; another once it is drawn again. */
   imageId: string;
   picture: EquipmentSheetPicture;
+};
+
+/** An item asked for whose configs could not be read. */
+export type EquipmentItemFailure = {
+  /** The section declaring the item. */
+  section: string;
+  reason: string;
+};
+
+/** How the configs draw the items asked for, each read on its own: one whose configs are wrong fails alone. */
+export type EquipmentItemsRead = {
+  items: Array<ItemIconSettings>;
+  failures: Array<EquipmentItemFailure>;
+};
+
+/** What a save of how items are drawn wrote, and those items as the files say once it did. */
+export type EquipmentItemsSaved = {
+  files: Array<XrayLogicalPath>;
+  read: EquipmentItemsRead;
 };
 
 /** Everything the editor is told about one draft. */
@@ -110,6 +130,8 @@ export type SpriteEquipmentComposeRequest = {
   sheetId: SessionId;
   /** Pixels a grid cell of the new sheet spans. */
   density: number;
+  /** How items not yet saved are drawn, by section, in place of their configs. */
+  unsaved: { [key in string]: IconRenderConfig };
 };
 
 /** The complete identity and inputs of one sprite opening. */
@@ -129,12 +151,14 @@ export type SpriteEquipmentPackRequest = {
   isDltx: boolean;
 };
 
-/** Which item of which draft to draw again. */
+/** Which items of which draft to draw again, and how. */
 export type SpriteEquipmentRedrawRequest = {
   /** The handle the draft with the item drawn again is held under. */
   sessionId: SessionId;
   /** The draft it is drawn again in, which stays as it was. */
   draftId: SessionId;
-  /** The section declaring the item. */
-  section: string;
+  /** The sections declaring the items. */
+  sections: Array<string>;
+  /** How items not yet saved are drawn, by section, in place of their configs. */
+  unsaved: { [key in string]: IconRenderConfig };
 };

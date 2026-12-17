@@ -42,8 +42,8 @@ fn lists_every_setting_under_a_flat_key_and_sets_each_back() {
   assert_eq!(
     listed,
     [
-      ("rim_light_intensity", "2.0"),
-      ("rim_light_color", "1.0, 0.5, 0.25"),
+      ("rim_light_intensity", "2"),
+      ("rim_light_color", "1, 0.5, 0.25"),
       ("is_sharp", "true")
     ]
     .map(|(key, value)| (String::from(key), String::from(value)))

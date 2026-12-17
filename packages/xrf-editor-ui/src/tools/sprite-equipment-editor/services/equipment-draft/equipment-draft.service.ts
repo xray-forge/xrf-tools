@@ -1,5 +1,5 @@
 import { inject, Injectable, OnDeactivation, OnProvision } from "@wirestate/core";
-import { BoundAction, Computed, Observable, reaction, RefObservable } from "@wirestate/mobx";
+import { BoundAction, comparer, Computed, Observable, reaction, RefObservable } from "@wirestate/mobx";
 import { call, LatestFlow, LeadingFlow, TFlow } from "@xrf/flow";
 import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import { Session, SessionScopeService } from "@xrf/ipc/session";
@@ -10,13 +10,14 @@ import {
   SPRITE_EQUIPMENT_JOB_COMPOSE,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { EXrayExtension } from "@xrf/ipc/types/xrf-extension";
-import { ICON_DENSITIES } from "@xrf/ipc/types/xrf-icon-renderer";
+import { ICON_DENSITIES, IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { Logger } from "@xrf/logging";
 import { isSamePath } from "@xrf/path";
 import { Nullable } from "@xrf/types";
 
 import { AssetService } from "@/core/assets/services";
+import { restIconEdit } from "@/core/icons/lib/icon-settings";
 import { IJobNotice, IJobOutcome } from "@/core/jobs/lib";
 import { JobOperation } from "@/core/jobs/lib/job-operation";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
@@ -25,19 +26,36 @@ import { toFormatFilters } from "@/core/path/file-filters";
 import { askToSave } from "@/core/path/native-dialog";
 import { describeEquipmentSheet, IEquipmentSheetPicture } from "@/core/sprite-equipment/lib";
 import { describeComposeOutcome } from "@/tools/sprite-equipment-editor/lib/draft";
+import {
+  EquipmentDocumentService,
+  TEquipmentRenders,
+} from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 import { EquipmentDraftImages } from "./equipment-draft-images";
 
-/** A new sheet, and the handle the backend holds it under. */
+/** A new sheet, the handle the backend holds it under, and how its items were drawn. */
 interface IHeldEquipmentDraft {
   sessionId: SessionId;
   metadata: EquipmentSheetDraftMetadata;
+  /** How each item read was drawn, by section. */
+  looks: ReadonlyMap<string, IconRenderConfig>;
+  /** The unsaved renders it was drawn with, which decide how an item read only since was drawn. */
+  unsaved: Readonly<Partial<TEquipmentRenders>>;
+  /** Why items could not be drawn again, by section; each is tried again as it next changes. */
+  failures: ReadonlyMap<string, string>;
+}
+
+/** How items are to be drawn, as the document said when a drawing was asked for. */
+interface IEquipmentDraftLooks {
+  looks: ReadonlyMap<string, IconRenderConfig>;
+  unsaved: Readonly<Partial<TEquipmentRenders>>;
 }
 
 /**
  * The sheet made anew from the items of the open one, held apart from it until a person saves it, lets it go or has
- * another made: nothing is written before that, and a run that is stopped or fails leaves it as it was.
+ * another made: nothing is written before that, and a run that is stopped or fails leaves it as it was. Items are drawn
+ * as the document says, saved or not, and drawn again as that changes.
  */
 @Injectable()
 export class EquipmentDraftService {
@@ -59,7 +77,7 @@ export class EquipmentDraftService {
 
   public readonly saving: CommandOperation<null> = new CommandOperation(this.log);
 
-  /** Drawing one item of the new sheet again. */
+  /** Drawing items of the new sheet again. */
   public readonly redrawing: CommandOperation<IHeldEquipmentDraft> = new CommandOperation(this.log);
 
   /** Pixels a person chose a cell to have, or none for as many as on the open sheet. */
@@ -70,15 +88,13 @@ export class EquipmentDraftService {
   @RefObservable()
   private held: Nullable<IHeldEquipmentDraft> = null;
 
-  /** Items whose configs were saved since the new sheet, or the run making the next one, read them. */
-  private readonly outdated: Set<string> = new Set();
-
   private followed: Array<() => void> = [];
   private readonly images: EquipmentDraftImages;
 
   public constructor(
     assetService: AssetService = inject(AssetService),
-    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService)
+    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
+    private readonly documentService: EquipmentDocumentService = inject(EquipmentDocumentService)
   ) {
     this.images = new EquipmentDraftImages(assetService);
   }
@@ -117,6 +133,23 @@ export class EquipmentDraftService {
     return this.compose.isRunning || this.saving.isLoading;
   }
 
+  /** Items read that the new sheet shows otherwise than the document says, by section. */
+  @Computed()
+  private get outdated(): Array<string> {
+    const { held } = this;
+
+    if (!held) {
+      return [];
+    }
+
+    return [...this.documentService.looks]
+      .filter(
+        ([section, look]: [string, IconRenderConfig]) =>
+          !comparer.structural(held.looks.get(section) ?? this.documentService.resolve(section, held.unsaved), look)
+      )
+      .map(([section]: [string, IconRenderConfig]) => section);
+  }
+
   /** Whether the new sheet held was made for another sheet than the open one, or for it as it was read before. */
   @Computed()
   private get isLeftBehind(): boolean {
@@ -134,12 +167,13 @@ export class EquipmentDraftService {
     this.followed = [
       reaction(() => this.draftId, this.decode, { fireImmediately: true }),
       reaction(
-        () => this.isRedrawHeld,
-        (isRedrawHeld: boolean) => {
-          if (!isRedrawHeld) {
+        () => (this.isRedrawHeld ? [] : this.outdated),
+        (outdated: Array<string>) => {
+          if (outdated.length > 0) {
             void this.redrawOutdated();
           }
-        }
+        },
+        { equals: comparer.structural }
       ),
       reaction(
         () => this.isLeftBehind,
@@ -167,6 +201,14 @@ export class EquipmentDraftService {
     this.chosenDensity = density === this.editorService.cellSize ? null : density;
   }
 
+  /**
+   * @param section - An item.
+   * @returns Why the new sheet could not draw it again as it was last changed, or null.
+   */
+  public findFailure(section: string): Nullable<string> {
+    return this.held?.failures.get(section) ?? null;
+  }
+
   /** Lets the new sheet go. */
   @BoundAction()
   public discard(): void {
@@ -179,11 +221,15 @@ export class EquipmentDraftService {
    * Takes what a run made in place of the last sheet made; one that made none changes nothing.
    *
    * @param drafting - How the run ended, or nothing where it failed.
+   * @param drawn - How it drew the items; as their configs say for a run adopted after a reload, before any edit.
    */
   @BoundAction()
-  private hold(drafting: Nullable<EquipmentSheetDrafting>): void {
+  private hold(
+    drafting: Nullable<EquipmentSheetDrafting>,
+    drawn: IEquipmentDraftLooks = { looks: new Map(), unsaved: {} }
+  ): void {
     if (drafting?.sessionId && drafting.draft) {
-      this.held = { metadata: drafting.draft, sessionId: drafting.sessionId };
+      this.held = { ...drawn, failures: new Map(), metadata: drafting.draft, sessionId: drafting.sessionId };
     }
   }
 
@@ -198,6 +244,7 @@ export class EquipmentDraftService {
     }
 
     const label: string = describeEquipmentSheet(sheet.value.open.sheet);
+    const drawn: IEquipmentDraftLooks = this.takeLooks();
 
     this.log.info("Making an equipment sheet:", label, density);
 
@@ -205,24 +252,16 @@ export class EquipmentDraftService {
       describe: (outcome: IJobOutcome<EquipmentSheetDrafting>): IJobNotice => describeComposeOutcome(label, outcome),
       invoke: (id: string, progress) =>
         this.session.open((sessionId: SessionId) =>
-          spriteEquipmentCommands.composeSprite({ density, sessionId, sheetId: sheet.sessionId }, id, progress)
+          spriteEquipmentCommands.composeSprite(
+            { density, sessionId, sheetId: sheet.sessionId, unsaved: drawn.unsaved as TEquipmentRenders },
+            id,
+            progress
+          )
         ),
       kind: SPRITE_EQUIPMENT_JOB_COMPOSE,
     });
 
-    this.hold(completion?.result ?? null);
-  }
-
-  /**
-   * Has an item of the new sheet drawn again as its configs now say, with those its configs draw alike: at once, or
-   * once the sheet being made or written is done. Nothing is drawn where there is no new sheet.
-   *
-   * @param section - The section declaring the item.
-   */
-  @BoundAction()
-  public redraw(section: string): void {
-    this.outdated.add(section);
-    void this.redrawOutdated();
+    this.hold(completion?.result ?? null, drawn);
   }
 
   /** Asks where to keep the new sheet and writes it there; the open sheet is read again where that replaced it. */
@@ -264,37 +303,69 @@ export class EquipmentDraftService {
     }
   }
 
-  /** Draws the items saved since the new sheet was made again, one after another, as each makes a sheet of the last. */
-  @LeadingFlow("redraw")
+  /**
+   * Draws the items the new sheet shows otherwise than the document says again, once its edits rest, in one call with
+   * those drawn alike; what changes meanwhile is drawn next, and only the latest of a slider's values ever is. A call
+   * that fails marks its items and goes on: each is tried again as it next changes.
+   */
+  @LeadingFlow()
   private *redrawOutdated(): TFlow {
-    for (const section of this.outdated) {
-      const { draftId } = this;
+    while (this.draftId && !this.isRedrawHeld && this.outdated.length > 0) {
+      const drawn: IEquipmentDraftLooks = this.takeLooks();
 
-      if (this.isRedrawHeld) {
-        return;
-      }
+      yield* call(restIconEdit());
 
-      this.outdated.delete(section);
+      const { draftId, held, outdated: sections } = this;
 
-      if (!draftId) {
+      if (!draftId || !held || this.isRedrawHeld || !comparer.structural(drawn, this.takeLooks())) {
         continue;
       }
+
+      const looks: ReadonlyMap<string, IconRenderConfig> = new Map([
+        ...held.looks,
+        ...sections.map((section: string) => [section, drawn.looks.get(section) as IconRenderConfig] as const),
+      ]);
+      const failures: Map<string, string> = new Map(held.failures);
+
+      sections.forEach((section: string) => failures.delete(section));
 
       const completion: TCommandCompletion<IHeldEquipmentDraft> = yield* this.redrawing.run({
         command: () =>
           this.session.open(async (sessionId: SessionId) => ({
-            metadata: await spriteEquipmentCommands.redrawDraft({ draftId, section, sessionId }),
+            failures,
+            looks,
+            metadata: await spriteEquipmentCommands.redrawDraft({
+              draftId,
+              sections,
+              sessionId,
+              unsaved: drawn.unsaved as TEquipmentRenders,
+            }),
             sessionId,
+            unsaved: drawn.unsaved,
           })),
-        failure: "Could not draw the item on the new sheet again",
-        name: "Redraw equipment sheet item",
-        subject: section,
+        failure: "Could not draw the items on the new sheet again",
+        name: "Redraw equipment sheet items",
+        subject: sections.join(", "),
       });
 
-      if (completion.error === null) {
-        this.held = completion.result;
-      }
+      const { error } = completion;
+
+      this.held =
+        error === null
+          ? completion.result
+          : {
+              ...held,
+              failures: new Map([...failures, ...sections.map((it: string) => [it, error.message] as const)]),
+              looks,
+            };
     }
+  }
+
+  /**
+   * @returns How the document says items are drawn now.
+   */
+  private takeLooks(): IEquipmentDraftLooks {
+    return { looks: this.documentService.looks, unsaved: { ...this.documentService.renders.changes } };
   }
 
   /**

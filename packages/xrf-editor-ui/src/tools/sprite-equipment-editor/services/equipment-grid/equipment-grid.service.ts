@@ -1,9 +1,10 @@
-import { inject, Injectable } from "@wirestate/core";
+import { CommandBus, inject, Injectable } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
-import { Nullable } from "@xrf/types";
+import { Maybe, Nullable } from "@xrf/types";
 
+import { IPanelSetActiveCommand, PANEL_SET_ACTIVE_COMMAND } from "@/core/shell/panels/panel-messages";
 import {
   IEquipmentLayout,
   isCellWithin,
@@ -11,6 +12,7 @@ import {
   TEquipmentCell,
   toEquipmentLayout,
 } from "@/core/sprite-equipment/lib";
+import { EEquipmentPanelId } from "@/tools/sprite-equipment-editor/lib/panels/equipment-panel-id";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
@@ -26,7 +28,8 @@ export class EquipmentGridService {
   private pickedSection: Nullable<string> = null;
 
   public constructor(
-    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService)
+    private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService),
+    private readonly commandBus: CommandBus = inject(CommandBus)
   ) {}
 
   @Computed()
@@ -90,6 +93,27 @@ export class EquipmentGridService {
   public revealSprite(sprite: EquipmentSprite): void {
     this.picked = [sprite.cells.y, sprite.cells.x];
     this.pickedSection = sprite.section;
+  }
+
+  /**
+   * Picks an item and opens the panel showing how it is drawn, as an undo or a redo that changed it does.
+   *
+   * @param section - The item; one lying on no slot of the sheet is not picked.
+   */
+  @BoundAction()
+  public revealItem(section: string): void {
+    const sprite: Maybe<EquipmentSprite> = this.editorService.sprite.value?.sprites.find(
+      (it: EquipmentSprite) => it.section === section
+    );
+
+    if (sprite) {
+      this.revealSprite(sprite);
+      this.commandBus.execute<void, IPanelSetActiveCommand>(
+        PANEL_SET_ACTIVE_COMMAND,
+        { panelId: EEquipmentPanelId.ICON, side: "right" },
+        { optional: true }
+      );
+    }
   }
 
   @BoundAction()

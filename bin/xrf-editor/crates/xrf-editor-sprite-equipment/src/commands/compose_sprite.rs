@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 use tauri::ipc::Channel;
 use uuid::Uuid;
+use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
@@ -10,7 +11,7 @@ use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_core::session::SessionOpening;
 use xrf_editor_render::{Renderer, WorldState};
 use xrf_error::XrfError;
-use xrf_icon_renderer::{IconRenderer, ItemTree};
+use xrf_icon_renderer::{IconQuality, IconRenderConfig, IconRenderer, ItemRenders, ItemTree};
 use xrf_job::{JobOutcome, JobProgress};
 
 use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSheetDrafting, EquipmentSheetDrafts};
@@ -42,7 +43,9 @@ pub(crate) async fn sprite_equipment_compose_sprite(
     session_id,
     sheet_id,
     density,
+    ..
   } = request;
+  let unsaved: HashMap<String, IconRenderConfig> = request.unsaved.clone();
 
   // Both refusals come before the job registers, so a refused sheet never shows as a failed job.
   let open: EquipmentSpriteOpen = documents.require(sheet_id)?.metadata.open.clone();
@@ -67,7 +70,9 @@ pub(crate) async fn sprite_equipment_compose_sprite(
       move |job| -> TauriResult<EquipmentSheetDrafting> {
         let tree: ItemTree = open.read_items(&assets)?;
         let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
-        let composed = EquipmentSheetDraft::compose(sheet_id, density.get(), &tree, &mut icons, job);
+        let renders: ItemRenders<'_> =
+          ItemRenders::of_configs(&tree, IconQuality::of_density(density.get())).with_unsaved(&unsaved);
+        let composed = EquipmentSheetDraft::compose(sheet_id, &renders, &mut icons, job);
         let draft: EquipmentSheetDraft = match composed {
           Ok(draft) => draft,
           Err(XrfError::Cancelled { .. }) => {

@@ -6,6 +6,7 @@ import { EditorToolbarLocation, IEditorLocation } from "@xrf/ui/editor/toolbar";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
 import { RefreshIcon } from "@xrf/ui/icons/refresh";
+import { SaveIcon } from "@xrf/ui/icons/save";
 import { Typography } from "@xrf/ui/typography";
 import { format } from "date-fns";
 import { ReactElement, useCallback } from "react";
@@ -13,11 +14,12 @@ import { ReactElement, useCallback } from "react";
 import { toAssetLocation } from "@/core/assets/lib/asset-location";
 import { EditorToolbar } from "@/core/shell/chrome/EditorToolbar";
 import { useShellMenus, useShellPanels, useShellStatus } from "@/core/shell/contributions";
-import { useToolBusy } from "@/core/shell/lifecycle";
+import { useToolBusy, useToolDocument } from "@/core/shell/lifecycle";
 import { EMenuEntryKind, IMenuContribution } from "@/core/shell/menu/lib";
 import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
 import { SPRITE_EQUIPMENT_EDITOR_PANELS } from "@/tools/sprite-equipment-editor/components/panels/sprite-equipment-editor-panels";
 import { SPRITE_EQUIPMENT_EDITOR_MENU } from "@/tools/sprite-equipment-editor/menus";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import {
   IOpenEquipmentSprite,
@@ -36,6 +38,7 @@ export function SpriteEquipmentEditorWorkspace({
 }: BaseComponentProps): ReactElement {
   const spriteEquipmentService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
+  const documentService: EquipmentDocumentService = useInjection(EquipmentDocumentService);
   const spriteImage: Nullable<IOpenEquipmentSprite> = spriteEquipmentService.spriteImage.value;
   const location: Nullable<IEditorLocation> = spriteImage
     ? (toAssetLocation(spriteImage.metadata.location.asset) ??
@@ -46,8 +49,11 @@ export function SpriteEquipmentEditorWorkspace({
   const repackedAt: Nullable<number> = spriteEquipmentService.repackedAt;
   const error: Nullable<Error> = spriteEquipmentService.spriteImage.error;
   const outsideCount: number = gridService.layout?.outside.length ?? 0;
+  const { document } = documentService;
 
   const onReload = useCallback(() => void spriteEquipmentService.refresh(), [spriteEquipmentService]);
+
+  const onSave = useCallback(() => void document.save(), [document]);
 
   // Closing does not navigate: the tool shows its own picker again once nothing is open.
   const onClose = useCallback(() => spriteEquipmentService.close(), [spriteEquipmentService]);
@@ -80,6 +86,8 @@ export function SpriteEquipmentEditorWorkspace({
 
   useToolBusy(isLoading);
 
+  useToolDocument(document);
+
   return (
     <EditorLayout
       data-testid={dataTestId}
@@ -95,6 +103,18 @@ export function SpriteEquipmentEditorWorkspace({
               <EquipmentGridOptions />
 
               <EquipmentRepackAction />
+
+              <EditorIconAction
+                label={"Save items"}
+                description={
+                  document.unsavedCount
+                    ? `Write how ${document.unsavedCount} changed item(s) are drawn into their configs`
+                    : "Nothing to save"
+                }
+                icon={<SaveIcon />}
+                isDisabled={!document.canSave}
+                onClick={onSave}
+              />
 
               <EditorIconAction
                 label={"Reload sprite"}

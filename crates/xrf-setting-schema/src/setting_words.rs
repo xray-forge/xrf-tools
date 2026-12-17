@@ -23,7 +23,7 @@ impl SettingWords {
   ///
   /// Returns why `text` is no value of the field's kind. A value of its kind it does not take (out of a choice's
   /// values, of a list's length, a whole number's fraction with a part after its point) is the access's to refuse: a
-  /// whole number reads from a fraction's text too, as a whole-valued fraction field writes itself (`300.0`).
+  /// whole number reads from a fraction's text too, as a person may write one (`300.0`).
   pub fn parse(field: &SettingField, text: &str) -> Result<Option<SettingValue>, String> {
     let text: &str = text.trim();
 
@@ -111,15 +111,9 @@ impl SettingWords {
       .unwrap_or_else(|| text.to_owned())
   }
 
-  /// Writes a fraction in the shortest text that reads back as it, a whole one with `.0` (`1.0`, `0.7`, `0.00001`).
+  /// Writes a fraction in the shortest text that reads back as it, as a person writes one (`1`, `0.7`, `0.00001`).
   pub fn format_fraction(value: f32) -> String {
-    let text: String = value.to_string();
-
-    if text.contains(['.', 'e', 'E']) || !value.is_finite() {
-      text
-    } else {
-      format!("{text}.0")
-    }
+    value.to_string()
   }
 
   /// Converts a stored name to the snake case a file writes it in, such as `shadowRadius` to `shadow_radius`.

@@ -1,6 +1,7 @@
 import { AssetService } from "@/core/assets/services";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { IContainerDefinition } from "@/lib/container/container-definition";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
@@ -15,6 +16,7 @@ export const container: IContainerDefinition = {
     SpriteEquipmentPackerService,
     SpriteEquipmentEditorService,
     EquipmentGridService,
+    EquipmentDocumentService,
     EquipmentDraftService,
     EquipmentSheetViewService,
     EquipmentIconService,

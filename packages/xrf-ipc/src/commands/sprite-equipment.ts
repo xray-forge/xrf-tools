@@ -6,6 +6,8 @@ import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
+  EquipmentItemsRead,
+  EquipmentItemsSaved,
   EquipmentSheetDrafting,
   EquipmentSheetDraftMetadata,
   EquipmentSpriteMetadata,
@@ -14,6 +16,7 @@ import {
   SpriteEquipmentPackRequest,
   SpriteEquipmentRedrawRequest,
 } from "#/types/xrf-editor-sprite-equipment";
+import { ItemRenderChange } from "#/types/xrf-icon-renderer";
 import { JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { EquipmentSpritePackResult } from "#/types/xrf-sprite";
@@ -25,10 +28,12 @@ export enum ESpriteEquipmentCommand {
   COMPOSE_SPRITE = "plugin:sprite-equipment|compose_sprite",
   OPEN_SPRITE = "plugin:sprite-equipment|open_sprite",
   PACK_SPRITE = "plugin:sprite-equipment|pack_sprite",
+  READ_ITEMS = "plugin:sprite-equipment|read_items",
   REDRAW_DRAFT = "plugin:sprite-equipment|redraw_draft",
   RELOAD_SPRITE = "plugin:sprite-equipment|reload_sprite",
   RESTORE_SPRITE = "plugin:sprite-equipment|restore_sprite",
   SAVE_DRAFT = "plugin:sprite-equipment|save_draft",
+  SAVE_ITEMS = "plugin:sprite-equipment|save_items",
 }
 
 /** Commands */
@@ -51,9 +56,12 @@ export const spriteEquipmentCommands = {
   /** Draw every declared inventory icon into one equipment sprite sheet. */
   packSprite: (request: SpriteEquipmentPackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSpritePackResult>(ESpriteEquipmentCommand.PACK_SPRITE, { request, jobId, progress }),
+  /** How the configs of an open sheet's trees draw the items `sections`, as their files stand now, read on the pool. */
+  readItems: (sheetId: SessionId, sections: Array<string>) =>
+    __TAURI_INVOKE<EquipmentItemsRead>(ESpriteEquipmentCommand.READ_ITEMS, { sheetId, sections }),
   /**
-   * Draw one item of a draft again as its configs now say, and every other they draw with it, held as a draft of its own;
-   * nothing is written.
+   * Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
+   * held as a draft of its own; nothing is written.
    */
   redrawDraft: (request: SpriteEquipmentRedrawRequest) =>
     __TAURI_INVOKE<EquipmentSheetDraftMetadata>(ESpriteEquipmentCommand.REDRAW_DRAFT, { request }),
@@ -72,6 +80,12 @@ export const spriteEquipmentCommands = {
   /** Write the draft `session_id` holds to a file, a texture or a PNG as it is named, in place of one that is there. */
   saveDraft: (sessionId: SessionId, path: string) =>
     __TAURI_INVOKE<null>(ESpriteEquipmentCommand.SAVE_DRAFT, { sessionId, path }),
+  /**
+   * Write how items of an open sheet are drawn into the configs of its trees, all or none, and answer the files written
+   * and the items `sections` as the files say once they are.
+   */
+  saveItems: (sheetId: SessionId, renders: Array<ItemRenderChange>, sections: Array<string>) =>
+    __TAURI_INVOKE<EquipmentItemsSaved>(ESpriteEquipmentCommand.SAVE_ITEMS, { sheetId, renders, sections }),
 };
 
 /** What each command of the `sprite-equipment` plugin takes and resolves to, keyed by its wire name. */
@@ -93,6 +107,10 @@ export interface ISpriteEquipmentCommandSignatures {
     typeof spriteEquipmentCommands.packSprite,
     ["request", "jobId", "progress"]
   >;
+  [ESpriteEquipmentCommand.READ_ITEMS]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.readItems,
+    ["sheetId", "sections"]
+  >;
   [ESpriteEquipmentCommand.REDRAW_DRAFT]: IIpcCommandSignature<typeof spriteEquipmentCommands.redrawDraft, ["request"]>;
   [ESpriteEquipmentCommand.RELOAD_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.reloadSprite,
@@ -105,5 +123,9 @@ export interface ISpriteEquipmentCommandSignatures {
   [ESpriteEquipmentCommand.SAVE_DRAFT]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.saveDraft,
     ["sessionId", "path"]
+  >;
+  [ESpriteEquipmentCommand.SAVE_ITEMS]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.saveItems,
+    ["sheetId", "renders", "sections"]
   >;
 }

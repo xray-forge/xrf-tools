@@ -193,4 +193,18 @@ export type ItemIconSettings = {
   configured: IconRenderConfig;
   /** As any item of its category and model is drawn unless its configs say otherwise. */
   standard: IconRenderConfig;
+  /**
+   * The sections it is drawn as while its own says nothing of that, the first to say anything deciding: giving one of
+   * them another render gives it to this item too. None where it says it itself.
+   */
+  follows: Array<string>;
+};
+
+/** How an item's icon is to be drawn in place of how it was. */
+export type ItemRenderChange = {
+  /** The section declaring the item. */
+  section: string;
+  /** As the configs said when it was read, which they have to say still for it to be changed. */
+  read: IconRenderConfig;
+  render: IconRenderConfig;
 };

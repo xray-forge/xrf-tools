@@ -116,6 +116,38 @@ fn every_resolved_field_of_every_section_is_accounted_for() -> XrfResult {
 }
 
 #[test]
+fn a_field_is_looked_for_in_the_parents_from_the_last_named_down_to_the_one_writing_it() -> XrfResult {
+  let root: PathBuf = GeneratedResources::path("field_provenance/lineage");
+  let entry: PathBuf = root.join("system.ltx");
+
+  xrf_fs::create_dir_all(&root)?;
+  xrf_fs::write(
+    &entry,
+    "[base]\nicon = a\n\n[left]:base\n\n[right]:base\n\n[both]:left,right\n\n[own]:both\nicon = b\n",
+  )?;
+
+  let resolved: LtxResolution = LtxStandardDialect.resolve(
+    &entry.to_string_lossy().replace('\\', "/"),
+    &LtxFilesystemSource,
+    LtxResolveRequest::with_provenance(),
+  )?;
+
+  // `right` is named last, so it answers before `left`; `base`, reached through it, ends the search there.
+  assert_eq!(
+    resolved.provenance.list_lineage("both", "icon"),
+    ["both", "right", "base"]
+  );
+  assert_eq!(resolved.provenance.list_lineage("own", "icon"), ["own"]);
+  assert_eq!(
+    resolved.provenance.list_lineage("both", "cost"),
+    ["both", "right", "base", "left"],
+    "every one of them where none writes it, each once"
+  );
+
+  Ok(())
+}
+
+#[test]
 fn a_root_field_merged_from_a_second_file_is_attributed_to_the_first() -> XrfResult {
   let root: PathBuf = GeneratedResources::path("field_provenance/root_merge");
 

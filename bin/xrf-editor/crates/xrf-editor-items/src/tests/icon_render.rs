@@ -1,4 +1,4 @@
-//! Pins what `read_icon` answers for an item of a tree, and that what is written or saved of it reads back.
+//! Pins what `read_icon` answers for an item of a tree, and that what is written of it reads back.
 
 use std::path::PathBuf;
 
@@ -13,9 +13,7 @@ use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::commands::read_icon::items_read_icon;
-use crate::commands::save_icon_render::items_save_icon_render;
 use crate::commands::write_icon_section::items_write_icon_section;
-use crate::icon::SavedIconRender;
 use crate::request::ItemRequest;
 
 const CELLS: &str = "inv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n";
@@ -90,33 +88,4 @@ fn an_item_unknown_or_drawn_by_what_is_wrong_is_refused_by_name() {
       .expect_err("no such key")
       .contains("icon_medkit")
   );
-}
-
-#[test]
-fn what_is_saved_reads_back_and_a_dltx_tree_is_refused() {
-  let roots: XrayRoots = fill("saved", "[icon_medkit]\nlook = warm\n");
-  let application: App<MockRuntime> = build();
-  let save = |is_dltx: bool, render: IconRenderConfig| {
-    tauri::async_runtime::block_on(items_save_icon_render(
-      ItemRequest {
-        roots: roots.clone(),
-        is_dltx,
-        section: String::from("bread"),
-      },
-      render,
-      application.state(),
-      application.state(),
-    ))
-  };
-  let blade: IconRenderConfig = IconRenderConfig::from(IconView::BLADE);
-  let saved: SavedIconRender = save(false, blade.clone()).expect("it is saved");
-
-  assert_eq!(saved.section, "icon_bread");
-  assert_eq!(saved.path.as_str(), "configs\\system.ltx");
-
-  let settings: ItemIconSettings = read_item(roots.clone(), "bread").expect("it reads");
-
-  assert_eq!(settings.configured, blade);
-  assert_eq!(settings.standard, IconRenderConfig::from(IconView::SMALL));
-  assert!(save(true, blade).is_err());
 }

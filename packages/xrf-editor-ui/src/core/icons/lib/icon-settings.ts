@@ -1,3 +1,4 @@
+import { comparer } from "@wirestate/mobx";
 import { DEFAULT_ICON_VIEW, ICON_VIEW_SCHEMA, IconRenderConfig, IconView } from "@xrf/ipc/types/xrf-icon-renderer";
 import {
   RENDER_DEFAULT_OBJECT_LOOK,
@@ -34,7 +35,14 @@ export interface IIconSettings extends TIconView {
 }
 
 /** Milliseconds an edit rests before its icon is drawn: drawing one is too slow to follow a drag. */
-export const ICON_EDIT_REST: number = 250;
+const ICON_EDIT_REST: number = 250;
+
+/**
+ * @returns A promise settled once an edit of an icon has rested long enough to draw it.
+ */
+export function restIconEdit(): Promise<void> {
+  return new Promise<void>((resolve) => setTimeout(resolve, ICON_EDIT_REST));
+}
 
 /** What the settings take, as the renderers describe and hold them. */
 export const ICON_SETTINGS_SCHEMA: TRenderSettingSchema<IIconSettings> = {
@@ -96,6 +104,53 @@ export function toIconColor(color: ReadonlyArray<number>): TIconColor {
  */
 export function toUnfinishedIcon<T extends IIconSettings>(settings: T): T {
   return { ...settings, look: { ...settings.look, reflections: 0, sharpness: 0 } };
+}
+
+/** A setting of the view or of the look. */
+type TIconSettingKey = keyof TIconView | keyof TIconLook;
+
+/** What each setting is called where a change of it is named, as Undo does. */
+const ICON_SETTING_NAMES: Record<TIconSettingKey, string> = {
+  ambientColor: "ambient colour",
+  ambientIntensity: "ambient light",
+  bounce: "bounce",
+  colorSpace: "colour space",
+  contrast: "contrast",
+  displayTransform: "display transform",
+  fieldOfView: "lens",
+  fill: "fill light",
+  key: "key light",
+  margin: "margin",
+  occlusionRadius: "occlusion reach",
+  occlusionStrength: "occlusion",
+  pitch: "pitch",
+  reflections: "reflections",
+  rim: "rim light",
+  roll: "roll",
+  saturation: "saturation",
+  sharpness: "sharpness",
+  yaw: "yaw",
+};
+
+/**
+ * @param from - How an icon was drawn.
+ * @param to - How it is drawn after a change.
+ * @returns What the change changed: the one setting, "look" for several of the look, else "icon".
+ */
+export function describeIconChange(from: IIconSettings, to: IIconSettings): string {
+  function isLook(key: TIconSettingKey): key is keyof TIconLook {
+    return key in to.look;
+  }
+
+  const changed: Array<TIconSettingKey> = (Object.keys(ICON_SETTING_NAMES) as Array<TIconSettingKey>).filter(
+    (key: TIconSettingKey) => (isLook(key) ? !comparer.structural(from.look[key], to.look[key]) : from[key] !== to[key])
+  );
+
+  if (changed.length === 1) {
+    return ICON_SETTING_NAMES[changed[0]];
+  }
+
+  return changed.every(isLook) ? "look" : "icon";
 }
 
 /** A rifle's, for a model that is no item's. */

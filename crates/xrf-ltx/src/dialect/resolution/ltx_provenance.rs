@@ -19,6 +19,8 @@ use crate::dialect::LtxFieldOrigin;
 #[derive(Debug, Default)]
 pub struct LtxProvenance {
   sections: HashMap<Arc<str>, HashMap<Arc<str>, LtxFieldOrigin>>,
+  /// The parents of every section that has any, in the order its header names them.
+  parents: HashMap<Arc<str>, Vec<Arc<str>>>,
 }
 
 impl LtxProvenance {
@@ -49,6 +51,19 @@ impl LtxProvenance {
       .flat_map(|fields| fields.iter().map(|(key, origin)| (&**key, origin)))
   }
 
+  /// The sections asked for `key` where `section` is read, in the order inheritance lets them answer: itself, then its
+  /// parents from the last named, each with its own, down to the one that writes the key; every one of them where none
+  /// does. So giving the key to any of them changes `section`, unless one before it has it.
+  ///
+  /// The section alone under a dialect that records no parents.
+  pub fn list_lineage<'a>(&'a self, section: &'a str, key: &str) -> Vec<&'a str> {
+    let mut lineage: Vec<&str> = Vec::new();
+
+    self.extend_lineage(section, key, &mut lineage);
+
+    lineage
+  }
+
   /// Records where one field came from, replacing any earlier answer for it.
   ///
   /// Public for the same reason [`crate::Section::set_origin`] is: a dialect lives in another crate and has to fill in
@@ -62,9 +77,33 @@ impl LtxProvenance {
     self.sections.insert(section, fields);
   }
 
+  /// Records the parents one section's header names.
+  pub(crate) fn insert_parents(&mut self, section: Arc<str>, parents: Vec<Arc<str>>) {
+    self.parents.insert(section, parents);
+  }
+
+  /// Adds `section` and those asked after it to `lineage`; answers whether one of them writes `key`.
+  fn extend_lineage<'a>(&'a self, section: &'a str, key: &str, lineage: &mut Vec<&'a str>) -> bool {
+    // Reached by another way already, and it had no answer then.
+    if lineage.contains(&section) {
+      return false;
+    }
+
+    lineage.push(section);
+
+    self.get(section, key).is_some_and(|origin| !origin.is_inherited())
+      || self.parents.get(section).is_some_and(|parents| {
+        parents
+          .iter()
+          .rev()
+          .any(|parent| self.extend_lineage(parent, key, lineage))
+      })
+  }
+
   /// Give back the growth room the record no longer needs.
   pub(crate) fn shrink_to_fit(&mut self) {
     self.sections.shrink_to_fit();
+    self.parents.shrink_to_fit();
 
     for fields in self.sections.values_mut() {
       fields.shrink_to_fit();

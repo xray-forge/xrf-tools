@@ -9,13 +9,19 @@ use crate::document::LtxCheck;
 use crate::ltx::{Ltx, LtxSections, Section};
 use crate::syntax::VIRTUAL_LTX_PATH;
 
-/// Which section writes each field of one resolved section, keyed by the field's own shared handle.
-type SectionAttribution = HashMap<Arc<str>, Arc<str>>;
+/// Where the fields of one resolved section come from.
+#[derive(Default)]
+struct SectionAttribution {
+  /// Which section writes each field, keyed by the field's own shared handle.
+  writers: HashMap<Arc<str>, Arc<str>>,
+  /// The parents its header names.
+  parents: Vec<Arc<str>>,
+}
 
 /// Converter object to process and inject all inherit section statements.
 #[derive(Default)]
 pub(crate) struct LtxInheritConvertor {
-  /// Which section writes each field, per resolved section, or nothing when no caller asked.
+  /// Where each resolved section's fields come from, or nothing when no caller asked.
   ///
   /// Built alongside the fields rather than reconstructed afterwards, because after inheritance a copied field is
   /// indistinguishable from a written one - that is the whole point of the copy.
@@ -127,11 +133,11 @@ impl LtxInheritConvertor {
   fn fold_attributions(ltx: &Ltx, attributions: HashMap<String, SectionAttribution>) -> LtxProvenance {
     let mut provenance: LtxProvenance = LtxProvenance::default();
 
-    for (section_name, attributed) in attributions {
+    for (section_name, SectionAttribution { writers, parents }) in attributions {
       let name: Arc<str> = Arc::from(section_name.as_str());
       let mut fields: HashMap<Arc<str>, LtxFieldOrigin> = Default::default();
 
-      for (key, writer) in attributed {
+      for (key, writer) in writers {
         let origin: LtxFieldOrigin = if *writer == *name {
           LtxFieldOrigin::Declared {
             file: ltx.sections.get(section_name.as_str()).and_then(|it| it.origin.clone()),
@@ -144,6 +150,10 @@ impl LtxInheritConvertor {
         };
 
         fields.insert(key, origin);
+      }
+
+      if !parents.is_empty() {
+        provenance.insert_parents(Arc::clone(&name), parents);
       }
 
       provenance.insert_section(name, fields);
@@ -259,15 +269,17 @@ impl LtxInheritConvertor {
     if let Some(parents) = parents {
       for parent in parents {
         if let Some(inherited) = attributions.get(parent.as_str()) {
-          for (key, writer) in inherited {
-            attributed.insert(Arc::clone(key), Arc::clone(writer));
+          for (key, writer) in &inherited.writers {
+            attributed.writers.insert(Arc::clone(key), Arc::clone(writer));
           }
         }
+
+        attributed.parents.push(Arc::from(parent.as_str()));
       }
     }
 
     for (key, _) in section.iter_shared() {
-      attributed.insert(Arc::clone(key), Arc::clone(&name));
+      attributed.writers.insert(Arc::clone(key), Arc::clone(&name));
     }
 
     attributions.insert(String::from(section_name), attributed);

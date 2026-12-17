@@ -20,6 +20,7 @@ import {
   SpriteEquipmentComposeRequest,
   SpriteEquipmentRedrawRequest,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
 import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Nullable } from "@xrf/types";
@@ -37,8 +38,9 @@ import { mockImageLoading } from "@/fixtures/mocks/image.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockContainer } from "@/fixtures/utils/container";
 import { noop } from "@/lib/callbacks/noop";
-import { mockShownEquipmentSprite } from "@/tools/sprite-equipment-editor/fixtures/editor.mocks";
+import { mockItemCommands, mockShownEquipmentSprite } from "@/tools/sprite-equipment-editor/fixtures/editor.mocks";
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
@@ -47,12 +49,17 @@ import { EquipmentDraftService } from "./equipment-draft.service";
 
 const SHEET_ID: string = "open-sheet";
 
+/** How the configs draw each item saved, by section. */
+const CONFIGS: Map<string, IconRenderConfig> = new Map();
+
 function mockServices(): {
+  document: EquipmentDocumentService;
   editor: SpriteEquipmentEditorService;
   service: EquipmentDraftService;
   view: EquipmentSheetViewService;
 } {
   mockIpcCommands({
+    ...mockItemCommands(CONFIGS),
     [ESpriteEquipmentCommand.CLOSE_DRAFT]: undefined,
     [ESpriteEquipmentCommand.COMPOSE_SPRITE]: ({ request }: { request: SpriteEquipmentComposeRequest }) => ({
       draft: mockEquipmentSheetDraft(request.sheetId, {
@@ -74,6 +81,7 @@ function mockServices(): {
     SpriteEquipmentPackerService,
     SpriteEquipmentEditorService,
     EquipmentGridService,
+    EquipmentDocumentService,
     EquipmentDraftService,
     EquipmentSheetViewService,
   ]);
@@ -81,11 +89,31 @@ function mockServices(): {
 
   mockShownEquipmentSprite(editor, mockEquipmentSpriteMetadata(), SHEET_ID);
 
+  const document: EquipmentDocumentService = container.get(EquipmentDocumentService);
   const service: EquipmentDraftService = container.get(EquipmentDraftService);
 
+  document.onProvision();
   service.onProvision();
 
-  return { editor, service, view: container.get(EquipmentSheetViewService) };
+  return { document, editor, service, view: container.get(EquipmentSheetViewService) };
+}
+
+/**
+ * Turns an item as one step, reading it first where it is not read.
+ *
+ * @param document - The tool's document.
+ * @param section - The item.
+ * @param yaw - How far it is turned.
+ */
+async function turn(document: EquipmentDocumentService, section: string, yaw: number): Promise<void> {
+  document.look(section);
+  await waitFor(() => expect(document.getRender(section)).not.toBeNull());
+
+  const render: IconRenderConfig = document.getRender(section) as IconRenderConfig;
+
+  document.document.edit(`Change yaw of ${section}`, () =>
+    document.renders.change({ [section]: { ...render, view: { ...render.view, yaw } } })
+  );
 }
 
 /**
@@ -98,6 +126,7 @@ function mockRedraws(commands: IpcCommandMocks = {}): Array<SpriteEquipmentRedra
   const asked: Array<SpriteEquipmentRedrawRequest> = [];
 
   mockIpcCommands({
+    ...mockItemCommands(CONFIGS),
     [ESpriteEquipmentCommand.CLOSE_DRAFT]: undefined,
     [ESpriteEquipmentCommand.REDRAW_DRAFT]: ({ request }: { request: SpriteEquipmentRedrawRequest }) => {
       asked.push(request);
@@ -121,6 +150,7 @@ describe("EquipmentDraftService", () => {
   beforeEach(() => {
     resetMockInvoke();
     resetMockBulk();
+    CONFIGS.clear();
   });
 
   it("applies its mobx annotations", () => {
@@ -158,7 +188,7 @@ describe("EquipmentDraftService", () => {
   });
 
   it("reads only the image drawn again, and lets only the one it replaces go", async () => {
-    const { service, view } = mockServices();
+    const { document, service, view } = mockServices();
     const revoke = jest.spyOn(URL, "revokeObjectURL");
 
     await service.make();
@@ -168,7 +198,7 @@ describe("EquipmentDraftService", () => {
 
     mockRedraws();
     revoke.mockClear();
-    service.redraw("wpn_ak74");
+    await turn(document, "wpn_ak74", 30);
     await waitFor(() => expect(view.next).not.toBe(before));
 
     expect(view.next?.image).toBe(before?.image);
@@ -181,26 +211,106 @@ describe("EquipmentDraftService", () => {
     await waitFor(() => expect(revoke).toHaveBeenCalledTimes(1));
   });
 
-  it("draws items saved one after another each on the sheet the last one made", async () => {
-    const { service } = mockServices();
+  it("draws a new sheet as the document says, saved or not", async () => {
+    const { document, service } = mockServices();
+    const composed: Array<SpriteEquipmentComposeRequest> = [];
+
+    await turn(document, "wpn_ak74", 30);
+    mockIpcCommands({
+      [ESpriteEquipmentCommand.CLOSE_DRAFT]: undefined,
+      [ESpriteEquipmentCommand.COMPOSE_SPRITE]: ({ request }: { request: SpriteEquipmentComposeRequest }) => {
+        composed.push(request);
+
+        return {
+          draft: mockEquipmentSheetDraft(SHEET_ID),
+          outcome: EJobOutcome.COMPLETED,
+          sessionId: request.sessionId,
+        };
+      },
+    });
+    await service.make();
+
+    expect(composed[0].unsaved.wpn_ak74?.view.yaw).toBe(30);
+  });
+
+  it("draws every item changed while edits rest in one call, the latest value alone, on the last sheet made", async () => {
+    const { document, service } = mockServices();
+
+    await service.make();
+    await turn(document, "bread", 5);
+
+    const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
+
+    await turn(document, "wpn_ak74", 10);
+    await turn(document, "wpn_ak74", 20);
+    await turn(document, "bread", 40);
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await waitFor(() => expect(service.isBusy).toBe(false));
+
+    expect(asked[0].sections.sort()).toEqual(["bread", "wpn_ak74"]);
+    expect(asked[0].unsaved.wpn_ak74?.view.yaw).toBe(20);
+
+    document.document.history.undo();
+    await waitFor(() => expect(asked).toHaveLength(2));
+
+    expect(asked[1].draftId).toBe(asked[0].sessionId);
+  });
+
+  it("marks the items of a redraw that fails and goes on, drawing each again as it next changes", async () => {
+    const { document, service } = mockServices();
+
+    await service.make();
+
+    let isFailing: boolean = true;
+    const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws({
+      [ESpriteEquipmentCommand.REDRAW_DRAFT]: ({ request }: { request: SpriteEquipmentRedrawRequest }) => {
+        asked.push(request);
+
+        if (isFailing) {
+          throw new Error("the model is gone");
+        }
+
+        return mockEquipmentSheetDraft(SHEET_ID, { entries: [mockEquipmentDraftEntry("wpn_ak74")] });
+      },
+    });
+
+    await turn(document, "wpn_ak74", 30);
+    await waitFor(() => expect(service.findFailure("wpn_ak74")).toContain("the model is gone"));
+    await waitFor(() => expect(service.isBusy).toBe(false));
+    expect(asked).toHaveLength(1);
+
+    isFailing = false;
+    await turn(document, "wpn_ak74", 40);
+    await waitFor(() => expect(asked).toHaveLength(2));
+    await waitFor(() => expect(service.findFailure("wpn_ak74")).toBeNull());
+    expect(asked[1].unsaved.wpn_ak74?.view.yaw).toBe(40);
+  });
+
+  it("draws nothing again as what is drawn is saved, and draws what an undo past the save puts back", async () => {
+    const { document, service } = mockServices();
 
     await service.make();
 
     const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
 
-    service.redraw("wpn_ak74");
-    service.redraw("bread");
+    await turn(document, "wpn_ak74", 30);
+    await waitFor(() => expect(asked).toHaveLength(1));
     await waitFor(() => expect(service.isBusy).toBe(false));
+    await document.document.save();
+    expect(CONFIGS.get("wpn_ak74")?.view.yaw).toBe(30);
 
-    expect(asked.map(({ section }) => section)).toEqual(["wpn_ak74", "bread"]);
-    expect(asked[1].draftId).toBe(asked[0].sessionId);
+    document.document.history.undo();
+    await waitFor(() => expect(asked).toHaveLength(2));
+
+    expect(asked[1]).toMatchObject({ sections: ["wpn_ak74"], unsaved: { wpn_ak74: expect.anything() } });
+    expect(asked[1].unsaved.wpn_ak74?.view.yaw).not.toBe(30);
   });
 
   it.each([
     { label: "the new sheet once it is made", isMade: true },
     { label: "the one made before where making it is stopped", isMade: false },
-  ])("draws an item saved meanwhile on $label", async ({ isMade }) => {
-    const { service } = mockServices();
+  ])("draws an item changed meanwhile on $label", async ({ isMade }) => {
+    const { document, service } = mockServices();
 
     await service.make();
 
@@ -225,7 +335,7 @@ describe("EquipmentDraftService", () => {
     const making: Promise<unknown> = flowResult(service.make());
 
     await waitFor(() => expect(composed).toHaveLength(1));
-    service.redraw("wpn_ak74");
+    await turn(document, "wpn_ak74", 30);
     expect(asked).toHaveLength(0);
 
     finish();
@@ -237,7 +347,7 @@ describe("EquipmentDraftService", () => {
   });
 
   it("asks the next sheet for an image lost with the one it was first asked of", async () => {
-    const { service, view } = mockServices();
+    const { document, service, view } = mockServices();
     const losing: Array<() => void> = [];
 
     mockIpcBulkRoutes({
@@ -249,7 +359,7 @@ describe("EquipmentDraftService", () => {
 
     mockRedraws();
     mockIpcBulkRoutes({ [ESpriteEquipmentBulkRoute.READ_DRAFT_IMAGE]: new Uint8Array([0x89, 0x50]) });
-    service.redraw("wpn_ak74");
+    await turn(document, "wpn_ak74", 30);
     await waitFor(() => expect(service.draft?.entries[0].imageId).toBe("drawn-again-1"));
     losing.forEach((lose: () => void) => lose());
 
@@ -257,13 +367,14 @@ describe("EquipmentDraftService", () => {
   });
 
   it("keeps the slot picked under another one as it is drawn again", async () => {
-    const { service, view } = mockServices();
+    const { document, service, view } = mockServices();
     const entries: Array<EquipmentDraftEntry> = [
       mockEquipmentDraftEntry("wpn_ak74", { cells: { height: 2, width: 6, x: 0, y: 0 } }),
       mockEquipmentDraftEntry("bread", { cells: { height: 1, width: 1, x: 0, y: 0 } }),
     ];
 
     mockIpcCommands({
+      ...mockItemCommands(CONFIGS),
       [ESpriteEquipmentCommand.CLOSE_DRAFT]: undefined,
       [ESpriteEquipmentCommand.COMPOSE_SPRITE]: ({ request }: { request: SpriteEquipmentComposeRequest }) => ({
         draft: mockEquipmentSheetDraft(SHEET_ID, { entries }),
@@ -277,7 +388,7 @@ describe("EquipmentDraftService", () => {
     });
     await service.make();
     view.selectSlot(view.slots.find(({ section }) => section === "wpn_ak74") as IEquipmentDraftSlot);
-    service.redraw("wpn_ak74");
+    await turn(document, "wpn_ak74", 30);
     await waitFor(() => expect(service.draft?.entries[0].imageId).toBe("wpn_ak74-again"));
 
     expect(view.selectedSlot?.section).toBe("wpn_ak74");
@@ -340,14 +451,14 @@ describe("EquipmentDraftService", () => {
   });
 
   it("writes the sheet shown as the dialog closes, an item of it drawn again meanwhile", async () => {
-    const { service } = mockServices();
+    const { document, service } = mockServices();
 
     await service.make();
 
     const asked: Array<SpriteEquipmentRedrawRequest> = mockRedraws();
 
     jest.mocked(save).mockImplementation(async () => {
-      service.redraw("wpn_ak74");
+      await turn(document, "wpn_ak74", 30);
       await waitFor(() => expect(service.draft?.entries[0].imageId).toBe("drawn-again-1"));
 
       return "C:\\out\\sheet.png";

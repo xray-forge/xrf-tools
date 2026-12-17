@@ -10,10 +10,12 @@ macro_rules! for_each_sprite_equipment_domain {
         compose_sprite => crate::commands::compose_sprite::sprite_equipment_compose_sprite,
         open_sprite => crate::commands::open_sprite::sprite_equipment_open_sprite,
         pack_sprite => crate::commands::pack_sprite::sprite_equipment_pack_sprite,
+        read_items => crate::commands::read_items::sprite_equipment_read_items,
         redraw_draft => crate::commands::redraw_draft::sprite_equipment_redraw_draft,
         reload_sprite => crate::commands::reload_sprite::sprite_equipment_reload_sprite,
         restore_sprite => crate::commands::restore_sprite::sprite_equipment_restore_sprite,
         save_draft => crate::commands::save_draft::sprite_equipment_save_draft,
+        save_items => crate::commands::save_items::sprite_equipment_save_items,
       }
       @bulk {
         read_draft_image(sessionId: "SessionId", imageId: "string") => crate::routes::read_draft_image::sprite_equipment_read_draft_image,

@@ -62,6 +62,13 @@ Opening lists every `.ltx` file, reads each one's includes in parallel, and reco
 Standard LTX is the default dialect. Pass [xrf-dltx](../xrf-dltx/README.md)'s with `LtxProjectOptions::with_dialect`;
 the project keeps it for every later read.
 
+## Change fields
+
+`LtxTreeEditor` writes fields and sections of a tree resolved with `resolve_explained`, each into the file declaring it,
+and hands every changed file over as one `XrayTransaction`; one that reads as it did is left out. Comments, order and
+alignment stay as they were. The commit is refused where a file is archived, or where what a recording search read has
+moved since. It edits standard LTX: which of a tree's DLTX patches should win is not its to decide.
+
 ## Format
 
 - `check_format_all_files_opt` checks every config, archived ones included, without writing.

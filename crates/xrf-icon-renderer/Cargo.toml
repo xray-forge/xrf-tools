@@ -20,6 +20,7 @@ xrf-extension = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }

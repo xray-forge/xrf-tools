@@ -44,6 +44,30 @@ impl<'a> ItemRenders<'a> {
     renders
   }
 
+  /// The same with the items `unsaved` names drawn as it says, and every other as [`crate::ItemRenderEdit`] would leave
+  /// it once that is written: an item that inherits how it is drawn from one of them follows it. The editor's page
+  /// keeps the same rule as `EquipmentDocumentService.resolve`, its twin, to show what this draws; the two are tested
+  /// on the same cases.
+  pub fn with_unsaved(mut self, unsaved: &HashMap<String, IconRenderConfig>) -> Self {
+    let tree: &'a ItemTree = self.tree;
+
+    for item in &tree.list.items {
+      if let Some(render) = tree.iter_drawn_as(item).find_map(|section| unsaved.get(section)) {
+        self.insert(item, render.clone());
+      }
+    }
+
+    self
+  }
+
+  pub fn get_tree(&self) -> &'a ItemTree {
+    self.tree
+  }
+
+  pub fn get_quality(&self) -> IconQuality {
+    self.quality
+  }
+
   /// Draws `item` as `render` says.
   pub fn insert(&mut self, item: &Item, render: IconRenderConfig) {
     self.renders.insert(item.section.clone(), Ok(render));
@@ -51,13 +75,17 @@ impl<'a> ItemRenders<'a> {
 
   /// The model `item` is drawn from, or `None` where it is not drawn.
   pub fn find_model(&self, item: &Item) -> Option<XrayLogicalPath> {
-    let render: &Result<IconRenderConfig, String> = self.renders.get(&item.section)?;
+    self.renders.get(&item.section)?;
 
-    render
-      .as_ref()
-      .ok()
+    self
+      .find_render(item)
       .and_then(|render| render.visual.clone())
       .or_else(|| item.visual.clone())
+  }
+
+  /// How `item` is drawn, or `None` where it is not or its configs are wrong.
+  pub(crate) fn find_render(&self, item: &Item) -> Option<&IconRenderConfig> {
+    self.renders.get(&item.section)?.as_ref().ok()
   }
 
   /// Draws `item` with `icons`, waiting for it.

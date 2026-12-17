@@ -18,6 +18,25 @@ fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   IconRenderConfig::read_item(&ltx, &item, &|_| ModelRest::default()).map(|config| config.expect("the rifle is drawn"))
 }
 
+/// `[icon_test]` holding `held` once a save gives it `edits`: each in its line where it has one, else after them.
+fn edit(held: &[(&str, &str)], edits: &[(String, String)]) -> String {
+  let mut lines: Vec<(String, String)> = held
+    .iter()
+    .map(|(key, value)| (String::from(*key), String::from(*value)))
+    .collect();
+
+  for (key, value) in edits {
+    match lines.iter_mut().find(|(held, _)| held == key) {
+      Some(line) => line.1 = value.clone(),
+      None => lines.push((key.clone(), value.clone())),
+    }
+  }
+
+  lines.iter().fold(String::from("[icon_test]\n"), |text, (key, value)| {
+    format!("{text}{key} = {value}\n")
+  })
+}
+
 fn refuse(fields: &str) -> String {
   read(fields).expect_err("the section is refused").to_string()
 }
@@ -90,6 +109,38 @@ fn a_section_written_reads_back_as_it_was_whatever_the_item() {
     );
     assert_eq!(read(&section).expect("the section reads"), config);
   }
+}
+
+#[test]
+fn a_save_writes_only_the_fields_read_otherwise_numbers_as_a_person_writes_them() {
+  let from: IconRenderConfig =
+    read("[icon_test]\nyaw = 5\nlook = warm\nrim_intensity = 3\n").expect("the section reads");
+  let mut turned: IconRenderConfig = from.clone();
+
+  turned.view.yaw = 63.0;
+  turned.look.key.intensity = 1.9;
+
+  assert_eq!(
+    turned.list_edits(&from, &["yaw", "look", "rim_intensity"]),
+    [("yaw", "63"), ("key_intensity", "1.9")].map(|(key, value)| (String::from(key), String::from(value)))
+  );
+  assert!(from.list_edits(&from, &[]).is_empty());
+}
+
+#[test]
+fn a_save_names_the_preset_a_look_is_changed_to_the_settings_held_still_overriding_it() {
+  let held: [(&str, &str); 2] = [("rim_intensity", "3"), ("contrast", "1.2")];
+  let from: IconRenderConfig = read(&edit(&held, &[])).expect("the section reads");
+  let mut warm: IconRenderConfig = from.clone();
+
+  warm.look = IconPreset::Warm.get_look();
+  warm.look.contrast = 1.2;
+
+  let edits: Vec<(String, String)> = warm.list_edits(&from, &["rim_intensity", "contrast"]);
+
+  assert_eq!(edits[0], (String::from("look"), String::from("warm")));
+  assert!(!edits.iter().any(|(key, _)| key == "contrast"), "{edits:?}");
+  assert_eq!(read(&edit(&held, &edits)).expect("the section reads"), warm);
 }
 
 #[test]

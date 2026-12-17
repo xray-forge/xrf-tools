@@ -6,14 +6,14 @@ use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionOpening, SessionSnapshot};
 use xrf_editor_render::{Renderer, WorldState};
-use xrf_icon_renderer::{IconRenderer, ItemTree};
+use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree};
 
 use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSheetDrafts};
 use crate::request::SpriteEquipmentRedrawRequest;
 use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
 
-/// Draw one item of a draft again as its configs now say, and every other they draw with it, held as a draft of its own;
-/// nothing is written.
+/// Draw items of a draft again as their configs now say or as they are not yet saved, and every other drawn with them,
+/// held as a draft of its own; nothing is written.
 #[cfg_attr(feature = "typescript-bindings", specta::specta)]
 #[tauri::command(rename = "redraw_draft")]
 pub(crate) async fn sprite_equipment_redraw_draft(
@@ -36,11 +36,13 @@ pub(crate) async fn sprite_equipment_redraw_draft(
     .run_waiting("Drawing an item of an equipment sheet again", move || {
       let tree: ItemTree = open.read_items(&assets)?;
       let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
-      let redrawn: EquipmentSheetDraft = draft.redraw(&tree, &request.section, &mut icons)?;
+      let renders: ItemRenders<'_> =
+        ItemRenders::of_configs(&tree, IconQuality::of_density(draft.metadata.density)).with_unsaved(&request.unsaved);
+      let redrawn: EquipmentSheetDraft = draft.redraw(&renders, &request.sections, &mut icons)?;
       let metadata: EquipmentSheetDraftMetadata = redrawn.metadata.clone();
 
       opening.commit(redrawn)?;
-      log::info!("Drew '{}' of an equipment sheet again", request.section);
+      log::info!("Drew {} item(s) of an equipment sheet again", request.sections.len());
 
       Ok(metadata)
     })

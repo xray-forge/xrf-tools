@@ -7,6 +7,7 @@ import { ReactElement, useCallback, useMemo, useState } from "react";
 
 import { EditorSearchHeader } from "@/core/shell/chrome/EditorSearchHeader";
 import { isSameCell } from "@/core/sprite-equipment/lib";
+import { EquipmentDocumentService } from "@/tools/sprite-equipment-editor/services/equipment-document";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 
 import { IEquipmentSpriteRow, toEquipmentSpriteRows } from "./equipment-sprite-rows";
@@ -21,6 +22,7 @@ export function EquipmentSpritesPanel({
   className,
 }: BaseComponentProps): ReactElement {
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
+  const documentService: EquipmentDocumentService = useInjection(EquipmentDocumentService);
 
   const [query, setQuery] = useState<string>("");
 
@@ -52,6 +54,7 @@ export function EquipmentSpritesPanel({
             isSelected={
               selectedSprite ? selectedSprite.section === row.sprite.section : isSameCell(selectedCell, row.cell)
             }
+            isUnsaved={documentService.renders.isEdited(row.sprite.section)}
             onReveal={() => gridService.revealSprite(row.sprite)}
           />
         ))}

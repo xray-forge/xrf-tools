@@ -23,7 +23,8 @@ settings give the same picture in each.
 | `ItemTree`          | Such a tree with the items its configs declare                                           |
 | `ItemRenders`       | Which of its items are drawn and how, as its configs or a caller say; draws one by one   |
 | `ItemIconSettings`  | An item, how its configs draw it and how any of its kind is drawn                        |
-| `ItemRenderEdit`    | The edit of an item's configs that has it drawn as asked, planned and not yet written    |
+| `ItemRenderEdit`    | Writes how items are drawn into their configs, through the `LtxTreeEditor` of a save     |
+| `ItemRenderChange`  | What one of them is to be drawn as, and what its configs said when it was read           |
 
 An icon is as large as the item's cells times `IconQuality::density`, so one model gives icons of any resolution. Its
 quality is the best unless asked otherwise and never the renderer's own settings, so the same icon comes out of a game
@@ -61,12 +62,14 @@ rim_intensity = 5
 `inv_icon_render = none` keeps an item from being drawn so, and `IconRenderConfig::read_item` then answers none. It
 refuses a section the configs lack, an unknown key, and a value of the wrong kind or past its bounds, naming the section
 and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
-with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back, only what
-its look's preset does not say already.
+with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back whole, only
+what its look's preset does not say already, and numbers as a person writes them (`63`, `1.9`).
 
-`ItemRenderEdit::plan` saves such settings. It rewrites the section the item names where no other item is drawn by it,
-and adds `icon_<section>` beside the item otherwise. It refuses a section that inherits fields or is something else too,
-and a file that is not Windows-1251. An item inheriting from the changed one follows it unless it names its own.
+`ItemRenderEdit::apply` saves such settings. It changes the section the item names where no other item is drawn by it,
+only the fields read otherwise and each in its own line (`IconRenderConfig::list_edits`), and otherwise adds
+`icon_<section>` beside the item, holding what differs from how the item is drawn without it. It refuses a section that
+inherits fields or is something else too, and a file that is not Windows-1251. An item inheriting from the changed one
+follows it unless it names its own.
 
 What is not drawn: an artefact's particles, and anything its item's model does not hold, such as a suit as it is worn.
 

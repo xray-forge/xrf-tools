@@ -45,11 +45,18 @@ export function mockItemList(items: Array<Item> = []): ItemList {
  *
  * @param item - The item.
  * @param configured - How its configs draw it.
+ * @param follows - The sections it is drawn as while its own says nothing of that.
  * @returns The answer as it crosses IPC.
  */
 export function mockIconSettings(
   item: Item,
-  configured: IconRenderConfig = toIconRender(DEFAULT_ICON_SETTINGS, { hiddenBones: [], visual: null })
+  configured: IconRenderConfig = toIconRender(DEFAULT_ICON_SETTINGS, { hiddenBones: [], visual: null }),
+  follows: Array<string> = []
 ): ItemIconSettings {
-  return { configured, item, standard: toIconRender(DEFAULT_ICON_SETTINGS, { hiddenBones: [], visual: null }) };
+  return {
+    configured,
+    follows,
+    item,
+    standard: toIconRender(DEFAULT_ICON_SETTINGS, { hiddenBones: [], visual: null }),
+  };
 }

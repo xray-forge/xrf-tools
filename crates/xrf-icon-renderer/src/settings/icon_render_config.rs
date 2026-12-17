@@ -131,10 +131,7 @@ impl IconRenderConfig {
   /// The fields of a section saying it, as [`Self::read_item`] reads it back whatever the item: the view whole, and of
   /// the look what its preset does not say already.
   pub fn list_fields(&self) -> Vec<(String, String)> {
-    let preset: IconPreset = IconPreset::ALL
-      .into_iter()
-      .min_by_key(|preset| SettingSection::list_changes(&self.look, &preset.get_look()).len())
-      .unwrap_or_default();
+    let preset: IconPreset = self.find_preset();
     let mut fields: Vec<(String, String)> = Vec::new();
 
     if let Some(visual) = &self.visual {
@@ -148,6 +145,32 @@ impl IconRenderConfig {
     fields.extend(SettingSection::list(&self.view));
     fields.push((String::from(Self::LOOK), String::from(preset.get_name())));
     fields.extend(SettingSection::list_changes(&self.look, &preset.get_look()));
+
+    fields
+  }
+
+  /// The fields a section holding the keys `held` and drawing `from` is to be given to draw this instead: only those it
+  /// reads otherwise, so every other line a person wrote stays. The look changes setting by setting, or by naming the
+  /// preset nearest it where that takes fewer fields; the view is written whole where the model changes, as the model
+  /// decides where the view starts from.
+  pub fn list_edits(&self, from: &Self, held: &[&str]) -> Vec<(String, String)> {
+    let mut fields: Vec<(String, String)> = Vec::new();
+
+    if self.visual == from.visual {
+      fields.extend(SettingSection::list_changes(&self.view, &from.view));
+    } else {
+      fields.push((
+        String::from(Self::VISUAL),
+        self.visual.as_ref().map(ToString::to_string).unwrap_or_default(),
+      ));
+      fields.extend(SettingSection::list(&self.view));
+    }
+
+    if self.hidden_bones != from.hidden_bones {
+      fields.push((String::from(Self::HIDE_BONES), self.hidden_bones.join(", ")));
+    }
+
+    fields.extend(self.list_look_edits(&from.look, held));
 
     fields
   }
@@ -166,6 +189,48 @@ impl IconRenderConfig {
     Self::from(IconView::of_category(item.category, || {
       visual.map(find_rest).unwrap_or_default()
     }))
+  }
+
+  /// The preset whose look this one differs from in the fewest settings.
+  fn find_preset(&self) -> IconPreset {
+    IconPreset::ALL
+      .into_iter()
+      .min_by_key(|preset| SettingSection::list_changes(&self.look, &preset.get_look()).len())
+      .unwrap_or_default()
+  }
+
+  /// The fields turning a section's look from `from` into this one's, the section holding the keys `held`: the settings
+  /// that differ, or the nearest preset named and the settings that differ from it, the held ones still overriding it.
+  fn list_look_edits(&self, from: &RenderObjectLook, held: &[&str]) -> Vec<(String, String)> {
+    let by_setting: Vec<(String, String)> = SettingSection::list_changes(&self.look, from);
+    let preset: IconPreset = self.find_preset();
+    let by_preset: Vec<(String, String)> = std::iter::once((String::from(Self::LOOK), String::from(preset.get_name())))
+      .chain(
+        SettingSection::list(&self.look)
+          .into_iter()
+          .zip(
+            SettingSection::list(from)
+              .into_iter()
+              .zip(SettingSection::list(&preset.get_look())),
+          )
+          .filter(|((key, value), (held_value, named))| {
+            let read: &String = if held.contains(&key.as_str()) {
+              &held_value.1
+            } else {
+              &named.1
+            };
+
+            value != read
+          })
+          .map(|(entry, _)| entry),
+      )
+      .collect();
+
+    if by_preset.len() < by_setting.len() {
+      by_preset
+    } else {
+      by_setting
+    }
   }
 
   fn parse_look(name: &str) -> Result<RenderObjectLook, String> {

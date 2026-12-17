@@ -1,6 +1,7 @@
 import { EEquipmentSlotClaim, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Chip } from "@xrf/ui/badge";
 import { BaseComponentProps } from "@xrf/ui/element-types";
+import { CircleIcon } from "@xrf/ui/icons/circle";
 import { ListItemButton } from "@xrf/ui/list";
 import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
@@ -9,11 +10,14 @@ import { ReactElement } from "react";
 interface IEquipmentSpriteRowProps extends BaseComponentProps {
   sprite: EquipmentSprite;
   isSelected: boolean;
+  /** Whether how the item is drawn is changed and not saved. */
+  isUnsaved: boolean;
   onReveal: () => void;
 }
 
 /**
- * One sprite: what it is, whether the packing tools act on it, where it sits, and which config declared it.
+ * One sprite: what it is, whether it is changed and not saved, whether the packing tools act on it, where it sits, and
+ * which config declared it.
  */
 export function EquipmentSpriteRow({
   "data-testid": dataTestId = "equipment-sprite-row",
@@ -21,6 +25,7 @@ export function EquipmentSpriteRow({
   className,
   sprite,
   isSelected,
+  isUnsaved,
   onReveal,
 }: IEquipmentSpriteRowProps): ReactElement {
   return (
@@ -35,6 +40,8 @@ export function EquipmentSpriteRow({
         <Typography className={"grow break-all"} variant={"body2"}>
           {sprite.section}
         </Typography>
+
+        {isUnsaved ? <CircleIcon aria-label={"Unsaved changes"} className={"text-badge text-warning"} /> : null}
 
         {sprite.claim === EEquipmentSlotClaim.DECLARED ? (
           <Chip

@@ -12,7 +12,7 @@ import { RenderObjectCapture, RenderViewportId } from "@xrf/ipc/types/xrf-render
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
-import { ICON_EDIT_REST, toUnfinishedIcon } from "@/core/icons/lib/icon-settings";
+import { restIconEdit, toUnfinishedIcon } from "@/core/icons/lib/icon-settings";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { toFormatFilters } from "@/core/path/file-filters";
 import { askToSave } from "@/core/path/native-dialog";
@@ -331,7 +331,7 @@ export class VisualIconService implements INativeViewportBehavior {
     this.icon = this.icon.asLoading();
 
     try {
-      yield* call(new Promise<void>((resolve) => setTimeout(resolve, ICON_EDIT_REST)));
+      yield* call(restIconEdit());
 
       const icon: Nullable<Blob> = yield* call(this.draw(shot.capture));
 
