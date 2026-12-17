@@ -34,9 +34,10 @@ impl FixtureSkeletons {
     }
   }
 
-  /// Holds as [`Self::VISUAL`] a skeleton playing two motions, as first-person hands do: `hand_draw`, 30 frames at
-  /// twice the rate holding its end, marked `draw` from 0.2 to 0.3 and from 0.4 to 0.45 seconds, and `hand_idle`, a
-  /// loop of 60 frames at its own rate with no mark. They are timed by and never posed: neither drives a bone.
+  /// Holds as [`Self::VISUAL`] a skeleton playing two motions, as first-person hands do: `Hand_Draw`, its name written
+  /// with capitals, 30 frames at twice the rate holding its end, marked `draw` from 0.2 to 0.3 and from 0.4 to 0.45
+  /// seconds, and `hand_idle`, a loop of 60 frames at its own rate with no mark. They are timed by and never posed:
+  /// neither drives a bone.
   pub fn of_hands() -> Self {
     let draw: SkeletonMotion = SkeletonMotion {
       definition: SkeletonMotionDefinition {
@@ -47,9 +48,9 @@ impl FixtureSkeletons {
           terminator: String::from("\n"),
           intervals: vec![(0.2, 0.3), (0.4, 0.45)],
         }],
-        ..Self::definition("hand_draw")
+        ..Self::definition("Hand_Draw")
       },
-      payload: Self::payload("hand_draw", 30),
+      payload: Self::payload("Hand_Draw", 30),
     };
     let idle: SkeletonMotion = SkeletonMotion {
       definition: Self::definition("hand_idle"),

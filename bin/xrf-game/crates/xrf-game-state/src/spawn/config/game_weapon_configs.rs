@@ -40,6 +40,8 @@ impl GameWeaponConfigs {
     visual
   }
 
+  /// The motions of the hands' model `visual` by name in lowercase, as the engine lowers every name a library holds
+  /// and finds a motion by the name a config writes unchanged; none, with a warning, where its skeleton does not read.
   fn read_motions(visual: &str, skeletons: &dyn SkeletonSource) -> HandsMotions {
     let skeleton: Arc<AnimatedSkeleton> = match skeletons.read_skeleton(visual) {
       Ok(skeleton) => skeleton,
@@ -51,9 +53,10 @@ impl GameWeaponConfigs {
     };
 
     HandsMotions::new(skeleton.list_motions().into_iter().filter_map(|name| {
-      let info: AnimationClipInfo = skeleton.find_clip_info(name)?;
+      let name: String = name.to_lowercase();
+      let info: AnimationClipInfo = skeleton.find_clip_info(&name)?;
 
-      Some((String::from(name), Self::read_motion(info)))
+      Some((name, Self::read_motion(info)))
     }))
   }
 

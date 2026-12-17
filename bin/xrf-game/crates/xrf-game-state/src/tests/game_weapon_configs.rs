@@ -90,6 +90,7 @@ fn asks_for_the_hands_models_skeleton_once_and_reads_the_firearms() {
   assert_eq!(skeletons.count_reads(), 1);
 }
 
+/// The hands write their draw `Hand_Draw`: the library's names are lowered, so the config's `hand_draw` finds it.
 #[test]
 fn reads_each_hud_motion_by_the_length_rate_end_and_marks_of_the_hands_clip() {
   let configs: TextConfigSource = configs(&format!("{RIFLE}{}", hands_section()));
