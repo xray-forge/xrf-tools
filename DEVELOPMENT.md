@@ -131,9 +131,10 @@ acoustics:
 - Its bindings need libclang: `.cargo/config.toml` points `LIBCLANG_PATH` at `.sdks/libclang`, the fetched one on
   Windows and a link to the system's elsewhere (Xcode's command line tools, libclang-dev or LLVM).
 - The library loads when the audio starts, so where it is missing or broken sound plays dry and the Sound panel says
-  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`); on macOS the editor's and the game's
-  build scripts link it weakly. `tauri.windows.conf.json` and `tauri.macos.conf.json` copy it into `bin/` and its
-  notices into `licenses/`.
+  why. On Windows every binary delay-loads `phonon.dll` (`.cargo/config.toml`, whose flags the editor's and the game's
+  build scripts add back when a set `RUSTFLAGS` drops them); on macOS those scripts link it weakly. On Linux the game
+  needs it to start and finds it in the `bin/` beside the executable. `tauri.windows.conf.json` and
+  `tauri.macos.conf.json` copy it into `bin/` and its notices into `licenses/`.
 - `xrf-audio` builds without it when its `steam-audio` feature is off, playing dry; Linux CI tests it that way.
 
 The native game uses SDL 3 (zlib licence, through the `sdl3` crate) for its window and input, linked against SDL's own

@@ -1,7 +1,7 @@
-//! Links Steam Audio weakly on macOS, so the game starts without it and plays dry. Only links depending on Steam Audio
-//! get the flag, since only they carry its search path. Embeds the application icon on Windows. Stages the native
-//! libraries the game loads from its install's `bin/` into `target/<profile>/bin/`, so a development build finds them
-//! where a packaged one does. Records the build, which a save names its game by.
+//! Links Steam Audio so the game starts without it on Windows and macOS, playing dry, and finds it in `bin/` on Linux.
+//! Embeds the application icon on Windows. Stages the native libraries the game loads from its install's `bin/` into
+//! `target/<profile>/bin/`, so a development build finds them where a packaged one does. Records the build, which a save
+//! names its game by.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -12,10 +12,8 @@ use xrf_build_info::BuildInfoEmitter;
 fn main() {
   BuildInfoEmitter::emit(&["."]);
 
-  if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
-    println!("cargo::rustc-link-arg=-Wl,-weak-lphonon");
-  }
-
+  keep_delay_loads();
+  link_steam_audio();
   stage_libraries();
 
   // Gives the executable the application mark in Explorer, shortcuts and the window. `compile` reports `NotWindows` and
@@ -23,6 +21,45 @@ fn main() {
   embed_resource::compile("xrf-game.rc", embed_resource::NONE)
     .manifest_required()
     .expect("failed to embed the windows resource");
+}
+
+/// Adds whichever delay-loads of `.cargo/config.toml` the game needs and the build flags lack, so it starts without
+/// Steam Audio and loads SDL by its path: Cargo drops that table's flags whenever `RUSTFLAGS` is set.
+fn keep_delay_loads() {
+  const DELAY_LOADS: [&str; 2] = ["phonon.dll", "SDL3.dll"];
+
+  if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") {
+    return;
+  }
+
+  let flags: String = std::env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
+  let missing: Vec<&str> = DELAY_LOADS
+    .into_iter()
+    .filter(|library| !flags.contains(&format!("/DELAYLOAD:{library}")))
+    .collect();
+
+  if missing.is_empty() {
+    return;
+  }
+
+  for library in missing {
+    println!("cargo::rustc-link-arg-bins=/DELAYLOAD:{library}");
+  }
+
+  if !flags.contains("delayimp.lib") {
+    println!("cargo::rustc-link-arg-bins=delayimp.lib");
+  }
+}
+
+/// Links Steam Audio weakly on macOS, so the game starts without it: only links depending on it get the flag, since
+/// only they carry its search path. On Linux the game looks for it in the `bin/` beside its executable, where it is
+/// staged and installed, and does not start without it.
+fn link_steam_audio() {
+  match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {
+    Ok("macos") => println!("cargo::rustc-link-arg=-Wl,-weak-lphonon"),
+    Ok("linux") => println!("cargo::rustc-link-arg-bins=-Wl,-rpath,$ORIGIN/bin"),
+    _ => {}
+  }
 }
 
 /// Copies each library `cargo make fetch-sdks` placed in `.sdks/` into the profile's `bin/`. A library not fetched is

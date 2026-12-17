@@ -11,7 +11,7 @@ rustflags = ["-Clink-arg=-lstdc++"]
 # Foundation's libraries are delayed the same way, which the `windows` crate's raw-dylib imports take, so a Windows
 # without them (an N edition lacking the Media Feature Pack) still starts the editor and only video is refused. A binary
 # importing nothing of a library is told so by the linker (LNK4199), which is no fault. A set `RUSTFLAGS` replaces this
-# table; the editor's build script adds back what it then lacks.
+# table; the editor's and the game's build scripts add back what each then lacks.
 [target.'cfg(windows)']
 rustflags = [
   "-Clink-arg=/DELAYLOAD:phonon.dll",
