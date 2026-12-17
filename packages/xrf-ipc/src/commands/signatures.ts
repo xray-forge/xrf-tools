@@ -23,6 +23,7 @@ import { ITexturesBulkRouteSignatures } from "#/commands/textures-bulk";
 import { ITranslationsCommandSignatures } from "#/commands/translations";
 import { ITransportCommandSignatures } from "#/commands/transport";
 import { IVisualsCommandSignatures } from "#/commands/visuals";
+import { IVisualsBulkRouteSignatures } from "#/commands/visuals-bulk";
 
 /** Every command any plugin answers, raw ones included, keyed by its wire name. */
 export interface IIpcCommandSignatures
@@ -53,4 +54,5 @@ export interface IIpcBulkRouteSignatures
     IAssetsBulkRouteSignatures,
     ILevelsBulkRouteSignatures,
     ISpriteEquipmentBulkRouteSignatures,
-    ITexturesBulkRouteSignatures {}
+    ITexturesBulkRouteSignatures,
+    IVisualsBulkRouteSignatures {}

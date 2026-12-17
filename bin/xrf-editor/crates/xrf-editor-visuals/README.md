@@ -17,14 +17,17 @@ One type to a file, grouped by what is opened:
 - `pose/`: `VisualPoses` and `PosedVisualMotion`, the motions viewers pose their models by, each baked for an open
   model and held as the viewer's own opening, since playback is view state, not part of the model.
 - `browse/`: `VisualBrowses`, the roots each model browser lists, held apart from any model it opens.
+- `icon/`: `VisualIcon`, the icon of the model a viewport shows, taken by the renderer and cut out of its background.
 - `commands/`: opening, restoring and closing a browse and a model; listing, opening, describing and closing a model's
-  motions; and showing a model in a viewport.
+  motions; showing a model in a viewport; measuring the model as it stands; and saving its icon.
+- `routes/`: the icon as a PNG for the page.
+- `request/`: what the page sends a command or a route that takes more than it spells out.
 - `plugin` and `ipc`: `VisualsPlugin` and its command domain.
 
 ## In the application
 
 `VisualsPlugin` manages `VisualModels`, `VisualPoses` and `VisualBrowses` and answers the `visuals` domain. It runs no
-jobs.
+jobs: an icon takes a moment, and the page asks for the next as each edit rests.
 
 ## Checks
 

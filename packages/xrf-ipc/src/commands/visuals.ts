@@ -3,8 +3,9 @@
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { AssetSource, SessionRestore } from "#/types/xrf-editor-core";
-import { SelectedVisualDescription } from "#/types/xrf-editor-visuals";
-import { RenderViewportId } from "#/types/xrf-renderer-contract";
+import { SelectedVisualDescription, VisualsMeasureModelRequest } from "#/types/xrf-editor-visuals";
+import { Sphere } from "#/types/xrf-math";
+import { RenderObjectCapture, RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
 import { XrayRoots } from "#/types/xrf-vfs";
 import { VisualMotionBake } from "#/types/xrf-visual";
@@ -16,11 +17,13 @@ export enum EVisualsCommand {
   CLOSE_MOTION = "plugin:visuals|close_motion",
   DESCRIBE_MOTION = "plugin:visuals|describe_motion",
   LIST_MOTIONS = "plugin:visuals|list_motions",
+  MEASURE_MODEL = "plugin:visuals|measure_model",
   OPEN_BROWSE = "plugin:visuals|open_browse",
   OPEN_MODEL = "plugin:visuals|open_model",
   OPEN_MOTION = "plugin:visuals|open_motion",
   RESTORE_BROWSE = "plugin:visuals|restore_browse",
   RESTORE_MODEL = "plugin:visuals|restore_model",
+  SAVE_ICON = "plugin:visuals|save_icon",
   SHOW_MODEL = "plugin:visuals|show_model",
 }
 
@@ -47,6 +50,12 @@ export const visualsCommands = {
    */
   listMotions: (sessionId: SessionId) =>
     __TAURI_INVOKE<SessionSnapshot<Array<string>>>(EVisualsCommand.LIST_MOTIONS, { sessionId }),
+  /**
+   * Measure the sphere the open model is drawn within as it stands, in renderer space, or none where every part of it is
+   * hidden; measured on the pool.
+   */
+  measureModel: (request: VisualsMeasureModelRequest) =>
+    __TAURI_INVOKE<SessionSnapshot<Sphere | null>>(EVisualsCommand.MEASURE_MODEL, { request }),
   /** Remember the browsed roots under an identity independent from the selected model. */
   openBrowse: (sessionId: SessionId, roots: XrayRoots) =>
     __TAURI_INVOKE<SessionSnapshot<XrayRoots>>(EVisualsCommand.OPEN_BROWSE, { sessionId, roots }),
@@ -69,6 +78,12 @@ export const visualsCommands = {
   restoreModel: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedVisualDescription>>(EVisualsCommand.RESTORE_MODEL, { tool }),
   /**
+   * Take an icon of the model a viewport shows and write it to a PNG file, as `capture_icon` answers it: one request
+   * draws one picture.
+   */
+  saveIcon: (viewport: RenderViewportId, capture: RenderObjectCapture, path: string) =>
+    __TAURI_INVOKE<null>(EVisualsCommand.SAVE_ICON, { viewport, capture, path }),
+  /**
    * Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
    * tree's shader overrides; no session
    * draws none. Answers the scene drawn, which the viewport's load reports name, or none. Off the main thread, as every
@@ -85,6 +100,7 @@ export interface IVisualsCommandSignatures {
   [EVisualsCommand.CLOSE_MOTION]: IIpcCommandSignature<typeof visualsCommands.closeMotion, ["sessionIds"]>;
   [EVisualsCommand.DESCRIBE_MOTION]: IIpcCommandSignature<typeof visualsCommands.describeMotion, ["sessionId", "name"]>;
   [EVisualsCommand.LIST_MOTIONS]: IIpcCommandSignature<typeof visualsCommands.listMotions, ["sessionId"]>;
+  [EVisualsCommand.MEASURE_MODEL]: IIpcCommandSignature<typeof visualsCommands.measureModel, ["request"]>;
   [EVisualsCommand.OPEN_BROWSE]: IIpcCommandSignature<typeof visualsCommands.openBrowse, ["sessionId", "roots"]>;
   [EVisualsCommand.OPEN_MODEL]: IIpcCommandSignature<
     typeof visualsCommands.openModel,
@@ -96,6 +112,7 @@ export interface IVisualsCommandSignatures {
   >;
   [EVisualsCommand.RESTORE_BROWSE]: IIpcCommandSignature<typeof visualsCommands.restoreBrowse, ["tool"]>;
   [EVisualsCommand.RESTORE_MODEL]: IIpcCommandSignature<typeof visualsCommands.restoreModel, ["tool"]>;
+  [EVisualsCommand.SAVE_ICON]: IIpcCommandSignature<typeof visualsCommands.saveIcon, ["viewport", "capture", "path"]>;
   [EVisualsCommand.SHOW_MODEL]: IIpcCommandSignature<
     typeof visualsCommands.showModel,
     ["viewport", "sessionId", "detail"]

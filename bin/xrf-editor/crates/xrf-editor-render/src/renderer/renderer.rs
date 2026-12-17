@@ -9,9 +9,9 @@ use xrf_error::XrfResult;
 use xrf_renderer::{CaptureEvent, EmbeddedShaders, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
 use xrf_renderer_contract::{
   RenderCapture, RenderCubeCapture, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit,
-  RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail, RenderMemoryReport, RenderOverlay,
-  RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture, RenderSettings,
-  RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
+  RenderLibraries, RenderLoadReport, RenderMapCapture, RenderMemoryDetail, RenderMemoryReport, RenderObjectCapture,
+  RenderOverlay, RenderPick, RenderRetainId, RenderSceneId, RenderScreenshot, RenderSelection, RenderSequenceCapture,
+  RenderSettings, RenderTextureReport, RenderViewOptions, RenderViewportId, RenderViewportLayout, RenderWindowHost,
 };
 use xrf_renderer_host::ShaderOverrides;
 use xrf_vfs::XraySearch;
@@ -208,6 +208,11 @@ impl Renderer {
   /// Captures a cubemap around a viewport's camera, answering what it tells as it goes; dropping the answer stops it.
   pub fn capture_cube(&self, id: RenderViewportId, capture: RenderCubeCapture) -> Receiver<CaptureEvent> {
     self.ask(|events| RenderCommand::CaptureCube { id, capture, events })
+  }
+
+  /// Captures the one object a viewport's scene holds, answering what it tells as it goes; dropping the answer stops it.
+  pub fn capture_object(&self, id: RenderViewportId, capture: RenderObjectCapture) -> Receiver<CaptureEvent> {
+    self.ask(|events| RenderCommand::CaptureObject { id, capture, events })
   }
 
   /// Draws a sequence of frames in a viewport through its own view, answering each frame as it comes back; dropping the

@@ -52,12 +52,23 @@ impl CaptureFile {
   ///
   /// Returns an error when it cannot be encoded or written.
   pub fn write_png(picture: &RgbaImage, path: &Path, name: &str) -> TauriResult {
+    let png: Vec<u8> = Self::encode_png(picture, name)?;
+
+    StagedFile::write(path, &png).map_err(|error| format!("Failed to write {name} '{}': {error}", path.display()))
+  }
+
+  /// Encodes `picture` as a PNG; `name` says what it is in an error.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it cannot be encoded.
+  pub fn encode_png(picture: &RgbaImage, name: &str) -> TauriResult<Vec<u8>> {
     let mut png: Vec<u8> = Vec::new();
 
     picture
       .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-      .map_err(|error| format!("Failed to encode {name} '{}': {error}", path.display()))?;
+      .map_err(|error| format!("Failed to encode {name}: {error}"))?;
 
-    StagedFile::write(path, &png).map_err(|error| format!("Failed to write {name} '{}': {error}", path.display()))
+    Ok(png)
   }
 }

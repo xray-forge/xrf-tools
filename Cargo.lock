@@ -9174,6 +9174,8 @@ dependencies = [
 name = "xrf-editor-visuals"
 version = "0.1.0"
 dependencies = [
+ "bytes",
+ "image",
  "log",
  "serde",
  "specta",
@@ -9193,6 +9195,7 @@ dependencies = [
  "xrf-object-rawdata",
  "xrf-object-visual",
  "xrf-ogf",
+ "xrf-renderer",
  "xrf-renderer-contract",
  "xrf-renderer-host",
  "xrf-testing",

@@ -1,6 +1,7 @@
 mod buffer_builder;
 mod cluster_table;
 mod conversion;
+mod extent;
 mod motion;
 mod packer;
 mod poser;

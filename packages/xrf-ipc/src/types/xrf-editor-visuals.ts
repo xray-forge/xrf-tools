@@ -3,6 +3,7 @@
 import { AssetSource, AssetTextureDescriptor } from "#/types/xrf-editor-core";
 import { XrayMaterialDescriptor, XraySurfaceDescriptor } from "#/types/xrf-material";
 import { ObjectInference } from "#/types/xrf-object-rawdata";
+import { SessionId } from "#/types/xrf-session";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
 import { VisualDependencies, VisualDescription } from "#/types/xrf-visual";
 
@@ -84,4 +85,14 @@ export type SelectedVisualDescription = {
   texturesLtx: XrayAsset | null;
   /** What the SDK object the model was compiled from holds beyond it, or `None` for a compiled model opened as it is. */
   object: SelectedObjectDescription | null;
+};
+
+/** How the open model to measure stands: in a frame of a motion posed for it, or as bound, less the bones hidden. */
+export type VisualsMeasureModelRequest = {
+  sessionId: SessionId;
+  /** The posed motion's opening, or none for the bind pose. */
+  motionId: SessionId | null;
+  frame: number;
+  /** Bones collapsed to nothing, by index, each one's descendants among them. */
+  hiddenBones: Array<number>;
 };

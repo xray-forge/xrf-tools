@@ -10,6 +10,8 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
+bytes = { workspace = true }
+image = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
@@ -24,9 +26,11 @@ xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-material = { workspace = true }
+xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }
 xrf-object-visual = { workspace = true }
 xrf-ogf = { workspace = true }
+xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
 xrf-vfs = { workspace = true }
@@ -38,7 +42,6 @@ xrf-world = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
 xrf-job = { workspace = true }
-xrf-math = { workspace = true }
 xrf-testing = { workspace = true }
 
 [features]
@@ -51,6 +54,7 @@ typescript-bindings = [
   "xrf-editor-render/typescript-bindings",
   "xrf-environment/typescript-bindings",
   "xrf-material/typescript-bindings",
+  "xrf-math/typescript-bindings",
   "xrf-object-rawdata/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-vfs/typescript-bindings",

@@ -61,6 +61,7 @@ pub use crate::pack::visual::motion::visual_motion_bake::VisualMotionBake;
 pub use crate::pack::visual::motion::visual_motion_baker::VisualMotionBaker;
 pub use crate::pack::visual::motion::visual_motion_pose::VisualMotionPose;
 pub use crate::pack::visual::motion::visual_motions::VisualMotions;
+pub use crate::pack::visual::visual_extent::VisualExtent;
 pub use crate::pack::visual::visual_mesh::VisualMesh;
 pub use crate::pack::visual::visual_package::VisualPackage;
 pub use crate::pack::visual::visual_packer::VisualPacker;

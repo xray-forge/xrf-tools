@@ -1,5 +1,6 @@
 pub(crate) mod flat_skin;
 pub(crate) mod motion;
+pub(crate) mod visual_extent;
 pub(crate) mod visual_mesh;
 pub(crate) mod visual_package;
 pub(crate) mod visual_packer;
