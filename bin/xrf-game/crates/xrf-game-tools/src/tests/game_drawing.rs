@@ -100,6 +100,7 @@ fn frame() -> LoopFrame<GameFrame> {
       lean: 0.0,
       control: 0.0,
       gait: None,
+      is_limping: false,
       ground: None,
       time_of_day: 0.0,
       elapsed: 0,

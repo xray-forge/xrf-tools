@@ -144,6 +144,7 @@ pub fn latest_frame(tick: u64) -> LoopFrame<GameFrame> {
       lean: 0.0,
       control: 0.0,
       gait: None,
+      is_limping: false,
       ground: None,
       time_of_day: 9.0 * 3600.0,
       elapsed: tick * 10,

@@ -58,7 +58,7 @@ impl Stamina {
     !self.is_winded
   }
 
-  /// Returns whether the creature may run (`IsLimping`).
+  /// Returns whether its stamina lets the creature run (`IsLimping`, its stamina half).
   pub fn can_run(&self) -> bool {
     !self.is_limping
   }

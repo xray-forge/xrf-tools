@@ -42,6 +42,8 @@ pub struct GameFrame {
   pub control: f32,
   /// Walking gait at the tick; `None` in flight and before the first walking step.
   pub gait: Option<WalkPace>,
+  /// Whether the player limps, unable to run for its stamina or its health (`IsLimping`).
+  pub is_limping: bool,
   /// Ground under the walking actor after the tick, per physics; `None` in flight or when physics could not tell.
   pub ground: Option<GroundState>,
   /// Game seconds since midnight.

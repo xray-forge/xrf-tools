@@ -11,13 +11,15 @@ higher one:
 
 - **cannot sprint**, which also blocks jumping;
 - **cannot walk**;
-- **limping**, which blocks running.
+- **limping**, which blocks running; health has a limp of its own
+  ([xrf-game-health](../xrf-game-health/README.md#limping)).
 
 `StaminaConfig` is read from the section that `[actor] condition_sect` names.
 
 Movement never reads a row: the game hands each mover the `MovementCapabilities`
 ([xrf-game-contract](../xrf-game-contract/README.md)) its row gives. Stamina lets it move unless exhausted or
-overloaded, run unless limping, and sprint and jump unless winded. A mover with no row may do all four.
+overloaded, run unless limping, and sprint and jump unless winded; a limp on low health also stops the run. A mover
+with no row may do all four.
 
 ## Each step
 

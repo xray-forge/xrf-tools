@@ -100,6 +100,27 @@ fn bobs_less_and_slower_crouched_and_holds_still_while_paused() {
   assert!((effects.advance_to(at + Duration::from_secs(1), false) - 0.5).abs() < 1e-6);
 }
 
+/// A walk swings by the limp settings while the actor limps, else by the walk settings.
+#[test]
+fn bobs_by_its_limp_only_while_limping() {
+  let camera: MovementCamera = upright();
+  let rise = |is_limping: bool| -> f32 {
+    let mut effects: GameCameraEffects = GameCameraEffects::new(GameCameraEffectsConfig::default());
+
+    (0..120).fold(0.0, |highest: f32, tick| {
+      let mut frame: LoopFrame<GameFrame> = walk_frame(tick, &[MovementAction::Forward], WALK_CONTROL);
+
+      frame.state.gait = Some(WalkPace::Walk);
+      frame.state.is_limping = is_limping;
+      highest.max(effects.apply(&camera, &frame, FRAME).position.y - camera.position.y)
+    })
+  };
+  let config: GameHeadBobConfig = GameHeadBobConfig::default();
+
+  assert!((rise(false) - config.walk_amplitude).abs() < 1e-4);
+  assert!((rise(true) - config.limp_amplitude).abs() < 1e-4);
+}
+
 #[test]
 fn plays_a_move_animation_as_a_move_starts_on_the_ground_once_until_it_ends() {
   let mut effects: GameCameraEffects = GameCameraEffects::new(GameCameraEffectsConfig {
@@ -190,6 +211,7 @@ fn walk_frame(tick: u64, held: &[MovementAction], control: f32) -> LoopFrame<Gam
       lean: 0.0,
       control,
       gait: Some(WalkPace::Run),
+      is_limping: false,
       ground: Some(GroundState::OnGround),
       time_of_day: 0.0,
       elapsed: 0,

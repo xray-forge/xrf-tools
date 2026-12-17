@@ -31,7 +31,8 @@ impl GameHeadBob {
   }
 
   /// Runs the bob `seconds` on by `frame`'s walk and returns `camera` bobbed. Running and sprinting swing by the run
-  /// settings, walking and moving low by the walk settings (`isActorAccelerated`); crouching scales both.
+  /// settings, walking and moving low by the limp settings while it limps, else the walk settings
+  /// (`isActorAccelerated`); crouching scales each.
   pub(crate) fn apply(&mut self, camera: &MovementCamera, frame: &GameFrame, seconds: f32) -> MovementCamera {
     let is_moving: bool = frame.mode == MovementMode::Walk && frame.control > 0.0;
     let fade: f32 = if is_moving { Self::FADE_RATE } else { -Self::FADE_RATE };
@@ -51,6 +52,8 @@ impl GameHeadBob {
     };
     let (amplitude, speed): (f32, f32) = if is_accelerated {
       (self.config.run_amplitude, self.config.run_speed)
+    } else if frame.is_limping {
+      (self.config.limp_amplitude, self.config.limp_speed)
     } else {
       (self.config.walk_amplitude, self.config.walk_speed)
     };

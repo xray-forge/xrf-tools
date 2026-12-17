@@ -187,3 +187,20 @@ fn takes_no_health_for_radiation_or_from_objects_without_a_creature_section() {
   assert_near(damages[0].lost, 0.0);
   assert_near(scene.get_health(stalker), 1.0);
 }
+
+/// The actor limps from below 0.1 until above 0.2, keeping between them as it was; a stalker never does.
+#[test]
+fn limps_below_one_health_until_above_another() {
+  let mut scene: Scene = Scene::new();
+  let actor: ObjectId = scene.add(("actor", ClsId::SActor));
+  let stalker: ObjectId = scene.add_stalker(0);
+
+  for (health, is_limping) in [(0.15, false), (0.09, true), (0.15, true), (0.21, false), (0.15, false)] {
+    scene.set_health(actor, health);
+    scene.set_health(stalker, health);
+    scene.step(&[]);
+
+    assert_eq!(scene.stores.limping.contains(actor), is_limping, "at {health}");
+    assert!(!scene.stores.limping.contains(stalker), "at {health}");
+  }
+}

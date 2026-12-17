@@ -3,11 +3,12 @@ use std::time::Duration;
 use xrf_game_config::ConfigReader;
 
 use crate::config::creature_hunger::CreatureHunger;
+use crate::config::creature_limp::CreatureLimp;
 
 /// What turns a creature's hits into lost health, `CEntityCondition::LoadCondition` from its `condition_sect`: the share
 /// of a hit's power it loses, and the last chance, which spares a creature above a health from a hit that would kill it,
 /// leaving it at a set health and unharmed for a while; and from its `SConditionChangeV`, how its wounds bleed and close
-/// and how its health returns and how radiation leaves it and harms it; and the actor's hunger.
+/// and how its health returns and how radiation leaves it and harms it; and the actor's hunger and limp.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureCondition {
   /// Share of a hit's power taken from health (`health_hit_part`).
@@ -36,6 +37,8 @@ pub struct CreatureCondition {
   pub radiation_health_rate: f32,
   /// How hunger feeds or starves its health, the actor's alone.
   pub hunger: Option<CreatureHunger>,
+  /// The health it limps at, the actor's alone; `None` for one that never limps of its wounds.
+  pub limp: Option<CreatureLimp>,
 }
 
 impl Default for CreatureCondition {
@@ -55,6 +58,7 @@ impl Default for CreatureCondition {
       radiation_rate: 0.0,
       radiation_health_rate: 0.0,
       hunger: None,
+      limp: None,
     }
   }
 }
@@ -62,7 +66,7 @@ impl Default for CreatureCondition {
 impl CreatureCondition {
   /// Reads a condition section as `LoadCondition` and `SConditionChangeV::load` do, `health_hit_part`,
   /// `power_hit_part`, `bleeding_v`, `wound_incarnation_v`, `min_wound_size`, `radiation_v` and `radiation_health_v`
-  /// required, and where `is_actor` its hunger as `CActorCondition::LoadCondition` reads it.
+  /// required, and where `is_actor` its hunger and limp as `CActorCondition::LoadCondition` reads them.
   pub fn read(section: &mut ConfigReader<'_, '_>, is_actor: bool) -> Self {
     let fallback: Self = Self::default();
     let milliseconds: f32 = section.read_or("invulnerable_time", 0.0_f32);
@@ -81,6 +85,7 @@ impl CreatureCondition {
       radiation_rate: section.require_or("radiation_v", fallback.radiation_rate),
       radiation_health_rate: section.require_or("radiation_health_v", fallback.radiation_health_rate),
       hunger: is_actor.then(|| CreatureHunger::read(section)),
+      limp: if is_actor { CreatureLimp::read(section) } else { None },
     }
   }
 }

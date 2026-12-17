@@ -5,9 +5,10 @@ use xrf_game_attributes::AttributeValues;
 use xrf_game_contract::Hit;
 use xrf_game_loop::LoopTime;
 use xrf_game_objects::{ObjectCreature, ObjectId, ObjectItem, ObjectRegistry};
-use xrf_game_world::{Persistent, Store};
+use xrf_game_world::{Online, Persistent, Store};
 
 use crate::config::creature_condition::CreatureCondition;
+use crate::config::creature_limp::CreatureLimp;
 use crate::config::creature_visual_configs::CreatureVisualConfigs;
 use crate::config::health_configs::HealthConfigs;
 use crate::hit::creature_damage::CreatureDamage;
@@ -53,7 +54,8 @@ impl<'a> Health<'a> {
   /// what each online creature bleeds, its radiation harms, and it regains over the tick's game time, applies the sums
   /// in id order to the living alone, closes wounds by that time and changes radiation by it and the hits, then tells
   /// what each hit took and opened and the health its creature stands at, and each creature set to no health since the
-  /// last step, then each the step took from alive to dead. Spans that ended are forgotten.
+  /// last step, then each the step took from alive to dead. Spans that ended are forgotten, and each creature limps
+  /// by the health it is left with.
   pub fn step(time: &LoopTime, context: HealthContext<'_>) {
     let HealthContext {
       configs,
@@ -168,6 +170,7 @@ impl<'a> Health<'a> {
       }
     }));
     Self::forget_ended(&mut stores.spared, time.tick);
+    Self::limp((configs, &mut stores.limping), objects, time.tick);
   }
 
   pub(crate) fn get_configs(&self) -> &'a HealthConfigs {
@@ -268,6 +271,27 @@ impl<'a> Health<'a> {
 
     for id in ended {
       spared.remove(id);
+    }
+  }
+
+  /// Starts in `limping` each online creature whose health stands below where its section starts its limp, and ends
+  /// each above where it ends it (`CActorCondition::IsLimping`); between the two each keeps as it was.
+  fn limp((configs, limping): (&HealthConfigs, &mut Store<(), Online>), objects: &ObjectRegistry, tick: u64) {
+    for (id, _) in objects.get_online().iter() {
+      let Some(creature) = objects.get_creatures().get(id) else {
+        continue;
+      };
+      let Some(CreatureLimp { begin, end }) =
+        Self::find_condition(configs, (id, objects)).and_then(|condition| condition.limp)
+      else {
+        continue;
+      };
+
+      if creature.health < begin && !limping.contains(id) {
+        limping.insert(id, (), tick);
+      } else if creature.health > end {
+        limping.remove(id);
+      }
     }
   }
 

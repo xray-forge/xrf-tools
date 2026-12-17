@@ -11,7 +11,8 @@ takes damage the same way.
   itself) holds `health_hit_part`. Each gives:
   - its condition (`CreatureCondition`): the shares of a hit taken from health and stamina, an optional last chance,
     and the rates of bleeding, wound healing, health regeneration and radiation decay;
-  - for the actor class only, hunger (`CreatureHunger`): the hunger rate and critical satiety;
+  - for the actor class only, hunger (`CreatureHunger`): the hunger rate and critical satiety; and its limp
+    (`CreatureLimp`, from `limping_health_begin` and `limping_health_end`), none where the section lacks them;
   - immunities to the eleven hit kinds (`HitImmunities`);
   - per-bone hit scales from its `damage` section (`BoneHitScales`), with the `default` line for unnamed bones;
   - for monsters, their hide (`SkinArmor`, from `protections_sect`).
@@ -71,6 +72,13 @@ Each tick, over the tick's game time, a living online creature:
 - heals each wound kind by its healing rate. A kind below the smallest size closes fully.
 
 Going offline forgets all wounds.
+
+## Limping
+
+An online creature whose health falls below its limp's begin has a row in `HealthStores::limping` until its health
+rises above the end; the game then lets it walk but not run. X-Ray keeps one latch for stamina and health, cleared once
+both are above their ends. Here each keeps its own, so they differ in one case: an actor that limped of one alone runs
+again once that one recovers, even with the other between its begin and end, where X-Ray's still limps.
 
 ## Applying health
 

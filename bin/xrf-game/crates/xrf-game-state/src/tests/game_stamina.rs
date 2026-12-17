@@ -1,9 +1,9 @@
 //! Walks the player until its stamina stops it: vitals' latches reach movement through the capabilities the act phase
-//! hands it, and what movement says the body did is spent by vitals.
+//! hands it, with health's limp beside them, and what movement says the body did is spent by vitals.
 
 use xrf_game_contract::MovementAction;
-use xrf_game_loop::LoopStepper;
-use xrf_game_movement::{MovementEvent, MoverEvent};
+use xrf_game_loop::{LoopState, LoopStepper};
+use xrf_game_movement::{MovementEvent, MoverEvent, WalkPace};
 use xrf_game_vitals::StaminaConfig;
 
 use crate::fixtures::fixture_states::{STEP, player_id, press, static_data_mut, walking_state};
@@ -109,4 +109,36 @@ fn stamina_stops_a_sprint_a_run_a_jump_and_every_move_and_sprinting_spends_it() 
     (ratio - config.sprint_factor / config.run_factor).abs() < 0.1,
     "sprint over run spends {ratio}"
   );
+}
+
+/// Limping on low health at full stamina walks, in the game that saved it and in one its save opened.
+#[test]
+fn a_limp_on_low_health_stops_a_run_at_full_stamina_and_a_save_keeps_it() {
+  let mut wounded: GameState = walking_state();
+
+  wounded.world.stores.health.limping.insert(player_id(), (), 0);
+
+  let mut loaded: GameState = walking_state();
+
+  loaded.load_saved(wounded.take_saved()).expect("loaded");
+
+  for (game, is_limping) in [(walking_state(), false), (wounded, true), (loaded, true)] {
+    let mut stepper: LoopStepper<GameState> = LoopStepper::new(STEP, game);
+
+    stepper.step([press(MovementAction::Forward, true)]).expect("a step");
+
+    for _ in 1..200 {
+      stepper.step([]).expect("a step");
+    }
+
+    let game: &GameState = stepper.get_state();
+    let pace: Option<WalkPace> = game
+      .get_player_mover()
+      .and_then(|mover| mover.get_footing())
+      .map(|footing| footing.pace);
+    let expected: WalkPace = if is_limping { WalkPace::Walk } else { WalkPace::Run };
+
+    assert_eq!(pace, Some(expected));
+    assert_eq!(game.get_frame().is_limping, is_limping);
+  }
 }

@@ -71,6 +71,8 @@ radiation_v = 0.01
 radiation_health_v = 0.5
 satiety_health_v = 0.1
 satiety_critical = 0.25
+limping_health_begin = 0.1
+limping_health_end = 0.2
 
 [actor]
 class = S_ACTOR

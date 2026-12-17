@@ -253,6 +253,7 @@ fn runs_the_day_forward_across_midnight_between_frames() {
     lean: 0.0,
     control: 0.0,
     gait: None,
+    is_limping: false,
     ground: None,
     time_of_day,
     elapsed: 0,

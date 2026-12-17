@@ -3,6 +3,7 @@ use xrf_game_contract::HitKind;
 use crate::config::bone_hit_scale::BoneHitScale;
 use crate::config::creature_health_config::CreatureHealthConfig;
 use crate::config::creature_hunger::CreatureHunger;
+use crate::config::creature_limp::CreatureLimp;
 use crate::config::health_configs::HealthConfigs;
 use crate::config::skin_armor::SkinArmor;
 use crate::tests::fixtures::configs;
@@ -99,4 +100,13 @@ fn reads_hunger_for_the_actor_alone() {
       critical: 0.25
     })
   );
+}
+
+#[test]
+fn reads_the_limp_of_an_actor_whose_section_holds_both_thresholds() {
+  let configs: HealthConfigs = configs();
+  let limp = |section: &str| configs.get(section).and_then(|config| config.condition.limp);
+
+  assert_eq!(limp("actor"), Some(CreatureLimp { begin: 0.1, end: 0.2 }));
+  assert!(limp("stalker").is_none());
 }

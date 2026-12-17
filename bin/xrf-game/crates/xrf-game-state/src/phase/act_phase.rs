@@ -132,6 +132,7 @@ impl GameState {
           inventory,
           views,
           attributes,
+          health,
           ..
         },
       ..
@@ -153,9 +154,7 @@ impl GameState {
         row.set_load(load, &self.static_data.stamina);
       }
 
-      let capabilities: MovementCapabilities = stamina
-        .get(id)
-        .map_or_else(MovementCapabilities::default, MovementCapabilities::from);
+      let capabilities: MovementCapabilities = Self::find_capabilities((stamina, health), id);
       let (input, heading): (MovementInputState, MovementHeading) = intents.get(id).map_or(
         (MovementInputState::default(), mover.get_camera().get_heading()),
         |intent| (intent.input, intent.heading),
