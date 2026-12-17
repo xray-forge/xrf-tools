@@ -34,6 +34,8 @@ typescript-bindings = [
   "xrf-ipc",
   "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
+  "xrf-ltx/typescript-bindings",
+  "xrf-vfs/typescript-bindings",
 ]
 
 [[bench]]

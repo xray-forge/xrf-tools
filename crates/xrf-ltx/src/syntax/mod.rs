@@ -12,7 +12,7 @@ pub(crate) use crate::syntax::ltx_syntax::{
 };
 pub use crate::syntax::ltx_syntax::{
   LTX_SCHEME_EXTENSION, LTX_SCHEME_FIELD, LTX_SCHEME_LTX_FILENAME, LTX_SYMBOL_ANY, LTX_SYMBOL_INCLUDE_WILDCARD,
-  LTX_SYMBOL_SCHEME, SYSTEM_LTX_FILENAME,
+  LTX_SYMBOL_SCHEME, SYSTEM_LTX_FILENAME, SYSTEM_LTX_LOGICAL_PATH,
 };
 pub(crate) use crate::syntax::ltx_value::{find_value_change, new_value_change_error, strip_engine_comment};
 pub use crate::syntax::ltx_value::{

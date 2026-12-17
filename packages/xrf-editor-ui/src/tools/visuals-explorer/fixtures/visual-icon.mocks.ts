@@ -1,5 +1,6 @@
 import { Container } from "@wirestate/core";
 
+import { AssetService } from "@/core/assets/services";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import { VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
@@ -8,11 +9,14 @@ import { VisualRenderService } from "@/core/visuals/services/visual-render";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 import { mockContainer } from "@/fixtures/utils/container";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
+import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
 /** @returns A container binding what the explorer makes an icon with, as its runtime does. */
 export function mockVisualIconContainer(): Container {
   return mockContainer([
+    AssetService,
     VisualLoadService,
     VisualMotionService,
     VisualsService,
@@ -20,6 +24,8 @@ export function mockVisualIconContainer(): Container {
     NativeViewportService,
     VisualRenderService,
     VisualIconService,
+    VisualsBrowseService,
+    VisualItemsService,
     {
       factory: (bound: Container) => [bound.get(VisualRenderService), bound.get(VisualIconService)],
       token: NATIVE_VIEWPORT_BEHAVIORS,

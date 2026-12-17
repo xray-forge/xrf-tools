@@ -1,3 +1,4 @@
+use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 
 use crate::path::XrayLogicalPath;
@@ -27,6 +28,15 @@ impl XrayAssetRules {
     }
 
     format!("{reference}.{}", self.extension)
+  }
+
+  /// The logical path the engine reads `reference` at, under this kind's directory.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the reference makes no valid logical path.
+  pub fn locate(self, reference: &str) -> XrfResult<XrayLogicalPath> {
+    XrayLogicalPath::new(self.directory)?.join(&self.to_logical_path(reference))
   }
 
   /// Converts a logical path below this kind's directory back into the reference the engine names it by.
@@ -102,6 +112,17 @@ mod tests {
       None,
       "an extension alone names nothing"
     );
+  }
+
+  #[test]
+  fn locates_a_reference_under_its_kind_s_directory() {
+    let visuals: XrayAssetRules = rules(XrayAssetType::Ogf);
+
+    assert_eq!(
+      visuals.locate("Actors/stalker").expect("expect a valid path"),
+      logical("meshes\\actors\\stalker.ogf")
+    );
+    assert!(visuals.locate("..\\stalker").is_err());
   }
 
   #[test]

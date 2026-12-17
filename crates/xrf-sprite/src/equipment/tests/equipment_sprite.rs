@@ -2,7 +2,7 @@ use xrf_error::XrfResult;
 use xrf_ltx::{Ltx, LtxStandardDialect};
 use xrf_testing::GeneratedResources;
 
-use crate::equipment::{EquipmentSlotClaim, EquipmentSprite};
+use crate::equipment::{EquipmentItemKind, EquipmentSlotClaim, EquipmentSprite};
 use crate::sheet::{SpriteRect, SpriteSheet};
 
 /// The reader is given a resolved config, which is what applies inheritance; a raw parse leaves a child holding only
@@ -255,4 +255,52 @@ fn lays_out_the_widest_grid_under_the_size_limit() {
     (32_752, 100)
   );
   assert!(SpriteSheet::measure([rect_of(655, 0, 1, 1)]).is_err());
+}
+
+/// A section placed on the grid, with `fields` beside its cells.
+fn item_with(fields: &str) -> EquipmentSprite {
+  sprite_for(
+    &format!("[item]\ninv_grid_x = 0\ninv_grid_y = 0\ninv_grid_width = 1\ninv_grid_height = 1\n{fields}"),
+    "item",
+  )
+  .expect("expect the section to be placed")
+}
+
+#[test]
+fn names_the_model_an_item_lies_in_the_world_as() {
+  let visual_of = |fields: &str| -> Option<String> { item_with(fields).visual.map(|path| path.as_str().to_owned()) };
+
+  assert_eq!(
+    visual_of("visual = dynamics\\Weapons/wpn_ak74.ogf\n").as_deref(),
+    Some("meshes\\dynamics\\weapons\\wpn_ak74.ogf")
+  );
+  assert_eq!(
+    visual_of("visual = dynamics\\wpn_ak74\n").as_deref(),
+    Some("meshes\\dynamics\\wpn_ak74.ogf"),
+    "Expect a name without its extension to be read as the engine reads it"
+  );
+  assert_eq!(visual_of(""), None);
+  assert_eq!(visual_of("visual =\n"), None);
+}
+
+#[test]
+fn sorts_an_item_by_its_kind_before_its_class() {
+  let kind_of = |fields: &str| -> EquipmentItemKind { item_with(fields).kind };
+
+  assert_eq!(kind_of("class = WP_AK74\n"), EquipmentItemKind::Weapon);
+  assert_eq!(kind_of("class = WP_SCOPE\n"), EquipmentItemKind::Addon);
+  assert_eq!(kind_of("class = S_VOG25\n"), EquipmentItemKind::Ammo);
+  assert_eq!(kind_of("class = E_STLK\n"), EquipmentItemKind::Outfit);
+  assert_eq!(kind_of("class = S_EXPLO\n"), EquipmentItemKind::Explosive);
+  assert_eq!(kind_of("class = S_PDA\n"), EquipmentItemKind::Other);
+  assert_eq!(kind_of(""), EquipmentItemKind::Other);
+  assert_eq!(
+    kind_of("kind = i_food\nclass = II_ATTCH\n"),
+    EquipmentItemKind::Consumable
+  );
+  assert_eq!(
+    kind_of("kind = i_quest\nclass = E_HLMET\n"),
+    EquipmentItemKind::Helmet,
+    "Expect a kind that places nothing to leave the class to answer"
+  );
 }

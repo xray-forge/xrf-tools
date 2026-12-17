@@ -15,6 +15,7 @@ import { Logger } from "@xrf/logging";
 import { clamp } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
+import { urlToImage } from "@/core/assets/lib/url-to-image";
 import { AssetService } from "@/core/assets/services";
 import { KeybindCommand } from "@/core/commands";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
@@ -25,7 +26,6 @@ import { describeEquipmentSheet } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { noop } from "@/lib/callbacks/noop";
 import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
-import { urlToImage } from "@/tools/sprite-equipment-editor/lib/url-to-image";
 
 /**
  * The sheet on screen: what the backend answered, and the image decoded from it.

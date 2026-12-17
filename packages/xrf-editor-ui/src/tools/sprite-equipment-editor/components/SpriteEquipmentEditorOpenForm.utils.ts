@@ -26,9 +26,3 @@ export const OPEN_MODE_DESCRIPTIONS: Readonly<Record<EEquipmentOpenMode, string>
   [EEquipmentOpenMode.SPRITE]:
     "Reads one sheet and the configuration beside it, for a sheet that is not in a game tree. Nothing is written.",
 };
-
-/** What the engine binds the inventory sheet by, hardcoded in `UIInventoryUtilities.cpp`. */
-export const DEFAULT_SHEET_REFERENCE: string = "ui\\ui_icon_equipment";
-
-/** Where the configs of a game tree live, which is fixed by `fsgame.ltx` in every install. */
-export const GAME_CONFIG_PATH: string = "configs\\system.ltx";

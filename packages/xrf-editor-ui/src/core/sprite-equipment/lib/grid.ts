@@ -76,11 +76,11 @@ export function toCellRect(grid: IEquipmentGrid, cell: TEquipmentCell): IEquipme
 /**
  * Where a declared rectangle sits on the sheet.
  *
- * @param grid - Lattice the rectangle is measured against.
+ * @param grid - Lattice the rectangle is measured against, of which only the cell's side is asked.
  * @param sprite - Rectangle in cells.
  * @returns Its rectangle in sheet pixels.
  */
-export function toSpriteRect(grid: IEquipmentGrid, sprite: EquipmentSprite): IEquipmentRect {
+export function toSpriteRect(grid: Pick<IEquipmentGrid, "size">, sprite: EquipmentSprite): IEquipmentRect {
   return {
     x: sprite.x * grid.size,
     y: sprite.y * grid.size,

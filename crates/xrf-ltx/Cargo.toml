@@ -15,12 +15,16 @@ xrf-collections = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-ipc = { workspace = true, optional = true }
 xrf-text = { workspace = true }
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
 xrf-fs = { workspace = true, features = ["staging-faults"] }
 xrf-testing = { workspace = true }
+
+[features]
+typescript-bindings = ["xrf-ipc"]
 
 # One bench file per module area. `ltx` reads real configs beside the generated ones when `XRF_BENCH_CORPUS` names a
 # directory of them.

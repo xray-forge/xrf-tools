@@ -19,6 +19,8 @@ interface IVirtualizedTreeRowProps<T> {
   row: IFlatTreeRow<T>;
   /** Element id, so the tree can point `aria-activedescendant` at the selected row. */
   rowId: string;
+  /** In pixels, the same for every row of the tree. */
+  height: number;
   /** Whether the keyboard stands here, which is where a selection moves and what a focus ring surrounds. */
   isSelected: boolean;
   /** Whether it is selected beside the cursor, in a tree selecting more than one row. */
@@ -49,6 +51,7 @@ interface IVirtualizedTreeRowProps<T> {
 export function VirtualizedTreeRow<T>({
   row,
   rowId,
+  height,
   isSelected,
   isMarked,
   isActive,
@@ -77,9 +80,9 @@ export function VirtualizedTreeRow<T>({
       id={rowId}
       role={"treeitem"}
       className={
-        "box-border flex h-tree-row cursor-pointer items-center gap-tree-gap rounded-surface pr-1 pl-[var(--row-indent)] select-none hover:bg-action-hover data-[marked=true]:bg-action-selected data-[marked=true]:hover:bg-action-selected data-[active=true]:data-[selected=false]:bg-action-current data-[active=true]:data-[selected=false]:hover:bg-action-current data-[selected=true]:bg-action-selected data-[selected=true]:hover:bg-action-selected"
+        "box-border flex h-[var(--row-height)] cursor-pointer items-center gap-tree-gap rounded-surface pr-1 pl-[var(--row-indent)] select-none hover:bg-action-hover data-[marked=true]:bg-action-selected data-[marked=true]:hover:bg-action-selected data-[active=true]:data-[selected=false]:bg-action-current data-[active=true]:data-[selected=false]:hover:bg-action-current data-[selected=true]:bg-action-selected data-[selected=true]:hover:bg-action-selected"
       }
-      style={{ "--row-indent": `${row.depth * TREE.indent + 4}px` } as CSSProperties}
+      style={{ "--row-height": `${height}px`, "--row-indent": `${row.depth * TREE.indent + 4}px` } as CSSProperties}
       onClick={(event: MouseEvent<HTMLElement>) =>
         onSelect(row, { isExtending: event.shiftKey, isToggling: event.ctrlKey || event.metaKey })
       }

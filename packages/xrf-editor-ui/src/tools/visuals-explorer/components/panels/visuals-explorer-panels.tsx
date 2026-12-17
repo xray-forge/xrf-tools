@@ -1,9 +1,11 @@
 import { AnimationIcon } from "@xrf/ui/icons/animation";
 import { DataObjectIcon } from "@xrf/ui/icons/data-object";
 import { Inventory2Icon } from "@xrf/ui/icons/inventory2";
+import { ViewListIcon } from "@xrf/ui/icons/view-list";
 
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { VISUAL_PANELS } from "@/core/visuals/components/panels/visual-panels";
+import { VisualItemsMenu } from "@/tools/visuals-explorer/components/items";
 import { VisualIconPanel } from "@/tools/visuals-explorer/components/panels/VisualIconPanel";
 import { VisualMotionsPanel } from "@/tools/visuals-explorer/components/panels/VisualMotionsPanel";
 import { VisualObjectSourcePanel } from "@/tools/visuals-explorer/components/panels/VisualObjectSourcePanel";
@@ -32,6 +34,17 @@ const ICON_PANEL: IShellPanel = {
 };
 
 /**
+ * The items of the browsed configs, beside the tree of every model there is.
+ */
+const ITEMS_PANEL: IShellPanel = {
+  icon: <ViewListIcon />,
+  id: "items",
+  label: "Items",
+  render: () => <VisualItemsMenu />,
+  side: "left",
+};
+
+/**
  * What an SDK object holds beyond its model; the explorer's own, as it alone opens objects.
  */
 const SOURCE_PANEL: IShellPanel = {
@@ -48,6 +61,7 @@ const SOURCE_PANEL: IShellPanel = {
  * the object's source come last.
  */
 export const VISUALS_EXPLORER_PANELS: Array<IShellPanel> = [
+  ITEMS_PANEL,
   ...VISUAL_PANELS.flatMap((panel: IShellPanel) => (panel.id === "bones" ? [panel, MOTIONS_PANEL] : [panel])),
   ICON_PANEL,
   SOURCE_PANEL,

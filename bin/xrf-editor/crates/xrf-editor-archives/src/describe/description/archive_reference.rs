@@ -1,5 +1,5 @@
 use serde::Serialize;
-use xrf_vfs::{XrayAssetRules, XrayAssetType, XrayLogicalPath};
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::describe::description::ArchiveReferenceStatus;
 use crate::describe::source::ArchiveDescribeSource;
@@ -59,11 +59,9 @@ impl ArchiveReference {
 
   /// The engine identity a reference of `asset_type` names, or `None` when it cannot be made into one.
   fn find_engine_path(asset_type: XrayAssetType, reference: &str) -> Option<String> {
-    let rules: XrayAssetRules = asset_type.get_rules()?;
+    let path: XrayLogicalPath = asset_type.get_rules()?.locate(reference).ok()?;
 
-    XrayLogicalPath::new(&format!("{}\\{}", rules.directory, rules.to_logical_path(reference)))
-      .ok()
-      .map(|path| path.as_str().to_owned())
+    Some(path.as_str().to_owned())
   }
 }
 

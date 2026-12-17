@@ -82,7 +82,7 @@ export function EditorSearchResults<T extends IEditorSearchResultRow>({
             onMouseEnter={() => onHoverIndex(index)}
             onClick={() => onSelect(row)}
           >
-            {row.icon ? <ListItemIcon className={"min-w-10"}>{row.icon}</ListItemIcon> : null}
+            {row.icon ? <ListItemIcon className={"min-w-10 pr-2"}>{row.icon}</ListItemIcon> : null}
 
             <ListItemText
               primary={row.label}

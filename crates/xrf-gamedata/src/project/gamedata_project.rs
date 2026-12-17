@@ -11,7 +11,7 @@ use xrf_fs::format_path;
 use xrf_gamemtl::GameMtlFile;
 use xrf_job::JobHandle;
 use xrf_job::parallel::prelude::*;
-use xrf_ltx::Ltx;
+use xrf_ltx::{Ltx, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_vfs::{
   XrayAsset, XrayAssetType, XrayCachePolicy, XrayCacheStats, XrayLogicalPath, XrayMountMode, XrayOutsideEntries,
@@ -20,9 +20,6 @@ use xrf_vfs::{
 
 use crate::project::gamedata_config_visit::GamedataConfigVisit;
 use crate::project::gamedata_project_read_options::GamedataProjectReadOptions;
-
-/// Root config the engine loads, and the one asset whose absence means this is not a usable project.
-const SYSTEM_LTX_LOGICAL_PATH: &str = "configs\\system.ltx";
 
 /// What the one step a project searches is called in a report.
 const SEARCH_STEP: &str = "gamedata";
@@ -95,6 +92,7 @@ impl GamedataProject {
       (plan.open()?, None)
     };
 
+    // The one asset whose absence means this is not a usable project.
     if identity.find(SYSTEM_LTX_LOGICAL_PATH)?.is_none() {
       return Err(
         io::Error::new(

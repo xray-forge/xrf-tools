@@ -49,6 +49,8 @@ export interface IVirtualizedTreeProps<T> extends BaseComponentProps {
   /** Rows selected beside the cursor, for a tree selecting more than one; drawn as selected, the cursor ringed. */
   markedIds?: ReadonlySet<string>;
   ariaLabel: string;
+  /** Height of every row in pixels, for a tree whose labels are taller than a line of text. */
+  rowHeight?: number;
   /** Omitted by a tree whose rows are all one kind of thing, which then draws the chevron alone. */
   icons?: IVirtualizedTreeIcons;
   /** Decorates a row's label, for a consumer that marks where the entry came from. */
@@ -82,6 +84,7 @@ export function VirtualizedTree<T>({
   activeId = null,
   markedIds,
   ariaLabel,
+  rowHeight = TREE.rowHeight,
   icons,
   renderLabel,
   decorateIcon,
@@ -152,7 +155,7 @@ export function VirtualizedTree<T>({
 
   const virtualizer = useVirtualizer({
     layout: layoutRef.current,
-    dimensions: { rowHeight: TREE.rowHeight },
+    dimensions: { rowHeight },
     virtualization: {},
     rows: virtualizerRows,
     range,
@@ -172,6 +175,7 @@ export function VirtualizedTree<T>({
           key={row.item.id}
           row={row}
           rowId={rowIdOf(params.rowIndex)}
+          height={rowHeight}
           icon={icon}
           iconDecoration={decorateIcon?.(row.item) ?? null}
           isSelected={row.item.id === selectedId}
@@ -195,28 +199,31 @@ export function VirtualizedTree<T>({
   const handleScrollerRef = useForkRef(scrollerRef, containerProps.ref);
 
   /**
-   * Scrolls a row into view by arithmetic, since every row is exactly one `TREE.rowHeight` tall.
+   * Scrolls a row into view by arithmetic, since every row is exactly `rowHeight` tall.
    *
    * @returns Whether the scroller could reach it: not while its content is shorter than the rows ending with it.
    */
-  const revealRow = useCallback((index: number): boolean => {
-    const scroller: Nullable<HTMLElement> = scrollerRef.current;
+  const revealRow = useCallback(
+    (index: number): boolean => {
+      const scroller: Nullable<HTMLElement> = scrollerRef.current;
 
-    if (!scroller || index < 0) {
-      return true;
-    }
+      if (!scroller || index < 0) {
+        return true;
+      }
 
-    const top: number = index * TREE.rowHeight;
-    const bottom: number = top + TREE.rowHeight;
+      const top: number = index * rowHeight;
+      const bottom: number = top + rowHeight;
 
-    if (top < scroller.scrollTop) {
-      scroller.scrollTop = top;
-    } else if (bottom > scroller.scrollTop + scroller.clientHeight) {
-      scroller.scrollTop = bottom - scroller.clientHeight;
-    }
+      if (top < scroller.scrollTop) {
+        scroller.scrollTop = top;
+      } else if (bottom > scroller.scrollTop + scroller.clientHeight) {
+        scroller.scrollTop = bottom - scroller.clientHeight;
+      }
 
-    return scroller.scrollHeight >= bottom;
-  }, []);
+      return scroller.scrollHeight >= bottom;
+    },
+    [rowHeight]
+  );
   /** A row chosen past the content's end, which the virtualizer grows a render later: revealed once it has. */
   const pendingRevealRef = useRef<number>(-1);
 

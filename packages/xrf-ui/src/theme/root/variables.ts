@@ -77,6 +77,7 @@ export function getThemeVariables(theme: Theme) {
     "--xrf-tree-row-height": px(TREE.rowHeight),
     "--xrf-viewport-accent": VIEWPORT_INK.accent,
     "--xrf-viewport-backdrop": VIEWPORT.backdrop,
+    "--xrf-viewport-backdrop-grey": VIEWPORT.backdropGrey,
     "--xrf-viewport-text": VIEWPORT_INK.text,
   } as const;
 }

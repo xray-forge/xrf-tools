@@ -132,8 +132,9 @@ impl TextureSaveAsPlan {
   /// A texture name lowercased with backslashes, and any `.dds` removed, as the engine reads it.
   fn normalize(reference: &str) -> TauriResult<String> {
     let rules: XrayAssetRules = Self::rules_of(XrayAssetType::Dds)?;
-    let path: XrayLogicalPath =
-      Self::join(rules, reference).map_err(|error| format!("'{reference}' is not a valid texture name: {error}"))?;
+    let path: XrayLogicalPath = rules
+      .locate(reference)
+      .map_err(|error| format!("'{reference}' is not a valid texture name: {error}"))?;
 
     rules
       .to_reference(&path)
@@ -148,15 +149,11 @@ impl TextureSaveAsPlan {
   /// The logical path of the file `role` names for the texture named `texture`.
   fn logical_path(role: TextureSaveAsRole, texture: &str) -> TauriResult<String> {
     Ok(
-      Self::join(Self::rules_of(role.get_asset_type())?, &role.name_for(texture))?
+      Self::rules_of(role.get_asset_type())?
+        .locate(&role.name_for(texture))?
         .as_str()
         .to_owned(),
     )
-  }
-
-  /// A name joined below its kind's directory, such as `textures`.
-  fn join(rules: XrayAssetRules, reference: &str) -> xrf_error::XrfResult<XrayLogicalPath> {
-    XrayLogicalPath::new(rules.directory)?.join(&rules.to_logical_path(reference))
   }
 
   fn rules_of(asset_type: XrayAssetType) -> TauriResult<XrayAssetRules> {

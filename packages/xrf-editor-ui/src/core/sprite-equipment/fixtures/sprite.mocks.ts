@@ -6,7 +6,12 @@ import {
   EquipmentSpriteOpen,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import { EEquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
+import {
+  EEquipmentItemKind,
+  EEquipmentSlotClaim,
+  EquipmentSprite,
+  EquipmentSpritePackResult,
+} from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 /**
@@ -26,6 +31,8 @@ export function mockEquipmentSprite(
   return {
     section,
     claim: EEquipmentSlotClaim.PROBABLE,
+    kind: EEquipmentItemKind.OTHER,
+    visual: null,
     customIcon: null,
     origin: null,
     x: 0,

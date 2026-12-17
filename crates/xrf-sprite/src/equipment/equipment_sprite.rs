@@ -3,9 +3,11 @@ use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::HostFileName;
 use xrf_ltx::{Ltx, Section};
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
 use crate::equipment::{
-  EquipmentGridRect, EquipmentSlotClaim, INVENTORY_ICON_GRID_SQUARE_BASE, LTX_FIELD_INVENTORY_ICON_PATH,
+  EquipmentGridRect, EquipmentItemKind, EquipmentSlotClaim, INVENTORY_ICON_GRID_SQUARE_BASE,
+  LTX_FIELD_INVENTORY_ICON_PATH, LTX_FIELD_VISUAL,
 };
 use crate::sheet::SpriteRect;
 
@@ -16,6 +18,9 @@ use crate::sheet::SpriteRect;
 pub struct EquipmentSprite {
   pub section: String,
   pub claim: EquipmentSlotClaim,
+  pub kind: EquipmentItemKind,
+  /// The model the section lies in the world as, where it names one; whether a tree holds it is not looked up.
+  pub visual: Option<XrayLogicalPath>,
   /// Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source.
   pub custom_icon: Option<String>,
   /// Engine identity of the config whose header declared the section, where the resolution stamped one.
@@ -60,6 +65,12 @@ impl EquipmentSprite {
     Some(Self {
       section: String::from(name),
       claim,
+      kind: EquipmentItemKind::of_section(section),
+      visual: section
+        .get(LTX_FIELD_VISUAL)
+        .map(str::trim)
+        .filter(|visual| !visual.is_empty())
+        .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
       custom_icon: section.get(LTX_FIELD_INVENTORY_ICON_PATH).map(Into::into),
       origin: section.get_origin().map(Into::into),
       x: rect.x,

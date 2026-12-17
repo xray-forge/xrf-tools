@@ -1,6 +1,8 @@
 import { useInjection } from "@wirestate/react";
 import { EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { EEquipmentSheetSource, EquipmentSpriteOpen } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { SYSTEM_LTX_LOGICAL_PATH } from "@xrf/ipc/types/xrf-ltx";
+import { INVENTORY_ICON_SHEET_REFERENCE } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { useLogger } from "@xrf/logging/react";
 import { Nullable } from "@xrf/types";
@@ -19,9 +21,7 @@ import { IPathField, PathFormRow, usePathField, useRememberedValue } from "@/cor
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 import {
-  DEFAULT_SHEET_REFERENCE,
   EEquipmentOpenMode,
-  GAME_CONFIG_PATH,
   OPEN_MODE_DESCRIPTIONS,
   OPEN_MODE_OPTIONS,
   OPEN_MODES,
@@ -70,7 +70,7 @@ export function SpriteEquipmentEditorOpenForm({
   });
 
   // todo: Offer the sheets the tree actually holds, which needs a backend listing of `textures\ui\ui_icon_equipment*`.
-  const [reference, setReference] = useState<string>(DEFAULT_SHEET_REFERENCE);
+  const [reference, setReference] = useState<string>(INVENTORY_ICON_SHEET_REFERENCE);
 
   // Opt-in rather than detected: a patched Anomaly tree and a vanilla one look alike, and resolving one under the
   // other's rules answers the wrong slot sprites rather than failing.
@@ -91,7 +91,7 @@ export function SpriteEquipmentEditorOpenForm({
         ? {
             roots: createRoots([game.value]),
             sheet: { kind: EEquipmentSheetSource.ASSET, reference: reference.trim() },
-            config: { kind: EAssetSource.ASSET, logicalPath: GAME_CONFIG_PATH },
+            config: { kind: EAssetSource.ASSET, logicalPath: SYSTEM_LTX_LOGICAL_PATH },
             isDltx,
           }
         : null;

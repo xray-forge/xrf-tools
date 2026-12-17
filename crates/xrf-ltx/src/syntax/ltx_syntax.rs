@@ -10,6 +10,10 @@ pub const LTX_SCHEME_LTX_FILENAME: &str = "scheme.ltx";
 /// Root config the engine loads, which every project entry point chain reaches.
 pub const SYSTEM_LTX_FILENAME: &str = "system.ltx";
 
+/// Logical path of the root config in the game's data.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const SYSTEM_LTX_LOGICAL_PATH: &str = "configs\\system.ltx";
+
 /// File name suffix of a scheme file, `*.scheme.ltx`.
 pub const LTX_SCHEME_EXTENSION: &str = ".scheme.ltx";
 

@@ -48,6 +48,7 @@
 
   /* The plane a picture is judged against, deliberately outside the surface ramp, and the ink it carries. */
   --color-viewport-backdrop: var(--xrf-viewport-backdrop);
+  --color-viewport-backdrop-grey: var(--xrf-viewport-backdrop-grey);
   --color-viewport-text: var(--xrf-viewport-text);
   --color-viewport-accent: var(--xrf-viewport-accent);
 

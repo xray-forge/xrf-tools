@@ -5,7 +5,6 @@ import { LOGICAL_PATH_SEPARATOR } from "@xrf/path";
 import { ReactElement } from "react";
 
 import { renderWithTheme } from "#/testing/render";
-import { TREE } from "#/theme";
 
 import { IPathTreeItem, parsePathTree, toDirectoryItemId, toFileItemId } from "./path-tree";
 import { ITreeNode } from "./tree-node";
@@ -324,6 +323,7 @@ describe("VirtualizedTree", () => {
           </button>
           <VirtualizedTree<string>
             ariaLabel={"Visuals"}
+            rowHeight={44}
             items={mockTree()}
             expandedIds={state.expandedIds}
             selectedId={state.selectedId}
@@ -342,7 +342,7 @@ describe("VirtualizedTree", () => {
 
     // A scroller one row tall over the content as the virtualizer sizes it.
     Object.defineProperties(tree, {
-      clientHeight: { get: () => TREE.rowHeight },
+      clientHeight: { get: () => 44 },
       scrollHeight: { get: () => parseFloat(content.style.height) || 0 },
       scrollTop: {
         get: () => scrollTop,
@@ -355,7 +355,7 @@ describe("VirtualizedTree", () => {
     await userEvent.click(view.getByRole("button", { name: "Reveal" }));
 
     // The third row of four: its bottom three rows down, one row visible.
-    expect(scrollTop).toBe(2 * TREE.rowHeight);
+    expect(scrollTop).toBe(2 * 44);
   });
 
   // Windowing itself is not asserted here on purpose: jsdom lays nothing out, and the virtualizer's

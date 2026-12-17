@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act, fireEvent, RenderResult } from "@testing-library/react";
 import { Container } from "@wirestate/core";
-import { resetMockInvoke } from "@xrf/ipc/testing";
+import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
+import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
+import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
 
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
-import { mockLoadedVisual } from "@/core/visuals/fixtures/visual.mocks";
+import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockLoadedVisual, mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
+import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
 import {
@@ -14,6 +18,7 @@ import {
   VISUAL_ICON_PRESETS,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 
 import { VisualIconPanel } from "./VisualIconPanel";
 
@@ -49,6 +54,29 @@ describe("VisualIconPanel", () => {
     expect(service.isShown).toBe(true);
     expect(render.getByText("Key light")).toBeInTheDocument();
     expect(render.getByText("500 × 200 pixels")).toBeInTheDocument();
+  });
+
+  it("shows the sheet's icon beside the model's where the model was opened as an item", async () => {
+    const container: Container = mockVisualIconContainer();
+
+    mockIpcCommands({
+      [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
+        mockSelectedVisual({ source })
+      ),
+    });
+
+    const render: RenderResult = renderWithProviders(<VisualIconPanel />, { container });
+
+    await act(async () =>
+      container.get(VisualItemsService).open({
+        isModelFound: true,
+        sprite: mockEquipmentSprite("wpn_pm", { w: 2 }),
+        visual: "meshes\\wpn\\wpn_pm.ogf",
+      })
+    );
+
+    expect(render.getByTestId("visual-icon-original")).toBeInTheDocument();
+    expect(render.getByRole("img", { name: "wpn_pm" })).toBeInTheDocument();
   });
 
   it("marks the preset a look is, none once it is changed, and resets to the default", () => {
@@ -104,12 +132,12 @@ describe("VisualIconPanel", () => {
     fireEvent.click(render.getByRole("button", { name: "Light" }));
 
     expect(service.backdrop).toBe(EPictureBackdrop.LIGHT);
-    expect(render.getByTestId("visual-icon-picture").firstElementChild).toHaveStyle({
+    expect(render.getByTestId("visual-icon-frame").firstElementChild).toHaveStyle({
       backgroundColor: PICTURE_BACKDROP_COLORS[EPictureBackdrop.LIGHT],
     });
     expect(service.settings).toEqual(DEFAULT_VISUAL_ICON_SETTINGS);
 
     fireEvent.click(render.getByRole("button", { name: "Grid" }));
-    expect(render.getByTestId("visual-icon-picture").firstElementChild).toHaveClass("checkerboard");
+    expect(render.getByTestId("visual-icon-frame").firstElementChild).toHaveClass("checkerboard");
   });
 });
