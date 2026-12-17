@@ -5,8 +5,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use xrf_error::{XrfError, XrfResult};
 use xrf_math::{Cylinder, Obb, Sphere, Vector3d};
 use xrf_ogf::{OgfBone, OgfBoneIkData, OgfJointIkData};
-use xrf_skeleton::{SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit};
-use xrf_visual::AnimatedSkeleton;
+use xrf_skeleton::{
+  SkeletonBoneShape, SkeletonBoneShapeKind, SkeletonJointKind, SkeletonJointLimit, SkeletonMotion, SkeletonMotionBank,
+  SkeletonMotionDefinition, SkeletonMotionFlag, SkeletonMotionMark, SkeletonMotionPayload,
+};
+use xrf_visual::{AnimatedSkeleton, AnimationLibrary};
 
 use crate::hit_box::skeleton_source::SkeletonSource;
 
@@ -31,9 +34,47 @@ impl FixtureSkeletons {
     }
   }
 
+  /// Holds as [`Self::VISUAL`] a skeleton playing two motions, as first-person hands do: `hand_draw`, 30 frames at
+  /// twice the rate holding its end, marked `draw` from 0.2 to 0.3 and from 0.4 to 0.45 seconds, and `hand_idle`, a
+  /// loop of 60 frames at its own rate with no mark. They are timed by and never posed: neither drives a bone.
+  pub fn of_hands() -> Self {
+    let draw: SkeletonMotion = SkeletonMotion {
+      definition: SkeletonMotionDefinition {
+        flags: SkeletonMotionFlag::StopAtEnd.mask(),
+        speed: 2.0,
+        marks: vec![SkeletonMotionMark {
+          name: String::from("draw"),
+          terminator: String::from("\n"),
+          intervals: vec![(0.2, 0.3), (0.4, 0.45)],
+        }],
+        ..Self::definition("hand_draw")
+      },
+      payload: Self::payload("hand_draw", 30),
+    };
+    let idle: SkeletonMotion = SkeletonMotion {
+      definition: Self::definition("hand_idle"),
+      payload: Self::payload("hand_idle", 60),
+    };
+    let library: AnimationLibrary = AnimationLibrary::new(SkeletonMotionBank {
+      version: SkeletonMotionBank::MAXIMUM_VERSION,
+      parts: Vec::new(),
+      motions: vec![draw, idle],
+    });
+
+    Self {
+      skeletons: BTreeMap::from([(String::from(Self::VISUAL), Self::create(vec![Arc::new(library)]))]),
+      reads: AtomicUsize::new(0),
+    }
+  }
+
   /// A root without a shape, a spine with a box 0.4 m across a metre up and one forward of it, and a head above with
   /// a sphere marked not pickable; no motions, so every pose is the binds.
   pub fn skeleton() -> Arc<AnimatedSkeleton> {
+    Self::create(Vec::new())
+  }
+
+  /// The bones of [`Self::skeleton`] playing the motions of `libraries`.
+  fn create(libraries: Vec<Arc<AnimationLibrary>>) -> Arc<AnimatedSkeleton> {
     let bones: Vec<OgfBone> = vec![
       Self::bone("root", ""),
       Self::bone("spine", "root"),
@@ -49,12 +90,36 @@ impl FixtureSkeletons {
       ),
     ];
 
-    Arc::new(AnimatedSkeleton::new(&bones, &records, Vec::new()).expect("expect the records to pair with the bones"))
+    Arc::new(AnimatedSkeleton::new(&bones, &records, libraries).expect("expect the records to pair with the bones"))
   }
 
   /// Returns how many skeletons were asked for, read or not.
   pub fn count_reads(&self) -> usize {
     self.reads.load(Ordering::Relaxed)
+  }
+
+  /// A looping motion of `name` at its own rate, on every partition and unmarked.
+  fn definition(name: &str) -> SkeletonMotionDefinition {
+    SkeletonMotionDefinition {
+      name: String::from(name),
+      flags: 0,
+      bone_or_part: u16::MAX,
+      motion: 0,
+      speed: 1.0,
+      power: 1.0,
+      accrue: 2.0,
+      falloff: 2.0,
+      marks: Vec::new(),
+    }
+  }
+
+  /// `frames` frames keying no bone.
+  fn payload(name: &str, frames: u32) -> SkeletonMotionPayload {
+    SkeletonMotionPayload {
+      label: String::from(name),
+      count: frames,
+      keys: Vec::new(),
+    }
   }
 
   fn bone(name: &str, parent: &str) -> OgfBone {
