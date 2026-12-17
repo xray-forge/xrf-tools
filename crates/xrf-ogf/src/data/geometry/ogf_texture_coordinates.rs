@@ -1,7 +1,8 @@
 use std::fmt;
 
 /// The texture coordinate sets of one static vertex, held inline as [`super::OgfVertexLinks`] holds a skinned vertex's
-/// links: a static visual's vertices number in the thousands, and a set on the heap each cost the read five times over.
+/// links: a static visual's vertices number in the thousands, and a set on the heap each would make the read 5 times as
+/// long.
 ///
 /// Room for what a Direct3D flexible vertex format can declare, eight sets of one to four floats.
 #[derive(Clone, Copy, Default)]

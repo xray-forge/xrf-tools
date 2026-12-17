@@ -199,7 +199,7 @@ impl BumpAlignment {
   ///   lanes, so each vector is widened into a low and a high half and narrowed back.
   /// - Why: it runs for every texel of six channels, three of each texture, and a call to `hypot` for each would hold
   ///   the loop to one texel at a time.
-  /// - Gain: with [`BumpCorrelationSums`], a comparison takes two fifths less time on an M3 Pro, with the same bits.
+  /// - Gain: with [`BumpCorrelationSums`], a comparison takes 0.6 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_squared_gradients<S: Simd>(simd: S, [above, middle, below]: &[Vec<f32>; 3], squares: &mut [f32]) {
     let two: f32x8<S> = f32x8::splat(simd, 2.0);

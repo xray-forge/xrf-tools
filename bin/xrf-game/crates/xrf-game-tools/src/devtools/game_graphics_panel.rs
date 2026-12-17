@@ -39,8 +39,8 @@ impl GameGraphicsPanel {
   /// Strip span, matching the `timings frame` default.
   const STRIP_SPAN: Duration = Duration::from_secs(5);
 
-  /// How often memory is asked for while its section shows: each walk costs the frame it runs in a third of a
-  /// millisecond, so it runs at the frame report's own pace.
+  /// How often memory is asked for while its section shows: each walk costs the frame it runs in 0.3 ms, so it runs at
+  /// the frame report's own pace.
   const MEMORY_EVERY: Duration = Duration::from_millis(500);
 
   /// Answer when the renderer stopped before it walked its memory.

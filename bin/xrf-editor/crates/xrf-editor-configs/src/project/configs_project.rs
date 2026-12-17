@@ -150,8 +150,8 @@ impl ConfigsProject {
     let entry: XrayLogicalPath = XrayLogicalPath::new(first)?;
 
     let (structure, findings): (LtxFileStructure, Vec<LtxAnchoredFinding>) =
-      // No origins: a structure read asks whether a parent resolves and what `$scheme` a section ends with, and a
-      // plain resolution answers both for half the time and half the memory of one that records every field's origin.
+      // No origins: a structure read asks whether a parent resolves and what `$scheme` a section ends with, and a plain
+      // resolution answers both for 0.5 of the time and 0.5 of the memory of one that records every field's origin.
       self.with_resolution_reader(&entry, false, |reader, _| {
         let structure: LtxFileStructure = reader
           .read_structure(path.as_str(), &entry_points)

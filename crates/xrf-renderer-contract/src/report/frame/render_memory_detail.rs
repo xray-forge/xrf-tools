@@ -5,7 +5,7 @@ pub enum RenderMemoryDetail {
   /// reads, cheap enough for a poll.
   Totals,
   /// The totals, and the allocator walked for its reserve and its allocations by name. The walk copies every
-  /// allocation's name under the lock every resource made or freed takes, a third of a millisecond of the frame it runs
-  /// in at a level's few thousand, so it is for a view showing the sections while it shows them.
+  /// allocation's name under the lock every resource made or freed takes, 0.3 ms of the frame it runs in at a level's
+  /// few thousand, so it is for a view showing the sections while it shows them.
   Sections,
 }

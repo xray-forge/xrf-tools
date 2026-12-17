@@ -3,7 +3,7 @@ use std::str;
 
 /// A value's text as [`Display`] writes it, held on the stack while it fits.
 ///
-/// The field copies the text again, so a `to_string` allocation per field cost about a sixth of building a spawn's 2.3
+/// The field copies the text again, so a `to_string` allocation per field cost about 0.17 of building a spawn's 2.3
 /// million graph points. Longer text, such as a script's custom data, moves to the heap.
 pub(crate) struct SectionValueText {
   stack: [u8; Self::STACK_BYTES],

@@ -2,10 +2,10 @@ use crate::bytes::xray_bytes::XrayBytes;
 
 /// A value stored as exactly `SIZE` bytes, every one of whose byte patterns is a value: the one statement of its layout.
 ///
-/// Arrays of records read and write in one pass over their bytes, where they lie
-/// ([`crate::ChunkReader::read_records`], [`crate::ChunkWriter::write_records`]), rather than one stream call per field,
-/// which is about nine times slower for a vertex-sized record. A record that also reads on its own implements
-/// [`crate::ChunkReadWrite`] through [`Self::decode`] and [`Self::encode`], so the two cannot drift.
+/// Arrays of records read and write in one pass over their bytes, where they lie ([`crate::ChunkReader::read_records`],
+/// [`crate::ChunkWriter::write_records`]), rather than one stream call per field, which is about 9 times slower for a
+/// vertex-sized record. A record that also reads on its own implements [`crate::ChunkReadWrite`] through
+/// [`Self::decode`] and [`Self::encode`], so the two cannot drift.
 ///
 /// `SIZE` is inferred where the records' type is known, so a call names only the type:
 /// `let faces: Vec<Face> = reader.read_records(count, "faces")?`.

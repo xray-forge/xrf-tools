@@ -87,7 +87,7 @@ impl SectorVertexArrays {
       )));
     }
 
-    // One array at a time, each sized once: per-vertex attribute choice and growth cost a third of packing a terrain
+    // One array at a time, each sized once: per-vertex attribute choice and growth cost 0.33 of packing a terrain
     // sector of millions of vertices.
     let count: usize = payload.len();
 

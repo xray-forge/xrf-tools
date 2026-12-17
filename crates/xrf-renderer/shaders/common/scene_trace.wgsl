@@ -496,8 +496,8 @@ fn scene_occlusion(position: vec3<f32>, normal: vec3<f32>, width: f32, passed: u
     let angle: f32 = turn + f32(ray) * 6.2831853 / f32(SCENE_OCCLUSION_RAYS);
     let direction: vec3<f32> = normalize(normal + across * cos(angle) + along * sin(angle));
 
-    // Solid geometry alone: testing a cut-out card's alpha at each one the ray passes costs a third of the occlusion,
-    // for leaves within a metre and a half that the hit's own hemisphere darkens already.
+    // Solid geometry alone: testing a cut-out card's alpha at each one the ray passes costs 0.33 of the occlusion, for
+    // leaves within a metre and a half that the hit's own hemisphere darkens already.
     let probe: RayDesc = RayDesc(RAY_FLAG_TERMINATE_ON_FIRST_HIT | RAY_FLAG_CULL_NO_OPAQUE, 0xffu, 0.0,
       SCENE_OCCLUSION_REACH, position, direction);
 

@@ -298,16 +298,16 @@ opt-level = 3
 [profile.release.package.xrf-visual]
 opt-level = 3
 
-# The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about a fifth less time,
-# its geometry in two fifths less, for a 1.6% larger command line.
+# The crates a level build's own CPU work runs in, at level 3 likewise: a whole level builds in about 0.8 of the time,
+# its geometry in 0.6, for a 1.6% larger command line.
 [profile.release.package.xrf-level-compiler]
 opt-level = 3
 
 [profile.release.package.xrf-geometry]
 opt-level = 3
 
-# The crates textures are made and sounds are mixed in, at level 3 likewise: a bump pair is made in about a quarter less
-# time and a texture converted with its mips in about half, for 0.3% larger binaries.
+# The crates textures are made and sounds are mixed in, at level 3 likewise: a bump pair is made in 0.77 of the time
+# and a texture converted with its mips in 0.53, for 0.3% larger binaries.
 [profile.release.package.xrf-texture]
 opt-level = 3
 

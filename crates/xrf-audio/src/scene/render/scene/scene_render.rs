@@ -84,8 +84,8 @@ impl SceneRender {
   /// How long a scene takes to fall silent or be heard again as the listener moves between scenes.
   const FADE: Duration = Duration::from_millis(250);
 
-  /// The spatial voices heard through the HRTF on headphones, the loudest first; the rest are panned, which costs a
-  /// fifth as much.
+  /// The spatial voices heard through the HRTF on headphones, the loudest first; the rest are panned, which costs 0.2
+  /// as much.
   const BINAURAL_VOICES: usize = 64;
 
   /// Ranks past the last of [`Self::BINAURAL_VOICES`] a voice heard through the HRTF may fall and keep it.

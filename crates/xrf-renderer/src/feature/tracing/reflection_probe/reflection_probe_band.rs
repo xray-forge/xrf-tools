@@ -10,7 +10,7 @@ impl ReflectionProbeBand {
   pub(crate) const PARTS: u32 = 16;
 
   /// The region of a face `drawn` texels across it covers: every row of its columns. Columns rather than rows, since a
-  /// side face's cost runs along its horizon: the band of rows holding it drew half its face's cost in one frame.
+  /// side face's cost runs along its horizon: the band of rows holding it drew 0.5 of its face's cost in one frame.
   pub(crate) fn get_region(self, drawn: u32) -> [u32; 4] {
     let first: u32 = self.first * drawn / Self::PARTS;
     let last: u32 = (self.first + self.parts).min(Self::PARTS) * drawn / Self::PARTS;

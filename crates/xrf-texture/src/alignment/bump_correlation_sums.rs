@@ -46,7 +46,7 @@ impl BumpCorrelationSums {
   ///   sums take two vectors of four, a low and a high half.
   /// - Why: each addition waits for the one before it, so one sum alone leaves the processor idle. Eight that do not
   ///   depend on each other fill that wait, and the first field's value is read once for all.
-  /// - Gain: with the edges' vectors, a comparison takes two fifths less time on an M3 Pro, with the same bits.
+  /// - Gain: with the edges' vectors, a comparison takes 0.6 of the time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_row_with<S: Simd>(&mut self, simd: S, row: &[f32], shifted: &[[f32; BumpAlignment::SHIFTS]]) {
     const {

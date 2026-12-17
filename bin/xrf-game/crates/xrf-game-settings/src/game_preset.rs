@@ -93,9 +93,8 @@ impl GamePreset {
     view.fog.mode = RenderFogMode::Height;
     view.glass.mode = RenderGlassMode::Refractive;
     // The flow-field foliage motion, each tuft stood along its ground's slope, planted to 250 m (at 150 m, GAMMA's
-    // extreme, the far slopes seen from a rise stand bare; 250 m costs a tenth to a quarter of a millisecond more) and
-    // casting its own shadows in the sun's two nearest cascades out to 75 m, where a third cascade's cards cost more
-    // than they show.
+    // extreme, the far slopes seen from a rise stand bare; 250 m costs 0.1 to 0.25 ms more) and casting its own shadows
+    // in the sun's two nearest cascades out to 75 m, where a third cascade's cards cost more than they show.
     view.grass.foliage.mode = RenderFoliageMode::FlowField;
     view.grass.is_aligned = true;
     view.grass.is_shadowed = true;

@@ -122,7 +122,7 @@ fn fs_volumetric_light(in: VolumeVarying) -> @location(0) vec4<f32> {
   }
 
   // One comparison at the point, filtered between its four texels by the sampler: at the shafts' half size and under
-  // their noise, `shadow_hw`'s four taps look the same at four times the cost.
+  // their noise, `shadow_hw`'s four taps look the same at 4 times the cost.
   let place: ShadowPlace = shadow_place(record, to_point, vec3<f32>(0.0), is_spot, false);
   let shadow: f32 = textureSampleCompareLevel(shadow_atlas, shadow_sampler, place.centre * ATLAS_TEXEL,
     1.0 - place.moved) * place.fade;

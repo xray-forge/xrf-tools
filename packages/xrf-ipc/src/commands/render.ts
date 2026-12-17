@@ -102,8 +102,8 @@ export const renderCommands = {
     __TAURI_INVOKE<RenderLoadReport | null>(ERenderCommand.DESCRIBE_LOAD, { viewport }),
   /**
    * Say what the renderer holds on the GPU with its allocator walked for its reserve and its allocations by name, for a
-   * view showing them while it shows them: the walk costs the frame it runs in a third of a millisecond, so frame
-   * reports carry the totals alone. None while the renderer runs no GPU.
+   * view showing them while it shows them: the walk costs the frame it runs in 0.3 ms, so frame reports carry the totals
+   * alone. None while the renderer runs no GPU.
    */
   describeMemory: () => __TAURI_INVOKE<RenderMemoryReport | null>(ERenderCommand.DESCRIBE_MEMORY),
   /** Say what a viewport's level could not draw: drawables the packer left out, sectors and spawned models unread. */

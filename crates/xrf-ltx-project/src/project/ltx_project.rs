@@ -188,9 +188,9 @@ impl LtxProject {
     };
 
     // In parallel, because this reads and parses every config in the tree to learn what it includes, and on an Anomaly
-    // installation that is 3,129 files and the larger half of what opening a project costs. Each file is read on its
-    // own and decides nothing about any other; the retained-document cache folds two threads missing one path into a
-    // single load, so a config two others include is still read once.
+    // installation that is 3,129 files and over 0.5 of what opening a project costs. Each file is read on its own and
+    // decides nothing about any other; the retained-document cache folds two threads missing one path into a single
+    // load, so a config two others include is still read once.
     let (included, unreadable): (Vec<XrayLogicalPath>, Vec<XrayLogicalPath>) = ltx_files
       .par_iter()
       .map(|path| {

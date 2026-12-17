@@ -62,7 +62,7 @@ Then:
 - An array of fixed-size records reads with `read_records` (a count) or `read_remaining_records` (the rest of the
   chunk) and writes with `write_records`, each in one pass over the bytes. The record type implements
   `ChunkRecord<SIZE>`, whose `decode` and `encode` state its layout once; `u16`, `u32`, `f32` and `xrf-math`'s
-  `Vector3d<f32>` already do. Reading such an array one field at a time is about nine times slower.
+  `Vector3d<f32>` already do. Reading such an array one field at a time is about 9 times slower.
 - Build a payload with `ChunkWriter` and place it in its parent framed with `flush_chunk_into(&mut parent, id)`, or raw
   with `flush_raw_into`; bytes already held frame with `ChunkWriter::write_framed`, never copied into a writer first.
   Take a root's bytes with `into_bytes`. `flush_chunk_into_buffer` gives a framed chunk as a value, for a caller that

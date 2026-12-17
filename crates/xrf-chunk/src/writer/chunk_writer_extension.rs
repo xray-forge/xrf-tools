@@ -105,7 +105,7 @@ impl ChunkWriter {
       .ok_or_else(|| XrfError::invalid("Records' bytes are over the platform limit"))?;
 
     // Room made once and filled in place: appending each record's bytes checks capacity per record and keeps small
-    // records from vectorising, ten times slower for `u16`s.
+    // records from vectorising, 10 times slower for `u16`s.
     let start: usize = self.buffer.len();
 
     self.buffer.resize(start + size, 0);

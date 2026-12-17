@@ -7,8 +7,8 @@ use crate::context::gpu_memory_budget::GpuMemoryBudget;
 ///
 /// Its totals come from wgpu's running counters, kept as resources are made and freed, so they cost a few reads and are
 /// taken with every frame report. Its reserve and sections walk every allocation the allocator holds, copying their
-/// names under the lock every resource made or freed takes (a third of a millisecond at a level's few thousand): they
-/// are read only when asked for, never in the frame.
+/// names under the lock every resource made or freed takes (0.3 ms at a level's few thousand): they are read only when
+/// asked for, never in the frame.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct GpuMemory {
   /// Bytes allocated for the renderer's buffers, textures and acceleration structures.

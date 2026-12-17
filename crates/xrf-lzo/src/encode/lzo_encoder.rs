@@ -15,8 +15,8 @@ impl LzoEncoder {
   /// Positions the chains keep, the power of two above [`FAR_DISTANCE_MAX`].
   const WINDOW: usize = 1 << 16;
 
-  /// Earlier positions compared for each one. Sixteen times as many shrink game data by a hundredth more and take over
-  /// twice as long.
+  /// Earlier positions compared for each one. 16 times as many bring game data to 0.99 of the size and take 2.4 times
+  /// as long.
   const CANDIDATES_MAX: usize = 32;
 
   /// A match this long is taken at once, without looking for a better one at the next byte.

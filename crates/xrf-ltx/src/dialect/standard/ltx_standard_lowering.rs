@@ -20,7 +20,7 @@ pub(crate) struct LtxStandardLowering<'a> {
   /// Whether values go through the interner as keys do.
   ///
   /// A vanilla tree holds ten copies of each value, so sharing pays. A document read on its own is mostly records of
-  /// unique numbers, where interning shares nothing and took over a third of lowering a spawn's graph points.
+  /// unique numbers, where interning shares nothing and took over 0.33 of lowering a spawn's graph points.
   is_sharing_values: bool,
 }
 
