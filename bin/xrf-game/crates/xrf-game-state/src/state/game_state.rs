@@ -115,8 +115,9 @@ impl GameState {
 
   /// Enters `entry`'s level where xray16's `jump_to_level` arrives: on the vertex the game graph finds from the one the
   /// player stands on (`GameGraph::find_level_arrival`), standing at its level point, facing angles zero, on its game
-  /// and level vertices, the caches reading through its visuals. Refuses, keeping the played level, when the entered
-  /// level or the player's has no graph level or the graph finds no arrival.
+  /// and level vertices, the caches reading through its visuals, with nothing online but the player and what it holds
+  /// until A-Life's sweep of the same step. Refuses, keeping the played level, when the entered level or the player's
+  /// has no graph level or the graph finds no arrival.
   fn enter_level(&mut self, entry: GameLevelEntry) -> Result<(), GameLevelError> {
     let GameLevelEntry { mut level, visuals } = entry;
     let name: String = level.name.clone();
@@ -153,9 +154,9 @@ impl GameState {
     level.entered = self.level.entered + 1;
     self.level = level;
     self.caches.enter_level(visuals);
-    self.world.stores.bullets.clear();
-    // The corpses lie on the level left, as xrf-engine forgets them on loading another.
-    self.world.stores.corpses.clear();
+    // Nothing of the level left stays online: the sweep weighs the entered level alone and would never take it offline.
+    self.world.objects.take_offline_except(self.world.player);
+    self.world.stores.enter_level();
     self.reset_view();
 
     let tick: u64 = self.progress.time.get_tick();

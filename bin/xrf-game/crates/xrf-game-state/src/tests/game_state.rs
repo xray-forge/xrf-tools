@@ -5,14 +5,15 @@ use xrf_game_loop::{GameLoop, LoopClock, LoopFrame, LoopOutcome, LoopSession, Lo
 use xrf_game_movement::{MovementCamera, MovementError, MovementInput, MovementMode, WalkMode, WalkStance};
 use xrf_game_navigation::NavigationGrid;
 use xrf_game_objects::{
-  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectTeleports, TeleportCause, TeleportKind,
+  ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry, ObjectSwitching, ObjectTeleports, TeleportCause, TeleportKind,
 };
 use xrf_game_world::GameWorld;
 use xrf_math::glam::Vec3;
+use xrf_spawn::ClsId;
 
 use crate::fixtures::fixture_states::{
   ARRIVAL, ARRIVAL_NODE, LEVEL, NEXT_LEVEL, SPAWN_LEVEL, assert_near, holds_player, navigation_grid, next_level,
-  player_control, player_id, press, state, stepper, travel_state, walking_state,
+  player_control, player_id, press, record, state, stepper, travel_state, walking_state,
 };
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
@@ -496,6 +497,57 @@ fn arrives_on_the_vertex_the_graph_finds_teleported_once_facing_ahead_and_counte
     (entered.state.level_entered, entered.state.graph_level),
     (before.state.level_entered + 1, Some(NEXT_LEVEL))
   );
+}
+
+#[test]
+fn takes_the_left_level_offline_and_the_entered_one_online_in_the_step_that_enters() {
+  let mut game: GameState = travel_state();
+  let objects: &mut ObjectRegistry = &mut game.world.objects;
+  let mut place = |name: &str, switching: ObjectSwitching, position: Vec3, level: u8| {
+    objects
+      .create(
+        ObjectRecord {
+          switching,
+          ..record(String::from(name), ClsId::AiStlS, position, 0)
+        },
+        Some(level),
+      )
+      .expect("a free slot")
+  };
+  // Distance never takes the first offline, and it stands on the level left.
+  let window: ObjectId = place("window", ObjectSwitching::AlwaysOnline, Vec3::ZERO, LEVEL);
+  let carried: ObjectId = place("carried", ObjectSwitching::ByDistance, Vec3::ZERO, LEVEL);
+  let near_arrival: ObjectId = place("near_arrival", ObjectSwitching::ByDistance, ARRIVAL, NEXT_LEVEL);
+
+  objects.transfer(carried, Some(player_id()), 0);
+
+  let mut stepper: LoopStepper<GameState> = LoopStepper::new(Duration::from_millis(10), game);
+  let list_online = |stepper: &LoopStepper<GameState>| -> Vec<ObjectId> {
+    stepper
+      .get_state()
+      .world
+      .objects
+      .get_online()
+      .iter()
+      .map(|(id, _)| id)
+      .collect()
+  };
+
+  stepper.step([]).expect("a step");
+
+  let before: Vec<ObjectId> = list_online(&stepper);
+
+  assert!(before.contains(&window) && before.contains(&ObjectId::of_index(0)));
+  assert!(!before.contains(&near_arrival));
+
+  // Entered well before A-Life's next update was due.
+  stepper
+    .step([GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
+      next_level(Some(NEXT_LEVEL), None),
+    )))])
+    .expect("a step");
+
+  assert_eq!(list_online(&stepper), [player_id(), carried, near_arrival]);
 }
 
 /// A pose standing the walker past the physics world's frame is refused, the walker left where it walks, and the

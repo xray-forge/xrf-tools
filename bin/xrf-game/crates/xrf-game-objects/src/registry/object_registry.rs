@@ -637,6 +637,22 @@ impl ObjectRegistry {
     switched
   }
 
+  /// Takes every object offline but `kept` and what it holds, whatever keeps it online, as a level change loads all
+  /// objects anew, each offline (`CSE_ALifeObject`'s `m_bOnline`), and spawns the actor with what it carries.
+  pub fn take_offline_except(&mut self, kept: ObjectId) {
+    let left: Vec<ObjectId> = self
+      .online
+      .iter()
+      .map(|(id, _)| id)
+      .filter(|id| !self.is_holding(kept, *id))
+      .collect();
+
+    for id in left {
+      self.online.remove(id);
+      self.lifecycle.add_offline(id);
+    }
+  }
+
   /// Returns the squad table.
   pub fn get_groups(&self) -> &IdMap<ObjectGroup> {
     &self.groups

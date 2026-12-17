@@ -24,6 +24,7 @@ mod game_state_archive;
 mod game_state_digest;
 mod game_state_inventory;
 mod game_state_spawn;
+mod game_stores;
 mod game_time;
 mod game_unchanged_writes;
 mod game_walk_digest;

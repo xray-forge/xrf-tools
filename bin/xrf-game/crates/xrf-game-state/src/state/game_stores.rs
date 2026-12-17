@@ -111,6 +111,43 @@ impl GameStores {
     taken
   }
 
+  /// Drops what belongs to the level left as another is entered. Rows of the objects left go as those go offline
+  /// (`Self::forget`), so only what outlives its object's online time, or is keyed by no object, is decided here. Every
+  /// field is named, so a new one does not build until it is dropped here or skipped with a reason.
+  pub(crate) fn enter_level(&mut self) {
+    let Self {
+      bullets,
+      corpses,
+      alife,
+      // Online objects' alone, so the player's are left, which it takes along; the mover and the view are stood anew by
+      // `GameState::enter_level`.
+      intents: _,
+      requests: _,
+      movers: _,
+      stamina: _,
+      attributes: _,
+      effects: _,
+      views: _,
+      attacks: _,
+      memories: _,
+      navigation: _,
+      bodies: _,
+      // Beside such rows, a count and a clock of the whole game.
+      inventory: _,
+      weapons: _,
+      // Beside such rows, what an object keeps offline, on whatever level it stands.
+      health: _,
+      animation: _,
+      scripts: _,
+      last_steps: _,
+    } = self;
+
+    // They fly and lie on the level left, as xrf-engine forgets its corpses on loading another.
+    bullets.clear();
+    corpses.clear();
+    alife.enter_level();
+  }
+
   /// Forgets the rows of objects released or gone offline at `tick` in every store but two, each by its policy. Every
   /// field is named, so a new one does not build until it is forgotten here or skipped with a reason.
   pub(crate) fn forget(&mut self, lifecycle: &ObjectLifecycle, tick: u64) {

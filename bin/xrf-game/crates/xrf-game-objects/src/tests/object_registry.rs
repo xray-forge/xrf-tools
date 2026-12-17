@@ -323,6 +323,31 @@ fn brings_an_object_online_and_offline_with_what_it_holds() {
 }
 
 #[test]
+fn takes_everything_offline_but_one_object_and_what_it_holds() {
+  let mut registry: ObjectRegistry = registry_of(6);
+
+  // Object 1 holds 2, which holds 3; a squad of 5 and what nothing holds go offline.
+  registry.set_parent(id(2), Some(id(1)));
+  registry.set_parent(id(3), Some(id(2)));
+  registry.form_group(id(4), None);
+  registry.join_group(id(4), id(5));
+
+  for index in [0, 1, 4] {
+    registry.bring_online(id(index), 7);
+  }
+
+  registry.take_lifecycle();
+  registry.take_offline_except(id(1));
+
+  let online: Vec<ObjectId> = registry.get_online().iter().map(|(id, _)| id).collect();
+
+  assert_eq!(online, [id(1), id(2), id(3)]);
+  assert_eq!(registry.get_online().get(id(1)).map(|row| row.since), Some(7));
+  // Told to the tables kept outside, which forget their rows of each.
+  assert_eq!(registry.take_lifecycle().get_offline(), [id(0), id(4), id(5)]);
+}
+
+#[test]
 fn moves_what_an_object_holds_and_refuses_a_loop() {
   let mut registry: ObjectRegistry = registry_of(3);
 

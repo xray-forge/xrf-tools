@@ -14,7 +14,8 @@ use crate::switch::alife_switch_report::AlifeSwitchReport;
 /// its first step and starts the schedule at the first id.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct AlifeState {
-  /// Simulated time left before the next update; the first comes at the first step.
+  /// Simulated time left before the next update; the first comes at the first step, on a new game and on each level
+  /// entered.
   pub until_update: Duration,
   pub schedule: AlifeSchedule,
   /// Result of the last update's sweep and schedule.
@@ -28,6 +29,12 @@ pub struct AlifeState {
 }
 
 impl AlifeState {
+  /// Updates at the step that enters a level, as X-Ray's first update on a loaded one (`m_first_time`), so what stands
+  /// near the arrival is online before the level is first drawn.
+  pub fn enter_level(&mut self) {
+    self.until_update = Duration::ZERO;
+  }
+
   /// Forgets nothing: A-Life keeps no row per object. Every field is named, so a new field does not build until it is
   /// forgotten here or skipped with a reason.
   pub fn forget(&mut self, _: &ObjectLifecycle) {
