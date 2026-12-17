@@ -4,7 +4,7 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
   summary:
     "Read-only 3D browser for `ogf` models: meshes, materials and textures, skeleton, and motion playback. " +
     "Browse a whole root - archive volumes included - or open one loose file, an SDK `.object` included. " +
-    "Nothing is ever written.",
+    "Nothing of the game is written.",
   workflow: [
     "Pick a mode: `Folder` lists every visual under a root (such as `gamedata` or a `meshes` directory), " +
       "`Model` opens one loose `.ogf` or SDK `.object`.",
@@ -19,6 +19,8 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
       "shading, or the skeleton overlay.",
     "If the model carries motions, open the `Motions` panel: names are grouped into families you can open, " +
       "or filter them. Double click a name, or press `Enter` on it, to pose it, then play, scrub, or step it.",
+    "Make an inventory icon in the `Icon` panel: switch `Icon view` on, drag over the model to turn it, or with " +
+      "`Shift` to move the key light, pick a preset and set the size in cells, then save the PNG.",
   ],
   nuances: [
     "The camera fits the first model shown and then holds position across model switches; `Reset camera` " +
@@ -65,6 +67,9 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
     "Hiding a bone hides everything parented to it, the way the engine collapses an unattached addon; the " +
       "panel offers dedicated switches for addon bones such as `wpn_scope`. Bones past the engine's 64-bone " +
       "visibility mask are flagged: hiding them is viewer-only state.",
+    "The icon is taken as the model stands: the bones hidden and the motion frame posed are kept, so a weapon's " +
+      "icon usually wants its scope, silencer and launcher hidden first. Its settings stay from one model to the " +
+      "next; `Copy settings` copies them as JSON. `Background` is for looking only: the PNG is transparent.",
     "A submesh the format cannot express is skipped with a stated reason in Materials; the rest of the model " +
       "still renders.",
     "References the browsed tree cannot answer are looked for in whatever `Also search in` named when it was opened, " +
@@ -72,7 +77,7 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
     "The session survives a reload; leaving the tool closes the backend selection.",
   ],
   limitations: [
-    "Read-only: no editing, saving, or export.",
+    "Read-only: no editing or export; an icon is the one thing saved.",
     "Only OGF format version 4 is supported.",
     "At most 4 skin links per vertex; unknown vertex layouts skip that submesh.",
     "Authored LOD reference geometry is parsed but not drawn.",

@@ -1,14 +1,21 @@
-import { ERenderOverlay, RenderOverlay, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
+import {
+  ERenderOverlay,
+  RenderObjectCapture,
+  RenderOverlay,
+  RenderViewOptions,
+} from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCamera, WorldCamera } from "@xrf/ipc/types/xrf-world";
 import { addVectors, normalise, scaleVector, toRadians, toRawColor, toSphereFitDistance } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
 import { IRenderLighting, toNativeAssetLighting } from "@/core/render/lib/lighting/render-lighting";
 import { NATIVE_LINE_WIDTH, toNativeLines } from "@/core/render/lib/native/contract/native-overlay";
+import { toNativePictureBackdrop } from "@/core/render/lib/native/contract/native-picture-backdrop";
 import { toNativeAssetViewOptions } from "@/core/render/lib/native/contract/native-view-options";
 import { toRenderAxesLines, toRenderGridLines } from "@/core/render/lib/scene/render-grid-lines";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { NATIVE_RENDER_OUTPUT, TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
+import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { IVisualPreviewSceneConfig } from "@/core/visuals/lib/scene/scene-config";
 import { IVisualPreviewViewOptions } from "@/core/visuals/lib/scene/visual-view-options";
 import { IVisualCameraFit } from "@/core/visuals/lib/visual-views";
@@ -67,6 +74,22 @@ export function toVisualViewOptions(
     },
     show: { ...view.show, isAlphaVisible: options.isAlphaVisible },
   };
+}
+
+/**
+ * @param object - The picture the model is shown live as.
+ * @param backdrop - What the picture is judged against.
+ * @param view - What the viewport draws the model with otherwise.
+ * @param pixelRatio - Device pixels a css pixel.
+ * @returns What a native viewport shows the picture with: alone, over the backdrop.
+ */
+export function toVisualObjectViewOptions(
+  object: RenderObjectCapture,
+  backdrop: EPictureBackdrop,
+  view: RenderViewOptions,
+  pixelRatio: number
+): RenderViewOptions {
+  return { ...view, asset: { ...view.asset, ...toNativePictureBackdrop(backdrop, pixelRatio), object } };
 }
 
 /**

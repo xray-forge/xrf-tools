@@ -27,6 +27,10 @@ interface IVisualPreviewLayoutProps extends BaseComponentProps {
   tree?: ReactNode;
   /** Data panels the owning tool contributes to the right stripe. */
   panels?: Array<IShellPanel>;
+  /** Laid over the viewport in place of its camera's controls, for a tool showing the model as something else. */
+  overlay?: ReactNode;
+  /** Why the toolbar's view options change nothing, while the tool shows the model as something else. */
+  unavailableReason?: string;
   /** Drawn under the viewport, at whatever height it asks for. */
   footer?: ReactNode;
   /** Whether a model is on its way, reported over the viewport rather than by replacing the screen. */
@@ -54,6 +58,8 @@ export function VisualPreviewLayout({
   name = null,
   tree,
   panels,
+  overlay,
+  unavailableReason,
   footer,
   isLoading = false,
   error,
@@ -115,6 +121,7 @@ export function VisualPreviewLayout({
           options={viewService.options}
           lighting={viewService.lighting}
           detail={viewService.detail}
+          unavailableReason={unavailableReason}
           onChangeOptions={viewService.setOptions}
           onChangeLighting={viewService.setLighting}
           onChangeDetail={viewService.setDetail}
@@ -140,7 +147,7 @@ export function VisualPreviewLayout({
           id={id}
           className={cn("relative flex min-h-0 min-w-0 flex-1 overflow-hidden", className)}
         >
-          <VisualPreviewViewport />
+          <VisualPreviewViewport overlay={overlay} />
 
           {!model && !isLoading ? <VisualPreviewEmpty error={error} onRetry={onRetry} /> : null}
 

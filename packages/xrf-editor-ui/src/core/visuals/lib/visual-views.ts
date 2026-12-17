@@ -1,4 +1,4 @@
-import { Vector3d } from "@xrf/ipc/types/xrf-math";
+import { Sphere, Vector3d } from "@xrf/ipc/types/xrf-math";
 import { VisualBone, VisualBounds, VisualDescription, VisualDrawRange, VisualSubmesh } from "@xrf/ipc/types/xrf-visual";
 import { saturate } from "@xrf/math";
 import { Nullable } from "@xrf/types";
@@ -58,6 +58,17 @@ function toFiniteTriple(vector: Vector3d): Nullable<[number, number, number]> {
   }
 
   return Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z) ? [x, y, z] : null;
+}
+
+/**
+ * @param sphere - A sphere the backend measured.
+ * @returns The same as camera framing, or null where it spans nothing a camera can be fitted to.
+ */
+export function toVisualCameraFit(sphere: Sphere): Nullable<IVisualCameraFit> {
+  const center: Nullable<[number, number, number]> = toFiniteTriple(sphere.center);
+  const { radius } = sphere;
+
+  return center && radius !== null && Number.isFinite(radius) && radius > 0 ? { center, radius } : null;
 }
 
 /**

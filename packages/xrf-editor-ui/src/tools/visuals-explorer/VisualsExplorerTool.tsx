@@ -9,11 +9,13 @@ import { VisualPreviewLayout } from "@/core/visuals/components/preview/VisualPre
 import { IOpenVisual } from "@/core/visuals/services";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { toVisualSessionLocation } from "@/tools/visuals-explorer/lib/visual-location";
+import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
 import { VISUALS_EXPLORER_PANELS } from "./components/panels";
 import { VisualsMenu } from "./components/tree";
+import { VisualIconDragArea } from "./components/VisualIconDragArea";
 import { VisualsExplorerOpenForm } from "./components/VisualsExplorerOpenForm";
 
 /**
@@ -31,6 +33,7 @@ export function VisualsExplorerTool({
   const visualsService: VisualsService = useInjection(VisualsService);
   const browseService: VisualsBrowseService = useInjection(VisualsBrowseService);
   const loadService: VisualLoadService = useInjection(VisualLoadService);
+  const iconService: VisualIconService = useInjection(VisualIconService);
 
   const [isPickerOpen, setPickerOpen] = useState(false);
 
@@ -71,6 +74,8 @@ export function VisualsExplorerTool({
           subtitle={location ? <EditorToolbarLocation location={location} /> : undefined}
           name={visualsService.sourceLabel}
           panels={VISUALS_EXPLORER_PANELS}
+          overlay={iconService.isShown ? <VisualIconDragArea /> : undefined}
+          unavailableReason={iconService.isShown ? "The icon view sets its own" : undefined}
           tree={isBrowsing ? <VisualsMenu /> : undefined}
           isLoading={visualsService.visual.isLoading}
           error={visualsService.visual.error?.message}

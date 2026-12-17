@@ -69,6 +69,15 @@ export const LEVEL_EDITOR_EDITOR_ONLY_STORAGE_KEY: string = buildStorageKey(
   "level-editor-editor-only"
 );
 
+/** What the visuals explorer shows a model's inventory icon against. */
+export const VISUAL_ICON_BACKDROP_STORAGE_KEY: string = buildStorageKey(
+  EStorageNamespace.PREFERENCE,
+  "visual-icon-backdrop"
+);
+
+/** How the visuals explorer turns, lights and sizes a model's inventory icon, as JSON. */
+export const VISUAL_ICON_STORAGE_KEY: string = buildStorageKey(EStorageNamespace.PREFERENCE, "visual-icon");
+
 /** Chords a person bound themselves, as one command id to chords map. */
 export const KEYBINDS_STORAGE_KEY: string = buildStorageKey(EStorageNamespace.PREFERENCE, "keybinds");
 

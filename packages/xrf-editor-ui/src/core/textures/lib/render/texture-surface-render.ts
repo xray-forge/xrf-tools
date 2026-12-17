@@ -7,9 +7,11 @@ import { Nullable } from "@xrf/types";
 import { VIEWPORT } from "@xrf/ui/theme";
 
 import { IRenderLighting, toNativeAssetLighting } from "@/core/render/lib/lighting/render-lighting";
+import { toNativePictureBackdrop } from "@/core/render/lib/native/contract/native-picture-backdrop";
 import { toNativeAssetViewOptions } from "@/core/render/lib/native/contract/native-view-options";
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { NATIVE_RENDER_OUTPUT, TRenderOutput } from "@/core/render/lib/settings/device/render-resolution";
+import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { ITextureSurfaceOptions, toTextureAspect } from "@/core/textures/lib/texture-surface";
 
 /** A texture laid on a body, as the renderer is asked to draw one, or null for none. */
@@ -71,11 +73,7 @@ export function toTextureViewOptions(
     ...view,
     asset: {
       ...view.asset,
-      backdrop: toRawColor(parseHexColor(VIEWPORT.checkerboardDark)),
-      backdropCheckerboard: {
-        color: toRawColor(parseHexColor(VIEWPORT.checkerboardLight)),
-        size: VIEWPORT.checkerboardSquare * pixelRatio,
-      },
+      ...toNativePictureBackdrop(EPictureBackdrop.CHECKERBOARD, pixelRatio),
       lighting: toNativeAssetLighting(lighting),
       plainColor: toRawColor(parseHexColor(VIEWPORT.slabEdge)),
     },

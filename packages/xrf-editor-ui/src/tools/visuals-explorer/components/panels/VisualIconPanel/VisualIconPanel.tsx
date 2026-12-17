@@ -1,0 +1,132 @@
+import { comparer } from "@wirestate/mobx";
+import { useInjection } from "@wirestate/react";
+import { ICopiedText, useCopiedText } from "@xrf/react/copied-text";
+import { EditorIconAction } from "@xrf/ui/editor/icon-action";
+import { EditorPanelEmpty, EditorPanelSection } from "@xrf/ui/editor/panel";
+import { EditorPopoverChoiceRow, EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";
+import { BaseComponentProps } from "@xrf/ui/element-types";
+import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
+import { ContentCopyIcon } from "@xrf/ui/icons/content-copy";
+import { RestartAltIcon } from "@xrf/ui/icons/restart-alt";
+import { SaveAltIcon } from "@xrf/ui/icons/save-alt";
+import { ReactElement, useCallback } from "react";
+
+import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
+import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
+import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
+
+import { VisualIconControls } from "./VisualIconControls";
+import { VisualIconPicture } from "./VisualIconPicture";
+
+const BACKDROP_OPTIONS: ReadonlyArray<IChoiceFormRowOption<EPictureBackdrop>> = [
+  { label: "Dark", value: EPictureBackdrop.DARK },
+  { label: "Grey", value: EPictureBackdrop.GREY },
+  { label: "Light", value: EPictureBackdrop.LIGHT },
+  { label: "Grid", value: EPictureBackdrop.CHECKERBOARD },
+];
+
+/**
+ * Makes the open model's inventory icon: shows it in the viewport, turns, lights and sizes it, and saves it. The
+ * picture stays in sight over the settings it is made by.
+ */
+export function VisualIconPanel({
+  "data-testid": dataTestId = "visual-icon-panel",
+  id,
+  className,
+}: BaseComponentProps): ReactElement {
+  const visualsService: VisualsService = useInjection(VisualsService);
+  const iconService: VisualIconService = useInjection(VisualIconService);
+
+  const { isShown, settings } = iconService;
+
+  const onReset = useCallback(() => iconService.setSettings(DEFAULT_VISUAL_ICON_SETTINGS), [iconService]);
+
+  const onCopyFailed = useCallback(
+    (error: unknown) => iconService.log.warn("Could not copy the icon's settings:", error),
+    [iconService]
+  );
+  const copied: ICopiedText = useCopiedText(onCopyFailed);
+
+  if (!visualsService.model) {
+    return (
+      <EditorPanel data-testid={dataTestId} id={id} className={className} title={"Icon"}>
+        <EditorPanelEmpty label={"No visual open. Open one to make its inventory icon."} />
+      </EditorPanel>
+    );
+  }
+
+  return (
+    <EditorPanel
+      data-testid={dataTestId}
+      id={id}
+      className={className}
+      title={"Icon"}
+      actions={
+        <EditorIconAction
+          label={"Reset icon"}
+          description={"Back to the default turn, light and size"}
+          icon={<RestartAltIcon />}
+          isDisabled={comparer.structural(settings, DEFAULT_VISUAL_ICON_SETTINGS)}
+          onClick={onReset}
+        />
+      }
+    >
+      <div className={"flex h-full min-h-0 flex-col"}>
+        <EditorPanelSection
+          className={"shrink-0 border-b border-divider surface-frame"}
+          title={"Picture"}
+          caption={isShown ? "Drag over the model to turn it, or with Shift to move the key light" : undefined}
+          actions={
+            <>
+              <EditorIconAction
+                label={"Copy settings"}
+                description={copied.isCopied ? "Copied" : "Copy the icon's settings as JSON"}
+                icon={<ContentCopyIcon />}
+                onClick={() => copied.copy(JSON.stringify(settings, null, 2))}
+              />
+
+              <EditorIconAction
+                label={"Save icon"}
+                description={"Save the icon as a PNG"}
+                icon={<SaveAltIcon />}
+                isDisabled={!iconService.canSave}
+                onClick={iconService.save}
+              />
+            </>
+          }
+        >
+          <EditorPopoverSwitchRow
+            label={"Icon view"}
+            description={"Show the model in the viewport as its icon is drawn"}
+            isChecked={isShown}
+            onChange={iconService.setShown}
+          />
+
+          {isShown ? (
+            <>
+              <EditorPopoverChoiceRow
+                label={"Background"}
+                description={"What the model and its picture are shown on; the saved icon is transparent"}
+                options={BACKDROP_OPTIONS}
+                value={iconService.backdrop}
+                onChange={iconService.setBackdrop}
+              />
+
+              <VisualIconPicture className={"mt-2"} />
+            </>
+          ) : null}
+        </EditorPanelSection>
+
+        {isShown ? (
+          <VisualIconControls
+            className={"min-h-0 grow overflow-y-auto"}
+            settings={settings}
+            onChange={iconService.setSettings}
+          />
+        ) : null}
+      </div>
+    </EditorPanel>
+  );
+}

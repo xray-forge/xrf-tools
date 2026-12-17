@@ -102,6 +102,32 @@ describe("VisualPreviewToolbar order", () => {
   });
 });
 
+describe("VisualPreviewToolbar while the viewport shows something else of the model", () => {
+  it("offers none of how it is looked at, and still its mesh detail", () => {
+    const render: RenderResult = renderWithProviders(
+      <VisualPreviewToolbar
+        options={DEFAULT_VISUAL_PREVIEW_VIEW_OPTIONS}
+        lighting={DEFAULT_VISUAL_LIGHTING}
+        detail={0}
+        hasDetailLevels
+        hasSkeleton={true}
+        hasBump={true}
+        hasAlpha={true}
+        unavailableReason={"Not now"}
+        onChangeOptions={jest.fn()}
+        onChangeLighting={jest.fn()}
+        onChangeDetail={jest.fn()}
+      />
+    );
+
+    for (const name of ["Wireframe", "Uv checkerboard", "Alpha", "Bump", "Skeleton", "Grid", "Axes", "Lighting"]) {
+      expect(render.getByRole("button", { name })).toBeDisabled();
+    }
+
+    expect(render.getByRole("button", { name: /detail/i })).toBeEnabled();
+  });
+});
+
 describe("VisualPreviewToolbar skeleton toggle", () => {
   it("offers nothing to draw on a model with no bind pose", () => {
     // Every model measured in gamedata carries one, so this state cannot be reached by opening a real file there -

@@ -10,11 +10,14 @@ import {
   ERenderTextureGroup,
   ERenderTextureState,
   ERenderViewportEvent,
+  RenderObjectCapture,
+  RenderViewOptions,
 } from "@xrf/ipc/types/xrf-renderer-contract";
 import { EWorldCameraCommand } from "@xrf/ipc/types/xrf-world";
 
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
+import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { NATIVE_VIEWPORT_BEHAVIORS, NativeViewportService } from "@/core/render/services/native-viewport";
 import {
   mockLoadedVisual,
@@ -142,6 +145,39 @@ describe("VisualRenderService", () => {
 
     expect(kinds()).toContain(ERenderOverlay.SKELETON);
     expect(kinds()).toContain(ERenderOverlay.POINTS);
+
+    viewport.dispose();
+  });
+
+  it("shows a picture of the model alone on its backdrop, and the viewer's own view after it", async () => {
+    const source: IVisualRenderSource = mockSource({ model: mockVisualModelViews(), sessionId: "first" });
+    const { viewport, viewService } = await mockAttached(source);
+    const object: RenderObjectCapture = { radius: 2, yaw: 30 } as RenderObjectCapture;
+
+    function shown(): { checkerboard: boolean; helpers: number; object: unknown } {
+      const { asset } = listMockInvokeCalls(ERenderCommand.SET_VIEW_OPTIONS).at(-1)?.options as RenderViewOptions;
+
+      return {
+        checkerboard: asset.backdropCheckerboard !== null,
+        helpers: (listMockInvokeCalls(ERenderCommand.SET_OVERLAYS).at(-1)?.overlays as Array<unknown>).length,
+        object: asset.object,
+      };
+    }
+
+    const own = shown();
+
+    viewService.setObject(object);
+    await flush();
+    expect(shown()).toEqual({ checkerboard: false, helpers: 0, object });
+
+    viewService.setObjectBackdrop(EPictureBackdrop.CHECKERBOARD);
+    await flush();
+    expect(shown()).toEqual({ checkerboard: true, helpers: 0, object });
+
+    viewService.setObject(null);
+    await flush();
+    expect(shown()).toEqual(own);
+    expect(own).toMatchObject({ checkerboard: false, object: null });
 
     viewport.dispose();
   });

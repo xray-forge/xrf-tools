@@ -1,8 +1,10 @@
 import { AnimationIcon } from "@xrf/ui/icons/animation";
 import { DataObjectIcon } from "@xrf/ui/icons/data-object";
+import { Inventory2Icon } from "@xrf/ui/icons/inventory2";
 
 import { IShellPanel } from "@/core/shell/panels/shell-panel";
 import { VISUAL_PANELS } from "@/core/visuals/components/panels/visual-panels";
+import { VisualIconPanel } from "@/tools/visuals-explorer/components/panels/VisualIconPanel";
 import { VisualMotionsPanel } from "@/tools/visuals-explorer/components/panels/VisualMotionsPanel";
 import { VisualObjectSourcePanel } from "@/tools/visuals-explorer/components/panels/VisualObjectSourcePanel";
 
@@ -20,6 +22,16 @@ const MOTIONS_PANEL: IShellPanel = {
 };
 
 /**
+ * The model as an inventory icon, which the explorer's viewport shows while it is being made.
+ */
+const ICON_PANEL: IShellPanel = {
+  icon: <Inventory2Icon />,
+  id: "icon",
+  label: "Icon",
+  render: () => <VisualIconPanel />,
+};
+
+/**
  * What an SDK object holds beyond its model; the explorer's own, as it alone opens objects.
  */
 const SOURCE_PANEL: IShellPanel = {
@@ -32,10 +44,11 @@ const SOURCE_PANEL: IShellPanel = {
 /**
  * What the explorer contributes to the panel stripe.
  *
- * Motions sits after bones rather than at the end, so the stripe order users know holds; the object's source comes
- * last.
+ * Motions sits after bones rather than at the end, so the stripe order users know holds; the icon and
+ * the object's source come last.
  */
 export const VISUALS_EXPLORER_PANELS: Array<IShellPanel> = [
   ...VISUAL_PANELS.flatMap((panel: IShellPanel) => (panel.id === "bones" ? [panel, MOTIONS_PANEL] : [panel])),
+  ICON_PANEL,
   SOURCE_PANEL,
 ];

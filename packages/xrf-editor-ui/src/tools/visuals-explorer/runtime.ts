@@ -8,6 +8,7 @@ import { VisualMotionService } from "@/core/visuals/services/visual-motion";
 import { VisualRenderService } from "@/core/visuals/services/visual-render";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 import { IContainerDefinition } from "@/lib/container/container-definition";
+import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
@@ -22,7 +23,11 @@ export const container: IContainerDefinition = {
     VisualViewService,
     NativeViewportService,
     VisualRenderService,
-    { token: NATIVE_VIEWPORT_BEHAVIORS, factory: (container: Container) => [container.get(VisualRenderService)] },
+    VisualIconService,
+    {
+      token: NATIVE_VIEWPORT_BEHAVIORS,
+      factory: (container: Container) => [container.get(VisualRenderService), container.get(VisualIconService)],
+    },
     // Names which service the shared inspection panels read, which is the one thing a tool has to
     // say about them.
     { token: VISUAL_INSPECTION, factory: (container: Container) => container.get(VisualsService) },

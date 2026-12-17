@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, comparer, reaction, RefObservable, runInAction } from "@wirestate/mobx";
+import { BoundAction, comparer, Computed, reaction, RefObservable, runInAction } from "@wirestate/mobx";
 import { EMPTY_SET } from "@xrf/collections";
 import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import {
@@ -16,11 +16,19 @@ import { toRenderOutput } from "@/core/render/lib/settings/device/render-resolut
 import { INativeViewportBehavior, INativeViewportHost } from "@/core/render/services/native-viewport";
 import { RenderSettingsService } from "@/core/render/services/render-settings";
 import { BIND_POSE, IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
-import { toVisualCamera, toVisualOverlays, toVisualViewOptions } from "@/core/visuals/lib/render/visual-render";
+import {
+  toVisualCamera,
+  toVisualObjectViewOptions,
+  toVisualOverlays,
+  toVisualViewOptions,
+} from "@/core/visuals/lib/render/visual-render";
 import { DEFAULT_VISUAL_PREVIEW_SCENE_CONFIG, IVisualPreviewSceneConfig } from "@/core/visuals/lib/scene/scene-config";
 import { IVisualModelViews } from "@/core/visuals/lib/visual-views";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
+
+/** None of the helpers drawn over a model. */
+const NO_VISUAL_OVERLAYS = { isAxesVisible: false, isGridVisible: false, isSkeletonVisible: false } as const;
 
 /** A scene the renderer drew a model as, and the session the model was shown from. */
 interface IShownScene {
@@ -72,6 +80,15 @@ export class VisualRenderService implements INativeViewportBehavior {
     return shown && shown.sessionId === this.source.sessionId ? shown.scene : null;
   }
 
+  /** Whether the viewport draws the open model whole, everything it opens with resident. */
+  @Computed()
+  public get isDrawn(): boolean {
+    const scene: Nullable<number> = this.modelScene;
+    const report: Nullable<RenderLoadReport> = scene === null ? null : (this.host?.load ?? null);
+
+    return report !== null && report.isReady && report.scene === scene;
+  }
+
   /**
    * Moves the camera towards the model or away from it.
    *
@@ -98,14 +115,18 @@ export class VisualRenderService implements INativeViewportBehavior {
       ),
       reaction(() => this.source.model, this.frameOnce, { fireImmediately: true }),
       reaction(
-        (): RenderViewOptions =>
-          toVisualViewOptions(
-            this.viewService.options,
-            this.viewService.lighting,
+        (): RenderViewOptions => {
+          const { lighting, object, objectBackdrop, options } = this.viewService;
+          const view: RenderViewOptions = toVisualViewOptions(
+            options,
+            lighting,
             this.config,
             this.renderSettingsService.rendererFeatures,
             toRenderOutput(this.renderSettingsService.renderResolution, this.renderSettingsService.renderOutputScale)
-          ),
+          );
+
+          return object ? toVisualObjectViewOptions(object, objectBackdrop, view, window.devicePixelRatio) : view;
+        },
         (options: RenderViewOptions) => viewport.setViewOptions(options),
         { equals: comparer.structural, fireImmediately: true }
       ),
@@ -122,7 +143,10 @@ export class VisualRenderService implements INativeViewportBehavior {
       // model's scene once the renderer names it, so a grid sized to the next model waits for it to be drawn.
       reaction(
         () => {
-          const { isAxesVisible, isGridVisible, isSkeletonVisible } = this.viewService.options;
+          // A picture of the model shows nothing but the model.
+          const { isAxesVisible, isGridVisible, isSkeletonVisible } = this.viewService.object
+            ? NO_VISUAL_OVERLAYS
+            : this.viewService.options;
 
           return {
             joint: this.source.highlightedJoint ?? null,

@@ -1,6 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { ViewportControls } from "@xrf/ui/media/viewport-controls";
-import { ReactElement, useCallback } from "react";
+import { ReactElement, ReactNode, useCallback } from "react";
 
 import { RenderFailureCover, RenderFrameReadout } from "@/core/render/components/overlay";
 import { RenderSurface } from "@/core/render/components/RenderSurface";
@@ -10,10 +10,15 @@ import { RenderDeviceService } from "@/core/render/services/render-device";
 import { IVisualRenderSource, VISUAL_RENDER_SOURCE } from "@/core/visuals/lib/render";
 import { VisualRenderService } from "@/core/visuals/services/visual-render";
 
+interface IVisualPreviewViewportProps {
+  /** Laid over the viewport in place of its camera's controls. */
+  overlay?: ReactNode;
+}
+
 /**
  * Where the open visual is drawn.
  */
-export function VisualPreviewViewport(): ReactElement {
+export function VisualPreviewViewport({ overlay }: IVisualPreviewViewportProps): ReactElement {
   const viewportService: NativeViewportService = useInjection(NativeViewportService);
   const renderService: VisualRenderService = useInjection(VisualRenderService);
   const source: IVisualRenderSource = useInjection(VISUAL_RENDER_SOURCE);
@@ -35,7 +40,7 @@ export function VisualPreviewViewport(): ReactElement {
         <>
           <RenderFrameReadout report={viewportService.frame} device={deviceService.device} />
 
-          <ViewportControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} />
+          {overlay ?? <ViewportControls onZoomIn={onZoomIn} onZoomOut={onZoomOut} onReset={onReset} />}
         </>
       ) : null}
 

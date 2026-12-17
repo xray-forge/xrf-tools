@@ -34,6 +34,8 @@ interface IVisualPreviewToolbarProps extends BaseComponentProps {
   hasAlpha: boolean;
   /** Whether the open model has anything to decimate. */
   hasDetailLevels: boolean;
+  /** Why how the model is looked at cannot be changed, while the viewport shows something else of it. */
+  unavailableReason?: string;
   onChangeOptions: (options: IVisualPreviewViewOptions) => void;
   onChangeLighting: (lighting: IRenderLighting) => void;
   onChangeDetail: (detail: number) => void;
@@ -56,12 +58,15 @@ export function VisualPreviewToolbar({
   hasSkeleton,
   hasBump,
   hasAlpha,
+  unavailableReason,
   onChangeOptions,
   onChangeLighting,
   onChangeDetail,
   onBack,
   onBrowse,
 }: IVisualPreviewToolbarProps): ReactElement {
+  const isUnavailable: boolean = unavailableReason !== undefined;
+
   /**
    * Flips one view option, which is the only thing any of these toggles does.
    *
@@ -101,6 +106,8 @@ export function VisualPreviewToolbar({
             label={"Wireframe"}
             icon={<HexagonIcon />}
             isOn={options.isWireframe}
+            isDisabled={isUnavailable}
+            unavailableTitle={unavailableReason}
             onToggle={() => onToggle("isWireframe")}
           />
 
@@ -108,6 +115,8 @@ export function VisualPreviewToolbar({
             label={"Uv checkerboard"}
             icon={<TextureIcon />}
             isOn={options.isCheckerVisible}
+            isDisabled={isUnavailable}
+            unavailableTitle={unavailableReason}
             onToggle={() => onToggle("isCheckerVisible")}
           />
 
@@ -115,8 +124,8 @@ export function VisualPreviewToolbar({
             label={"Alpha"}
             icon={<OpacityIcon />}
             isOn={options.isAlphaVisible}
-            isDisabled={!hasAlpha}
-            unavailableTitle={"No surface of this model reads alpha"}
+            isDisabled={isUnavailable || !hasAlpha}
+            unavailableTitle={unavailableReason ?? "No surface of this model reads alpha"}
             onToggle={() => onToggle("isAlphaVisible")}
           />
 
@@ -124,8 +133,8 @@ export function VisualPreviewToolbar({
             label={"Bump"}
             icon={<GrainIcon />}
             isOn={options.isNormalMapped}
-            isDisabled={!hasBump}
-            unavailableTitle={"No bump material in this model"}
+            isDisabled={isUnavailable || !hasBump}
+            unavailableTitle={unavailableReason ?? "No bump material in this model"}
             onToggle={() => onToggle("isNormalMapped")}
           />
 
@@ -135,8 +144,8 @@ export function VisualPreviewToolbar({
             label={"Skeleton"}
             icon={<PolylineIcon />}
             isOn={options.isSkeletonVisible}
-            isDisabled={!hasSkeleton}
-            unavailableTitle={"No skeleton in this model"}
+            isDisabled={isUnavailable || !hasSkeleton}
+            unavailableTitle={unavailableReason ?? "No skeleton in this model"}
             onToggle={() => onToggle("isSkeletonVisible")}
           />
 
@@ -144,6 +153,8 @@ export function VisualPreviewToolbar({
             label={"Grid"}
             icon={<GridOnIcon />}
             isOn={options.isGridVisible}
+            isDisabled={isUnavailable}
+            unavailableTitle={unavailableReason}
             onToggle={() => onToggle("isGridVisible")}
           />
 
@@ -151,6 +162,8 @@ export function VisualPreviewToolbar({
             label={"Axes"}
             icon={<ThreeDRotationIcon />}
             isOn={options.isAxesVisible}
+            isDisabled={isUnavailable}
+            unavailableTitle={unavailableReason}
             onToggle={() => onToggle("isAxesVisible")}
           />
 
@@ -158,7 +171,13 @@ export function VisualPreviewToolbar({
 
           <VisualMeshDetail detail={detail} hasDetailLevels={hasDetailLevels} onChange={onChangeDetail} />
 
-          <RenderLightingAction lighting={lighting} fallback={DEFAULT_VISUAL_LIGHTING} onChange={onChangeLighting} />
+          <RenderLightingAction
+            lighting={lighting}
+            fallback={DEFAULT_VISUAL_LIGHTING}
+            isDisabled={isUnavailable}
+            unavailableDescription={unavailableReason}
+            onChange={onChangeLighting}
+          />
         </>
       }
     />

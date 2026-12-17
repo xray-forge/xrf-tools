@@ -17,9 +17,11 @@ export const RADIUS = {
 
 export const BADGE_FONT_SIZE = "0.625rem";
 
-/** The plane a picture is judged against, and the alpha checkerboard drawn behind it. */
+/** The planes a picture is judged against, the first every viewport's own, and the alpha checkerboard drawn behind it. */
 export const VIEWPORT = {
   backdrop: "#353535",
+  backdropGrey: "#808080",
+  backdropLight: "#d9d9d9",
   checkerboardDark: "#707070",
   checkerboardLight: "#808080",
   /** Side of one checkerboard square, in css pixels. */
