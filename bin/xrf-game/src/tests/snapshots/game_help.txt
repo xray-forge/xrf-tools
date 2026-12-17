@@ -39,6 +39,9 @@ Options:
       --draw-hidden
           Draws the window's frames while it is hidden, covered by others or minimised on macOS, as if it showed, so loads settle and captures answer wherever it is; nothing of them is presented, and they are drawn at the background frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing
 
+      --offscreen
+          Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen only in captures, on a machine with a desktop or without one. The window's own input is off unless `--window-input` says otherwise
+
       --preset <PRESET>
           Preset used in place of the settings file's
 

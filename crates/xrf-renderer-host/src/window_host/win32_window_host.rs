@@ -38,7 +38,7 @@ unsafe impl RenderWindowHost for Win32WindowHost {
     self.hwnd.get() as u64
   }
 
-  fn get_surface_target(&self) -> SurfaceTargetUnsafe {
+  fn get_surface_target(&self) -> Option<SurfaceTargetUnsafe> {
     let mut handle: Win32WindowHandle = Win32WindowHandle::new(self.hwnd);
 
     // Vulkan makes its surface from the module instance as well as the window.
@@ -46,10 +46,10 @@ unsafe impl RenderWindowHost for Win32WindowHost {
     handle.hinstance = NonZeroIsize::new(unsafe { GetWindowLongPtrW(self.get_hwnd(), GWLP_HINSTANCE) });
 
     // Both D3D12 and Vulkan make a surface from a window's handles on any thread.
-    SurfaceTargetUnsafe::RawHandle {
+    Some(SurfaceTargetUnsafe::RawHandle {
       raw_display_handle: Some(RawDisplayHandle::Windows(WindowsDisplayHandle::new())),
       raw_window_handle: RawWindowHandle::Win32(handle),
-    }
+    })
   }
 
   fn get_client_size(&self) -> (u32, u32) {

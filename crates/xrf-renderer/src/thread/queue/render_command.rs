@@ -18,6 +18,7 @@ use crate::capture::sequence::sequence_event::SequenceEvent;
 
 /// What the render thread is told, through a [`crate::RenderQueue`]; it is the only one touching the GPU.
 pub enum RenderCommand {
+  /// Draws a viewport into the window of `host`. Until it is laid out somewhere in it, its captures alone are drawn.
   Attach {
     id: RenderViewportId,
     host: Arc<dyn RenderWindowHost>,
@@ -46,8 +47,8 @@ pub enum RenderCommand {
   Background {
     is_background: bool,
   },
-  /// Says whether a hidden window's viewports are still drawn: composed into an image of the window's size in place of
-  /// its own, which is neither taken nor presented, paced by the background limit while no window drawn shows, so their
+  /// Says whether a hidden window's viewports are still drawn: drawn into an image of the window's size in place of its
+  /// swapchain's, as an offscreen window always is, paced by the background limit while no window drawn shows, so their
   /// views settle and are captured as if it showed. Kept for threads started later, as settings are.
   DrawHidden {
     is_drawn: bool,

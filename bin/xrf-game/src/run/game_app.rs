@@ -4,13 +4,12 @@ use std::sync::Arc;
 use rayon::ThreadPool;
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_platform::{
-  Platform, PlatformSize, PlatformWaker, PlatformWindow, PlatformWindowHandle, PlatformWindowMode,
+  Platform, PlatformDisplay, PlatformSize, PlatformWaker, PlatformWindow, PlatformWindowHost, PlatformWindowMode,
   PlatformWindowRequest,
 };
 use xrf_game_presentation::GameView;
 use xrf_game_settings::{GameSettings, GameWindowMode};
 use xrf_renderer_contract::RenderWorkers;
-use xrf_renderer_host::HostedWindow;
 
 use crate::directories::game_directories::GameDirectories;
 
@@ -20,7 +19,7 @@ use crate::directories::game_directories::GameDirectories;
 pub(crate) struct GameApp {
   pub(crate) platform: Platform,
   pub(crate) window: PlatformWindow,
-  pub(crate) hosted: HostedWindow<PlatformWindowHandle>,
+  pub(crate) host: PlatformWindowHost,
   pub(crate) view: GameView,
 }
 
@@ -28,19 +27,20 @@ impl GameApp {
   /// Window title.
   const TITLE: &'static str = "XRF";
 
-  /// Opens the window with `settings` and starts the renderer on `pool` workers. The platform takes `waker`, so threads
-  /// holding it, the renderer included, end the main thread event wait.
+  /// Opens the window on `display` with `settings` and starts the renderer on `pool` workers. The platform takes
+  /// `waker`, so threads holding it, the renderer included, end the main thread event wait.
   ///
   /// # Errors
   ///
   /// Returns an error when SDL, the window or its host cannot start.
   pub(crate) fn start(
+    display: PlatformDisplay,
     settings: &GameSettings,
     directories: &GameDirectories,
     pool: &Arc<ThreadPool>,
     waker: &PlatformWaker,
   ) -> XrfResult<Self> {
-    let mut platform: Platform = Platform::start().map_err(Self::create_platform_error)?;
+    let mut platform: Platform = Platform::start(display).map_err(Self::create_platform_error)?;
 
     platform.attach(waker.clone());
 
@@ -57,19 +57,19 @@ impl GameApp {
         },
       })
       .map_err(Self::create_platform_error)?;
-    let hosted: HostedWindow<PlatformWindowHandle> = window.create_hosted().map_err(Self::create_platform_error)?;
+    let host: PlatformWindowHost = window.create_host().map_err(Self::create_platform_error)?;
     let view: GameView = GameView::start(
       RenderWorkers::new(Arc::clone(pool)),
       settings,
       directories.get_cache().as_ref(),
     );
 
-    view.attach(hosted.get_host(), &window, settings, waker.to_waker());
+    view.attach(host.get_host(), &window, settings, waker.to_waker());
 
     Ok(Self {
       platform,
       window,
-      hosted,
+      host,
       view,
     })
   }
@@ -79,12 +79,12 @@ impl GameApp {
     let Self {
       platform,
       window,
-      hosted,
+      host,
       view,
     } = self;
 
     view.stop();
-    drop(hosted);
+    drop(host);
     drop(window);
     drop(platform);
   }

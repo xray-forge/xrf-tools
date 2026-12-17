@@ -16,4 +16,5 @@ pub use crate::shader_overrides::ShaderOverrides;
 pub use crate::texture::resolved_texture::ResolvedTexture;
 pub use crate::texture::texture_resolver::TextureResolver;
 pub use crate::window_host::hosted_window::HostedWindow;
+pub use crate::window_host::offscreen_window_host::OffscreenWindowHost;
 pub use crate::window_host::window_host_builder::WindowHostBuilder;

@@ -43,7 +43,7 @@ unsafe impl RenderWindowHost for HiddenWindow {
     1
   }
 
-  fn get_surface_target(&self) -> SurfaceTargetUnsafe {
+  fn get_surface_target(&self) -> Option<SurfaceTargetUnsafe> {
     panic!("A hidden test window has no surface to draw into");
   }
 

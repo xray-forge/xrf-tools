@@ -56,6 +56,7 @@ archives, a directory of volumes, or loose `gamedata`; it defaults to the direct
 | `--listen`               | window                    | Runs the endpoint on a loopback port for a game started by hand, and writes `attach.json` for the bridge's `game_attach`. Ignored with `--mcp`. |
 | `--window-input on\|off` | window                    | Whether keyboard, mouse and gamepads in the window play (default `on`). See [Window input](#window-input).                                      |
 | `--draw-hidden`          | window                    | Draws the window's frames while it is covered or minimised, so loads settle and captures answer.                                                |
+| `--offscreen`            | window                    | Draws without a window or a display. See [No window](#no-window).                                                                              |
 | `--development`          | window                    | Runs as a development run: development commands and options are taken. The default in `dev` and `dev-optimized` builds.                         |
 | `--no-development`       | window                    | Runs as a release run, refusing development commands and options. The default in a release build. The last of the two wins.                     |
 
@@ -253,6 +254,14 @@ activity, so macOS does not throttle it while covered (App Nap). The MCP bridge 
 read reports it as `drawHidden`.
 
 On Windows only a minimised window is hidden. It has no client area, so it draws nothing either way.
+
+## No window
+
+`--offscreen` opens no window and needs no display, so a check raises nothing on a desktop and a machine with nobody
+logged in can run one. The game draws into an image of the resolution its settings ask for, at the background frame
+rate, and plays as usual otherwise: the menu, loads, captures, recordings and the control endpoint. A GPU is still
+needed. Nothing can be typed into it, so window input starts off, and full screen is ignored. The status read reports it
+as `offscreen`. It cannot be combined with `--draw-hidden`, which is for a window that exists.
 
 ## Free camera
 

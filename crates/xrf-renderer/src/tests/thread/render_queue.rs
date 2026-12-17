@@ -62,7 +62,7 @@ unsafe impl RenderWindowHost for HiddenWindow {
     1
   }
 
-  fn get_surface_target(&self) -> wgpu::SurfaceTargetUnsafe {
+  fn get_surface_target(&self) -> Option<wgpu::SurfaceTargetUnsafe> {
     panic!("A hidden test window has no surface to draw into");
   }
 

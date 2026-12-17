@@ -7,14 +7,14 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 /// Game start options, one field per game command-line option the bridge may pass: tree `root`, the `spawn` started at
 /// once or the save file opened at once (`load`), movement mode, seed, difficulty, replay or record file, start paused,
 /// a replay fast-forwarded, ending the game or saved and loaded back every so many ticks, a verified replay, preset,
-/// run settings, window input, a hidden window drawn and the run's level. Unset fields keep the game's defaults: no
-/// game started, walking, a clock seed, the game's difficulty, running, a replay at the game's rate played on past its
-/// end, a window, the settings file, window input on and the build's level; but a windowed game's hidden window is
-/// drawn unless `draw_hidden` is false, as an agent captures the game wherever its window is. No development option
-/// (`mode`, `paused`) is written unless set, so a release run refuses only what was asked of it. Values are bounded
-/// before any process starts (`check`); which options go together, which a run's level takes and which names a
-/// difficulty takes are the game's to judge, a refused start exiting with [`Self::USAGE_EXIT_CODE`] and its reason on
-/// standard error. The game starts with an argument list, never a shell (`create_command_line`).
+/// run settings, window input, a hidden window drawn or no window at all, and the run's level. Unset fields keep the
+/// game's defaults: no game started, walking, a clock seed, the game's difficulty, running, a replay at the game's rate
+/// played on past its end, a window, the settings file, window input on and the build's level; but a windowed game's
+/// hidden window is drawn unless `draw_hidden` is false, as an agent captures the game wherever its window is. No
+/// development option (`mode`, `paused`) is written unless set, so a release run refuses only what was asked of it.
+/// Values are bounded before any process starts (`check`); which options go together, which a run's level takes and
+/// which names a difficulty takes are the game's to judge, a refused start exiting with [`Self::USAGE_EXIT_CODE`] and
+/// its reason on standard error. The game starts with an argument list, never a shell (`create_command_line`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameLaunch {
@@ -65,6 +65,10 @@ pub struct GameLaunch {
   /// captures answer wherever it is (`--draw-hidden`); on in a windowed game unless false, a player's own run drawing
   /// nothing hidden, and off in a headless one unless true.
   pub draw_hidden: Option<bool>,
+  /// Whether the game opens no window and is drawn offscreen, seen in captures alone (`--offscreen`), on a machine
+  /// with a desktop or without one; a window unless asked.
+  #[serde(default, rename = "offscreen")]
+  pub is_offscreen: bool,
   /// Whether a windowed game runs as a development one, running the development commands and options
   /// (`--development`), or as a release one refusing them (`--no-development`); the build's own level when unset, a
   /// development one in a build with debug assertions.
@@ -221,6 +225,7 @@ impl GameLaunch {
         .map(|window_input| format!("--window-input={}", window_input.get_name())),
     );
     line.extend(self.is_drawn_hidden().then(|| String::from("--draw-hidden")));
+    line.extend(self.is_offscreen.then(|| String::from("--offscreen")));
     line.extend(
       self
         .development
@@ -253,10 +258,10 @@ impl GameLaunch {
     line
   }
 
-  /// Returns whether the game is told to draw its window while hidden: as `draw_hidden` says, else unless headless,
-  /// since a headless game opens no window.
+  /// Returns whether the game is told to draw its window while hidden: as `draw_hidden` says, else unless headless or
+  /// offscreen, since such a game opens no window to hide.
   pub fn is_drawn_hidden(&self) -> bool {
-    self.draw_hidden.unwrap_or(!self.is_headless)
+    self.draw_hidden.unwrap_or(!self.is_headless && !self.is_offscreen)
   }
 
   /// Returns why the run settings are invalid, if so: too many, too long, or not `path=value` with a path, as the game

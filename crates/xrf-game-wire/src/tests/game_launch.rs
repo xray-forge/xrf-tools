@@ -475,6 +475,14 @@ fn draws_a_hidden_window_unless_told_not_to() {
 }
 
 #[test]
+fn opens_no_window_to_draw_hidden_where_the_game_is_offscreen() {
+  assert_eq!(
+    launch(json!({ "root": "r", "offscreen": true })).create_command_line(),
+    ["--root=r", "--offscreen", "--mcp"]
+  );
+}
+
+#[test]
 fn writes_the_runs_level_only_where_asked_and_no_development_option_by_default() {
   assert_eq!(
     launch(json!({ "root": "r", "spawn": "all", "development": true })).create_command_line(),

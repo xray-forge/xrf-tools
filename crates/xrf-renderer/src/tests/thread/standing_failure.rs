@@ -25,7 +25,7 @@ unsafe impl RenderWindowHost for UndrawnWindow {
     1
   }
 
-  fn get_surface_target(&self) -> wgpu::SurfaceTargetUnsafe {
+  fn get_surface_target(&self) -> Option<wgpu::SurfaceTargetUnsafe> {
     panic!("A test window has no surface to draw into");
   }
 

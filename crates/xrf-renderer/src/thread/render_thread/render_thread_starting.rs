@@ -11,7 +11,6 @@ use crate::thread::gpu::starting_gpu::StartingGpu;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::viewport::reported_graph::ReportedGraph;
 use crate::window::display_target::DisplayTarget;
-use crate::window::window_composition::WindowComposition;
 use crate::window::window_frame::WindowFrame;
 use crate::window::window_viewport::WindowViewport;
 
@@ -69,7 +68,8 @@ impl RenderThread {
       let Some(window) = starting.surfaces.swapchains.get_mut(&key) else {
         continue;
       };
-      let Some((width, height)) = window.ready(&starting.context, &self.settings.frame_rate) else {
+      let Some((width, height)) = window.ready(&starting.context, &self.settings.frame_rate, self.is_drawn_hidden)
+      else {
         continue;
       };
       let target: DisplayTarget = window.get_target();
@@ -87,7 +87,7 @@ impl RenderThread {
 
       windows.push(WindowFrame {
         clear: self.get_window_backdrop(key).get_clear(),
-        ..WindowFrame::new(key, window, WindowComposition::Shown, (width, height), drawn)
+        ..WindowFrame::new(key, window, (width, height), drawn)
       });
       self.prepare_ui_overlays(
         &mut starting.surfaces.ui_overlay,

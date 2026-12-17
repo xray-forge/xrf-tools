@@ -28,7 +28,7 @@ unsafe impl RenderWindowHost for CoveredWindow {
     1
   }
 
-  fn get_surface_target(&self) -> wgpu::SurfaceTargetUnsafe {
+  fn get_surface_target(&self) -> Option<wgpu::SurfaceTargetUnsafe> {
     panic!("A covered test window has no surface to draw into");
   }
 
@@ -38,6 +38,28 @@ unsafe impl RenderWindowHost for CoveredWindow {
 
   fn is_hidden(&self) -> bool {
     true
+  }
+}
+
+/// A window of no screen.
+struct OffscreenWindow;
+
+// SAFETY: it names no window to present into.
+unsafe impl RenderWindowHost for OffscreenWindow {
+  fn get_key(&self) -> u64 {
+    2
+  }
+
+  fn get_surface_target(&self) -> Option<wgpu::SurfaceTargetUnsafe> {
+    None
+  }
+
+  fn get_client_size(&self) -> (u32, u32) {
+    (640, 360)
+  }
+
+  fn is_hidden(&self) -> bool {
+    false
   }
 }
 
@@ -74,15 +96,23 @@ fn create_thread() -> RenderThread {
   )
 }
 
-/// A thread of `create_thread` with a viewport laid out over a covered window.
-fn create_covered() -> RenderThread {
+/// A thread of `create_thread` with a viewport attached to `host`, laid out nowhere yet.
+fn create_attached(host: impl RenderWindowHost) -> RenderThread {
   let mut thread: RenderThread = create_thread();
 
   thread.handle(RenderCommand::Attach {
     id: RenderViewportId(1),
-    host: Arc::new(CoveredWindow),
+    host: Arc::new(host),
     sink: Box::new(Unheard),
   });
+
+  thread
+}
+
+/// A thread of `create_attached` with its viewport laid out over the whole window.
+fn create_laid_out(host: impl RenderWindowHost) -> RenderThread {
+  let mut thread: RenderThread = create_attached(host);
+
   thread.handle(RenderCommand::Layout {
     id: RenderViewportId(1),
     layout: RenderViewportLayout {
@@ -102,7 +132,7 @@ fn create_covered() -> RenderThread {
 
 #[test]
 fn draws_a_covered_window_only_while_hidden_windows_are_drawn() {
-  let mut thread: RenderThread = create_covered();
+  let mut thread: RenderThread = create_laid_out(CoveredWindow);
 
   assert!(!thread.is_drawing(), "a covered window is not drawn by default");
 
@@ -117,7 +147,7 @@ fn draws_a_covered_window_only_while_hidden_windows_are_drawn() {
 
 #[test]
 fn paces_a_covered_window_drawn_by_the_background_limit() {
-  let mut thread: RenderThread = create_covered();
+  let mut thread: RenderThread = create_laid_out(CoveredWindow);
 
   assert_eq!(thread.get_frame_rate().limit, Some(120));
 
@@ -133,4 +163,17 @@ fn keeps_the_limit_with_no_window_while_hidden_windows_are_drawn() {
   thread.handle(RenderCommand::DrawHidden { is_drawn: true });
 
   assert_eq!(thread.get_frame_rate().limit, Some(120), "no window is hidden");
+}
+
+#[test]
+fn draws_an_offscreen_window_by_the_background_limit_without_being_asked_to_draw_hidden_ones() {
+  let thread: RenderThread = create_laid_out(OffscreenWindow);
+
+  assert!(thread.is_drawing());
+  assert_eq!(thread.get_frame_rate().limit, Some(30), "nobody sees its frames");
+}
+
+#[test]
+fn draws_nothing_of_a_viewport_laid_out_nowhere() {
+  assert!(!create_attached(OffscreenWindow).is_drawing());
 }

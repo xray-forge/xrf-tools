@@ -25,6 +25,10 @@ To close it, detach its viewports, wait for `RenderQueue::wait_handled`, then dr
 thread. Dropping it while a host is held leaks the window and logs an error. Pass a clone for cheaply cloned window
 types such as SDL's. It supports Win32 and AppKit windows, the latter made on the main thread.
 
+`OffscreenWindowHost::new(width, height)` is a window that is on no screen, on every platform: its viewports are laid
+out, drawn and captured as any other's, with no display and no native window. `set_size` resizes it. One of no size
+draws its viewports' captures alone.
+
 ## Libraries
 
 `RendererLibraries::new(layout)` finds DXC and the DLSS runtimes flat in the install's `bin/`

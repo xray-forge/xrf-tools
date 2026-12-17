@@ -25,6 +25,11 @@ pub struct GameWindowArguments {
   /// frame rate. The MCP bridge starts the game with it; without it a hidden window draws nothing.
   #[arg(long)]
   pub draw_hidden: bool,
+  /// Opens no window: the game is drawn offscreen at the settings' window size and the background frame rate, seen
+  /// only in captures, on a machine with a desktop or without one. The window's own input is off unless
+  /// `--window-input` says otherwise.
+  #[arg(long, conflicts_with = "draw_hidden")]
+  pub offscreen: bool,
   /// Preset used in place of the settings file's.
   #[arg(long)]
   pub preset: Option<GamePreset>,

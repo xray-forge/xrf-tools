@@ -36,8 +36,8 @@ use crate::thread::views::scene_recorder::SceneRecorder;
 use crate::viewport::render_viewport::RenderViewport;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
-use crate::window::window_composition::WindowComposition;
 use crate::window::window_frame::WindowFrame;
+use crate::window::window_image::WindowImage;
 use crate::window::window_viewport::WindowViewport;
 
 impl RenderThread {
@@ -148,8 +148,8 @@ impl RenderThread {
   }
 
   /// Readies each window drawn this frame: swapchain configured for its current size (recreated if new or lost), or its
-  /// stand-in where it is hidden and hidden windows are drawn; viewport layout, and page backdrop. Images are acquired
-  /// later.
+  /// offscreen image where no display shows it (`RenderWindow::ready`); viewport layout, and page backdrop. Images are
+  /// acquired later.
   fn ready_windows(&mut self, running: &mut RunningGpu, encoder: &mut FrameEncoder) -> Vec<WindowFrame> {
     let RunningGpu { gpu, surfaces, .. } = running;
     let frame_rate: RenderFrameRate = self.settings.frame_rate;
@@ -185,18 +185,7 @@ impl RenderThread {
       let Some(window) = surfaces.swapchains.get_mut(key) else {
         continue;
       };
-      // Hidden, it is composed into its stand-in where hidden windows are drawn.
-      let readied: Option<(WindowComposition, (u32, u32))> = window
-        .ready(&gpu.context, &frame_rate)
-        .map(|size| (WindowComposition::Shown, size))
-        .or_else(|| {
-          self
-            .is_drawn_hidden
-            .then(|| window.ready_stand_in(&gpu.context.device))
-            .flatten()
-            .map(|size| (WindowComposition::Unseen, size))
-        });
-      let Some((composition, (width, height))) = readied else {
+      let Some((width, height)) = window.ready(&gpu.context, &frame_rate, self.is_drawn_hidden) else {
         continue;
       };
       let drawn: Vec<WindowViewport> = self.list_drawn_viewports(*key, (width, height));
@@ -234,7 +223,7 @@ impl RenderThread {
       windows.push(WindowFrame {
         clear: backdrop.get_clear(),
         is_backdrop_painted,
-        ..WindowFrame::new(*key, window, composition, (width, height), drawn)
+        ..WindowFrame::new(*key, window, (width, height), drawn)
       });
 
       // Each viewport's UI overlay, its host's own interface, drawn over the whole window.
@@ -408,7 +397,9 @@ impl RenderThread {
     let SubmittedFrame { groups, index }: SubmittedFrame =
       self.submit_frame(running, executed, encoder, recording, acquired, &mut phases);
     // A frame presenting nothing has no swapchain to hold it back.
-    let is_unpresented: bool = windows.iter().all(|window| window.image.is_none());
+    let is_unpresented: bool = !windows
+      .iter()
+      .any(|window| matches!(window.image, Some(WindowImage::Swapchain(_))));
     let held: Duration = match index.filter(|_| is_unpresented) {
       Some(index) => running.unpresented.hold(&running.gpu.context.device, index),
       None => {
@@ -611,30 +602,14 @@ impl RenderThread {
   }
 
   /// Takes the image of each of `windows`, answering what the composition draws into for each, none where the surface
-  /// gave none. A window composed unseen draws into its stand-in and takes none.
+  /// gave none.
   fn acquire_images(surfaces: &WindowSurfaces, windows: &mut [WindowFrame]) -> Vec<Option<wgpu::TextureView>> {
     windows
       .iter_mut()
       .map(|window| {
-        let surface: Option<&RenderWindow> = surfaces.swapchains.get(&window.key);
+        window.acquire(surfaces.swapchains.get(&window.key)?);
 
-        match window.composition {
-          WindowComposition::Shown => {
-            if let Some(surface) = surface {
-              window.acquire(surface);
-            }
-          }
-          WindowComposition::Unseen => {
-            return surface
-              .and_then(RenderWindow::get_stand_in)
-              .map(|image| image.create_view(&Default::default()));
-          }
-        }
-
-        window
-          .image
-          .as_ref()
-          .map(|image| image.texture.create_view(&Default::default()))
+        window.image.as_ref().map(WindowImage::create_view)
       })
       .collect()
   }

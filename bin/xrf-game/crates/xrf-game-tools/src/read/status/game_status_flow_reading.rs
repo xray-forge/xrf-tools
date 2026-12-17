@@ -20,6 +20,9 @@ pub(crate) struct GameStatusFlowReading {
   /// Whether the window is drawn while hidden, covered or minimised on macOS (`--draw-hidden`, which the MCP bridge
   /// passes), so loads settle and captures answer wherever it is.
   pub(crate) draw_hidden: bool,
+  /// Whether the game has no window on any screen (`--offscreen`): it is drawn as a shown one is and seen in captures
+  /// alone.
+  pub(crate) offscreen: bool,
   /// Whether the run is a development one (`--development`, else the build's: on with debug assertions), running the
   /// development commands; menu and game alike.
   pub(crate) development: bool,
@@ -44,6 +47,7 @@ impl GameStatusFlowReading {
       },
       background: presentation.is_background,
       draw_hidden: presentation.is_drawn_hidden,
+      offscreen: presentation.is_offscreen,
       development: presentation.is_development,
     }
   }

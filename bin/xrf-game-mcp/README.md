@@ -92,7 +92,8 @@ or none for the menu ([Launch](../../crates/xrf-game-wire/README.md#launch)). `l
 `game_console` `start <spawn>` starts a game later. Agents pass `window_input` `off` for tests, checks and
 captures; a person takes input back with Ctrl+Shift+F10, and `game_read` `status` reports it as `windowInput`.
 The game is started with `--draw-hidden` unless `draw_hidden` is false, so loads settle and captures answer with its
-window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`.
+window covered, or minimised on macOS; `game_read` `status` reports it as `drawHidden`. With `offscreen` true it opens no
+window at all (`--offscreen`), for a check nobody watches or a machine with no display; `status` reports `offscreen`.
 `fast_forward` steps a replay's ticks back to back, to reach a recorded moment in seconds.
 
 `game_verify_replay` starts the game's `verify` on a `replay`, waits up to `timeout_s`

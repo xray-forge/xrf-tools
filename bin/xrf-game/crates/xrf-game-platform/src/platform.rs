@@ -11,6 +11,7 @@ use crate::clipboard::platform_sdl_clipboard::PlatformSdlClipboard;
 use crate::event::platform_event::PlatformEvent;
 use crate::platform_library::PlatformLibrary;
 use crate::platform_waker::PlatformWaker;
+use crate::window::platform_display::PlatformDisplay;
 use crate::window::platform_window::PlatformWindow;
 use crate::window::platform_window_command::PlatformWindowCommand;
 use crate::window::platform_window_mode::PlatformWindowMode;
@@ -20,6 +21,8 @@ use crate::window::platform_window_request::PlatformWindowRequest;
 /// thread. It is the only entry to SDL, so the library loads before any call.
 pub struct Platform {
   context: Sdl,
+  /// Where its window opens.
+  display: PlatformDisplay,
   video: VideoSubsystem,
   gamepads: GamepadSubsystem,
   pump: EventPump,
@@ -44,13 +47,28 @@ impl Platform {
   /// Longest SDL wait in milliseconds; SDL reads negative waits as endless.
   const LONGEST_WAIT: u32 = i32::MAX as u32;
 
-  /// Starts SDL with video and gamepads.
+  /// SDL's video driver that reaches no desktop, built into every SDL: its windows are sized, focused and sent events
+  /// as any, and shown nowhere.
+  const OFFSCREEN_DRIVER: &'static str = "dummy";
+
+  /// Starts SDL with video and gamepads, its window to open on `display`.
   ///
   /// # Errors
   ///
   /// Returns why SDL cannot start: a missing or broken library, or a failing subsystem.
-  pub fn start() -> Result<Self, String> {
+  pub fn start(display: PlatformDisplay) -> Result<Self, String> {
     PlatformLibrary::load()?;
+
+    // Past the environment's own choice, which names how this desktop is reached.
+    if display == PlatformDisplay::Offscreen
+      && !sdl3::hint::set_with_priority(
+        sdl3::hint::names::VIDEO_DRIVER,
+        Self::OFFSCREEN_DRIVER,
+        &sdl3::hint::Hint::Override,
+      )
+    {
+      return Err(String::from("SDL does not take the driver of an offscreen window"));
+    }
 
     let context: Sdl = sdl3::init().map_err(|error| format!("SDL cannot start: {error}"))?;
     let video: VideoSubsystem = context
@@ -74,6 +92,7 @@ impl Platform {
 
     Ok(Self {
       context,
+      display,
       video,
       gamepads,
       pump,
@@ -108,8 +127,8 @@ impl Platform {
     self.waker = Some(waker);
   }
 
-  /// Opens the game window centred on the main display, hidden until `PlatformWindowCommand::Show`, since the
-  /// renderer's first frame takes seconds.
+  /// Opens the game window, offscreen or centred on the main display, hidden until `PlatformWindowCommand::Show`, since
+  /// the renderer's first frame takes seconds.
   ///
   /// # Errors
   ///
@@ -128,6 +147,10 @@ impl Platform {
       PlatformClipboard::new(Box::new(PlatformSdlClipboard::new(self.video.clipboard())));
     let mut window: PlatformWindow =
       PlatformWindow::new(window, self.context.mouse(), self.video.text_input(), clipboard);
+
+    if self.display == PlatformDisplay::Offscreen {
+      window = window.with_offscreen();
+    }
 
     if request.mode != PlatformWindowMode::Windowed {
       window.apply(PlatformWindowCommand::SetMode { mode: request.mode })?;

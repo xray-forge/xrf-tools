@@ -1,12 +1,15 @@
+use std::sync::Arc;
+
 use sdl3::keyboard::TextInputUtil;
 use sdl3::mouse::MouseUtil;
 use sdl3::video::Window;
-use xrf_renderer_host::HostedWindow;
+use xrf_renderer_host::{HostedWindow, OffscreenWindowHost};
 
 use crate::clipboard::platform_clipboard::PlatformClipboard;
 use crate::window::platform_size::PlatformSize;
 use crate::window::platform_window_command::PlatformWindowCommand;
 use crate::window::platform_window_handle::PlatformWindowHandle;
+use crate::window::platform_window_host::PlatformWindowHost;
 use crate::window::platform_window_mode::PlatformWindowMode;
 
 /// Game window, kept on its opening thread as SDL requires, with the system clipboard SDL also keeps there.
@@ -15,6 +18,8 @@ pub struct PlatformWindow {
   mouse: MouseUtil,
   text: TextInputUtil,
   clipboard: PlatformClipboard,
+  /// What its viewports are drawn in where it is offscreen, sized as it is; none on the desktop.
+  offscreen: Option<Arc<OffscreenWindowHost>>,
 }
 
 impl PlatformWindow {
@@ -24,7 +29,23 @@ impl PlatformWindow {
       mouse,
       text,
       clipboard,
+      offscreen: None,
     }
+  }
+
+  /// Draws its viewports offscreen, at its size.
+  pub(crate) fn with_offscreen(self) -> Self {
+    let PlatformSize { width, height } = self.get_size();
+
+    Self {
+      offscreen: Some(Arc::new(OffscreenWindowHost::new(width, height))),
+      ..self
+    }
+  }
+
+  /// Returns whether it is on no screen (`PlatformDisplay::Offscreen`).
+  pub fn is_offscreen(&self) -> bool {
+    self.offscreen.is_some()
   }
 
   /// Returns the system clipboard, used on this thread.
@@ -32,14 +53,16 @@ impl PlatformWindow {
     &mut self.clipboard
   }
 
-  /// Creates the hosted window renderer viewports attach to; drop it on this thread after their detach is handled, as
-  /// `HostedWindow` requires.
+  /// Creates what renderer viewports attach to; drop it on this thread after their detach is handled.
   ///
   /// # Errors
   ///
   /// Returns why the window cannot be drawn in, as `HostedWindow::new` does.
-  pub fn create_hosted(&self) -> Result<HostedWindow<PlatformWindowHandle>, String> {
-    HostedWindow::new(PlatformWindowHandle::new(self.window.clone()))
+  pub fn create_host(&self) -> Result<PlatformWindowHost, String> {
+    match &self.offscreen {
+      Some(host) => Ok(PlatformWindowHost::Offscreen(Arc::clone(host))),
+      None => HostedWindow::new(PlatformWindowHandle::new(self.window.clone())).map(PlatformWindowHost::Desktop),
+    }
   }
 
   /// Returns the drawable area in device pixels.
@@ -69,7 +92,7 @@ impl PlatformWindow {
     self.window.is_minimized()
   }
 
-  /// Applies `command`.
+  /// Applies `command`. An offscreen window has no screen to fill, so its mode stays windowed.
   ///
   /// # Errors
   ///
@@ -82,14 +105,25 @@ impl PlatformWindow {
 
         Ok(())
       }
+      PlatformWindowCommand::SetMode { .. } if self.is_offscreen() => Ok(()),
       PlatformWindowCommand::SetMode { mode } => self
         .window
         .set_fullscreen(mode == PlatformWindowMode::Fullscreen)
         .map_err(|error| format!("The window's mode cannot be set to {mode:?}: {error}")),
-      PlatformWindowCommand::SetSize { size } => self
-        .window
-        .set_size(size.width, size.height)
-        .map_err(|error| format!("The window cannot be sized {}x{}: {error}", size.width, size.height)),
+      PlatformWindowCommand::SetSize { size } => {
+        self
+          .window
+          .set_size(size.width, size.height)
+          .map_err(|error| format!("The window cannot be sized {}x{}: {error}", size.width, size.height))?;
+
+        if let Some(offscreen) = &self.offscreen {
+          let PlatformSize { width, height } = self.get_size();
+
+          offscreen.set_size(width, height);
+        }
+
+        Ok(())
+      }
       PlatformWindowCommand::GrabCursor { is_grabbed } => {
         self.mouse.set_relative_mouse_mode(&self.window, is_grabbed);
 

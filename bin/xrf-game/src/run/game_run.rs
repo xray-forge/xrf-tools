@@ -167,18 +167,19 @@ impl GameRun {
       waker.to_waker(),
     )?;
 
-    let mut app: GameApp = GameApp::start(&settings, directories, &pool, &waker)?;
+    let mut app: GameApp = GameApp::start(window.display, &settings, directories, &pool, &waker)?;
 
-    // Held while the run lasts: an agent waits on a covered window's frames, which App Nap would slow.
-    let _activity: Option<ProcessActivity> = window.is_drawn_hidden.then(|| {
+    if window.is_drawn_hidden {
       app.view.draw_hidden();
       log::info!(
         "The window is drawn while hidden, at the background frame rate, and presents nothing meanwhile; the process \
          is kept from being throttled while its window is covered"
       );
+    }
 
-      ProcessActivity::hold("Drawing a hidden window for an agent driving the game")
-    });
+    // Held while the run lasts: an agent waits on the frames of a window nobody sees, which App Nap would slow.
+    let _activity: Option<ProcessActivity> = (window.is_drawn_hidden || app.window.is_offscreen())
+      .then(|| ProcessActivity::hold("Drawing a window nobody sees for an agent driving the game"));
     // Play, and with it the flow and the game's loop, ends before the app is stopped, however it ends: a panic in play
     // is held until the renderer has let go of the window, then goes on, so the process still ends as a panic does.
     let played: thread::Result<XrfResult<GameRunEnd>> = {
@@ -207,7 +208,7 @@ impl GameRun {
         .with_launch(launch)
         .with_development(window.is_development),
         layers,
-        GameStartup::new(&app.hosted),
+        GameStartup::new(&app.host),
       );
       let played: thread::Result<XrfResult<GameRunEnd>> =
         panic::catch_unwind(AssertUnwindSafe(|| play.run(&mut app.platform)));

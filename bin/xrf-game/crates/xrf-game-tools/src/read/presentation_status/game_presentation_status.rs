@@ -34,6 +34,8 @@ pub(crate) struct GamePresentationStatus {
   pub(crate) is_background: bool,
   /// Whether the window is drawn while hidden (`--draw-hidden`).
   pub(crate) is_drawn_hidden: bool,
+  /// Whether the window is on no screen (`--offscreen`).
+  pub(crate) is_offscreen: bool,
   /// Whether the run is a development one (`--development`).
   pub(crate) is_development: bool,
 }
@@ -55,6 +57,7 @@ impl GamePresentationStatus {
       is_window_input: context.window_input.is_playing(),
       is_background: context.background.is_background(&context.window_input),
       is_drawn_hidden: context.view.is_drawn_hidden(),
+      is_offscreen: context.window.is_offscreen(),
       is_development: context.is_development(),
     }
   }

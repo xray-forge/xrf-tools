@@ -14,7 +14,7 @@ use crate::window::composed_view::ComposedView;
 use crate::window::display_target::DisplayTarget;
 use crate::window::render_window::RenderWindow;
 use crate::window::window_backdrop::WindowBackdrop;
-use crate::window::window_composition::WindowComposition;
+use crate::window::window_image::WindowImage;
 use crate::window::window_passes::WindowPasses;
 use crate::window::window_viewport::WindowViewport;
 
@@ -25,8 +25,6 @@ use crate::window::window_viewport::WindowViewport;
 pub(crate) struct WindowFrame {
   pub key: u64,
   pub target: DisplayTarget,
-  /// What it is composed into this frame.
-  pub composition: WindowComposition,
   /// Size in device pixels this frame.
   pub width: u32,
   pub height: u32,
@@ -36,7 +34,7 @@ pub(crate) struct WindowFrame {
   pub clear: wgpu::Color,
   pub is_backdrop_painted: bool,
   /// The image, once acquired; none before, or where the surface gave none.
-  pub image: Option<wgpu::SurfaceTexture>,
+  pub image: Option<WindowImage>,
   /// How long the image took to acquire within the frame, which the render thread's time leaves out.
   pub acquire: Duration,
   /// How long the image took to acquire ahead of the frame, before its time on the render thread began, so nothing
@@ -47,21 +45,13 @@ pub(crate) struct WindowFrame {
 impl WindowFrame {
   /// A frame of `window` composed `width` by `height` pixels of `drawn`, its image not yet taken and nothing painted
   /// around them.
-  pub(crate) fn new(
-    key: u64,
-    window: &RenderWindow,
-    composition: WindowComposition,
-    (width, height): (u32, u32),
-    drawn: Vec<WindowViewport>,
-  ) -> Self {
+  pub(crate) fn new(key: u64, window: &RenderWindow, (width, height): (u32, u32), drawn: Vec<WindowViewport>) -> Self {
     Self {
       key,
       target: window.get_target(),
-      composition,
       width,
       height,
-      // A stand-in is always copied out of.
-      is_copyable: composition == WindowComposition::Unseen || window.is_copyable(),
+      is_copyable: window.is_copyable(),
       drawn,
       clear: wgpu::Color::TRANSPARENT,
       is_backdrop_painted: false,
@@ -69,11 +59,6 @@ impl WindowFrame {
       acquire: Duration::ZERO,
       acquire_ahead: Duration::ZERO,
     }
-  }
-
-  /// Whether it has something to compose into this frame: its image, or its stand-in.
-  pub(crate) fn has_target(&self) -> bool {
-    self.image.is_some() || self.composition == WindowComposition::Unseen
   }
 
   /// Whether it draws the viewport `id` this frame.
@@ -84,7 +69,7 @@ impl WindowFrame {
   /// Takes the window's next image, the one taken ahead of the frame where there is one, timing the wait.
   pub(crate) fn acquire(&mut self, window: &RenderWindow) {
     if let Some(AcquiredImage { image, wait }) = window.take_acquired() {
-      self.image = image;
+      self.image = image.map(WindowImage::Swapchain);
       self.acquire_ahead = wait;
 
       return;
@@ -103,11 +88,7 @@ impl WindowFrame {
   /// A pass over its image cleared to the page's colour, where it took one, for what is drawn without the frame graph:
   /// UI overlays while passes build, or nothing at all for a frame given up.
   pub(crate) fn begin_clear<'a>(&self, encoder: &'a mut wgpu::CommandEncoder) -> Option<wgpu::RenderPass<'a>> {
-    let view: wgpu::TextureView = self
-      .image
-      .as_ref()?
-      .texture
-      .create_view(&wgpu::TextureViewDescriptor::default());
+    let view: wgpu::TextureView = self.image.as_ref()?.create_view();
 
     Some(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
       label: Some("window clear"),

@@ -6,6 +6,7 @@ use clap::error::ErrorKind;
 use serde_json::{Value, json};
 use xrf_game_contract::Difficulty;
 use xrf_game_movement::MovementMode;
+use xrf_game_platform::PlatformDisplay;
 use xrf_game_server::{GameLoadRequest, GameLoadSource, GameRecordingRequest};
 use xrf_game_state::GameRules;
 use xrf_game_wire::GameLaunch;
@@ -264,6 +265,7 @@ fn reads_each_windowed_run_with_its_window_and_the_endpoint_mcp_wins() {
         endpoint: Some(GameLaunchEndpoint::Streams),
         window_input: GameWindowInputArgument::Off,
         is_drawn_hidden: true,
+        display: PlatformDisplay::Desktop,
         preset: Some("ultra".parse().expect("a preset")),
         sets: vec![String::from("view.x=1")],
         is_development: true,
@@ -592,6 +594,29 @@ fn draws_a_hidden_window_as_the_bridge_starts_the_game_unless_it_is_told_not_to(
   assert!(
     !plan(&["xrf-game"]).run.get_window().expect("a window").is_drawn_hidden,
     "a player's run draws nothing hidden"
+  );
+}
+
+#[test]
+fn opens_no_window_where_asked_and_lets_none_of_its_input_play_unless_told_to() {
+  let offscreen = |words: &[&str]| -> GameWindowOptions {
+    plan(&[&["xrf-game", "--offscreen"], words].concat())
+      .run
+      .get_window()
+      .expect("a run with window options")
+      .clone()
+  };
+
+  assert_eq!(offscreen(&[]).display, PlatformDisplay::Offscreen);
+  assert_eq!(offscreen(&[]).window_input, GameWindowInputArgument::Off);
+  assert_eq!(
+    offscreen(&["--window-input", "on"]).window_input,
+    GameWindowInputArgument::On
+  );
+  assert_eq!(
+    refuse_parse(&["--offscreen", "--draw-hidden"]),
+    ErrorKind::ArgumentConflict,
+    "an offscreen window is never hidden"
   );
 }
 

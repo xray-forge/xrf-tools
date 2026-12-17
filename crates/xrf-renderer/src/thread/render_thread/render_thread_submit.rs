@@ -124,7 +124,7 @@ impl RenderThread {
     context.queue.submit([encoder.finish()]);
 
     for image in images.into_iter().filter_map(|window| window.image) {
-      context.queue.present(image);
+      image.present(&context.queue);
     }
   }
 
@@ -261,7 +261,7 @@ impl RenderThread {
     }
   }
 
-  /// Presents each window, one composed unseen only counted, and notes the frame in its viewports with its own acquire,
+  /// Presents each window, one drawn offscreen only counted, and notes the frame in its viewports with its own acquire,
   /// present and interval: `cpu` the frame's time on the render thread, the acquire waits apart, `span` the GPU's
   /// latest read back. A limited rate presents at the frame's due however long its work took, so frames are shown
   /// evenly; how long this one took from its start sets how far ahead of its due the next starts.
@@ -278,17 +278,15 @@ impl RenderThread {
     self.pacer.wait_for_present();
 
     for window in windows {
-      // A window composed unseen is counted as drawn, as it shows; nothing of it is presented.
-      if !window.has_target() {
+      // One drawn offscreen is counted as drawn all the same; nothing of it is presented.
+      if window.image.is_none() {
         continue;
       }
 
       let presenting: Instant = Instant::now();
 
       if let Some(image) = window.image {
-        xrf_profiler::scope!("present");
-
-        queue.present(image);
+        image.present(queue);
       }
 
       let presented: Instant = Instant::now();

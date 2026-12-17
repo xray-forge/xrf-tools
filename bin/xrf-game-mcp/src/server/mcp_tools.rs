@@ -252,6 +252,14 @@ impl McpTools {
         "description": "Settings for this run, each `path=value`, as `window.mode=windowed`; never written back"
       })
     };
+    let offscreen = || {
+      json!({
+        "type": "boolean",
+        "description": "Whether the game opens no window and is drawn offscreen, seen in captures alone \
+          (`--offscreen`): for a check that should take no place on the desktop, or a machine with none. Not with \
+          `draw_hidden` true. False unless given"
+      })
+    };
     // A windowed verify's own option, refused beside a headless one.
     let windowed = |mut schema: Value| {
       let described: String = format!(
@@ -291,7 +299,8 @@ impl McpTools {
           with Ctrl+Shift+F10, after which the pose may move; game_read `status` tells whether it plays \
           (`windowInput`). The window is drawn while covered, or minimised on macOS, so loads settle and game_capture \
           answers wherever it is, at the background frame rate; pass `draw_hidden` false only for a run a person \
-          watches as a player would. Contradictions (`replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, \
+          watches as a player would, or `offscreen` true to open no window at all, for a check on its own or a machine \
+          with no desktop: everything else works alike, captures included. Contradictions (`replay` with `load`, `spawn`, `mode`, `seed` or `difficulty`, \
           which a replay takes from its recording, or with `record` naming the same file; `load` with `spawn`, `seed` \
           or `difficulty`, which the save names; `seed`, `difficulty`, `record` or `paused` with no `spawn`, `load` \
           or `replay`; `fast_forward` without `replay`) and values past their bounds are refused before a game \
@@ -359,6 +368,7 @@ impl McpTools {
                 presenting nothing, so loads settle and captures answer wherever it is: true unless given; false \
                 draws nothing hidden, as a player's run does"
             },
+            "offscreen": offscreen(),
             "development": {
               "type": "boolean",
               "description": "Whether the run is a development one, running the development commands and options \
@@ -380,7 +390,7 @@ impl McpTools {
           unless `headless` is false: no window, renderer, audio, settings or control endpoint, so no shaders to \
           compile and the quickest verdict. Keep that default for every check of a recording. `headless` false runs \
           it windowed with window input off, as game_start does, only to check the windowed replay path, such as a \
-          level change's load or the presentation following the replay; `preset` and `set` go with it alone. With \
+          level change's load or the presentation following the replay; `preset`, `set` and `offscreen` go with it alone. With \
           `record`, the replay is recorded again to that file with this build's digests and passes however they \
           moved: how a recording is kept once a change moved the state on purpose. With `save_every`, the replay \
           saves and loads its state back every so many ticks and must still pass. A game that ends otherwise, or not \
@@ -402,6 +412,7 @@ impl McpTools {
             },
             "preset": windowed(preset()),
             "set": windowed(sets()),
+            "offscreen": windowed(offscreen()),
             "timeout_s": {
               "type": "integer",
               "minimum": 1,

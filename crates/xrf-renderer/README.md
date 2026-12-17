@@ -20,14 +20,15 @@ the editor implements, and the thread pool it hands in.
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `RenderLevelSource` | An open level as a scene draws it: its sector count and shader table's surfaces              |
 | `RenderAssetSource` | Texture bytes by reference, within a scope two sources share when they read the same files   |
-| `RenderWindowHost`  | A native window to draw into: its surface target, client size, and whether it is hidden      |
+| `RenderWindowHost`  | A window to draw into: its surface target, if any, client size, and whether it is hidden     |
 | `RenderEventSink`   | Where one viewport's `RenderViewportEvent`s go; in the editor, the channel its page attached |
 | `RenderWorld`       | What moves and plays, run on the render thread before each frame (`xrf-world`'s `World`)     |
 | `RenderCacheStore`  | Bytes kept between runs: the driver's compiled pipelines                                     |
 | `LibraryLocator`    | Where the application ships the native libraries the renderer loads: DXC, the DLSS runtimes  |
 | `RenderWorkers`     | The application's thread pool, which every loader reads and decodes on                       |
 
-`RenderWindowHost` is an `unsafe trait`. The surface target it returns must name a live window (or a layer drawn in
+`RenderWindowHost` is an `unsafe trait`. One with no surface target is offscreen: the renderer draws it into an image of
+its own and presents nothing. The surface target any other returns must name a live window (or a layer drawn in
 one) until every viewport attached with it is detached and the render thread has handled that detach
 (`RenderQueue::wait_handled` returns anything but a timeout). The renderer presents into it until then.
 

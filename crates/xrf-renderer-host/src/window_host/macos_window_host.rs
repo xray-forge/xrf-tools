@@ -152,8 +152,8 @@ unsafe impl RenderWindowHost for MacosWindowHost {
     self.view.get() as u64
   }
 
-  fn get_surface_target(&self) -> SurfaceTargetUnsafe {
-    SurfaceTargetUnsafe::CoreAnimationLayer(self.layer.get() as *mut c_void)
+  fn get_surface_target(&self) -> Option<SurfaceTargetUnsafe> {
+    Some(SurfaceTargetUnsafe::CoreAnimationLayer(self.layer.get() as *mut c_void))
   }
 
   fn get_client_size(&self) -> (u32, u32) {

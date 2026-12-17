@@ -1,8 +1,7 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_platform::{PlatformWindow, PlatformWindowCommand, PlatformWindowHandle};
+use xrf_game_platform::{PlatformWindow, PlatformWindowCommand, PlatformWindowHost};
 use xrf_logging::ProcessStart;
-use xrf_renderer_host::HostedWindow;
 
 use crate::play::game_cursor::GameCursor;
 use crate::render::game_view::GameView;
@@ -13,7 +12,7 @@ use crate::render::game_view::GameView;
 /// at once instead, empty until the first frame.
 pub struct GameStartup<'a> {
   /// The window as the renderer draws into it, which skips it while its host says it is hidden.
-  hosted: &'a HostedWindow<PlatformWindowHandle>,
+  host: &'a PlatformWindowHost,
   /// Instant play began, from which the wait counts; the log counts from launch.
   started: Instant,
   /// Drawn frame count when the first layer was sent, which the window waits past; `None` before it was sent.
@@ -25,10 +24,10 @@ impl<'a> GameStartup<'a> {
   /// Maximum time the window stays hidden waiting for a covered frame.
   const SHOW_WAIT: Duration = Duration::from_secs(30);
 
-  /// Creates the startup of the window `hosted` holds, counting from now.
-  pub fn new(hosted: &'a HostedWindow<PlatformWindowHandle>) -> Self {
+  /// Creates the startup of the window `host` draws, counting from now.
+  pub fn new(host: &'a PlatformWindowHost) -> Self {
     Self {
-      hosted,
+      host,
       started: Instant::now(),
       covered_from: None,
       is_shown: false,
@@ -57,7 +56,7 @@ impl<'a> GameStartup<'a> {
     let is_covered: bool = self.covered_from.is_some_and(|from| drawn > from);
     let is_late: bool = self.started.elapsed() > Self::SHOW_WAIT;
 
-    if !is_covered && !is_late && !self.hosted.get_host().is_hidden() {
+    if !is_covered && !is_late && !self.host.get_host().is_hidden() {
       return;
     }
 

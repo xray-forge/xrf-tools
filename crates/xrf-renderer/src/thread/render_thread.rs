@@ -310,10 +310,16 @@ impl RenderThread {
   }
 
   /// The frame rate frames are paced by now: the background limit's while the application is in the background, or
-  /// while hidden windows are drawn and every window is hidden, as nobody sees those frames.
+  /// while no display shows any window drawn, each offscreen or drawn hidden, as nobody sees those frames.
   pub(crate) fn get_frame_rate(&self) -> RenderFrameRate {
-    let is_unseen: bool =
-      self.is_drawn_hidden && !self.hosts.is_empty() && self.hosts.values().all(|host| host.is_hidden());
+    let is_unseen: bool = !self.hosts.is_empty()
+      && self.hosts.values().all(|host| {
+        if host.is_hidden() {
+          self.is_drawn_hidden
+        } else {
+          host.get_surface_target().is_none()
+        }
+      });
 
     self.settings.frame_rate.get_applied(self.is_background || is_unseen)
   }

@@ -125,6 +125,7 @@ pub(crate) fn presentation_status(game: Option<GamePresentationStatusGame>) -> G
     is_window_input: true,
     is_background: false,
     is_drawn_hidden: false,
+    is_offscreen: false,
     is_development: true,
   }
 }
