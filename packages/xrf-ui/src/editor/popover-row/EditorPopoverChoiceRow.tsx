@@ -72,7 +72,7 @@ export function EditorPopoverChoiceRow<T extends string>({
             <ToggleButton
               key={option.value}
               aria-label={option["aria-label"]}
-              className={"py-0.5 text-xs"}
+              className={"min-w-0 px-1 py-0.5 text-xs"}
               value={option.value}
               disabled={isDisabled || option.isDisabled}
             >

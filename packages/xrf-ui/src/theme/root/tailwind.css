@@ -96,6 +96,9 @@
   --leading-panel: var(--xrf-panel-line-height);
   --leading-code: var(--xrf-code-leading);
 
+  /* The width of a panel's section under which a row's control goes below its label. A query takes no variable. */
+  --container-row: 240px;
+
   /* `max-w-*` reads the container namespace in v4 rather than a spacing one. */
   --container-reading: var(--xrf-reading-column);
   --container-reading-label: var(--xrf-reading-label);

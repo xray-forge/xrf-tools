@@ -3,9 +3,11 @@ import { ReactElement } from "react";
 import { fn } from "storybook/test";
 
 import { EditorIconAction } from "#/editor/icon-action";
+import { EditorPopoverCheckboxRow, EditorPopoverChoiceRow, EditorPopoverSliderRow } from "#/editor/popover-row";
 import { ContentCopyIcon } from "#/icons/content-copy";
 import { RefreshIcon } from "#/icons/refresh";
 import { withPanelSlot } from "#/testing/stories";
+import { PANEL } from "#/theme";
 
 import { EditorPanelProperty } from "./EditorPanelProperty";
 import { EditorPanelSection } from "./EditorPanelSection";
@@ -36,6 +38,32 @@ const TRANSFORM_SECTION: ReactElement = (
     <EditorPanelProperty label={"Position"} value={"12.40, 0.00, -3.75"} isMonospace />
     <EditorPanelProperty label={"Heading"} value={"90.0°"} />
   </EditorPanelSection>
+);
+
+const SETTING_ROWS: ReactElement = (
+  <>
+    <EditorPopoverChoiceRow
+      label={"Background"}
+      options={[
+        { label: "Dark", value: "dark" },
+        { label: "Grey", value: "grey" },
+        { label: "Light", value: "light" },
+        { label: "Grid", value: "grid" },
+      ]}
+      value={"dark"}
+      onChange={fn()}
+    />
+    <EditorPopoverSliderRow
+      label={"Pitch"}
+      value={25}
+      min={-90}
+      max={90}
+      step={1}
+      format={(value: number) => `${value}°`}
+      onChange={fn()}
+    />
+    <EditorPopoverCheckboxRow label={"Shadows"} isChecked onChange={fn()} />
+  </>
 );
 
 const meta = {
@@ -79,4 +107,21 @@ export const Stacked: TStory = {
     caption: undefined,
     children: <EditorPanelSectionEmpty label={"This object has no spawn section."} />,
   },
+};
+
+/** Rows of settings, the control beside its label. */
+export const Settings: TStory = {
+  args: { title: "Turn", caption: undefined, children: SETTING_ROWS },
+};
+
+/** The same rows in the narrowest panel: a control that needs the width goes under its label. */
+export const NarrowSettings: TStory = {
+  args: Settings.args,
+  decorators: [
+    (Story) => (
+      <div style={{ width: PANEL.minWidth }}>
+        <Story />
+      </div>
+    ),
+  ],
 };

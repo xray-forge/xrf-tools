@@ -26,7 +26,14 @@ export function EditorPopoverCheckboxRow({
   onChange,
 }: IEditorPopoverCheckboxRowProps): ReactElement {
   return (
-    <EditorPopoverRow id={id} className={className} label={label} description={description} isDisabled={isDisabled}>
+    <EditorPopoverRow
+      id={id}
+      className={className}
+      label={label}
+      description={description}
+      isDisabled={isDisabled}
+      isInline
+    >
       {({ id: controlId, ...names }: IEditorPopoverRowControlProps) => (
         <Checkbox
           data-testid={dataTestId}

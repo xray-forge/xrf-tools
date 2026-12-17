@@ -19,7 +19,7 @@ interface IEditorPanelSectionProps extends BaseComponentProps {
 
 /**
  * A titled group of rows, laid out by the theme's `panel-section`: ruled off from a group directly before it, and at
- * the panel's content inset after anything else.
+ * the panel's content inset after anything else. Its rows lay themselves out by the width it has (`@max-row/section`).
  */
 export function EditorPanelSection({
   "data-testid": dataTestId = "editor-panel-section",
@@ -58,7 +58,9 @@ export function EditorPanelSection({
         </Typography>
       ) : null}
 
-      <div className={cn("mt-panel-section-gap min-w-0", isFilling ? "min-h-0 grow" : null)}>{children}</div>
+      <div className={cn("@container/section mt-panel-section-gap min-w-0", isFilling ? "min-h-0 grow" : null)}>
+        {children}
+      </div>
     </div>
   );
 }

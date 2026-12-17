@@ -7,7 +7,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const merge = extendTailwindMerge({
   extend: {
     theme: {
-      container: ["reading", "reading-label", "content-state-description"],
+      container: ["row", "reading", "reading-label", "content-state-description"],
       font: ["monospace"],
       leading: ["code", "panel"],
       radius: ["surface", "control"],

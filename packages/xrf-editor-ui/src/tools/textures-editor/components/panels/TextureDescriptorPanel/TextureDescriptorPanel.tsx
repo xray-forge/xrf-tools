@@ -16,7 +16,6 @@ import {
 } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { Alert } from "@xrf/ui/feedback";
-import { Stack } from "@xrf/ui/layout/stack";
 import { ReactElement, useCallback, useState } from "react";
 
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
@@ -241,7 +240,7 @@ export function TextureDescriptorPanel({
       </EditorPanelSection>
 
       <EditorPanelSection title={"Changes"}>
-        <Stack direction={"row"} spacing={1}>
+        <div className={"flex flex-wrap gap-2"}>
           <Button
             data-testid={"texture-descriptor-save"}
             size={"small"}
@@ -271,7 +270,7 @@ export function TextureDescriptorPanel({
           >
             Discard
           </Button>
-        </Stack>
+        </div>
 
         {editorService.save.error ? (
           <Alert className={"mt-2"} severity={"error"}>
