@@ -5,11 +5,11 @@ use xrf_collections::HashSet;
 
 use crate::settings::AudioSettingsStore;
 
-/// Which windows have the focus, which decides the background mute the settings may ask for.
+/// Which windows have the focus, which decides whether the settings' background share of the master is heard.
 #[derive(Default)]
 pub struct AudioFocus {
   /// The focused windows' labels, or `None` before any window reported: the application counts as focused until then,
-  /// so it never starts muted, and while any window has the focus, in whatever order their events come.
+  /// so it never starts in the background, and while any window has the focus, in whatever order their events come.
   focused_windows: Mutex<Option<HashSet<String>>>,
 }
 
@@ -34,7 +34,7 @@ impl AudioFocus {
     Self::is_background(self.lock().as_ref())
   }
 
-  /// Sets the server's gains from the stored volumes and the background mute.
+  /// Sets the server's gains from the stored volumes and, in the background, the stored share of the master.
   ///
   /// The focus stays locked while the gains are sent, so concurrent focus and settings changes never land out of order.
   pub fn apply(&self, server: &AudioServer, store: &AudioSettingsStore) {

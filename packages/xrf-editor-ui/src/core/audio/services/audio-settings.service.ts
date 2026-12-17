@@ -15,9 +15,9 @@ import { Nullable } from "@xrf/types";
 import { readAudioVolume, TAudioVolume } from "@/core/audio/lib/audio-volumes";
 
 /**
- * How the application plays sound: the output device, the volumes, the background mute, and whether spatial sounds are
- * heard for headphones or speakers. The backend keeps them between runs; this reads them once and sends each change,
- * taking back what the backend kept.
+ * How the application plays sound: the output device, the volumes, the share heard in the background, and whether
+ * spatial sounds are heard for headphones or speakers. The backend keeps them between runs; this reads them once and
+ * sends each change, taking back what the backend kept.
  */
 @Injectable()
 export class AudioSettingsService {
@@ -112,10 +112,13 @@ export class AudioSettingsService {
     }
   }
 
+  /**
+   * @param value - The new share of the master heard while no window has the focus, held in `[0, 1]`.
+   */
   @BoundAction()
-  public setMutedInBackground(isMutedInBackground: boolean): void {
+  public setBackground(value: number): void {
     if (this.settings) {
-      void this.write({ ...this.settings, isMutedInBackground });
+      void this.write({ ...this.settings, background: saturate(value) });
     }
   }
 

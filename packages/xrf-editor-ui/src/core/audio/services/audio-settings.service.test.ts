@@ -10,7 +10,7 @@ import { mockInjectedService } from "@/fixtures/utils/container";
 const SETTINGS: AudioSettings = {
   output: { kind: "systemDefault" },
   volumes: { master: 1, music: 1, ambience: 1, world: 1, previews: 1 },
-  isMutedInBackground: true,
+  background: 0,
   spatialization: "headphones",
 };
 
@@ -88,16 +88,23 @@ describe("AudioSettingsService", () => {
     expect(service.settings).toEqual(SETTINGS);
   });
 
-  it("sends the chosen device and the background mute", async () => {
+  it("sends the chosen device and the background share, held in range", async () => {
     const service: AudioSettingsService = await mockReadService();
 
     service.setOutput({ kind: "device", id: "speakers" });
-    service.setMutedInBackground(false);
+    service.setBackground(0.5);
 
     expect(mockInvoke).toHaveBeenCalledWith(EAudioCommand.SET_SETTINGS, {
       settings: { ...SETTINGS, output: { kind: "device", id: "speakers" } },
     });
-    expect(service.settings?.isMutedInBackground).toBe(false);
+    expect(mockInvoke).toHaveBeenCalledWith(EAudioCommand.SET_SETTINGS, {
+      settings: { ...SETTINGS, output: { kind: "device", id: "speakers" }, background: 0.5 },
+    });
+    expect(service.settings?.background).toBe(0.5);
+
+    service.setBackground(1.5);
+
+    expect(service.settings?.background).toBe(1);
   });
 
   it("sends how spatial sounds reach the ears", async () => {

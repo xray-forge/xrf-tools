@@ -247,7 +247,7 @@ impl AudioServer {
   }
 
   /// Taps the mix after the reverb and before the master through a ring holding `length` of it, in place of any tap
-  /// open before; a recorder takes its sound here, without the editor's master volume or background mute.
+  /// open before; a recorder takes its sound here, without the editor's master volume or background share.
   ///
   /// # Errors
   ///

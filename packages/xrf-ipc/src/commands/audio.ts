@@ -35,7 +35,7 @@ export const audioCommands = {
   closePreview: (transport: AudioTransportId) => __TAURI_INVOKE<void>(EAudioCommand.CLOSE_PREVIEW, { transport }),
   /** Say which device sound plays on now, or why none does. */
   describeOutput: () => __TAURI_INVOKE<AudioOutputStatus>(EAudioCommand.DESCRIBE_OUTPUT),
-  /** Say how the application plays sound: its device, volumes and background mute. */
+  /** Say how the application plays sound: its device, volumes and background share. */
   describeSettings: () => __TAURI_INVOKE<AudioSettings>(EAudioCommand.DESCRIBE_SETTINGS),
   /** Name the output devices the system offers now, the default one marked, for the settings to offer. */
   listDevices: () => __TAURI_INVOKE<Array<AudioDeviceDescription>>(EAudioCommand.LIST_DEVICES),

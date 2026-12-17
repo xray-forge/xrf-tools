@@ -11,8 +11,11 @@ export type AudioSettings = {
   /** The device sound plays on. */
   output: AudioOutputChoice;
   volumes: AudioVolumes;
-  /** Whether sound falls silent while no window of the application has the focus. */
-  isMutedInBackground: boolean;
+  /**
+   * Share of the master volume heard while no window of the application has the focus, from 0 (silent, the default) to
+   * 1 (as in the foreground).
+   */
+  background?: number | null;
   /**
    * Whether spatial sounds go through the HRTF for headphones or are panned for speakers; older settings without it
    * take headphones.

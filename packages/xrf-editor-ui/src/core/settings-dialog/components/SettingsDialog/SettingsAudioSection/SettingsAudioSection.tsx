@@ -4,7 +4,6 @@ import { EAudioSpatialization } from "@xrf/ipc/types/xrf-audio";
 import { AudioSettings } from "@xrf/ipc/types/xrf-editor-audio";
 import { useMountEffect } from "@xrf/react/mount-effect";
 import { Nullable } from "@xrf/types";
-import { CheckboxFormRow } from "@xrf/ui/form/checkbox-row";
 import { ChoiceListFormRow } from "@xrf/ui/form/choice-list-row";
 import { SliderFormRow } from "@xrf/ui/form/slider-row";
 import { DelayedProgress } from "@xrf/ui/layout/delayed-progress";
@@ -29,7 +28,7 @@ import {
 
 /**
  * How the application plays sound: on which device, how loud each category, how spatial sounds reach the ears, and
- * whether it mutes in the background.
+ * how much is heard in the background.
  */
 export function SettingsAudioSection(): ReactElement {
   const audioSettingsService: AudioSettingsService = useInjection(AudioSettingsService);
@@ -76,11 +75,15 @@ export function SettingsAudioSection(): ReactElement {
         onChange={audioSettingsService.setSpatialization}
       />
 
-      <CheckboxFormRow
-        label={"Mute in the background"}
-        description={"Fall silent while no window of the application has the focus."}
-        isChecked={settings.isMutedInBackground}
-        onChange={audioSettingsService.setMutedInBackground}
+      <SliderFormRow
+        label={"In the background"}
+        description={"While no window has the focus, 0% is silent and 100% is as loud as in the foreground."}
+        value={settings.background ?? 0}
+        min={0}
+        max={1}
+        step={0.01}
+        format={formatPercent}
+        onChange={audioSettingsService.setBackground}
       />
     </div>
   );

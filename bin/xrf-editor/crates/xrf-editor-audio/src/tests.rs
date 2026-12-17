@@ -8,7 +8,7 @@ use xrf_audio_scene::AudioVolumes;
 
 use crate::focus::AudioFocus;
 use crate::preview::{PreviewEvents, PreviewTransports};
-use crate::settings::AudioSettings;
+use crate::settings::{AudioSettings, StoredAudioSettings};
 
 // The server plays to nothing: no device opens in a test.
 fn transports() -> PreviewTransports {
@@ -46,7 +46,7 @@ fn silent_wav(frames: u32) -> Arc<[u8]> {
 fn refuses_stored_settings_that_do_not_read_whole() {
   assert!(serde_json::from_str::<AudioSettings>(r#"{"volumes":{"music":0.5}}"#).is_err());
   assert_eq!(AudioSettings::default().output, AudioOutputChoice::SystemDefault);
-  assert!(AudioSettings::default().is_muted_in_background);
+  assert_eq!(AudioSettings::default().background, 0.0);
 }
 
 #[test]
@@ -59,6 +59,7 @@ fn holds_every_volume_in_range() {
       world: 0.25,
       previews: 1.0,
     },
+    background: 2.0,
     ..AudioSettings::default()
   }
   .clamp();
@@ -71,6 +72,14 @@ fn holds_every_volume_in_range() {
     "not a number is silence"
   );
   assert_eq!(settings.volumes.get_bus(AudioBus::World), 0.25);
+  assert_eq!(settings.background, 1.0);
+
+  let unknown: AudioSettings = AudioSettings {
+    background: f32::NAN,
+    ..AudioSettings::default()
+  };
+
+  assert_eq!(unknown.clamp().background, 0.0, "not a number is silence");
 }
 
 #[test]
@@ -83,7 +92,7 @@ fn round_trips_settings_through_their_wire_shape() {
       previews: 0.5,
       ..AudioVolumes::default()
     },
-    is_muted_in_background: false,
+    background: 0.25,
     spatialization: AudioSpatialization::Speakers,
   };
   let written: String = serde_json::to_string(&settings).expect("settings write");
@@ -93,6 +102,8 @@ fn round_trips_settings_through_their_wire_shape() {
     "{written}"
   );
   assert!(written.contains(r#""spatialization":"speakers""#), "{written}");
+  assert!(written.contains(r#""background":0.25"#), "{written}");
+  assert!(!written.contains("isMutedInBackground"), "{written}");
   assert_eq!(
     serde_json::from_str::<AudioSettings>(&written).expect("settings read"),
     settings
@@ -107,6 +118,40 @@ fn reads_settings_kept_before_the_spatialization_choice() {
 
   assert_eq!(settings.volumes.master, 0.5);
   assert_eq!(settings.spatialization, AudioSpatialization::Headphones);
+}
+
+#[test]
+fn reads_the_background_flag_kept_before_the_share_as_none_or_all_of_the_master() {
+  let read = |kept: &str| -> f32 {
+    let volumes: &str = r#"{"master":1,"music":1,"ambience":1,"world":1,"previews":1}"#;
+
+    AudioSettings::from(
+      serde_json::from_str::<StoredAudioSettings>(&format!(
+        r#"{{"output":{{"kind":"systemDefault"}},"volumes":{volumes}{kept}}}"#
+      ))
+      .expect("settings read"),
+    )
+    .background
+  };
+
+  assert_eq!(read(r#","isMutedInBackground":true"#), 0.0);
+  assert_eq!(read(r#","isMutedInBackground":false"#), 1.0);
+  assert_eq!(read(""), 0.0, "neither is silent");
+  assert_eq!(read(r#","background":1"#), 1.0);
+  assert_eq!(read(r#","background":0.25"#), 0.25);
+
+  // What is kept now reads back whole through the same door.
+  let settings: AudioSettings = AudioSettings {
+    background: 0.5,
+    spatialization: AudioSpatialization::Speakers,
+    ..AudioSettings::default()
+  };
+  let written: String = serde_json::to_string(&settings).expect("settings write");
+
+  assert_eq!(
+    AudioSettings::from(serde_json::from_str::<StoredAudioSettings>(&written).expect("settings read")),
+    settings
+  );
 }
 
 #[test]
@@ -180,7 +225,7 @@ fn goes_to_the_background_once_no_window_has_the_focus() {
 }
 
 #[test]
-fn silences_the_master_in_the_background_where_the_settings_say_so() {
+fn plays_the_background_at_its_share_of_the_master() {
   let settings: AudioSettings = AudioSettings {
     volumes: AudioVolumes {
       master: 0.8,
@@ -194,10 +239,19 @@ fn silences_the_master_in_the_background_where_the_settings_say_so() {
   assert_eq!(settings.get_gains(true).master, 0.0);
   assert_eq!(settings.get_gains(true).get_bus(AudioBus::Music), 0.5);
 
-  let audible: AudioSettings = AudioSettings {
-    is_muted_in_background: false,
+  let halved: AudioSettings = AudioSettings {
+    background: 0.5,
     ..settings
   };
 
-  assert_eq!(audible.get_gains(true).master, 0.8);
+  assert_eq!(halved.get_gains(true).master, 0.4);
+  assert_eq!(halved.get_gains(true).buses, halved.get_gains(false).buses);
+  assert_eq!(halved.get_gains(false).master, 0.8);
+
+  let whole: AudioSettings = AudioSettings {
+    background: 1.0,
+    ..halved
+  };
+
+  assert_eq!(whole.get_gains(true), whole.get_gains(false));
 }

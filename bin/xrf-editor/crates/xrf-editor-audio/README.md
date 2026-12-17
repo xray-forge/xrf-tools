@@ -6,11 +6,11 @@ are `xrf-audio`. This crate knows no domain: the archives plugin, for one, opens
 
 ## Layout
 
-- `focus/`: `AudioFocus`, the focused windows; it sets the server's gains from the settings' volumes, silencing the
-  master in the background when the settings say so.
-- `settings/`: `AudioSettings` (device, `xrf-audio-scene`'s `AudioVolumes`, background mute and the resulting gains) and
-  `AudioSettingsStore`, which keeps them in the backend's preferences under `audio.settings`, so they apply before any
-  page loads.
+- `focus/`: `AudioFocus`, the focused windows; it sets the server's gains from the settings' volumes, the master in
+  the background at the settings' share of it.
+- `settings/`: `AudioSettings` (device, `xrf-audio-scene`'s `AudioVolumes`, background share and the resulting gains)
+  and `AudioSettingsStore`, which keeps them in the backend's preferences under `audio.settings`, so they apply before
+  any page loads.
 - `preview/`: `PreviewTransports`, the previews open on the server's Previews bus by `xrf_audio::AudioTransportId`, each
   with its window, bytes and page channel; and `PreviewEvents`, the server's event sink, forwarding a preview's state
   changes to that channel (its position every 50 ms while playing).
@@ -24,7 +24,8 @@ are `xrf-audio`. This crate knows no domain: the archives plugin, for one, opens
 `audio` domain. It runs no jobs.
 
 - A window's previews close when its page reloads or the window closes.
-- The application mutes while no window has the focus, if the settings say so.
+- While no window has the focus the application plays at the settings' background share of the master, silent by
+  default.
 - Steam Audio loads from the resources' `bin/`, which the Tauri maps fill in a development build too.
 - The server shuts down when the application exits.
 

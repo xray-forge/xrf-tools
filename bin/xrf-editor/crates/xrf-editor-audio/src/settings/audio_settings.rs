@@ -13,8 +13,10 @@ pub struct AudioSettings {
   /// The device sound plays on.
   pub output: AudioOutputChoice,
   pub volumes: AudioVolumes,
-  /// Whether sound falls silent while no window of the application has the focus.
-  pub is_muted_in_background: bool,
+  /// Share of the master volume heard while no window of the application has the focus, from 0 (silent, the default) to
+  /// 1 (as in the foreground).
+  #[serde(default)]
+  pub background: f32,
   /// Whether spatial sounds go through the HRTF for headphones or are panned for speakers; older settings without it
   /// take headphones.
   #[serde(default)]
@@ -24,7 +26,7 @@ pub struct AudioSettings {
 impl AudioSettings {
   pub(crate) const PREFERENCE_KEY: PreferenceKey = PreferenceKey::new("audio.settings");
 
-  /// The settings with every volume held to its schema's range.
+  /// The settings with every volume held to its schema's range, and the background share to the same one.
   pub fn clamp(&self) -> Self {
     let mut volumes: AudioVolumes = self.volumes.clone();
 
@@ -32,17 +34,21 @@ impl AudioSettings {
 
     Self {
       volumes,
+      background: if self.background.is_nan() {
+        0.0
+      } else {
+        self.background.clamp(0.0, 1.0)
+      },
       ..self.clone()
     }
   }
 
-  /// The mixer's gains at these volumes, the master silent in the background when the settings mute it there.
+  /// The mixer's gains at these volumes, in the background at the background share of the master.
   pub fn get_gains(&self, is_in_background: bool) -> AudioGains {
-    let is_muted: bool = self.is_muted_in_background && is_in_background;
-
-    AudioGains {
-      master: if is_muted { 0.0 } else { self.volumes.master },
-      ..self.volumes.get_gains()
+    if is_in_background {
+      self.volumes.get_background_gains(self.background)
+    } else {
+      self.volumes.get_gains()
     }
   }
 }
@@ -52,7 +58,7 @@ impl Default for AudioSettings {
     Self {
       output: AudioOutputChoice::SystemDefault,
       volumes: AudioVolumes::default(),
-      is_muted_in_background: true,
+      background: 0.0,
       spatialization: AudioSpatialization::default(),
     }
   }

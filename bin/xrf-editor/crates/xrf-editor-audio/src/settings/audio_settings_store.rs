@@ -5,6 +5,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::preferences::Preferences;
 
 use crate::settings::audio_settings::AudioSettings;
+use crate::settings::stored_audio_settings::StoredAudioSettings;
 
 /// The audio settings, read from the backend's preferences as the plugin sets up and written back on each change.
 pub struct AudioSettingsStore {
@@ -21,7 +22,8 @@ impl AudioSettingsStore {
       .ok();
     let settings: AudioSettings = preferences
       .as_ref()
-      .and_then(|preferences| preferences.read::<AudioSettings>(AudioSettings::PREFERENCE_KEY))
+      .and_then(|preferences| preferences.read::<StoredAudioSettings>(AudioSettings::PREFERENCE_KEY))
+      .map(AudioSettings::from)
       .unwrap_or_default()
       .clamp();
 

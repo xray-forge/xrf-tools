@@ -9,8 +9,8 @@ use crate::preview::{PreviewEvents, PreviewTransports};
 use crate::settings::AudioSettingsStore;
 
 /// The `audio` plugin: the application's one `xrf_audio::AudioServer` with its acoustics on the shipped Steam Audio,
-/// the kept settings (`AudioSettingsStore`), the background mute (`AudioFocus`) and the page's previews
-/// (`PreviewTransports`).
+/// the kept settings (`AudioSettingsStore`), the focus the background share follows (`AudioFocus`) and the page's
+/// previews (`PreviewTransports`).
 ///
 /// It knows no domain: each plays its own sounds through these units. A window's previews close as its page reloads or
 /// the window goes, and the server shuts down as the application exits.
