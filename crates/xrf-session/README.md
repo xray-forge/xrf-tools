@@ -27,10 +27,12 @@ it on its own thread so pool workers can wait on it.
 
 - `get_or_init` builds a part that reads nothing; `get_or_record` builds one through a search that records its reads.
 - `record` and `record_read` record later reads into a part's inputs.
-- `get` returns a part only if already built.
+- `get` returns a part only if its value is held.
+- `release` drops a built part's value and keeps its inputs. The part still counts as built, is carried and goes stale
+  as before, and is built again when next requested.
 - `with` keeps a part the opening already read.
 - `to_current(vfs)` creates the next snapshot's store with every built part whose inputs are current in `vfs`, and
-  names the parts not carried.
+  names the parts not carried. A released part is carried released.
 
 A carried part shares its value with the old snapshot. One filled after its build, a key at a time, must override
 `SessionPart::to_detached` with a copy: a reader left on the old snapshot would otherwise file old answers in the new one.

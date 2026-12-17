@@ -13,7 +13,7 @@ use crate::level::streaming::surface_tally::SurfaceTally;
 /// Packs a level's sectors side by side on the loader threads, no more than the pool's width of them running or queued
 /// at once (`LoaderInFlightLimit`), handing each to the render thread as it is done; the next start as the render
 /// thread takes the finished ones, once a frame. Dropped, it lets go of the sectors not started yet, so a level closed
-/// mid open stops costing work.
+/// mid open stops costing work. The last sector packed, it tells the source that packing finished.
 pub(crate) struct LevelLoader {
   source: Arc<dyn WorldLevelSource>,
   workers: RenderWorkers,
@@ -62,7 +62,7 @@ impl LevelLoader {
     while self.in_flight.get_started() < self.total
       && let Some(finished) = self.in_flight.start()
     {
-      let sector: u32 = self.in_flight.get_started() - 1;
+      let (sector, total): (u32, u32) = (self.in_flight.get_started() - 1, self.total);
       let (sender, source, is_cancelled) = (
         self.sender.clone(),
         Arc::clone(&self.source),
@@ -77,7 +77,12 @@ impl LevelLoader {
           });
         }
 
-        finished.fetch_add(1, Ordering::AcqRel);
+        // Each job counts itself after its sector, so the one reaching the total ends after every sector was packed.
+        let is_last: bool = finished.fetch_add(1, Ordering::AcqRel) + 1 == total;
+
+        if is_last && !is_cancelled.load(Ordering::Acquire) {
+          source.finish_packing();
+        }
       });
     }
   }

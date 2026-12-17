@@ -462,6 +462,53 @@ fn a_commit_to_the_geometry_of_an_open_level_renews_its_view() {
   assert!(change.is_view_renewed, "the sectors are packed from the geometry");
 }
 
+/// Packing done, the geometry is let go of, which must not read as a part the next commit has to renew.
+#[test]
+fn a_level_whose_geometry_was_let_go_of_renews_its_view_only_as_the_geometry_changes() {
+  let (assets, roots, search) = level_tree("released_geometry");
+  let levels: SelectedLevels = new_levels(&assets, None);
+  let log: ChangeLog = ChangeLog::default();
+
+  assets.add_subscriber(log.clone());
+
+  let opened: Arc<SessionSnapshot<SelectedLevel>> = open(&levels, &assets, &roots);
+  let source: LevelRenderSource = LevelRenderSource::new(
+    Arc::clone(&opened),
+    Arc::clone(assets.get_host()),
+    LevelAudio::new(silent_server()),
+  );
+
+  source.finish_packing();
+
+  assert!(opened.parts.get::<LevelGeometryPart>().is_none());
+
+  write(&assets, &search, TEXTURE, "created");
+
+  let change: SessionChange = take_change(&log);
+
+  assert_eq!(change.stale_parts, vec![LevelTexturesPart::NAME]);
+  assert!(!change.is_view_renewed, "the sectors stand as they were packed");
+
+  let current: Arc<SessionSnapshot<SelectedLevel>> = levels.require(opened.session_id).unwrap();
+
+  assert!(
+    current.parts.get::<LevelGeometryPart>().is_none(),
+    "it is carried without its value"
+  );
+  assert!(
+    LevelGeometryPart::get(&current, &assets.search(&roots).expect("the tree mounts")).is_ok(),
+    "sectors packed again read it again"
+  );
+
+  LevelGeometryPart::release(&current);
+  write(&assets, &search, &format!("{LEVEL}\\level.geom"), "edited");
+
+  let change: SessionChange = take_change(&log);
+
+  assert_eq!(change.stale_parts, vec![LevelGeometryPart::NAME]);
+  assert!(change.is_view_renewed, "the sectors are packed from the geometry");
+}
+
 /// The textures are resolved over the surfaces, so what moves the surfaces moves them too: as the open kept them, and
 /// as a read of the textures again asks for the surfaces.
 #[test]

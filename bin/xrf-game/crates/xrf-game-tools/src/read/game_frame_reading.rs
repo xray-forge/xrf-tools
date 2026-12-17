@@ -101,7 +101,8 @@ pub(crate) struct GameFrameReading<'a> {
   pub(crate) sector_time_ms: Option<f32>,
   /// `memory`: renderer GPU memory by section.
   pub(crate) memory: Option<GameGpuMemoryReading<'a>>,
-  /// `memory`: process private commit in bytes as the readout shows it; null when it could not be read.
+  /// `memory`: process private commit in bytes as the readout shows it, the physical footprint on macOS; null when it
+  /// could not be read.
   pub(crate) process_committed_bytes: Option<u64>,
   /// `memory`: process private working set in bytes as the readout shows it; null when it could not be read.
   pub(crate) process_working_set_bytes: Option<u64>,

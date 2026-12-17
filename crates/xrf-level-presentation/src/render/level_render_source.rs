@@ -220,6 +220,11 @@ impl WorldLevelSource for LevelRenderSource {
     Ok(package)
   }
 
+  /// Releases the level's geometry, which only sectors are packed from.
+  fn finish_packing(&self) {
+    LevelGeometryPart::release(&self.level);
+  }
+
   fn read_lights(&self) -> XrfResult<LightsDescription> {
     let level: &SessionSnapshot<SelectedLevel> = &self.level;
     let search: XraySearch = self.search()?;

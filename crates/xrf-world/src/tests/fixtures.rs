@@ -54,6 +54,8 @@ pub(crate) struct TestLevelSource {
   pub key: Option<String>,
   pub sectors: u32,
   pub pack: TestSectorPack,
+  /// Called as a load's packing finishes; nothing by default.
+  pub finish_packing: Box<dyn Fn() + Send + Sync>,
   pub motions: HashMap<String, AnmFile>,
   pub sounds: WorldLevelSounds,
   pub zones: WorldLevelZones,
@@ -84,6 +86,7 @@ impl Default for TestLevelSource {
       key: None,
       sectors: 0,
       pack: Box::new(|_| Err(Self::none())),
+      finish_packing: Box::new(|| {}),
       motions: HashMap::new(),
       sounds: WorldLevelSounds::default(),
       zones: WorldLevelZones::default(),
@@ -172,6 +175,10 @@ impl WorldLevelSource for TestLevelSource {
 
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
     (self.pack)(sector)
+  }
+
+  fn finish_packing(&self) {
+    (self.finish_packing)();
   }
 
   fn read_lights(&self) -> XrfResult<LightsDescription> {

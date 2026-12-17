@@ -1,11 +1,12 @@
 use xrf_game_devtools::DevtoolsProcessMemory;
 
-/// Process memory as the system counts it: private commit (Task Manager's "Commit size"), which leaks grow regardless
-/// of paging, and private working set (Task Manager's "Memory"), which follows paging. Side by side they tell growth
-/// from paging.
+/// Process memory as the system counts it. On Windows: private commit (Task Manager's "Commit size"), which leaks grow
+/// regardless of paging, and private working set (Task Manager's "Memory"), which follows paging. Side by side they
+/// tell growth from paging. On macOS: the physical footprint alone (Activity Monitor's "Memory"), which leaks grow as
+/// well, since it counts compressed and swapped pages.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct GameProcessMemory {
-  /// Private committed bytes.
+  /// Private committed bytes; the physical footprint on macOS.
   pub(crate) committed: u64,
   /// Private resident bytes; `None` when the system does not report it.
   pub(crate) working_set: Option<u64>,
@@ -63,12 +64,46 @@ impl GameProcessMemory {
     })
   }
 
-  /// Not available on these systems.
-  #[cfg(not(windows))]
+  /// Reads the process's physical footprint from macOS, or why not. No working set is read: macOS's resident size
+  /// counts shared pages too, so it is no part of the footprint.
+  #[cfg(target_os = "macos")]
+  #[expect(unsafe_code, reason = "reads the process's own resource usage through libproc")]
   pub(crate) fn read() -> Result<Self, String> {
-    // todo: read the process's private memory on Linux (`/proc/self/status`'s `RssAnon` and `VmSwap`) and macOS
-    //  (`task_info`'s `TASK_VM_INFO` `phys_footprint`), so the readout shows it there too.
-    Err(String::from("the process's memory is read only on Windows so far"))
+    let id: libc::c_int = libc::c_int::try_from(std::process::id()).map_err(|error| error.to_string())?;
+    let mut usage: std::mem::MaybeUninit<libc::rusage_info_v0> = std::mem::MaybeUninit::zeroed();
+
+    // SAFETY: `usage` is live and writable, and of the layout the version passed names, which the call writes no
+    // further than.
+    let status: libc::c_int = unsafe {
+      libc::proc_pid_rusage(
+        id,
+        libc::RUSAGE_INFO_V0,
+        usage.as_mut_ptr().cast::<libc::rusage_info_t>(),
+      )
+    };
+
+    if status != 0 {
+      return Err(std::io::Error::last_os_error().to_string());
+    }
+
+    // SAFETY: every field is an integer or bytes, for which the zeros it began as are valid, as is whatever was
+    // written.
+    let usage: libc::rusage_info_v0 = unsafe { usage.assume_init() };
+
+    Ok(Self {
+      committed: usage.ri_phys_footprint,
+      working_set: None,
+    })
+  }
+
+  /// Not available on these systems.
+  #[cfg(not(any(windows, target_os = "macos")))]
+  pub(crate) fn read() -> Result<Self, String> {
+    // todo: read the process's private memory on Linux (`/proc/self/status`'s `RssAnon` and `VmSwap`), so the readout
+    //  shows it there too.
+    Err(String::from(
+      "the process's memory is read only on Windows and macOS so far",
+    ))
   }
 }
 

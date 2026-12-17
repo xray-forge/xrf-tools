@@ -4,8 +4,9 @@ use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 
 /// Readout memory line, such as `Commit  1.8 GB · WS  1.2 GB · VRAM  3.1 / 15.2 GB`. Commit is private memory charged
 /// to the process, resident or paged (Task Manager's "Commit size"), which leaks grow; WS is the resident private
-/// working set (Task Manager's "Memory"). Then GPU memory used against the driver's budget, or the renderer allocator's
-/// figure, in gibibytes to one decimal in fixed-width fields, with a dash for unread figures.
+/// working set (Task Manager's "Memory"). On macOS commit is the physical footprint (Activity Monitor's "Memory") and
+/// WS is a dash. Then GPU memory used against the driver's budget, or the renderer allocator's figure, in gibibytes to
+/// one decimal in fixed-width fields, with a dash for unread figures.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) struct DevtoolsMemoryLine {
   /// Process committed and resident bytes, each `None` when unreadable.

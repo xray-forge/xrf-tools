@@ -8,9 +8,9 @@ use crate::memory::game_process_memory::GameProcessMemory;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameMemoryReading {
-  /// Private commit of the process.
+  /// Private commit of the process; its physical footprint on macOS.
   pub(crate) committed_bytes: Option<u64>,
-  /// Private working set of the process, resident now.
+  /// Private working set of the process, resident now; null on macOS.
   pub(crate) working_set_bytes: Option<u64>,
   /// GPU memory held by the process.
   pub(crate) gpu_used_bytes: Option<u64>,

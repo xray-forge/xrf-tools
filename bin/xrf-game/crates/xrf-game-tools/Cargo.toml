@@ -62,6 +62,9 @@ windows = { workspace = true, features = [
   "Win32_System_Threading",
 ] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = { workspace = true }
+
 [dev-dependencies]
 xrf-audio-scene = { workspace = true }
 xrf-engine-target = { workspace = true }

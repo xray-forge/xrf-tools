@@ -9,6 +9,7 @@ use crate::session_carried_parts::SessionCarriedParts;
 use crate::session_part::SessionPart;
 use crate::session_part_cell::SessionPartCell;
 use crate::session_part_slot::SessionPartSlot;
+use crate::session_part_state::SessionPartState;
 
 /// Parts a snapshot keeps, each built on first request and kept with the inputs its build read.
 pub struct SessionParts {
@@ -34,7 +35,8 @@ impl SessionParts {
   }
 
   /// Returns the store for the next snapshot over `vfs`, with every built part whose inputs are still current, and the
-  /// parts not carried. A part still building is not carried and is named, so its waiters ask again.
+  /// parts not carried. A released part is carried released. A part building for the first time is not carried and is
+  /// named, so its waiters ask again.
   pub fn to_current(&self, vfs: &XrayVfs) -> SessionCarriedParts {
     let mut carried: HashMap<TypeId, SessionPartSlot> = HashMap::new();
     let mut stale: Vec<&'static str> = Vec::new();
@@ -60,12 +62,13 @@ impl SessionParts {
     }
   }
 
-  /// Returns the sorted names of built parts, which go stale when their value is derived again.
+  /// Returns the sorted names of built parts, released ones among them, which go stale when their value is derived
+  /// again.
   pub fn list_built(&self) -> Vec<&'static str> {
     let mut built: Vec<&'static str> = self
       .lock()
       .values()
-      .filter(|slot| slot.is_built())
+      .filter(|slot| slot.get_state() != SessionPartState::Unbuilt)
       .map(|slot| slot.name)
       .collect();
 
@@ -125,7 +128,25 @@ impl SessionParts {
     self.record::<K, T>(search, read)
   }
 
-  /// Returns part `K` if already built, without building it.
+  /// Drops part `K`'s value and keeps its inputs, so the part still counts as built: later snapshots carry it while its
+  /// inputs stay current, and it goes stale with them. The next request builds it again. A reader holding the value
+  /// keeps it. Does nothing for a part not requested, still building or already released.
+  pub fn release<K: SessionPart>(&self) {
+    let released: Option<SessionPartSlot> = self
+      .lock()
+      .get_mut(&TypeId::of::<K>())
+      .filter(|slot| slot.get_state() == SessionPartState::Built)
+      .map(|slot| {
+        let next: SessionPartSlot = slot.to_released::<K>();
+
+        std::mem::replace(slot, next)
+      });
+
+    // Dropped here, the store unlocked, as freeing a large value takes a while.
+    drop(released);
+  }
+
+  /// Returns part `K` if its value is held, without building it.
   pub fn get<K: SessionPart>(&self) -> Option<K::Value> {
     self.find_slot::<K>()?.get_cell::<K>().get().cloned()
   }
@@ -158,7 +179,7 @@ impl SessionParts {
     self.lock().get(&TypeId::of::<K>()).cloned()
   }
 
-  /// Locks the slots, ignoring poisoning since slots are only added whole.
+  /// Locks the slots, ignoring poisoning since slots are only added and replaced whole.
   fn lock(&self) -> MutexGuard<'_, HashMap<TypeId, SessionPartSlot>> {
     self.slots.lock().unwrap_or_else(PoisonError::into_inner)
   }

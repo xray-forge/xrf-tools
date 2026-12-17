@@ -11,8 +11,13 @@ pub struct SpanAllocator {
 }
 
 impl SpanAllocator {
-  /// Allocations a region tracks at most.
-  pub const MAX_ALLOCATIONS: u32 = 128 * 1024;
+  /// Spans a region with the elements for them holds at least, however scattered. Each region's table is made for them
+  /// whole, so this bounds what a region costs. Spans follow a scene's items, not its elements: an item takes one of a
+  /// buffer, however long. Past them a region refuses as a full one does, and the next growth brings room for as many.
+  pub const REGION_SPANS: u32 = 2048;
+
+  /// Nodes the allocator keeps spare: it refuses a request once fewer are left.
+  const SPARE_NODES: u32 = 2;
 
   pub fn new(capacity: u32) -> Self {
     let mut allocator: Self = Self {
@@ -73,9 +78,11 @@ impl SpanAllocator {
     assert!(capacity > self.capacity, "A span allocator only grows");
 
     let added: u32 = capacity - self.capacity;
+    // A node stands for a held span or a free range between two, so there are never more than elements.
+    let nodes: u32 = added.min(Self::REGION_SPANS * 2 - 1);
 
     self.regions.push(SpanRegion {
-      allocator: Allocator::with_max_allocs(added, Self::MAX_ALLOCATIONS.min(added.max(2))),
+      allocator: Allocator::with_max_allocs(added, nodes + Self::SPARE_NODES),
       base: self.capacity,
     });
     self.capacity = capacity;

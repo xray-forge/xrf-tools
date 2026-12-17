@@ -301,7 +301,8 @@ back, so a scene's contents can be removed as well as added.
 
 - Its lanes (`SpanLane`) are parallel buffers sharing one allocator, so a span addresses the same elements in each.
 - `SpanAllocator` is the bookkeeping, with no GPU. Each growth adds a region with its own `offset-allocator` (O(1),
-  binned, cannot grow in place), so a held span keeps its offset.
+  binned, cannot grow in place), so a held span keeps its offset. A region tracks at least `REGION_SPANS` spans, however
+  scattered, and refuses past what its table holds as a full one does, so the buffer grows.
 - A new region is at least twice the request, because the allocator rounds a request up to its size bin and a region
   of exactly the request's size may not fit it.
 - Growing copies each lane into a buffer at least twice the size and submits the copy at once. It fails past the

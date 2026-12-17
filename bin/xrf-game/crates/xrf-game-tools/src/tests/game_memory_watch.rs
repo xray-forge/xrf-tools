@@ -60,3 +60,22 @@ fn reads_what_the_running_process_has_committed_and_holds_of_it_resident() {
     assert!(working_set <= memory.committed, "{memory:?}");
   }
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn reads_the_running_processs_footprint_which_grows_with_what_it_writes() {
+  const WRITTEN: usize = 64 * 1024 * 1024;
+
+  let before: GameProcessMemory = GameProcessMemory::read().expect("macOS answers for the process itself");
+  let written: Vec<u8> = std::hint::black_box(vec![1; WRITTEN]);
+  let after: GameProcessMemory = GameProcessMemory::read().expect("macOS answers for the process itself");
+
+  assert!(before.committed > 1024 * 1024, "{before:?}");
+  // Half of it, as other tests of this process free memory meanwhile.
+  assert!(
+    after.committed > before.committed + WRITTEN as u64 / 2,
+    "{before:?}, then {after:?}"
+  );
+  assert_eq!(after.working_set, None);
+  drop(written);
+}

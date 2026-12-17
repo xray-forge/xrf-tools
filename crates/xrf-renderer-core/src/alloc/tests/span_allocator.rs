@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::alloc::{Span, SpanAllocator};
 
 #[test]
@@ -50,4 +52,83 @@ fn grows_at_least_double() {
   let allocator: SpanAllocator = SpanAllocator::new(1000);
 
   assert_eq!(allocator.get_grown_capacity(1), 2000);
+}
+
+#[test]
+fn hands_out_every_element_of_a_small_region_as_a_span_of_its_own() {
+  for capacity in [1, 2, 3, 1024] {
+    let mut allocator: SpanAllocator = SpanAllocator::new(capacity);
+    let offsets: BTreeSet<u32> = (0..capacity)
+      .map(|_| allocator.allocate(1).expect("an element is free").get_offset())
+      .collect();
+
+    assert_eq!(offsets, (0..capacity).collect::<BTreeSet<u32>>());
+    assert!(allocator.allocate(1).is_none());
+  }
+}
+
+#[test]
+fn holds_the_spans_a_region_promises_with_a_free_range_beside_each() {
+  let mut allocator: SpanAllocator = SpanAllocator::new(1 << 20);
+  let spans: Vec<Span> = (1..SpanAllocator::REGION_SPANS * 2)
+    .map(|_| allocator.allocate(1).expect("a table of room for them"))
+    .collect();
+  let mut held: Vec<Span> = Vec::new();
+
+  // Every other one freed leaves free ranges too short for a span of two, each a node of the table.
+  for (index, span) in spans.into_iter().enumerate() {
+    if index % 2 == 0 {
+      allocator.free(span);
+    } else {
+      held.push(span);
+    }
+  }
+
+  held.push(allocator.allocate(2).expect("the last of the promised spans"));
+
+  assert_eq!(held.len() as u32, SpanAllocator::REGION_SPANS);
+}
+
+#[test]
+fn refuses_past_what_a_region_tracks_until_it_grows() {
+  let mut allocator: SpanAllocator = SpanAllocator::new(1 << 20);
+  let mut spans: Vec<Span> = std::iter::from_fn(|| allocator.allocate(1)).collect();
+
+  assert!(spans.len() as u32 >= SpanAllocator::REGION_SPANS);
+  assert!((spans.len() as u32) < allocator.get_capacity(), "elements were left");
+
+  let capacity: u32 = allocator.get_grown_capacity(1);
+
+  allocator.grow(capacity);
+
+  assert!(
+    allocator.allocate(1).expect("the new region has room").get_offset() >= 1 << 20,
+    "the new range lies in the new region"
+  );
+
+  let freed: Span = spans.pop().expect("a span held");
+  let offset: u32 = freed.get_offset();
+
+  allocator.free(freed);
+
+  assert_eq!(
+    allocator.allocate(1).expect("a span was freed").get_offset(),
+    offset,
+    "the full region takes a span again once one is freed"
+  );
+}
+
+#[test]
+fn a_region_grown_for_a_request_holds_it() {
+  for count in [1, 2, 3, 17, 1000, 65_537, 1_000_003] {
+    let mut allocator: SpanAllocator = SpanAllocator::new(1);
+
+    assert!(allocator.allocate(1).is_some());
+
+    let capacity: u32 = allocator.get_grown_capacity(count);
+
+    allocator.grow(capacity);
+
+    assert!(allocator.allocate(count).is_some(), "{count} elements");
+  }
 }

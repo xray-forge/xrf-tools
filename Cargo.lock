@@ -10089,6 +10089,7 @@ name = "xrf-game-tools"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "libc",
  "log",
  "png",
  "serde",
@@ -10981,6 +10982,7 @@ dependencies = [
  "xrf-bench",
  "xrf-collections",
  "xrf-job",
+ "xrf-testing",
  "xrf-vfs",
 ]
 

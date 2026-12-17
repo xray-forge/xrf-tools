@@ -46,6 +46,12 @@ impl LevelGeometryPart {
       .get_or_record::<Self>(search, |search| Self::read(&current.source, search).map(Arc::new))
   }
 
+  /// Drops the open level's render geometry, read again on the next request. Later snapshots still carry the part, and
+  /// it goes stale with `level.geom`.
+  pub fn release(current: &SessionSnapshot<SelectedLevel>) {
+    current.parts.release::<Self>();
+  }
+
   /// Reads a level's render geometry, keeping payloads in memory.
   ///
   /// # Errors

@@ -24,6 +24,7 @@ fixtures = []
 
 [dev-dependencies]
 xrf-bench = { workspace = true }
+xrf-testing = { workspace = true }
 
 [[bench]]
 name = "session_parts"

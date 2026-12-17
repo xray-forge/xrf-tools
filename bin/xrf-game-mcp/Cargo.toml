@@ -39,7 +39,7 @@ xrf-logging = { workspace = true }
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Threading"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-libc = "0.2.191"
+libc = { workspace = true }
 
 [dev-dependencies]
 serde = { workspace = true }

@@ -32,6 +32,11 @@ pub trait WorldLevelSource: RenderLevelSource {
   /// Returns an error when the sector cannot be packed.
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage>;
 
+  /// Lets go of what only [`WorldLevelSource::pack_sector`] reads, called from a loader thread once every sector of a
+  /// load was packed or failed; a load of no sectors, or one dropped before its end, does not call it. A sector may
+  /// still be packed after or meanwhile, by another load of the source, and must not fail for it. Nothing by default.
+  fn finish_packing(&self) {}
+
   /// The level's lights, its own and its spawned lamps', called from a loader thread as the level opens and again for a
   /// next source that reloads them; their projectors are read through
   /// [`xrf_renderer_contract::RenderAssetSource::read_texture`] after.
