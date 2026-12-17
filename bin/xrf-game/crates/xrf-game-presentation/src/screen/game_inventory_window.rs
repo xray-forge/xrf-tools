@@ -63,7 +63,7 @@ impl GameInventoryWindow {
       section: item.section.clone(),
       picture: listed.map(|listed| UiItemPicture {
         cells: [listed.item.icon.cells.columns, listed.item.icon.cells.rows],
-        uri: icons.find_uri(&listed.item.icon).map(String::from),
+        uri: icons.find_uri(&listed.item).map(String::from),
       }),
       place: item.describe_place(),
       weight: format!("{:.2} kg", item.weight_kg),

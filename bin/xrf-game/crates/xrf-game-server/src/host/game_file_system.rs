@@ -69,7 +69,7 @@ impl GameFileSystem {
     Ok(Self { roots, host, engine })
   }
 
-  pub(crate) fn get_roots(&self) -> &XrayRoots {
+  pub fn get_roots(&self) -> &XrayRoots {
     &self.roots
   }
 

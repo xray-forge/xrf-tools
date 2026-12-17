@@ -9815,6 +9815,7 @@ name = "xrf-game-presentation"
 version = "0.1.0"
 dependencies = [
  "egui",
+ "image",
  "log",
  "png",
  "rayon",
@@ -9825,6 +9826,7 @@ dependencies = [
  "xrf-audio",
  "xrf-build-info",
  "xrf-cache",
+ "xrf-chunk",
  "xrf-collections",
  "xrf-dds",
  "xrf-directories",
@@ -9850,6 +9852,7 @@ dependencies = [
  "xrf-game-state",
  "xrf-game-ui",
  "xrf-game-weapons",
+ "xrf-icon-renderer",
  "xrf-item",
  "xrf-level-presentation",
  "xrf-level-source",

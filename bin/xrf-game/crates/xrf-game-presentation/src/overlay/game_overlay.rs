@@ -18,6 +18,8 @@ use xrf_game_ui::{UiItemPictureView, UiMainMenu, UiSaves};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
+use crate::catalog::game_item_icons_request::GameItemIconsRequest;
+use crate::catalog::game_item_icons_source::GameItemIconsSource;
 use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameMenuCommand};
 use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
@@ -338,14 +340,21 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     self.sent = Some(now);
     self.is_changed = false;
 
-    // Item pictures the last build drew, asked of the worker or leased as decoded, for the tools and screens alike.
+    // Item pictures the last build drew, asked of their workers or leased as made, for the tools and screens alike.
     {
       let host: Option<&GameRunHost<GamePresentationLoad>> = context.server.get_host();
 
       self.item_icons.update(
-        host.map(|host| host.parts.get_items()),
-        UiItemPictureView::get_density(Self::read_view(context.window).get_scale()),
-        || host.and_then(|host| host.game.get_file_system().search().ok()),
+        host.map(|host| GameItemIconsSource {
+          catalog: host.parts.get_items(),
+          files: host.game.get_file_system(),
+          shader_overrides: host.parts.get_shader_overrides(),
+        }),
+        GameItemIconsRequest::new(
+          context.settings.get(),
+          UiItemPictureView::get_density(Self::read_view(context.window).get_scale()),
+        ),
+        context.view,
         self.host.get_images(),
       );
     }

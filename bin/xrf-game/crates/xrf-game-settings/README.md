@@ -1,6 +1,6 @@
 # xrf-game-settings
 
-Game settings for rendering, the window, input and audio: presets, the settings file, a run's overrides, and the store
+Game settings for rendering, the window, input, audio and interface: presets, the settings file, a run's overrides, and the store
 that holds them while the game runs. The game loads them at start; the console, and the bridge through it, change them
 in the store.
 
@@ -8,18 +8,21 @@ in the store.
 
 `GameSettings` reuses the renderer's settings types where they exist and adds the game's own groups:
 
-| Group                         | Contents                                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `render`, `view`, `upscaling` | Renderer settings.                                                                          |
-| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                        |
-| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.            |
-| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default. |
+| Group                         | Contents                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `render`, `view`, `upscaling` | Renderer settings.                                                                                                                                |
+| `window`                      | How the game window opens, its size from 640 by 360 to 16384 a side.                                                                              |
+| `input`                       | Mouse `sensitivity` (0.0025 rad per count), `lookout_toggle`, and key overrides.                                                                  |
+| `audio`                       | `volumes`: master, music, ambience, world and previews, each from 0 to 1, all 1 by default.                                                       |
+| `interface`                   | Where items' pictures come from (`item_pictures`: `sheet` or `model`) and the most pixels they have on a side of a cell (`item_picture_density`). |
 
 - `lookout_toggle` off makes the lean keys lean while held; on, a press toggles the lean, as X-Ray's `g_lookout_toggle`.
 - `bindings` and `bindings_secondary` hold one optional SDL key name per X-Ray action, a choice of the key names the
   game supplies (`keys`). Unset actions keep the tree's binding.
 - `render.gpu` is a choice of the machine's GPUs (`gpus`), written as the word its PCI vendor and device IDs make
   (`[render] gpu = 10de:2684`).
+- `item_pictures` at `model` draws the picture of an item its tree gives only a place on the inventory sheet from its
+  model, once, and keeps it on disk. An item with a picture file of its own, an outfit and ammo keep the tree's.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 
 ## Loading order

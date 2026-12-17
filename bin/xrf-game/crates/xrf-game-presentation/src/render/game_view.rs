@@ -1,16 +1,17 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::Waker;
 use std::time::Duration;
 
-use xrf_cache::AppCache;
+use xrf_cache::{AppCache, AppCacheStore};
 use xrf_directories::InstallLayout;
 use xrf_error::XrfResult;
 use xrf_game_overlay::{OverlayFrame, OverlayViewClick};
 use xrf_game_platform::{PlatformSize, PlatformWindow};
 use xrf_game_settings::GameSettings;
+use xrf_icon_renderer::IconRenderer;
 use xrf_level_presentation::LevelObjectKind;
 use xrf_renderer::{RenderCommand, RenderQueue, RenderWait};
 use xrf_renderer_contract::{
@@ -27,6 +28,7 @@ use xrf_world::{
 
 use crate::render::game_draw_view::GameDrawView;
 use crate::render::game_frame_times::GameFrameTimes;
+use crate::render::game_icon_drawer::GameIconDrawer;
 use crate::render::game_memory_view::GameMemoryView;
 use crate::render::game_pick_view::GamePickView;
 use crate::render::game_render_sink::GameRenderSink;
@@ -63,11 +65,18 @@ pub struct GameView {
   debug_view: Mutex<RenderDebugView>,
   /// Whether the window is drawn while hidden (`draw_hidden`).
   is_drawn_hidden: AtomicBool,
+  /// Draws items' pictures beside the view, made as first asked for.
+  icon_drawer: OnceLock<Arc<GameIconDrawer>>,
+  /// Where those pictures are kept between runs; `None` without a cache.
+  icon_store: Option<AppCacheStore>,
 }
 
 impl GameView {
   /// Viewport that fills the game window.
   pub(crate) const VIEWPORT: RenderViewportId = RenderViewportId(1);
+
+  /// Viewport items' pictures are drawn in, in no window.
+  const ICON_VIEWPORT: RenderViewportId = RenderViewportId(2);
 
   /// Level object kinds whose helpers are level volumes, as `RenderHelperOptions::kinds` bits.
   const VOLUME_KINDS: [LevelObjectKind; 4] = [
@@ -112,6 +121,8 @@ impl GameView {
       is_volumes_shown: AtomicBool::new(false),
       debug_view: Mutex::new(RenderDebugView::Final),
       is_drawn_hidden: AtomicBool::new(false),
+      icon_drawer: OnceLock::new(),
+      icon_store: cache.map(|cache| cache.get_store(GameIconDrawer::STORE)),
     }
   }
 
@@ -185,9 +196,22 @@ impl GameView {
         weather: Arc::clone(&self.weather),
       }),
     );
+    // Its level is the one heard, whatever model an item's picture is drawn of.
+    self.lock_world().set_listener(Self::VIEWPORT);
     self.lock_world().set_settings(settings.world.clone());
     self.send_options(settings);
     self.fit(window);
+  }
+
+  /// Returns what draws items' pictures with this view's renderer, opened by the first ask. Called on the main thread,
+  /// which stops the renderer, so none opens after.
+  pub(crate) fn get_icon_drawer(&self) -> &Arc<GameIconDrawer> {
+    self.icon_drawer.get_or_init(|| {
+      Arc::new(GameIconDrawer::new(
+        IconRenderer::attach(self.queue.clone(), Arc::clone(&self.world), Self::ICON_VIEWPORT),
+        self.icon_store.clone(),
+      ))
+    })
   }
 
   /// Applies `settings` from the next frame, including view features, upscaling and how the world plays. Window

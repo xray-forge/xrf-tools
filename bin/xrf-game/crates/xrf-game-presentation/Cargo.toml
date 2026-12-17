@@ -21,6 +21,7 @@ fixtures = ["xrf-game-server/fixtures", "xrf-game-state/fixtures", "xrf-logging/
 
 [dependencies]
 egui = { workspace = true }
+image = { workspace = true }
 log = { workspace = true }
 png = { workspace = true }
 # Owned by `xrf-job`, which does not re-export its pool yet; the root declares it alike.
@@ -32,6 +33,7 @@ xrf-anm = { workspace = true }
 xrf-audio = { workspace = true }
 xrf-build-info = { workspace = true }
 xrf-cache = { workspace = true }
+xrf-chunk = { workspace = true }
 xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-directories = { workspace = true }
@@ -56,6 +58,7 @@ xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-ui = { workspace = true }
 xrf-game-weapons = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-source = { workspace = true }

@@ -1,12 +1,14 @@
 //! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
 use xrf_game_config::ConfigFile;
-use xrf_item::{ItemCategory, ItemIconSource};
+use xrf_item::{Item, ItemCategory, ItemIconSource};
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
+use xrf_vfs::XrayLogicalPath;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
+use crate::catalog::game_item_icons::GameItemIcons;
 
 const SYSTEM: &str = "\
 [food_base]
@@ -129,4 +131,25 @@ fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
     "an untranslated description shows none"
   );
   assert!(catalog.get("stalker").is_none());
+}
+
+#[test]
+fn draws_the_models_of_items_the_tree_gives_only_a_place_on_the_sheet() {
+  let rifle: Item = catalog().get("wpn_ak74").unwrap().item.clone();
+  let is_drawn = |change: &dyn Fn(&mut Item)| -> bool {
+    let mut item: Item = rifle.clone();
+
+    item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
+    change(&mut item);
+
+    GameItemIcons::is_drawn(&item)
+  };
+
+  assert!(is_drawn(&|_| {}));
+  assert!(!is_drawn(&|item| item.visual = None));
+  assert!(!is_drawn(&|item| item.category = ItemCategory::Ammo));
+  assert!(!is_drawn(&|item| item.category = ItemCategory::OutfitsHeavy));
+  assert!(!is_drawn(&|item| item.icon.source = ItemIconSource::File {
+    texture: XrayLogicalPath::new("textures\\ui\\ak74.dds").unwrap()
+  }));
 }

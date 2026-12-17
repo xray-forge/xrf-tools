@@ -87,7 +87,7 @@ impl GameItemsPanel {
         continue;
       };
 
-      item.picture = icons.find_uri(&listed.item.icon).map(String::from);
+      item.picture = icons.find_uri(&listed.item).map(String::from);
       self.pictured.push(row);
     }
   }

@@ -15,6 +15,8 @@ pub enum GameSettingsGroup {
   Input,
   /// Audio volumes (`audio.`).
   Audio,
+  /// The player's screens (`interface.`), read as each is built.
+  Interface,
 }
 
 impl GameSettingsGroup {
@@ -28,6 +30,7 @@ impl GameSettingsGroup {
       "window" => Some(Self::Window),
       "input" => Some(Self::Input),
       "audio" => Some(Self::Audio),
+      "interface" => Some(Self::Interface),
       _ => None,
     }
   }

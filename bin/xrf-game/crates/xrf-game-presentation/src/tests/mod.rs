@@ -22,6 +22,7 @@ mod game_menu_commands;
 mod game_music_commands;
 mod game_object_provider;
 mod game_object_visuals;
+mod game_pictures;
 mod game_play;
 mod game_player_hud;
 mod game_player_input;

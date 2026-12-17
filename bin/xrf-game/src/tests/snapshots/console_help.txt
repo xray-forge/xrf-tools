@@ -383,6 +383,9 @@ audio. is a group of 6 variables; `settings list audio.` lists them
 > help input
 input. is a group of 70 variables; `settings list input.` lists them
 
+> help interface
+interface. is a group of 2 variables; `settings list interface.` lists them
+
 > help render
 render. is a group of 15 variables; `settings list render.` lists them
 

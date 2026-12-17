@@ -3,6 +3,8 @@
 pub(crate) mod game_audio_settings;
 pub(crate) mod game_binding_settings;
 pub(crate) mod game_input_settings;
+pub(crate) mod game_interface_settings;
+pub(crate) mod game_item_picture_source;
 pub(crate) mod game_preset;
 pub(crate) mod game_setting_entry;
 pub(crate) mod game_setting_help;
@@ -26,6 +28,8 @@ mod tests;
 pub use crate::game_audio_settings::GameAudioSettings;
 pub use crate::game_binding_settings::GameBindingSettings;
 pub use crate::game_input_settings::GameInputSettings;
+pub use crate::game_interface_settings::GameInterfaceSettings;
+pub use crate::game_item_picture_source::GameItemPictureSource;
 pub use crate::game_preset::GamePreset;
 pub use crate::game_setting_entry::GameSettingEntry;
 pub use crate::game_setting_help::GameSettingHelp;

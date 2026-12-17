@@ -62,6 +62,10 @@ fn groups_a_path_by_its_first_part() {
     GameSettingsGroup::of_path("world.grass.shot_radius"),
     Some(GameSettingsGroup::World)
   );
+  assert_eq!(
+    GameSettingsGroup::of_path("interface.item_pictures"),
+    Some(GameSettingsGroup::Interface)
+  );
   assert_eq!(GameSettingsGroup::of_path("sound.volume"), None);
 }
 

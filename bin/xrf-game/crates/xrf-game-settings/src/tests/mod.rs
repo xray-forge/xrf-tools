@@ -1,3 +1,4 @@
+mod game_interface_settings;
 mod game_setting_help;
 mod game_setting_words;
 mod game_settings;
