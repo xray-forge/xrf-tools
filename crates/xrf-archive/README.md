@@ -12,8 +12,8 @@ Volumes come in two formats, both read through the same calls:
 | `Xrfdb` | `.xrfdb*`       | These tools and the native game only | LZ4 blocks, each decompressed alone |
 
 Use [xrf-vfs](../xrf-vfs/README.md) to resolve assets across loose files and archives with installation-level
-precedence. Use [xrf-archive-pack](../xrf-archive-pack/README.md) to create archives or extract files and
-directories to disk.
+precedence. Use [xrf-archive-pack](../xrf-archive-pack/README.md) to pack a tree into a volume set or extract files and
+directories to disk; this crate writes one volume of either format.
 
 ## Open a volume set and read a file
 
@@ -219,6 +219,45 @@ The codecs of both formats live here for both directions, so no other crate depe
 keeps its working tables between entries, so make one per packing worker. `ArchiveFileDescriptor::crc_of` gives the
 CRC32 a descriptor records.
 
+## Write a `.db` volume
+
+`DbVolumeWriter` writes the volume xray16 reads: chunk 666 with the `[header]` text where one is given, the payloads,
+and the descriptor table, which it compresses with LZHUF in a headed volume where that shrinks it and keeps plain in a
+headless one, as `CLocatorAPI::LoadArchive` takes a compressed table there for an enciphered one.
+
+```rust,no_run
+use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor, DbPayload, DbPayloadLocation, DbVolumeWriter};
+
+fn main() -> xrf_error::XrfResult {
+  let contents: &[u8] = b"[section]\r\nvalue = 1\r\n";
+  let stored: Vec<u8> = ArchiveCompressor::new().compress(contents);
+  let mut writer: DbVolumeWriter =
+    DbVolumeWriter::create("game/db/configs.db0", Some("[header]\r\nentry_point = gamedata\r\n"))?;
+
+  writer.write_directory(r"configs\")?;
+
+  let location: DbPayloadLocation = writer.write_entry(
+    r"configs\system.ltx",
+    &DbPayload {
+      stored: &stored,
+      size_real: contents.len() as u32,
+      crc: ArchiveFileDescriptor::crc_of(contents),
+    },
+  )?;
+
+  writer.write_alias(r"configs\copy.ltx", &location)?;
+
+  println!("{} bytes", writer.finish()?);
+
+  Ok(())
+}
+```
+
+Which entries to compress is the caller's choice: the reader tells an LZO payload from a stored one by its sizes alone,
+so a compressed payload must be smaller than its contents. Offsets and sizes are 32-bit, so `write_entry` refuses a
+payload past 4 GiB of volume. `get_closed_size_with`, `measure_rows` and `ROW_SIZE_MIN` bound what a volume takes, as
+for an `.xrfdb` volume below; a volume dropped before `finish` keeps a data chunk of size zero.
+
 ## Write an `.xrfdb` volume
 
 Encoding is apart from writing, so entries can be encoded on several threads and written by one, in any order.
@@ -315,5 +354,6 @@ cargo doc --locked -p xrf-archive --no-deps
 
 Sources: the [project operations](src/archive_project.rs),
 [payload reads and copies](src/payload/archive_open_volumes.rs), the
-[`.xrfdb` reader](src/xrfdb/xrfdb_volume_reader.rs) and [writer](src/xrfdb/xrfdb_volume_writer.rs), and
+[`.db` writer](src/volume/writer/db_volume_writer.rs), the [`.xrfdb` reader](src/xrfdb/xrfdb_volume_reader.rs) and
+[writer](src/xrfdb/xrfdb_volume_writer.rs), and
 [public exports](src/lib.rs).

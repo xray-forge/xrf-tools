@@ -14,12 +14,10 @@ use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
 use xrf_archive::{
-  ArchiveCompressor, ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject, ArchiveSharedPayload,
-  CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_DATA, CHUNK_ID_FILE_DESCRIPTORS, CHUNK_ID_METADATA, DESCRIPTOR_ROW_FIELDS_SIZE,
+  ArchiveCompressor, ArchiveFileDescriptor, ArchiveOpenVolumes, ArchiveProject, ArchiveSharedPayload, DbPayload,
+  DbPayloadLocation, DbVolumeWriter,
 };
 use xrf_bench::{BenchmarkId, Criterion, bench_main};
-use xrf_chunk::XrayWrite;
-use xrf_lzhuf::LzhufEncoder;
 use xrf_testing::GeneratedResources;
 
 /// Volumes of the base set, before the patch.
@@ -40,7 +38,7 @@ const DIRECTORY_COUNT: usize = 32;
 /// How a volume stores its name table, which decides the path the reader takes through it.
 #[derive(Clone, Copy)]
 enum TableLayout {
-  /// Plain rows behind a metadata chunk.
+  /// Plain rows, as a volume without a metadata chunk keeps them.
   Stored,
   /// LZH-compressed rows behind a metadata chunk, as xrCompress writes a volume.
   Compressed,
@@ -53,6 +51,14 @@ impl TableLayout {
     match self {
       Self::Stored => "table_stored",
       Self::Compressed => "table_compressed",
+    }
+  }
+
+  /// The header a volume of this layout opens with: the writer compresses the table of a headed volume alone.
+  fn header(self) -> Option<&'static str> {
+    match self {
+      Self::Stored => None,
+      Self::Compressed => Some("[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n"),
     }
   }
 }
@@ -79,15 +85,6 @@ impl PayloadKind {
   fn holds(self, entry: &ArchiveFileDescriptor) -> bool {
     !entry.is_directory && entry.is_compressed() == matches!(self, Self::Compressed)
   }
-}
-
-/// Where a written payload sits and how a row describes it.
-#[derive(Clone, Copy, Default)]
-struct StoredPayload {
-  offset: u32,
-  size_compressed: u32,
-  size_real: u32,
-  crc: u32,
 }
 
 /// One entry to write: its authored name and unpacked bytes, or none for a directory row.
@@ -147,81 +144,36 @@ fn source_entries(first: usize, count: usize) -> Vec<SourceEntry> {
   entries
 }
 
-/// Writes one volume: its metadata chunk, the payloads, then the name table.
+/// Writes one volume: its directory rows and payloads, then the name table.
 fn write_volume(path: &Path, entries: &[SourceEntry], layout: TableLayout) {
   let mut compressor: ArchiveCompressor = ArchiveCompressor::new();
-  let mut volume: Vec<u8> = Vec::new();
-
-  let metadata: &[u8] = b"[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n";
-
-  volume.write_u32(CHUNK_ID_METADATA).expect("chunk id");
-  volume.write_u32(metadata.len() as u32).expect("chunk size");
-  volume.extend_from_slice(metadata);
-
-  let data_header: usize = volume.len();
-
-  volume.write_u32(CHUNK_ID_DATA).expect("chunk id");
-  volume.write_u32(0).expect("chunk size, patched below");
-
-  let mut table: Vec<u8> = Vec::new();
-  let mut previous: Option<StoredPayload> = None;
+  let mut writer: DbVolumeWriter = DbVolumeWriter::create(path, layout.header()).expect("a volume can be created");
+  let mut previous: Option<DbPayloadLocation> = None;
 
   for (index, entry) in entries.iter().enumerate() {
-    let payload: StoredPayload = match (&entry.contents, previous) {
-      (None, _) => StoredPayload::default(),
-      (Some(_), Some(previous)) if index % ALIAS_STRIDE == 0 => previous,
+    match (&entry.contents, previous) {
+      (None, _) => writer.write_directory(&entry.name).expect("a directory row"),
+      (Some(_), Some(previous)) if index % ALIAS_STRIDE == 0 => {
+        writer.write_alias(&entry.name, &previous).expect("an alias row");
+      }
       (Some(contents), _) => {
         let stored: Vec<u8> = if matches!(entry.kind, PayloadKind::Compressed) {
           compressor.compress(contents)
         } else {
           contents.clone()
         };
-        let payload: StoredPayload = StoredPayload {
-          offset: volume.len() as u32,
-          size_compressed: stored.len() as u32,
+        let payload: DbPayload<'_> = DbPayload {
+          stored: &stored,
           size_real: contents.len() as u32,
           crc: ArchiveFileDescriptor::crc_of(contents),
         };
 
-        volume.extend_from_slice(&stored);
-        previous = Some(payload);
-
-        payload
+        previous = Some(writer.write_entry(&entry.name, &payload).expect("an entry"));
       }
-    };
-
-    table
-      .write_u16(DESCRIPTOR_ROW_FIELDS_SIZE + entry.name.len() as u16)
-      .expect("header size");
-    table.write_u32(payload.size_real).expect("size real");
-    table.write_u32(payload.size_compressed).expect("size compressed");
-    table.write_u32(payload.crc).expect("crc");
-    table.extend_from_slice(entry.name.as_bytes());
-    table.write_u32(payload.offset).expect("offset");
-  }
-
-  let data_size: u32 = (volume.len() - data_header - 8) as u32;
-
-  volume[data_header + 4..data_header + 8].copy_from_slice(&data_size.to_le_bytes());
-
-  match layout {
-    TableLayout::Stored => {
-      volume.write_u32(CHUNK_ID_FILE_DESCRIPTORS).expect("chunk id");
-      volume.write_u32(table.len() as u32).expect("chunk size");
-      volume.extend_from_slice(&table);
-    }
-    TableLayout::Compressed => {
-      let compressed: Vec<u8> = LzhufEncoder::compress(&table).expect("a name table compresses");
-
-      volume
-        .write_u32(CHUNK_ID_COMPRESSED_MASK | CHUNK_ID_FILE_DESCRIPTORS)
-        .expect("chunk id");
-      volume.write_u32(compressed.len() as u32).expect("chunk size");
-      volume.extend_from_slice(&compressed);
     }
   }
 
-  xrf_fs::write(path, volume).expect("a volume can be written");
+  writer.finish().expect("a volume can be finished");
 }
 
 /// Writes the base volumes and the patch under a fresh directory for `layout`, and returns it.

@@ -2,8 +2,8 @@
 
 Packs, unpacks and patches X-Ray archive volumes: the engine's `.db` and these tools' `.xrfdb`.
 
-- Reading both volume formats, and the byte layout of `.xrfdb`, is [xrf-archive](../xrf-archive/README.md)'s job;
-  resolving engine paths across loose files and archives is [xrf-vfs](../xrf-vfs/README.md)'s.
+- Reading and writing one volume of either format is [xrf-archive](../xrf-archive/README.md)'s job; resolving engine
+  paths across loose files and archives is [xrf-vfs](../xrf-vfs/README.md)'s.
 - This crate writes: volumes from a directory tree, files out of a volume set or a mounted search, and patch volumes
   holding what one tree changed against another.
 

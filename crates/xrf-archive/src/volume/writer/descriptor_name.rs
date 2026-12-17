@@ -1,9 +1,10 @@
-use xrf_archive::{DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
 use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
+use crate::volume::archive_constants::{DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE};
+
 /// A validated Windows-1251 name and its descriptor row size.
-pub(crate) struct DescriptorName {
+pub(super) struct DescriptorName {
   pub(super) encoded: Vec<u8>,
   /// The row's leading field: the bytes that follow it, which is not the whole row.
   pub(super) declared_size: u16,
@@ -11,7 +12,7 @@ pub(crate) struct DescriptorName {
 
 impl DescriptorName {
   /// Encode a name as the windows-1251 the engine reads, refusing one no descriptor row can declare.
-  pub(crate) fn encode(name: &str) -> XrfResult<Self> {
+  pub(super) fn encode(name: &str) -> XrfResult<Self> {
     let encoded: Vec<u8> = XrayEncoding::WINDOWS_1251.encode(name).map_err(|error| {
       XrfError::invalid(format!(
         "File name '{name}' cannot be written as windows-1251, which the engine requires: {error}"
@@ -25,7 +26,7 @@ impl DescriptorName {
   }
 
   /// Bytes this name's row costs the table it joins, its leading size field included.
-  pub(crate) fn get_row_size(&self) -> u64 {
+  pub(super) fn get_row_size(&self) -> u64 {
     u64::from(DESCRIPTOR_ROW_SIZE_FIELD_SIZE) + u64::from(self.declared_size)
   }
 }

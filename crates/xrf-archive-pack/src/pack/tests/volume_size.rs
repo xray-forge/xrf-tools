@@ -1,9 +1,8 @@
 //! The volume-size cap, end to end: that a produced file never exceeds it, that what an entry costs decides where it
 //! lands, and that a cap the packer cannot keep is refused rather than quietly broken.
 //!
-//! The arithmetic is unit tested beside the types that own it, in `archive_volume_layout` and
-//! `archive_descriptor_table`. These measure the files those decisions actually produce, which is the only place the
-//! two can be caught disagreeing.
+//! The arithmetic is unit tested beside the types that own it, `xrf_archive::DbVolumeWriter` and `DbSetFormat`. These
+//! measure the files those decisions actually produce, which is the only place the two can be caught disagreeing.
 
 use xrf_archive::{ArchiveFileDescriptor, ArchiveProject};
 use xrf_error::XrfError;

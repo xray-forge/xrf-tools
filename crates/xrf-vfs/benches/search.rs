@@ -1,16 +1,14 @@
 //! What mounting, finding, reading and listing cost through a search, over an archive set and a loose tree written here.
 //!
 //! The archive set is four volumes of [`ENTRY_COUNT`] stored entries and a patch volume overriding [`PATCHED_COUNT`]
-//! of their names, written by hand so the figures follow the VFS and not a packer. The loose tree holds
+//! of their names, written by `xrf-archive`'s writer so the figures follow the VFS and not a packer. The loose tree holds
 //! [`LOOSE_COUNT`] configs mounted ahead of the set, as an installation's gamedata is. Everything sits in the page cache
 //! after the first round, so a loose read is the open and read calls, not the disk.
 
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{
-  ArchiveFileDescriptor, CHUNK_ID_DATA, CHUNK_ID_FILE_DESCRIPTORS, CHUNK_ID_METADATA, DESCRIPTOR_ROW_FIELDS_SIZE,
-};
+use xrf_archive::{ArchiveFileDescriptor, DbPayload, DbVolumeWriter};
 use xrf_bench::{Criterion, bench_main};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayArchiveSource, XrayAsset, XrayLookupScope, XraySearch, XrayVfs};
@@ -45,43 +43,22 @@ fn loose_name(index: usize) -> String {
 
 /// Writes one volume of stored entries numbered `first..first + count`, mounted at gamedata.
 fn write_volume(path: &Path, first: usize, count: usize) {
-  let metadata: &[u8] = b"[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n";
-  let mut volume: Vec<u8> = Vec::new();
-
-  volume.extend_from_slice(&CHUNK_ID_METADATA.to_le_bytes());
-  volume.extend_from_slice(&(metadata.len() as u32).to_le_bytes());
-  volume.extend_from_slice(metadata);
-
-  let data_header: usize = volume.len();
-
-  volume.extend_from_slice(&CHUNK_ID_DATA.to_le_bytes());
-  volume.extend_from_slice(&0u32.to_le_bytes());
-
-  let mut table: Vec<u8> = Vec::new();
+  let mut writer: DbVolumeWriter =
+    DbVolumeWriter::create(path, Some("[header]\r\nauto_load = true\r\nentry_point = gamedata\r\n"))
+      .expect("a volume can be created");
 
   for index in first..first + count {
-    let payload: Vec<u8> = (0..PAYLOAD_SIZE).map(|byte| ((byte + index) % 251) as u8).collect();
-    let name: String = archived_name(index);
-    let offset: u32 = volume.len() as u32;
+    let contents: Vec<u8> = (0..PAYLOAD_SIZE).map(|byte| ((byte + index) % 251) as u8).collect();
+    let payload: DbPayload<'_> = DbPayload {
+      stored: &contents,
+      size_real: PAYLOAD_SIZE as u32,
+      crc: ArchiveFileDescriptor::crc_of(&contents),
+    };
 
-    volume.extend_from_slice(&payload);
-
-    table.extend_from_slice(&(DESCRIPTOR_ROW_FIELDS_SIZE + name.len() as u16).to_le_bytes());
-    table.extend_from_slice(&(PAYLOAD_SIZE as u32).to_le_bytes());
-    table.extend_from_slice(&(PAYLOAD_SIZE as u32).to_le_bytes());
-    table.extend_from_slice(&ArchiveFileDescriptor::crc_of(&payload).to_le_bytes());
-    table.extend_from_slice(name.as_bytes());
-    table.extend_from_slice(&offset.to_le_bytes());
+    writer.write_entry(&archived_name(index), &payload).expect("an entry");
   }
 
-  let data_size: u32 = (volume.len() - data_header - 8) as u32;
-
-  volume[data_header + 4..data_header + 8].copy_from_slice(&data_size.to_le_bytes());
-  volume.extend_from_slice(&CHUNK_ID_FILE_DESCRIPTORS.to_le_bytes());
-  volume.extend_from_slice(&(table.len() as u32).to_le_bytes());
-  volume.extend_from_slice(&table);
-
-  xrf_fs::write(path, volume).expect("a volume can be written");
+  writer.finish().expect("a volume can be finished");
 }
 
 /// Writes the archive set and the loose tree under a fresh root, returning the set's and the tree's directories.

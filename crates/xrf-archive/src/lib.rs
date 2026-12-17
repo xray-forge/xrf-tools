@@ -15,8 +15,8 @@ pub use archive_read_result::ArchiveReadResult;
 pub use payload::{ArchiveCompressor, ArchiveOpenVolumes, ArchiveSharedPayload};
 pub use volume::{
   ArchiveBlockTable, ArchiveDataRoot, ArchiveDescriptor, ArchiveEntryCoding, ArchiveFileDescriptor, ArchiveHeaderItem,
-  ArchiveMetadata, ArchivePrecedence, ArchiveVolumeContents, ArchiveVolumeFormat, CHUNK_ID_DATA,
-  CHUNK_ID_FILE_DESCRIPTORS, CHUNK_ID_METADATA, DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
+  ArchiveMetadata, ArchivePrecedence, ArchiveVolumeContents, ArchiveVolumeFormat, CHUNK_ID_FILE_DESCRIPTORS, DbPayload,
+  DbPayloadLocation, DbVolumeWriter,
 };
-pub use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_SIZE_FIELD_SIZE};
+pub use xrf_chunk::CHUNK_ID_COMPRESSED_MASK;
 pub use xrfdb::{XrfdbEncoder, XrfdbPayload, XrfdbPayloadLocation, XrfdbVolumeWriter};

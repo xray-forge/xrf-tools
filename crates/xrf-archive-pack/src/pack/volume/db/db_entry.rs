@@ -1,4 +1,4 @@
-use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor};
+use xrf_archive::{ArchiveCompressor, ArchiveFileDescriptor, DbPayload};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::{XrayExtension, XrayExtensionOf};
 
@@ -59,13 +59,17 @@ impl DbEntry {
     })
   }
 
-  /// The bytes the volume holds for it: compressed where that paid, as read otherwise.
-  pub(super) fn get_payload(&self) -> &[u8] {
-    self.coded.as_deref().unwrap_or(&self.contents)
+  /// What the volume holds for it: compressed where that paid, as read otherwise.
+  pub(super) fn get_payload(&self) -> DbPayload<'_> {
+    DbPayload {
+      stored: self.get_stored(),
+      size_real: self.size_real,
+      crc: self.crc,
+    }
   }
 
-  pub(super) fn get_size_real(&self) -> u32 {
-    self.size_real
+  fn get_stored(&self) -> &[u8] {
+    self.coded.as_deref().unwrap_or(&self.contents)
   }
 
   /// Whether the engine expects an entry of this name compressed.
@@ -107,7 +111,7 @@ impl ArchiveEncodedEntry for DbEntry {
   }
 
   fn get_size_compressed(&self) -> u64 {
-    self.get_payload().len() as u64
+    self.get_stored().len() as u64
   }
 
   fn get_outcome(&self) -> ArchivePackEntryOutcome<'static> {

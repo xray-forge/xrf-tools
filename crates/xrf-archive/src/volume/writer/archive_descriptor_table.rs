@@ -1,48 +1,27 @@
 use std::borrow::Cow;
 use std::io::Write;
 
-use xrf_archive::{
-  CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE,
-  DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
-};
-use xrf_chunk::FormatWidth;
+use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK, FormatWidth};
 use xrf_error::XrfResult;
 use xrf_lzhuf::LzhufEncoder;
 
-use crate::pack::volume::db::{DbPayloadLocation, DescriptorName};
+use crate::volume::archive_constants::{
+  CHUNK_ID_FILE_DESCRIPTORS, DESCRIPTOR_ROW_FIELDS_SIZE, DESCRIPTOR_ROW_SIZE_FIELD_SIZE,
+};
+use crate::volume::writer::{DbPayloadLocation, DescriptorName};
 
 /// Archive descriptor rows encoded as chunk 1.
-#[derive(Clone)]
-pub(crate) struct ArchiveDescriptorTable {
+#[derive(Default)]
+pub(super) struct ArchiveDescriptorTable {
   rows: Vec<u8>,
 }
 
 impl ArchiveDescriptorTable {
   /// Cheapest row an entry can cost: the leading size field, the numeric fields, and a one-character name.
-  pub(crate) const ROW_SIZE_MIN: u64 = DESCRIPTOR_ROW_SIZE_FIELD_SIZE as u64 + DESCRIPTOR_ROW_FIELDS_SIZE as u64 + 1;
-
-  /// Seed a table with the zero-payload rows that let any single volume list the whole tree.
-  pub(crate) fn of_directories(directories: &[String]) -> XrfResult<Self> {
-    let mut table: Self = Self { rows: Vec::new() };
-
-    for directory in directories {
-      // `CLocatorAPI` recognizes archive directories by this delimiter, not by their zero payload.
-      table.push_entry(
-        &DescriptorName::encode(&format!("{directory}\\"))?,
-        &DbPayloadLocation {
-          size_real: 0,
-          size_compressed: 0,
-          crc: 0,
-          offset: 0,
-        },
-      );
-    }
-
-    Ok(table)
-  }
+  pub(super) const ROW_SIZE_MIN: u64 = DESCRIPTOR_ROW_SIZE_FIELD_SIZE as u64 + DESCRIPTOR_ROW_FIELDS_SIZE as u64 + 1;
 
   /// Append one row, whether it names a directory or a file.
-  pub(crate) fn push_entry(&mut self, name: &DescriptorName, location: &DbPayloadLocation) {
+  pub(super) fn push_entry(&mut self, name: &DescriptorName, location: &DbPayloadLocation) {
     self.rows.extend_from_slice(&name.declared_size.to_le_bytes());
     self.rows.extend_from_slice(&location.size_real.to_le_bytes());
     self.rows.extend_from_slice(&location.size_compressed.to_le_bytes());
@@ -52,12 +31,12 @@ impl ArchiveDescriptorTable {
   }
 
   /// Bytes the plain table occupies, which is what a volume reserves for its descriptor chunk.
-  pub(crate) fn get_size(&self) -> u64 {
+  pub(super) fn get_size(&self) -> u64 {
     self.rows.len() as u64
   }
 
   /// Write the table as chunk 1 and report the bytes it took.
-  pub(crate) fn write_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
+  pub(super) fn write_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
     let (chunk_id, payload): (u32, Cow<'_, [u8]>) = self.to_chunk()?;
 
     Self::write_chunk(writer, chunk_id, &payload)
@@ -65,7 +44,7 @@ impl ArchiveDescriptorTable {
 
   /// Write the table as chunk 1 uncompressed, as a volume without metadata needs it: `CLocatorAPI::LoadArchive` takes a
   /// compressed table there for an enciphered one and cannot read it.
-  pub(crate) fn write_plain_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
+  pub(super) fn write_plain_to(&self, writer: &mut impl Write) -> XrfResult<u64> {
     Self::write_chunk(writer, CHUNK_ID_FILE_DESCRIPTORS, &self.rows)
   }
 
@@ -97,7 +76,7 @@ impl ArchiveDescriptorTable {
 mod tests {
   use std::borrow::Cow;
 
-  use xrf_archive::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
+  use xrf_chunk::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 
   use super::{ArchiveDescriptorTable, DbPayloadLocation, DescriptorName};
 
@@ -108,13 +87,13 @@ mod tests {
     offset: 0,
   };
 
-  fn table_of(directories: &[&str]) -> ArchiveDescriptorTable {
-    ArchiveDescriptorTable::of_directories(&directories.iter().map(|name| String::from(*name)).collect::<Vec<_>>())
-      .expect("directories encode")
-  }
+  fn fill(entries: usize) -> ArchiveDescriptorTable {
+    let mut table: ArchiveDescriptorTable = ArchiveDescriptorTable::default();
 
-  fn fill(directories: &[&str], entries: usize) -> ArchiveDescriptorTable {
-    let mut table: ArchiveDescriptorTable = table_of(directories);
+    table.push_entry(
+      &DescriptorName::encode("configs\\").expect("name encodes"),
+      &DbPayloadLocation::DIRECTORY,
+    );
 
     for index in 0..entries {
       table.push_entry(
@@ -128,7 +107,7 @@ mod tests {
 
   #[test]
   fn a_row_costs_the_table_exactly_what_its_name_promised() {
-    let mut table: ArchiveDescriptorTable = table_of(&[]);
+    let mut table: ArchiveDescriptorTable = ArchiveDescriptorTable::default();
     let name: DescriptorName = DescriptorName::encode("configs\\system.ltx").expect("name encodes");
 
     table.push_entry(&name, &LOCATION);
@@ -140,7 +119,7 @@ mod tests {
   #[test]
   fn a_row_declares_the_size_the_engine_reads_it_by() {
     let name: DescriptorName = DescriptorName::encode("a").expect("name encodes");
-    let mut table: ArchiveDescriptorTable = table_of(&[]);
+    let mut table: ArchiveDescriptorTable = ArchiveDescriptorTable::default();
 
     table.push_entry(&name, &LOCATION);
 
@@ -160,7 +139,7 @@ mod tests {
     // The whole cap guarantee rests on this: placement budgets `size()` for a chunk whose coded length it cannot yet
     // know, so no table may write more than that plus its chunk header.
     for entries in [0, 1, 2, 8, 64, 512] {
-      let table: ArchiveDescriptorTable = fill(&["configs"], entries);
+      let table: ArchiveDescriptorTable = fill(entries);
       let mut written: Vec<u8> = Vec::new();
       let reported: u64 = table.write_to(&mut written).expect("table writes");
 
@@ -179,7 +158,7 @@ mod tests {
     // payload must not exceed the plain table. Sizes are swept rather than picked, because where coding starts to
     // pay is a property of the coder and not something this rule may depend on.
     for entries in 0..24 {
-      let table: ArchiveDescriptorTable = fill(&["configs"], entries);
+      let table: ArchiveDescriptorTable = fill(entries);
       let (chunk_id, payload): (u32, Cow<'_, [u8]>) = table.to_chunk().expect("table codes");
 
       assert_eq!(
@@ -197,7 +176,9 @@ mod tests {
     // what a reader walks past.
     let mut written: Vec<u8> = Vec::new();
 
-    table_of(&[]).write_to(&mut written).expect("table writes");
+    ArchiveDescriptorTable::default()
+      .write_to(&mut written)
+      .expect("table writes");
 
     assert_eq!(written, [1, 0, 0, 0, 0, 0, 0, 0]);
   }
