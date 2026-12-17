@@ -8,6 +8,7 @@ import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
 import { EItemIconRender, ItemList } from "@xrf/ipc/types/xrf-item";
+import { RenderObjectLook } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
@@ -186,7 +187,7 @@ export class VisualItemsService {
 
     return visualsCommands.writeIconSection(`icon_${item?.section ?? "item"}`, {
       hiddenBones: [...this.visualsService.hiddenBones].filter((bone: string) => !bare.has(bone)),
-      look,
+      look: look as RenderObjectLook,
       view: { fieldOfView, margin, pitch, roll, yaw },
       visual: item ? (render?.visual ?? null) : null,
     });
