@@ -15,7 +15,7 @@ impl ObjectPicture {
   /// The least opacity taken for seen: less is a glow's faint skirt, which would shrink the object within its picture.
   pub(crate) const LEAST_SEEN: u8 = 24;
 
-  /// The picture `shot` drew, reduced to its pixels, its alpha straight.
+  /// The picture `shot` drew, reduced to its pixels, its alpha straight, and crispened as its look asks.
   ///
   /// # Errors
   ///
@@ -38,17 +38,20 @@ impl ObjectPicture {
       .ok_or_else(|| XrfError::invalid(format!("An object's pixels do not fill {width} by {height}")))?;
     let supersampling: u32 = shot.capture.supersampling;
 
-    Ok(RgbaImage::from_fn(
-      width / supersampling,
-      height / supersampling,
-      |x, y| {
-        Rgba(Self::average(
-          &drawn,
-          (x * supersampling, y * supersampling),
-          supersampling,
-        ))
-      },
-    ))
+    let picture: RgbaImage = RgbaImage::from_fn(width / supersampling, height / supersampling, |x, y| {
+      Rgba(Self::average(
+        &drawn,
+        (x * supersampling, y * supersampling),
+        supersampling,
+      ))
+    });
+    let sharpness: f32 = shot.capture.look.sharpness;
+
+    Ok(if sharpness > 0.0 {
+      Self::sharpen(&picture, sharpness)
+    } else {
+      picture
+    })
   }
 
   /// The first pixel `drawn` shows the object in and the one past the last, from its top left; none where it shows
@@ -110,5 +113,44 @@ impl ObjectPicture {
       straighten(blue),
       ((opacity + pixels / 2) / pixels) as u8,
     ]
+  }
+
+  /// `picture` with each pixel's colour taken `sharpness` times as far again from the mean of those beside it as it is.
+  /// They count by their opacity, so an outline takes nothing from the background, and no opacity changes.
+  fn sharpen(picture: &RgbaImage, sharpness: f32) -> RgbaImage {
+    RgbaImage::from_fn(picture.width(), picture.height(), |x, y| {
+      let Rgba([red, green, blue, opacity]) = *picture.get_pixel(x, y);
+      let mut sums: [f32; 3] = [0.0; 3];
+      let mut weight: f32 = 0.0;
+
+      for (left, top) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
+        if let Some(Rgba([red, green, blue, opacity])) = picture.get_pixel_checked(left, top) {
+          let opacity: f32 = f32::from(*opacity);
+
+          for (sum, channel) in sums.iter_mut().zip([red, green, blue]) {
+            *sum += f32::from(*channel) * opacity;
+          }
+
+          weight += opacity;
+        }
+      }
+
+      if weight == 0.0 {
+        return Rgba([red, green, blue, opacity]);
+      }
+
+      let crispen = |channel: u8, sum: f32| -> u8 {
+        let channel: f32 = f32::from(channel);
+
+        (channel + (channel - sum / weight) * sharpness).round() as u8
+      };
+
+      Rgba([
+        crispen(red, sums[0]),
+        crispen(green, sums[1]),
+        crispen(blue, sums[2]),
+        opacity,
+      ])
+    })
   }
 }

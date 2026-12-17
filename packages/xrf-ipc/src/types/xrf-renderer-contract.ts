@@ -21,8 +21,10 @@ export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   key: { angle: 125.0, color: [1.0, 1.0, 1.0], elevation: 36.0, intensity: 1.5 },
   occlusionRadius: 0.06,
   occlusionStrength: 1.0,
+  reflections: 1.0,
   rim: { angle: -35.0, color: [1.0, 1.0, 1.0], elevation: 5.0, intensity: 1.8 },
   saturation: 1.0,
+  sharpness: 0.0,
 };
 
 /** What every viewport draws with until the settings set it. */
@@ -1997,6 +1999,16 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
     recommended: null,
     wastedAbove: null,
   },
+  reflections: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 3.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
   rim: {
     angle: {
       isInteger: false,
@@ -2035,6 +2047,16 @@ export const RENDER_OBJECT_LOOK_SCHEMA: SettingNode = {
     isTuning: false,
     kind: "number",
     max: 2.0,
+    min: 0.0,
+    none: null,
+    recommended: null,
+    wastedAbove: null,
+  },
+  sharpness: {
+    isInteger: false,
+    isTuning: false,
+    kind: "number",
+    max: 1.0,
     min: 0.0,
     none: null,
     recommended: null,
@@ -3699,6 +3721,11 @@ export type RenderObjectLook = {
   ambientColor: [number | null, number | null, number | null];
   /** How much of the light the object's surfaces bounce onto each other is added, zero for none. */
   bounce: number | null;
+  /**
+   * How strongly the object's surfaces reflect the light panels of a studio about the viewer, beside its lights: one
+   * as a photographer's would, zero for none.
+   */
+  reflections: number | null;
   /** Metres around a point that what stands there darkens it from. */
   occlusionRadius: number | null;
   /** How dark that goes, zero for not at all. */
@@ -3710,6 +3737,11 @@ export type RenderObjectLook = {
   /** How linear light is graded before it is shown, one leaving each. */
   contrast: number | null;
   saturation: number | null;
+  /**
+   * How much the picture's detail is crispened once it is reduced to its pixels, zero for none: no part of the live
+   * view, which is drawn at the viewport's.
+   */
+  sharpness: number | null;
 };
 
 /** Every `kind` the `RenderOverlay` union is told apart by, so a switch or a comparison names one. */

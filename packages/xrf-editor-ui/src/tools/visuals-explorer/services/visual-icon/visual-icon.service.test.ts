@@ -27,6 +27,7 @@ import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { mockSessionRead } from "@/fixtures/mocks/session.mocks";
 import { flush } from "@/fixtures/utils/promise";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
+import { IVisualIconSettings, toUnfinishedVisualIcon } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
@@ -134,7 +135,45 @@ describe("VisualIconService", () => {
     viewport.dispose();
   });
 
-  it("takes one picture for a run of edits, of the last", async () => {
+  it("shows the icon without its finishing effects while compared, and takes no picture for it", async () => {
+    const { service, viewport } = await mockIcon();
+    const settings: IVisualIconSettings = toUnfinishedVisualIcon(service.settings);
+
+    service.setSettings(settings);
+    service.setShown(true);
+    await settle();
+
+    expect(service.canCompare).toBe(false);
+    expect(service.unfinished).toBeNull();
+    resetMockBulkCalls();
+
+    service.setSettings({ ...settings, look: { ...settings.look, reflections: 1, sharpness: 0.5 } });
+    await settle();
+
+    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON).map(({ capture }) => capture.look)).toEqual([
+      { ...settings.look, reflections: 1, sharpness: 0.5 },
+      { ...settings.look, reflections: 0, sharpness: 0 },
+    ]);
+    expect(service.canCompare).toBe(true);
+    expect([service.icon.value, service.unfinished]).toEqual(["blob:2", "blob:3"]);
+
+    service.setCompared(true);
+    await settle();
+    expect(getShownOptions().asset.object?.look.reflections).toBe(0);
+
+    service.setCompared(false);
+    await settle();
+    expect(getShownOptions().asset.object?.look.reflections).toBe(1);
+    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON)).toHaveLength(2);
+
+    service.setShown(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:2");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:3");
+
+    viewport.dispose();
+  });
+
+  it("takes one icon for a run of edits, of the last, and then its comparison", async () => {
     const { service, viewport } = await mockIcon();
 
     service.setShown(true);
@@ -151,7 +190,7 @@ describe("VisualIconService", () => {
 
     await settle();
 
-    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON).map(({ capture }) => capture.yaw)).toEqual([3]);
+    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON).map(({ capture }) => capture.yaw)).toEqual([3, 3]);
 
     viewport.dispose();
   });
@@ -167,7 +206,7 @@ describe("VisualIconService", () => {
     await settle();
 
     expect(listMockInvokeCalls(EVisualsCommand.MEASURE_MODEL).at(-1)?.request.hiddenBones).toEqual([1]);
-    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON)).toHaveLength(1);
+    expect(listMockBulkCalls(EVisualsBulkRoute.CAPTURE_ICON)).toHaveLength(2);
 
     viewport.dispose();
   });

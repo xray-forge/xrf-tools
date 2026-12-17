@@ -106,6 +106,7 @@ impl ObjectCaptureLook {
           color: Vec3::from(light.color) * light.intensity,
         })
         .collect(),
+      studio: look.reflections,
       sky: RenderSky {
         textures: [None, None],
         environments: [None, None],

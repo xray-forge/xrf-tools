@@ -8,6 +8,7 @@
 #import "common/fullscreen"
 #import "common/occlusion"
 #import "common/reflection_trace"
+#import "common/studio"
 #import "common/display_transform"
 
 // `hmodel` and `combine_1` over the light the frame accumulated, then the fog and tonemap of `combine_2`, faded into
@@ -218,8 +219,7 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   // intensity, over the traced reflection where there is one and the prefiltered sky, seen as the hemisphere lets it,
   // where there is none.
   if (lighting.reflections.x > 0.5) {
-    let surface: SurfaceMaterial = surface_material(albedo, material.z, water_film(wet, reach),
-      wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
+    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
     let roughness: f32 = surface.roughness;
     let head_on: vec3<f32> = surface.head_on;
     let brdf: vec3<f32> = environment_brdf(head_on, roughness, facing) * surface.shadowing * lighting.reflections.z;
@@ -268,6 +268,16 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
     shaded += terms.environment * terms.weight;
   }
 
+  // The panels of the studio an object is shown in, over whatever else it reflects.
+  if (lighting.reflection_cut.z > 0.0) {
+    let surface: SurfaceMaterial = reflecting_surface(texel, albedo, material.z, wet, reach);
+    let seen: f32 = specular_occlusion(facing, reflected_visibility(lighting, occlusion * visible), surface.roughness);
+
+    shaded += environment_brdf(surface.head_on, surface.roughness, facing) * surface.shadowing * seen *
+      studio_light(reflect(camera_view_ray(position), normal), surface.roughness) * lighting.reflection_cut.z *
+      light_scale(lighting);
+  }
+
   // At the anchored levels the sun and the lamps reflect by the one BRDF, the wet gloss in it, their coloured specular
   // split into a target of its own beside the diffuse light.
   if (is_light_anchored(lighting)) {
@@ -302,6 +312,13 @@ fn fs_combine(in: FullscreenVarying) -> CombineOutput {
   let behind_scene: vec3<f32> = scene_from_shown(picture_for_display(sky, lighting.display));
 
   return combined(mix(finished, behind_scene, behind_share), mix(high, sky_high(sky, behind_scene), behind_share));
+}
+
+// What the pixel's surface reflects its surroundings by, under the water on it.
+fn reflecting_surface(texel: vec2<i32>, albedo: vec4<f32>, slice: f32, wet: vec4<f32>, reach: vec4<f32>)
+  -> SurfaceMaterial {
+  return surface_material(albedo, slice, water_film(wet, reach),
+    wet.a + surface_variance(normal_target, depth_target, texel, wet.g), is_light_anchored(lighting));
 }
 
 // The sky's high part, which the engine's bloom grows from: the engine's own, its picture as drawn within `def_hdr`;

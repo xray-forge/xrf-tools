@@ -25,6 +25,10 @@ pub struct RenderObjectLook {
   /// How much of the light the object's surfaces bounce onto each other is added, zero for none.
   #[setting(min = 0, max = 4)]
   pub bounce: f32,
+  /// How strongly the object's surfaces reflect the light panels of a studio about the viewer, beside its lights: one
+  /// as a photographer's would, zero for none.
+  #[setting(min = 0, max = 3)]
+  pub reflections: f32,
   /// Metres around a point that what stands there darkens it from.
   #[setting(min = 0.01, max = 0.3)]
   pub occlusion_radius: f32,
@@ -40,6 +44,10 @@ pub struct RenderObjectLook {
   pub contrast: f32,
   #[setting(min = 0, max = 2)]
   pub saturation: f32,
+  /// How much the picture's detail is crispened once it is reduced to its pixels, zero for none: no part of the live
+  /// view, which is drawn at the viewport's.
+  #[setting(min = 0, max = 1)]
+  pub sharpness: f32,
 }
 
 impl Default for RenderObjectLook {
@@ -70,12 +78,14 @@ impl Default for RenderObjectLook {
       ambient_intensity: 0.8,
       ambient_color: [1.0; 3],
       bounce: 1.0,
+      reflections: 1.0,
       occlusion_radius: 0.06,
       occlusion_strength: 1.0,
       color_space: RenderColorSpace::Linear,
       display_transform: RenderDisplayTransform::Agx,
       contrast: 1.0,
       saturation: 1.0,
+      sharpness: 0.0,
     }
   }
 }

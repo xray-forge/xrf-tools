@@ -1,11 +1,13 @@
 import { comparer } from "@wirestate/mobx";
 import { useInjection } from "@wirestate/react";
 import { ICopiedText, useCopiedText } from "@xrf/react/copied-text";
+import { THoldHandlers, useHold } from "@xrf/react/hold";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { EditorPanelEmpty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { EditorPopoverChoiceRow, EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
+import { CompareIcon } from "@xrf/ui/icons/compare";
 import { ContentCopyIcon } from "@xrf/ui/icons/content-copy";
 import { RestartAltIcon } from "@xrf/ui/icons/restart-alt";
 import { SaveAltIcon } from "@xrf/ui/icons/save-alt";
@@ -48,6 +50,7 @@ export function VisualIconPanel({
     [iconService]
   );
   const copied: ICopiedText = useCopiedText(onCopyFailed);
+  const compareHold: THoldHandlers = useHold(iconService.setCompared);
 
   if (!visualsService.model) {
     return (
@@ -80,6 +83,19 @@ export function VisualIconPanel({
           caption={isShown ? "Drag over the model to turn it, or with Shift to move the key light" : undefined}
           actions={
             <>
+              <EditorIconAction
+                {...compareHold}
+                label={"Hold to compare"}
+                description={
+                  iconService.canCompare
+                    ? "Hold to see the icon without its reflections and sharpness"
+                    : "Turn reflections or sharpness up to compare the icon with and without them"
+                }
+                icon={<CompareIcon />}
+                isActive={iconService.isCompared}
+                isDisabled={!iconService.canCompare}
+              />
+
               <EditorIconAction
                 label={"Copy settings"}
                 description={copied.isCopied ? "Copied" : "Copy the icon's settings as JSON"}

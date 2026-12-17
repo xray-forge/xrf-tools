@@ -182,6 +182,24 @@ export function VisualIconControls({
           />
 
           <EditorPopoverSliderRow
+            label={"Reflections"}
+            description={"How strongly metal and gloss mirror the light panels of a photo studio"}
+            value={look.reflections}
+            {...VISUAL_ICON_LIMITS.look.reflections}
+            format={formatStrength}
+            onChange={(reflections) => onSetLook({ reflections })}
+          />
+
+          <EditorPopoverSliderRow
+            label={"Sharpness"}
+            description={"How crisp the picture's detail is made once it is drawn; the live view does not show it"}
+            value={look.sharpness}
+            {...VISUAL_ICON_LIMITS.look.sharpness}
+            format={formatStrength}
+            onChange={(sharpness) => onSetLook({ sharpness })}
+          />
+
+          <EditorPopoverSliderRow
             label={"Bounce"}
             description={"How much light the model's surfaces throw onto each other"}
             value={look.bounce}

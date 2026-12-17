@@ -25,7 +25,8 @@ export function VisualIconPicture({
 
   const { backdrop } = iconService;
   const { columns, density, rows }: IVisualIconSettings = iconService.settings;
-  const { error, isLoading, value: url } = iconService.icon;
+  const { error, isLoading, value: icon } = iconService.icon;
+  const url: Nullable<string> = (iconService.isCompared ? iconService.unfinished : null) ?? icon;
   const item: Nullable<IVisualItem> = itemsService.item;
 
   return (

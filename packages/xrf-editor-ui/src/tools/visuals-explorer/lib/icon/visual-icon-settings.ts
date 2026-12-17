@@ -111,8 +111,10 @@ export const VISUAL_ICON_LIMITS = {
     key: toLightLimits(SCHEMA.look.key),
     occlusionRadius: toRenderLimits(SCHEMA.look.occlusionRadius, 0.01, PATHS),
     occlusionStrength: toRenderLimits(SCHEMA.look.occlusionStrength, 0.05, PATHS),
+    reflections: toRenderLimits(SCHEMA.look.reflections, 0.05, PATHS),
     rim: toLightLimits(SCHEMA.look.rim),
     saturation: toRenderLimits(SCHEMA.look.saturation, 0.05, PATHS),
+    sharpness: toRenderLimits(SCHEMA.look.sharpness, 0.05, PATHS),
   },
   margin: toRenderLimits(SCHEMA.margin, 0.01, PATHS),
   pitch: toRenderLimits(SCHEMA.pitch, 1, PATHS),
@@ -130,6 +132,14 @@ export function toVisualIconColor(color: ReadonlyArray<number>): TVisualIconColo
   const [red, green, blue] = color;
 
   return [clamp(red, min, max), clamp(green, min, max), clamp(blue, min, max)];
+}
+
+/**
+ * @param settings - How an icon is turned, lit and sized.
+ * @returns The same without the effects finishing it, to judge them against.
+ */
+export function toUnfinishedVisualIcon(settings: IVisualIconSettings): IVisualIconSettings {
+  return { ...settings, look: { ...settings.look, reflections: 0, sharpness: 0 } };
 }
 
 /** The renderer's own default: white light, under which a texture keeps its own colours. */

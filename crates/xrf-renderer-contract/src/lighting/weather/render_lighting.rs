@@ -33,6 +33,8 @@ pub struct RenderLighting {
   pub sun_color: Vec3,
   /// What lights the scene from afar beside the sun; none in a level's weather.
   pub directional_lights: Vec<RenderDirectionalLight>,
+  /// How strongly surfaces reflect the light panels of a studio about the viewer, zero for none, as in any weather.
+  pub studio: f32,
   /// `hemisphere_color`.
   pub hemisphere_color: Vec3,
   /// `ambient_color`.
@@ -135,6 +137,7 @@ impl Default for RenderLighting {
       sun_direction: get_renderer_sun_direction(-68.999985, -30.0),
       sun_color: Vec3::new(0.905882, 0.839216, 0.694118),
       directional_lights: Vec::new(),
+      studio: 0.0,
       hemisphere_color: Vec3::new(0.470588, 0.368627, 0.329412),
       ambient_color: Vec3::splat(0.02),
       sky_irradiance: Vec3::new(0.5, 0.511, 0.548),

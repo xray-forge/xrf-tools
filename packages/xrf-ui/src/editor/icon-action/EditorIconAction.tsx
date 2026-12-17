@@ -1,4 +1,4 @@
-import { AriaAttributes, MouseEventHandler, ReactElement, ReactNode } from "react";
+import { AriaAttributes, DOMAttributes, MouseEventHandler, ReactElement, ReactNode } from "react";
 
 import { IconButton } from "#/button";
 import { StyledComponentProps } from "#/element-types";
@@ -10,7 +10,11 @@ import { getControlStateSx, mergeSx } from "#/theme/sx";
 interface IEditorIconActionProps
   extends
     StyledComponentProps,
-    Pick<AriaAttributes, "aria-controls" | "aria-expanded" | "aria-haspopup" | "aria-pressed"> {
+    Pick<AriaAttributes, "aria-controls" | "aria-expanded" | "aria-haspopup" | "aria-pressed">,
+    Pick<
+      DOMAttributes<HTMLButtonElement>,
+      "onBlur" | "onKeyDown" | "onKeyUp" | "onLostPointerCapture" | "onPointerDown"
+    > {
   label: string;
   description: string;
   /** Heads the tooltip above the description, naming what the action is before what it stands at. */
@@ -19,7 +23,8 @@ interface IEditorIconActionProps
   isDisabled?: boolean;
   /** The control is doing something: a toggle that is on, or a value that differs from its default. */
   isActive?: boolean;
-  onClick: MouseEventHandler<HTMLButtonElement>;
+  /** Left out by an action that lasts while it is held down. */
+  onClick?: MouseEventHandler<HTMLButtonElement>;
   /** The secondary action, from a right click or the context menu key; the browser's own menu is the caller's. */
   onContextMenu?: MouseEventHandler<HTMLButtonElement>;
 }

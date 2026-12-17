@@ -93,7 +93,7 @@ pub(crate) struct LightingUniform {
   /// does; nothing where they fade by the fog's square, as the engine fades them.
   pub sky_fade: Vec4,
   /// The roughness from which a traced reflection fades into the prefiltered sky, and past which a surface is not
-  /// traced.
+  /// traced; then how bright the studio's panels are that surfaces reflect (`common/studio`), nothing for none.
   pub reflection_cut: Vec4,
   /// The share of the frame's exposure the game's pictures (the sky, the clouds, the fog's colour) are shown at
   /// (`PictureShares`), then one where it is of the pre-exposure.
@@ -274,7 +274,7 @@ impl LightingUniform {
       reflection_cut: {
         let limit: f32 = options.features.reflections.trace_roughness.clamp(0.05, 1.0);
 
-        Vec4::new(limit * (2.0 / 3.0), limit, 0.0, 0.0)
+        Vec4::new(limit * (2.0 / 3.0), limit, lighting.studio, 0.0)
       },
       pictures: PictureShares::of(options, lighting, frame).to_vec4(),
       summed_light: {

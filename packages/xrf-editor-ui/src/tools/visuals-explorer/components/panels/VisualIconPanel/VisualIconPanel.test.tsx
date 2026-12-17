@@ -15,6 +15,7 @@ import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
+  toUnfinishedVisualIcon,
   VISUAL_ICON_PRESETS,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
@@ -94,6 +95,26 @@ describe("VisualIconPanel", () => {
     fireEvent.click(render.getByRole("button", { name: "Reset icon" }));
     expect(render.getByRole("button", { name: "Neutral" })).toHaveAttribute("aria-pressed", "true");
     expect(render.getByRole("button", { name: "Reset icon" })).toBeDisabled();
+  });
+
+  it("compares the icon only while held, and only where it has an effect to be shown without", () => {
+    const { render, service } = renderPanel();
+
+    act(() => service.setShown(true));
+
+    const button: HTMLElement = render.getByRole("button", { name: "Hold to compare" });
+
+    act(() => service.setSettings(toUnfinishedVisualIcon(service.settings)));
+    expect(button).toBeDisabled();
+
+    act(() => service.setSettings(DEFAULT_VISUAL_ICON_SETTINGS));
+    expect(button).toBeEnabled();
+
+    fireEvent.keyDown(button, { key: " " });
+    expect(service.isCompared).toBe(true);
+
+    fireEvent.keyUp(button, { key: " " });
+    expect(service.isCompared).toBe(false);
   });
 
   it("sets each value back on its own, offering it only where the value has left the default", () => {

@@ -194,6 +194,7 @@ fn stands_its_lights_about_the_picture() -> XrfResult {
       look: RenderObjectLook {
         key: light(90.0, 0.0),
         rim: light(0.0, 0.0),
+        reflections: 0.5,
         ..RenderObjectLook::default()
       },
       ..capture()
@@ -208,6 +209,7 @@ fn stands_its_lights_about_the_picture() -> XrfResult {
   assert!(lighting.directional_lights[0].direction.abs_diff_eq(Vec3::Z, 1e-5));
   assert_eq!(lighting.directional_lights[0].color, Vec3::new(1.0, 0.5, 0.25));
   assert!(ObjectShot::get_light_direction(&shot.capture, &light(0.0, 90.0)).abs_diff_eq(Vec3::NEG_X, 1e-5));
+  assert_eq!(lighting.studio, 0.5);
 
   Ok(())
 }
@@ -393,6 +395,47 @@ fn cuts_the_object_out_with_straight_alpha() -> XrfResult {
     )
     .is_err()
   );
+
+  Ok(())
+}
+
+#[test]
+fn crispens_the_object_within_its_outline() -> XrfResult {
+  let reduce = |sharpness: f32| -> XrfResult<[[u8; 4]; 4]> {
+    let shot: ObjectShot = ObjectShot {
+      drawn: (4, 1),
+      ..fit(RenderObjectCapture {
+        width: 4,
+        height: 1,
+        supersampling: 1,
+        look: RenderObjectLook {
+          sharpness,
+          ..RenderObjectLook::default()
+        },
+        ..capture()
+      })?
+    };
+    let row: [[u8; 4]; 4] = [[100, 100, 100, 255], [100, 100, 100, 255], [140, 100, 20, 255], [0; 4]];
+    let picture: RgbaImage = ObjectPicture::reduce(
+      &shot,
+      RenderCapture {
+        width: 4,
+        height: 1,
+        pixels: row.as_flattened().to_vec(),
+        frame: 0,
+      },
+    )?;
+
+    Ok([0, 1, 2, 3].map(|x| picture.get_pixel(x, 0).0))
+  };
+  let [even, beside, last, nothing]: [[u8; 4]; 4] = reduce(0.5)?;
+
+  assert_eq!(reduce(0.0)?[2], [140, 100, 20, 255]);
+  // Flat colour stays, a change grows on both sides, and the background beside the outline has no say.
+  assert_eq!(even, [100, 100, 100, 255]);
+  assert_eq!(beside, [90, 100, 120, 255]);
+  assert_eq!(last, [160, 100, 0, 255]);
+  assert_eq!(nothing[3], 0);
 
   Ok(())
 }

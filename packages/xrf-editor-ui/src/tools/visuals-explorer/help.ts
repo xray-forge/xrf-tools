@@ -23,7 +23,8 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
       "sheet, by kind. A double click shows the item's model as its icon, in the cells the configs give it, with the " +
       "original icon beside it.",
     "Make an inventory icon in the `Icon` panel: switch `Icon view` on, drag over the model to turn it, or with " +
-      "`Shift` to move the key light, pick a preset and set the size in cells, then save the PNG.",
+      "`Shift` to move the key light, pick a preset and set the size in cells, then save the PNG. `Hold to compare` shows it without its " +
+      "reflections and sharpness.",
   ],
   nuances: [
     "The camera fits the first model shown and then holds position across model switches; `Reset camera` " +
