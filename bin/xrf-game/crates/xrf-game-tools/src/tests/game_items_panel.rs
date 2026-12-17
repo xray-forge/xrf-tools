@@ -6,7 +6,7 @@ use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
 use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
-use xrf_icon_renderer::IconRenderConfig;
+use xrf_icon_renderer::{IconRenderConfig, IconView};
 use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSource};
 use xrf_math::Rect;
 
@@ -30,7 +30,7 @@ fn catalog() -> Arc<GameItemCatalog> {
       icon_render: ItemIconRender::Category,
       addons: None,
     },
-    render: Some(IconRenderConfig::of_category(ItemCategory::Medicine)),
+    render: Some(IconRenderConfig::from(IconView::SMALL)),
     class: String::from("II_MEDKI"),
     name: String::from("Medkit"),
     description: vec![String::from("Heals.")],

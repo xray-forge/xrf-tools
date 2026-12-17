@@ -4,7 +4,7 @@ use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
 use xrf_game_server::GameConfigs;
-use xrf_icon_renderer::IconRenderConfig;
+use xrf_icon_renderer::{IconRenderConfig, ModelRest};
 use xrf_item::{Item, ItemIconSheet};
 use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeClass, ClsId};
@@ -57,9 +57,12 @@ impl GameItemCatalog {
           TranslationTable::default()
         },
       );
-    let mut catalog: Self = Self::of_system(system, &strings, &|path| {
-      search.find(path.as_str()).is_ok_and(|asset| asset.is_some())
-    });
+    let mut catalog: Self = Self::of_system(
+      system,
+      &strings,
+      &|path| search.find(path.as_str()).is_ok_and(|asset| asset.is_some()),
+      &|path| ModelRest::find(path, search),
+    );
 
     catalog.sheet = ItemIconSheet::read(system.get_ltx()).unwrap_or_else(|error| {
       log::error!("The inventory sheet is read with the cells of an X-Ray one: {error}");
@@ -78,11 +81,12 @@ impl GameItemCatalog {
   }
 
   /// The catalog of `system`'s item sections, their texts looked up in `strings`, `has_file` saying which files the
-  /// tree holds.
+  /// tree holds and `find_rest` how a model of it rests.
   pub(crate) fn of_system(
     system: &ConfigFile,
     strings: &TranslationTable,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
+    find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest,
   ) -> Self {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let mut items: Vec<GameCatalogItem> = system
@@ -93,6 +97,7 @@ impl GameItemCatalog {
           system.get_ltx(),
           strings,
           has_file,
+          find_rest,
         )
       })
       .collect();
@@ -140,11 +145,15 @@ impl GameItemCatalog {
 
   /// How the configs `ltx` draw `item`'s icon from a model, `None` where they keep it from that; a section it cannot be
   /// drawn by is logged and leaves it drawn as its category is.
-  fn read_render(ltx: &Ltx, item: &Item) -> Option<IconRenderConfig> {
-    IconRenderConfig::read_item(ltx, item).unwrap_or_else(|error| {
+  fn read_render(
+    ltx: &Ltx,
+    item: &Item,
+    find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest,
+  ) -> Option<IconRenderConfig> {
+    IconRenderConfig::read_item(ltx, item, find_rest).unwrap_or_else(|error| {
       log::error!("An item's icon is drawn as its category's are: {error}");
 
-      Some(IconRenderConfig::of_category(item.category))
+      Some(IconRenderConfig::of_item(item, find_rest))
     })
   }
 
@@ -170,6 +179,7 @@ impl GameItemCatalog {
     ltx: &Ltx,
     strings: &TranslationTable,
     has_file: &dyn Fn(&XrayLogicalPath) -> bool,
+    find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest,
   ) -> Option<GameCatalogItem> {
     let class: &str = section.get_text("class")?.trim();
     let kind: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(class)?);
@@ -193,7 +203,7 @@ impl GameItemCatalog {
     }
 
     Some(GameCatalogItem {
-      render: Self::read_render(ltx, &item),
+      render: Self::read_render(ltx, &item, find_rest),
       item,
       class: class.to_owned(),
       name: section

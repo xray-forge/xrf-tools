@@ -7,8 +7,7 @@ use tauri::{App, Manager};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_icon_renderer::{IconPreset, IconRenderConfig};
-use xrf_item::ItemCategory;
+use xrf_icon_renderer::{IconPreset, IconRenderConfig, IconView};
 use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
@@ -55,7 +54,7 @@ fn an_item_is_drawn_as_its_section_says_or_as_its_category_and_the_section_writt
   assert_eq!(read("written", "medkit", &written), Ok(medkit));
   assert_eq!(
     read("category", "bread", "[icon_medkit]\n"),
-    Ok(IconRenderConfig::of_category(ItemCategory::Food))
+    Ok(IconRenderConfig::from(IconView::SMALL))
   );
 }
 

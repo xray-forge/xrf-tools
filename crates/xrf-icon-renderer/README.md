@@ -12,6 +12,7 @@ settings give the same picture in each.
 | `IconView`          | How the model is turned and fills the picture, with the view each kind of item starts at |
 | `IconPreset`        | A named look to start from: neutral, warm or dark metal                                  |
 | `IconRenderConfig`  | How configs draw an item's icon: its view, its look, the model and what of it is hidden  |
+| `ModelRest`         | Whether an item's model stands or lies on its back, told by its shape                    |
 | `IconSettings`      | A view, a look and the pixels a cell takes, as one capture to ask for                    |
 | `IconPicture`       | Waits for a capture's picture, and encodes it as a texture or a PNG                      |
 | `IconFingerprint`   | What an icon kept on disk is named by: the hash of all it is drawn from                  |
@@ -27,7 +28,8 @@ pipelines to compile: seconds on a machine that has drawn before, tens of second
 
 ## How configs draw an item
 
-An item starts from its category's view (`IconView::of_category`) and the neutral look. A section it names in
+An item starts from its category's view (`IconView::of_category`) and the neutral look. An outfit or helmet is seen from
+its front, which faces up where its model lies on its back: `ModelRest` tells by the model's bounds. A section it names in
 `inv_icon_render` changes any part of that, and several items may name one:
 
 ```ini

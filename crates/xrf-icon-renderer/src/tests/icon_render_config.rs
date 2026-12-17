@@ -1,8 +1,9 @@
 use xrf_error::XrfResult;
-use xrf_item::{Item, ItemCategory};
+use xrf_item::Item;
 use xrf_ltx::Ltx;
+use xrf_vfs::XrayLogicalPath;
 
-use crate::settings::{IconPreset, IconRenderConfig, IconView};
+use crate::settings::{IconPreset, IconRenderConfig, IconView, ModelRest};
 
 /// How a rifle drawn by `[icon_test]` holding `fields` is drawn.
 fn read(fields: &str) -> XrfResult<IconRenderConfig> {
@@ -14,7 +15,7 @@ fn read(fields: &str) -> XrfResult<IconRenderConfig> {
   .expect("the test config reads");
   let item: Item = Item::read(&ltx, "wpn_test", &|_| false).expect("the rifle is an item");
 
-  IconRenderConfig::read_item(&ltx, &item).map(|config| config.expect("the rifle is drawn"))
+  IconRenderConfig::read_item(&ltx, &item, &|_| ModelRest::default()).map(|config| config.expect("the rifle is drawn"))
 }
 
 fn refuse(fields: &str) -> String {
@@ -74,7 +75,7 @@ fn refuses_what_no_icon_is_drawn_by_naming_the_section_and_the_item() {
 #[test]
 fn a_section_written_reads_back_as_it_was_whatever_the_item() {
   for preset in IconPreset::ALL {
-    let mut config: IconRenderConfig = IconRenderConfig::of_category(ItemCategory::Melee);
+    let mut config: IconRenderConfig = IconRenderConfig::from(IconView::BLADE);
 
     config.look = preset.get_look();
     config.look.contrast = 1.3;
@@ -89,4 +90,30 @@ fn a_section_written_reads_back_as_it_was_whatever_the_item() {
     );
     assert_eq!(read(&section).expect("the section reads"), config);
   }
+}
+
+#[test]
+fn a_worn_item_is_turned_by_the_model_its_section_names_in_place_of_its_own() {
+  let ltx: Ltx = Ltx::read_from_str(
+    "[helm_test]\nclass = E_HLMET\nkind = o_helmet\nvisual = dynamics\\outfit\\helm_lying\ninv_grid_width = 2\n\
+     inv_grid_height = 2\ninv_icon_render = icon_test\n\n[icon_test]\nvisual = dynamics\\outfit\\helm_standing\n",
+  )
+  .expect("the test config reads");
+  let item: Item = Item::read(&ltx, "helm_test", &|_| false).expect("the helmet is an item");
+  let find_rest = |path: &XrayLogicalPath| -> ModelRest {
+    if path.as_str().contains("standing") {
+      ModelRest::Standing
+    } else {
+      ModelRest::Lying
+    }
+  };
+
+  assert_eq!(IconRenderConfig::of_item(&item, &find_rest).view, IconView::FRONT_UP);
+  assert_eq!(
+    IconRenderConfig::read_item(&ltx, &item, &find_rest)
+      .expect("the section reads")
+      .expect("the helmet is drawn")
+      .view,
+    IconView::FRONT
+  );
 }

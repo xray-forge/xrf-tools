@@ -5,17 +5,10 @@ import { EItemsCommand } from "@xrf/ipc/commands/items";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import {
-  DEFAULT_ICON_VIEW,
-  ICON_PRESETS,
-  ICON_VIEWS,
-  IconRenderConfig,
-  IconView,
-  IconViewEntry,
-} from "@xrf/ipc/types/xrf-icon-renderer";
+import { DEFAULT_ICON_VIEW, ICON_PRESETS, IconRenderConfig, IconView } from "@xrf/ipc/types/xrf-icon-renderer";
 import { EItemCategory, EItemIconRender, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
-import { Maybe, Nullable } from "@xrf/types";
+import { Nullable } from "@xrf/types";
 
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
@@ -25,6 +18,7 @@ import { mockItem, mockItemList } from "@/tools/visuals-explorer/fixtures/visual
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
   getDefaultVisualIconSettings,
+  TVisualIconLook,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
@@ -59,21 +53,24 @@ describe("VisualItemsService", () => {
     const container: Container = mockVisualIconContainer();
     const service: VisualItemsService = container.get(VisualItemsService);
     const iconService: VisualIconService = container.get(VisualIconService);
+    const look: TVisualIconLook = { ...DEFAULT_VISUAL_ICON_SETTINGS.look, contrast: 1.3 };
+    const view: IconView = { ...DEFAULT_ICON_VIEW, yaw: -68 };
 
     mockIpcCommands({
+      [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
         mockSelectedVisual({ source })
       ),
+      [EVisualsCommand.READ_ICON_RENDER]: () => ({ hiddenBones: [], look: ICON_PRESETS[0].look, view, visual: null }),
     });
 
-    iconService.setSettings({ ...DEFAULT_VISUAL_ICON_SETTINGS, density: 200, pitch: 60 });
+    await container.get(VisualsBrowseService).open("C:\\gamedata");
+    iconService.setSettings({ ...DEFAULT_VISUAL_ICON_SETTINGS, density: 200, look, pitch: 60 });
     await service.open(ITEM);
-
-    const view: Maybe<IconView> = ICON_VIEWS.find((it: IconViewEntry) => it.category === EItemCategory.MELEE)?.view;
 
     expect(service.item).toBe(ITEM);
     expect(iconService.isShown).toBe(true);
-    expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: 200, rows: 1 });
+    expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: 200, look, rows: 1 });
     expect(service.iconDefaults).toMatchObject({ ...view, columns: 2, density: 100, rows: 1 });
   });
 
@@ -108,7 +105,7 @@ describe("VisualItemsService", () => {
     expect(write.mock.calls[0][0]).toMatchObject({ config: render, name: "icon_wpn_knife" });
   });
 
-  it("opens an item its kind's way where its section cannot be read", async () => {
+  it("opens an item all the same where how it is drawn cannot be read", async () => {
     const container: Container = mockVisualIconContainer();
     const service: VisualItemsService = container.get(VisualItemsService);
 

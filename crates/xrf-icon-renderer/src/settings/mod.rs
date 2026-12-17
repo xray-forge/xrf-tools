@@ -7,11 +7,11 @@ mod icon_preset_entry;
 mod icon_render_config;
 mod icon_settings;
 mod icon_view;
-mod icon_view_entry;
+mod model_rest;
 
 pub use icon_preset::IconPreset;
 pub use icon_preset_entry::IconPresetEntry;
 pub use icon_render_config::IconRenderConfig;
 pub use icon_settings::IconSettings;
 pub use icon_view::IconView;
-pub use icon_view_entry::IconViewEntry;
+pub use model_rest::ModelRest;

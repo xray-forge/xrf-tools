@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use xrf_item::{ItemCategory, ItemCells};
+use xrf_item::ItemCells;
 use xrf_testing::GeneratedResources;
 use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
@@ -28,7 +28,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
 
     IconFingerprint::of(&model, settings, ItemCells { columns, rows: 1 }, [renderer; 32]).expect("the icon is named")
   };
-  let settings: IconSettings = IconRenderConfig::of_category(ItemCategory::Rifles).to_settings(50);
+  let settings: IconSettings = IconRenderConfig::from(IconView::WEAPON).to_settings(50);
   let turned: IconSettings = IconSettings {
     view: IconView {
       yaw: settings.view.yaw + 1.0,

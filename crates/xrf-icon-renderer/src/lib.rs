@@ -11,4 +11,4 @@ mod tests;
 pub use crate::picture::{IconFingerprint, IconPicture};
 pub use crate::renderer::{IconRenderer, OffscreenRenderer};
 pub use crate::scene::{IconModel, ModelFiles, ModelScene, SceneModel};
-pub use crate::settings::{IconPreset, IconPresetEntry, IconRenderConfig, IconSettings, IconView, IconViewEntry};
+pub use crate::settings::{IconPreset, IconPresetEntry, IconRenderConfig, IconSettings, IconView, ModelRest};

@@ -2,13 +2,13 @@ use std::fmt::Write;
 
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
-use xrf_item::{Item, ItemCategory, ItemIconRender};
+use xrf_item::{Item, ItemIconRender};
 use xrf_ltx::{Ltx, Section};
 use xrf_renderer_contract::RenderObjectLook;
 use xrf_setting_schema::SettingSection;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::settings::{IconPreset, IconSettings, IconView};
+use crate::settings::{IconPreset, IconSettings, IconView, ModelRest};
 
 /// How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
 /// may be left out, and what it decides then stays as it was before the section was read:
@@ -45,21 +45,26 @@ impl IconRenderConfig {
   const VISUAL: &'static str = "visual";
   const HIDE_BONES: &'static str = "hide_bones";
 
-  /// Where an item of `category` starts from, before its configs say anything.
-  pub fn of_category(category: ItemCategory) -> Self {
-    Self::from(IconView::of_category(category))
+  /// Where `item` starts from, before its configs say anything: its category's view of its own model, which `find_rest`
+  /// says the rest of.
+  pub fn of_item(item: &Item, find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest) -> Self {
+    Self::start(item, item.visual.as_ref(), find_rest)
   }
 
-  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as its category starts from;
-  /// `None` where they keep its icon from being drawn from a model.
+  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as [`Self::of_item`]; `None`
+  /// where they keep its icon from being drawn from a model. `find_rest` says how the model drawn rests.
   ///
   /// # Errors
   ///
   /// Returns an error when the item names a section the configs lack, or one holding what no icon is drawn by.
-  pub fn read_item(ltx: &Ltx, item: &Item) -> XrfResult<Option<Self>> {
+  pub fn read_item(
+    ltx: &Ltx,
+    item: &Item,
+    find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest,
+  ) -> XrfResult<Option<Self>> {
     let name: &String = match &item.icon_render {
       ItemIconRender::Never => return Ok(None),
-      ItemIconRender::Category => return Ok(Some(Self::of_category(item.category))),
+      ItemIconRender::Category => return Ok(Some(Self::of_item(item, find_rest))),
       ItemIconRender::Section { name } => name,
     };
     let section: &Section = ltx.section(name).ok_or_else(|| {
@@ -68,7 +73,11 @@ impl IconRenderConfig {
         item.section
       ))
     })?;
-    let mut config: Self = Self::of_category(item.category);
+    // One that names no model is refused with the rest of the section.
+    let visual: Option<XrayLogicalPath> = section
+      .get(Self::VISUAL)
+      .and_then(|value| Self::parse_visual(value).ok().flatten());
+    let mut config: Self = Self::start(item, visual.as_ref().or(item.visual.as_ref()), find_rest);
 
     config
       .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
@@ -152,6 +161,13 @@ impl IconRenderConfig {
       look: self.look,
       density,
     }
+  }
+
+  /// Where `item` drawn from the model at `visual` starts from.
+  fn start(item: &Item, visual: Option<&XrayLogicalPath>, find_rest: &dyn Fn(&XrayLogicalPath) -> ModelRest) -> Self {
+    Self::from(IconView::of_category(item.category, || {
+      visual.map(find_rest).unwrap_or_default()
+    }))
   }
 
   fn parse_look(name: &str) -> Result<RenderObjectLook, String> {

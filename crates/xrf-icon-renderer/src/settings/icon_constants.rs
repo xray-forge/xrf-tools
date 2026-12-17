@@ -1,6 +1,6 @@
 use xrf_setting_schema::{SettingNode, SettingSchema};
 
-use crate::settings::{IconPresetEntry, IconSettings, IconView, IconViewEntry};
+use crate::settings::{IconPresetEntry, IconSettings, IconView};
 
 /// How an icon's model may be turned, and between which bounds.
 #[xrf_ipc::constant]
@@ -12,12 +12,6 @@ pub(crate) fn icon_view_schema() -> SettingNode {
 #[xrf_ipc::constant]
 pub(crate) fn default_icon_view() -> IconView {
   IconView::default()
-}
-
-/// How each kind of item is turned until one is given a view of its own.
-#[xrf_ipc::constant]
-pub(crate) fn icon_views() -> Vec<IconViewEntry> {
-  IconViewEntry::list_all()
 }
 
 /// Pixels a cell is offered to be drawn with on each side.

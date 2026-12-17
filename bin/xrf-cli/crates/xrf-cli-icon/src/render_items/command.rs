@@ -11,12 +11,12 @@ use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, Generic
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, ModelFiles, OffscreenRenderer};
+use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, ModelFiles, ModelRest, OffscreenRenderer};
 use xrf_item::{Item, ItemIconRender, ItemList};
 use xrf_job::JobScope;
 use xrf_ltx::{Ltx, LtxResolution};
 use xrf_output::OutputOptions;
-use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
+use xrf_vfs::{XrayLogicalPath, XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
 use crate::icon_rendering::IconRendering;
@@ -30,11 +30,17 @@ pub(crate) struct RenderItemsCommand;
 impl RenderItemsCommand {
   /// How `item` is drawn: as the flags given say, then as the configs `ltx` do where they are asked, then as its
   /// category is; `None` where those configs keep it from being drawn.
-  fn read_render(matches: &ArgMatches, ltx: &Ltx, item: &Item) -> XrfResult<Option<IconRenderConfig>> {
+  fn read_render(
+    matches: &ArgMatches,
+    ltx: &Ltx,
+    search: &XraySearch,
+    item: &Item,
+  ) -> XrfResult<Option<IconRenderConfig>> {
+    let find_rest = |path: &XrayLogicalPath| ModelRest::find(path, search);
     let config: Option<IconRenderConfig> = if matches.get_flag("use-config") {
-      IconRenderConfig::read_item(ltx, item)?
+      IconRenderConfig::read_item(ltx, item, &find_rest)?
     } else {
-      Some(IconRenderConfig::of_category(item.category))
+      Some(IconRenderConfig::of_item(item, &find_rest))
     };
     let Some(mut config) = config else {
       return Ok(None);
@@ -134,7 +140,7 @@ impl GenericCommand for RenderItemsCommand {
     let renders: Vec<(&Item, IconRenderConfig)> = selected
       .iter()
       .filter_map(|item| {
-        Self::read_render(matches, &configs.ltx, item)
+        Self::read_render(matches, &configs.ltx, files.get_search(), item)
           .transpose()
           .map(|render| render.map(|render| (*item, render)))
       })

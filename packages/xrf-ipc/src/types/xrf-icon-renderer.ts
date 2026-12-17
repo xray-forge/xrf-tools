@@ -1,6 +1,5 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
-import { ItemCategory } from "#/types/xrf-item";
 import { RenderObjectLook } from "#/types/xrf-renderer-contract";
 import { SettingNode } from "#/types/xrf-setting-schema";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
@@ -76,39 +75,6 @@ export const ICON_PRESETS: Array<IconPresetEntry> = [
     },
     preset: "darkMetal",
   },
-];
-
-/** How each kind of item is turned until one is given a view of its own. */
-export const ICON_VIEWS: Array<IconViewEntry> = [
-  { category: "artefacts", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "artefactContainers", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "food", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "drink", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "medicine", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "devices", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "tools", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "repair", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "parts", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "miscellaneous", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "notes", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "quest", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "upgrades", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "helmets", view: { fieldOfView: 24.0, margin: 0.04, pitch: 45.0, roll: 0.0, yaw: 180.0 } },
-  { category: "attachments", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "outfitsLight", view: { fieldOfView: 24.0, margin: 0.04, pitch: 10.0, roll: 0.0, yaw: 0.0 } },
-  { category: "outfitsMedium", view: { fieldOfView: 24.0, margin: 0.04, pitch: 10.0, roll: 0.0, yaw: 0.0 } },
-  { category: "outfitsHeavy", view: { fieldOfView: 24.0, margin: 0.04, pitch: 10.0, roll: 0.0, yaw: 0.0 } },
-  { category: "ammo", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "melee", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: -68.0 } },
-  { category: "pistols", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 } },
-  { category: "shotguns", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 } },
-  { category: "smg", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 } },
-  { category: "rifles", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 } },
-  { category: "sniperRifles", view: { fieldOfView: 24.0, margin: 0.04, pitch: 14.0, roll: 0.0, yaw: 112.0 } },
-  { category: "explosives", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "weaponAddons", view: { fieldOfView: 24.0, margin: 0.04, pitch: 0.0, roll: 0.0, yaw: 90.0 } },
-  { category: "weaponsMiscellaneous", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
-  { category: "other", view: { fieldOfView: 24.0, margin: 0.04, pitch: 30.0, roll: 0.0, yaw: 30.0 } },
 ];
 
 /** How an icon's model may be turned, and between which bounds. */
@@ -217,10 +183,4 @@ export type IconView = {
   fieldOfView: number | null;
   /** The share of the picture kept empty along each edge. */
   margin: number | null;
-};
-
-/** Icon view table row: how a kind of item is turned until one is given a view of its own. */
-export type IconViewEntry = {
-  category: ItemCategory;
-  view: IconView;
 };

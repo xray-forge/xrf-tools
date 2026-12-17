@@ -4,7 +4,7 @@ use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
-use xrf_icon_renderer::IconRenderConfig;
+use xrf_icon_renderer::{IconRenderConfig, IconView};
 use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconRender, ItemIconSource};
 use xrf_math::Rect;
 
@@ -59,7 +59,7 @@ fn catalog() -> GameItemCatalog {
       icon_render: ItemIconRender::Category,
       addons: None,
     },
-    render: Some(IconRenderConfig::of_category(ItemCategory::Food)),
+    render: Some(IconRenderConfig::from(IconView::SMALL)),
     class: String::from("II_FOOD"),
     name: String::from("Bread loaf"),
     description: vec![String::from("Fresh.")],

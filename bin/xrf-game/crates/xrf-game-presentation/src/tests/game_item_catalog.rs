@@ -2,7 +2,7 @@
 
 use xrf_game_config::ConfigFile;
 use xrf_game_settings::GameItemPictureSource;
-use xrf_icon_renderer::IconRenderConfig;
+use xrf_icon_renderer::{IconRenderConfig, IconView, ModelRest};
 use xrf_item::{Item, ItemCategory, ItemIconSource};
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
@@ -87,7 +87,12 @@ fn catalog() -> GameItemCatalog {
   strings.insert("st_bread_descr", "%c[d_cyan]Fresh.%c[default]\\nKeeps a day.");
   strings.insert("st_wpn_ak74", "AK-74");
 
-  GameItemCatalog::of_system(&ConfigFile::parse("system.ltx", SYSTEM).unwrap(), &strings, &|_| false)
+  GameItemCatalog::of_system(
+    &ConfigFile::parse("system.ltx", SYSTEM).unwrap(),
+    &strings,
+    &|_| false,
+    &|_| ModelRest::default(),
+  )
 }
 
 #[test]
@@ -185,11 +190,16 @@ fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
     );
     let strings: TranslationTable = TranslationTable::default();
 
-    GameItemCatalog::of_system(&ConfigFile::parse("system.ltx", &system).unwrap(), &strings, &|_| false)
-      .get("wpn_gold")
-      .expect("the rifle is listed")
-      .render
-      .clone()
+    GameItemCatalog::of_system(
+      &ConfigFile::parse("system.ltx", &system).unwrap(),
+      &strings,
+      &|_| false,
+      &|_| ModelRest::default(),
+    )
+    .get("wpn_gold")
+    .expect("the rifle is listed")
+    .render
+    .clone()
   };
 
   assert_eq!(render_of("none", ""), None);
@@ -204,7 +214,7 @@ fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
   for wrong in ["[icon_gold]\nyaw = 999\n", "[icon_gold]\nyaww = 10\n", ""] {
     assert_eq!(
       render_of("icon_gold", wrong),
-      Some(IconRenderConfig::of_category(ItemCategory::Rifles))
+      Some(IconRenderConfig::from(IconView::WEAPON))
     );
   }
 }

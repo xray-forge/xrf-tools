@@ -146,9 +146,12 @@ export class VisualItemsService {
     if (this.opened === item && this.item) {
       const { density, look } = this.iconService.settings;
       const defaults: IVisualIconSettings = this.iconDefaults;
+      const isLookGiven: boolean = item.iconRender.kind === EItemIconRender.SECTION && render !== null;
 
       // A density suits a run of items, and a look those whose configs give none; a view suits only its own kind.
-      this.iconService.setSettings(toVisualIconSettings({ ...defaults, density, look: render ? defaults.look : look }));
+      this.iconService.setSettings(
+        toVisualIconSettings({ ...defaults, density, look: isLookGiven ? defaults.look : look })
+      );
       this.iconService.setShown(true);
     }
   }
@@ -193,21 +196,21 @@ export class VisualItemsService {
     });
   }
 
-  /** Reads how the configs draw an item just opened, latest wins, where they say. */
+  /** Reads how an item just opened is drawn, by its configs or else by its kind and model, latest wins. */
   @LatestFlow()
   private *readRender(item: IVisualItem): TFlow {
     const roots: Maybe<XrayRoots> = this.browseService.roots.snapshot?.value;
 
     this.render = null;
 
-    if (!roots || item.iconRender.kind !== EItemIconRender.SECTION) {
+    if (!roots) {
       return;
     }
 
     const completion: TCommandCompletion<IconRenderConfig> = yield* this.reporter.run({
       command: () => visualsCommands.readIconRender(roots, item.section),
       failure: "Could not read how the item's icon is drawn",
-      name: "Read icon section",
+      name: "Read icon render",
       subject: item.section,
     });
 

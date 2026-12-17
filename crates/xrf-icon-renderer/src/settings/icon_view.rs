@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use xrf_item::ItemCategory;
 use xrf_setting_schema::SettingSchema;
 
+use crate::settings::ModelRest;
+
 /// How a model is turned towards an icon's viewer, and how it fills the picture.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, SettingSchema)]
@@ -31,25 +33,30 @@ impl IconView {
   pub const BLADE: Self = Self::turned(-68.0, 14.0);
   /// The side of what is long and flat, as a scope is.
   pub const SIDE: Self = Self::turned(90.0, 0.0);
-  /// The front of an outfit, whose model lies folded on its back: from above, a little off upright to keep its depth.
-  pub const OUTFIT: Self = Self::turned(180.0, 80.0);
-  /// The face of a helmet, midway between those whose models stand and those whose models lie on their backs.
-  pub const HELMET: Self = Self::turned(180.0, 45.0);
+  /// The front of what is worn, where its model stands.
+  pub const FRONT: Self = Self::turned(180.0, 10.0);
+  /// The same front where the model lies on its back: from above, a little off upright to keep its depth.
+  pub const FRONT_UP: Self = Self::turned(180.0, 80.0);
   /// Three quarters from above, which shows a small thing's top and two sides.
   pub const SMALL: Self = Self::turned(30.0, 30.0);
 
-  /// Every kind of item's own view, until an item is given another.
-  pub const fn of_category(category: ItemCategory) -> Self {
+  /// The view an item of `category` has until it is given another. What is worn is seen from its front, wherever that
+  /// faces as its model rests: `find_rest` is asked for nothing else.
+  pub fn of_category(category: ItemCategory, find_rest: impl FnOnce() -> ModelRest) -> Self {
     match category {
       ItemCategory::Melee => Self::BLADE,
-      ItemCategory::Helmets => Self::HELMET,
       ItemCategory::Pistols
       | ItemCategory::Shotguns
       | ItemCategory::Smg
       | ItemCategory::Rifles
       | ItemCategory::SniperRifles => Self::WEAPON,
       ItemCategory::WeaponAddons => Self::SIDE,
-      ItemCategory::OutfitsLight | ItemCategory::OutfitsMedium | ItemCategory::OutfitsHeavy => Self::OUTFIT,
+      ItemCategory::OutfitsLight | ItemCategory::OutfitsMedium | ItemCategory::OutfitsHeavy | ItemCategory::Helmets => {
+        match find_rest() {
+          ModelRest::Standing => Self::FRONT,
+          ModelRest::Lying => Self::FRONT_UP,
+        }
+      }
       _ => Self::SMALL,
     }
   }

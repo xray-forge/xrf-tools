@@ -3,10 +3,8 @@ import {
   DEFAULT_ICON_VIEW,
   ICON_DENSITIES,
   ICON_VIEW_SCHEMA,
-  ICON_VIEWS,
   IconRenderConfig,
   IconView,
-  IconViewEntry,
 } from "@xrf/ipc/types/xrf-icon-renderer";
 import { Item } from "@xrf/ipc/types/xrf-item";
 import {
@@ -138,8 +136,8 @@ export const DEFAULT_VISUAL_ICON_SETTINGS: IVisualIconSettings = {
 
 /**
  * @param item - Item an icon is of, or none for a model opened as no item.
- * @param render - How its configs draw it, or none where they do not say.
- * @returns What its icon starts from: the cells its configs give it, drawn as they say or else seen as its kind is.
+ * @param render - How it is drawn, or none where that did not read.
+ * @returns What its icon starts from: the cells its configs give it, drawn so or else as a model of no item is.
  */
 export function getDefaultVisualIconSettings(
   item: Nullable<Item>,
@@ -149,12 +147,9 @@ export function getDefaultVisualIconSettings(
     return DEFAULT_VISUAL_ICON_SETTINGS;
   }
 
-  const view: Maybe<IconView> =
-    render?.view ?? ICON_VIEWS.find((it: IconViewEntry) => it.category === item.category)?.view;
-
   return {
     ...DEFAULT_VISUAL_ICON_SETTINGS,
-    ...(view as Maybe<TVisualIconView>),
+    ...(render?.view as Maybe<TVisualIconView>),
     columns: item.icon.cells.columns,
     look: (render?.look as Maybe<TVisualIconLook>) ?? DEFAULT_VISUAL_ICON_SETTINGS.look,
     rows: item.icon.cells.rows,
