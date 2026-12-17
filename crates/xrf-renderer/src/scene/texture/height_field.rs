@@ -57,46 +57,59 @@ impl HeightField {
     } else {
       -1.0
     };
-    let mut slope_x: (Vec<f32>, Vec<f32>) = (slopes.iter().map(|it| it.0).collect(), vec![0.0; slopes.len()]);
-    let mut slope_y: (Vec<f32>, Vec<f32>) = (slopes.iter().map(|it| it.1 * sign).collect(), vec![0.0; slopes.len()]);
+    // Both slopes are real, so one transform carries the two: across as its real part, down as its imaginary one.
+    let mut real: Vec<f32> = slopes.iter().map(|it| it.0).collect();
+    let mut imaginary: Vec<f32> = slopes.iter().map(|it| it.1 * sign).collect();
 
-    Self::transform_2d(
-      width,
-      height,
-      (&mut slope_x.0, &mut slope_x.1),
-      FourierDirection::Forward,
-    );
-    Self::transform_2d(
-      width,
-      height,
-      (&mut slope_y.0, &mut slope_y.1),
-      FourierDirection::Forward,
-    );
+    Self::transform_2d(width, height, (&mut real, &mut imaginary), FourierDirection::Forward);
+    Self::project_slopes(width, height, (&mut real, &mut imaginary), (low_cut, high_cut));
+    Self::transform_2d(width, height, (&mut real, &mut imaginary), FourierDirection::Inverse);
 
+    real
+  }
+
+  /// Turns the transform of both slopes, across as its real part and down as its imaginary one, into that of the
+  /// nearest surface's heights in place, relief faded as [`Self::integrate_normals`] has it.
+  ///
+  /// A real map's wave and the one running the other way are each other's conjugates. So the two values at such a pair
+  /// tell the slopes apart, and one calculation gives the heights at both.
+  fn project_slopes(
+    width: usize,
+    height: usize,
+    (real, imaginary): (&mut [f32], &mut [f32]),
+    (low_cut, high_cut): (f32, f32),
+  ) {
     // The forward difference's own frequency response, so the heights' differences give back the slopes exactly.
-    let mut surface: (Vec<f32>, Vec<f32>) = (vec![0.0; slopes.len()], vec![0.0; slopes.len()]);
     let across: Vec<(f32, f32)> = (0..width).map(|column| Self::difference(column, width)).collect();
 
     for row in 0..height {
       let (across_y, along_y): (f32, f32) = Self::difference(row, height);
       let waves_y: f32 = Self::get_waves(row, height);
+      let opposite_row: usize = (height - row) % height * width;
 
       for (column, &(across_x, along_x)) in across.iter().enumerate() {
         let index: usize = row * width + column;
+        let opposite: usize = opposite_row + (width - column) % width;
 
-        if index == 0 {
+        if opposite < index {
           continue;
         }
 
         let weight: f32 = across_x * across_x + along_x * along_x + across_y * across_y + along_y * along_y;
 
+        // The mean, which slopes say nothing of.
         if weight <= f32::EPSILON {
+          (real[index], imaginary[index]) = (0.0, 0.0);
+          (real[opposite], imaginary[opposite]) = (0.0, 0.0);
+
           continue;
         }
 
+        let px: f32 = f32::midpoint(real[index], real[opposite]);
+        let py: f32 = (imaginary[index] - imaginary[opposite]) * 0.5;
+        let qx: f32 = f32::midpoint(imaginary[index], imaginary[opposite]);
+        let qy: f32 = (real[opposite] - real[index]) * 0.5;
         // conj(d_x) P + conj(d_y) Q over |d_x|² + |d_y|², the broadest and the finest waves faded by Gaussian passes.
-        let (px, py) = (slope_x.0[index], slope_x.1[index]);
-        let (qx, qy) = (slope_y.0[index], slope_y.1[index]);
         let waves: f32 = Self::get_waves(column, width).hypot(waves_y);
         let broad: f32 = if low_cut > 0.0 {
           1.0 - (-(waves / low_cut).powi(2)).exp()
@@ -109,20 +122,13 @@ impl HeightField {
           1.0
         };
         let kept: f32 = broad * fine;
+        let height_real: f32 = (across_x * px + along_x * py + across_y * qx + along_y * qy) / weight * kept;
+        let height_imaginary: f32 = (across_x * py - along_x * px + across_y * qy - along_y * qx) / weight * kept;
 
-        surface.0[index] = (across_x * px + along_x * py + across_y * qx + along_y * qy) / weight * kept;
-        surface.1[index] = (across_x * py - along_x * px + across_y * qy - along_y * qx) / weight * kept;
+        (real[opposite], imaginary[opposite]) = (height_real, -height_imaginary);
+        (real[index], imaginary[index]) = (height_real, height_imaginary);
       }
     }
-
-    Self::transform_2d(
-      width,
-      height,
-      (&mut surface.0, &mut surface.1),
-      FourierDirection::Inverse,
-    );
-
-    surface.0
   }
 
   /// Heights scaled into nought to one about a half: the mean at a half, the larger of the farthest above and below it,
@@ -266,7 +272,7 @@ impl HeightField {
   /// `twiddles` of their length, a power of two.
   ///
   /// - What: the eight lines are a lane each, so one step of the transform is done for all of them at once.
-  /// - Why: the six passes over a texture are most of what its heights cost. Beside each other the lines need no
+  /// - Why: the four passes over a texture are most of what its heights cost. Beside each other the lines need no
   ///   shuffling, where a vector along one line would. Arrays of eight are left one value at a time where a program is
   ///   linked for size, as ours are.
   /// - Gain: the heights of a 2048² bump take 0.6 of the time on an M3 Pro, with the same bits.
