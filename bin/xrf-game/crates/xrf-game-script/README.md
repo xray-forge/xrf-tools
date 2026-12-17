@@ -11,7 +11,7 @@ with no system and no script runtime. Game crates may depend on it alongside `xr
   or a table ordered by key, so saves always read them in one order.
 - **`CallbackKind`** lists X-Ray's `GameObject::ECallbackType` in monolith's order, including every optional kind its
   build enables (58 in all), each found by its `callback` table name. A `CallbackSet` holds one bit per kind. The
-  callback functions live outside the saved state; a load sets them again from the binder.
+  callback functions live outside the saved state, and a save keeps only the kinds: a load clears the functions.
 
 ## Checks
 

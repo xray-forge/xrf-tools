@@ -21,7 +21,7 @@ use crate::script::script_module::ScriptModule;
 
 /// Every hook the game calls, as typed fields resolved once at game start: each system's own, the before-hit guards
 /// scripts bind by monolith's global names, the global event callbacks by kind, and the binder classes by name. A step
-/// calls the function a field holds, with no lookup by name and no type check.
+/// calls the function a field holds, with no type check, and looks up by name only a bound object's binder class.
 #[derive(Clone, Default)]
 pub struct ResolvedHooks {
   pub alife: AlifeHooks,
@@ -38,7 +38,7 @@ pub struct ResolvedHooks {
   pub(crate) before_hit: BeforeHitGuards,
   /// Callbacks told every object's events of a kind, in registration order.
   pub(crate) callbacks: BTreeMap<CallbackKind, Vec<Arc<ScriptCallback>>>,
-  /// Binder classes' updates by class name, looked up only when an object is bound.
+  /// Binder classes' updates by class name, which each bound object's row names.
   pub(crate) binders: BTreeMap<String, Arc<BinderUpdate>>,
 }
 

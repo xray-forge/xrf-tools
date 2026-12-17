@@ -3,7 +3,7 @@ use xrf_game_archive::Archived;
 use crate::callback::callback_kind::CallbackKind;
 
 /// The callback kinds a script set on one object (`set_callback` with a function), one bit per kind by its place in
-/// monolith's order. The functions themselves live outside the state; a load sets them again from the binder.
+/// monolith's order. The functions themselves live outside the state, so a save keeps only their kinds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Archived)]
 pub struct CallbackSet {
   bits: u64,

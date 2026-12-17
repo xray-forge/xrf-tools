@@ -6,6 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use xrf_game_archive::StateReadNote;
 use xrf_game_contract::{Hit, MovementAction, MovementInputKind};
 use xrf_game_health::CreatureDeath;
 use xrf_game_loop::LoopStepper;
@@ -32,6 +33,7 @@ use crate::state::game_attack_command::GameAttackCommand;
 use crate::state::game_command::GameCommand;
 use crate::state::game_control::GameControl;
 use crate::state::game_event::GameEvent;
+use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_world_command::GameWorldCommand;
 
@@ -273,6 +275,90 @@ fn a_guards_binder_bytes_and_named_values_move_the_digest_and_its_binder_updates
     "the binder updated each tick after binding"
   );
   assert_ne!(GameStateDigest::of(0, bound), GameStateDigest::of(0, passed));
+}
+
+/// How often `object`'s `actor_binder` updated it in `game`.
+fn count_updates(game: &GameState, object: ObjectId) -> f64 {
+  match value(game, (object, "updates")) {
+    Some(ScriptValue::Number(updates)) => *updates,
+    _ => 0.0,
+  }
+}
+
+/// Puts the save `body` in place of `stepper`'s state, as a load between ticks does, at the tick it was saved.
+fn load(stepper: &mut LoopStepper<GameState>, (tick, body): (u64, &[u8])) {
+  stepper
+    .restore(tick, |game: &mut GameState| {
+      let (saved, notes): (GameSaved, Vec<StateReadNote>) = game.read_saved(body)?;
+
+      assert!(notes.is_empty(), "{notes:?}");
+
+      game.load_saved(saved)
+    })
+    .expect("loaded");
+}
+
+/// A load updates the objects the save bound, in the game that saved it and in a new one, and none bound since; the
+/// callbacks set since are gone with their state, and a class no script defines leaves its object bound and not
+/// updated.
+#[test]
+fn a_load_updates_the_objects_the_save_bound_and_none_bound_since() {
+  let (mut game, stalker): (GameState, ObjectId) = scripted(&binding());
+
+  assert!(game.open_scripts(0).bind(player_id(), "actor_binder"));
+
+  let mut stepper: LoopStepper<GameState> = new_stepper(game);
+
+  run(&mut stepper, Vec::new(), 2);
+
+  let tick: u64 = stepper.get_time().tick;
+  let state: &GameState = stepper.get_state();
+  let body: Vec<u8> = state
+    .take_saved()
+    .encode(&state.static_data.get_state_keys())
+    .expect("a save");
+
+  assert_eq!(count_updates(state, player_id()), 2.0);
+
+  stepper
+    .restore(tick, |game: &mut GameState| {
+      let mut api: GameObjectApi<'_> = game.open_scripts(tick);
+
+      assert!(api.bind(stalker, "actor_binder"));
+      assert!(api.set_callback(stalker, CallbackKind::Hit, Some(Arc::new(|_, _, _| {}))));
+
+      Ok(())
+    })
+    .expect("bound");
+  run(&mut stepper, Vec::new(), 1);
+  assert_eq!(count_updates(stepper.get_state(), stalker), 1.0);
+
+  load(&mut stepper, (tick, &body));
+  assert!(stepper.get_state().script_callbacks.is_empty());
+  run(&mut stepper, Vec::new(), 3);
+  assert_eq!(count_updates(stepper.get_state(), player_id()), 5.0, "in place");
+  assert_eq!(count_updates(stepper.get_state(), stalker), 0.0, "bound only since");
+
+  let mut opened: LoopStepper<GameState> = new_stepper(scripted(&binding()).0);
+
+  load(&mut opened, (tick, &body));
+  run(&mut opened, Vec::new(), 3);
+  assert_eq!(count_updates(opened.get_state(), player_id()), 5.0, "in a new state");
+
+  let mut unscripted: LoopStepper<GameState> = new_stepper(scripted(&ScriptModule::default()).0);
+
+  load(&mut unscripted, (tick, &body));
+  run(&mut unscripted, Vec::new(), 3);
+  assert_eq!(count_updates(unscripted.get_state(), player_id()), 2.0, "no such class");
+  assert!(
+    unscripted
+      .get_state()
+      .world
+      .stores
+      .scripts
+      .binders
+      .contains(player_id())
+  );
 }
 
 #[test]

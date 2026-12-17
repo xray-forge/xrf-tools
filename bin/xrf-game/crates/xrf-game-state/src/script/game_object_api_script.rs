@@ -5,7 +5,7 @@ use xrf_game_script::{CallbackKind, CallbackSet, NamedStore, ScriptBinder, Scrip
 use xrf_game_world::{Persistent, Store};
 
 use crate::script::game_object_api::GameObjectApi;
-use crate::script::script_callbacks::{BinderUpdate, ScriptCallback};
+use crate::script::script_callbacks::ScriptCallback;
 
 impl GameObjectApi<'_> {
   /// Returns the value object `id` keeps as `name`; `None` when it keeps none.
@@ -46,11 +46,7 @@ impl GameObjectApi<'_> {
   /// Binds object `id` to binder class `class`, whose update runs for it each tick while it is online; false for no
   /// such object or class. A rebound object keeps the bytes its binder saved.
   pub fn bind(&mut self, id: ObjectId, class: &str) -> bool {
-    let Some(update): Option<Arc<BinderUpdate>> = self.hooks.binders.get(class).map(Arc::clone) else {
-      return false;
-    };
-
-    if self.world.objects.get_records().get(id).is_none() {
+    if !self.hooks.binders.contains_key(class) || self.world.objects.get_records().get(id).is_none() {
       return false;
     }
 
@@ -65,7 +61,6 @@ impl GameObjectApi<'_> {
       },
       self.tick,
     );
-    self.callbacks.set_binder(id, update);
 
     true
   }

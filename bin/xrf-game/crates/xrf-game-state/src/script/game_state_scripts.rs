@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -5,7 +6,9 @@ use xrf_game_contract::Hit;
 use xrf_game_health::{CreatureDamage, CreatureDeath};
 use xrf_game_hooks::Hook;
 use xrf_game_objects::ObjectId;
+use xrf_game_script::ScriptBinder;
 use xrf_game_weapons::{WeaponEvent, WeaponEventKind};
+use xrf_game_world::{Persistent, Store};
 use xrf_spawn::AlifeClass;
 
 use crate::script::before_hit_guards::{BeforeHitGuard, BeforeHitGuards};
@@ -163,26 +166,47 @@ impl GameState {
     self.fire_callbacks(fired, tick);
   }
 
-  /// Runs every bound online object's binder update over the tick's `step`, in id order, as the script update phase.
+  /// Runs every bound online object's binder update over the tick's `step`, in id order, as the script update phase:
+  /// the update of the class its row names, none for a class no script defines. With no object bound it does nothing.
   pub(crate) fn step_script_update(&mut self, step: Duration, tick: u64) {
-    if !self.script_callbacks.has_binders() {
+    let binders: &Store<ScriptBinder, Persistent> = &self.world.stores.scripts.binders;
+
+    if binders.is_empty() {
       return;
     }
 
-    let binders: Vec<(ObjectId, Arc<BinderUpdate>)> = self
-      .script_callbacks
-      .get_binders()
-      .into_iter()
+    // Listed before the world opens, so an object a binder binds updates from the next tick.
+    let updates: Vec<(ObjectId, Arc<BinderUpdate>)> = binders
+      .iter()
       .filter(|(object, _)| self.world.objects.is_online(*object))
+      .filter_map(|(object, binder)| Some((object, Arc::clone(self.hooks.binders.get(&binder.class)?))))
       .collect();
     let mut api: GameObjectApi<'_> = self.open_scripts(tick);
 
-    for (object, update) in binders {
+    for (object, update) in updates {
       api.enter(object);
       update(&mut api, object, step);
     }
 
     api.close();
+  }
+
+  /// Warns, in one line, of the binder classes bound objects name and no script defines, as a save from a game with
+  /// other scripts may: their objects keep their rows and are not updated.
+  pub(crate) fn warn_unknown_binders(&self) {
+    let unknown: BTreeSet<&str> = self
+      .world
+      .stores
+      .scripts
+      .binders
+      .iter()
+      .map(|(_, binder)| binder.class.as_str())
+      .filter(|class| !self.hooks.binders.contains_key(*class))
+      .collect();
+
+    if !unknown.is_empty() {
+      log::warn!("Objects bound to binder classes no script defines are not updated: {unknown:?}");
+    }
   }
 
   /// Fires each of `events` on its object in order, the world open to scripts until the last returns.

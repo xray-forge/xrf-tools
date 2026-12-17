@@ -4,6 +4,7 @@ use xrf_game_movement::Movement;
 use xrf_game_world::GameWorld;
 
 use crate::phase::game_channels::GameChannels;
+use crate::script::script_callbacks::ScriptCallbacks;
 use crate::state::game_saved::GameSaved;
 use crate::state::game_state::GameState;
 use crate::state::game_stores::GameStores;
@@ -45,8 +46,8 @@ impl GameState {
       channels: _,
       // Functions resolved at the game's start, which no step writes; what scripts keep lives in the world's stores.
       hooks: _,
-      // Functions scripts set on objects: the kinds set and the binder classes are saved in the world's script stores,
-      // from which a load sets the functions again.
+      // Callback functions scripts set on objects, which a load clears: the world's script stores save only the kinds
+      // set.
       script_callbacks: _,
     } = self;
 
@@ -97,7 +98,9 @@ impl GameState {
   /// Puts `saved` in place of the parts a save keeps, between ticks, on the level the game plays: the saved walkers
   /// stand in the level's physics again where and as they stood, the walking actors and obstacles of the state replaced
   /// leave it, and the next sync stands the obstacles anew. What one tick hands the next starts empty; the view keeps
-  /// the recoil it was saved with, as everything saved is put back as it was.
+  /// the recoil it was saved with, as everything saved is put back as it was. Saved binders update by their classes,
+  /// one no script defines warned of; the callback functions scripts set on objects are cleared, as a save keeps only
+  /// their kinds.
   ///
   /// # Errors
   ///
@@ -139,6 +142,8 @@ impl GameState {
     self.rules = rules;
     self.level.entered = entered;
     self.channels = GameChannels::default();
+    self.script_callbacks = ScriptCallbacks::default();
+    self.warn_unknown_binders();
 
     // The state is the save's from here: a walker of the replaced one the physics world no longer holds is a fault,
     // logged, that refuses nothing.
