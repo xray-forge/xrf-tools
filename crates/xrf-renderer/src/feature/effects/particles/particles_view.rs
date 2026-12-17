@@ -55,11 +55,10 @@ impl ParticlesView {
   }
 
   /// Appends an effect's quads as `sprite` faces them: to its equation's batch where `drawing` blends, and to a
-  /// distortion run where it distorts and a quad reaches the screen of `view_projection`.
+  /// distortion run where it distorts and a quad reaches the screen.
   pub(crate) fn push_effect(
     &mut self,
     sprite: &ParticleSprite,
-    view_projection: Mat4,
     effect: &ParticleEffectInstance,
     surface: u32,
     drawing: &ParticleSurface,
@@ -82,7 +81,7 @@ impl ParticlesView {
       }
     }
 
-    if is_distorting && self.cover_distortion(view_projection, first..end) {
+    if is_distorting && self.cover_distortion(sprite.get_view_projection(), first..end) {
       match self.distortion_runs.last_mut() {
         Some(last) if last.end == first => last.end = end,
         _ => self.distortion_runs.push(first..end),

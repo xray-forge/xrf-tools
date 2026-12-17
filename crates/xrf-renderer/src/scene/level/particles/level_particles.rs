@@ -19,13 +19,13 @@ use xrf_renderer_contract::{
 use xrf_renderer_core::{ProxyHandle, ProxyStore};
 
 use crate::feature::effects::particles::particles_view::ParticlesView;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_sprite::ParticleSprite;
 use crate::scene::level::particles::particle_surface::ParticleSurface;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
 use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
-use crate::scene::level::particles::placed::placed_objects::PlacedObjects;
 use crate::scene::texture::texture_cache::TextureCache;
 use crate::scene::texture::texture_role::TextureRole;
 use crate::thread::frame_task::FrameTask;
@@ -67,6 +67,16 @@ struct ParticleStep {
   finished: Vec<(ProxyHandle<RenderEmitter>, PlacedEffect)>,
   report: RenderParticlesReport,
   time: f32,
+}
+
+/// One effect a view draws: how far from its eye, its surface by index and record, and the sprites its quads are
+/// filled by.
+struct DrawnEffect<'a> {
+  distance_squared: f32,
+  effect: &'a ParticleEffectInstance,
+  surface: u32,
+  drawing: &'a ParticleSurface,
+  sprite: &'a ParticleSprite,
 }
 
 /// What the frames since the last report came to.
@@ -173,17 +183,10 @@ impl LevelParticles {
     });
   }
 
-  /// Places an emitter at the handle the world allocated, nothing playing at it yet.
-  pub(crate) fn add_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, transform: Mat4, seed: i32) {
+  /// Places an emitter at the handle the world allocated.
+  pub(crate) fn add_emitter(&mut self, handle: ProxyHandle<RenderEmitter>, emitter: ParticleEmitterProxy) {
     self.settle();
-    self.emitters.insert(
-      handle,
-      ParticleEmitterProxy {
-        transform,
-        seed,
-        objects: PlacedObjects::default(),
-      },
-    );
+    self.emitters.insert(handle, emitter);
   }
 
   /// Takes an emitter out with whatever plays at it.
@@ -248,7 +251,7 @@ impl LevelParticles {
 
   /// Starts stepping every playing effect on the frame's `pool` to engine time `time`: every frame one any of
   /// `frustums` reaches, as it is drawn, and else as often as the engine's scheduler would by its distance from the
-  /// `actor`'s eye.
+  /// `actor`'s eye. A first-person one moves every frame, no frustum being the first-person lens's.
   ///
   /// Engine time never runs back, unlike the level's clock. Does nothing while particles are not drawn.
   pub(crate) fn start_simulation(
@@ -289,10 +292,14 @@ impl LevelParticles {
       let mut due: Vec<(&mut ParticleObject, bool)> = emitters
         .as_mut_slice()
         .iter_mut()
-        .flat_map(|emitter| emitter.objects.iter_mut())
-        .filter_map(|object| {
+        .flat_map(|emitter| {
+          let is_first_person: bool = emitter.is_first_person;
+
+          emitter.objects.iter_mut().map(move |object| (object, is_first_person))
+        })
+        .filter_map(|(object, is_first_person)| {
           let bounds: ParticleBounds = object.get_instance().get_bounds();
-          let is_in_view: bool = frustums.iter().any(|frustum| Self::is_in_view(frustum, bounds));
+          let is_in_view: bool = is_first_person || frustums.iter().any(|frustum| Self::is_in_view(frustum, bounds));
 
           object.is_due(now, is_in_view).then_some((object, is_in_view))
         })
@@ -375,8 +382,15 @@ impl LevelParticles {
   }
 
   /// Fills a view's quads with the effects in its camera, far to near, once the frame's step is in (`settle`); none
-  /// while particles are not drawn in it.
-  pub(crate) fn fill(&self, view: &CameraView, options: &RenderViewOptions, into: &mut ParticlesView) {
+  /// while particles are not drawn in it. A first-person effect is filled whole where the view has a `first_person`
+  /// lens, which may see what its camera's frustum does not, and left out where it has none.
+  pub(crate) fn fill(
+    &self,
+    view: &CameraView,
+    first_person: Option<FirstPersonLens>,
+    options: &RenderViewOptions,
+    into: &mut ParticlesView,
+  ) {
     into.clear();
 
     let Some(level) = self.systems.as_ref() else {
@@ -389,15 +403,23 @@ impl LevelParticles {
 
     let eye: Vec3 = EngineSpace::mirror(view.position);
     let frustum: CameraFrustum = view.get_frustum();
-    let mut drawn: Vec<(f32, &ParticleEffectInstance, u32, &ParticleSurface)> = Vec::new();
+    let world_sprite: ParticleSprite = ParticleSprite::new(view);
+    let first_person_sprite: Option<ParticleSprite> =
+      first_person.map(|lens| ParticleSprite::new_first_person(view, lens));
+    let mut drawn: Vec<DrawnEffect<'_>> = Vec::new();
 
-    for effect in self
-      .emitters
-      .as_slice()
-      .iter()
-      .flat_map(|emitter| emitter.objects.iter())
-      .flat_map(|object| object.get_instance().get_effects())
-    {
+    for (is_first_person, effect) in self.emitters.as_slice().iter().flat_map(|emitter| {
+      emitter
+        .objects
+        .iter()
+        .flat_map(|object| object.get_instance().get_effects())
+        .map(move |effect| (emitter.is_first_person, effect))
+    }) {
+      let sprite: &ParticleSprite = match (is_first_person, &first_person_sprite) {
+        (false, _) => &world_sprite,
+        (true, Some(sprite)) => sprite,
+        (true, None) => continue,
+      };
       let Some(&surface) = level
         .surface_of
         .get(&(std::ptr::from_ref(effect.get_definition()) as usize))
@@ -407,22 +429,35 @@ impl LevelParticles {
       let drawing: &ParticleSurface = &level.surfaces[surface as usize];
       let is_drawing: bool = drawing.blend.is_some() || drawing.is_distorting;
 
-      if is_drawing && !effect.get_pool().is_empty() && Self::is_in_view(&frustum, effect.get_bounds()) {
+      if is_drawing
+        && !effect.get_pool().is_empty()
+        && (is_first_person || Self::is_in_view(&frustum, effect.get_bounds()))
+      {
         let (center, _) = effect.get_bounds().get_sphere();
 
-        drawn.push((center.distance_squared(eye), effect, surface, drawing));
+        drawn.push(DrawnEffect {
+          distance_squared: center.distance_squared(eye),
+          effect,
+          surface,
+          drawing,
+          sprite,
+        });
       }
     }
 
     // Far to near, as `mapSorted` draws what blends and `mapDistort` what distorts; every effect is sorted, as nothing
     // else orders them.
-    drawn.sort_by(|a, b| b.0.total_cmp(&a.0));
+    drawn.sort_by(|a, b| b.distance_squared.total_cmp(&a.distance_squared));
 
-    let sprite: ParticleSprite = ParticleSprite::new(view.view);
-    let view_projection: Mat4 = view.get_view_projection();
-
-    for (_, effect, surface, drawing) in drawn {
-      into.push_effect(&sprite, view_projection, effect, surface, drawing);
+    for DrawnEffect {
+      effect,
+      surface,
+      drawing,
+      sprite,
+      ..
+    } in drawn
+    {
+      into.push_effect(sprite, effect, surface, drawing);
     }
   }
 

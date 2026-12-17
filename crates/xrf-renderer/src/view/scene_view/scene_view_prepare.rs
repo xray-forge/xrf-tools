@@ -223,6 +223,7 @@ impl SceneView {
     .with_directional(&lighting.directional_lights);
 
     self.shared.camera = *view;
+    self.shared.first_person = frame.first_person;
     self.shared.sun_direction = lighting.get_sun_direction();
     // A view off the viewport draws the static scene textured, bumped as the view is, by the hemisphere's strength, and
     // never with parallax.

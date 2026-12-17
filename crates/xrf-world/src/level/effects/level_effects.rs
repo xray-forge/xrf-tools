@@ -330,6 +330,7 @@ impl LevelEffects {
           handle,
           transform,
           seed,
+          is_first_person: false,
         });
 
         PlacedEmitter::new(handle, placement.source, transform, placement.motion)

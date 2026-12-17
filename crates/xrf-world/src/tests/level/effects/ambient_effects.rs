@@ -45,7 +45,7 @@ fn effect(name: &str) -> ParticleEffect {
   }
 }
 
-fn library(names: &[&str]) -> ParticleLibrary {
+pub(super) fn library(names: &[&str]) -> ParticleLibrary {
   ParticleLibrary::from(ParticlesFile {
     header: ParticlesHeaderChunk { version: 1 },
     effects: ParticlesEffectsChunk {
@@ -153,6 +153,7 @@ impl AmbientScene {
           handle,
           transform,
           seed,
+          is_first_person: false,
         } => {
           self.emitters.insert(
             handle,

@@ -4,6 +4,7 @@ use xrf_dlss::Dlss;
 use xrf_renderer_contract::{CameraView, RenderLevelWeather, RenderLighting, RenderRect, RenderViewOptions};
 
 use crate::pass::level_passes::LevelPasses;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::texture::weather_textures::WeatherTextures;
 
 /// What a view readies its frame from: the GPU and its passes, the camera, the sizes the frame is drawn, resolved and
@@ -14,6 +15,8 @@ pub(crate) struct ViewPrepare<'a> {
   pub dlss: Option<&'a Dlss>,
   pub passes: LevelPasses<'a>,
   pub view: &'a CameraView,
+  /// The lens it draws first-person places through; none where it draws none.
+  pub first_person: Option<FirstPersonLens>,
   /// Texels the frame is drawn at.
   pub drawn: (u32, u32),
   /// Texels the frame is resolved at, past any upscaler.

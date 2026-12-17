@@ -3,17 +3,23 @@ use std::f32::consts::FRAC_PI_2;
 use xrf_math::EPS_S;
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_particles::{Particle, ParticleEffectFlags, ParticleEffectInstance};
-use xrf_renderer_contract::EngineSpace;
+use xrf_renderer_contract::{CameraView, EngineSpace};
 
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::scene::level::particles::particle_vertex::ParticleVertex;
 
 /// `CParticleEffect::ParticleRenderStream`: an effect's particles as quads, each filled as `FillSprite` fills it in
-/// engine space, facing the camera or aligned to its path, then mirrored into renderer space.
+/// engine space, facing the camera or aligned to its path, then mirrored into renderer space; and the lens its view
+/// draws them through.
 pub(crate) struct ParticleSprite {
   /// `Device.vCameraTop`, `vCameraRight` and `vCameraDirection`, in engine space.
   top: Vec3,
   right: Vec3,
   direction: Vec3,
+  /// From its quads' corners to where the view draws them.
+  view_projection: Mat4,
+  /// What every corner carries (`ParticleVertex::flags`).
+  flags: u32,
 }
 
 /// `m_APDefaultRotation`'s default: the angles a still particle aligned to its path faces by.
@@ -23,15 +29,31 @@ const DEFAULT_ALIGNMENT: Vec3 = Vec3::new(-FRAC_PI_2, 0.0, 0.0);
 const CHANNEL: f32 = 255.0;
 
 impl ParticleSprite {
-  /// The camera's screen axes and facing, out of its view in renderer space.
-  pub(crate) fn new(view: Mat4) -> Self {
-    let camera: Mat4 = view.inverse();
+  /// The sprites `view` draws through its own lens, its screen axes and facing taken out of it.
+  pub(crate) fn new(view: &CameraView) -> Self {
+    let camera: Mat4 = view.view.inverse();
 
     Self {
       top: EngineSpace::mirror(camera.y_axis.truncate()),
       right: EngineSpace::mirror(camera.x_axis.truncate()),
       direction: EngineSpace::mirror(-camera.z_axis.truncate()),
+      view_projection: view.get_view_projection(),
+      flags: 0,
     }
+  }
+
+  /// The sprites `view` draws through its first-person `lens`.
+  pub(crate) fn new_first_person(view: &CameraView, lens: FirstPersonLens) -> Self {
+    Self {
+      view_projection: lens.get_view_projection(view),
+      flags: ParticleVertex::IS_FIRST_PERSON,
+      ..Self::new(view)
+    }
+  }
+
+  /// From its quads' corners to where the view draws them.
+  pub(crate) fn get_view_projection(&self) -> Mat4 {
+    self.view_projection
   }
 
   /// Appends an effect's quads, four corners a particle, each corner naming the surface it draws with.
@@ -84,16 +106,16 @@ impl ParticleSprite {
         (self.top, self.right)
       };
 
-      Self::fill(vertices, m, top, right, (lt, rb), radius, surface);
+      self.fill(vertices, m, (top, right), (lt, rb), radius, surface);
     }
   }
 
   /// `FillSprite`: the quad's corners about the particle along two axes, turned by its rotation, in `QuadIB`'s order.
   fn fill(
+    &self,
     vertices: &mut Vec<ParticleVertex>,
     m: &Particle,
-    top: Vec3,
-    right: Vec3,
+    (top, right): (Vec3, Vec3),
     (lt, rb): (Vec2, Vec2),
     radius: Vec2,
     surface: u32,
@@ -109,7 +131,7 @@ impl ParticleSprite {
       color,
       uv,
       surface,
-      _pad: 0,
+      flags: self.flags,
     };
 
     vertices.push(corner(-b, Vec2::new(lt.x, rb.y)));
@@ -166,16 +188,20 @@ impl ParticleSprite {
 mod tests {
   use xrf_math::glam;
   use xrf_math::glam::Vec3;
+  use xrf_renderer_contract::CameraView;
 
   use super::ParticleSprite;
 
   #[test]
   fn takes_the_cameras_axes_into_engine_space() {
     // Looking down renderer `-z` is looking down engine `+z`.
-    let sprite: ParticleSprite = ParticleSprite::new(glam::camera::rh::view::look_at_mat4(
+    let sprite: ParticleSprite = ParticleSprite::new(&CameraView::new(
       Vec3::ZERO,
-      Vec3::new(0.0, 0.0, -1.0),
-      Vec3::Y,
+      glam::camera::rh::view::look_at_mat4(Vec3::ZERO, Vec3::new(0.0, 0.0, -1.0), Vec3::Y),
+      60.0,
+      1.0,
+      0.1,
+      100.0,
     ));
 
     assert!((sprite.direction - Vec3::Z).length() < 1e-6);

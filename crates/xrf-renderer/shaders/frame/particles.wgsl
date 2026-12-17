@@ -24,6 +24,9 @@ enable wgpu_binding_array;
 
 const SURFACE_IS_CLAMPED: u32 = 1u;
 
+// A corner's flag: its quad is drawn through the first-person lens, as its emitter's first-person object is.
+const CORNER_IS_FIRST_PERSON: u32 = 1u;
+
 // `DEPTH_EPSILON`: metres a particle stands in front of the scene before it is faded at all.
 const DEPTH_EPSILON: f32 = 0.1;
 
@@ -42,6 +45,8 @@ struct ParticleVarying {
   // The light on a covering sprite at its corner (`vs_particle_covering`); nothing for any other, or under the engine's
   // light, which lights no sprite.
   @location(4) light: vec3<f32>,
+  // Its corner's flags, which its whole quad shares.
+  @location(5) @interpolate(flat) flags: u32,
 };
 
 // The corner of its quad a vertex draws.
@@ -49,17 +54,29 @@ fn particle_corner(index: u32) -> ParticleVertex {
   return vertices[index / 6u * 4u + QUAD_INDICES[index % 6u]];
 }
 
-// A quad's corner as the engine fills it, under the `light` on it.
+// A quad's corner as the engine fills it, under the `light` on it. A first-person one stands truly in the world and is
+// shown where the first-person lens sees it, at the first-person objects' depth; a view drawing none collapses it.
 fn corner_varying(corner: ParticleVertex, light: vec3<f32>) -> ParticleVarying {
-  let world: vec4<f32> = vec4<f32>(corner.position, 1.0);
+  let is_first_person: bool = (corner.flags & CORNER_IS_FIRST_PERSON) != 0u;
+  var world: vec4<f32> = vec4<f32>(corner.position, 1.0);
   var out: ParticleVarying;
 
+  if (is_first_person) {
+    world = vec4<f32>(camera_first_person_world((camera.view * world).xyz, camera.view), 1.0);
+  }
+
   out.clip = camera.view_projection * world;
+
+  if (is_first_person) {
+    out.clip = camera_first_person_clip(out.clip);
+  }
+
   out.uv = corner.uv;
   out.color = unpack4x8unorm(corner.color);
   out.view_position = (camera.view * world).xyz;
   out.surface = corner.surface;
   out.light = light;
+  out.flags = corner.flags;
 
   return out;
 }
@@ -155,7 +172,12 @@ fn particle_texel(in: ParticleVarying) -> vec4<f32> {
 
   // `USE_SOFT_PARTICLES`: faded by how far the scene behind stands past it.
   let stored: f32 = textureLoad(depth_target, vec2<i32>(in.clip.xy), 0);
-  let behind: f32 = -camera_view_position(in.clip.xy, stored).z;
+  var behind: f32 = -camera_view_position(in.clip.xy, stored).z;
+
+  if ((in.flags & CORNER_IS_FIRST_PERSON) != 0u) {
+    behind = camera_first_person_distance(stored);
+  }
+
   var space: f32 = behind + in.view_position.z - DEPTH_EPSILON;
 
   if (stored <= 0.0 || space < -2.0 * DEPTH_EPSILON) {

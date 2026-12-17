@@ -42,6 +42,7 @@ use crate::pass::view::light_view::LightView;
 use crate::pass::view::noise_turn::NoiseTurn;
 use crate::pass::window::backdrop_uniform::BackdropUniform;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
+use crate::scene::level::particles::particle_vertex::ParticleVertex;
 use crate::scene::static_scene::draw::slot::static_row::StaticRow;
 use crate::scene::static_scene::draw::slot::static_slot::StaticSlot;
 use crate::scene::static_scene::draw::static_batch::StaticBatch;
@@ -429,14 +430,18 @@ fn the_flares_draw_the_gradient_at_its_instance() {
   );
 }
 
-/// The particles read a surface's flags as Rust writes them.
+/// The particles read a surface's and a corner's flags as Rust writes them.
 #[test]
-fn the_particles_read_a_surface_s_flags_as_rust_writes_them() {
+fn the_particles_read_a_surface_s_and_a_corner_s_flags_as_rust_writes_them() {
   let library: ShaderLibrary = ShaderLibrary::default();
 
   assert_eq!(
     get_constant(&library, "frame/particles", "SURFACE_IS_CLAMPED"),
     ParticleSurfaceRecord::IS_CLAMPED
+  );
+  assert_eq!(
+    get_constant(&library, "frame/particles", "CORNER_IS_FIRST_PERSON"),
+    ParticleVertex::IS_FIRST_PERSON
   );
 }
 

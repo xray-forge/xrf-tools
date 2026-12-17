@@ -20,6 +20,7 @@ use crate::frame::time_slicing::time_slice_owner::TimeSliceOwner;
 use crate::frame::time_slicing::time_slice_scheduler::TimeSliceScheduler;
 use crate::frame::timing::frame_phases::FramePhases;
 use crate::pass::view::camera_uniform::CameraUniform;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::scene::level::level_scene::LevelScene;
@@ -692,6 +693,7 @@ impl RenderThread {
       gpu.context.dlss.get(),
     );
     let drawn: CameraView = view.jittered(jitter, Vec2::new(drawn_rect.width as f32, drawn_rect.height as f32));
+    let first_person: Option<FirstPersonLens> = FirstPersonLens::of(&view, first_person);
     let motion: ViewMotion = view_state.next_motion(&view, drawn.get_view_projection(), jumps);
 
     view_state.set_fade(fade);
@@ -754,6 +756,7 @@ impl RenderThread {
           dlss: gpu.context.dlss.get(),
           passes: gpu.get_level_passes(shaders),
           view: &view,
+          first_person,
           drawn: (drawn_rect.width, drawn_rect.height),
           resolved,
           output: rect,

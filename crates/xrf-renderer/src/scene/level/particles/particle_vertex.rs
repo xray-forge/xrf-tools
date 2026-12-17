@@ -12,10 +12,14 @@ pub(crate) struct ParticleVertex {
   pub uv: Vec2,
   /// Its effect's surface, by its index among the level's particle surfaces.
   pub surface: u32,
-  pub _pad: u32,
+  /// What its emitter is drawn as: [`Self::IS_FIRST_PERSON`], or nothing.
+  pub flags: u32,
 }
 
 impl ParticleVertex {
   /// Corners a quad writes, which `QuadIB` draws as two triangles.
   pub(crate) const CORNERS: u32 = 4;
+
+  /// It is drawn through the view's first-person lens, its position its true place all the same.
+  pub(crate) const IS_FIRST_PERSON: u32 = 1 << 0;
 }

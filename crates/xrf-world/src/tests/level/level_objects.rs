@@ -396,7 +396,7 @@ fn merges_nothing_while_the_provider_revision_holds() {
 }
 
 /// Creates a movable hosted prop, as `hosted` does.
-fn movable(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
+pub(super) fn movable(key: u64, visual: &Arc<str>, x: f32) -> WorldHostObject {
   WorldHostObject {
     mobility: WorldObjectMobility::Movable,
     ..hosted(key, visual, x)
@@ -523,7 +523,7 @@ fn stands_a_hosted_object_again_once_when_its_bone_visibility_changes() {
 }
 
 /// Creates a first-person hosted object no group holds, as `hosted` does, hanging from a bone of `parent` when given.
-fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> WorldHostObject {
+pub(super) fn first_person(key: u64, visual: &Arc<str>, parent: Option<u64>) -> WorldHostObject {
   WorldHostObject {
     group: None,
     mobility: WorldObjectMobility::FirstPerson,
@@ -594,15 +594,15 @@ fn stands_first_person_objects_unestimated_and_leaves_an_attached_one_to_its_par
 type Lighting = Option<StaticObjectHemisphere>;
 
 /// Hosted objects streamed from `LevelObjects` alone, each frame a chosen step after the last.
-struct Streamed {
-  objects: LevelObjects,
-  animation: LevelAnimation,
+pub(super) struct Streamed {
+  pub objects: LevelObjects,
+  pub animation: LevelAnimation,
   provider: Arc<TestObjectProvider>,
 }
 
 impl Streamed {
   /// Streams `hosted` over a level whose sky a roof three metres up covers beyond five metres along `x`.
-  fn start(hosted: Vec<WorldHostObject>) -> Self {
+  pub(super) fn start(hosted: Vec<WorldHostObject>) -> Self {
     let workers: RenderWorkers = create_workers();
     let corners: [Vec3; 4] = [
       Vec3::new(5.0, 3.0, -500.0),
@@ -651,7 +651,7 @@ impl Streamed {
   }
 
   /// Streams frames with no time between them until `until` holds, returning their updates.
-  fn stream_until(&mut self, until: impl Fn(&Self) -> bool) -> Vec<RenderSceneUpdate> {
+  pub(super) fn stream_until(&mut self, until: impl Fn(&Self) -> bool) -> Vec<RenderSceneUpdate> {
     let started: Instant = Instant::now();
     let mut updates: Vec<RenderSceneUpdate> = Vec::new();
 
@@ -669,7 +669,7 @@ impl Streamed {
   }
 
   /// Returns the object at `key`.
-  fn find(&self, key: u64) -> &WantedObject {
+  pub(super) fn find(&self, key: u64) -> &WantedObject {
     self
       .objects
       .find_object(WorldObjectKey::new(key))

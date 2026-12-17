@@ -237,6 +237,7 @@ impl LevelAmbientEffects {
       handle: emitter,
       transform: Mat4::from_translation(eye + offset),
       seed: FIRST_EFFECT_SEED + self.played,
+      is_first_person: false,
     });
     updates.push(RenderSceneUpdate::PlayEffect {
       handle: emitter,

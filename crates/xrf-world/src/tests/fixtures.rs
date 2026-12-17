@@ -12,7 +12,9 @@ use xrf_renderer_contract::{
   RenderAssetSource, RenderLevelAiMap, RenderLevelDetails, RenderLevelHelpers, RenderLevelParticles, RenderLevelSource,
   RenderLevelSpawn, RenderLoadFailure, RenderSpawnModel, RenderSpawnModels,
 };
-use xrf_visual::{HemiEstimator, LightsDescription, SectorPackage, VisualBounds, VisualDescription, VisualPackage};
+use xrf_visual::{
+  AnimatedSkeleton, HemiEstimator, LightsDescription, SectorPackage, VisualBounds, VisualDescription, VisualPackage,
+};
 
 use crate::contract::world_viewport_event::WorldViewportEvent;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
@@ -68,6 +70,8 @@ pub(crate) struct TestLevelSource {
   pub spawn: Option<RenderLevelSpawn>,
   /// Visuals it reads as empty models, every other one failing; none by default.
   pub visuals: Vec<String>,
+  /// What its visuals play motions on, by name, every other one failing; none by default.
+  pub skeletons: HashMap<String, Arc<AnimatedSkeleton>>,
   /// How long reading a batch of models takes, likewise.
   pub models_delay: Duration,
   /// Whether a batch of models fails as a whole rather than visual by visual.
@@ -90,6 +94,7 @@ impl Default for TestLevelSource {
       hemi: None,
       spawn: None,
       visuals: Vec::new(),
+      skeletons: HashMap::new(),
       models_delay: Duration::ZERO,
       is_models_failing: false,
     }
@@ -227,6 +232,10 @@ impl WorldLevelSource for TestLevelSource {
         })
         .collect(),
     })
+  }
+
+  fn read_animations(&self, visual: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
+    self.skeletons.get(visual).cloned().ok_or_else(Self::none)
   }
 
   fn read_details(&self) -> XrfResult<Option<RenderLevelDetails>> {

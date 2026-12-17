@@ -5,6 +5,7 @@ use xrf_renderer_contract::{
 };
 use xrf_renderer_core::ShaderStruct;
 
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::light_view::LightView;
 use crate::pass::view::view_motion::ViewMotion;
 use crate::scene::static_scene::draw::static_selection::StaticSelection;
@@ -78,13 +79,6 @@ pub(crate) struct CameraUniform {
 const SELECTION_ROWS: usize = 32;
 
 impl CameraUniform {
-  /// The share of the depth range nearest the eye a first-person place draws in, the depth `rmNear`'s viewport gives
-  /// hud models.
-  const FIRST_PERSON_DEPTH: f32 = 0.02;
-
-  /// The first-person lens's near plane in metres, `R_VIEWPORT_NEAR`, which X-Ray's hud projection is built with.
-  const FIRST_PERSON_NEAR: f32 = 0.005;
-
   /// What a viewport's own camera draws the static scene with by its `options`: textured, bumped, the hemisphere's
   /// strength, then the surfaces' bits (steep, the parallax, bumps and heights debug views, parallax occlusion, the
   /// sampled mip's debug view, the terrain's details hex tiled).
@@ -189,23 +183,9 @@ impl CameraUniform {
     self
   }
 
-  /// The same camera drawing first-person places through a lens of `field_of_view` vertical degrees, or leaving them
-  /// out without one or where its own lens has parallel rays.
-  pub(crate) fn with_first_person(mut self, field_of_view: Option<f32>) -> Self {
-    let is_perspective: bool = self.projection.w_axis.w != 1.0;
-    let Some(field_of_view) = field_of_view.filter(|it| *it > 0.0 && is_perspective) else {
-      self.first_person = Vec4::ZERO;
-
-      return self;
-    };
-    let focal: f32 = 1.0 / (field_of_view.to_radians() * 0.5).tan();
-
-    self.first_person = Vec4::new(
-      focal / self.projection.y_axis.y,
-      Self::FIRST_PERSON_DEPTH,
-      Self::FIRST_PERSON_NEAR,
-      1.0,
-    );
+  /// The same camera drawing first-person places through `lens`, or leaving them out without one.
+  pub(crate) fn with_first_person(mut self, lens: Option<FirstPersonLens>) -> Self {
+    self.first_person = lens.map_or(Vec4::ZERO, FirstPersonLens::to_uniform);
     self
   }
 

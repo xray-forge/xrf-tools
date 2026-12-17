@@ -225,9 +225,12 @@ impl SceneView {
       .features
       .lights
       .write_lights(&mut *encoder, &scene.lights, &scene.light_shadows, &asks.lights);
-    scene
-      .particles
-      .fill(&self.shared.camera, options, &mut self.features.particles);
+    scene.particles.fill(
+      &self.shared.camera,
+      self.shared.first_person,
+      options,
+      &mut self.features.particles,
+    );
     self.features.particles.upload(device, &mut *encoder);
   }
 

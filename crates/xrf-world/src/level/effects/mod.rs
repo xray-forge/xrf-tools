@@ -12,6 +12,7 @@ pub(crate) mod placed_emitter;
 pub(crate) mod placed_world;
 pub(crate) mod socket_effect;
 pub(crate) mod socket_effects;
+pub(crate) mod socket_place;
 pub(crate) mod socket_places;
 pub(crate) mod socket_systems;
 pub(crate) mod zone_fast_modes;

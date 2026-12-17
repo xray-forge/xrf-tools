@@ -101,6 +101,7 @@ struct ParticleVertex {
   color: u32,
   uv: vec2<f32>,
   surface: u32,
+  flags: u32,
 }
 
 struct ParticleSurface {

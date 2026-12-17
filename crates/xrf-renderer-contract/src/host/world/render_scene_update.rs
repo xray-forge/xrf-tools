@@ -42,11 +42,13 @@ pub enum RenderSceneUpdate {
   /// A part of the level, once read whole, in place of any read before.
   SetPart(RenderLevelPart),
   /// A particle emitter, where it stands in engine space, which particles run in, and the seed its effects' runs start
-  /// from, nothing playing at it yet.
+  /// from, nothing playing at it yet. A first-person one stands at its true place all the same, its particles drawn
+  /// through the first-person lens among the first-person objects, and in no view without that lens.
   AddEmitter {
     handle: ProxyHandle<RenderEmitter>,
     transform: Mat4,
     seed: i32,
+    is_first_person: bool,
   },
   /// Takes an emitter out with whatever plays at it.
   RemoveEmitter(ProxyHandle<RenderEmitter>),

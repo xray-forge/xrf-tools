@@ -3,6 +3,7 @@ use xrf_renderer_contract::{RenderLevelPart, RenderModelFailure, RenderSceneUpda
 use crate::feature::scene::ai_map::ai_map_level::AiMapLevel;
 use crate::scene::level::level_scene::LevelScene;
 use crate::scene::level::page::helpers::level_helpers::LevelHelpers;
+use crate::scene::level::particles::placed::particle_emitter_proxy::ParticleEmitterProxy;
 use crate::scene::level::particles::placed::particle_stop::ParticleStop;
 use crate::scene::static_scene::item::static_item_context::StaticItemContext;
 
@@ -71,7 +72,10 @@ impl LevelScene {
           handle,
           transform,
           seed,
-        } => self.particles.add_emitter(handle, transform, seed),
+          is_first_person,
+        } => self
+          .particles
+          .add_emitter(handle, ParticleEmitterProxy::new(transform, seed, is_first_person)),
         RenderSceneUpdate::RemoveEmitter(handle) => self.particles.remove_emitter(handle),
         RenderSceneUpdate::PlayEffect { handle, effect, name } => {
           self.particles.play(handle, effect, &name, self.engine_time);

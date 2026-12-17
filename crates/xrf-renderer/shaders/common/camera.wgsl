@@ -118,6 +118,19 @@ fn camera_first_person_clip(clip: vec4<f32>) -> vec4<f32> {
   return vec4<f32>(clip.xy, clip.w * (1.0 - share) + share * camera.first_person.z, clip.w);
 }
 
+// The distance along the view of the point a depth shows behind a first-person place, reversed: a first-person place's
+// own, whose depth `camera_first_person_clip` left in the nearest share of the range, or else what the camera sees.
+fn camera_first_person_distance(depth: f32) -> f32 {
+  let share: f32 = camera.first_person.y;
+  let past_share: f32 = depth - (1.0 - share);
+
+  if (past_share > 0.0) {
+    return share * camera.first_person.z / past_share;
+  }
+
+  return camera_view_distance(depth);
+}
+
 // The point of the view frustum under a viewport position at a depth, reversed: one is the near plane.
 fn camera_unproject(ndc: vec2<f32>, depth: f32) -> vec3<f32> {
   let point: vec4<f32> = camera.inverse_view_projection * vec4<f32>(ndc, depth, 1.0);

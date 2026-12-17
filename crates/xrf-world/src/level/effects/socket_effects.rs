@@ -11,6 +11,7 @@ use crate::host::object::world_host_effect::WorldHostEffect;
 use crate::host::object::world_host_light::WorldHostLight;
 use crate::level::effects::hosted_sockets::HostedSockets;
 use crate::level::effects::socket_effect::SocketEffect;
+use crate::level::effects::socket_place::SocketPlace;
 use crate::level::effects::socket_places::SocketPlaces;
 use crate::level::effects::socket_systems::SocketSystems;
 
@@ -21,6 +22,9 @@ const FIRST_EFFECT_SEED: i32 = 1 << 25;
 /// an emitter of its own, placed in engine space where particles run, moved with its socket while it follows one and
 /// let go once its particles have died; and each light placed in the scene every frame its host stands it, taken out
 /// the first frame it does not.
+///
+/// At a first-person socket an effect stands at its true place, its particles being drawn through the first-person lens
+/// as its object is, while a light stands where the lens shows the socket, as it lights the world around it.
 pub(crate) struct SocketEffects {
   playing: Vec<SocketEffect>,
   /// The placed lights standing, by their host's keys, and the buffer the next frame's are gathered in.
@@ -66,10 +70,10 @@ impl SocketEffects {
     });
 
     for effect in &self.playing {
-      if let Some(transform) = effect.following.as_ref().and_then(|socket| places.find(socket)) {
+      if let Some(place) = effect.following.as_ref().and_then(|socket| places.find(socket)) {
         updates.push(RenderSceneUpdate::MoveEmitter {
           handle: effect.emitter,
-          transform: EngineSpace::mirror_transform(transform),
+          transform: EngineSpace::mirror_transform(place.transform),
           velocity: Vec3::ZERO,
         });
       }
@@ -114,7 +118,12 @@ impl SocketEffects {
       return;
     }
 
-    let Some(transform) = places.find(&effect.socket) else {
+    let Some(SocketPlace {
+      transform,
+      is_first_person,
+      ..
+    }) = places.find(&effect.socket)
+    else {
       return;
     };
     let emitter: ProxyHandle<RenderEmitter> = systems.emitters.allocate();
@@ -124,6 +133,7 @@ impl SocketEffects {
       handle: emitter,
       transform: EngineSpace::mirror_transform(transform),
       seed: FIRST_EFFECT_SEED.wrapping_add(self.played),
+      is_first_person,
     });
     updates.push(RenderSceneUpdate::PlayEffect {
       handle: emitter,
@@ -136,12 +146,12 @@ impl SocketEffects {
     });
   }
 
-  /// Places each of `lights` where its socket stands, and takes out each light standing before that is not among them.
+  /// Places each of `lights` where its socket shows, and takes out each light standing before that is not among them.
   fn stand(&mut self, updates: &mut Vec<RenderSceneUpdate>, lights: &[WorldHostLight], places: &mut SocketPlaces<'_>) {
     self.standing.clear();
 
     for light in lights {
-      let Some(transform) = places.find(&light.socket) else {
+      let Some(SocketPlace { shown, .. }) = places.find(&light.socket) else {
         continue;
       };
       let handle: ProxyHandle<RenderPlacedLight> = match self.lights.remove(&light.key) {
@@ -151,7 +161,7 @@ impl SocketEffects {
 
       updates.push(RenderSceneUpdate::SetLight {
         handle,
-        light: Self::describe(light, transform.w_axis.truncate()),
+        light: Self::describe(light, shown),
       });
       self.standing.insert(light.key, handle);
     }

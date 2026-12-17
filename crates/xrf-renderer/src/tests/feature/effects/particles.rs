@@ -22,6 +22,7 @@ use crate::pass::frame_lighting::lighting_frame::LightingFrame;
 use crate::pass::frame_lighting::lighting_uniform::LightingUniform;
 use crate::pass::level_passes::LevelPasses;
 use crate::pass::view::camera_uniform::CameraUniform;
+use crate::pass::view::first_person_lens::FirstPersonLens;
 use crate::pass::view::view_binding::ViewBinding;
 use crate::scene::level::particles::particle_blend::ParticleBlend;
 use crate::scene::level::particles::particle_surface_record::ParticleSurfaceRecord;
@@ -77,6 +78,25 @@ fn read_half(bits: u16) -> f32 {
   }
 }
 
+/// Clears the whole of a depth target to `depth`.
+fn clear_depth(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, depth: f32) {
+  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
+
+  encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+    label: Some("particles test depth"),
+    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+      view,
+      depth_ops: Some(wgpu::Operations {
+        load: wgpu::LoadOp::Clear(depth),
+        store: wgpu::StoreOp::Store,
+      }),
+      stencil_ops: None,
+    }),
+    ..Default::default()
+  });
+  queue.submit([encoder.finish()]);
+}
+
 /// A cascade's map of one texel as near the sun as any, so everything it holds is in its shadow.
 fn create_shadow(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
   let texture: wgpu::Texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -90,21 +110,8 @@ fn create_shadow(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureVie
     view_formats: &[],
     texture_binding_view_dimension: None,
   });
-  let mut encoder: wgpu::CommandEncoder = device.create_command_encoder(&Default::default());
 
-  encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-    label: Some("particles test shadow"),
-    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-      view: &texture.create_view(&Default::default()),
-      depth_ops: Some(wgpu::Operations {
-        load: wgpu::LoadOp::Clear(1.0),
-        store: wgpu::StoreOp::Store,
-      }),
-      stencil_ops: None,
-    }),
-    ..Default::default()
-  });
-  queue.submit([encoder.finish()]);
+  clear_depth(device, queue, &texture.create_view(&Default::default()), 1.0);
 
   texture.create_view(&wgpu::TextureViewDescriptor {
     dimension: Some(wgpu::TextureViewDimension::D2Array),
@@ -112,20 +119,50 @@ fn create_shadow(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureVie
   })
 }
 
-/// What an empty scene holds where a mid grey sprite of `blend` fills the view, lit by `lighting` as `options` ask, the
-/// sun shadowed there or not.
-fn draw_sprite(
-  gpu: &GpuState,
-  shaders: &ShaderLibrary,
+/// A mid grey sprite filling a view, what lights it and what stands in its way.
+#[derive(Clone, Copy)]
+struct SpriteCase<'a> {
   blend: ParticleBlend,
-  options: &RenderViewOptions,
-  lighting: &RenderLighting,
+  options: &'a RenderViewOptions,
+  lighting: &'a RenderLighting,
+  /// Whether the sun is shadowed there.
   is_shadowed: bool,
-) -> Vec3 {
+  /// Metres ahead of the eye it stands.
+  distance: f32,
+  /// Whether its emitter is first-person.
+  is_first_person: bool,
+  /// The view's first-person lens.
+  lens: Option<FirstPersonLens>,
+  /// The depth the scene holds behind or before it; nothing by default.
+  depth: f32,
+}
+
+/// The view every sprite is drawn through.
+fn create_camera() -> CameraView {
+  CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.1, 100.0)
+}
+
+/// The depth a point `distance` metres straight ahead is stored at under `view_projection`.
+fn get_depth(view_projection: Mat4, distance: f32) -> f32 {
+  view_projection.project_point3(Vec3::new(0.0, 0.0, -distance)).z
+}
+
+/// What an empty scene holds once the case's sprite is drawn over it.
+fn draw_sprite(gpu: &GpuState, shaders: &ShaderLibrary, case: SpriteCase<'_>) -> Vec3 {
+  let SpriteCase {
+    blend,
+    options,
+    lighting,
+    is_shadowed,
+    distance,
+    is_first_person,
+    lens,
+    depth: stored,
+  } = case;
   let (device, queue): (&wgpu::Device, &wgpu::Queue) = (&gpu.context.device, &gpu.context.queue);
   let passes: LevelPasses<'_> = gpu.get_level_passes(shaders);
   let view: ViewBinding = ViewBinding::new(device, &gpu.view_layout);
-  let camera: CameraView = CameraView::new(Vec3::ZERO, Mat4::IDENTITY, 60.0, 1.0, 0.1, 100.0);
+  let camera: CameraView = create_camera();
   let mut encoder: FrameEncoder = FrameEncoder::new(device, FrameEncoder::create_belt(device));
 
   view.write(
@@ -141,7 +178,8 @@ fn draw_sprite(
       Vec4::ONE,
     )
     .with_physical_light(options)
-    .with_linear_scene(options.is_scene_linear()),
+    .with_linear_scene(options.is_scene_linear())
+    .with_first_person(lens),
   );
   queue.submit([encoder.finish().0]);
 
@@ -171,11 +209,15 @@ fn draw_sprite(
   let shadow: wgpu::TextureView = create_shadow(device, queue);
   let corners: [ParticleVertex; 4] =
     [(-10.0, -10.0), (-10.0, 10.0), (10.0, -10.0), (10.0, 10.0)].map(|(x, y)| ParticleVertex {
-      position: Vec3::new(x, y, -5.0),
+      position: Vec3::new(x, y, -distance),
       color: u32::MAX,
       uv: Vec2::splat(0.5),
       surface: 0,
-      _pad: 0,
+      flags: if is_first_person {
+        ParticleVertex::IS_FIRST_PERSON
+      } else {
+        0
+      },
     });
   let create_storage = |contents: &[u8]| -> wgpu::Buffer {
     device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -205,6 +247,9 @@ fn draw_sprite(
   });
   let scene_view: wgpu::TextureView = scene.create_view(&Default::default());
   let depth: wgpu::TextureView = ViewTargets::create_depth(device, (1, 1));
+
+  clear_depth(device, queue, &depth, stored);
+
   let batches: [ParticleBatch; 1] = [ParticleBatch {
     blend,
     first: 0,
@@ -296,7 +341,20 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
   for level in LEVELS {
     let options: RenderViewOptions = options_at(level);
     let draw = |blend: ParticleBlend, share: f32, is_shadowed: bool| {
-      draw_sprite(&gpu, &shaders, blend, &options, &noon_at(share), is_shadowed)
+      draw_sprite(
+        &gpu,
+        &shaders,
+        SpriteCase {
+          blend,
+          options: &options,
+          lighting: &noon_at(share),
+          is_shadowed,
+          distance: 5.0,
+          is_first_person: false,
+          lens: None,
+          depth: 0.0,
+        },
+      )
     };
 
     for blend in [
@@ -328,5 +386,88 @@ fn only_covering_sprites_show_the_light_on_them_and_only_under_linear_lighting()
         assert_eq!(shadowed, lit, "{case} in shadow");
       }
     }
+  }
+}
+
+// A first-person sprite stands among the first-person objects: no surface of the world covers it, a nearer first-person
+// one does, and it fades into a farther one by their true distances, as an ordinary sprite fades into the world. A view
+// without the lens draws none of it.
+#[test]
+fn first_person_sprites_draw_before_the_world_and_among_first_person_objects() {
+  let Some(context) = create_test_context("to draw with") else {
+    return;
+  };
+  let shaders: ShaderLibrary = ShaderLibrary::default();
+  let gpu: GpuState = build_test_gpu(context, &shaders).unwrap();
+  let camera: CameraView = create_camera();
+  let lens: FirstPersonLens = FirstPersonLens::of(&camera, Some(40.0)).expect("a lens over a perspective");
+  let options: RenderViewOptions = options_at(None);
+  let lighting: RenderLighting = noon_at(1.0);
+  let world_at = |distance: f32| get_depth(camera.get_view_projection(), distance);
+  let first_person_at = |distance: f32| get_depth(lens.get_view_projection(&camera), distance);
+
+  for blend in [ParticleBlend::Blend, ParticleBlend::Add] {
+    let ordinary: SpriteCase<'_> = SpriteCase {
+      blend,
+      options: &options,
+      lighting: &lighting,
+      is_shadowed: false,
+      distance: 0.5,
+      is_first_person: false,
+      lens: Some(lens),
+      depth: 0.0,
+    };
+    let first_person: SpriteCase<'_> = SpriteCase {
+      is_first_person: true,
+      ..ordinary
+    };
+    let draw = |case: SpriteCase<'_>, depth: f32| draw_sprite(&gpu, &shaders, SpriteCase { depth, ..case });
+    let whole: Vec3 = draw(ordinary, 0.0);
+
+    assert!(whole.min_element() > 0.0, "{blend:?}: {whole}");
+    assert_eq!(draw(first_person, 0.0), whole, "{blend:?} over nothing");
+    assert_eq!(
+      draw(ordinary, world_at(0.2)),
+      Vec3::ZERO,
+      "{blend:?} behind a world surface"
+    );
+    assert_eq!(
+      draw(first_person, world_at(0.2)),
+      whole,
+      "{blend:?} first-person behind a world surface"
+    );
+    assert_eq!(
+      draw(first_person, first_person_at(0.3)),
+      Vec3::ZERO,
+      "{blend:?} behind a first-person surface"
+    );
+
+    let faded: Vec3 = draw(ordinary, world_at(0.9));
+
+    assert!(
+      faded.min_element() > 0.0 && faded.cmplt(whole * 0.9).all(),
+      "{blend:?}: {faded} of {whole}"
+    );
+
+    for (behind, depth) in [("the world", world_at(0.9)), ("first-person", first_person_at(0.9))] {
+      let drawn: Vec3 = draw(first_person, depth);
+
+      assert!(
+        drawn.abs_diff_eq(faded, whole.max_element() * 0.02),
+        "{blend:?} before {behind}: {drawn} against {faded}"
+      );
+    }
+
+    assert_eq!(
+      draw(
+        SpriteCase {
+          lens: None,
+          ..first_person
+        },
+        0.0
+      ),
+      Vec3::ZERO,
+      "{blend:?} without the lens"
+    );
   }
 }
