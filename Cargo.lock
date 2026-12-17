@@ -9850,6 +9850,7 @@ dependencies = [
  "xrf-directories",
  "xrf-environment",
  "xrf-error",
+ "xrf-fs",
  "xrf-game-alife",
  "xrf-game-animation",
  "xrf-game-command",

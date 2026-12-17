@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
@@ -70,7 +69,7 @@ pub fn silent_audio() -> AudioServer {
 /// Returns an emptied directory for test `name` under the system temporary directory.
 pub fn temporary_directory(name: &str) -> PathBuf {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-{name}-{}", std::process::id()));
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 
   directory
 }

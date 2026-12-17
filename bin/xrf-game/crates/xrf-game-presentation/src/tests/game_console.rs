@@ -1,7 +1,6 @@
 //! Presentation's console played alone: settings and bindings, the server's commands wrapped into its own, the free
 //! camera and window input.
 
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -71,7 +70,7 @@ fn completes_a_name_from_the_settings_lent_to_it() {
 fn saves_the_settings_changed_here_once_and_says_so() {
   let directory: PathBuf = std::env::temp_dir().join(format!("xrf-game-console-save-{}", std::process::id()));
   let file: PathBuf = directory.join("settings.ltx");
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
   let mut played: Played = Played::new(GamePreset::High.get_settings(), vec![file.clone()]);
 
   assert_eq!(
@@ -98,7 +97,7 @@ fn saves_the_settings_changed_here_once_and_says_so() {
     vec!["No setting changed since the last save"]
   );
 
-  let _ = fs::remove_dir_all(&directory);
+  let _ = xrf_fs::remove_dir_all(&directory);
 }
 
 #[test]
