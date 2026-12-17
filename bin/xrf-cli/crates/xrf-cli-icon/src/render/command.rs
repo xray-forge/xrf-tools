@@ -8,7 +8,9 @@ use xrf_cli_core::arguments::{InputArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_error::XrfError;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconSettings, ModelFiles, OffscreenRenderer, SceneModel};
+use xrf_icon_renderer::{
+  IconModel, IconPicture, IconRenderConfig, IconSettings, IconView, ModelFiles, OffscreenRenderer, SceneModel,
+};
 use xrf_item::ItemCells;
 use xrf_ogf::OgfFile;
 use xrf_output::OutputOptions;
@@ -77,7 +79,7 @@ impl GenericCommand for RenderCommand {
       );
 
     XrayRootsArguments::declare_source(
-      IconViewArguments::declare(IconPictureArguments::declare(command)),
+      IconViewArguments::declare(IconPictureArguments::declare(command), Some(IconView::default())),
       XrayMountMode::ContainingInstallation,
     )
   }
@@ -87,7 +89,20 @@ impl GenericCommand for RenderCommand {
     let output: OutputOptions = context.get_output().clone();
     let source: &PathBuf = InputArgument::of(matches);
     let destination: &PathBuf = matches.get_one::<PathBuf>("dest").expect("Expected a destination");
-    let hidden: Vec<&String> = matches.get_many::<String>("hide-bone").unwrap_or_default().collect();
+    let mut config: IconRenderConfig = IconRenderConfig::from(IconView::default());
+
+    config.hidden_bones = matches
+      .get_many::<String>("hide-bone")
+      .unwrap_or_default()
+      .cloned()
+      .collect();
+    IconViewArguments::apply(matches, &mut config.view);
+    IconPictureArguments::apply(matches, &mut config)?;
+
+    if config.visual.is_some() {
+      return Err(XrfError::invalid("The model drawn is the one given, so no visual is set").into());
+    }
+
     let cells: ItemCells = ItemCells {
       columns: *matches.get_one::<u32>("columns").expect("Expected the columns"),
       rows: *matches.get_one::<u32>("rows").expect("Expected the rows"),
@@ -120,14 +135,12 @@ impl GenericCommand for RenderCommand {
       files.get_roots(),
     ));
 
-    if let Some(unknown) = hidden.iter().find(|bone| !model.has_bone(bone)) {
-      return Err(XrfError::not_found(format!("The model has no bone '{unknown}'")).into());
-    }
+    model.require_bones(&config.hidden_bones)?;
 
     let model: IconModel = IconModel::new(model, Arc::clone(files.get_vfs()), |bone| {
-      hidden.iter().any(|it| *it == bone)
+      config.hidden_bones.iter().any(|it| it == bone)
     })?;
-    let settings: IconSettings = IconPictureArguments::of(matches, IconViewArguments::of(matches));
+    let settings: IconSettings = config.to_settings(IconPictureArguments::get_density(matches));
     let mut renderer: OffscreenRenderer = IconRendering::start(&files)?;
     let icon: RgbaImage = renderer.get_icons().render(&model, &settings, cells)?;
 

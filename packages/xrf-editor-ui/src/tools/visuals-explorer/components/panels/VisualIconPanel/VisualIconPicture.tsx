@@ -17,6 +17,7 @@ import { VisualIconFrame } from "./VisualIconFrame";
 const ICON_SOURCE_LABELS: Record<ItemIconSource["kind"], string> = {
   [EItemIconSource.FILE]: "Own icon file",
   [EItemIconSource.RENDERED]: "Saved render",
+  [EItemIconSource.MODEL]: "Drawn by the game",
   [EItemIconSource.SHEET]: "Sheet icon",
 };
 

@@ -7,7 +7,7 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XrayVfsHost};
 
 use crate::picture::IconFingerprint;
 use crate::scene::{IconModel, ModelFiles, SceneModel};
-use crate::settings::{IconSettings, IconView};
+use crate::settings::{IconRenderConfig, IconSettings, IconView};
 use crate::tests::fixtures::board;
 
 #[test]
@@ -28,7 +28,7 @@ fn names_an_icon_by_all_it_is_drawn_from() {
 
     IconFingerprint::of(&model, settings, ItemCells { columns, rows: 1 }, [renderer; 32]).expect("the icon is named")
   };
-  let settings: IconSettings = IconSettings::of_category(ItemCategory::Rifles, 50);
+  let settings: IconSettings = IconRenderConfig::of_category(ItemCategory::Rifles).to_settings(50);
   let turned: IconSettings = IconSettings {
     view: IconView {
       yaw: settings.view.yaw + 1.0,

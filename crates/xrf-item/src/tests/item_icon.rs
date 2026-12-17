@@ -18,6 +18,7 @@ fn describe(icon: Option<ItemIcon>) -> String {
     ItemIconSource::File { texture } => format!("file {}", texture.as_str()),
     ItemIconSource::Rendered { texture } => format!("rendered {}", texture.as_str()),
     ItemIconSource::Sheet { cells } => format!("sheet {} {}", cells.x, cells.y),
+    ItemIconSource::Model => String::from("model"),
   }
 }
 
@@ -35,6 +36,19 @@ fn takes_its_own_file_then_a_rendered_picture_then_the_sheet() {
     "rendered textures\\ui\\item_icons\\wpn_ak74.dds"
   );
   assert_eq!(describe(icon_of(&format!("{CELLS}{PLACE}"), &[])), "sheet 25 4");
+}
+
+#[test]
+fn shows_its_model_alone_where_it_has_no_picture_but_says_how_to_draw_one() {
+  let render: &str = "inv_icon_render = icon_rifle\n";
+
+  assert_eq!(describe(icon_of(&format!("{CELLS}{PLACE}{render}"), &[])), "sheet 25 4");
+  assert_eq!(describe(icon_of(&format!("{CELLS}{render}"), &[])), "model");
+  assert_eq!(
+    icon_of(&format!("{CELLS}inv_icon_render =\n"), &[]),
+    None,
+    "an empty one names none"
+  );
 }
 
 #[test]

@@ -21,7 +21,7 @@ fn select(sections: &[&str], categories: &[ItemCategory]) -> Result<Vec<String>,
     sections: sections.iter().map(|it| String::from(*it)).collect(),
     categories: categories.to_vec(),
   }
-  .select(&items())
+  .select(&items(), |item| item.visual.is_some())
   .map(|items| items.into_iter().map(|it| it.section.clone()).collect())
   .map_err(|error| error.to_string())
 }

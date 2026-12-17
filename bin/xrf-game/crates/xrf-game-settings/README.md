@@ -22,7 +22,8 @@ in the store.
 - `render.gpu` is a choice of the machine's GPUs (`gpus`), written as the word its PCI vendor and device IDs make
   (`[render] gpu = 10de:2684`).
 - `item_pictures` at `model` draws the picture of an item its tree gives only a place on the inventory sheet from its
-  model, once, and keeps it on disk. An item with a picture file of its own, an outfit and ammo keep the tree's.
+  model, once, and keeps it on disk, whatever sort of item it is. An item with a picture file of its own keeps it, and
+  one with no place on the sheet is drawn at `sheet` too.
 - The audio volumes replace X-Ray's `snd_volume_eff` and `snd_volume_music`.
 
 ## Loading order
@@ -57,7 +58,7 @@ width = 1600
 height = 900
 ```
 
-- A value reads as the kind its schema describes (`GameSettingWords`): a flag (`true`, `on`, `yes`, `1` and their
+- A value reads as the kind its schema describes (`SettingWords`): a flag (`true`, `on`, `yes`, `1` and their
   opposites), a number, a variant (`pbr_neutral` or `pbrNeutral`), a supplied word, or a comma-separated list that
   replaces the whole list.
 - `none` leaves an optional setting unset, including supplied choices such as bindings.
@@ -86,9 +87,9 @@ writes to the first existing file in `files`, else creates the first.
 (`render`, `frameRate`, `limit`) and held as its group holds it. The console, the file and the store reach a setting
 through it by a dotted snake-case path, the keys in snake case:
 
-- `get_entries` lists every setting in path order, its value written in its words (`GameSettingWords::format`). The
+- `get_entries` lists every setting in path order, its value written in its words (`SettingWords::format`). The
   console's variables are these entries.
-- `set_entry(path, value)` reads `value` in the setting's words (`GameSettingWords::parse`), sets it and holds the
+- `set_entry(path, value)` reads `value` in the setting's words (`SettingWords::parse`), sets it and holds the
   settings to their bounds, answering the setting as it now reads, or says why it cannot, the settings unchanged.
   Every listed value sets back unchanged. A whole number reads from a fraction's text too (`300.0`), the access
   refusing one with a part after its point.

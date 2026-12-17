@@ -4,6 +4,7 @@ import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { AssetSource, SessionRestore } from "#/types/xrf-editor-core";
 import { SelectedVisualDescription, VisualsMeasureModelRequest } from "#/types/xrf-editor-visuals";
+import { IconRenderConfig } from "#/types/xrf-icon-renderer";
 import { Sphere } from "#/types/xrf-math";
 import { RenderObjectCapture, RenderViewportId } from "#/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
@@ -21,10 +22,12 @@ export enum EVisualsCommand {
   OPEN_BROWSE = "plugin:visuals|open_browse",
   OPEN_MODEL = "plugin:visuals|open_model",
   OPEN_MOTION = "plugin:visuals|open_motion",
+  READ_ICON_RENDER = "plugin:visuals|read_icon_render",
   RESTORE_BROWSE = "plugin:visuals|restore_browse",
   RESTORE_MODEL = "plugin:visuals|restore_model",
   SAVE_ICON = "plugin:visuals|save_icon",
   SHOW_MODEL = "plugin:visuals|show_model",
+  WRITE_ICON_SECTION = "plugin:visuals|write_icon_section",
 }
 
 /** Commands */
@@ -72,6 +75,9 @@ export const visualsCommands = {
    */
   openMotion: (sessionId: SessionId, motionId: SessionId, name: string) =>
     __TAURI_INVOKE<SessionSnapshot<VisualMotionBake>>(EVisualsCommand.OPEN_MOTION, { sessionId, motionId, name }),
+  /** How the configs of `roots` draw the icon of the item `section` from a model, read afresh from disk on the pool. */
+  readIconRender: (roots: XrayRoots, section: string) =>
+    __TAURI_INVOKE<IconRenderConfig>(EVisualsCommand.READ_ICON_RENDER, { roots, section }),
   /** The roots `tool` browses in the asking window, the newest it opened. */
   restoreBrowse: (tool: string) => __TAURI_INVOKE<SessionRestore<XrayRoots>>(EVisualsCommand.RESTORE_BROWSE, { tool }),
   /** The model `tool` holds in the asking window, the newest it opened, with its exact geometry identity. */
@@ -92,6 +98,9 @@ export const visualsCommands = {
    */
   showModel: (viewport: RenderViewportId, sessionId: SessionId | null, detail: number | null) =>
     __TAURI_INVOKE<number | null>(EVisualsCommand.SHOW_MODEL, { viewport, sessionId, detail }),
+  /** The section `name` an item's configs draw its icon by as `config` says, for an item to name (`inv_icon_render`). */
+  writeIconSection: (name: string, config: IconRenderConfig) =>
+    __TAURI_INVOKE<string>(EVisualsCommand.WRITE_ICON_SECTION, { name, config }),
 };
 
 /** What each command of the `visuals` plugin takes and resolves to, keyed by its wire name. */
@@ -111,11 +120,16 @@ export interface IVisualsCommandSignatures {
     typeof visualsCommands.openMotion,
     ["sessionId", "motionId", "name"]
   >;
+  [EVisualsCommand.READ_ICON_RENDER]: IIpcCommandSignature<typeof visualsCommands.readIconRender, ["roots", "section"]>;
   [EVisualsCommand.RESTORE_BROWSE]: IIpcCommandSignature<typeof visualsCommands.restoreBrowse, ["tool"]>;
   [EVisualsCommand.RESTORE_MODEL]: IIpcCommandSignature<typeof visualsCommands.restoreModel, ["tool"]>;
   [EVisualsCommand.SAVE_ICON]: IIpcCommandSignature<typeof visualsCommands.saveIcon, ["viewport", "capture", "path"]>;
   [EVisualsCommand.SHOW_MODEL]: IIpcCommandSignature<
     typeof visualsCommands.showModel,
     ["viewport", "sessionId", "detail"]
+  >;
+  [EVisualsCommand.WRITE_ICON_SECTION]: IIpcCommandSignature<
+    typeof visualsCommands.writeIconSection,
+    ["name", "config"]
   >;
 }

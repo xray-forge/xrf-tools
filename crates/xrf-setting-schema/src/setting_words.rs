@@ -1,18 +1,23 @@
-use xrf_setting_schema::{SettingField, SettingKind, SettingValue};
+use crate::access::setting_entry::SettingEntry;
+use crate::access::setting_value::SettingValue;
+use crate::setting_field::SettingField;
+use crate::setting_kind::SettingKind;
+use crate::setting_node::SettingNode;
+use crate::setting_schema::SettingSchema;
 
-use crate::game_settings::GameSettings;
-
-/// A setting's value as the console and the settings file write it, read by the kind its schema describes: a flag as
+/// A setting's value as a config file or a console writes it, read by the kind its schema describes: a flag as
 /// LTX writes one (`on`, `yes`, `1` and opposites too), a whole number or a fraction, a choice in snake case
 /// (`pbr_neutral`, its stored `pbrNeutral` taken too), a supplied choice as its word, a list comma-separated, and
 /// `none` for a setting unset where it may be.
-pub struct GameSettingWords;
+pub struct SettingWords;
 
-impl GameSettingWords {
-  /// Reads `text` as the value `field` takes, `field` as its schema describes it, a choice's values as stored
-  /// (`GameSettings::describe`, not the console's words of `GameSettingsGroup::describe_setting`); none for `none`, in
-  /// any case, where the field may be unset. A choice whose own value is `none`, where the field may not be unset,
-  /// reads as that value.
+impl SettingWords {
+  /// What an optional setting is written as while it is unset.
+  pub const UNSET: &'static str = "none";
+
+  /// Reads `text` as the value `field` takes, `field` as its schema describes it, a choice's values as stored; none for
+  /// `none`, in any case, where the field may be unset. A choice whose own value is `none`, where the field may not be
+  /// unset, reads as that value.
   ///
   /// # Errors
   ///
@@ -22,7 +27,7 @@ impl GameSettingWords {
   pub fn parse(field: &SettingField, text: &str) -> Result<Option<SettingValue>, String> {
     let text: &str = text.trim();
 
-    if field.none.is_some() && text.eq_ignore_ascii_case(GameSettings::UNSET) {
+    if field.none.is_some() && text.eq_ignore_ascii_case(Self::UNSET) {
       return Ok(None);
     }
 
@@ -48,10 +53,10 @@ impl GameSettingWords {
     Ok(Some(value))
   }
 
-  /// Writes `value`, a value of `kind`, as the console and the file write it; `none` for none.
+  /// Writes `value`, a value of `kind`, as a file writes it; `none` for none.
   pub fn format(kind: &SettingKind, value: Option<&SettingValue>) -> String {
     match (kind, value) {
-      (_, None) => String::from(GameSettings::UNSET),
+      (_, None) => String::from(Self::UNSET),
       (_, Some(SettingValue::Flag(is_on))) => is_on.to_string(),
       (_, Some(SettingValue::Whole(value))) => value.to_string(),
       (_, Some(SettingValue::Fraction(value))) => Self::format_fraction(*value),
@@ -65,14 +70,14 @@ impl GameSettingWords {
     }
   }
 
-  /// Writes a choice's stored value as the console and the file do: a variant name in snake case (`pbr_neutral`),
+  /// Writes a choice's stored value as a file does: a variant name in snake case (`pbr_neutral`),
   /// other text as it is.
   pub fn format_choice(value: &str) -> String {
     let is_variant: bool = value.starts_with(|character: char| character.is_ascii_lowercase())
       && value.chars().all(|character| character.is_ascii_alphanumeric());
 
     if is_variant {
-      GameSettings::format_snake_case(value)
+      Self::format_snake_case(value)
     } else {
       value.to_owned()
     }
@@ -96,7 +101,7 @@ impl GameSettingWords {
       .ok_or_else(|| format!("'{text}' is no number"))
   }
 
-  /// Takes the stored value `text` names, as stored or as the console writes it (`pbrNeutral` or `pbr_neutral`); one it
+  /// Takes the stored value `text` names, as stored or as a file writes it (`pbrNeutral` or `pbr_neutral`); one it
   /// does not take stays as written, for the access to refuse.
   fn parse_choice(values: &[String], text: &str) -> String {
     values
@@ -107,7 +112,7 @@ impl GameSettingWords {
   }
 
   /// Writes a fraction in the shortest text that reads back as it, a whole one with `.0` (`1.0`, `0.7`, `0.00001`).
-  pub(crate) fn format_fraction(value: f32) -> String {
+  pub fn format_fraction(value: f32) -> String {
     let text: String = value.to_string();
 
     if text.contains(['.', 'e', 'E']) || !value.is_finite() {
@@ -115,5 +120,72 @@ impl GameSettingWords {
     } else {
       format!("{text}.0")
     }
+  }
+
+  /// Converts a stored name to the snake case a file writes it in, such as `shadowRadius` to `shadow_radius`.
+  pub fn format_snake_case(name: &str) -> String {
+    let mut formatted: String = String::with_capacity(name.len() + 4);
+
+    for character in name.chars() {
+      if character.is_ascii_uppercase() {
+        formatted.push('_');
+        formatted.push(character.to_ascii_lowercase());
+      } else {
+        formatted.push(character);
+      }
+    }
+
+    formatted
+  }
+
+  /// Converts a name to stored camel case, such as `shadow_radius` to `shadowRadius`; an underscore before a digit,
+  /// which has no case, stays, so `wpn_1` is stored as written.
+  pub fn format_camel_case(name: &str) -> String {
+    let mut formatted: String = String::with_capacity(name.len());
+    let mut is_upper: bool = false;
+
+    for character in name.trim().chars() {
+      if character == '_' {
+        is_upper = true;
+      } else if is_upper && character.is_ascii_digit() {
+        formatted.push('_');
+        formatted.push(character);
+        is_upper = false;
+      } else if is_upper {
+        formatted.extend(character.to_uppercase());
+        is_upper = false;
+      } else {
+        formatted.push(character);
+      }
+    }
+
+    formatted
+  }
+
+  /// Writes what names a setting: its `keys`, as typed access lists them, in snake case with `separator` between.
+  pub fn format_path(keys: &[&str], separator: &str) -> String {
+    keys
+      .iter()
+      .map(|key| Self::format_snake_case(key))
+      .collect::<Vec<String>>()
+      .join(separator)
+  }
+
+  /// Every setting of `settings` in declared order, by what names it (`format_path`) and with its value written.
+  pub fn list_entries<S: SettingSchema>(settings: &S, separator: &str) -> Vec<(String, String)> {
+    let described: SettingNode = S::describe();
+
+    settings
+      .list_settings()
+      .into_iter()
+      .filter_map(|SettingEntry { keys, value }| {
+        let field: &SettingField = described.find_field(keys.iter().copied())?;
+
+        Some((
+          Self::format_path(&keys, separator),
+          Self::format(&field.kind, value.as_ref()),
+        ))
+      })
+      .collect()
   }
 }

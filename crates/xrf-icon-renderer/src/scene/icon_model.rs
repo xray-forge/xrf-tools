@@ -7,6 +7,7 @@ use xrf_vfs::{XrayLogicalPath, XrayVfsHost};
 use xrf_weapon::WeaponBoneVisibility;
 
 use crate::scene::{ModelFiles, SceneModel};
+use crate::settings::IconRenderConfig;
 
 /// A model as an icon shows it: standing as bound, less the parts the icon leaves out.
 pub struct IconModel {
@@ -39,15 +40,17 @@ impl IconModel {
     })
   }
 
-  /// The model of `item`, a weapon's bare of every addon it does not come with, read from `files`.
+  /// The model `config` draws `item` from, read from `files`: a weapon's bare of every addon it does not come with,
+  /// less the bones `config` hides.
   ///
   /// # Errors
   ///
-  /// Returns an error where the item names no model, or one that cannot be read or shows nothing.
-  pub fn read_item(item: &Item, files: &ModelFiles) -> XrfResult<Self> {
-    let path: &XrayLogicalPath = item
+  /// Returns an error where neither names a model, the one named cannot be read, lacks a bone to hide or shows nothing.
+  pub fn read_item(item: &Item, config: &IconRenderConfig, files: &ModelFiles) -> XrfResult<Self> {
+    let path: &XrayLogicalPath = config
       .visual
       .as_ref()
+      .or(item.visual.as_ref())
       .ok_or_else(|| XrfError::not_found(format!("The item '{}' names no model", item.section)))?;
     let addons: Vec<WeaponBoneVisibility> = item
       .addons
@@ -55,18 +58,19 @@ impl IconModel {
       .map(|addons| addons.list_bones(|_| false))
       .unwrap_or_default();
 
-    // A bone two addons share stands as the last of them leaves it, as the engine sets them in turn.
-    Self::new(
-      Arc::new(SceneModel::read(path, files)?),
-      Arc::clone(files.get_vfs()),
-      |bone| {
-        addons
+    let scene: Arc<SceneModel> = Arc::new(SceneModel::read(path, files)?);
+
+    scene.require_bones(&config.hidden_bones)?;
+
+    Self::new(scene, Arc::clone(files.get_vfs()), |bone| {
+      config.hidden_bones.iter().any(|it| it == bone)
+        // A bone two addons share stands as the last of them leaves it, as the engine sets them in turn.
+        || addons
           .iter()
           .rev()
           .find(|it| it.bone == bone)
           .is_some_and(|it| !it.is_visible)
-      },
-    )
+    })
   }
 
   pub fn get_scene(&self) -> &Arc<SceneModel> {

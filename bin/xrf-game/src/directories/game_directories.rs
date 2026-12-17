@@ -1,6 +1,7 @@
 use std::path::PathBuf;
+use std::thread;
 
-use xrf_cache::AppCache;
+use xrf_cache::{AppCache, AppCachePolicy};
 use xrf_directories::{DataCache, DataDirectories};
 
 /// Game write locations: its files in `appdata` beside the executable when writable, else local data, as X-Ray keeps
@@ -64,6 +65,21 @@ impl GameDirectories {
   /// directory.
   pub fn get_cache(&self) -> Option<AppCache> {
     self.get_cache_root().map(AppCache::new)
+  }
+
+  /// Removes what went unused from the game's caches, once a day, on a thread of its own: every entry is listed, which
+  /// grows with them.
+  pub fn prune_cache(&self) {
+    let Some(cache) = self.get_cache() else {
+      return;
+    };
+
+    if let Err(error) = thread::Builder::new()
+      .name(String::from("xrf-cache-prune"))
+      .spawn(move || cache.prune_if_due(AppCachePolicy::default()))
+    {
+      log::warn!("The game's caches were not pruned: {error}");
+    }
   }
 
   /// Returns the capture directory in the best own directory, if any.

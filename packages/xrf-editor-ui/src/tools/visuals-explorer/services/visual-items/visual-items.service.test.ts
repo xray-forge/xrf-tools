@@ -5,7 +5,14 @@ import { EItemsCommand } from "@xrf/ipc/commands/items";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { ICON_VIEWS, IconView, IconViewEntry } from "@xrf/ipc/types/xrf-icon-renderer";
+import {
+  DEFAULT_ICON_VIEW,
+  ICON_PRESETS,
+  ICON_VIEWS,
+  IconRenderConfig,
+  IconView,
+  IconViewEntry,
+} from "@xrf/ipc/types/xrf-icon-renderer";
 import { EItemCategory, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Maybe, Nullable } from "@xrf/types";
@@ -15,7 +22,10 @@ import { mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
 import { mockItem, mockItemList } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
-import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import {
+  DEFAULT_VISUAL_ICON_SETTINGS,
+  getDefaultVisualIconSettings,
+} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
@@ -65,6 +75,59 @@ describe("VisualItemsService", () => {
     expect(iconService.isShown).toBe(true);
     expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: 200, rows: 1 });
     expect(service.iconDefaults).toMatchObject({ ...view, columns: 2, density: 100, rows: 1 });
+  });
+
+  it("opens an item as the section its configs name draws it, and writes it back as one", async () => {
+    const container: Container = mockVisualIconContainer();
+    const service: VisualItemsService = container.get(VisualItemsService);
+    const iconService: VisualIconService = container.get(VisualIconService);
+    const render: IconRenderConfig = {
+      hiddenBones: ["wpn_strap"],
+      look: ICON_PRESETS[2].look,
+      view: { ...DEFAULT_ICON_VIEW, yaw: 12 },
+      visual: "meshes\\wpn\\wpn_knife_icon.ogf",
+    };
+    const write = jest.fn((_request: { name: string; config: IconRenderConfig }) => "[icon_wpn_knife]");
+
+    mockIpcCommands({
+      [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
+      [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
+        mockSelectedVisual({ source })
+      ),
+      [EVisualsCommand.READ_ICON_RENDER]: () => render,
+      [EVisualsCommand.WRITE_ICON_SECTION]: write,
+    });
+
+    await container.get(VisualsBrowseService).open("C:\\gamedata");
+    await service.open({ ...ITEM, iconRender: "icon_knife" });
+
+    expect(service.item?.section).toBe("wpn_knife");
+    expect(iconService.settings).toMatchObject({ ...render.view, look: render.look });
+    expect(iconService.settings).toEqual(service.iconDefaults);
+    expect(await service.writeSection()).toBe("[icon_wpn_knife]");
+    expect(write.mock.calls[0][0]).toMatchObject({ config: render, name: "icon_wpn_knife" });
+  });
+
+  it("opens an item its kind's way where its section cannot be read", async () => {
+    const container: Container = mockVisualIconContainer();
+    const service: VisualItemsService = container.get(VisualItemsService);
+
+    mockIpcCommands({
+      [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
+      [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
+        mockSelectedVisual({ source })
+      ),
+      [EVisualsCommand.READ_ICON_RENDER]: () => {
+        throw new Error("no icon is drawn by a 'yaww'");
+      },
+    });
+
+    await container.get(VisualsBrowseService).open("C:\\gamedata");
+    await service.open({ ...ITEM, iconRender: "icon_knife" });
+
+    expect(service.item?.section).toBe("wpn_knife");
+    expect(container.get(VisualIconService).isShown).toBe(true);
+    expect(service.iconDefaults).toEqual(getDefaultVisualIconSettings(ITEM, null));
   });
 
   it("leaves the icon as it was where the item's model did not open", async () => {

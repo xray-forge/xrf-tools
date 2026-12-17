@@ -1,6 +1,8 @@
 use xrf_game_devtools::{DevtoolsSetting, DevtoolsSettingChoice};
-use xrf_game_settings::{GameSettingWords, GameSettings, GameSettingsGroup, GameSettingsStore};
-use xrf_setting_schema::{SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue};
+use xrf_game_settings::{GameSettings, GameSettingsGroup, GameSettingsStore};
+use xrf_setting_schema::{
+  SettingEntry, SettingField, SettingKind, SettingNode, SettingSchema, SettingValue, SettingWords,
+};
 
 /// The settings a panel edits: the store's settings of its groups, typed, each with what its group's schema says it
 /// takes, so every panel draws a setting as the console bounds it.
@@ -34,7 +36,7 @@ impl GamePanelSettings {
             .iter()
             .map(|word| DevtoolsSettingChoice {
               word: word.clone(),
-              label: GameSettingWords::format_choice(word),
+              label: SettingWords::format_choice(word),
             })
             .collect(),
           SettingKind::Supplied { list } => supplied(list),

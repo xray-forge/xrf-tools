@@ -1,5 +1,5 @@
 use xrf_renderer_contract::{RenderGrassBender, RenderViewOptions};
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingSchema};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingSchema, SettingWords};
 
 use crate::game_preset::GamePreset;
 use crate::game_settings::GameSettings;
@@ -87,7 +87,7 @@ fn describes_the_game_own_groups_as_their_settings_types_do() {
 fn describes_every_setting_the_paths_list_its_value_one_it_takes() {
   for entry in GamePreset::High.get_settings().get_entries() {
     let field: SettingField = GameSettings::describe_setting(&entry.path).expect("described");
-    let is_unset: bool = entry.value == GameSettings::UNSET && field.none.is_some();
+    let is_unset: bool = entry.value == SettingWords::UNSET && field.none.is_some();
 
     match field.kind {
       SettingKind::Flag => assert!(matches!(entry.value.as_str(), "true" | "false"), "{}", entry.path),

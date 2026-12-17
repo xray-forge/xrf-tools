@@ -1,0 +1,183 @@
+use std::fmt::Write;
+
+use serde::{Deserialize, Serialize};
+use xrf_error::{XrfError, XrfResult};
+use xrf_item::{Item, ItemCategory};
+use xrf_ltx::{Ltx, Section};
+use xrf_renderer_contract::RenderObjectLook;
+use xrf_setting_schema::SettingSection;
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
+
+use crate::settings::{IconPreset, IconSettings, IconView};
+
+/// How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
+/// may be left out, and what it decides then stays as it was before the section was read:
+///
+/// - each of [`IconView`]'s settings in snake case (`yaw`, `field_of_view`);
+/// - `look`, the preset the look starts from, then each of [`RenderObjectLook`]'s settings, a light's after its name
+///   (`contrast`, `rim_intensity`);
+/// - `visual`, the model drawn in place of the one the item lies in the world as;
+/// - `hide_bones`, the bones left out with all that hangs from them, comma-separated.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IconRenderConfig {
+  pub view: IconView,
+  pub look: RenderObjectLook,
+  pub visual: Option<XrayLogicalPath>,
+  pub hidden_bones: Vec<String>,
+}
+
+impl From<IconView> for IconRenderConfig {
+  /// The item's own model, whole, seen as `view` under the look every icon has until told otherwise.
+  fn from(view: IconView) -> Self {
+    Self {
+      view,
+      look: IconPreset::default().get_look(),
+      visual: None,
+      hidden_bones: Vec::new(),
+    }
+  }
+}
+
+impl IconRenderConfig {
+  const LOOK: &'static str = "look";
+  const VISUAL: &'static str = "visual";
+  const HIDE_BONES: &'static str = "hide_bones";
+
+  /// Where an item of `category` starts from, before its configs say anything.
+  pub fn of_category(category: ItemCategory) -> Self {
+    Self::from(IconView::of_category(category))
+  }
+
+  /// How the configs `ltx` resolved to draw `item`: as the section it names says, else as its category starts from.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the item names a section the configs lack, or one holding what no icon is drawn by.
+  pub fn read_item(ltx: &Ltx, item: &Item) -> XrfResult<Self> {
+    let mut config: Self = Self::of_category(item.category);
+
+    if let Some(name) = &item.icon_render {
+      let section: &Section = ltx.section(name).ok_or_else(|| {
+        XrfError::not_found(format!(
+          "The item '{}' is drawn by [{name}], which no config holds",
+          item.section
+        ))
+      })?;
+
+      config
+        .apply(section.iter().filter(|(key, _)| !key.starts_with('$')))
+        .map_err(|refusal| XrfError::invalid(format!("[{name}], which draws '{}': {refusal}", item.section)))?;
+    }
+
+    Ok(config)
+  }
+
+  /// Changes what `entries` say, each a key and its value as a section writes them, `look` first wherever it stands.
+  ///
+  /// # Errors
+  ///
+  /// Returns why a key draws no icon or does not take its value, what stood before it already changed.
+  pub fn apply<'e>(&mut self, entries: impl Iterator<Item = (&'e str, &'e str)>) -> Result<(), String> {
+    let (looks, changes): (Vec<_>, Vec<_>) = entries.partition(|(key, _)| *key == Self::LOOK);
+
+    for (_, name) in looks {
+      self.look = Self::parse_look(name)?;
+    }
+
+    for (key, value) in changes {
+      match key {
+        Self::VISUAL => self.visual = Self::parse_visual(value)?,
+        Self::HIDE_BONES => {
+          self.hidden_bones = value
+            .split(',')
+            .map(str::trim)
+            .filter(|bone| !bone.is_empty())
+            .map(String::from)
+            .collect();
+        }
+        _ => {
+          if !SettingSection::set(&mut self.view, key, value)? && !SettingSection::set(&mut self.look, key, value)? {
+            return Err(format!("no icon is drawn by a '{key}'"));
+          }
+        }
+      }
+    }
+
+    Ok(())
+  }
+
+  /// Its section named `name`, as [`Self::read_item`] reads it back whatever the item: the view whole, and of the look
+  /// what its preset does not say already.
+  pub fn write_section(&self, name: &str) -> String {
+    let preset: IconPreset = IconPreset::ALL
+      .into_iter()
+      .min_by_key(|preset| SettingSection::list_changes(&self.look, &preset.get_look()).len())
+      .unwrap_or_default();
+    let mut text: String = format!("[{name}]\n");
+    let mut write = |key: &str, value: &str| {
+      // Writing into a string never fails.
+      let _ = writeln!(text, "{key} = {value}");
+    };
+
+    if let Some(visual) = &self.visual {
+      write(Self::VISUAL, visual.as_str());
+    }
+
+    if !self.hidden_bones.is_empty() {
+      write(Self::HIDE_BONES, &self.hidden_bones.join(", "));
+    }
+
+    for (key, value) in SettingSection::list(&self.view) {
+      write(&key, &value);
+    }
+
+    write(Self::LOOK, preset.get_name());
+
+    for (key, value) in SettingSection::list_changes(&self.look, &preset.get_look()) {
+      write(&key, &value);
+    }
+
+    text
+  }
+
+  /// The icon's settings at `density` pixels a cell.
+  pub fn to_settings(&self, density: u32) -> IconSettings {
+    IconSettings {
+      view: self.view,
+      look: self.look,
+      density,
+    }
+  }
+
+  fn parse_look(name: &str) -> Result<RenderObjectLook, String> {
+    let name: &str = name.trim();
+
+    IconPreset::ALL
+      .into_iter()
+      .find(|preset| preset.get_name() == name)
+      .map(IconPreset::get_look)
+      .ok_or_else(|| {
+        format!(
+          "look is one of {}, not {name}",
+          IconPreset::ALL.map(IconPreset::get_name).join(", ")
+        )
+      })
+  }
+
+  /// The model `value` names as an item's `visual` does, or none for an empty one.
+  fn parse_visual(value: &str) -> Result<Option<XrayLogicalPath>, String> {
+    let value: &str = value.trim();
+
+    if value.is_empty() {
+      return Ok(None);
+    }
+
+    XrayAssetType::Ogf
+      .get_rules()
+      .and_then(|rules| rules.locate(value).ok())
+      .map(Some)
+      .ok_or_else(|| format!("visual names no model by '{value}'"))
+  }
+}

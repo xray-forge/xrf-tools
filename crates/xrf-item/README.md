@@ -37,6 +37,13 @@ the first of these the item has:
 2. **A picture rendered from its model**: the texture `ui\item_icons\<section>`, where the tree holds it. Nothing
    declares it: adding the file gives the item the picture, and removing it gives back the sheet's.
 3. **The sheet**: the cell `inv_grid_x`, `inv_grid_y` of `ui\ui_icon_equipment`, as every X-Ray engine reads it.
+4. **Its model alone**: an item with none of these that names how to draw one (`inv_icon_render`), so an item can be
+   added without touching the sheet.
+
+`inv_icon_render` names the section an icon is drawn from a model by (`Item::icon_render`), which
+[xrf-icon-renderer](../xrf-icon-renderer/README.md) reads. Whoever shows items chooses whether that stands in for the
+sheet's picture; it never stands in for a file. A section inherits its parent's `inv_icon` like any key, so a child
+drawn from its model clears it with an empty one.
 
 `$inventory_icon = false` leaves a section without an icon, as it does for the packing tools.
 
@@ -46,7 +53,8 @@ The sheet has 50 pixels a cell unless `icon_cell_size` of the `[inventory]` sect
 ## Items of a tree
 
 `ItemList::read(&search, root, dialect)` resolves `system.ltx` of a tree and answers every item it declares, with the
-sheet those without a picture of their own lie on.
+sheet those without a picture of their own lie on. A caller that reads more of the configs than the items takes them
+from `ItemList::read_configs` and the items from `ItemList::of_configs`.
 
 ## Sorts of items
 

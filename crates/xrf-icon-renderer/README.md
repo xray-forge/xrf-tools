@@ -11,6 +11,7 @@ settings give the same picture in each.
 | `ModelScene`        | That model at the origin under open sky, as a world the renderer draws                   |
 | `IconView`          | How the model is turned and fills the picture, with the view each kind of item starts at |
 | `IconPreset`        | A named look to start from: neutral, warm or dark metal                                  |
+| `IconRenderConfig`  | How configs draw an item's icon: its view, its look, the model and what of it is hidden  |
 | `IconSettings`      | A view, a look and the pixels a cell takes, as one capture to ask for                    |
 | `IconPicture`       | Waits for a capture's picture, and encodes it as a texture or a PNG                      |
 | `IconFingerprint`   | What an icon kept on disk is named by: the hash of all it is drawn from                  |
@@ -23,6 +24,35 @@ host that already shows the model in a viewport captures it there and reads the 
 a renderer for something else, as the game does, gives it to `IconRenderer::attach`, which draws in a viewport beside
 its own. One that runs none starts `OffscreenRenderer`, which needs a GPU and no display; its first icon waits for the
 pipelines to compile: seconds on a machine that has drawn before, tens of seconds on one that has not.
+
+## How configs draw an item
+
+An item starts from its category's view (`IconView::of_category`) and the neutral look. A section it names in
+`inv_icon_render` changes any part of that, and several items may name one:
+
+```ini
+[wpn_ak74]
+inv_icon_render = icon_rifle_dark
+
+[icon_rifle_dark]
+look = dark_metal
+yaw = 112
+rim_intensity = 5
+```
+
+| Key                                                | What it decides                                                                  |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `visual`                                           | The model drawn, named as an item's `visual` is; the item's own unless given     |
+| `hide_bones`                                       | Bones left out with all that hangs from them, comma-separated                    |
+| `yaw`, `pitch`, `roll`, `field_of_view`, `margin`  | How the model is turned and fills the picture (`IconView`)                       |
+| `look`                                             | The preset the look starts from: `neutral`, `warm` or `dark_metal`               |
+| `key_*`, `fill_*`, `rim_*`                         | A light's `angle`, `elevation`, `intensity` and `color`                          |
+| The rest of `RenderObjectLook`, such as `contrast` | One value of the look, over the preset wherever the two stand in the section     |
+
+`IconRenderConfig::read_item` refuses a section the configs lack, an unknown key, and a value of the wrong kind or past
+its bounds, naming the section and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
+with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back, only what
+its look's preset does not say already.
 
 What is not drawn: an artefact's particles, and anything its item's model does not hold, such as a suit as it is worn.
 

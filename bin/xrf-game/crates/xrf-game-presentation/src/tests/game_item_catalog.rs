@@ -1,6 +1,8 @@
 //! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
 use xrf_game_config::ConfigFile;
+use xrf_game_settings::GameItemPictureSource;
+use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::{Item, ItemCategory, ItemIconSource};
 use xrf_math::Rect;
 use xrf_translation::TranslationTable;
@@ -134,22 +136,53 @@ fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
 }
 
 #[test]
-fn draws_the_models_of_items_the_tree_gives_only_a_place_on_the_sheet() {
-  let rifle: Item = catalog().get("wpn_ak74").unwrap().item.clone();
-  let is_drawn = |change: &dyn Fn(&mut Item)| -> bool {
-    let mut item: Item = rifle.clone();
+fn draws_an_items_model_unless_its_tree_chose_a_picture_whatever_kind_it_is() {
+  let rifle: GameCatalogItem = catalog().get("wpn_ak74").unwrap().clone();
+  let is_drawn = |source: GameItemPictureSource, change: &dyn Fn(&mut Item)| -> bool {
+    let mut listed: GameCatalogItem = rifle.clone();
 
-    item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
-    change(&mut item);
+    listed.item.visual = Some(XrayLogicalPath::new("meshes\\wpn_ak74.ogf").unwrap());
+    change(&mut listed.item);
 
-    GameItemIcons::is_drawn(&item)
+    GameItemIcons::is_drawn(&listed, source)
+  };
+  let own = |item: &mut Item| {
+    item.icon.source = ItemIconSource::File {
+      texture: XrayLogicalPath::new("textures\\ui\\ak74.dds").unwrap(),
+    }
   };
 
-  assert!(is_drawn(&|_| {}));
-  assert!(!is_drawn(&|item| item.visual = None));
-  assert!(!is_drawn(&|item| item.category = ItemCategory::Ammo));
-  assert!(!is_drawn(&|item| item.category = ItemCategory::OutfitsHeavy));
-  assert!(!is_drawn(&|item| item.icon.source = ItemIconSource::File {
-    texture: XrayLogicalPath::new("textures\\ui\\ak74.dds").unwrap()
-  }));
+  assert!(is_drawn(GameItemPictureSource::Model, &|_| {}));
+  assert!(is_drawn(GameItemPictureSource::Model, &|item| item.category = ItemCategory::Ammo));
+  assert!(!is_drawn(GameItemPictureSource::Model, &|item| item.visual = None));
+  assert!(!is_drawn(GameItemPictureSource::Model, &own));
+  assert!(!is_drawn(GameItemPictureSource::Sheet, &|_| {}));
+  assert!(
+    is_drawn(GameItemPictureSource::Sheet, &|item| item.icon.source =
+      ItemIconSource::Model),
+    "nothing else of it shows"
+  );
+}
+
+#[test]
+fn draws_an_item_as_its_section_says_or_as_its_category_where_that_is_wrong() {
+  let render_of = |section: &str| -> IconRenderConfig {
+    let system: String = format!(
+      "{SYSTEM}\n[wpn_gold]\n$spawn = weapons\\gold\nclass = WP_AK74\nkind = w_rifle\ninv_grid_x = 0\n\
+       inv_grid_y = 4\ninv_grid_width = 5\ninv_grid_height = 2\ninv_icon_render = icon_gold\n\n{section}"
+    );
+    let strings: TranslationTable = TranslationTable::default();
+
+    GameItemCatalog::of_system(&ConfigFile::parse("system.ltx", &system).unwrap(), &strings, &|_| false)
+      .get("wpn_gold")
+      .expect("the rifle is listed")
+      .render
+      .clone()
+  };
+
+  assert_eq!(render_of("[icon_gold]\nyaw = 10\n").view.yaw, 10.0);
+
+  for wrong in ["[icon_gold]\nyaw = 999\n", "[icon_gold]\nyaww = 10\n", ""] {
+    assert_eq!(render_of(wrong), IconRenderConfig::of_category(ItemCategory::Rifles));
+  }
 }

@@ -1,10 +1,10 @@
-use xrf_item::{ItemCategory, ItemCells, VANILLA_ICON_CELL_SIZE};
+use xrf_item::{ItemCells, VANILLA_ICON_CELL_SIZE};
 use xrf_math::Sphere;
 use xrf_renderer_contract::{
   RENDER_OBJECT_DEFAULT_SETTLE_FRAMES, RENDER_OBJECT_DEFAULT_SUPERSAMPLING, RenderObjectCapture, RenderObjectLook,
 };
 
-use crate::settings::{IconPreset, IconView};
+use crate::settings::IconView;
 
 /// Everything that decides an icon beside the model and the cells it takes.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -26,15 +26,6 @@ impl IconSettings {
   /// Pixels a cell is drawn with unless asked otherwise: twice the game's own sheet, sharp on a screen of any size in
   /// use.
   pub const DEFAULT_DENSITY: u32 = VANILLA_ICON_CELL_SIZE * 2;
-
-  /// How an item of `category` is drawn where nothing says otherwise.
-  pub fn of_category(category: ItemCategory, density: u32) -> Self {
-    Self {
-      view: IconView::of_category(category),
-      look: IconPreset::Neutral.get_look(),
-      density,
-    }
-  }
 
   /// The picture to ask the renderer for: `cells` of these settings, of a model drawn within `sphere`.
   pub fn to_capture(self, cells: ItemCells, sphere: &Sphere) -> RenderObjectCapture {

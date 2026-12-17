@@ -4,7 +4,9 @@ import { AsyncState } from "@xrf/async";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { LatestFlow, TFlow } from "@xrf/flow";
 import { itemsCommands } from "@xrf/ipc/commands/items";
+import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
+import { IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
 import { ItemList } from "@xrf/ipc/types/xrf-item";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
@@ -14,7 +16,7 @@ import { Maybe, Nullable } from "@xrf/types";
 
 import { describeRoots } from "@/core/assets/lib/roots";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
-import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
+import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import {
   getDefaultVisualIconSettings,
   IVisualIconSettings,
@@ -50,6 +52,12 @@ export class VisualItemsService {
   @RefObservable()
   private opened: Nullable<IVisualItem> = null;
 
+  /** How the configs draw that item's icon, or none where they do not say or could not be read. */
+  @RefObservable()
+  private render: Nullable<IconRenderConfig> = null;
+
+  private readonly reporter: CommandReporter = new CommandReporter(this.log);
+
   public constructor(
     private readonly browseService: VisualsBrowseService = inject(VisualsBrowseService),
     private readonly visualsService: VisualsService = inject(VisualsService),
@@ -79,7 +87,9 @@ export class VisualItemsService {
     const opened: Nullable<IVisualItem> = this.opened;
     const source: Maybe<AssetSource> = this.visualsService.selected?.source;
 
-    return opened && source?.kind === EAssetSource.ASSET && source.logicalPath === opened.visual
+    return opened &&
+      source?.kind === EAssetSource.ASSET &&
+      source.logicalPath === (this.render?.visual ?? opened.visual)
       ? (this.items.find((it: IVisualItem) => it.section === opened.section) ?? opened)
       : null;
   }
@@ -87,7 +97,7 @@ export class VisualItemsService {
   /** What the icon on screen goes back to. */
   @Computed()
   public get iconDefaults(): IVisualIconSettings {
-    return getDefaultVisualIconSettings(this.item);
+    return getDefaultVisualIconSettings(this.item, this.render);
   }
 
   /** The addons the item on screen can be shown with, none for one that is no weapon. */
@@ -107,29 +117,37 @@ export class VisualItemsService {
   }
 
   /**
-   * Opens an item's model as its icon, in the cells the configs give it and from the side its kind is seen, a weapon
-   * with nothing attached.
+   * Opens the model an item's icon is drawn from as that icon, in the cells the configs give it and drawn as they say,
+   * a weapon with nothing attached.
    *
    * @param item - Item to open.
    */
   @BoundAction()
   public async open(item: IVisualItem): Promise<void> {
-    const { addons } = item;
-
     this.opened = item;
 
+    await flowResult(this.readRender(item));
+
+    // Another was opened while this one's configs were read.
+    if (this.opened !== item) {
+      return;
+    }
+
+    const { render } = this;
+
     await this.visualsService.openAsset(
-      item.visual,
+      render?.visual ?? item.visual,
       this.browseService.rootPaths,
-      addons ? selectBareBones(addons) : undefined
+      new Set([...selectBareBones(item.addons), ...(render?.hiddenBones ?? EMPTY_ARRAY)])
     );
 
     // One that failed, or that another model has taken the place of, leaves the icon as it was.
     if (this.opened === item && this.item) {
       const { density, look } = this.iconService.settings;
+      const defaults: IVisualIconSettings = this.iconDefaults;
 
-      // A look and a density suit a run of items, a view only its own kind.
-      this.iconService.setSettings(toVisualIconSettings({ ...getDefaultVisualIconSettings(item), density, look }));
+      // A density suits a run of items, and a look those whose configs give none; a view suits only its own kind.
+      this.iconService.setSettings(toVisualIconSettings({ ...defaults, density, look: render ? defaults.look : look }));
       this.iconService.setShown(true);
     }
   }
@@ -152,6 +170,48 @@ export class VisualItemsService {
 
     if (isSaved && this.list.value) {
       await flowResult(this.listItems());
+    }
+  }
+
+  /**
+   * Writes how the icon on screen is drawn as a section of the configs. A weapon's is drawn bare whatever is fitted to
+   * the one on screen: the configs say what comes with it.
+   *
+   * @returns The section's text.
+   */
+  public async writeSection(): Promise<string> {
+    const { item, render } = this;
+    const { fieldOfView, look, margin, pitch, roll, yaw } = this.iconService.settings;
+    const bare: ReadonlySet<string> = selectBareBones(item?.addons ?? null);
+
+    return visualsCommands.writeIconSection(`icon_${item?.section ?? "item"}`, {
+      hiddenBones: [...this.visualsService.hiddenBones].filter((bone: string) => !bare.has(bone)),
+      look,
+      view: { fieldOfView, margin, pitch, roll, yaw },
+      visual: item ? (render?.visual ?? null) : null,
+    });
+  }
+
+  /** Reads how the configs draw an item just opened, latest wins, where they say. */
+  @LatestFlow()
+  private *readRender(item: IVisualItem): TFlow {
+    const roots: Maybe<XrayRoots> = this.browseService.roots.snapshot?.value;
+
+    this.render = null;
+
+    if (!roots || !item.iconRender) {
+      return;
+    }
+
+    const completion: TCommandCompletion<IconRenderConfig> = yield* this.reporter.run({
+      command: () => visualsCommands.readIconRender(roots, item.section),
+      failure: "Could not read how the item's icon is drawn",
+      name: "Read icon section",
+      subject: item.section,
+    });
+
+    if (completion.error === null) {
+      this.render = completion.result;
     }
   }
 

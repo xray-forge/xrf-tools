@@ -57,6 +57,11 @@ export type Item = {
   icon: ItemIcon;
   /** The model it lies in the world as, where it names one; whether a tree holds it is not looked up. */
   visual: XrayLogicalPath | null;
+  /**
+   * The section saying how its icon is drawn from a model (`inv_icon_render`), where it names one; whether the configs
+   * hold it is not looked up.
+   */
+  iconRender: string | null;
   /** The addons a weapon takes; none for an item that is no weapon. */
   addons: WeaponAddons | null;
 };
@@ -126,6 +131,8 @@ export enum EItemIconSource {
   RENDERED = "rendered",
   /** These cells of the inventory sheet. */
   SHEET = "sheet",
+  /** No picture of any kind: the section says how to draw one from a model (`inv_icon_render`), and nothing else shows. */
+  MODEL = "model",
 }
 
 /** Where an item's picture comes from. */
@@ -135,7 +142,9 @@ export type ItemIconSource =
   /** The whole of a texture rendered from the item's model, found by its section. */
   | { kind: "rendered"; texture: XrayLogicalPath }
   /** These cells of the inventory sheet. */
-  | { kind: "sheet"; cells: Rect<number> };
+  | { kind: "sheet"; cells: Rect<number> }
+  /** No picture of any kind: the section says how to draw one from a model (`inv_icon_render`), and nothing else shows. */
+  | { kind: "model" };
 
 /** The items of one tree, and the sheet those without a picture of their own lie on. */
 export type ItemList = {

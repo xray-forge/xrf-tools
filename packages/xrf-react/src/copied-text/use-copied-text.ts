@@ -7,8 +7,8 @@ export const COPIED_FOR: number = 1500;
 export interface ICopiedText {
   /** Whether the last copy succeeded within the last moment, for a control to say so. */
   isCopied: boolean;
-  /** Copies the text, failing to the given handler where the clipboard refuses it. */
-  copy: (text: string) => void;
+  /** Copies the text, at once or as it comes, failing to the given handler where there is none or it is refused. */
+  copy: (text: string | Promise<string>) => void;
 }
 
 /**
@@ -20,10 +20,17 @@ export function useCopiedText(onFailure: (error: unknown) => void): ICopiedText 
   const [copies, setCopies] = useState<number>(0);
 
   const copy = useCallback(
-    (text: string) => {
-      navigator.clipboard
-        ?.writeText(text)
-        .then(() => setCopies((count) => count + 1))
+    (text: string | Promise<string>) => {
+      const { clipboard } = navigator;
+
+      // Handed over as a promise: a browser lets a page write only as the click is answered, not once the text has come.
+      (typeof text === "string"
+        ? clipboard?.writeText(text)
+        : clipboard?.write([
+            new ClipboardItem({ "text/plain": text.then((it: string) => new Blob([it], { type: "text/plain" })) }),
+          ])
+      )
+        ?.then(() => setCopies((count) => count + 1))
         .catch(onFailure);
     },
     [onFailure]

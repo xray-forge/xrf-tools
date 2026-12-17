@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY, EMPTY_SET } from "@xrf/collections";
 import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import {
   EWeaponAddonStatus,
@@ -7,6 +8,7 @@ import {
   WeaponAddons,
   WeaponAddonSlot,
 } from "@xrf/ipc/types/xrf-weapon";
+import { Nullable } from "@xrf/types";
 
 /** An addon the weapon on screen can be shown with or without. */
 export interface IVisualAddon {
@@ -40,14 +42,14 @@ export function selectFittedBones(
 }
 
 /**
- * @param addons - What a weapon takes.
+ * @param addons - What a weapon takes, or none for an item that is no weapon.
  * @returns Names of the bones hidden on it with nothing attached, so only built in addons are shown.
  */
-export function selectBareBones(addons: WeaponAddons): ReadonlySet<string> {
-  return addons.slots.reduce(
+export function selectBareBones(addons: Nullable<WeaponAddons>): ReadonlySet<string> {
+  return (addons?.slots ?? EMPTY_ARRAY).reduce(
     (hidden: ReadonlySet<string>, slot: WeaponAddonSlot) =>
       selectFittedBones(hidden, slot, slot.status === EWeaponAddonStatus.PERMANENT),
-    new Set<string>()
+    EMPTY_SET
   );
 }
 

@@ -24,6 +24,8 @@ xrf-chunk = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-icon-renderer = { workspace = true }
+xrf-item = { workspace = true }
+xrf-ltx = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }

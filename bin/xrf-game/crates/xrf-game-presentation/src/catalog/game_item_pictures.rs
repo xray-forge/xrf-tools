@@ -43,6 +43,7 @@ impl GameItemPictures {
         .decode_sheet()?
         .crop(&sheet.get_pixels(cells))
         .ok_or_else(|| XrfError::invalid(format!("{cells:?} of the inventory sheet lies off it")))?,
+      ItemIconSource::Model => return Err(XrfError::not_found("The tree holds no picture of it, only its model's")),
     };
 
     Ok(image.into_reduced(

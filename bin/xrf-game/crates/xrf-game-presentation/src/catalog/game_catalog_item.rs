@@ -1,3 +1,4 @@
+use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::Item;
 
 /// An item section as the catalog lists it: what shows it to a person, never what plays it.
@@ -5,6 +6,8 @@ use xrf_item::Item;
 pub struct GameCatalogItem {
   /// What its section says of it to whoever shows it: its category, its icon, what fits it.
   pub item: Item,
+  /// How its icon is drawn from a model, as its configs say.
+  pub render: IconRenderConfig,
   /// The `class` key as the section spells it.
   pub class: String,
   /// Its `inv_name` in the tree's language, else the section.

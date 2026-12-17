@@ -72,6 +72,7 @@ xrf-game-presentation = { workspace = true, features = ["fixtures"] }
 xrf-game-server = { workspace = true, features = ["fixtures"] }
 xrf-game-state = { workspace = true, features = ["fixtures"] }
 xrf-game-ui = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-logging = { workspace = true, features = ["fixtures"] }
 
 [lints]

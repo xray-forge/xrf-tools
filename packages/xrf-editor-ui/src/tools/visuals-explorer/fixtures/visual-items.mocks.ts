@@ -15,6 +15,7 @@ export function mockItem(section: string, overrides: Partial<Omit<Item, "section
     category: EItemCategory.OTHER,
     icon: { cells: { columns: 1, rows: 1 }, source: { kind: EItemIconSource.SHEET, cells: mockRect() } },
     visual: null,
+    iconRender: null,
     addons: null,
     ...overrides,
   };

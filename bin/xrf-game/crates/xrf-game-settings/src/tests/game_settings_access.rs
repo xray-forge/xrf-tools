@@ -1,8 +1,9 @@
 use serde_json::Value;
-use xrf_setting_schema::{SettingEntry, SettingField, SettingNode, SettingRefusal, SettingSchema, SettingValue};
+use xrf_setting_schema::{
+  SettingEntry, SettingField, SettingNode, SettingRefusal, SettingSchema, SettingValue, SettingWords,
+};
 
 use crate::game_preset::GamePreset;
-use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
 
 /// A value as the settings serialize it: a whole number as JSON's, a fraction widened as JSON widens an `f32`.
@@ -60,9 +61,9 @@ fn reads_every_setting_back_from_the_words_it_is_written_in() {
   for preset in GamePreset::ALL {
     for SettingEntry { keys, value } in preset.get_settings().list_settings() {
       let field: &SettingField = described.find_field(keys.iter().copied()).expect("described");
-      let text: String = GameSettingWords::format(&field.kind, value.as_ref());
+      let text: String = SettingWords::format(&field.kind, value.as_ref());
 
-      assert_eq!(GameSettingWords::parse(field, &text), Ok(value), "{keys:?} = {text}");
+      assert_eq!(SettingWords::parse(field, &text), Ok(value), "{keys:?} = {text}");
     }
   }
 }

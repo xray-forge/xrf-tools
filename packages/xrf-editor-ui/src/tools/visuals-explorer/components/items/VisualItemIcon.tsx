@@ -30,8 +30,8 @@ export function VisualItemIcon({
 
   const { value: list } = itemsService.list;
   const source: ItemIconSource = item.icon.source;
-  const texture: Nullable<XrayLogicalPath> =
-    source.kind === EItemIconSource.SHEET ? (list?.sheet ?? null) : source.texture;
+  const sheet: Nullable<XrayLogicalPath> = source.kind === EItemIconSource.SHEET ? (list?.sheet ?? null) : null;
+  const texture: Nullable<XrayLogicalPath> = "texture" in source ? source.texture : sheet;
   const picture: Nullable<HTMLImageElement> = texture === null ? null : picturesService.find(texture);
 
   useEffect(() => {

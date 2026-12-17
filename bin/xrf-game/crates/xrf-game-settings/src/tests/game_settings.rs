@@ -1,6 +1,6 @@
 use xrf_ltx::Ltx;
 use xrf_renderer_contract::{RenderAntialiasing, RenderDisplayTransform, RenderFrameRate, RenderViewFeatures};
-use xrf_setting_schema::SettingSchema;
+use xrf_setting_schema::{SettingSchema, SettingWords};
 
 use crate::game_preset::GamePreset;
 use crate::game_setting_override::GameSettingOverride;
@@ -191,7 +191,7 @@ fn sways_ultra_s_tree_shadows_in_every_cascade_twice_as_often_as_high_s_and_chan
 
 #[test]
 fn spells_a_name_as_the_settings_hold_it() {
-  assert_eq!(GameSettings::format_camel_case("shadow_radius"), "shadowRadius");
-  assert_eq!(GameSettings::format_camel_case("ssa_a"), "ssaA");
-  assert_eq!(GameSettings::format_camel_case("isTraced"), "isTraced");
+  assert_eq!(SettingWords::format_camel_case("shadow_radius"), "shadowRadius");
+  assert_eq!(SettingWords::format_camel_case("ssa_a"), "ssaA");
+  assert_eq!(SettingWords::format_camel_case("isTraced"), "isTraced");
 }

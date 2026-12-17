@@ -19,7 +19,8 @@ One type to a file, grouped by what is opened:
 - `browse/`: `VisualBrowses`, the roots each model browser lists, held apart from any model it opens.
 - `icon/`: `VisualIcon`, the icon of the model a viewport shows, taken through that viewport.
 - `commands/`: opening, restoring and closing a browse and a model; listing, opening, describing and closing a model's
-  motions; showing a model in a viewport; measuring the model as it stands; and saving its icon.
+  motions; showing a model in a viewport; measuring the model as it stands; saving its icon;
+  and reading how configs draw an item's icon, or writing the section that draws it so.
 - `routes/`: the icon as a PNG for the page.
 - `request/`: what the page sends a command or a route that takes more than it spells out.
 - `plugin` and `ipc`: `VisualsPlugin` and its command domain.

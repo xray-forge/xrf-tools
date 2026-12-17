@@ -1,6 +1,5 @@
-use xrf_setting_schema::{SettingField, SettingKind, SettingNumber};
+use xrf_setting_schema::{SettingField, SettingKind, SettingNumber, SettingWords};
 
-use crate::game_setting_words::GameSettingWords;
 use crate::game_settings::GameSettings;
 
 /// What `help <setting>` tells beyond a setting's value, read from the settings' schema
@@ -15,7 +14,7 @@ impl GameSettingHelp {
     let kind: String = Self::describe_kind(kind);
 
     Some(match none {
-      Some(none) => vec![kind, format!("or {}: {none}", GameSettings::UNSET)],
+      Some(none) => vec![kind, format!("or {}: {none}", SettingWords::UNSET)],
       None => vec![kind],
     })
   }
@@ -33,8 +32,8 @@ impl GameSettingHelp {
       }) => format!("a whole number, held from {min} to {max}"),
       SettingKind::Number(SettingNumber { min, max, .. }) => format!(
         "a number, held from {} to {}",
-        GameSettingWords::format_fraction(min),
-        GameSettingWords::format_fraction(max)
+        SettingWords::format_fraction(min),
+        SettingWords::format_fraction(max)
       ),
       SettingKind::Choice { values } => format!("one of {}", values.join(", ")),
       SettingKind::Supplied { list } => format!("one of the {list} the game lists"),

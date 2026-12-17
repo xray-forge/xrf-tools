@@ -2,7 +2,8 @@ use std::borrow::Cow;
 use std::fmt::{Display, Formatter, Result as FormatResult};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::de::Error as DeserializeError;
+use serde::{Deserialize, Deserializer, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::format_path;
@@ -125,6 +126,13 @@ impl XrayLogicalPath {
   /// `configs`.
   pub fn is_component_prefix(path: &str, prefix: &str) -> bool {
     is_component_prefix(path, prefix)
+  }
+}
+
+impl<'de> Deserialize<'de> for XrayLogicalPath {
+  /// Normalizes what is read as [`Self::new`] does, refusing what it refuses.
+  fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+    Self::new(&String::deserialize(deserializer)?).map_err(D::Error::custom)
   }
 }
 

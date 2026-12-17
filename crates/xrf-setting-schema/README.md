@@ -15,6 +15,8 @@ panels and its console's help.
 | `SettingValue`   | A value a setting holds: a flag, a whole number, a fraction, a choice's value or a list |
 | `SettingEntry`   | One setting listed: its keys and its value, none while unset                            |
 | `SettingRefusal` | Why keys name no setting or a value is not one it takes                                 |
+| `SettingWords`   | A value, and a setting's name, as a config file or a console writes them                |
+| `SettingSection` | Settings as the flat keys of an LTX section, a value past its bounds refused            |
 
 Every setting the description holds is also read and written as a `SettingValue` by its keys, the same serialized
 names `SettingNode::find_field` takes: `list_settings` and `visit_settings` list them in declared order,

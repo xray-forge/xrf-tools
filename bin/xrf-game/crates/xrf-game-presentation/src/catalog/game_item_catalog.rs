@@ -4,7 +4,9 @@ use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
 use xrf_game_server::GameConfigs;
+use xrf_icon_renderer::IconRenderConfig;
 use xrf_item::{Item, ItemIconSheet};
+use xrf_ltx::Ltx;
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_translation::TranslationTable;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -86,9 +88,12 @@ impl GameItemCatalog {
     let mut items: Vec<GameCatalogItem> = system
       .get_section_names()
       .filter_map(|name| {
-        Self::read_item(system.read_section(name, &mut issues)?, strings, || {
-          Item::read(system.get_ltx(), name, has_file)
-        })
+        Self::read_item(
+          system.read_section(name, &mut issues)?,
+          system.get_ltx(),
+          strings,
+          has_file,
+        )
       })
       .collect();
 
@@ -133,6 +138,16 @@ impl GameItemCatalog {
     self.sections.get(section).and_then(|index| self.items.get(*index))
   }
 
+  /// How the configs `ltx` draw `item`'s icon from a model; one it cannot be drawn by is logged and leaves it drawn as
+  /// its category is.
+  fn read_render(ltx: &Ltx, item: &Item) -> IconRenderConfig {
+    IconRenderConfig::read_item(ltx, item).unwrap_or_else(|error| {
+      log::error!("An item's icon is drawn as its category's are: {error}");
+
+      IconRenderConfig::of_category(item.category)
+    })
+  }
+
   /// The language the tree's string tables are read in: its `[string_table]`'s `language`, else English.
   fn read_language(system: &ConfigFile) -> String {
     let mut issues: ConfigIssues = ConfigIssues::default();
@@ -146,14 +161,15 @@ impl GameItemCatalog {
       .to_owned()
   }
 
-  /// The item `section` lists, its texts looked up in `strings` (an untranslated name shows the section, an
-  /// untranslated description none, never a string's ID) and its weight and cost as the inventory
-  /// reads them (`ItemConfig::read`), so the lists never show a value play reads apart, the rest
-  /// as `read` does; `None` for one making no inventory item, having no icon, or a weapon's variant.
+  /// The item `section` of `ltx` lists, its texts looked up in `strings` (an untranslated name shows the section, an
+  /// untranslated description none, never a string's ID) and its weight and cost as the inventory reads them
+  /// (`ItemConfig::read`), so the lists never show a value play reads apart, the rest as `Item::read` does; `None` for
+  /// one making no inventory item, having no icon, or a weapon's variant.
   fn read_item(
     mut section: ConfigReader<'_, '_>,
+    ltx: &Ltx,
     strings: &TranslationTable,
-    read: impl FnOnce() -> Option<Item>,
+    has_file: &dyn Fn(&XrayLogicalPath) -> bool,
   ) -> Option<GameCatalogItem> {
     let class: &str = section.get_text("class")?.trim();
     let kind: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(class)?);
@@ -165,7 +181,7 @@ impl GameItemCatalog {
     section.get_text(Self::SPAWN_KEY)?;
 
     let name: &str = section.get_name();
-    let item: Item = read()?;
+    let item: Item = Item::read(ltx, name, has_file)?;
     let config: ItemConfig = ItemConfig::read(&mut section, kind);
 
     if item.category.is_weapon()
@@ -177,6 +193,7 @@ impl GameItemCatalog {
     }
 
     Some(GameCatalogItem {
+      render: Self::read_render(ltx, &item),
       item,
       class: class.to_owned(),
       name: section

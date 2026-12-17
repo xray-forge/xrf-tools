@@ -64,6 +64,7 @@ impl GameApp {
       directories.get_cache().as_ref(),
     );
 
+    directories.prune_cache();
     view.attach(host.get_host(), &window, settings, waker.to_waker());
 
     Ok(Self {

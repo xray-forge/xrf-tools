@@ -3,6 +3,7 @@
 import { ItemCategory } from "#/types/xrf-item";
 import { RenderObjectLook } from "#/types/xrf-renderer-contract";
 import { SettingNode } from "#/types/xrf-setting-schema";
+import { XrayLogicalPath } from "#/types/xrf-vfs";
 
 /** Pixels a cell is drawn with unless asked otherwise. */
 export const DEFAULT_ICON_DENSITY: number = 100;
@@ -185,6 +186,23 @@ export type IconPresetEntry = {
   preset: IconPreset;
   label: string;
   look: RenderObjectLook;
+};
+
+/**
+ * How a config draws an item's icon from a model, as the section the item names (`inv_icon_render`) says it. Every key
+ * may be left out, and what it decides then stays as it was before the section was read:
+ *
+ * - each of [`IconView`]'s settings in snake case (`yaw`, `field_of_view`);
+ * - `look`, the preset the look starts from, then each of [`RenderObjectLook`]'s settings, a light's after its name
+ *   (`contrast`, `rim_intensity`);
+ * - `visual`, the model drawn in place of the one the item lies in the world as;
+ * - `hide_bones`, the bones left out with all that hangs from them, comma-separated.
+ */
+export type IconRenderConfig = {
+  view: IconView;
+  look: RenderObjectLook;
+  visual: XrayLogicalPath | null;
+  hiddenBones: Array<string>;
 };
 
 /** How a model is turned towards an icon's viewer, and how it fills the picture. */

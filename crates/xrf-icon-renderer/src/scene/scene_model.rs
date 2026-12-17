@@ -71,9 +71,19 @@ impl SceneModel {
     VisualExtent::measure(&self.package, pose, hidden_bones)
   }
 
-  /// Whether the model has a bone named `name`.
-  pub fn has_bone(&self, name: &str) -> bool {
-    self.package.description.bones.iter().any(|bone| bone.name == name)
+  /// Refuses a name of `bones` the model has no bone by.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error naming the first it lacks.
+  pub fn require_bones(&self, bones: &[String]) -> XrfResult {
+    match bones
+      .iter()
+      .find(|name| !self.package.description.bones.iter().any(|bone| bone.name == **name))
+    {
+      Some(unknown) => Err(XrfError::not_found(format!("The model has no bone '{unknown}'"))),
+      None => Ok(()),
+    }
   }
 
   /// The bones `is_hidden` names, by index, each with every bone under it.

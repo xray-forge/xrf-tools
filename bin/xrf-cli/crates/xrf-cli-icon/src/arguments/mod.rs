@@ -1,5 +1,6 @@
 //! The flags that decide an icon's picture.
 
+mod given_argument;
 mod icon_picture_arguments;
 mod icon_view_arguments;
 

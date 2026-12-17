@@ -6,6 +6,10 @@ model into one file, turned and lit by its flags. `render-items` draws every ite
 `textures\ui\item_icons`, where the native game and the editor look for an item's rendered icon. Drawing is
 `xrf-icon-renderer`'s work and items are `xrf-item`'s; this crate owns the arguments, what is written and the reports.
 
+What decides an icon comes from three places, each over the next: the flags given, the section an item's configs name
+where `--use-config` asks for them, and the item's category. A flag left out never counts, whatever default its help
+shows.
+
 Both need a GPU and no display.
 
 ## Layout

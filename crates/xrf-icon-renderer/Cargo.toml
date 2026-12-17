@@ -18,6 +18,7 @@ xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-item = { workspace = true }
+xrf-ltx = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
@@ -43,6 +44,7 @@ typescript-bindings = [
   "xrf-item/typescript-bindings",
   "xrf-renderer-contract/typescript-bindings",
   "xrf-setting-schema/typescript-bindings",
+  "xrf-vfs/typescript-bindings",
 ]
 
 [lints]

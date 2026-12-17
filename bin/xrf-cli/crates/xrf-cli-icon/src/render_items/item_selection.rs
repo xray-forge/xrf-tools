@@ -49,12 +49,12 @@ impl ItemSelection {
     }
   }
 
-  /// The items of `items` the run draws: those asked for, or every one naming a model.
+  /// The items of `items` the run draws: those asked for, or every one `has_model` finds a model for.
   ///
   /// # Errors
   ///
   /// Returns an error where a section asked for is no item's.
-  pub(crate) fn select<'a>(&self, items: &'a [Item]) -> XrfResult<Vec<&'a Item>> {
+  pub(crate) fn select<'a>(&self, items: &'a [Item], has_model: impl Fn(&Item) -> bool) -> XrfResult<Vec<&'a Item>> {
     if let Some(unknown) = self
       .sections
       .iter()
@@ -73,7 +73,7 @@ impl ItemSelection {
         .filter(|item| {
           // One asked for by name is told of where it has no model; the rest are silently no icons of this kind.
           self.sections.contains(&item.section)
-            || item.visual.is_some() && (is_everything || self.categories.contains(&item.category))
+            || has_model(item) && (is_everything || self.categories.contains(&item.category))
         })
         .collect(),
     )

@@ -53,7 +53,7 @@ export function VisualIconPanel({
   const onReset = useCallback(() => iconService.setSettings(defaults), [defaults, iconService]);
 
   const onCopyFailed = useCallback(
-    (error: unknown) => iconService.log.warn("Could not copy the icon's settings:", error),
+    (error: unknown) => iconService.log.warn("Could not copy the icon's section:", error),
     [iconService]
   );
   const copied: ICopiedText = useCopiedText(onCopyFailed);
@@ -104,10 +104,14 @@ export function VisualIconPanel({
               />
 
               <EditorIconAction
-                label={"Copy settings"}
-                description={copied.isCopied ? "Copied" : "Copy the icon's settings as JSON"}
+                label={"Copy as config section"}
+                description={
+                  copied.isCopied
+                    ? "Copied"
+                    : "Copy how the icon is drawn as a config section; an item naming it in inv_icon_render is drawn so"
+                }
                 icon={<ContentCopyIcon />}
-                onClick={() => copied.copy(JSON.stringify(settings, null, 2))}
+                onClick={() => copied.copy(itemsService.writeSection())}
               />
 
               <EditorIconAction

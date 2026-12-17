@@ -7,6 +7,8 @@ mod setting_kind;
 mod setting_node;
 mod setting_number;
 mod setting_schema;
+mod setting_section;
+mod setting_words;
 
 #[cfg(test)]
 mod tests;
@@ -28,4 +30,6 @@ pub use setting_kind::SettingKind;
 pub use setting_node::SettingNode;
 pub use setting_number::SettingNumber;
 pub use setting_schema::SettingSchema;
+pub use setting_section::SettingSection;
+pub use setting_words::SettingWords;
 pub use xrf_setting_schema_derive::SettingSchema;

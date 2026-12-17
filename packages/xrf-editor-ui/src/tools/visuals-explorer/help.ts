@@ -74,10 +74,15 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
     "The icon is taken as the model stands: the bones hidden and the motion frame posed are kept, so a weapon opened " +
       "as a model usually wants its scope, silencer and launcher hidden first. One opened from `Items` has nothing " +
       "attached, and the panel's `Addons` fit what its config takes. The icon's settings stay from one model to the " +
-      "next; `Copy settings` copies them as JSON. `Background` is for looking only: what is saved is transparent.",
-    "An item's icon comes from the first of three places: the texture its section names in `inv_icon`, the texture " +
-      "`ui\\item_icons\\<section>`, or its cells of the inventory sheet. An icon saved for an open item is offered as " +
-      "that second texture, so putting it there is enough. X-Ray engines read the sheet alone.",
+      "next, but an item naming a section in `inv_icon_render` opens drawn as that says. `Background` is for looking " +
+      "only: what is saved is transparent.",
+    "`Copy as config section` copies how the icon is drawn, to paste into the configs under any name. An item naming " +
+      "the section in `inv_icon_render` is drawn so by the native game, and by `icon render-items --use-config`. " +
+      "Several items can name one. Fitted addons are left out: the configs say what a weapon comes with.",
+    "An item's icon comes from the first of four places: the texture its section names in `inv_icon`, the texture " +
+      "`ui\\item_icons\\<section>`, its model as the native game draws it, or its cells of the inventory sheet. An icon " +
+      "saved for an open item is offered as that second texture, so putting it there is enough. X-Ray engines read " +
+      "the sheet alone.",
     "Items are read from `configs\\system.ltx` and the inventory sheet of the opened folder, or of `Also search in` " +
       "where the folder has none. DLTX patches are not applied.",
     "A submesh the format cannot express is skipped with a stated reason in Materials; the rest of the model " +

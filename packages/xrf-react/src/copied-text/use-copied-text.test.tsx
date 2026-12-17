@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { ReactElement } from "react";
 
@@ -41,6 +41,34 @@ describe("useCopiedText", () => {
     act(() => jest.advanceTimersByTime(1));
 
     expect(getByRole("button").textContent).toBe("Copy");
+  });
+
+  it("hands a text still to come over as the click is answered, and says it failed where none came", async () => {
+    const write = jest.fn<(items: Array<{ items: Record<string, Promise<Blob>> }>) => Promise<void>>();
+    const onFailure = jest.fn();
+
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write } });
+    Object.defineProperty(globalThis, "ClipboardItem", {
+      configurable: true,
+      value: class {
+        public constructor(public readonly items: Record<string, Promise<Blob>>) {}
+      },
+    });
+    write.mockImplementation(async ([{ items }]) => {
+      await items["text/plain"];
+    });
+
+    const { result } = renderHook(() => useCopiedText(onFailure));
+
+    await act(async () => result.current.copy(Promise.resolve("later")));
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result.current.isCopied).toBe(true);
+    expect(onFailure).not.toHaveBeenCalled();
+
+    await act(async () => result.current.copy(Promise.reject(new Error("none"))));
+
+    expect(onFailure).toHaveBeenCalledWith(new Error("none"));
   });
 
   it("counts the moment from the latest copy", async () => {

@@ -3,7 +3,7 @@ use xrf_ltx::Section;
 use xrf_math::Rect;
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
 
-use crate::icon::ItemIconSheet;
+use crate::icon::{ItemIcon, ItemIconSheet};
 
 /// Where the pictures rendered from models lie, under the textures, each named for its item's section.
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
@@ -20,11 +20,13 @@ pub enum ItemIconSource {
   Rendered { texture: XrayLogicalPath },
   /// These cells of the inventory sheet.
   Sheet { cells: Rect<u32> },
+  /// No picture of any kind: the section says how to draw one from a model (`inv_icon_render`), and nothing else shows.
+  Model,
 }
 
 impl ItemIconSource {
   /// Finds the picture of the section `name`: its own file, else one rendered from its model where `has_file` finds it,
-  /// else its place on the sheet.
+  /// else its place on the sheet, else none but what its model draws, where it says how.
   pub(crate) fn find(name: &str, section: &Section, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Option<Self> {
     if let Some(reference) = section.get("inv_icon").map(str::trim).filter(|it| !it.is_empty()) {
       return Self::locate(reference).map(|texture| Self::File { texture });
@@ -34,6 +36,7 @@ impl ItemIconSource {
       .filter(has_file)
       .map(|texture| Self::Rendered { texture })
       .or_else(|| ItemIconSheet::read_cells(section).map(|cells| Self::Sheet { cells }))
+      .or_else(|| ItemIcon::read_render(section).map(|_| Self::Model))
   }
 
   fn locate(reference: &str) -> Option<XrayLogicalPath> {

@@ -20,6 +20,15 @@ impl IconPreset {
   /// Every preset, in the order they are offered.
   pub const ALL: [Self; 3] = [Self::Neutral, Self::Warm, Self::DarkMetal];
 
+  /// What a config calls it.
+  pub const fn get_name(self) -> &'static str {
+    match self {
+      Self::Neutral => "neutral",
+      Self::Warm => "warm",
+      Self::DarkMetal => "dark_metal",
+    }
+  }
+
   /// What every view calls it.
   pub const fn get_label(self) -> &'static str {
     match self {
