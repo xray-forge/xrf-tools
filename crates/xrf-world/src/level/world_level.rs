@@ -40,7 +40,8 @@ use crate::sound::weather::rain_frame::RainFrame;
 /// It owns the level's clock, begun at its first frame (`RenderSceneFrame::opened`) and run by its driver's play time
 /// (`RenderSceneFrame::level_time`) so effects, sound and picture keep one time, held together while its host pauses,
 /// and the `EngineClock` its effects and particles step by. Its sound starts once the scene stands ready, as
-/// the game starts a level's sound after loading; a sequence is heard either way, starting its schedules afresh.
+/// the game starts a level's sound after loading; a sequence is heard either way, starting its schedules afresh,
+/// and what plays at its end plays on.
 pub(crate) struct WorldLevel {
   streaming: LevelStreaming,
   animation: LevelAnimation,

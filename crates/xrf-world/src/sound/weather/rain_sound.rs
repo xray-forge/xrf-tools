@@ -22,7 +22,7 @@ pub(crate) struct RainSound {
 }
 
 impl RainSound {
-  /// Plays on a frame `delta` long to `now`, the level's clock.
+  /// Plays on a frame `delta` long to `now`, the sound's time.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,

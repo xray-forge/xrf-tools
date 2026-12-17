@@ -52,7 +52,7 @@ impl Default for AmbientChannels {
 }
 
 impl AmbientChannels {
-  /// Plays on to `now`, the level's clock, the camera standing at `eye` in engine space.
+  /// Plays on to `now`, the sound's time, the camera standing at `eye` in engine space.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,

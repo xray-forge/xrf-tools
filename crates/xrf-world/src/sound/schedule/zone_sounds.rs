@@ -44,7 +44,7 @@ impl ZoneSounds {
     self.zones.iter().map(|zone| &zone.record)
   }
 
-  /// Plays each on to `now`, the level's clock, as `states` stand its zones.
+  /// Plays each on to `now`, the sound's time, as `states` stand its zones.
   pub(crate) fn update(
     &mut self,
     emitters: &mut SoundEmitters,

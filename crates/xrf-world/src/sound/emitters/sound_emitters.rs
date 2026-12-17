@@ -18,7 +18,7 @@ static NEXT_EMITTER: AtomicU64 = AtomicU64::new(1);
 /// from one (`update_culling`).
 const STOP_FADE: Duration = Duration::from_millis(100);
 
-/// Each sound a scene started and has not ended on the level's clock (`_feedback()`).
+/// Each sound a scene started and has not ended in the sound's time (`SoundTime`, `_feedback()`).
 #[derive(Default)]
 pub(crate) struct SoundEmitters {
   /// Ascending by id, since ids only grow and plays are pushed last, so the per-frame lookups binary search.

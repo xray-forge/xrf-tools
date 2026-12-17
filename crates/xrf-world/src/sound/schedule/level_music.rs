@@ -64,7 +64,7 @@ impl LevelMusic {
     }
   }
 
-  /// Plays on to `now`, the level's clock, at `game_time`, milliseconds of the day.
+  /// Plays on to `now`, the sound's time, at `game_time`, milliseconds of the day.
   pub(crate) fn update(&mut self, emitters: &mut SoundEmitters, game_time: u32, now: Duration) {
     if self.tracks.is_empty() {
       return;
@@ -92,7 +92,7 @@ impl LevelMusic {
     }
   }
 
-  /// Does what a viewer asks at `now`, the level's clock, answering whether it could: a track it names is one the
+  /// Does what a viewer asks at `now`, the sound's time, answering whether it could: a track it names is one the
   /// level has, and a seek finds a track playing.
   pub(crate) fn command(&mut self, emitters: &mut SoundEmitters, command: &WorldMusicCommand, now: Duration) -> bool {
     match command {

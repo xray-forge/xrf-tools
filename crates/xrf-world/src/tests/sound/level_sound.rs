@@ -11,11 +11,13 @@ use xrf_renderer_contract::{
   RenderWorld, WeatherTextureKind,
 };
 
+use crate::contract::sound::world_music_command::WorldMusicCommand;
 use crate::host::sound::level::world_level_sounds::WorldLevelSounds;
 use crate::host::sound::level::world_music_track::WorldMusicTrack;
 use crate::host::sound::level::world_static_sound::WorldStaticSound;
 use crate::host::sound::sink::world_sound_frame::WorldSoundFrame;
 use crate::host::sound::sink::world_sound_sink::WorldSoundSink;
+use crate::host::sound::world_sound::WorldSound;
 use crate::host::world_host_pause::WorldHostPause;
 use crate::host::world_host_view::WorldHostView;
 use crate::host::world_level_source::WorldLevelSource;
@@ -23,6 +25,8 @@ use crate::host::world_level_weather::WorldLevelWeather;
 use crate::host::world_view_provider::WorldViewProvider;
 use crate::level::effects::campfire_frame::CampfireFrame;
 use crate::level::effects::level_campfires::LevelCampfires;
+use crate::level::engine_clock::EngineClock;
+use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::level_sound::LevelSound;
 use crate::sound::level::sound_clock::SoundClock;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
@@ -175,6 +179,29 @@ impl Heard {
     }
   }
 
+  /// With the level's sounds read, which a worker does first.
+  fn new_read() -> Self {
+    let mut heard: Self = Self::new();
+    let deadline: Instant = Instant::now() + Duration::from_secs(5);
+
+    while heard
+      .sent
+      .lock()
+      .unwrap()
+      .last()
+      .is_none_or(|frame| frame.sound.emitters.is_empty())
+    {
+      assert!(Instant::now() < deadline, "the level's sounds were never read");
+      heard.play(0.0, 0.1);
+    }
+
+    heard
+  }
+
+  fn get_last(&self) -> WorldSoundFrame {
+    self.sent.lock().unwrap().last().cloned().expect("a frame was sent")
+  }
+
   fn play_until(&mut self, from: f64, is_heard: impl Fn(&WorldSoundFrame) -> bool) -> f64 {
     let deadline: Instant = Instant::now() + Duration::from_secs(5);
     let mut at: f64 = from;
@@ -189,6 +216,15 @@ impl Heard {
   }
 
   fn advance(&mut self, now: Duration, sequence: Option<RenderViewSequenceCapture>) {
+    self.advance_with(now, sequence, None);
+  }
+
+  fn advance_with(
+    &mut self,
+    now: Duration,
+    sequence: Option<RenderViewSequenceCapture>,
+    effect: Option<EffectSound<'_>>,
+  ) {
     let context: SoundUpdateContext<'_> = SoundUpdateContext {
       scene: RenderSceneId(1),
       at: self.opened + now,
@@ -215,7 +251,7 @@ impl Heard {
       },
       None,
       &context,
-      None,
+      effect,
       &mut self.zones,
     );
   }
@@ -439,46 +475,119 @@ fn silences_the_level_sound_while_its_host_pauses_and_goes_on_from_where_it_held
 
 #[test]
 fn sends_the_same_frames_for_two_sequences_from_one_time() {
-  let mut heard: Heard = Heard::new();
-  let deadline: Instant = Instant::now() + Duration::from_secs(5);
-
-  // The level's sounds are read on a worker first.
-  while heard
-    .sent
-    .lock()
-    .unwrap()
-    .last()
-    .is_none_or(|frame| frame.sound.emitters.is_empty())
-  {
-    assert!(Instant::now() < deadline, "the level's sounds were never read");
-    heard.play(0.0, 0.1);
-  }
+  let mut heard: Heard = Heard::new_read();
 
   heard.play(0.1, 20.0);
 
   let first: Vec<Played> = heard.sequence();
 
-  // Live again, the schedules start afresh from the live time.
-  heard.play(20.1, 1.0 / 60.0);
-
-  let after: WorldSoundFrame = heard.sent.lock().unwrap().last().cloned().expect("a frame was sent");
-
-  assert!(!after.is_sequence);
-  assert!(
-    after
-      .sound
-      .emitters
-      .iter()
-      .any(|emitter| emitter.start == Duration::from_secs_f64(20.1))
-  );
-
-  heard.play(20.2, 33.0);
+  heard.play(20.1, 33.1);
 
   let second: Vec<Played> = heard.sequence();
 
   assert!(first.len() >= 60, "{} frames", first.len());
   assert!(first.iter().any(|played| played.emitters.len() >= 3), "{first:?}");
   assert_eq!(first, second);
+}
+
+// A sequence's last frame has a track of three seconds, played by hand and so over and over, 0.99 s in. Live again
+// nothing starts over: all it played goes on from the same point on the audio's clock, the track ending 2.01 s later.
+#[test]
+fn plays_on_through_a_sequences_end() {
+  let mut heard: Heard = Heard::new_read();
+  let list_ids =
+    |frame: &WorldSoundFrame| -> Vec<u64> { frame.sound.emitters.iter().map(|emitter| emitter.id).collect() };
+  let get_track = |frame: &WorldSoundFrame| -> Option<u64> {
+    frame
+      .sound
+      .emitters
+      .iter()
+      .find(|emitter| &*emitter.sound == "music\\a")
+      .map(|emitter| emitter.id)
+  };
+
+  heard.play(0.1, 20.0);
+  assert!(heard.sound.command_music(&WorldMusicCommand::Play {
+    track: String::from("music\\a")
+  }));
+  heard.sequence();
+
+  let sequence: WorldSoundFrame = heard.get_last();
+
+  heard.advance(Duration::from_secs_f64(20.1), None);
+
+  let live: WorldSoundFrame = heard.get_last();
+
+  assert!(sequence.is_sequence && !live.is_sequence);
+  assert_eq!(live.sound.time, Duration::from_secs_f64(20.1));
+  assert!(get_track(&sequence).is_some());
+  assert_eq!(list_ids(&live), list_ids(&sequence));
+
+  // All started at the sequence's first frame, 119 frames before its last.
+  let played: Duration = Duration::from_secs_f64(600.0 + 119.0 / 120.0) - Duration::from_secs(600);
+
+  for emitter in &live.sound.emitters {
+    assert_eq!(live.sound.time - emitter.start, played, "{}", emitter.sound);
+  }
+
+  heard.play(20.1, 1.95);
+  assert_eq!(get_track(&heard.get_last()), get_track(&sequence), "the track was cut");
+  heard.play(22.05, 0.2);
+  assert_ne!(
+    get_track(&heard.get_last()),
+    get_track(&sequence),
+    "the track outlasts its file"
+  );
+}
+
+// An effect plays by the engine's clock, which a sequence's end stops for a frame as it does the sound's time.
+#[test]
+fn ends_an_ambient_effects_sound_with_the_effect_across_a_sequences_end() {
+  let mut heard: Heard = Heard::new_read();
+  let mut engine: EngineClock = EngineClock::default();
+  let gust: WorldSound = found("ambient\\gust", 4);
+  let sequence = (0..120u32).map(|frame| {
+    let drawing: RenderViewSequenceCapture = if frame == 0 {
+      RenderViewSequenceCapture::Starting
+    } else {
+      RenderViewSequenceCapture::Drawing
+    };
+
+    (600.0 + f64::from(frame) / 120.0, Some(drawing))
+  });
+  let live = (0..300u32).map(|frame| (20.1 + f64::from(frame) / 60.0, None));
+  let mut started: Duration = Duration::ZERO;
+  let mut ended: Duration = Duration::ZERO;
+
+  for (index, (at, sequence)) in sequence.chain(live).enumerate() {
+    let now: Duration = Duration::from_secs_f64(at);
+    let played: Duration = engine.advance(now);
+    let effect: Option<EffectSound<'_>> = (index == 60).then_some(EffectSound {
+      effect: "gust",
+      sound: &gust,
+      position: Vec3::ZERO,
+    });
+
+    if effect.is_some() {
+      started = played;
+    }
+
+    heard.advance_with(now, sequence, effect);
+
+    if heard
+      .get_last()
+      .sound
+      .emitters
+      .iter()
+      .any(|emitter| &*emitter.sound == "ambient\\gust")
+    {
+      ended = played;
+    }
+  }
+
+  let lasted: f64 = (ended - started).as_secs_f64();
+
+  assert!((lasted - 4.0).abs() < 0.04, "heard for {lasted} s of the effect's four");
 }
 
 /// The listener moves at the camera's speed, and across a jump of the camera at none, a snap's or a cut's, or a change

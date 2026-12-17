@@ -12,7 +12,7 @@ pub(crate) struct LiveEmitter {
   pub(crate) kind: WorldSoundKind,
   /// The level object it plays at, by the id its helper carries; none for a sound of no object.
   pub(crate) object: Option<u32>,
-  /// When it plays out on the level's clock, none while looped.
+  /// When it plays out in the sound's time, none while looped.
   pub(crate) end: Option<Duration>,
   /// Whether no frame has carried it yet, which keeps a short sound for the next frame even once it is over.
   pub(crate) is_new: bool,

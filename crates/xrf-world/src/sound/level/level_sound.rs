@@ -25,6 +25,7 @@ use crate::sound::emitters::sound_play::SoundPlay;
 use crate::sound::level::effect_sound::EffectSound;
 use crate::sound::level::queued_one_shot_sound::QueuedOneShotSound;
 use crate::sound::level::sound_clock::SoundClock;
+use crate::sound::level::sound_time::SoundTime;
 use crate::sound::level::sound_update_context::SoundUpdateContext;
 use crate::sound::schedule::level_music::LevelMusic;
 use crate::sound::schedule::static_sounds::StaticSounds;
@@ -33,15 +34,16 @@ use crate::sound::schedule::zone_states::ZoneStates;
 use crate::sound::weather::ambient_channels::AmbientChannels;
 use crate::sound::weather::rain_sound::RainSound;
 
-/// A level's sound on the level's clock: its own static sounds, music and zones, and the weather's channels, rain,
+/// A level's sound: its own static sounds, music and zones, and the weather's channels, rain,
 /// thunder and ambient-effect sounds, sent to the host's audio at most sixty times a second.
 ///
-/// Its schedules start at the first frame it plays. A sequence's first frame, and the first frame after a sequence,
-/// start every schedule afresh, so sequences from one time play alike.
+/// Its schedules start at the first frame it plays. A sequence's first frame starts every schedule afresh, so sequences
+/// from one time play alike; the live view then plays on from where the sequence leaves them, the level's clock alone
+/// going back ([`SoundTime`]).
 ///
 /// While its host holds it, as a paused game does, the level's clock stands still: schedules wait, and what plays falls
 /// silent at the point it reached, going on from there once let go (`pause_emitters`). The audio hears the frames'
-/// clock ([`SoundClock`]), every emitter's times moved on by how far the level's stands behind it.
+/// clock ([`SoundClock`]), on which every emitter's times are sent.
 pub(crate) struct LevelSound {
   pending: LoaderOnce<WorldLevelSounds>,
   /// The level's own sounds as read, which a schedule starting afresh plays from again.
@@ -56,8 +58,8 @@ pub(crate) struct LevelSound {
   effects: HashMap<String, u64>,
   emitters: SoundEmitters,
   outlet: Option<SoundOutlet>,
-  /// The level's and the audio's clocks, and the listener, as of the last frame.
-  clock: SoundClock,
+  /// The time it plays in, and the listener, as of the last frame.
+  time: SoundTime,
   listener: AudioListener,
   /// The viewport the listener last followed, and its camera's jumps then; none before the first frame.
   heard: Option<RenderViewportId>,
@@ -103,7 +105,7 @@ impl LevelSound {
       effects: HashMap::new(),
       emitters: SoundEmitters::default(),
       outlet: source.open_sound().map(SoundOutlet::new),
-      clock: SoundClock::default(),
+      time: SoundTime::default(),
       listener: AudioListener::default(),
       heard: None,
       heard_jumps: CameraJumps::default(),
@@ -137,20 +139,23 @@ impl LevelSound {
     effect: Option<EffectSound<'_>>,
     zones: &mut dyn ZoneStates,
   ) {
-    let now: Duration = clock.level;
-    let delta: Duration = now.saturating_sub(self.clock.level);
+    if self.is_capturing_sequence && context.sequence.is_none() {
+      self.time.resume(clock);
+    } else {
+      self.time.advance(clock);
+    }
+
+    let now: Duration = self.time.get_now();
+    let delta: Duration = self.time.get_step();
 
     self.take_read(now);
 
-    if context.sequence == Some(RenderViewSequenceCapture::Starting)
-      || (self.is_capturing_sequence && context.sequence.is_none())
-    {
+    if context.sequence == Some(RenderViewSequenceCapture::Starting) {
       self.restart(now);
     }
 
     self.is_capturing_sequence = context.sequence.is_some();
     self.follow_listener(context, delta);
-    self.clock = clock;
     // Held, nothing is heard, as the report tells.
     self.is_audible = context.is_audible && !context.is_held;
     self.game_time = context.game_time;
@@ -211,7 +216,7 @@ impl LevelSound {
       game_time: self.game_time,
       voices: self
         .emitters
-        .iter_playing(self.clock.level)
+        .iter_playing(self.time.get_now())
         .map(|live| WorldSoundVoiceReport {
           id: live.emitter.id,
           sound: live.emitter.sound.to_string(),
@@ -234,28 +239,28 @@ impl LevelSound {
       music: self
         .level
         .as_ref()
-        .map(|level| level.music.report(&self.emitters, self.clock.level)),
+        .map(|level| level.music.report(&self.emitters, self.time.get_now())),
       ambient: self.channels.get_ambient().map(str::to_owned),
-      channels: self.channels.report(weather, self.clock.level),
+      channels: self.channels.report(weather, self.time.get_now()),
       findings: self.list_missing(weather),
       ..WorldSoundReport::default()
     }
   }
 
-  /// Does what a viewer asks of the music at the last frame's clock, answering whether it could; none can before the
+  /// Does what a viewer asks of the music at the last frame's time, answering whether it could; none can before the
   /// level's sounds are read.
   pub(crate) fn command_music(&mut self, command: &WorldMusicCommand) -> bool {
     self
       .level
       .as_mut()
-      .is_some_and(|level| level.music.command(&mut self.emitters, command, self.clock.level))
+      .is_some_and(|level| level.music.command(&mut self.emitters, command, self.time.get_now()))
   }
 
   /// The level objects whose sounds play at the last frame, by the ids their helpers carry, ascending, each once.
   pub(crate) fn list_sounding(&self) -> Vec<u32> {
     let mut objects: Vec<u32> = self
       .emitters
-      .iter_playing(self.clock.level)
+      .iter_playing(self.time.get_now())
       .filter_map(|live| live.object)
       .collect();
 
@@ -324,9 +329,10 @@ impl LevelSound {
     }
   }
 
-  /// Moves the listener to the context's camera, with its velocity since the last frame: none where the camera jumped
-  /// since, or another viewport is heard, which no Doppler shift follows. Its up is made square to where it looks, so a pitched camera still hears
-  /// left from right; looking along the context's up, it keeps its last up.
+  /// Moves the listener to the context's camera, with its velocity since the last frame: none on the first frame,
+  /// where the camera jumped since, or where another viewport is heard, which no Doppler shift follows. Its up is made
+  /// square to where it looks, so a pitched camera still hears left from right; looking along the context's up, it
+  /// keeps its last up.
   fn follow_listener(&mut self, context: &SoundUpdateContext<'_>, delta: Duration) {
     let before: Vec3 = Vec3::from(self.listener.position);
     let seconds: f32 = delta.as_secs_f32();
@@ -335,7 +341,7 @@ impl LevelSound {
 
     self.heard_jumps = context.jumps;
 
-    let velocity: Vec3 = if seconds > 0.0 && self.clock.level > Duration::ZERO && !is_jumped {
+    let velocity: Vec3 = if seconds > 0.0 && !is_jumped {
       (context.eye - before) / seconds
     } else {
       Vec3::ZERO
@@ -355,7 +361,7 @@ impl LevelSound {
     };
   }
 
-  /// Plays each strike's sound, delayed by its distance, dated on the level's clock as long before `now` as its stamp
+  /// Plays each strike's sound, delayed by its distance, dated as long before `now` as its stamp
   /// precedes the frame's.
   fn thunder(&mut self, weather: &WorldLevelWeather, context: &SoundUpdateContext<'_>, now: Duration) {
     for strike in context.thunder {
@@ -414,9 +420,8 @@ impl LevelSound {
   /// Sends the audio the scene's frame when one is due on the audio's clock, under the voice rules of `engine`: silent
   /// while held, every emitter's times on the audio's clock.
   fn send(&mut self, context: &SoundUpdateContext<'_>, engine: XrayEngine) {
-    let now: Duration = self.clock.level;
-    let behind: Duration = self.clock.behind;
-    let clock: Duration = self.clock.get_audio();
+    let time: SoundTime = self.time;
+    let clock: Duration = time.get_audio();
     let is_audible: bool = self.is_audible;
     let Some(outlet) = self.outlet.as_mut().filter(|outlet| outlet.is_due(clock)) else {
       return;
@@ -437,11 +442,10 @@ impl LevelSound {
       sound.is_room_heard = context.is_room_heard;
       sound.listener = listener;
       sound.heard = context.toggles.get_heard_buses();
-      emitters.fill(&mut sound.emitters, now);
+      emitters.fill(&mut sound.emitters, time.get_now());
 
       for emitter in &mut sound.emitters {
-        emitter.start += behind;
-        emitter.stop = emitter.stop.map(|stop| stop + behind);
+        time.place(emitter);
       }
 
       frame.is_sequence = context.sequence.is_some();

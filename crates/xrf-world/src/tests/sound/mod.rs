@@ -5,6 +5,7 @@ mod listener_room;
 mod one_shot_sounds;
 mod rain_sound;
 mod sound_outlet;
+mod sound_time;
 mod static_sounds;
 mod zone_sounds;
 

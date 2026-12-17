@@ -21,7 +21,7 @@ pub(crate) struct StaticSounds {
 struct StaticSound {
   record: WorldStaticSound,
   emitter: Option<u64>,
-  /// `m_NextTime` and `m_StopTime` on the level's clock; no stop time plays for ever.
+  /// `m_NextTime` and `m_StopTime` in the sound's time; no stop time plays for ever.
   next: Duration,
   stop: Option<Duration>,
 }
@@ -47,7 +47,7 @@ impl StaticSounds {
     self.sounds.iter().map(|sound| &sound.record)
   }
 
-  /// Plays each on to `now`, the level's clock, at `game_time`, milliseconds of the day.
+  /// Plays each on to `now`, the sound's time, at `game_time`, milliseconds of the day.
   pub(crate) fn update(&mut self, emitters: &mut SoundEmitters, engine: XrayEngine, game_time: u32, now: Duration) {
     for sound in &mut self.sounds {
       let record: &WorldStaticSound = &sound.record;

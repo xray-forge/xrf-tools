@@ -11,7 +11,7 @@ pub(crate) struct SoundPlay<'a> {
   pub object: Option<u32>,
   /// In engine space; from the listener for a sound played 2D.
   pub position: [f32; 3],
-  /// When it starts playing, on the level's clock.
+  /// When it starts playing, in the sound's time.
   pub start: Duration,
   /// How far into its sound it starts, at its own speed.
   pub offset: Duration,
