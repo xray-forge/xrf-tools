@@ -4,7 +4,7 @@ import { IRenderNumberField } from "@/core/render/lib/settings/schema/render-set
 
 /**
  * The bounds a value is offered between, the step it moves by, and what a slider measures it by: its place among the
- * feature settings and the range xrf recommends, where the schema rates it.
+ * settings and the range xrf recommends, where the schema rates it.
  */
 export interface IRenderLimits {
   min: number;
@@ -19,17 +19,22 @@ export interface IRenderLimits {
 const FIELD_PATHS: Map<IRenderNumberField, TRenderFeaturePath> = listRenderNumberFieldPaths(RENDER_FEATURE_SCHEMA);
 
 /**
- * @param field - What the renderer takes of a feature setting.
+ * @param field - What the renderer takes of a setting.
  * @param step - The step it is offered by.
- * @returns Its bounds as the renderer holds them, the step as offered, its place among the feature settings and the
- *   range the schema recommends.
+ * @param paths - Every field's place among the settings it is one of, the feature settings' unless told.
+ * @returns Its bounds as the renderer holds them, the step as offered, its place among the settings and the range the
+ *   schema recommends.
  */
-export function toRenderLimits(field: IRenderNumberField, step: number): IRenderLimits {
+export function toRenderLimits(
+  field: IRenderNumberField,
+  step: number,
+  paths: ReadonlyMap<IRenderNumberField, TRenderFeaturePath> = FIELD_PATHS
+): IRenderLimits {
   return {
     max: field.max,
     min: field.min,
     recommended: field.recommended ?? undefined,
-    referencePath: FIELD_PATHS.get(field),
+    referencePath: paths.get(field),
     step,
     wastedAbove: field.wastedAbove ?? undefined,
   };

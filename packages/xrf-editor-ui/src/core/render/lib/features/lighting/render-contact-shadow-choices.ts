@@ -1,4 +1,4 @@
-import { formatNumber, formatPercent } from "@xrf/format";
+import { formatCentimetres, formatNumber, formatPercent } from "@xrf/format";
 import { ERenderContactShadowMode, RenderContactShadowMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -19,7 +19,7 @@ export function formatContactShadowIntensity(intensity: number): string {
 
 /** @returns How deep what the depth shows is taken to be, in centimetres. */
 export function formatContactShadowThickness(thickness: number): string {
-  return `${formatNumber(thickness * 100, 0)} cm`;
+  return formatCentimetres(thickness);
 }
 
 /** @returns How many depth reads a contact shadow's ray takes. */

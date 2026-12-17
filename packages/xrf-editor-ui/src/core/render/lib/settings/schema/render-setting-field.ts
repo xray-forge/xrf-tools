@@ -1,16 +1,20 @@
 import { ESettingKind, SettingField } from "@xrf/ipc/types/xrf-setting-schema";
 import { clamp } from "@xrf/math";
+import { Nullable } from "@xrf/types";
 
 import { TSettled } from "@/core/render/lib/settings/schema/render-settled";
 
 /** Any one setting's field, as the renderer's contract describes it beside the setting. */
-export type TRenderSettingField = TSettled<SettingField>;
+export type TRenderSettingField = Exclude<TSettled<SettingField>, { kind: "number" }> | IRenderNumberField;
 
 /** A setting on or off. */
 export type IRenderFlagField = Extract<TRenderSettingField, { kind: "flag" }>;
 
 /** A number the engine takes between bounds, clamped to them, with the range xrf recommends and past which it wastes. */
-export type IRenderNumberField = Extract<TRenderSettingField, { kind: "number" }>;
+export type IRenderNumberField = Omit<Extract<TSettled<SettingField>, { kind: "number" }>, "wastedAbove"> & {
+  // Absent where nothing was measured to waste, which settling reads as a float lost on the way.
+  readonly wastedAbove: Nullable<number>;
+};
 
 /** One of a set of values. */
 export type IRenderChoiceField<T extends string> = Omit<Extract<TRenderSettingField, { kind: "choice" }>, "values"> & {
@@ -32,8 +36,8 @@ export function isRenderSettingField(node: object): node is TRenderSettingField 
  * @param field - What a setting takes.
  * @param stored - What was stored for it.
  * @returns The value it takes from that, clamped where it is a number out of bounds; undefined for none it takes, a
- *   list taken only whole: as many as it holds, each a positive number. A supplied choice takes any word, as only its
- *   host knows the values it lists.
+ *   list taken only whole: as many as it holds, each positive or within its bounds. A supplied choice takes any word,
+ *   as only its host knows the values it lists.
  */
 export function toRenderSettingValue(field: TRenderSettingField, stored: unknown): unknown {
   switch (field.kind) {
@@ -53,7 +57,9 @@ export function toRenderSettingValue(field: TRenderSettingField, stored: unknown
       return Array.isArray(stored) &&
         stored.length >= field.least &&
         stored.length <= field.most &&
-        stored.every((value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0)
+        stored.every(
+          (value: unknown) => typeof value === "number" && Number.isFinite(value) && (value > 0 || value >= field.min)
+        )
         ? stored.map((value: number) => clamp(value, field.min, field.max))
         : undefined;
   }

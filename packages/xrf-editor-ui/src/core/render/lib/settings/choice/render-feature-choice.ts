@@ -4,12 +4,14 @@ import { IRenderFeatureOverrides } from "@/core/render/lib/settings/choice/rende
 import { IRenderFeatureSettings } from "@/core/render/lib/settings/choice/render-feature-settings";
 import { ERenderPreset, RENDER_PRESETS } from "@/core/render/lib/settings/choice/render-preset";
 import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-feature-schema";
+import { isRenderSettingField } from "@/core/render/lib/settings/schema/render-setting-field";
 import {
-  isRenderSettingField,
-  isSameRenderSetting,
-  toRenderSettingValue,
-  TRenderSettingField,
-} from "@/core/render/lib/settings/schema/render-setting-field";
+  isSameRenderSettings,
+  mergeRenderSettings,
+  parseRenderSettings,
+  resolveRenderSettings,
+  TRenderSettingNode,
+} from "@/core/render/lib/settings/schema/render-setting-values";
 
 /** A preset and what was changed on top of it, which is what a consumer stores. */
 export interface IRenderFeatureChoice {
@@ -22,9 +24,6 @@ export const DEFAULT_RENDER_FEATURE_CHOICE: IRenderFeatureChoice = {
   preset: ERenderPreset.BASE,
 };
 
-/** A node of the schema: one setting's field, or a group of nodes by key. */
-type TSchemaNode = TRenderSettingField | { readonly [key: string]: TSchemaNode };
-
 /** A group of values by key, as a group of settings or of their overrides is. */
 type TValues = Record<string, unknown>;
 
@@ -32,7 +31,7 @@ type TValues = Record<string, unknown>;
  * The features a choice sets: the schema without its tunables, which the level's look and the weather choose, so no
  * stored choice holds one.
  */
-const SCHEMA: TSchemaNode = withoutTunables(RENDER_FEATURE_SCHEMA as unknown as TSchemaNode) ?? {};
+const SCHEMA: TRenderSettingNode = withoutTunables(RENDER_FEATURE_SCHEMA as unknown as TRenderSettingNode) ?? {};
 
 /** The feature groups a choice sets, each a settings view draws: every group but those only tunables fill. */
 export const RENDER_FEATURE_CHOICE_GROUPS: ReadonlyArray<keyof IRenderFeatureSettings> = Object.keys(SCHEMA) as Array<
@@ -50,7 +49,7 @@ export function toRenderFeatureChoice(stored: unknown): IRenderFeatureChoice {
   }
 
   return {
-    overrides: (parse(SCHEMA, stored.overrides) ?? {}) as IRenderFeatureOverrides,
+    overrides: (parseRenderSettings(SCHEMA, stored.overrides) ?? {}) as IRenderFeatureOverrides,
     preset:
       Object.values(ERenderPreset).find((preset: ERenderPreset) => preset === stored.preset) ??
       DEFAULT_RENDER_FEATURE_CHOICE.preset,
@@ -62,7 +61,7 @@ export function toRenderFeatureChoice(stored: unknown): IRenderFeatureChoice {
  * @returns Every feature as the choice sets it.
  */
 export function resolveRenderFeatures(choice: IRenderFeatureChoice): IRenderFeatureSettings {
-  return resolve(SCHEMA, RENDER_PRESETS[choice.preset], choice.overrides) as IRenderFeatureSettings;
+  return resolveRenderSettings(SCHEMA, RENDER_PRESETS[choice.preset], choice.overrides) as IRenderFeatureSettings;
 }
 
 /**
@@ -70,7 +69,7 @@ export function resolveRenderFeatures(choice: IRenderFeatureChoice): IRenderFeat
  * @returns Whether the features differ from the preset's, which a settings view shows as custom.
  */
 export function isRenderFeatureChoiceCustom(choice: IRenderFeatureChoice): boolean {
-  return !isSame(SCHEMA, resolveRenderFeatures(choice), RENDER_PRESETS[choice.preset]);
+  return !isSameRenderSettings(SCHEMA, resolveRenderFeatures(choice), RENDER_PRESETS[choice.preset]);
 }
 
 /**
@@ -95,7 +94,7 @@ export function isSameRenderFeature<K extends keyof IRenderFeatureSettings>(
   a: IRenderFeatureSettings[K],
   b: IRenderFeatureSettings[K]
 ): boolean {
-  return isSame((SCHEMA as { readonly [key: string]: TSchemaNode })[group], a, b);
+  return isSameRenderSettings((SCHEMA as { readonly [key: string]: TRenderSettingNode })[group], a, b);
 }
 
 /**
@@ -107,7 +106,7 @@ export function mergeRenderFeatureOverrides(
   overrides: IRenderFeatureOverrides,
   changes: IRenderFeatureOverrides
 ): IRenderFeatureOverrides {
-  return (merge(SCHEMA, overrides, changes) ?? {}) as IRenderFeatureOverrides;
+  return (mergeRenderSettings(SCHEMA, overrides, changes) ?? {}) as IRenderFeatureOverrides;
 }
 
 /**
@@ -121,77 +120,18 @@ export function listUnkeptRenderSettings(sent: unknown, kept: unknown): Array<st
 }
 
 /** A node with every tunable taken out, or undefined where nothing else is left. */
-function withoutTunables(node: TSchemaNode): TSchemaNode | undefined {
+function withoutTunables(node: TRenderSettingNode): TRenderSettingNode | undefined {
   if (isRenderSettingField(node)) {
     return node.isTuning ? undefined : node;
   }
 
-  const group: Record<string, TSchemaNode> = {};
+  const group: Record<string, TRenderSettingNode> = {};
 
   for (const [key, child] of Object.entries(node)) {
-    const kept: TSchemaNode | undefined = withoutTunables(child);
+    const kept: TRenderSettingNode | undefined = withoutTunables(child);
 
     if (kept !== undefined) {
       group[key] = kept;
-    }
-  }
-
-  return Object.keys(group).length ? group : undefined;
-}
-
-/** The values a node takes of what was stored, or undefined for none. */
-function parse(node: TSchemaNode, stored: unknown): unknown {
-  if (isRenderSettingField(node)) {
-    return toRenderSettingValue(node, stored);
-  }
-
-  const source: TValues = isRecord(stored) ? stored : {};
-
-  return toGroup(node, (key: string, child: TSchemaNode) => parse(child, source[key]));
-}
-
-function resolve(node: TSchemaNode, base: unknown, overrides: unknown): unknown {
-  if (isRenderSettingField(node)) {
-    return overrides ?? base;
-  }
-
-  const [from, over] = [base as TValues, isRecord(overrides) ? overrides : {}];
-
-  return toGroup(node, (key: string, child: TSchemaNode) => resolve(child, from[key], over[key])) ?? {};
-}
-
-function isSame(node: TSchemaNode, a: unknown, b: unknown): boolean {
-  if (isRenderSettingField(node)) {
-    return isSameRenderSetting(node, a, b);
-  }
-
-  return Object.entries(node).every(([key, child]: [string, TSchemaNode]) =>
-    isSame(child, (a as TValues)[key], (b as TValues)[key])
-  );
-}
-
-function merge(node: TSchemaNode, a: unknown, b: unknown): unknown {
-  if (isRenderSettingField(node)) {
-    return b ?? a;
-  }
-
-  const [first, second] = [isRecord(a) ? a : {}, isRecord(b) ? b : {}];
-
-  return toGroup(node, (key: string, child: TSchemaNode) => merge(child, first[key], second[key]));
-}
-
-/** A group's values, each its key's; undefined where none is defined. */
-function toGroup(
-  node: { readonly [key: string]: TSchemaNode },
-  toValue: (key: string, child: TSchemaNode) => unknown
-): unknown {
-  const group: TValues = {};
-
-  for (const [key, child] of Object.entries(node)) {
-    const value: unknown = toValue(key, child);
-
-    if (value !== undefined) {
-      group[key] = value;
     }
   }
 

@@ -1,4 +1,4 @@
-import { formatNumber, formatPercent } from "@xrf/format";
+import { formatCentimetres, formatNumber, formatPercent } from "@xrf/format";
 import { ERenderWaterMode, RenderWaterMode } from "@xrf/ipc/types/xrf-renderer-contract";
 import { IChoiceFormRowOption } from "@xrf/ui/form/choice-row";
 
@@ -17,7 +17,7 @@ import { RENDER_FEATURE_SCHEMA } from "@/core/render/lib/settings/schema/render-
 
 /** @returns A wave's height, in centimetres, which is the size the engine's are. */
 export function formatWaveHeight(height: number): string {
-  return `${formatNumber(height * 100, 1)} cm`;
+  return formatCentimetres(height, 1);
 }
 
 /** @returns How fast the waves travel, in the engine's own units. */
