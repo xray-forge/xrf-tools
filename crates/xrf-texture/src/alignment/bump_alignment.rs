@@ -189,9 +189,17 @@ impl BumpAlignment {
     edges
   }
 
-  /// Adds one channel's squared gradient length at each texel of a row to `squares`, `window` holding the rows about it.
+  /// Adds one channel's squared gradient length at each texel of a row to `squares`, `window` holding the rows about
+  /// it.
   ///
   /// The length is taken as `hypot` answers it, in `f64`, whose range no squared `f32` leaves.
+  ///
+  /// - What: the Sobel sums of eight neighbouring texels are taken at once, a lane each. Reading the row one texel
+  ///   further on shifts every lane to its right neighbour. The lengths need `f64`, where a vector holds half as many
+  ///   lanes, so each vector is widened into a low and a high half and narrowed back.
+  /// - Why: it runs for every texel of six channels, three of each texture, and a call to `hypot` for each would hold
+  ///   the loop to one texel at a time.
+  /// - Gain: with [`BumpCorrelationSums`], a comparison takes two fifths less time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_squared_gradients<S: Simd>(simd: S, [above, middle, below]: &[Vec<f32>; 3], squares: &mut [f32]) {
     let two: f32x8<S> = f32x8::splat(simd, 2.0);

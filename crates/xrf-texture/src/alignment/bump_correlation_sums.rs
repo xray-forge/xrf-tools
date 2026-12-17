@@ -40,6 +40,13 @@ impl BumpCorrelationSums {
   }
 
   /// The tile as it lies is summed by itself, the shifts measuring chance side by side.
+  ///
+  /// - What: the eight shifts are the lanes, not eight texels of one shift. Each sum still takes its texels one by one,
+  ///   so it rounds as a plain loop over that shift does; adding texels up in lanes would change the last bits. `f64`
+  ///   sums take two vectors of four, a low and a high half.
+  /// - Why: each addition waits for the one before it, so one sum alone leaves the processor idle. Eight that do not
+  ///   depend on each other fill that wait, and the first field's value is read once for all.
+  /// - Gain: with the edges' vectors, a comparison takes two fifths less time on an M3 Pro, with the same bits.
   #[inline(always)]
   fn add_row_with<S: Simd>(&mut self, simd: S, row: &[f32], shifted: &[[f32; BumpAlignment::SHIFTS]]) {
     const {

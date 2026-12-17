@@ -64,6 +64,13 @@ impl BumpVector {
   }
 
   /// The best byte triple around `guess`, whose candidates decode to `around`, a component each.
+  ///
+  /// - What: for each `x` and `y`, all the bytes tried for `z` are judged at once, a lane of one vector each. That is
+  ///   25 steps in place of 125 candidates. A lane cannot branch, so a comparison makes a mask and `select` takes the
+  ///   new best only where the mask is set.
+  /// - Why: every slope a texture has not shown yet comes here, which is most of the work of making a bump. Judging one
+  ///   candidate takes a square root and three divisions, which cost a vector about what they cost a single number.
+  /// - Gain: 2.1 times as fast as one candidate at a time (155 ns against 330 on an M3 Pro), with the same bytes.
   #[inline(always)]
   fn search<S: Simd>(simd: S, direction: &Vector3d, guess: [u8; 3], [xs, ys, zs]: &[[f32; Self::LANES]; 3]) -> [u8; 3] {
     let splat = |value: f32| f32x8::splat(simd, value);
@@ -83,6 +90,7 @@ impl BumpVector {
         let cosines: f32x8<S> =
           direction_x * (splat(*x) / lengths) + direction_y * (splat(*y) / lengths) + direction_z * (zs / lengths);
         let errors: f32x8<S> = (cosines - one).abs();
+        // Set where a lane's length is close enough to one and its error the least yet: an `if` for all lanes at once.
         let is_better: mask32x8<S> = (lengths - one).abs().simd_le(tolerance) & errors.simd_lt(best_errors);
 
         best_errors = is_better.select(errors, best_errors);
