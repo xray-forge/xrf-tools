@@ -14,7 +14,8 @@ impl GeometryVisual {
   ///
   /// # Errors
   ///
-  /// Returns an error when the mended visual outgrows 16-bit indices.
+  /// Returns an error when the mended visual outgrows 16-bit indices, which one of at most
+  /// [`GeometryVisual::FACE_LIMIT`] faces never does: each vertex mending leaves is a face's corner.
   pub(crate) fn mend_basis(&mut self) -> XrfResult {
     // A mended vertex is a copy of a source with its place, normal and coordinate, whose light it keeps.
     let key = |position: &Vector3d, normal: &Vector3d, coordinate: &Vector2d| {

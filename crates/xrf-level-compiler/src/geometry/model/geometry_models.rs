@@ -13,6 +13,7 @@ use crate::geometry::model::geometry_lod_vertex::GeometryLodVertex;
 use crate::geometry::model::geometry_model::GeometryModel;
 use crate::geometry::model::geometry_placement::GeometryPlacement;
 use crate::geometry::model::geometry_tree::GeometryTree;
+use crate::geometry::split::geometry_splits::GeometrySplits;
 use crate::geometry::surface::geometry_basis::GeometryBasis;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
 use crate::geometry::visual::geometry_fast_path::GeometryFastPath;
@@ -30,8 +31,9 @@ use crate::light::vertex::light_reference::LightReference;
 /// placements of them, and its LOD.
 ///
 /// A model's faces are sorted by material (`calc_materials`), and each rendering material's run becomes a visual with
-/// no fast path, its basis mended (`GeometryVisual::mend_basis`). xrLC's sort is unstable; this one keeps face order
-/// within a material. A reference places each visual as a [`GeometryTree`], and a [`GeometryLod`] where its model
+/// no fast path, its basis mended (`GeometryVisual::mend_basis`), or several past [`GeometryVisual::FACE_LIMIT`] faces
+/// ([`GeometrySplits::cut_by_count`]), where xrLC's 16-bit indices wrap. xrLC's sort is unstable; this one keeps face
+/// order within a material. A reference places each visual as a [`GeometryTree`], and a [`GeometryLod`] where its model
 /// names one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GeometryModels {
@@ -207,15 +209,18 @@ impl GeometryModels {
   ) -> XrfResult<GeometryModel> {
     let mesh: GeometryMesh = GeometryMesh::of_model(model)?;
     let normals: GeometryNormals = GeometryNormals::of(&mesh);
-    let mut order: Vec<usize> = (0..mesh.faces.len()).collect();
+    let mut order: Vec<u32> = (0..mesh.faces.len() as u32).collect();
 
-    order.sort_by_key(|face| mesh.faces[*face].material);
+    order.sort_by_key(|face| mesh.faces[*face as usize].material);
 
     let mut visuals: Vec<GeometryVisual> = Vec::new();
 
-    for run in order.chunk_by(|first, second| mesh.faces[*first].material == mesh.faces[*second].material) {
-      let material_index: u16 = mesh.faces[run[0]].material;
-      let shader = shaders.require(model, run[0], &model.faces[run[0]])?;
+    for run in
+      order.chunk_by(|first, second| mesh.faces[*first as usize].material == mesh.faces[*second as usize].material)
+    {
+      let first: usize = run[0] as usize;
+      let material_index: u16 = mesh.faces[first].material;
+      let shader = shaders.require(model, first, &model.faces[first])?;
 
       if !shader.is_rendered() {
         continue;
@@ -242,45 +247,48 @@ impl GeometryModels {
           ))
         })?;
       let texel: [Vector2d; 1] = [Vector2d::new(1.0 / texture.width as f32, 1.0 / texture.height as f32)];
-      let mut visual: GeometryVisual = GeometryVisual::new(
-        material_index,
-        0,
-        vec![texture.name.clone()],
-        format!("{}/{}", render_shader.name.value, texture.name),
-        GeometryVisualLight::Tree,
-      );
 
-      for face in run {
-        let corners: [GeometryVisualVertex; 3] = std::array::from_fn(|corner| {
-          let split: usize = normals.faces[*face][corner] as usize;
+      for part in GeometrySplits::cut_by_count(&mesh, run, GeometryVisual::FACE_LIMIT) {
+        let mut visual: GeometryVisual = GeometryVisual::new(
+          material_index,
+          0,
+          vec![texture.name.clone()],
+          format!("{}/{}", render_shader.name.value, texture.name),
+          GeometryVisualLight::Tree,
+        );
 
-          GeometryVisualVertex {
-            position: normals.positions[split],
-            normal: normals.normals[split],
-            basis: GeometryBasis::NONE,
-            texture_coordinate: mesh.faces[*face].texture_coordinates[corner],
-            lightmap_coordinate: None,
-            light: colors.map_or(LightDraft::TREE_VERTEX, |colors| colors[split]),
-          }
-        });
+        for face in part.iter().map(|face| *face as usize) {
+          let corners: [GeometryVisualVertex; 3] = std::array::from_fn(|corner| {
+            let split: usize = normals.faces[face][corner] as usize;
 
-        visual
-          .add_face(corners, &texel, GeometryFastPath::Left)
-          .map_err(|error| XrfError::invalid(format!("Multi-use model '{}': {error}", model.name)))?;
+            GeometryVisualVertex {
+              position: normals.positions[split],
+              normal: normals.normals[split],
+              basis: GeometryBasis::NONE,
+              texture_coordinate: mesh.faces[face].texture_coordinates[corner],
+              lightmap_coordinate: None,
+              light: colors.map_or(LightDraft::TREE_VERTEX, |colors| colors[split]),
+            }
+          });
+
+          visual
+            .add_face(corners, &texel, GeometryFastPath::Left)
+            .map_err(|error| XrfError::invalid(format!("Multi-use model '{}': {error}", model.name)))?;
+        }
+
+        if shader.optimizes_uv() {
+          visual.shift_texture_coordinates();
+        }
+
+        visual.mend_basis()?;
+
+        // Each model visual is made progressive, except at draft quality (`xrMU_Model::calc_ogf`).
+        if !project.params.is_draft() {
+          visual.make_progressive(GeometryVisual::MODEL_METRIC_LIMIT);
+        }
+
+        visuals.push(visual);
       }
-
-      if shader.optimizes_uv() {
-        visual.shift_texture_coordinates();
-      }
-
-      visual.mend_basis()?;
-
-      // Each model visual is made progressive, except at draft quality (`xrMU_Model::calc_ogf`).
-      if !project.params.is_draft() {
-        visual.make_progressive(GeometryVisual::MODEL_METRIC_LIMIT);
-      }
-
-      visuals.push(visual);
     }
 
     let mut low: Vector3d = normals.positions.first().copied().unwrap_or(Vector3d::ZERO);

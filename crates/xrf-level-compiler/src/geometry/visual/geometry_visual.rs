@@ -29,6 +29,10 @@ pub struct GeometryVisual {
 }
 
 impl GeometryVisual {
+  /// The most faces a visual is built from: were none of their corners welded, their vertices would still be within
+  /// 16-bit indices.
+  pub const FACE_LIMIT: usize = u16::MAX as usize / 3;
+
   /// Fewer faces than this are not worth making progressive (`c_PM_FaceLimit`).
   pub const PROGRESSIVE_FACE_LIMIT: usize = 128;
 
@@ -135,7 +139,8 @@ impl GeometryVisual {
   ///
   /// # Errors
   ///
-  /// Returns an error for a 65,537th vertex, past the 16-bit indices, where xrLC wraps onto another vertex.
+  /// Returns an error for a 65,536th vertex, past the 16-bit indices, where xrLC wraps onto another vertex; a visual of
+  /// at most [`Self::FACE_LIMIT`] faces never reaches it.
   pub fn add_face(
     &mut self,
     corners: [GeometryVisualVertex; 3],

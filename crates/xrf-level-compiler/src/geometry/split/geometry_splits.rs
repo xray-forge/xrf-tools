@@ -4,6 +4,7 @@ use xrf_math::{EPS_S, Vector3d};
 use crate::geometry::mesh::geometry_mesh::GeometryMesh;
 use crate::geometry::split::geometry_cut::GeometryCut;
 use crate::geometry::split::geometry_split_box::GeometrySplitBox;
+use crate::geometry::visual::geometry_visual::GeometryVisual;
 use crate::input::compiler_shaders::CompilerShaders;
 use crate::light::lightmap::chart::light_chart::LightChart;
 use crate::light::lightmap::chart::light_chart_scene::LightChartScene;
@@ -20,7 +21,9 @@ struct ChartedSplit {
 ///
 /// A split is cut on its box's longest axis while it is wider than [`Self::MAXIMUM_SIZE`] or holds more than
 /// [`Self::HIGH_FACES`], each half keeping at least [`Self::LOW_FACES`]; a chart's split cut gives each half a chart of
-/// its own. xrLC also cuts a split whose chart outgrows a page, which a chart's largest side never does.
+/// its own. xrLC also cuts a split whose chart outgrows a page, which a chart's largest side never does. One no axis
+/// halves stays whole up to [`GeometryVisual::FACE_LIMIT`], past which xrLC's 16-bit indices wrap: that one is cut by
+/// count ([`Self::cut_by_count`]). Joined splits hold at most four thirds of the high limit, far within it.
 ///
 /// Which split a face lands in is not held to xrLC's, as xrLC's splits follow its lightmap pages, and this crate packs
 /// the charts onto pages its own way.
@@ -228,7 +231,7 @@ impl GeometrySplits {
     splits
   }
 
-  /// `xrPhase_Subdivide`: each split cut while it is too wide or holds too many faces, a chart's split giving each half
+  /// `xrPhase_Subdivide`: each split cut while it is too wide or holds too many faces, a chart's split giving each part
   /// a chart of its own.
   fn subdivide(
     mesh: &GeometryMesh,
@@ -254,24 +257,62 @@ impl GeometrySplits {
         continue;
       }
 
-      let Some(halves) = Self::halve(mesh, split, &bounds, size) else {
+      let parts: Vec<Vec<u32>> = Self::halve(mesh, split, &bounds, size).map_or_else(
+        || Self::cut_by_count(mesh, split, GeometryVisual::FACE_LIMIT),
+        Vec::from,
+      );
+
+      if parts.len() == 1 {
         index += 1;
         continue;
-      };
+      }
+
       let chart: Option<usize> = splits.remove(index).chart;
 
-      for half in halves {
+      for part in parts {
         let charted: Option<usize> = chart.zip(scene).map(|(chart, scene)| {
           charts[chart] = None;
-          charts.push(Some(LightChart::of(half.clone(), scene)));
+          charts.push(Some(LightChart::of(part.clone(), scene)));
           charts.len() - 1
         });
 
         splits.push(ChartedSplit {
-          faces: half,
+          faces: part,
           chart: charted,
         });
       }
+    }
+  }
+
+  /// The faces of one visual cut into the fewest even parts of at most `most` faces each, in the order of their centres
+  /// along their box's longest axis, ties by face; the faces as they are where they are no more than that.
+  pub(crate) fn cut_by_count(mesh: &GeometryMesh, faces: &[u32], most: usize) -> Vec<Vec<u32>> {
+    if faces.len() <= most {
+      return vec![faces.to_vec()];
+    }
+
+    let axis: usize = Self::get_longest_axis(GeometrySplitBox::of(mesh, faces).get_size());
+    let mut placed: Vec<(f32, u32)> = faces
+      .iter()
+      .map(|face| (Self::get_center(mesh, *face).to_array()[axis], *face))
+      .collect();
+
+    placed.sort_unstable_by(|(first, one), (second, other)| first.total_cmp(second).then(one.cmp(other)));
+
+    placed
+      .chunks(faces.len().div_ceil(faces.len().div_ceil(most)))
+      .map(|part| part.iter().map(|(_, face)| *face).collect())
+      .collect()
+  }
+
+  /// The longest of a box's axes, the first of equals.
+  fn get_longest_axis(size: [f32; 3]) -> usize {
+    if size[0] >= size[1] && size[0] >= size[2] {
+      0
+    } else if size[1] >= size[0] && size[1] >= size[2] {
+      1
+    } else {
+      2
     }
   }
 
@@ -279,13 +320,7 @@ impl GeometrySplits {
   /// axis, each face by its centre, the cut moved by half the larger half's width towards it up to ten times while the
   /// split holds more than four times the least, then on the next axis, three in all.
   fn halve(mesh: &GeometryMesh, split: &[u32], bounds: &GeometrySplitBox, size: [f32; 3]) -> Option<[Vec<u32>; 2]> {
-    let mut axis: usize = if size[0] >= size[1] && size[0] >= size[2] {
-      0
-    } else if size[1] >= size[0] && size[1] >= size[2] {
-      1
-    } else {
-      2
-    };
+    let mut axis: usize = Self::get_longest_axis(size);
     let [mut lower_box, mut upper_box] = bounds.halve(axis);
     let mut axes_tried: u32 = 0;
     let mut tries_on_axis: u32 = 0;

@@ -55,7 +55,7 @@ fn row(count: u32, spacing: f32, material: u16) -> GeometryMesh {
   }
 }
 
-fn shaders_rendering_material_zero() -> CompilerShaders {
+pub(crate) fn shaders_rendering_material_zero() -> CompilerShaders {
   let shader = |name: &str, flags: u32| ShaderCompilerShader {
     name: String::from(name),
     name_trailing: vec![0; ShaderCompilerShader::NAME_SIZE - name.len()],
