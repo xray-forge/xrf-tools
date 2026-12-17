@@ -47,8 +47,8 @@ pub struct WeaponConfig {
   /// The share of 83 degrees the first-person lens sees vertically while it is drawn (`hud_fov`, else X-Ray's
   /// default, with `hud_fov_addition_modifier`), `CHudItem::GetBaseHudFov`.
   pub hud_fov: f32,
-  /// The motion mark a reload fills the magazine at (`motion_mark_reload`); `None` for the first mark the reload motion
-  /// reaches, else its end.
+  /// The motion mark a reload fills the magazine at (`motion_mark_reload`); `None` for the first mark the reload
+  /// motion reaches, else its end.
   pub reload_mark: Option<String>,
   /// Whether its model shows the rounds left (`bullet_bones`), whose `lmg_reload` mark then only shows them.
   pub has_bullet_bones: bool,

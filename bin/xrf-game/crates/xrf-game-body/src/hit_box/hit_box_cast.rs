@@ -184,8 +184,8 @@ impl HitBox {
       .min_by(f32::total_cmp)
   }
 
-  /// `Fcylinder::intersect`'s meetings of the line from `start` along `direction` with the cylinder about `axis` through
-  /// `center`, `height` long and `radius` wide, in distances along the line, caps first, at most two.
+  /// `Fcylinder::intersect`'s meetings of the line from `start` along `direction` with the cylinder about `axis`
+  /// through `center`, `height` long and `radius` wide, in distances along the line, caps first, at most two.
   fn meet_cylinder(
     (center, axis): (Vec3, Vec3),
     (height, radius): (f32, f32),

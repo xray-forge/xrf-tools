@@ -12,7 +12,8 @@ pub struct GameWeaponReport {
 }
 
 impl GameWeaponReport {
-  /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1), else the shots a pull fires.
+  /// Names a fire mode by its queue as X-Ray's HUD does: `A` for automatic (a queue of -1),
+  /// else the shots a pull fires.
   pub fn format_fire_mode(queue: i8) -> String {
     if queue < 0 {
       String::from("A")

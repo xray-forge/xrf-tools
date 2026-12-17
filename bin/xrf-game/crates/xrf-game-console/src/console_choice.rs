@@ -6,8 +6,8 @@ pub struct ConsoleChoice {
   pub name: String,
   /// Hint shown beside it.
   pub hint: String,
-  /// Line after taking the choice, with a trailing space after a whole word and none after a group, so typing continues
-  /// into it.
+  /// Line after taking the choice, with a trailing space after a whole word and none after a group, so typing
+  /// continues into it.
   pub line: String,
 }
 

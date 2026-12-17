@@ -77,8 +77,8 @@ impl GameConsoleFlights {
     request_id
   }
 
-  /// Returns `reply` of a line entered at `now`, a later one given up at the answer deadline, 20 seconds on, as missing;
-  /// a run with no window bounds its lines' answers by it too.
+  /// Returns `reply` of a line entered at `now`, a later one given up at the answer deadline, 20 seconds on, as
+  /// missing; a run with no window bounds its lines' answers by it too.
   pub fn with_deadline(reply: ConsoleReply, now: Instant) -> ConsoleReply {
     match reply {
       ConsoleReply::Later(pending) => ConsoleReply::Later(pending.until(

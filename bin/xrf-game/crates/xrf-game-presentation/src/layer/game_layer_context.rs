@@ -310,10 +310,10 @@ impl<'a> GameLayerContext<'a> {
     self.console_flights.take_shown()
   }
 
-  /// Sends `control` to the loop as the player's (`GameSimulation::send_player`), returning the latest frame's tick once
-  /// the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since players
-  /// send many per second, replays refuse them all, and a stopped loop ends play at the next `GameServer::pump`.
-  /// Nothing is sent while the game opens.
+  /// Sends `control` to the loop as the player's (`GameSimulation::send_player`), returning the latest frame's tick
+  /// once the loop channel takes it, which bounds the taking tick; `None` when not taken. Refusals are silent, since
+  /// players send many per second, replays refuse them all, and a stopped loop ends play at the next
+  /// `GameServer::pump`. Nothing is sent while the game opens.
   pub(crate) fn send_player(&self, control: GameControl) -> Option<u64> {
     let simulation: &GameSimulation = self.server.get_simulation()?;
 

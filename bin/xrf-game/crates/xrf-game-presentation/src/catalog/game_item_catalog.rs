@@ -39,9 +39,9 @@ impl GameItemCatalog {
   const TEXT_DIRECTORY: &'static str = "configs\\text\\";
 
   /// Reads the catalog of `configs` over `search`: every section the spawn list offers (`$spawn`) whose `class` makes
-  /// an inventory item and that spans inventory cells, a weapon's or ammo's variant naming another `parent_section` left out and a quest item listed
-  /// apart, as OpenXRay's spawner sorts them (`CObjectFactory::init_spawn_data`). A string table that does not read is
-  /// logged and leaves names untranslated.
+  /// an inventory item and that spans inventory cells, a weapon's or ammo's variant naming another `parent_section`
+  /// left out and a quest item listed apart, as OpenXRay's spawner sorts them (`CObjectFactory::init_spawn_data`). A
+  /// string table that does not read is logged and leaves names untranslated.
   pub(crate) fn read(configs: &GameConfigs, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();

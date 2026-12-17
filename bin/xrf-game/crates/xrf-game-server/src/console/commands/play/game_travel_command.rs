@@ -16,8 +16,8 @@ pub(crate) struct GameTravelArguments {
 }
 
 /// `travel <level>`, X-Ray's `jump_to_level`: asks play to move the game played to a level of its game graph, its word
-/// held to the graph's levels the server's line lists while a game runs. Refused with no game played and while one replays
-/// a recording, which enters its own levels.
+/// held to the graph's levels the server's line lists while a game runs. Refused with no game played and while one
+/// replays a recording, which enters its own levels.
 pub(crate) struct GameTravelCommand;
 
 impl GameTravelCommand {

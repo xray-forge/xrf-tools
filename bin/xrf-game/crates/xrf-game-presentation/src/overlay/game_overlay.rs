@@ -166,7 +166,8 @@ impl GameOverlay {
     }
   }
 
-  /// The tangent of half the world lens's horizontal view in `window`: its vertical view widened by the window's aspect.
+  /// The tangent of half the world lens's horizontal view in `window`: its vertical view
+  /// widened by the window's aspect.
   fn get_half_width_tangent(window: &PlatformWindow) -> f32 {
     let PlatformSize { width, height } = window.get_size();
     let aspect: f32 = if height == 0 { 1.0 } else { width as f32 / height as f32 };

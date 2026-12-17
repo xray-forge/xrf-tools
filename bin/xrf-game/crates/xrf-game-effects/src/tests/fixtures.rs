@@ -13,7 +13,8 @@ use crate::system::effect_event::EffectEvent;
 use crate::system::effects::Effects;
 use crate::system::effects_context::EffectsContext;
 
-/// Call of Pripyat's consumables as xrf-engine's `items\consumable.ltx` writes them, trimmed to the keys read, each class written out since a parsed file resolves no parents.
+/// Call of Pripyat's consumables as xrf-engine's `items\consumable.ltx` writes them, trimmed to the keys read, each
+/// class written out since a parsed file resolves no parents.
 pub(crate) const CONSUMABLES: &str = "\
 [booster]
 class = S_FOOD

@@ -14,8 +14,8 @@ use crate::config::least_first_clamp::clamp_least_first;
 pub struct ArmorConfig {
   /// Whether it is a helmet (`CHelmet`), which wears only when it uses condition.
   pub is_helmet: bool,
-  /// Taken off a hit's power by kind, by the item's condition (`m_HitTypeProtection`): none against bullets, the burn's
-  /// against a light burn, and whole against a second wound, which `Load` leaves at its start.
+  /// Taken off a hit's power by kind, by the item's condition (`m_HitTypeProtection`): none against bullets, the
+  /// burn's against a light burn, and whole against a second wound, which `Load` leaves at its start.
   protections: [f32; HitKind::ALL.len()],
   /// The share of its power a bullet keeps at least, and all it keeps when the armour stops it (`hit_fraction_actor`).
   pub hit_fraction: f32,

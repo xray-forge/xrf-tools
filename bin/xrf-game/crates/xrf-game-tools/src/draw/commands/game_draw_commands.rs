@@ -6,8 +6,9 @@ use crate::draw::commands::game_view_debug_command::GameViewDebugCommand;
 use crate::draw::game_debug_view::GameDebugView;
 use crate::draw::game_draw_kind::GameDrawKind;
 
-/// Console commands for tool drawings and debug views, kept with the tools' open panels (`GamePanels`). They belong to presentation, are never saved, recorded or sent to the loop, and work without a game,
-/// while paused and during replays. The View menu runs them as lines.
+/// Console commands for tool drawings and debug views, kept with the tools' open panels (`GamePanels`). They belong to
+/// presentation, are never saved, recorded or sent to the loop, and work without a game, while paused and during
+/// replays. The View menu runs them as lines.
 pub(crate) struct GameDrawCommands;
 
 impl GameDrawCommands {

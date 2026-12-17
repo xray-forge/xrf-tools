@@ -91,8 +91,8 @@ impl GamePlayerScreens {
     })
   }
 
-  /// Creates the HUD: the firearm in hand from `frame`, its crosshair opened through the frame's lens, the rest from the
-  /// models, the quick slots from what the player `carried`.
+  /// Creates the HUD: the firearm in hand from `frame`, its crosshair opened through the frame's lens, the rest from
+  /// the models, the quick slots from what the player `carried`.
   fn create_hud(&self, carried: Option<&GameInventoryModel>, frame: GamePlayerFrame<'_>) -> Option<UiHud> {
     let weapon: Option<Arc<LoopModel<Option<GameWeaponModel>>>> = self.models.get_weapon();
     let condition: Option<Arc<LoopModel<Option<GameConditionModel>>>> = self.models.get_condition();

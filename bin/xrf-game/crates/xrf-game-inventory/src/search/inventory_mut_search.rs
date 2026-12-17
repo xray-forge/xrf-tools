@@ -69,8 +69,8 @@ impl InventoryMut<'_> {
   ///
   /// # Errors
   ///
-  /// Refuses what `Inventory::check_search_move` refuses, an item the owner does not hold or of no item section, a quest
-  /// item, and a box that takes nothing in.
+  /// Refuses what `Inventory::check_search_move` refuses, an item the owner does not hold or of no item section, a
+  /// quest item, and a box that takes nothing in.
   pub fn put_into(
     &mut self,
     scene: InventorySceneMut<'_>,

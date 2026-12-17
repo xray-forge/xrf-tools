@@ -20,10 +20,10 @@ impl GameState {
     }
   }
 
-  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the level's
-  /// AI map and the guards the game's inventory hooks. A use the inventory finds usable now, a quick slot's resolved
-  /// to its item, so a refusal is told at once, joins its owner's requests for the next tick to check again and
-  /// make, whether or not a controller drives the owner.
+  /// Applies `owner`'s inventory `command` at the current tick, owners' eyes their movers' cameras, the ground the
+  /// level's AI map and the guards the game's inventory hooks. A use the inventory finds usable now, a quick slot's
+  /// resolved to its item, so a refusal is told at once, joins its owner's requests for the next tick to check again
+  /// and make, whether or not a controller drives the owner.
   pub(crate) fn apply_inventory(&mut self, owner: ObjectId, command: InventoryCommand) -> Result<(), InventoryRefusal> {
     let GameWorld { objects, stores, .. } = &mut self.world;
     let GameStores { movers, inventory, .. } = stores;
@@ -81,8 +81,8 @@ impl GameState {
     .map(|_| ())
   }
 
-  /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry limits
-  /// every read reports.
+  /// Returns what `owner` carries and wears as stamina weighs it, its attribute modifiers as they stand: the carry
+  /// limits every read reports.
   pub fn get_load(&self, owner: ObjectId) -> StaminaLoad {
     let values: AttributeValues<'_> =
       AttributeValues::new(&self.static_data.attributes, self.world.stores.attributes.get(owner));

@@ -16,8 +16,8 @@ pub type AlifeListener = dyn Fn(&ObjectRegistry, &AlifeEvent) + Send + Sync;
 pub struct AlifeHooks {
   /// Whether an object may go online (`CSE_ALifeObject::can_switch_online`); defaults to its switching flags.
   pub can_switch_online: Hook<AlifeSwitchGuard>,
-  /// Whether an object may go offline (`can_switch_offline`); defaults to its switching flags, excluding dead creatures
-  /// and empty ammo boxes (`ObjectRegistry::may_go_offline`).
+  /// Whether an object may go offline (`can_switch_offline`); defaults to its switching flags, excluding dead
+  /// creatures and empty ammo boxes (`ObjectRegistry::may_go_offline`).
   pub can_switch_offline: Hook<AlifeSwitchGuard>,
   /// An object went online or offline; the default does nothing.
   pub on_switched: Hook<AlifeListener>,

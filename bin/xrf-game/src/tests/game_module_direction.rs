@@ -3,18 +3,20 @@
 //! directories, crash reports or logging. Cargo's graph holds the rest (`game_crate_tiers`): presentation's tier
 //! refuses the tools, the wire and the root, and the tools' tier refuses the root, so neither crate reaches back into
 //! it; inside the root only this test holds which modules may name the tools. A path is caught wherever it is named: a
-//! `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file. It
-//! takes no exceptions.
+//! `use` at any depth, grouped or `pub`, and a qualified path in an expression or a type, `super::` resolved by file.
+//! It takes no exceptions.
 
 use std::fs;
 use std::path::{Path, PathBuf};
+
+use crate::tests::fixtures::list_rust_sources;
 
 /// One part of the crate the rest of the root never depends on: its own `sources`, whose module paths it is named by,
 /// and the `crates` it owns, which no file outside its sources and its `homes` names.
 struct Layer {
   name: &'static str,
-  /// The layer's sources, which name it freely: a directory below the sources, ending in `/`, or one file. Each but the
-  /// crate's root files is the module path the layer is named by (`tools/` is `crate::tools`, `run/game_run.rs`
+  /// The layer's sources, which name it freely: a directory below the sources, ending in `/`, or one file. Each but
+  /// the crate's root files is the module path the layer is named by (`tools/` is `crate::tools`, `run/game_run.rs`
   /// `crate::run::game_run`).
   sources: &'static [&'static str],
   crates: &'static [&'static str],
@@ -436,27 +438,13 @@ impl Layer {
   }
 }
 
-/// Reads every source of the crate below `src` relative to it, `tests/` left out.
-fn read_sources(src: &Path) -> Vec<PathBuf> {
-  let mut pending: Vec<PathBuf> = vec![src.to_path_buf()];
-  let mut sources: Vec<PathBuf> = Vec::new();
-
-  while let Some(directory) = pending.pop() {
-    for entry in fs::read_dir(&directory).expect("the sources list") {
-      let path: PathBuf = entry.expect("a source entry").path();
-
-      if path.is_dir() {
-        if path != src.join(SKIPPED) {
-          pending.push(path);
-        }
-      } else if path.extension().is_some_and(|extension| extension == "rs") {
-        sources.push(path.strip_prefix(src).expect("a source below src").to_path_buf());
-      }
-    }
-  }
-
-  sources.sort();
-  sources
+/// Lists every source of the crate below `src` relative to it, `tests/` left out.
+fn list_sources(src: &Path) -> Vec<PathBuf> {
+  list_rust_sources(src)
+    .iter()
+    .map(|path| path.strip_prefix(src).expect("a source below src").to_path_buf())
+    .filter(|path| !path.starts_with(SKIPPED))
+    .collect()
 }
 
 /// The module path of `file`: its directories and its stem, a `mod.rs` or `lib.rs` its directory alone.
@@ -527,7 +515,7 @@ fn names_each_layer_only_from_its_own_modules() {
   let src: PathBuf = src();
   let mut lines: Vec<String> = Vec::new();
 
-  for source in read_sources(&src) {
+  for source in list_sources(&src) {
     let file: String = source.to_string_lossy().replace('\\', "/");
 
     lines.extend(refuse(&file, &read_source(&src, &file)));

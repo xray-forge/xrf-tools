@@ -45,8 +45,8 @@ pub struct WalkMode {
   /// Ladder climbing factor (`climb_coef`).
   pub climb: f32,
   /// Strafe factor walking (`walk_strafe_coef`), applied to any move with a sideways key held, diagonals included, but
-  /// never crouched; `run_strafe` is `run_strafe_coef` and `sprint_strafe` is `sprint_strafe_coef`. 1 when unset, as in
-  /// Call of Pripyat and Anomaly.
+  /// never crouched; `run_strafe` is `run_strafe_coef` and `sprint_strafe` is `sprint_strafe_coef`. 1 when unset, as
+  /// in Call of Pripyat and Anomaly.
   pub walk_strafe: f32,
   pub run_strafe: f32,
   pub sprint_strafe: f32,

@@ -2,8 +2,8 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_game_archive::{Archived, StateReader, StateWriter};
 
 /// A named condition value of creatures, Unreal's `FGameplayAttribute`: an index into the game's `AttributeRegistry`,
-/// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only within
-/// one game: a save names the attribute by its registry name.
+/// the built-in ones fixed below in the registry's order and any a tree declares after them. The index holds only
+/// within one game: a save names the attribute by its registry name.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct AttributeId(u16);
 

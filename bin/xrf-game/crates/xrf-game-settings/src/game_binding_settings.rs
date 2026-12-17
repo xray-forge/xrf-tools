@@ -2,9 +2,9 @@ use serde::{Deserialize, Serialize};
 use xrf_setting_schema::SettingSchema;
 
 /// Player key bindings overriding the tree's (`default_controls.ltx`), one per action, by X-Ray action name (`forward`,
-/// `lstrafe`, `sprint_toggle`) and SDL key name (`W`, `Left Shift`) or X-Ray mouse button (`mouse1`). Unset actions keep
-/// the tree's binding, so mod controls still apply; the settings file holds only player bindings. Each is one of the
-/// key names the game supplies (`Self::KEYS`).
+/// `lstrafe`, `sprint_toggle`) and SDL key name (`W`, `Left Shift`) or X-Ray mouse button (`mouse1`). Unset actions
+/// keep the tree's binding, so mod controls still apply; the settings file holds only player bindings. Each is one of
+/// the key names the game supplies (`Self::KEYS`).
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize, SettingSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct GameBindingSettings {
@@ -63,8 +63,8 @@ pub struct GameBindingSettings {
   pub wpn_firemode_next: Option<String>,
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_firemode_prev: Option<String>,
-  /// Slots 1 to 6 taken in hand or put away, bound to 1 to 6 in X-Ray's trees; stored by their X-Ray names, which camel
-  /// case would run into the digit.
+  /// Slots 1 to 6 taken in hand or put away, bound to 1 to 6 in X-Ray's trees; stored by their X-Ray names, which
+  /// camel case would run into the digit.
   #[serde(rename = "wpn_1")]
   #[setting(supplied = Self::KEYS, none = "the tree's binding")]
   pub wpn_1: Option<String>,

@@ -31,8 +31,8 @@ use crate::save::game_server_saves::GameServerSaves;
 pub const WAIT: Duration = Duration::from_secs(5);
 
 /// A test game run with no window, as play runs one for the server's commands: its loop while a game runs, with the
-/// A-Life history and the save context kept beside it, and its saves, in a development run. Its default runs no game and
-/// keeps no saves.
+/// A-Life history and the save context kept beside it, and its saves, in a development run. Its default runs no game
+/// and keeps no saves.
 #[derive(Default)]
 pub struct GameServerFixture {
   /// The running game's loop; `None` while no game runs.

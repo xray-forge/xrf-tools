@@ -8,8 +8,8 @@ impl OverlayPartView {
   /// What the paused banner says.
   const PAUSED: &'static str = "PAUSED";
 
-  /// Paints `loading` over all of `ui`: an opaque backing, the image at URI `image` fitted above centre when present, as
-  /// X-Ray shows its level logo, then the title over a progress bar and the detail line.
+  /// Paints `loading` over all of `ui`: an opaque backing, the image at URI `image` fitted above centre when present,
+  /// as X-Ray shows its level logo, then the title over a progress bar and the detail line.
   pub(crate) fn show_loading(ui: &egui::Ui, loading: &OverlayLoading, image: Option<&str>) {
     let screen: egui::Rect = ui.ctx().content_rect();
     let painter: &egui::Painter = ui.painter();

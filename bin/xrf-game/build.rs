@@ -1,7 +1,7 @@
 //! Links Steam Audio so the game starts without it on Windows and macOS, playing dry, and finds it in `bin/` on Linux.
 //! Embeds the application icon on Windows. Stages the native libraries the game loads from its install's `bin/` into
-//! `target/<profile>/bin/`, so a development build finds them where a packaged one does. Records the build, which a save
-//! names its game by.
+//! `target/<profile>/bin/`, so a development build finds them where a packaged one does. Records the build, which a
+//! save names its game by.
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};

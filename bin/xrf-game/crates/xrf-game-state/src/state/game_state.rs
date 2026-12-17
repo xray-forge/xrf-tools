@@ -462,8 +462,8 @@ impl LoopState for GameState {
       static_data,
       // Read from the tree by visual, section or spawn id, keyed by no object.
       caches: _,
-      // The physics world holds movers' actors, which movement takes out below; obstacles follow the registry at the next
-      // step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
+      // The physics world holds movers' actors, which movement takes out below; obstacles follow the registry at the
+      // next step; the graph level is a number and the navigation grid is the level's ground, keyed by no object.
       level:
         GameLevelState {
           name: _,

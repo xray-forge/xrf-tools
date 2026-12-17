@@ -23,8 +23,8 @@ use crate::movement_config::MovementConfig;
 use crate::movement_context::MovementContext;
 use crate::mover::Mover;
 
-/// What a test tells the player's mover, as the game's commands do: held input and the heading to its controller, a pose
-/// and the noclip toggle to the mover.
+/// What a test tells the player's mover, as the game's commands do: held input and the heading to its controller, a
+/// pose and the noclip toggle to the mover.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TestCommand {
   Input(MovementInput),

@@ -12,8 +12,8 @@ use crate::system::health::Health;
 
 impl Health<'_> {
   /// Changes the radiation each living creature holds at `tick` as `UpdateRadiation` and `ConditionHit` change
-  /// `m_fRadiation`: an online one's leaves over `game_step` by its radiation rate as its modifiers change it, then what
-  /// each of `harms` brought is added, held within its attribute's range.
+  /// `m_fRadiation`: an online one's leaves over `game_step` by its radiation rate as its modifiers change it, then
+  /// what each of `harms` brought is added, held within its attribute's range.
   pub(crate) fn irradiate(
     (configs, registry, attributes): (
       &HealthConfigs,

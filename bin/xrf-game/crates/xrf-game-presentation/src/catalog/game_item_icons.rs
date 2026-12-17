@@ -14,8 +14,8 @@ use crate::catalog::game_item_pictures::GameItemPictures;
 
 /// Item pictures as the overlay's screens show them, by URI: a screen asks for a picture's URI as it draws an item, and
 /// one not yet decoded is asked of a worker thread and leased as it comes, shown from the next build. A picture no
-/// screen drew for a while is let go, its texture freed. Sections sharing a picture share one lease. Kept by the overlay
-/// and lent to the developer panels and the player's screens alike, so either decodes a picture once.
+/// screen drew for a while is let go, its texture freed. Sections sharing a picture share one lease. Kept by the
+/// overlay and lent to the developer panels and the player's screens alike, so either decodes a picture once.
 #[derive(Default)]
 pub struct GameItemIcons {
   /// The catalog pictures are decoded for; another one starts over.

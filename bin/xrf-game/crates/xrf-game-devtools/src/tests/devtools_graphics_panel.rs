@@ -120,8 +120,8 @@ impl Drawn {
     self.texts.iter().any(|(painted, _)| painted == text)
   }
 
-  /// Clicks painted `text`, the first painted where it is painted more than once, pressing in one frame and releasing in
-  /// the next.
+  /// Clicks painted `text`, the first painted where it is painted more than once, pressing in one frame and releasing
+  /// in the next.
   fn click(&mut self, text: &str) {
     let at: Option<egui::Pos2> = self
       .texts

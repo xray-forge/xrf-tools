@@ -4,9 +4,9 @@ use xrf_error::XrfResult;
 use xrf_game_archive::{Archived, StateEncoder, StateHasher, StateKeys, StateReadMode, StateReader, StateResources};
 
 /// One part of the world written as a save and read back strictly: its size, what each way cost, and whether it came
-/// back the same. A save leaves out transient fields and engine handles, which a load makes again: the save is kept when
-/// the part read back writes the same bytes, and the part digests as it did once a load's rebuild has made its handles
-/// again, a part without any at once. Equality would also weigh transient fields, so it is not asked.
+/// back the same. A save leaves out transient fields and engine handles, which a load makes again: the save is kept
+/// when the part read back writes the same bytes, and the part digests as it did once a load's rebuild has made its
+/// handles again, a part without any at once. Equality would also weigh transient fields, so it is not asked.
 #[derive(Clone, Debug)]
 pub(crate) struct GameStateCheckPart {
   pub(crate) name: &'static str,

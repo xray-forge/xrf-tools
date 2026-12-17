@@ -62,7 +62,8 @@ impl GameSaveRoundTrip {
     self.planned
   }
 
-  /// Returns where the save of a round trip failed at `tick` is kept: beside the recording, named after it and the tick.
+  /// Returns where the save of a round trip failed at `tick` is kept: beside the recording,
+  /// named after it and the tick.
   pub(crate) fn get_kept_path(&self, tick: u64) -> PathBuf {
     let stem: String = self
       .recording

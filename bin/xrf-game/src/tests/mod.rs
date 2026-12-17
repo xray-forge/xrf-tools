@@ -1,4 +1,5 @@
 mod fixtures;
+mod game_comment_width;
 mod game_console;
 mod game_crash_report;
 mod game_crate_tiers;

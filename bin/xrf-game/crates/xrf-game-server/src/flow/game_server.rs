@@ -41,9 +41,9 @@ use crate::session::game_load_source::GameLoadSource;
 /// The game's flow with no window, pumped on its owner's thread: it opens games on their own threads, with the parts
 /// `P` a run showing the game reads beside each load, runs the simulation of the one opened, moves it between levels,
 /// following a replay's too, puts the saves loads read in place or opens them from their spawns, holds each load
-/// unsettled until its view released it (`release`), stops games, joining their loops, and tells its owner what happened
-/// in notices. The run's host, built by the first load, is kept for every later game, and so are the run's saves, if it
-/// keeps any.
+/// unsettled until its view released it (`release`), stops games, joining their loops, and tells its owner what
+/// happened in notices. The run's host, built by the first load, is kept for every later game, and so are the run's
+/// saves, if it keeps any.
 pub struct GameServer<P: GameLoadParts> {
   /// The running game's simulation; `None` while none runs. First, so its loop joins before the rest drops.
   simulation: Option<GameSimulation>,
@@ -206,9 +206,9 @@ impl<P: GameLoadParts> GameServer<P> {
     let _ = reply.send(Ok(opening));
   }
 
-  /// Stops the game running or loading, joining its loop, back to no game, told as `Stopped`, at which a run showing the
-  /// game lets its view go of the level; nothing with no game. A load stopped finishes alone on its thread, its result
-  /// discarded, and a save not yet in place answers its asker so.
+  /// Stops the game running or loading, joining its loop, back to no game, told as `Stopped`, at which a run showing
+  /// the game lets its view go of the level; nothing with no game. A load stopped finishes alone on its thread, its
+  /// result discarded, and a save not yet in place answers its asker so.
   pub fn stop(&mut self) {
     let load: Option<GameLoad<P>> = self.load.take();
     let is_loading: bool = load.is_some();

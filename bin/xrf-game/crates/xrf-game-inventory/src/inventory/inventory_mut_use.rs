@@ -9,9 +9,9 @@ use crate::item::item_use::ItemUse;
 
 impl InventoryMut<'_> {
   /// `owner` takes one use of `item` once `hooks`' `inventory.use` guard lets it, as `CEatableItem::UseBy` counts it
-  /// down: the item's condition falls to the uses
-  /// left, and a spent item whose section removes it leaves its place and the hand and is released, as `CInventory::Eat`
-  /// drops it to be destroyed. What the use does to the owner is the caller's to apply, by the section answered.
+  /// down: the item's condition falls to the uses left, and a spent item whose section removes it leaves its place and
+  /// the hand and is released, as `CInventory::Eat` drops it to be destroyed. What the use does to the owner is the
+  /// caller's to apply, by the section answered.
   ///
   /// # Errors
   ///

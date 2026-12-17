@@ -1,6 +1,6 @@
 //! The bridge's standard output carries the MCP protocol alone. Run from a folder of its own, with no game beside it,
-//! it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard error and
-//! in its own log file.
+//! it answers `initialize` and `tools/list` there, and says it lists its own tools alone, and why, on standard error
+//! and in its own log file.
 
 use std::fs;
 use std::io::Write;

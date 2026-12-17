@@ -19,7 +19,8 @@ pub(crate) struct GamePresentationStatusGame {
   pub(crate) sim_state: LoopPace,
   /// Weather cycle last asked to play; `None` where the game has no cycle.
   pub(crate) weather_cycle: Option<String>,
-  /// Latest loop frame; `None` before the first. Its tick, day and elapsed time may lag a direct loop read by one tick.
+  /// Latest loop frame; `None` before the first. Its tick, day and elapsed time
+  /// may lag a direct loop read by one tick.
   pub(crate) latest: Option<Arc<LoopFrame<GameFrame>>>,
   /// Frame published before `latest`, read with it so the two are a tick apart; `latest` itself while only one was
   /// published, `None` before the first.

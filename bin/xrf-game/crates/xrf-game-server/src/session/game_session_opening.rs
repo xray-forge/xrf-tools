@@ -30,8 +30,8 @@ pub(crate) struct GameSessionOpening<'a> {
 
 impl GameSessionOpening<'_> {
   /// Opens the session: the actor's level read on `context`'s pool beside the simulation's read (the recording, the
-  /// new game, the level's physics and AI map), each stage told to its observer, then the session over both, its bodies,
-  /// props' shells and the hands' motions reading visuals through that level for the whole game.
+  /// new game, the level's physics and AI map), each stage told to its observer, then the session over both, its
+  /// bodies, props' shells and the hands' motions reading visuals through that level for the whole game.
   ///
   /// # Errors
   ///

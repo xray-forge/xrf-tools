@@ -33,8 +33,8 @@ pub struct ItemConfig {
   /// Whether an outfit leaves room for a helmet (`helmet_avaliable`), and for a backpack (`backpack_avaliable`).
   pub is_helmet_allowed: bool,
   pub is_backpack_allowed: bool,
-  /// Kilograms an outfit, backpack or belt artefact adds to what the actor carries (`additional_inventory_weight`), and
-  /// an outfit or backpack to what a stalker carries (`additional_inventory_weight2`).
+  /// Kilograms an outfit, backpack or belt artefact adds to what the actor carries (`additional_inventory_weight`),
+  /// and an outfit or backpack to what a stalker carries (`additional_inventory_weight2`).
   pub extra_weight: f32,
   pub extra_weight_npc: f32,
   /// The share of walking's and jumping's stamina cost an outfit, helmet or backpack leaves (`power_loss`, kept in

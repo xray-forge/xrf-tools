@@ -6,9 +6,10 @@ use crate::item::item_configs::ItemConfigs;
 
 impl ItemConfigs {
   /// Gives `item`, just made of an item section, the rows its server class's constructor gives a new one, as every item
-  /// made in play is filled: new (`CSE_ALifeInventoryItem`), in its section's visual (`CSE_ALifeItem`), an ammo box full
-  /// (`CSE_ALifeItemAmmo`), and a weapon with an empty magazine and no addons (`CSE_ALifeItemWeapon`, whose constructor
-  /// loads and attaches nothing). `false` for an object whose section makes no inventory item, left as it was.
+  /// made in play is filled: new (`CSE_ALifeInventoryItem`), in its section's visual (`CSE_ALifeItem`), an ammo box
+  /// full (`CSE_ALifeItemAmmo`), and a weapon with an empty magazine and no addons (`CSE_ALifeItemWeapon`, whose
+  /// constructor loads and attaches nothing). `false` for an object whose section makes no inventory item,
+  /// left as it was.
   pub fn fill_made(&self, registry: &mut ObjectRegistry, item: ObjectId) -> bool {
     let Some((class, config)): Option<(AlifeClass, &ItemConfig)> =
       registry.get_records().get(item).and_then(|record| {

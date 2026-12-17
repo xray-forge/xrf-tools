@@ -10,9 +10,9 @@ use crate::state::game_state::GameState;
 /// covered through the player it moves.
 ///
 /// It digests what [`GameState::write_saved`] writes, each part archived from its declaration and the rest named with
-/// why a save leaves it out, so a new field does not build until it is placed. A [`StateHasher`] hashes the values eight bytes at a time, stable across builds, without
-/// formatting or allocating. A change to the hashed data parts older recordings at their first digest; a test pins the
-/// digest of a fixed state.
+/// why a save leaves it out, so a new field does not build until it is placed. A [`StateHasher`] hashes the values
+/// eight bytes at a time, stable across builds, without formatting or allocating. A change to the hashed data parts
+/// older recordings at their first digest; a test pins the digest of a fixed state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameStateDigest(u64);
 

@@ -25,7 +25,8 @@ impl GameProcessMemory {
     let mut counters: PROCESS_MEMORY_COUNTERS_EX2 = PROCESS_MEMORY_COUNTERS_EX2::default();
 
     // SAFETY: the current process's pseudo-handle is always valid and needs no closing, and `counters` is a live,
-    // writable `PROCESS_MEMORY_COUNTERS_EX2` of the size given, which begins with the plain layout the call is typed by.
+    // writable `PROCESS_MEMORY_COUNTERS_EX2` of the size given,
+    // which begins with the plain layout the call is typed by.
     let asked: windows::core::Result<()> = unsafe {
       GetProcessMemoryInfo(
         GetCurrentProcess(),

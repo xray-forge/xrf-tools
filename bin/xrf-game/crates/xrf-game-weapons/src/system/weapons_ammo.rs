@@ -68,8 +68,8 @@ impl Weapons<'_> {
       .sum()
   }
 
-  /// Takes up to `wanted` rounds of ammo type `ammo_type` from the first box carried, throwing the box away once empty as
-  /// `CWeaponAmmo::Get` and `ReloadMagazine` do. Answers the rounds taken; `None` with no box.
+  /// Takes up to `wanted` rounds of ammo type `ammo_type` from the first box carried, throwing the box away once empty
+  /// as `CWeaponAmmo::Get` and `ReloadMagazine` do. Answers the rounds taken; `None` with no box.
   pub(crate) fn take_rounds(
     context: &mut HolderContext<'_>,
     (config, ammo_type): (&WeaponConfig, u8),

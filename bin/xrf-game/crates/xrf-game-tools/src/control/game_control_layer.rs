@@ -42,8 +42,8 @@ use crate::read::status::game_status_shown::GameStatusShown;
 pub struct GameControlLayer {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
-  /// Whether a game was started at launch, which readiness then waits to be played with its level drawn whole; else the
-  /// first frame drawn is ready.
+  /// Whether a game was started at launch, which readiness then waits to be played with its level drawn whole; else
+  /// the first frame drawn is ready.
   is_starting: bool,
   /// The reads it answers.
   reads: GameReads,

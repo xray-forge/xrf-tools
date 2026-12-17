@@ -350,8 +350,8 @@ impl SimulationConfig {
     }
   }
 
-  /// Reads `section`'s `class` (as `F_entity_Create` builds it) and what it makes a creature with, returning whether the
-  /// class is known; an issue when not.
+  /// Reads `section`'s `class` (as `F_entity_Create` builds it) and what it makes a creature with, returning whether
+  /// the class is known; an issue when not.
   fn read_class(&mut self, system: &ConfigFile, section: &str) -> bool {
     let Some(mut reader) = system.require_section(section, &mut self.issues) else {
       return false;

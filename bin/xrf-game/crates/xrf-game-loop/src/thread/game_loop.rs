@@ -55,8 +55,8 @@ pub struct GameLoop<S: LoopState> {
   control: Sender<LoopControl<S>>,
   snapshots: Arc<LoopSnapshots<S::Frame>>,
   events: Arc<LoopEvents<S::Event>>,
-  /// Replayed session's end tick in its last part, which the start log and a refused live command name; `None` for live
-  /// sessions.
+  /// Replayed session's end tick in its last part, which the start log and a refused live command name;
+  /// `None` for live sessions.
   replay_end: Option<u64>,
   /// Tick below which steps replay the recorded session, which the loop thread sets: every tick while the replay runs,
   /// those before its end once it ended, and none after a load of the live session that follows.
@@ -290,8 +290,8 @@ impl<S: LoopState> GameLoop<S> {
 
   /// Subscribes to a model of the state `read` builds, kept fresh on the loop thread until the returned handle drops:
   /// built when the subscription arrives, held or not, then again after a published frame or a load only when the
-  /// read's key changed or the state was put back from outside, by a load or a round trip. Subscriptions change no state and reach neither the
-  /// observer nor a recording.
+  /// read's key changed or the state was put back from outside, by a load or a round trip. Subscriptions change no
+  /// state and reach neither the observer nor a recording.
   pub fn subscribe<R: LoopModelRead<S>>(&self, read: R) -> LoopSubscription<R::Model> {
     let subscription: LoopSubscription<R::Model> = LoopSubscription::new();
 
@@ -544,8 +544,8 @@ impl<S: LoopState> LoopThread<S> {
         break;
       }
 
-      // A fast-forwarded tick is due as it ends, so its frame stands at the moment it is drawn and the loop's clock runs
-      // on from there once the replay ends.
+      // A fast-forwarded tick is due as it ends, so its frame stands at the moment it is drawn and the loop's clock
+      // runs on from there once the replay ends.
       if is_fast {
         self.clock.slip(tick, Instant::now());
       }

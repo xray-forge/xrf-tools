@@ -1,5 +1,5 @@
-//! The flow's view of the server's loads: keyed by the load, so only its own failure takes it down, and why a load failed
-//! kept to show but for a save put in place, whose asker is answered it.
+//! The flow's view of the server's loads: keyed by the load, so only its own failure takes it down, and why a load
+//! failed kept to show but for a save put in place, whose asker is answered it.
 
 use std::sync::Arc;
 use std::time::Instant;

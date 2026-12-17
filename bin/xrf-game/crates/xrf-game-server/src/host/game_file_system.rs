@@ -116,8 +116,8 @@ impl GameFileSystem {
       .then(|| format!("'{name}' is no spawn name: give the name alone, as 'all' for spawns\\all.spawn"))
   }
 
-  /// Reads a new game's start from spawn `name` (`spawns\<name>.spawn`) in one pass: every placed object with its level,
-  /// skipping unreadable ones, plus the game graph and patrols.
+  /// Reads a new game's start from spawn `name` (`spawns\<name>.spawn`) in one pass: every placed object with its
+  /// level, skipping unreadable ones, plus the game graph and patrols.
   ///
   /// # Errors
   ///

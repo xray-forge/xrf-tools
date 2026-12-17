@@ -10,9 +10,10 @@ use crate::spawn::game_custom_data::GameCustomData;
 
 /// What each stalker and trader is made holding, at a new game or created in play, as
 /// `CSE_ALifeTraderAbstract::spawn_supplies` and `CSE_ALifeObject::spawn_supplies` do on registering or creating one: a
-/// PDA, the specific character's `<supplies>` unless the custom data keeps them back, then the custom data's own. A spawn object's custom data is its packet's, a created one's the
-/// file its section names (`custom_data`). The actor starts with only what the spawn parents to it. Draws come from the
-/// game seed at a named domain and each owner's id, so supplies are stable per seed.
+/// PDA, the specific character's `<supplies>` unless the custom data keeps them back, then the custom data's own. A
+/// spawn object's custom data is its packet's, a created one's the file its section names (`custom_data`). The actor
+/// starts with only what the spawn parents to it. Draws come from the game seed at a named domain and each owner's id,
+/// so supplies are stable per seed.
 pub(crate) struct GameSupplies<'a> {
   pub(crate) characters: &'a Characters,
   /// Every object's custom data, each owner's packet text parsed as it is first supplied.

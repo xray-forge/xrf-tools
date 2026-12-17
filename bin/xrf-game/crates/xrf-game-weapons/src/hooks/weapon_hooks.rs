@@ -3,8 +3,8 @@ use std::sync::Arc;
 use xrf_game_hooks::{Hook, HookKind, HookListing};
 use xrf_game_objects::{ObjectId, ObjectRegistry};
 
-/// Misfire chance modifier: given the registry, the weapon about to fire and the chance its condition gives, returns the
-/// chance to draw against.
+/// Misfire chance modifier: given the registry, the weapon about to fire and the chance its condition gives, returns
+/// the chance to draw against.
 pub type WeaponMisfireModifier = dyn Fn(&ObjectRegistry, ObjectId, f32) -> f32 + Send + Sync;
 
 /// The firearms' hooks, each holding a default that keeps the game's own choice until a script replaces it. What a

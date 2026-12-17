@@ -260,8 +260,8 @@ fn refuses_a_line_with_a_field_no_line_has() {
   assert!(refusal.contains("line 2 of the recording"), "{refusal}");
 }
 
-/// A header naming no rules is refused at its line, naming the field, as is one naming a difficulty the game has no rule
-/// of; the same header naming them reads.
+/// A header naming no rules is refused at its line, naming the field, as is one naming a difficulty the game has no
+/// rule of; the same header naming them reads.
 #[test]
 fn refuses_a_header_without_rules_at_its_line() {
   for (name, header, why) in [

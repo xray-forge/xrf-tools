@@ -208,8 +208,8 @@ impl GameAction {
     }
   }
 
-  /// Returns the ask of a key going down or, with `is_down` false, up: the trigger and the sights both ways, every other
-  /// one-shot action on key down; `None` for held movements.
+  /// Returns the ask of a key going down or, with `is_down` false, up: the trigger and the sights both ways, every
+  /// other one-shot action on key down; `None` for held movements.
   pub(crate) fn get_press(self, is_down: bool) -> Option<GameBindingPress> {
     let weapon = |command: WeaponCommand| Some(GameBindingPress::Weapon(command));
 

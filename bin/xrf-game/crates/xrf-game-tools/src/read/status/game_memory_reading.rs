@@ -18,8 +18,8 @@ pub(crate) struct GameMemoryReading {
   pub(crate) gpu_budget_bytes: Option<u64>,
   /// Bytes allocated for everything the renderer made.
   pub(crate) renderer_allocated_bytes: Option<u64>,
-  /// Buffers and textures the renderer holds, of every viewport, so one a level leaves behind shows as a count that does
-  /// not come back down.
+  /// Buffers and textures the renderer holds, of every viewport, so one a level leaves behind shows as a count that
+  /// does not come back down.
   pub(crate) renderer_resources: Option<u64>,
 }
 

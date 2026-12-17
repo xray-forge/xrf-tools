@@ -212,8 +212,8 @@ fn helps_with_a_command_by_the_lists_its_words_take_and_with_a_setting_by_what_i
 }
 
 /// A release run's `help` lists every command a development run's does, each development one marked and no other, as
-/// Source lists a cheat with `sv_cheats` off; it runs none of them, from a line or from an exposed call's values, in the
-/// menu as in a game, and runs the release ones as any run does.
+/// Source lists a cheat with `sv_cheats` off; it runs none of them, from a line or from an exposed call's values, in
+/// the menu as in a game, and runs the release ones as any run does.
 #[test]
 fn lists_every_command_in_a_release_runs_help_marking_the_development_ones_and_runs_none_of_them() {
   let mut development: Played = Played::new(GameSettings::default(), Vec::new());

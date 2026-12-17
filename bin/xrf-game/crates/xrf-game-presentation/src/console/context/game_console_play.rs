@@ -16,7 +16,8 @@ pub struct GameConsolePlay<'a> {
   pub(crate) levels: Vec<String>,
   /// The run's saves, lent on to the server's line; `None` for a run that keeps none.
   pub(crate) saves: Option<&'a GameServerSaves>,
-  /// The frame a save the line writes takes as its thumbnail, lent on to the server's line; `None` where no line saves.
+  /// The frame a save the line writes takes as its thumbnail, lent on to the server's line;
+  /// `None` where no line saves.
   pub(crate) frame: Option<GameSaveFrame>,
   /// Whether the run is a development one, which alone runs development commands.
   pub(crate) is_development: bool,

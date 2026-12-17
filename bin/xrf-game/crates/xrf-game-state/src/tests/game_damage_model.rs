@@ -1,5 +1,5 @@
-//! The damage model the state answers of a creature: what weighs its hits, in the outfit and helmet its inventory has it
-//! wear.
+//! The damage model the state answers of a creature: what weighs its hits,
+//! in the outfit and helmet its inventory has it wear.
 
 use std::sync::Arc;
 

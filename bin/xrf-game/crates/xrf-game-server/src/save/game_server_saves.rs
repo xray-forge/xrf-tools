@@ -19,8 +19,8 @@ use crate::save::game_save_writing::GameSaveWriting;
 use crate::save::game_saves_listed::GameSavesListed;
 
 /// A run's saves: the store they are kept in, the one save being written, how many writes and deletions finished,
-/// which a listing shown is told stale by, and the saves loads read, waiting for the server to put each in place or open
-/// it (`take_reads`). Every file is read, written or deleted on a thread of its own.
+/// which a listing shown is told stale by, and the saves loads read, waiting for the server to put each in place or
+/// open it (`take_reads`). Every file is read, written or deleted on a thread of its own.
 #[derive(Debug)]
 pub struct GameServerSaves {
   store: SaveStore,

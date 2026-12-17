@@ -12,9 +12,9 @@ use crate::state::game_stores::GameStores;
 impl GameState {
   /// Makes every item use creatures are asked, in id order and each creature's in the order given, as
   /// `CInventory::Eat` makes one: checked again, as the item may have gone since it was asked, and put to the
-  /// `inventory.use` guard by the inventory, then the item takes a use and its section's effects go on its user, their instant changes to
-  /// health, stamina and wounds into the attribute changes the systems keeping those take, and the use and its sound
-  /// are told.
+  /// `inventory.use` guard by the inventory, then the item takes a use and its section's effects go on its user, their
+  /// instant changes to health, stamina and wounds into the attribute changes the systems keeping those take, and the
+  /// use and its sound are told.
   pub(crate) fn step_uses(&mut self, phase: &ResolvePhase, tick: u64) {
     let uses: OrderedMap<ObjectId, Vec<ObjectId>> = self.world.stores.take_requests(tick, |row| {
       (!row.items.is_empty()).then(|| std::mem::take(&mut row.items))

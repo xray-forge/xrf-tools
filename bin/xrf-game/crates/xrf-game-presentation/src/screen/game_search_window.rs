@@ -10,8 +10,8 @@ use crate::screen::game_player_ask::GamePlayerAsk;
 pub(crate) struct GameSearchWindow;
 
 impl GameSearchWindow {
-  /// The window searching `searchable` beside the player's `inventory`: the holder's name, the player's weight, and both
-  /// sides' items.
+  /// The window searching `searchable` beside the player's `inventory`: the holder's name, the player's weight, and
+  /// both sides' items.
   pub(crate) fn create(searchable: &GameSearchModel, inventory: &GameInventoryModel) -> UiSearch {
     UiSearch {
       title: searchable.name.clone(),

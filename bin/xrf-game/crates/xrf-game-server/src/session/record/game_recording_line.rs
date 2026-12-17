@@ -24,8 +24,8 @@ pub(crate) enum GameRecordingLine {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     fields: String,
   },
-  /// A save loaded between ticks at `tick`, putting in place the state saved at tick `to`: its whole save file, URL-safe
-  /// Base64, which a replay loads at the same point.
+  /// A save loaded between ticks at `tick`, putting in place the state saved at tick `to`: its whole save file,
+  /// URL-safe Base64, which a replay loads at the same point.
   Load {
     tick: u64,
     to: u64,

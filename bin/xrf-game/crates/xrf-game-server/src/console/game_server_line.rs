@@ -16,9 +16,9 @@ use crate::save::game_save_frame::GameSaveFrame;
 use crate::save::game_server_saves::GameServerSaves;
 
 /// State one line of the server's commands runs against: the running game's loop and A-Life history, absent while no
-/// game runs, the run's saves with the frame a save takes as its thumbnail, the run's level, what play tells of the game
-/// (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play. It
-/// holds no variables: those are presentation's settings.
+/// game runs, the run's saves with the frame a save takes as its thumbnail, the run's level, what play tells of the
+/// game (whether it is played, its game graph's levels), the process logger's levels and the effects lines ask of play.
+/// It holds no variables: those are presentation's settings.
 pub struct GameServerLine<'a> {
   /// The running game's simulation; `None` while no game runs.
   pub game: Option<GameServerGame<'a>>,

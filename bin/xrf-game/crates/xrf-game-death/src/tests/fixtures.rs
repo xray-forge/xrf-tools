@@ -8,9 +8,9 @@ use xrf_spawn::ClsId;
 
 use crate::loot::death_loot_config::DeathLootConfig;
 
-/// A `drop_manager.ltx` in xrf-engine's shape, cut down: a kept PDA and rifle, two ammo sections each depending on a weapon, a
-/// stalker community inheriting nothing and a bandit one inheriting it, Zaton's multipliers and the default's, and the
-/// novice's and stalker's counts.
+/// A `drop_manager.ltx` in xrf-engine's shape, cut down: a kept PDA and rifle, two ammo sections each depending on a
+/// weapon, a stalker community inheriting nothing and a bandit one inheriting it, Zaton's multipliers and the
+/// default's, and the novice's and stalker's counts.
 pub(crate) const DROP_MANAGER: &str = "\
 [item_dependence]
 ammo_5.45x39_fmj = wpn_ak74

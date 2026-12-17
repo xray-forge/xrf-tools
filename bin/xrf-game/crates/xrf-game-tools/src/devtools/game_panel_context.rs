@@ -16,9 +16,9 @@ use xrf_renderer_contract::{RenderDeviceReport, RenderFrameReport};
 use crate::game_tools_state::GameToolsState;
 use crate::memory::game_process_memory::GameProcessMemory;
 
-/// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running loop
-/// with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory, main
-/// thread times, the view click and the clock. No source waits longer than a short lock or the audio's answer.
+/// State lent to panel sources for one build: settings, frame times, weather, pick, memory and sound views, the running
+/// loop with pace, weather, audio and A-Life history, the inspected object, frame report and device, process memory,
+/// main thread times, the view click and the clock. No source waits longer than a short lock or the audio's answer.
 /// Presentation state outside panels (view target, window input, drawings) is read from the layer context by its own
 /// users.
 pub(crate) struct GamePanelContext<'a> {
@@ -66,8 +66,8 @@ pub(crate) struct GamePanelContext<'a> {
 }
 
 impl<'a> GamePanelContext<'a> {
-  /// Creates the lent state from `context` and the tools' `tools` at `now`, including the latest frame report; click and
-  /// pace come from the build's presentation status.
+  /// Creates the lent state from `context` and the tools' `tools` at `now`, including the latest frame report; click
+  /// and pace come from the build's presentation status.
   pub(crate) fn of(context: &'a GameLayerContext<'_>, tools: &GameToolsState, now: Instant) -> Self {
     let running: Option<&'a GameRunning> = context.flow.get_running();
     let simulation: Option<&'a GameSimulation> = context.server.get_simulation();

@@ -69,8 +69,8 @@ impl UiInventoryView {
     });
   }
 
-  /// Paints the items in a striped grid, one a row: picture, name over section where they differ (its details on hover), place, weight,
-  /// uses left, and the buttons each allows.
+  /// Paints the items in a striped grid, one a row: picture, name over section where they differ (its details on
+  /// hover), place, weight, uses left, and the buttons each allows.
   fn show_items(ui: &mut egui::Ui, inventory: &UiInventory, actions: &mut Vec<UiInventoryAction>) {
     if inventory.items.is_empty() {
       ui.label("Nothing carried");

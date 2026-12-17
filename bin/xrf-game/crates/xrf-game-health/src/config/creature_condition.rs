@@ -5,10 +5,10 @@ use xrf_game_config::ConfigReader;
 use crate::config::creature_hunger::CreatureHunger;
 use crate::config::creature_limp::CreatureLimp;
 
-/// What turns a creature's hits into lost health, `CEntityCondition::LoadCondition` from its `condition_sect`: the share
-/// of a hit's power it loses, and the last chance, which spares a creature above a health from a hit that would kill it,
-/// leaving it at a set health and unharmed for a while; and from its `SConditionChangeV`, how its wounds bleed and close
-/// and how its health returns and how radiation leaves it and harms it; and the actor's hunger and limp.
+/// What turns a creature's hits into lost health, `CEntityCondition::LoadCondition` from its `condition_sect`: the
+/// share of a hit's power it loses, and the last chance, which spares a creature above a health from a hit that would
+/// kill it, leaving it at a set health and unharmed for a while; and from its `SConditionChangeV`, how its wounds bleed
+/// and close and how its health returns and how radiation leaves it and harms it; and the actor's hunger and limp.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CreatureCondition {
   /// Share of a hit's power taken from health (`health_hit_part`).

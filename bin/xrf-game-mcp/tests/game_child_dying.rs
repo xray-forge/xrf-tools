@@ -1,8 +1,8 @@
 //! Bridge-started game dying while a request is in flight, or refusing its start. This executable is the game
 //! stand-in: the bridge passes `--mcp` or the verb `verify`, so the target has no harness. Started to verify, or from
-//! spawn `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs a
-//! panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request, else
-//! runs until input closes.
+//! spawn `refuses`, it says why on standard error and exits as a game refusing its command line does. Otherwise it logs
+//! a panic, reports ready on a level named as its spawn, then started from spawn `dies` exits at the first request,
+//! else runs until input closes.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};

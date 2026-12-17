@@ -12,10 +12,10 @@ impl GameState {
   /// online.
   const READ_AHEAD_MARGIN: f32 = 60.0;
 
-  /// Starts reading on the game's pool, every [`Self::READ_AHEAD_TICKS`], the visuals objects on the played level within
-  /// A-Life's online distance and [`Self::READ_AHEAD_MARGIN`] of the player need once online: a creature's hitbox set
-  /// and a prop's shell, so their first steps online wait on no file. A read changes nothing a step decides: what a
-  /// visual reads as is the same whether its read ran ahead, ended late or never ran.
+  /// Starts reading on the game's pool, every [`Self::READ_AHEAD_TICKS`], the visuals objects on the played level
+  /// within A-Life's online distance and [`Self::READ_AHEAD_MARGIN`] of the player need once online: a creature's
+  /// hitbox set and a prop's shell, so their first steps online wait on no file. A read changes nothing a step decides:
+  /// what a visual reads as is the same whether its read ran ahead, ended late or never ran.
   pub(crate) fn read_ahead(&mut self, tick: u64) {
     if !tick.is_multiple_of(Self::READ_AHEAD_TICKS) {
       return;

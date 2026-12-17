@@ -9,8 +9,8 @@ use crate::system::vitals_context::VitalsContext;
 
 /// Creatures' condition beyond health, `CActorCondition` for those with a stamina row: hunger and sobering over game
 /// time, what their bodies did spends stamina and satiety restores it, what wears it weighing on walking and jumping,
-/// what hits took from it is lost and what items gave it is taken. The rules keep no state: a step reads the game's settings and writes the world's
-/// rows.
+/// what hits took from it is lost and what items gave it is taken. The rules keep no state: a step reads the game's
+/// settings and writes the world's rows.
 #[derive(Clone, Copy, Debug)]
 pub struct Vitals;
 

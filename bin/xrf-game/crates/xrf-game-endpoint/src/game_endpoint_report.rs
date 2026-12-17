@@ -7,7 +7,8 @@ use xrf_game_wire::{GameLaunch, GameRequestKind, GameResponse, GameWaitRequest};
 /// Log of a bridge's session under [`GameLaunch::LOG_TARGET`], kept by the endpoint every request and answer passes
 /// through: when it starts driving and leaves, each request as the game takes it and its answer with the time it took.
 /// Requests that change the game (console lines, commands, input, captures, quit, a wait running a line) log at info,
-/// reads, the description and plain waits at debug, as an agent sends many; a refusal or failure logs at warn whatever the request.
+/// reads, the description and plain waits at debug, as an agent sends many;
+/// a refusal or failure logs at warn whatever the request.
 #[derive(Debug, Default)]
 pub(crate) struct GameEndpointReport {
   /// Requests taken and not yet answered, by id.

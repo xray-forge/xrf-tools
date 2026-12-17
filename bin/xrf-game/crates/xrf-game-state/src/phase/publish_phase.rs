@@ -6,8 +6,8 @@ impl GameState {
   /// Hands the tick's channels out as events, in the order their phases wrote them, leaving every channel empty
   /// between ticks: the holders use keys met, movers' steps, what the firearms did, fired and sounded, where bullets
   /// met, what became of effects, the items used and their sounds, the health hits took, the deaths, the sounds of
-  /// movers' contacts and A-Life's events. Exertions, hits and attribute changes stay inside the tick, told through what
-  /// they caused.
+  /// movers' contacts and A-Life's events. Exertions, hits and attribute changes stay inside the tick, told through
+  /// what they caused.
   pub(crate) fn step_publish(&mut self, events: &mut Vec<GameEvent>) {
     let GameChannels {
       searches,

@@ -11,8 +11,8 @@ use crate::stamina::stamina_loss::StaminaLoss;
 
 /// What a vitals step reads and writes: the stamina and metabolism settings, the attributes the game knows and each
 /// creature's row of them, whose satiety and alcohol it changes and whose modifiers change its rates, the world's
-/// stamina rows, what bodies did this tick, what hits took and the tick's instant attribute changes, the game time the tick covers, and the tick the rows
-/// change on.
+/// stamina rows, what bodies did this tick, what hits took and the tick's instant attribute changes, the game time the
+/// tick covers, and the tick the rows change on.
 pub struct VitalsContext<'a> {
   pub config: &'a StaminaConfig,
   pub metabolism: &'a MetabolismConfig,

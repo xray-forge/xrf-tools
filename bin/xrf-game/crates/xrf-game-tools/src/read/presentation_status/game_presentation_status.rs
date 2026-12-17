@@ -11,9 +11,9 @@ use crate::read::presentation_status::game_presentation_status_tools::GamePresen
 use crate::read::presentation_status::game_presentation_status_view::GamePresentationStatusView;
 
 /// Game state as presentation holds it at one instant: flow and menu, running game, view, developer tools, window
-/// input, whether the game is in the background and whether the run is a development one. Built once on the main thread and rendered by the status read, capture
-/// metadata and frame readout, so all three read each fact from the same field. Nothing of it is sent to the loop or
-/// recorded.
+/// input, whether the game is in the background and whether the run is a development one. Built once on the main thread
+/// and rendered by the status read, capture metadata and frame readout, so all three read each fact from the same
+/// field. Nothing of it is sent to the loop or recorded.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GamePresentationStatus {
   /// Instant of the read, at which a free camera position is taken.

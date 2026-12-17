@@ -6,8 +6,8 @@ use crate::loot::death_drop::DeathDrop;
 use crate::loot::drop_count::DropCount;
 
 /// Death loot's rules from `managers\drop_manager.ltx` and the files it includes, as xrf-engine's `DropConfig` reads
-/// them: the items a death keeps, the ammo sections, the items a held weapon lets drop, the drops of each community, the
-/// multipliers of each level and the count bounds of each difficulty. Any other section of numbers is a community's
+/// them: the items a death keeps, the ammo sections, the items a held weapon lets drop, the drops of each community,
+/// the multipliers of each level and the count bounds of each difficulty. Any other section of numbers is a community's
 /// drops or a level's multipliers by the name it is asked under, as `DropManager` asks it; a tree without the file
 /// keeps every inventory as it was and drops nothing.
 #[derive(Clone, Debug, Default)]

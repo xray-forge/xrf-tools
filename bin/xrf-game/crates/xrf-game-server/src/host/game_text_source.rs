@@ -3,8 +3,9 @@ use std::sync::Arc;
 use xrf_error::XrfResult;
 use xrf_ltx::{LtxDocument, LtxDocumentSource};
 
-/// A tree's configs with one more document standing at a path of its own under `configs`: a text held outside them, such
-/// as a visual's user data, which X-Ray reads against the config directory, so its includes resolve as a config's do.
+/// A tree's configs with one more document standing at a path of its own under `configs`: a text held outside them,
+/// such as a visual's user data, which X-Ray reads against the config directory,
+/// so its includes resolve as a config's do.
 pub(crate) struct GameTextSource<'a, S: LtxDocumentSource> {
   pub(crate) configs: S,
   /// The logical path the text stands at.

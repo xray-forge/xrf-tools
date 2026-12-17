@@ -71,8 +71,8 @@ impl GameLoading {
     self
   }
 
-  /// Waits for the level it loads to be entered (`enter_level`) before it follows the view, which shows the level before
-  /// while a level change reads.
+  /// Waits for the level it loads to be entered (`enter_level`) before it follows the view, which shows the level
+  /// before while a level change reads.
   pub(crate) fn awaiting_level(mut self) -> Self {
     self.is_awaiting_level = true;
     self

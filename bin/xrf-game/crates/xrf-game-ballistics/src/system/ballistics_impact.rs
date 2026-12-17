@@ -30,9 +30,9 @@ impl Ballistics<'_> {
   /// speed to the material it was inside and goes inside this one if it meets the face's front; a body's bone shape
   /// leaves that alone, its normal running from the shape's centre to the point. Then it passes a material its
   /// piercing needs none against, ricochets by a draw against how near the reflected way stays to its own unless the
-  /// material or the round forbids it, sticks when its piercing falls short of the material's, or pierces, slowed by the
-  /// share of its piercing it keeps. The hit, told as it met the surface, strikes with its power by the speed it kept
-  /// and the impulse of the speed it lost.
+  /// material or the round forbids it, sticks when its piercing falls short of the material's, or pierces, slowed by
+  /// the share of its piercing it keeps. The hit, told as it met the surface, strikes with its power by the speed it
+  /// kept and the impulse of the speed it lost.
   pub(crate) fn strike(
     &self,
     bullet: &mut Bullet,

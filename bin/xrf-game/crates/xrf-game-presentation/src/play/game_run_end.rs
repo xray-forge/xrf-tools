@@ -2,8 +2,8 @@ use xrf_game_server::GameReplayVerdict;
 
 use crate::play::game_quit_reason::GameQuitReason;
 
-/// How a game run ended short of one that cannot run: a quit by the player or an agent, the end of a replay asked to end
-/// the run there (`--exit-at-end`), with its verdict, or a line of the `console` verb that failed.
+/// How a game run ended short of one that cannot run: a quit by the player or an agent, the end of a replay asked to
+/// end the run there (`--exit-at-end`), with its verdict, or a line of the `console` verb that failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameRunEnd {
   /// The player or an agent quit, for the reason given.

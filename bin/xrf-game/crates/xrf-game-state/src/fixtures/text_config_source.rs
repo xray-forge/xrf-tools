@@ -49,7 +49,8 @@ impl ConfigSource for TextConfigSource {
     Self::resolve(path, text)
   }
 
-  /// Reads `text` with its sections' parents resolved, refusing one with an include, which this source does not resolve.
+  /// Reads `text` with its sections' parents resolved, refusing one with an include,
+  /// which this source does not resolve.
   fn read_text(&self, name: &str, text: &str) -> XrfResult<ConfigFile> {
     Self::resolve(name, text)
   }

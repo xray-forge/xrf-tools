@@ -69,7 +69,8 @@ impl GameCameraManager {
     now: Instant,
     drawn: &mut Option<GameViewMarks>,
   ) -> GameDrawnCamera {
-    // One read of the view, so a target changed meanwhile never takes the actor's effects or teleports to a free camera.
+    // One read of the view, so a target changed meanwhile never takes the actor's effects
+    // or teleports to a free camera.
     let view: GameView = *self.lock();
     let mut effects: MutexGuard<'_, GameCameraEffects> = self.effects.lock().unwrap_or_else(PoisonError::into_inner);
     let seconds: f32 = effects.advance_to(now, read.is_paused);
@@ -142,10 +143,10 @@ impl GameCameraManager {
   }
 
   /// Returns the actor eyes from `read`, facing the current control rotation without delay turned by the game's view
-  /// (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and the view are
-  /// interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they happened. They
-  /// hold at the latest tick when the next is late, after a teleport or a load between the two, and while the loop is
-  /// paused.
+  /// (`GameFrame::view`), and leaning with the actor (`MovementCamera::leaned`). The position, the lean and the view
+  /// are interpolated a tick behind between the two latest ticks, so changes within a tick are drawn as they happened.
+  /// They hold at the latest tick when the next is late, after a teleport or a load between the two,
+  /// and while the loop is paused.
   pub(crate) fn get_actor_camera(&self, read: &LoopRead<GameFrame>) -> MovementCamera {
     let previous: &GameFrame = &read.previous.state;
     let latest: &GameFrame = &read.latest.state;

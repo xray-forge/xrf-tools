@@ -1,5 +1,5 @@
-/// How a hit on one bone counts, `CBoneInstance`'s parameters as `CDamageManager` sets them: the factor on the health it
-/// takes and the factor on the wound it leaves.
+/// How a hit on one bone counts, `CBoneInstance`'s parameters as `CDamageManager` sets them: the factor on the health
+/// it takes and the factor on the wound it leaves.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BoneHitScale {
   pub hit: f32,

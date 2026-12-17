@@ -12,8 +12,8 @@ pub struct BodyRelease;
 
 impl BodyRelease {
   /// Whether `body` may ever be released, as `canReleaseObjectCorpse` decides: no story id and no item `[keep_items]`
-  /// names held. Info portions are not modelled, so none keeps a body; xrf-engine asks only an online body's items, this
-  /// any body's, as the registry holds them.
+  /// names held. Info portions are not modelled, so none keeps a body; xrf-engine asks only an online body's items,
+  /// this any body's, as the registry holds them.
   pub fn can_release(objects: &ObjectRegistry, loot: &DeathLootConfig, body: ObjectId) -> bool {
     objects
       .get_records()
@@ -27,9 +27,9 @@ impl BodyRelease {
       })
   }
 
-  /// Forgets the registered bodies that are no longer creatures, then picks a body to release for each one over the cap,
-  /// the farthest that may go first (`releaseCorpses`), and forgets the ones it picks. Fewer go when fewer may, and none
-  /// while the cap holds.
+  /// Forgets the registered bodies that are no longer creatures, then picks a body to release for each one over the
+  /// cap, the farthest that may go first (`releaseCorpses`), and forgets the ones it picks. Fewer go when fewer may,
+  /// and none while the cap holds.
   pub fn pick(corpses: &mut Corpses, scene: &BodyReleaseScene<'_>) -> Vec<ObjectId> {
     corpses.retain(|corpse| scene.objects.get_creatures().get(corpse.body).is_some());
 

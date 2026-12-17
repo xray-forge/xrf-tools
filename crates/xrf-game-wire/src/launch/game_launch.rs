@@ -20,7 +20,8 @@ use crate::launch::game_launch_window_input::GameLaunchWindowInput;
 pub struct GameLaunch {
   /// Game tree root directory.
   pub root: String,
-  /// Spawn a new game starts from at once (`all`), passed to `start`; `None` starts no game, or the replay's or save's.
+  /// Spawn a new game starts from at once (`all`), passed to `start`; `None` starts no game,
+  /// or the replay's or save's.
   pub spawn: Option<String>,
   /// Save file a game opens from at once, its spawn and seed its own, passed to `load`.
   pub load: Option<String>,

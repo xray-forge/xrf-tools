@@ -117,8 +117,8 @@ impl<F: ConsoleFamily> ConsoleCommand<F> {
     }
   }
 
-  /// Wraps it for family `G`, whose context wraps this family's (`ConsoleWraps`): it runs in the inner context, its gate
-  /// and supplied lists read from there, and keeps everything else.
+  /// Wraps it for family `G`, whose context wraps this family's (`ConsoleWraps`): it runs in the inner context, its
+  /// gate and supplied lists read from there, and keeps everything else.
   pub fn wrap<G: ConsoleWraps<F>>(self) -> ConsoleCommand<G> {
     let Self {
       name,

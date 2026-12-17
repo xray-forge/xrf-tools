@@ -9,10 +9,10 @@ use crate::system::health::Health;
 use crate::wound::creature_wounds::CreatureWounds;
 
 impl Health<'_> {
-  /// Takes each of `changes` to health and wounds, the attributes health keeps, on its living creature at `tick`: health
-  /// joins `losses` as a regain or a loss, applied with the tick's other changes (`ChangeHealth`), and wounds close at
-  /// once by its size (`ChangeBleeding`, `CWound::Incarnation`), a creature whose wounds all closed forgotten. The dead
-  /// take none, as `UpdateCondition` leaves them alone; changes to other attributes are their keepers'.
+  /// Takes each of `changes` to health and wounds, the attributes health keeps, on its living creature at `tick`:
+  /// health joins `losses` as a regain or a loss, applied with the tick's other changes (`ChangeHealth`), and wounds
+  /// close at once by its size (`ChangeBleeding`, `CWound::Incarnation`), a creature whose wounds all closed forgotten.
+  /// The dead take none, as `UpdateCondition` leaves them alone; changes to other attributes are their keepers'.
   pub(crate) fn take_changes(
     (configs, wounds): (&HealthConfigs, &mut Store<CreatureWounds, Online>),
     changes: &[CreatureAttributeChange],

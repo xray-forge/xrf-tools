@@ -25,8 +25,8 @@ impl GameState {
   /// updates; or the items creatures use take a use and put their effects on; or the tick's hits, bullets on bodies and
   /// movers' crashes, pass their targets' before-hit guards and take health, the uses' instant changes give it, telling
   /// what each took and each death, and firing the hit and death callbacks; or the actor hungers and sobers and stamina
-  /// spends what movers exerted and what hits cost and gains what items gave, as `CActorCondition` updates its power after the
-  /// hits of its frame.
+  /// spends what movers exerted and what hits cost and gains what items gave, as `CActorCondition` updates its power
+  /// after the hits of its frame.
   pub(crate) fn step_resolve(&mut self, system: ResolveSystem, time: &LoopTime) -> XrfResult<()> {
     let phase: ResolvePhase = ResolvePhase { _private: () };
 

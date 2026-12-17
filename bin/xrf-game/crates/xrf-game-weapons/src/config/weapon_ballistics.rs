@@ -4,8 +4,8 @@ use xrf_game_contract::Difficulty;
 use crate::config::weapon_pdm::WeaponPdm;
 
 /// How a firearm's bullets fly and hit, `CShootingObject::LoadFireParams` and `CWeapon::Load`: its base dispersion and
-/// how wear widens it, its hit power by difficulty, impulse, range and bullet speed, the crosshair's ease, the factor on
-/// its rounds' piercing, and how it scales its holder's dispersion.
+/// how wear widens it, its hit power by difficulty, impulse, range and bullet speed, the crosshair's ease, the factor
+/// on its rounds' piercing, and how it scales its holder's dispersion.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WeaponBallistics {
   /// Radians (`fire_dispersion_base`, read in degrees).

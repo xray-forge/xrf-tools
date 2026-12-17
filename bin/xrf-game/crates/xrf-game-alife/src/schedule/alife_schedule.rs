@@ -34,8 +34,8 @@ impl AlifeSchedule {
     let due: Vec<ObjectId> = self.take_due(objects, count);
     let schedules: &mut IdMap<ObjectSchedule> = objects.get_schedules_mut();
 
-    // What an object does offline (its graph movement, a squad's or a smart terrain's choices) runs before its stamp, so
-    // it reads how long it has waited; nothing does yet.
+    // What an object does offline (its graph movement, a squad's or a smart terrain's choices) runs before its stamp,
+    // so it reads how long it has waited; nothing does yet.
     for id in &due {
       if let Some(schedule) = schedules.get_mut(*id) {
         schedule.updated = Some(tick);

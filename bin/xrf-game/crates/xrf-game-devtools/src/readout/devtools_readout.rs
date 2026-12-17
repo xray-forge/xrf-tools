@@ -9,9 +9,9 @@ use crate::readout::devtools_process_memory::DevtoolsProcessMemory;
 pub struct DevtoolsReadout;
 
 impl DevtoolsReadout {
-  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report. `p99` is
-  /// the 99th percentile milliseconds between presented frames over the last seconds, shown as the 1% low frame rate in
-  /// place of the frame time when told.
+  /// Returns the readout lines of `report` with `process` memory; one placeholder line before the first report. `p99`
+  /// is the 99th percentile milliseconds between presented frames over the last seconds, shown as the 1% low frame rate
+  /// in place of the frame time when told.
   pub fn get_lines(
     report: Option<&RenderFrameReport>,
     p99: Option<f32>,

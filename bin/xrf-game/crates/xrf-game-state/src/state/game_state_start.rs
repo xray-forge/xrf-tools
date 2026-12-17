@@ -188,8 +188,8 @@ impl GameState {
     hit_boxes
   }
 
-  /// The shell cache over the visuals `visuals` reads, with the visual of every prop `objects` holds online read at once
-  /// on `pool`, so the first steps read none, and later ones read ahead there.
+  /// The shell cache over the visuals `visuals` reads, with the visual of every prop `objects` holds online read at
+  /// once on `pool`, so the first steps read none, and later ones read ahead there.
   fn read_shells(objects: &ObjectRegistry, visuals: Arc<dyn ShellSource>, pool: &Arc<ThreadPool>) -> ShellCache {
     let started: Instant = Instant::now();
     let mut shells: ShellCache = ShellCache::new(visuals).with_pool(Arc::clone(pool));

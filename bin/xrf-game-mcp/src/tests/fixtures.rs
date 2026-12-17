@@ -60,8 +60,8 @@ impl ExitedProcess {
   }
 }
 
-/// `camera pose` as the game describes it, exposed as the call `pose`, the bridge's `game_pose`: held to the game's pinned description
-/// by `holds_the_pose_it_lists_from_as_the_game_describes_it`.
+/// `camera pose` as the game describes it, exposed as the call `pose`, the bridge's `game_pose`: held to the game's
+/// pinned description by `holds_the_pose_it_lists_from_as_the_game_describes_it`.
 pub(crate) fn describe_pose() -> GameConsoleCommandDescription {
   let described: Value = json!({
     "name": "camera pose",

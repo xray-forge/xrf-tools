@@ -24,8 +24,8 @@ fn released_id() -> ObjectId {
   ObjectId::of_index(4)
 }
 
-/// Creates a game 250 ticks of 10 ms on, where `struck_id` remembers a hit of `released_id` at tick 50 and one of the player
-/// at tick 200, no one brought online yet.
+/// Creates a game 250 ticks of 10 ms on, where `struck_id` remembers a hit of `released_id` at tick 50 and one of the
+/// player at tick 200, no one brought online yet.
 fn struck() -> LoopStepper<GameState> {
   let mut game: GameState = state();
   let create_hit = |subject: ObjectId, tick: u64, strength: f32| Stimulus {

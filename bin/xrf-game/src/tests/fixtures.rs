@@ -1,6 +1,8 @@
 //! The root's test fixtures: the console as the run assembles it, played, and the tools', presentation's and the
-//! server's fixtures, which it passes on.
+//! server's fixtures, which it passes on; and the Rust sources the tests of the code itself read.
 
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use xrf_game_presentation::GameConsole;
@@ -30,3 +32,24 @@ impl GamePlayedAssembly for GameRunAssembly {
 
 /// The run's console played.
 pub(crate) type Played = GamePlayedFixture<GameRunAssembly>;
+
+/// Lists every Rust source below `directory`, sorted.
+pub(crate) fn list_rust_sources(directory: &Path) -> Vec<PathBuf> {
+  let mut pending: Vec<PathBuf> = vec![directory.to_path_buf()];
+  let mut sources: Vec<PathBuf> = Vec::new();
+
+  while let Some(directory) = pending.pop() {
+    for entry in fs::read_dir(&directory).expect("the sources list") {
+      let path: PathBuf = entry.expect("a source entry").path();
+
+      if path.is_dir() {
+        pending.push(path);
+      } else if path.extension().is_some_and(|extension| extension == "rs") {
+        sources.push(path);
+      }
+    }
+  }
+
+  sources.sort();
+  sources
+}
