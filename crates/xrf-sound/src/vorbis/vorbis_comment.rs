@@ -81,7 +81,7 @@ impl VorbisComment {
   }
 
   fn write_length(packet: &mut Vec<u8>, length: usize, what: &str) -> Result<(), String> {
-    let length: u32 = u32::narrow(length, what).map_err(|error| error.to_string())?;
+    let length: u32 = u32::narrow(length, what)?;
 
     packet.extend_from_slice(&length.to_le_bytes());
 

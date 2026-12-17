@@ -132,7 +132,7 @@ impl LevelViewerDirectory {
 
   /// The first free path in `directory` for `name` with `extension`, adding `-2`, `-3` and on when taken.
   fn find_free(directory: &Path, name: &str, extension: &str, what: &str) -> TauriResult<PathBuf> {
-    let name: HostFileName = HostFileName::new(name, &format!("A {what}'s name")).map_err(|error| error.to_string())?;
+    let name: HostFileName = HostFileName::new(name, &format!("A {what}'s name"))?;
 
     if name.as_str().contains(['*', '?', '"', '<', '>', '|']) || name.as_str().starts_with('.') {
       return Err(format!("'{name}' is not a {what}'s name"));
@@ -160,7 +160,7 @@ impl LevelViewerDirectory {
   /// Returns an error when `name` is not one file name Windows takes or starts with a dot, or a sequence of that name
   /// is there already.
   pub(crate) fn find_new_sequence(directory: &Path, name: &str) -> TauriResult<PathBuf> {
-    let name: HostFileName = HostFileName::new(name, "A sequence's name").map_err(|error| error.to_string())?;
+    let name: HostFileName = HostFileName::new(name, "A sequence's name")?;
 
     if name.as_str().contains(['*', '?', '"', '<', '>', '|']) || name.as_str().starts_with('.') {
       return Err(format!("'{name}' is not a sequence's name"));

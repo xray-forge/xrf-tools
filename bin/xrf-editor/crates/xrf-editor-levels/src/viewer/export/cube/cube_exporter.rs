@@ -55,7 +55,7 @@ impl CubeExporter {
       ..
     } = request;
     let cross: RgbaImage = ViewerImage::read_capture(source)?;
-    let faces: Vec<RgbaImage> = CubeAssembly::split(&cross).map_err(|error| error.to_string())?;
+    let faces: Vec<RgbaImage> = CubeAssembly::split(&cross)?;
     let captured: u32 = cross.width() / 4;
     // A DDS needs whole blocks; every offered face size already is.
     let (side, _): (u32, u32) = match format {

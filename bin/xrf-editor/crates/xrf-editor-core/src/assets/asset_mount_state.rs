@@ -89,7 +89,7 @@ impl AssetMountState {
   /// roots reach looked at on disk, so one edited behind the editor is read afresh and every followed session moves as
   /// after a commit.
   pub fn search_fresh(&self, spec: &XrayRoots) -> TauriResult<XraySearch> {
-    let opened: XraySearch = self.host.search_fresh(spec).map_err(|error| error.to_string())?;
+    let opened: XraySearch = self.host.search_fresh(spec)?;
     let (changes, published) = self.publish(|host| host.apply_changed_on_disk(&opened))?;
 
     let search: XraySearch = match published {
@@ -209,18 +209,15 @@ impl AssetMountState {
     &self,
     change: impl FnOnce(&XrayVfsHost) -> XrfResult<XrayChangeSet>,
   ) -> TauriResult<(XrayChangeSet, Option<AssetPublished>)> {
-    let ((changes, vfs), ticket) = self
-      .order
-      .issue(|| {
-        let changes: XrayChangeSet = change(&self.host)?;
-        // Every change takes the order's lock, so nothing newer than this one has published yet.
-        let vfs: Arc<XrayVfs> = self.host.get_vfs();
-        // Nothing written is nothing to follow: the project revision did not move.
-        let is_changed: bool = !changes.get_changes().is_empty();
+    let ((changes, vfs), ticket) = self.order.issue(|| {
+      let changes: XrayChangeSet = change(&self.host)?;
+      // Every change takes the order's lock, so nothing newer than this one has published yet.
+      let vfs: Arc<XrayVfs> = self.host.get_vfs();
+      // Nothing written is nothing to follow: the project revision did not move.
+      let is_changed: bool = !changes.get_changes().is_empty();
 
-        XrfResult::Ok(((changes, vfs), is_changed))
-      })
-      .map_err(|error| error.to_string())?;
+      XrfResult::Ok(((changes, vfs), is_changed))
+    })?;
 
     Ok((changes, ticket.map(|ticket| (ticket, vfs))))
   }

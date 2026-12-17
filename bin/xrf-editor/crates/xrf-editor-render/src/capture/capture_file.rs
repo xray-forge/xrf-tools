@@ -31,13 +31,11 @@ impl CaptureFile {
     path: PathBuf,
     missing: String,
   ) -> TauriResult {
-    let copy: RenderCaptureCopy = RenderAnswer::await_answer(answer, Self::TIMEOUT, missing)
-      .await?
-      .map_err(|error| error.to_string())?;
+    let copy: RenderCaptureCopy = RenderAnswer::await_answer(answer, Self::TIMEOUT, missing).await??;
 
     execution
       .run_blocking("Saving a viewport's capture", move || -> TauriResult {
-        let capture: RenderCapture = copy.read().map_err(|error| error.to_string())?;
+        let capture: RenderCapture = copy.read()?;
         let image: RgbaImage = RgbaImage::from_raw(capture.width, capture.height, capture.pixels)
           .ok_or_else(|| "The capture's pixels do not fill its size".to_string())?;
 

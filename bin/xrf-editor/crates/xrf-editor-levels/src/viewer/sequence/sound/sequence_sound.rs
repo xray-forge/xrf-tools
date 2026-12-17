@@ -94,7 +94,7 @@ impl SequenceSound {
       video,
       scratch: vec![0.0; Self::CHUNK_FRAMES * 2],
     };
-    let frames: Receiver<SequenceSoundFrame> = tee.arm().map_err(|error| error.to_string())?;
+    let frames: Receiver<SequenceSoundFrame> = tee.arm()?;
     let thread: JoinHandle<TauriResult<Vec<f32>>> = thread::Builder::new()
       .name(String::from("xrf-sequence-sound"))
       .spawn(move || render.play(&frames))

@@ -149,7 +149,7 @@ impl SequenceWriter {
           picture,
           flags,
         }) => {
-          let picture: RenderCapture = picture.read().map_err(|error| error.to_string())?;
+          let picture: RenderCapture = picture.read()?;
 
           self.take(index, sample.unwrap_or(0), time, picture, &flags)?;
         }

@@ -48,8 +48,7 @@ pub(crate) async fn visuals_open_motion(
           &assets.search(&current.description.roots)?,
           &current.description.dependencies,
           &name,
-        )
-        .map_err(|error| error.to_string())?;
+        )?;
 
       Ok(PosedVisualMotion {
         model: session_id,

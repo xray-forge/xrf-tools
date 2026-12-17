@@ -31,10 +31,7 @@ pub(crate) async fn visuals_save_icon(
     .run_blocking("Saving a model's icon", move || -> TauriResult {
       let mut writes: AssetWrites = AssetWrites::default();
 
-      writes.stage_bytes(
-        &path,
-        &IconPicture::encode(&icon, &path).map_err(|error| error.to_string())?,
-      )?;
+      writes.stage_bytes(&path, &IconPicture::encode(&icon, &path)?)?;
       writes.publish(&assets, None)?;
       log::info!("Saved a model's icon: {}", path.display());
 

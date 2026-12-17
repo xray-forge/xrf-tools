@@ -91,7 +91,7 @@ impl ViewportRecorder {
     progress: Channel<RecordingProgress>,
   ) -> TauriResult<Self> {
     let size: (u32, u32) = (size.0 & !1, size.1 & !1);
-    let tap: AudioTap = server.open_tap(Self::TAP_LENGTH).map_err(|error| error.to_string())?;
+    let tap: AudioTap = server.open_tap(Self::TAP_LENGTH)?;
     let writer: RecordWriter = RecordWriter::start(
       file.clone(),
       RecordFormat {
@@ -238,7 +238,7 @@ impl RecorderInputs {
 
     state.dropped_frames = frame.dropped;
 
-    let bgra: Vec<u8> = frame.read().map_err(|error| error.to_string())?;
+    let bgra: Vec<u8> = frame.read()?;
 
     self.writer.write(RecordSample::Frame {
       bgra,

@@ -25,9 +25,7 @@ pub(crate) async fn assets_commit_text(
   execution
     .run_blocking("Committing a file", move || {
       let search: XraySearch = assets.search(&roots)?;
-      let transaction: XrayTransaction = XrayTransaction::new(&search)
-        .with_write(&logical_path, text)
-        .map_err(|error| error.to_string())?;
+      let transaction: XrayTransaction = XrayTransaction::new(&search).with_write(&logical_path, text)?;
       let changes: XrayChangeSet = assets.commit(&transaction)?;
 
       log::info!(
