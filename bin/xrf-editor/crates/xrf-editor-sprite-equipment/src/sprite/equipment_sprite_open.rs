@@ -15,7 +15,7 @@ pub struct EquipmentSpriteOpen {
   /// The `system.ltx` naming what sits on the sheet, a file or an entry point of the roots, or nothing to open it
   /// unannotated.
   pub config: Option<AssetSource>,
-  /// Whether to resolve that configuration with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether to resolve that configuration with the DLTX patch dialect.
   pub is_dltx: bool,
 }
 

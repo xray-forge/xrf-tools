@@ -11,8 +11,7 @@ pub use crate::description::{
   DescriptionSpriteOptions, DescriptionSpritePacker, DescriptionSpriteResult, DescriptionSpriteUnpacker,
 };
 pub use crate::equipment::{
-  EQUIPMENT_ITEM_KINDS, EquipmentGridOverlap, EquipmentGridVerifier, EquipmentItemKind, EquipmentItemKindEntry,
-  EquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult, EquipmentSpritePacker,
-  EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker, INVENTORY_ICON_SHEET_REFERENCE,
+  EquipmentGridOverlap, EquipmentGridVerifier, EquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackOptions,
+  EquipmentSpritePackResult, EquipmentSpritePacker, EquipmentSpriteUnpackOptions, EquipmentSpriteUnpacker,
 };
 pub use crate::report::{SpriteListener, SpriteNotice, SpriteRunPrinter};

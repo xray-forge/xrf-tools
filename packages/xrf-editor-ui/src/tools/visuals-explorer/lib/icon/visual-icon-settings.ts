@@ -1,10 +1,10 @@
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import {
   RENDER_DEFAULT_OBJECT_LOOK,
   RENDER_OBJECT_LOOK_SCHEMA,
   RenderObjectLight,
   RenderObjectLook,
 } from "@xrf/ipc/types/xrf-renderer-contract";
-import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
 import { clamp } from "@xrf/math";
 
 import { IRenderLimits, toRenderLimits } from "@/core/render/lib/features/render-limits";
@@ -53,7 +53,7 @@ export interface IVisualIconPreset {
 
 /** Pixels a cell is offered to be drawn with: what the engine's sheets hold, and multiples of it. */
 export const VISUAL_ICON_DENSITIES: ReadonlyArray<number> = [1, 2, 4].map(
-  (scale: number) => scale * INVENTORY_ICON_GRID_SQUARE_BASE
+  (scale: number) => scale * VANILLA_ICON_CELL_SIZE
 );
 
 /** A number of the icon's own, before its bounds. */
@@ -73,7 +73,7 @@ const SCHEMA: TRenderSettingSchema<IVisualIconSettings> = {
     ...NUMBER,
     isInteger: true,
     max: Math.max(...VISUAL_ICON_DENSITIES),
-    min: INVENTORY_ICON_GRID_SQUARE_BASE,
+    min: VANILLA_ICON_CELL_SIZE,
   },
   fieldOfView: { ...NUMBER, max: 60, min: 0 },
   look: RENDER_OBJECT_LOOK_SCHEMA as unknown as TRenderSettingSchema<TVisualIconLook>,
@@ -172,7 +172,7 @@ export const VISUAL_ICON_PRESETS: ReadonlyArray<IVisualIconPreset> = [
 /** A rifle from a front quarter, the widest of the original icons. */
 export const DEFAULT_VISUAL_ICON_SETTINGS: IVisualIconSettings = {
   columns: 5,
-  density: 2 * INVENTORY_ICON_GRID_SQUARE_BASE,
+  density: 2 * VANILLA_ICON_CELL_SIZE,
   fieldOfView: 24,
   look: NEUTRAL_LOOK,
   margin: 0.04,

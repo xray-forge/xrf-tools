@@ -24,7 +24,8 @@ assert!(bones.iter().any(|it| it.bone == "wpn_scope" && !it.is_visible));
   fits when attached. The engine requires all three of a weapon.
 - What fits is read only for a kind that is attached, as the engine reads it: a silencer and a launcher by `*_name`,
   `*_x` and `*_y`, and a scope by the same keys of every section `scopes_sect` lists, or of the weapon itself without
-  that list. The place is in pixels of the sheet's 50 to a cell, from the weapon icon's top left corner.
+  that list. The place is read into inventory cells, from the weapon icon's top left corner: a config counts it in
+  fiftieths of a cell, whatever the pixels of the icons.
 - `read` reports what it cannot read through its callback, which names the key, and goes on without it.
   `read_declared` is for a viewer: it answers none for a section declaring no status and reports nothing.
 - Attached or not, a disabled addon's bones are hidden and a built-in one's shown. A launcher hangs from `wpn_launcher`,

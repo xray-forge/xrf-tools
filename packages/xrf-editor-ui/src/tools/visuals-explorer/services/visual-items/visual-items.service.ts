@@ -1,26 +1,20 @@
 import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, Computed, flowResult, RefObservable, runInAction } from "@wirestate/mobx";
+import { BoundAction, Computed, flowResult, RefObservable } from "@wirestate/mobx";
+import { AsyncState } from "@xrf/async";
 import { EMPTY_ARRAY } from "@xrf/collections";
-import { call, TFlow } from "@xrf/flow";
-import { fetchBulk } from "@xrf/ipc";
-import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
-import { spriteEquipmentBulkRoutes } from "@xrf/ipc/commands/sprite-equipment-bulk";
+import { LatestFlow, TFlow } from "@xrf/flow";
+import { itemsCommands } from "@xrf/ipc/commands/items";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { EEquipmentSheetSource, EquipmentSpriteMetadata } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
-import { SYSTEM_LTX_LOGICAL_PATH } from "@xrf/ipc/types/xrf-ltx";
+import { ItemList } from "@xrf/ipc/types/xrf-editor-items";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { INVENTORY_ICON_SHEET_REFERENCE } from "@xrf/ipc/types/xrf-sprite";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
 import { describeRoots } from "@/core/assets/lib/roots";
-import { urlToImage } from "@/core/assets/lib/url-to-image";
-import { AssetService } from "@/core/assets/services";
-import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
-import { SessionRootResource } from "@/core/session/lib/session-root-resource";
-import { describeEquipmentSheet } from "@/core/sprite-equipment/lib";
+import { CommandOperation } from "@/core/operations/lib/command-operation";
+import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { toVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import {
   IVisualAddon,
@@ -30,102 +24,75 @@ import {
 } from "@/tools/visuals-explorer/lib/items/visual-addons";
 import { IVisualItem, listVisualItems } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemPicturesService } from "@/tools/visuals-explorer/services/visual-item-pictures";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
-/** What the sheet's picture is held under, so the next one displaces it. */
-const SHEET_PICTURE_KEY: string = "visual-items-sheet";
-
 /**
- * The items the browsed roots' configs declare, with the inventory sheet their icons are on, and opening one as the
- * icon it is to have.
+ * The items the browsed roots' configs declare, and opening one as the icon it is to have.
  */
 @Injectable()
 export class VisualItemsService {
   public readonly log: Logger = new Logger(__MODULE_NAME__);
 
-  /** The inventory sheet of the browsed roots, and every section their configs place on it. */
-  public readonly sheet: SessionRootResource<EquipmentSpriteMetadata> = new SessionRootResource(this.log, {
-    adopted: (snapshot: SessionSnapshot<EquipmentSpriteMetadata>) => this.readPicture(snapshot),
-    close: spriteEquipmentCommands.closeSprite,
-    isLetGoOnFailure: true,
-    subject: "inventory sheet",
-  });
+  /** The items as last listed, kept while they are listed again. */
+  private readonly listed: CommandOperation<ItemList> = new CommandOperation(this.log);
 
-  /** The sheet as a picture, or none until it is read. */
+  /** The browsing they were listed for; another folder's are none of this one's. */
   @RefObservable()
-  public picture: Nullable<HTMLImageElement> = null;
-
-  /** The browsing the sheet was read for, so the panel coming back on screen reads nothing again. */
-  @RefObservable()
-  private readFor: Nullable<SessionId> = null;
+  private listedFor: Nullable<SessionId> = null;
 
   /** The item last opened, its model open or not. */
   @RefObservable()
   private opened: Nullable<IVisualItem> = null;
 
-  private readonly reporter: CommandReporter = new CommandReporter(this.log);
-
   public constructor(
-    private readonly assetService: AssetService = inject(AssetService),
     private readonly browseService: VisualsBrowseService = inject(VisualsBrowseService),
     private readonly visualsService: VisualsService = inject(VisualsService),
-    private readonly iconService: VisualIconService = inject(VisualIconService)
+    private readonly iconService: VisualIconService = inject(VisualIconService),
+    private readonly picturesService: VisualItemPicturesService = inject(VisualItemPicturesService)
   ) {}
+
+  /** The items of the folder browsed, and the sheet those without a picture of their own lie on. */
+  @Computed()
+  public get list(): AsyncState<ItemList> {
+    return this.listedFor !== null && this.listedFor === this.browseService.roots.sessionId
+      ? this.listed.state
+      : AsyncState.idle();
+  }
 
   /** Every item naming a model, or none while the configs of what is browsed are not read. */
   @Computed()
   public get items(): ReadonlyArray<IVisualItem> {
-    return this.sheet.value && !this.sheet.isLoading && this.readFor === this.browseService.roots.sessionId
-      ? listVisualItems(this.sheet.value.sprites, this.browseService.visuals.value ?? EMPTY_ARRAY)
+    return this.list.value
+      ? listVisualItems(this.list.value.items, this.browseService.visuals.value ?? EMPTY_ARRAY)
       : EMPTY_ARRAY;
   }
 
-  /** The item whose model is on screen, or none for one opened as a model. */
+  /** The item whose model is on screen as it was last listed, or none for one opened as a model. */
   @Computed()
   public get item(): Nullable<IVisualItem> {
+    const opened: Nullable<IVisualItem> = this.opened;
     const source: Maybe<AssetSource> = this.visualsService.selected?.source;
 
-    return source?.kind === EAssetSource.ASSET && source.logicalPath === this.opened?.visual ? this.opened : null;
+    return opened && source?.kind === EAssetSource.ASSET && source.logicalPath === opened.visual
+      ? (this.items.find((it: IVisualItem) => it.section === opened.section) ?? opened)
+      : null;
   }
 
   /** The addons the item on screen can be shown with, none for one that is no weapon. */
   @Computed()
   public get addons(): ReadonlyArray<IVisualAddon> {
-    const addons: Maybe<WeaponAddons> = this.item?.sprite.addons;
+    const addons: Maybe<WeaponAddons> = this.item?.addons;
 
     return addons ? listVisualAddons(addons, this.visualsService.bones, this.visualsService.hiddenBones) : EMPTY_ARRAY;
   }
 
-  /** Reads the items of what is browsed, unless they are read already; one that failed is read again. */
+  /** Lists the items of what is browsed, unless they are listed already; one that failed is listed again. */
   @BoundAction()
   public async read(): Promise<void> {
-    const browsed: Nullable<SessionSnapshot<XrayRoots>> = this.browseService.roots.snapshot;
-
-    if (!browsed || this.readFor === browsed.sessionId) {
-      return;
-    }
-
-    this.readFor = browsed.sessionId;
-    this.picture = null;
-
-    const isRead: boolean = await flowResult(
-      this.sheet.open(describeRoots(browsed.value), (sessionId: SessionId) =>
-        spriteEquipmentCommands.openSprite({
-          config: { kind: EAssetSource.ASSET, logicalPath: SYSTEM_LTX_LOGICAL_PATH },
-          isDltx: false,
-          roots: browsed.value,
-          sessionId,
-          sheet: { kind: EEquipmentSheetSource.ASSET, reference: INVENTORY_ICON_SHEET_REFERENCE },
-        })
-      )
-    );
-
-    // Let it be asked for again, unless another has been since.
-    if (!isRead && this.readFor === browsed.sessionId) {
-      runInAction(() => {
-        this.readFor = null;
-      });
+    if (!this.list.value && !this.list.isLoading) {
+      await flowResult(this.listItems());
     }
   }
 
@@ -136,7 +103,7 @@ export class VisualItemsService {
    */
   @BoundAction()
   public async open(item: IVisualItem): Promise<void> {
-    const { addons } = item.sprite;
+    const { addons } = item;
 
     this.opened = item;
 
@@ -147,8 +114,8 @@ export class VisualItemsService {
     );
 
     // One that failed, or that another model has taken the place of, leaves the icon as it was.
-    if (this.item === item) {
-      const { h: rows, w: columns } = item.sprite;
+    if (this.opened === item && this.item) {
+      const { columns, rows } = item.icon.cells;
 
       this.iconService.setSettings(toVisualIconSettings({ ...this.iconService.settings, columns, rows }));
       this.iconService.setShown(true);
@@ -166,22 +133,40 @@ export class VisualItemsService {
     this.visualsService.setHiddenBones(selectFittedBones(this.visualsService.hiddenBones, addon.slot, isFitted));
   }
 
-  /** Reads the sheet's picture, in the flow that adopted it, so a newer sheet cancels it. */
-  private *readPicture(snapshot: SessionSnapshot<EquipmentSpriteMetadata>): TFlow {
-    const completion: TCommandCompletion<ArrayBuffer> = yield* this.reporter.run({
-      command: () => fetchBulk(spriteEquipmentBulkRoutes.readPreview(snapshot.sessionId)),
-      failure: "Could not read the inventory sheet's picture",
-      name: "Read inventory sheet picture",
-      subject: describeEquipmentSheet(snapshot.value.open.sheet),
+  /** Saves the icon on screen, named for the item it is of, and lists the items again: it may be that item's now. */
+  @BoundAction()
+  public async saveIcon(): Promise<void> {
+    const isSaved: boolean = await flowResult(this.iconService.save(this.item?.section ?? null));
+
+    if (isSaved && this.list.value) {
+      await flowResult(this.listItems());
+    }
+  }
+
+  /** Lists the items of what is browsed, latest wins, and lets their pictures go for the files there now. */
+  @LatestFlow()
+  private *listItems(): TFlow {
+    const browsed: Nullable<SessionSnapshot<XrayRoots>> = this.browseService.roots.snapshot;
+
+    if (!browsed) {
+      return;
+    }
+
+    if (this.listedFor !== browsed.sessionId) {
+      this.listed.reset();
+      this.picturesService.clear();
+      this.listedFor = browsed.sessionId;
+    }
+
+    const completion: TCommandCompletion<ItemList> = yield* this.listed.run({
+      command: () => itemsCommands.listItems(browsed.value),
+      failure: "Could not read the items",
+      name: "List items",
+      subject: describeRoots(browsed.value),
     });
 
     if (completion.error === null) {
-      const url: string = this.assetService.swap(
-        SHEET_PICTURE_KEY,
-        new Blob([completion.result], { type: "image/png" })
-      );
-
-      this.picture = yield* call(urlToImage(url));
+      this.picturesService.clear();
     }
   }
 }

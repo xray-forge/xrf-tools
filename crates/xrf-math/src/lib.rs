@@ -13,8 +13,8 @@ pub(crate) mod shape;
 pub(crate) mod vector_2d;
 pub(crate) mod vector_3d;
 
-/// The math every runtime crate computes with: vectors, matrices and quaternions, through this crate alone, which also
-/// converts them to and from the stored types above.
+/// The math every runtime crate computes with: vectors, matrices and quaternions, through this crate alone, which
+/// also converts them to and from the stored types above.
 pub use glam;
 
 pub use crate::affine_3d::Affine3d;
@@ -28,6 +28,7 @@ pub use crate::real::Real;
 pub use crate::shape::aabb::Aabb;
 pub use crate::shape::cylinder::Cylinder;
 pub use crate::shape::obb::Obb;
+pub use crate::shape::rect::Rect;
 pub use crate::shape::sphere::Sphere;
 pub use crate::vector_2d::Vector2d;
 pub use crate::vector_3d::Vector3d;

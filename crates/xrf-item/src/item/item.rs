@@ -1,0 +1,52 @@
+use serde::Serialize;
+use xrf_ltx::{Ltx, Section};
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
+use xrf_weapon::WeaponAddons;
+
+use crate::icon::ItemIcon;
+use crate::item::ItemCategory;
+
+/// An inventory item as its section describes it to whoever shows it.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+  pub section: String,
+  pub category: ItemCategory,
+  pub icon: ItemIcon,
+  /// The model it lies in the world as, where it names one; whether a tree holds it is not looked up.
+  pub visual: Option<XrayLogicalPath>,
+  /// The addons a weapon takes; none for an item that is no weapon.
+  pub addons: Option<WeaponAddons>,
+}
+
+impl Item {
+  /// Every item with an icon of a resolved `ltx`, in the order it declares them. `has_file` says which files the tree
+  /// holds.
+  pub fn read_all(ltx: &Ltx, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Vec<Self> {
+    ltx
+      .iter()
+      .filter_map(|(name, _)| Self::read(ltx, name, has_file))
+      .collect()
+  }
+
+  /// The item the section `name` of a resolved `ltx` describes, or `None` for a section with no icon.
+  ///
+  /// The icon alone is enough: in shipped configs every section placed on the sheet resolves a `class` or a `$spawn`
+  /// somewhere in its chain.
+  pub fn read(ltx: &Ltx, name: &str, has_file: &dyn Fn(&XrayLogicalPath) -> bool) -> Option<Self> {
+    let section: &Section = ltx.section(name)?;
+
+    Some(Self {
+      section: String::from(name),
+      category: ItemCategory::of_section(section),
+      icon: ItemIcon::read(name, section, has_file)?,
+      visual: section
+        .get("visual")
+        .map(str::trim)
+        .filter(|visual| !visual.is_empty())
+        .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
+      addons: WeaponAddons::read_declared(ltx, name),
+    })
+  }
+}

@@ -21,6 +21,17 @@ export type Affine3d = {
   translation: Vector3d;
 };
 
+/**
+ * A rectangle by its top left corner and size, the engine's `_rect<T>`, which keeps two corners instead: `Frect` in
+ * `f32` (the default), or whole units as pixels of an image and cells of a grid.
+ */
+export type Rect<T = number | null> = {
+  x: T;
+  y: T;
+  width: T;
+  height: T;
+};
+
 /** A sphere, the engine's `Fsphere`: its centre, `P`, and radius, `R`. */
 export type Sphere = {
   center: Vector3d;

@@ -1,8 +1,12 @@
-/// The shelf an item section is listed on, as OpenXRay's spawner sorts sections (`object_factory_spawner.h`): by the
-/// section's `kind`, then its `weapon_class`, then its `class`. A section none of them place is `Other` here, listed
-/// rather than dropped.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub enum GameItemCategory {
+use serde::Serialize;
+use xrf_ltx::Section;
+
+/// What sort of item a section makes: by its `kind`, then its `weapon_class`, then its `class`. A section none of them
+/// places is [`Self::Other`].
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ItemCategory {
   Artefacts,
   ArtefactContainers,
   Food,
@@ -29,54 +33,29 @@ pub enum GameItemCategory {
   Rifles,
   SniperRifles,
   Explosives,
+  WeaponAddons,
   WeaponsMiscellaneous,
   Other,
 }
 
-impl GameItemCategory {
-  /// Every category, in listing order.
-  pub const ALL: [Self; 28] = [
-    Self::Artefacts,
-    Self::ArtefactContainers,
-    Self::Food,
-    Self::Drink,
-    Self::Medicine,
-    Self::Devices,
-    Self::Tools,
-    Self::Repair,
-    Self::Parts,
-    Self::Miscellaneous,
-    Self::Notes,
-    Self::Quest,
-    Self::Upgrades,
-    Self::Helmets,
-    Self::Attachments,
-    Self::OutfitsLight,
-    Self::OutfitsMedium,
-    Self::OutfitsHeavy,
-    Self::Ammo,
-    Self::Melee,
-    Self::Pistols,
-    Self::Shotguns,
-    Self::Smg,
-    Self::Rifles,
-    Self::SniperRifles,
-    Self::Explosives,
-    Self::WeaponsMiscellaneous,
-    Self::Other,
-  ];
+impl ItemCategory {
+  /// The category of a resolved section: quest for a quest item, else the first its `kind`, `weapon_class` and `class`
+  /// name.
+  pub fn of_section(section: &Section) -> Self {
+    if section.get_bool("quest_item").unwrap_or(false) {
+      return Self::Quest;
+    }
 
-  /// The category of a section by its `kind`, `weapon_class` and `class`, the first that names one deciding.
-  pub(crate) fn detect(kind: Option<&str>, weapon_class: Option<&str>, class: &str) -> Self {
-    kind
+    section
+      .get("kind")
       .and_then(Self::of_kind)
-      .or_else(|| weapon_class.and_then(Self::of_weapon_class))
-      .or_else(|| Self::of_class(class))
+      .or_else(|| section.get("weapon_class").and_then(Self::of_weapon_class))
+      .or_else(|| section.get("class").and_then(Self::of_class))
       .unwrap_or(Self::Other)
   }
 
-  /// The title it is listed under.
-  pub fn get_title(self) -> &'static str {
+  /// What every view calls it.
+  pub const fn get_label(self) -> &'static str {
     match self {
       Self::Artefacts => "Artefacts",
       Self::ArtefactContainers => "Artefact containers",
@@ -104,13 +83,14 @@ impl GameItemCategory {
       Self::Rifles => "Rifles",
       Self::SniperRifles => "Sniper rifles",
       Self::Explosives => "Explosives",
+      Self::WeaponAddons => "Weapon addons",
       Self::WeaponsMiscellaneous => "Weapons (misc.)",
       Self::Other => "Other",
     }
   }
 
-  /// Whether it is a weapon's or ammo's, where a variant section (`parent_section` naming another) is left out.
-  pub(crate) fn is_weapon(self) -> bool {
+  /// Whether it is a weapon's or ammo's, whose sections have variants naming the one they vary (`parent_section`).
+  pub fn is_weapon(self) -> bool {
     matches!(
       self,
       Self::Ammo
@@ -124,7 +104,7 @@ impl GameItemCategory {
     )
   }
 
-  /// `kind_to_spawn_category`: Anomaly's `kind` key.
+  /// The category a section's `kind` names.
   fn of_kind(kind: &str) -> Option<Self> {
     match kind.trim() {
       "i_arty" | "i_arty_junk" => Some(Self::Artefacts),
@@ -168,17 +148,17 @@ impl GameItemCategory {
     }
   }
 
-  /// `clsid_to_spawn_category`, by the `class` key in the engine's and the scripts' spellings alike.
+  /// `clsid_to_spawn_category`, by the `class` key in the engine's and the scripts' spellings alike. Every weapon's
+  /// class starts alike, so one no list names is still a weapon.
   fn of_class(class: &str) -> Option<Self> {
     match class.trim() {
       "ARTEFACT" | "SCRPTART" => Some(Self::Artefacts),
       "II_FOOD" | "S_FOOD" => Some(Self::Food),
       "II_BOTTL" => Some(Self::Drink),
       "II_MEDKI" | "II_BANDG" | "II_ANTIR" | "S_MEDKI" => Some(Self::Medicine),
-      "D_SIMDET" | "D_ADVANC" | "D_ELITE" | "DET_SIMP" | "DET_ADVA" | "DET_ELIT" | "DET_SCIE" => Some(Self::Devices),
-      "II_ATTCH" | "D_PDA" | "S_PDA" | "D_TORCH" | "TORCH_S" | "D_FLARE" | "II_BTTCH" | "EQ_PATCH" => {
-        Some(Self::Miscellaneous)
-      }
+      "D_SIMDET" | "D_ADVANC" | "D_ELITE" | "DET_SIMP" | "DET_ADVA" | "DET_ELIT" | "DET_SCIE" | "D_PDA" | "S_PDA"
+      | "D_TORCH" | "TORCH_S" | "D_FLARE" => Some(Self::Devices),
+      "II_ATTCH" | "II_BTTCH" | "EQ_PATCH" => Some(Self::Miscellaneous),
       "II_DOC" => Some(Self::Notes),
       "E_HLMET" => Some(Self::Helmets),
       "EQU_SMPL" => Some(Self::OutfitsLight),
@@ -193,9 +173,11 @@ impl GameItemCategory {
       "W_FN2000" | "W_AK74" | "W_LR300" | "W_MAGAZ" | "W_MAGAWG" | "W_VAL" | "W_VINT" | "W_GROZA" | "WP_GROZA"
       | "WP_AK74" | "WP_LR300" | "WP_MAGAZ" | "WP_VAL" | "WP_VINT" => Some(Self::Rifles),
       "W_SVD" | "W_SVU" | "WP_SVD" | "WP_SVU" => Some(Self::SniperRifles),
-      "W_RPG7" | "W_RG6" | "G_F1" | "G_RGD5" | "WP_RG6" | "WP_RPG7" | "G_F1_S" | "G_RGD5_S" => Some(Self::Explosives),
-      "W_BINOC" | "W_SCOPE" | "W_SILENC" | "W_GLAUNC" | "II_BOLT" | "W_STMGUN" | "WP_SCOPE" | "WP_SILEN"
-      | "WP_GLAUN" | "WP_BINOC" => Some(Self::WeaponsMiscellaneous),
+      "W_RPG7" | "W_RG6" | "G_F1" | "G_RGD5" | "WP_RG6" | "WP_RPG7" | "G_F1_S" | "G_RGD5_S" | "G_FAKE" | "II_EXPLO"
+      | "S_EXPLO" => Some(Self::Explosives),
+      "W_SCOPE" | "W_SILENC" | "W_GLAUNC" | "WP_SCOPE" | "WP_SILEN" | "WP_GLAUN" => Some(Self::WeaponAddons),
+      "II_BOLT" => Some(Self::WeaponsMiscellaneous),
+      class if class.starts_with("W_") || class.starts_with("WP_") => Some(Self::WeaponsMiscellaneous),
       _ => None,
     }
   }

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { toEquipmentLayout } from "@/core/sprite-equipment/lib";
 
 import { IEquipmentSpriteRow, toEquipmentSpriteRows } from "./equipment-sprite-rows";
 
 const LAYOUT = toEquipmentLayout(1000, 500, 50, [
-  mockEquipmentSprite("wpn_ak74", { x: 2, y: 1, origin: "items\\weapons\\w_ak74.ltx" }),
-  mockEquipmentSprite("wpn_pm", { x: 4, y: 0, origin: "items\\weapons\\w_pm.ltx" }),
-  mockEquipmentSprite("af_medusa", { x: 6, y: 2, origin: "items\\artefacts.ltx" }),
+  mockEquipmentSprite("wpn_ak74", { cells: mockRect({ x: 2, y: 1 }), origin: "items\\weapons\\w_ak74.ltx" }),
+  mockEquipmentSprite("wpn_pm", { cells: mockRect({ x: 4, y: 0 }), origin: "items\\weapons\\w_pm.ltx" }),
+  mockEquipmentSprite("af_medusa", { cells: mockRect({ x: 6, y: 2 }), origin: "items\\artefacts.ltx" }),
 ]);
 
 function getSections(rows: Array<IEquipmentSpriteRow>): Array<string> {

@@ -11,6 +11,7 @@ The engine's basic math types, as the format crates read and write them.
 | `Quaternion`                        | `Fquaternion`                          | —                     |
 | `Color`                             | `Fcolor`                               | 16                    |
 | `Aabb`, `Obb`, `Sphere`, `Cylinder` | `Fbox`, `Fobb`, `Fsphere`, `Fcylinder` | see [Shapes](#shapes) |
+| `Rect`                              | `Frect`, `Irect`, as a corner and size | —                     |
 | `AiNodePosition`                    | `SNodePositionOld`                     | 6                     |
 
 It also holds the engine's float epsilons and the display-colour helpers.

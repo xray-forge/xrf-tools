@@ -11,8 +11,8 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 - `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
   sheet.
 - `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
-- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it, a
-  weapon's with the addons it takes ([xrf-weapon](../xrf-weapon/README.md)).
+- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it. What
+  item a section is, and where its picture comes from when not the sheet, is [xrf-item](../xrf-item/README.md)'s.
 - `DescriptionSpritePacker::pack_xml_descriptions` and `DescriptionSpriteUnpacker::unpack_xml_descriptions` pack and
   unpack the sheets an XML description lays out, both from a `DescriptionSpriteOptions`.
 
@@ -26,7 +26,8 @@ How they behave alike:
 
 ## Inventory sprites
 
-The inventory sheet is a grid of 50-pixel cells. A section is on it when it declares whole `inv_grid_x`, `inv_grid_y`,
+The inventory sheet is a grid of square cells, 50 pixels a side unless the config's `[inventory]` section gives another
+`icon_cell_size` ([xrf-item](../xrf-item/README.md)). A section is on it when it declares whole `inv_grid_x`, `inv_grid_y`,
 `inv_grid_width` and `inv_grid_height` values, with extents of at least one cell. Packing, unpacking and the overlap
 check take only the sections that also resolve `$inventory_icon = true`: variants inherit the grid fields from the
 sections that own the art. `EquipmentSprite::claim` says which a section is.

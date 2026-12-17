@@ -1,8 +1,7 @@
 use image::RgbaImage;
 use xrf_dds::DdsEncoding;
 use xrf_error::{XrfError, XrfResult};
-
-use crate::sheet::SpriteRect;
+use xrf_math::Rect;
 
 /// The canvas sprites are packed into.
 pub(crate) struct SpriteSheet;
@@ -16,7 +15,7 @@ impl SpriteSheet {
   /// # Errors
   ///
   /// Returns an error as [`Self::measure`] does.
-  pub(crate) fn create(rects: impl IntoIterator<Item = SpriteRect>) -> XrfResult<RgbaImage> {
+  pub(crate) fn create(rects: impl IntoIterator<Item = Rect<u32>>) -> XrfResult<RgbaImage> {
     let (width, height) = Self::measure(rects)?;
 
     Ok(RgbaImage::new(width, height))
@@ -28,7 +27,7 @@ impl SpriteSheet {
   /// # Errors
   ///
   /// Returns an error when there is nothing to hold, or when a side passes 32K pixels.
-  pub(crate) fn measure(rects: impl IntoIterator<Item = SpriteRect>) -> XrfResult<(u32, u32)> {
+  pub(crate) fn measure(rects: impl IntoIterator<Item = Rect<u32>>) -> XrfResult<(u32, u32)> {
     let (width, height): (u32, u32) = rects.into_iter().fold((0, 0), |(width, height), rect| {
       (width.max(rect.get_right()), height.max(rect.get_bottom()))
     });
@@ -57,13 +56,13 @@ impl SpriteSheet {
 mod tests {
   use image::RgbaImage;
   use xrf_error::XrfResult;
+  use xrf_math::Rect;
 
   use super::SpriteSheet;
-  use crate::sheet::SpriteRect;
 
   /// The size of the sheet holding sprites of `(x, y, w, h)` pixels.
   fn measure(rects: &[(u32, u32, u32, u32)]) -> XrfResult<(u32, u32)> {
-    SpriteSheet::measure(rects.iter().map(|&(x, y, w, h)| SpriteRect { x, y, w, h }))
+    SpriteSheet::measure(rects.iter().map(|&(x, y, w, h)| Rect::new(x, y, w, h)))
   }
 
   #[test]
@@ -111,7 +110,7 @@ mod tests {
 
   #[test]
   fn creates_a_transparent_canvas_of_that_size() {
-    let canvas: RgbaImage = SpriteSheet::create([SpriteRect { x: 4, y: 0, w: 5, h: 3 }]).expect("a canvas");
+    let canvas: RgbaImage = SpriteSheet::create([Rect::new(4, 0, 5, 3)]).expect("a canvas");
 
     assert_eq!(canvas.dimensions(), (12, 4));
     assert!(canvas.as_raw().iter().all(|&channel| channel == 0));

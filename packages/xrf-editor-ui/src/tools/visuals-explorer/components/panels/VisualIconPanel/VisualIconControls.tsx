@@ -1,6 +1,6 @@
 import { comparer } from "@wirestate/mobx";
 import { formatCentimetres, formatDegrees, formatNumber, formatPercent } from "@xrf/format";
-import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { usePartialChange } from "@xrf/react/partial-change";
 import { EditorPanelSection } from "@xrf/ui/editor/panel";
 import { EditorPopoverChoiceRow, EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";
@@ -104,7 +104,7 @@ export function VisualIconControls({
 
           <EditorPopoverChoiceRow
             label={"Density"}
-            description={`Pixels a cell is drawn with on each side; the original icons have ${INVENTORY_ICON_GRID_SQUARE_BASE}`}
+            description={`Pixels a cell is drawn with on each side; the original icons have ${VANILLA_ICON_CELL_SIZE}`}
             options={DENSITY_OPTIONS}
             value={String(density)}
             onReset={density === DEFAULT_VISUAL_ICON_SETTINGS.density ? undefined : onDensityReset}

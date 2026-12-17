@@ -5,13 +5,14 @@ use xrf_dds::DdsFile;
 use xrf_error::{XrfError, XrfResult};
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, HostRelativePath, StagedBatch, WrittenFiles, format_path};
+use xrf_math::Rect;
 
 use crate::description::{
   DescriptionSpriteOptions, DescriptionSpriteResult, DescriptionSpriteRun, TextureFileDescriptor,
 };
 use crate::job_phases::SPRITE_PHASE_UNPACK_DESCRIPTIONS;
 use crate::report::SpriteNotice;
-use crate::sheet::{SpriteCutter, SpriteRect};
+use crate::sheet::SpriteCutter;
 
 pub struct DescriptionSpriteUnpacker {}
 
@@ -89,7 +90,7 @@ impl DescriptionSpriteUnpacker {
     let mut skipped: u32 = 0;
 
     for (sprite, sprite_path) in file.sprites.iter().zip(&sprite_paths) {
-      let rect: SpriteRect = sprite.rect;
+      let rect: Rect<u32> = sprite.rect;
       let (max_x, max_y): (u32, u32) = (rect.get_right(), rect.get_bottom());
 
       if !cutter.holds(rect) {

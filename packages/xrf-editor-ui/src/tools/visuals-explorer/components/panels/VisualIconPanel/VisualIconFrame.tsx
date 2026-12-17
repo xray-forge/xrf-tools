@@ -1,4 +1,4 @@
-import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { Optional } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { cn } from "@xrf/ui/theme";
@@ -37,7 +37,7 @@ export function VisualIconFrame({
 }: IVisualIconFrameProps): ReactElement {
   const color: Optional<string> =
     backdrop === EPictureBackdrop.CHECKERBOARD ? undefined : PICTURE_BACKDROP_COLORS[backdrop];
-  const width: number = columns * Math.min(INVENTORY_ICON_GRID_SQUARE_BASE, MOST_HEIGHT / rows);
+  const width: number = columns * Math.min(VANILLA_ICON_CELL_SIZE, MOST_HEIGHT / rows);
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("max-w-full", className)} style={{ width }}>

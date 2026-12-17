@@ -1,7 +1,9 @@
 import { comparer } from "@wirestate/mobx";
 import { useInjection } from "@wirestate/react";
+import { RENDERED_ITEM_ICON_DIRECTORY } from "@xrf/ipc/types/xrf-item";
 import { ICopiedText, useCopiedText } from "@xrf/react/copied-text";
 import { THoldHandlers, useHold } from "@xrf/react/hold";
+import { Nullable } from "@xrf/types";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
 import { EditorPanelEmpty, EditorPanelSection } from "@xrf/ui/editor/panel";
 import { EditorPopoverChoiceRow, EditorPopoverSwitchRow } from "@xrf/ui/editor/popover-row";
@@ -17,6 +19,7 @@ import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
 import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
 import { VisualIconControls } from "./VisualIconControls";
@@ -40,8 +43,10 @@ export function VisualIconPanel({
 }: BaseComponentProps): ReactElement {
   const visualsService: VisualsService = useInjection(VisualsService);
   const iconService: VisualIconService = useInjection(VisualIconService);
+  const itemsService: VisualItemsService = useInjection(VisualItemsService);
 
   const { isShown, settings } = iconService;
+  const section: Nullable<string> = itemsService.item?.section ?? null;
 
   const onReset = useCallback(() => iconService.setSettings(DEFAULT_VISUAL_ICON_SETTINGS), [iconService]);
 
@@ -105,10 +110,14 @@ export function VisualIconPanel({
 
               <EditorIconAction
                 label={"Save icon"}
-                description={"Save the icon as a PNG"}
+                description={
+                  section
+                    ? `Save the icon as a texture: ${RENDERED_ITEM_ICON_DIRECTORY}\\${section} gives it to the item`
+                    : "Save the icon as a PNG or a texture"
+                }
                 icon={<SaveAltIcon />}
                 isDisabled={!iconService.canSave}
-                onClick={iconService.save}
+                onClick={itemsService.saveIcon}
               />
             </>
           }

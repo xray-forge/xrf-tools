@@ -12,7 +12,7 @@ import { RenderObjectCapture, RenderViewportId } from "@xrf/ipc/types/xrf-render
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
-import { CommandReporter } from "@/core/operations/lib/command-reporter";
+import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { toFormatFilters } from "@/core/path/file-filters";
 import { askToSave } from "@/core/path/native-dialog";
 import { NativeViewport } from "@/core/render/lib/native/viewport/native-viewport";
@@ -243,34 +243,44 @@ export class VisualIconService implements INativeViewportBehavior {
     this.isCompared = isCompared;
   }
 
-  /** Asks where to keep the icon on screen, and writes it there as a PNG. */
+  /**
+   * Asks where to keep the icon on screen, and writes it there: as the texture an item's icon is read from, or a PNG.
+   *
+   * @param section - Item it is the icon of, which names its texture, or none.
+   * @returns Whether it was written.
+   */
   @LeadingFlow()
-  public *save(): TFlow {
+  public *save(section: Nullable<string>): TFlow<boolean> {
     const shot: Nullable<IVisualIconShot> = this.shot;
 
     if (!shot) {
-      return;
+      return false;
     }
 
     const path: Nullable<string> = yield* call(
       askToSave({
-        filters: toFormatFilters([EXrayExtension.PNG], () => "PNG image"),
-        start: "icon.png",
+        filters: toFormatFilters(
+          section ? [EXrayExtension.DDS, EXrayExtension.PNG] : [EXrayExtension.PNG, EXrayExtension.DDS],
+          (format: EXrayExtension) => (format === EXrayExtension.DDS ? "Texture" : "PNG image")
+        ),
+        start: section ? `${section}.${EXrayExtension.DDS}` : `icon.${EXrayExtension.PNG}`,
         title: "Save the icon",
       })
     );
 
     if (!path) {
-      return;
+      return false;
     }
 
-    yield* this.reporter.run({
+    const completion: TCommandCompletion<null> = yield* this.reporter.run({
       command: () => this.ask("saveIcon", (id) => visualsCommands.saveIcon(id, shot.capture, path)),
       failure: "Could not save the icon",
       name: "Save icon",
       subject: path,
       success: () => ({ details: path, title: "Icon saved" }),
     });
+
+    return completion.error === null;
   }
 
   /** Measures the model as it stands, latest wins; a stance of none leaves the last measured. */

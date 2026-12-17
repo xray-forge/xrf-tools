@@ -78,8 +78,8 @@ export const visualsCommands = {
   restoreModel: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<SelectedVisualDescription>>(EVisualsCommand.RESTORE_MODEL, { tool }),
   /**
-   * Take an icon of the model a viewport shows and write it to a PNG file, as `capture_icon` answers it: one request
-   * draws one picture.
+   * Take an icon of the model a viewport shows and write it to a file, a texture where the file is named as one, else a
+   * PNG. It is the picture `capture_icon` answers: one request draws one picture.
    */
   saveIcon: (viewport: RenderViewportId, capture: RenderObjectCapture, path: string) =>
     __TAURI_INVOKE<null>(EVisualsCommand.SAVE_ICON, { viewport, capture, path }),

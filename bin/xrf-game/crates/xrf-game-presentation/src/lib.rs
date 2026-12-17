@@ -25,9 +25,7 @@ pub(crate) mod weather;
 
 pub use crate::catalog::game_catalog_item::GameCatalogItem;
 pub use crate::catalog::game_item_catalog::GameItemCatalog;
-pub use crate::catalog::game_item_category::GameItemCategory;
 pub use crate::catalog::game_item_icons::GameItemIcons;
-pub use crate::catalog::game_item_picture::GameItemPicture;
 pub use crate::console::commands::camera::game_camera_free_command::{GameCameraFreeArguments, GameCameraFreeCommand};
 pub use crate::console::commands::input::game_window_input_command::{
   GameWindowInputArguments, GameWindowInputCommand,

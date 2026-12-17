@@ -1,7 +1,8 @@
 use xrf_collections::HashMap;
 use xrf_ltx::Ltx;
+use xrf_math::Rect;
 
-use crate::equipment::{EquipmentGridOverlap, EquipmentGridRect, EquipmentSprite};
+use crate::equipment::{EquipmentGridOverlap, EquipmentSprite};
 
 /// Finds inventory icon rectangles that overlap without being identical.
 ///
@@ -13,13 +14,13 @@ impl EquipmentGridVerifier {
   /// Every two sections whose rectangles overlap, by the top left cell they share, then by name.
   pub fn find_overlaps(ltx: &Ltx) -> Vec<EquipmentGridOverlap> {
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(ltx);
-    let mut sharing: HashMap<EquipmentGridRect, Vec<&str>> = HashMap::new();
+    let mut sharing: HashMap<Rect<u32>, Vec<&str>> = HashMap::new();
 
     for sprite in &sprites {
-      sharing.entry(sprite.get_grid_rect()).or_default().push(&sprite.section);
+      sharing.entry(sprite.cells).or_default().push(&sprite.section);
     }
 
-    let mut slots: Vec<(EquipmentGridRect, Vec<&str>)> = sharing.into_iter().collect();
+    let mut slots: Vec<(Rect<u32>, Vec<&str>)> = sharing.into_iter().collect();
     let mut overlaps: Vec<EquipmentGridOverlap> = Vec::new();
 
     slots.sort_unstable_by_key(|(rect, _)| rect.y);
@@ -41,7 +42,7 @@ impl EquipmentGridVerifier {
               first: String::from(*section.min(other_section)),
               second: String::from(*section.max(other_section)),
               cell: (shared.x, shared.y),
-              overlapping_cells: shared.w.saturating_mul(shared.h),
+              overlapping_cells: shared.get_area(),
             });
           }
         }

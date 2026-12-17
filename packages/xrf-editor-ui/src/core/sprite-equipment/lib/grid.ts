@@ -1,15 +1,8 @@
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
-
-/** A rectangle in sheet pixels. */
-export interface IEquipmentRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 /** The cell lattice a sheet is read through. */
 export interface IEquipmentGrid {
@@ -44,17 +37,17 @@ export function toEquipmentGrid(
   size: number,
   sprites: ReadonlyArray<EquipmentSprite>
 ): IEquipmentGrid {
-  // A partly covered cell is still a cell someone can point at, so the image rounds up rather than down. Flooring is
-  // what dropped Anomaly's last row, where eighty-two cells of fifty pixels overrun a 4096 pixel sheet by four.
+  // A partly covered cell is still a cell someone can point at, so the image rounds up rather than down. Flooring
+  // would drop a last row of fifty pixel cells on a 4096 pixel sheet, which eighty-two of them overrun by four.
   const sheetColumns: number = size > 0 ? Math.ceil(width / size) : 0;
   const sheetRows: number = size > 0 ? Math.ceil(height / size) : 0;
 
   let columns: number = sheetColumns;
   let rows: number = sheetRows;
 
-  for (const sprite of sprites) {
-    columns = Math.max(columns, sprite.x + sprite.w);
-    rows = Math.max(rows, sprite.y + sprite.h);
+  for (const { cells } of sprites) {
+    columns = Math.max(columns, cells.x + cells.width);
+    rows = Math.max(rows, cells.y + cells.height);
   }
 
   return { columns, rows, sheetColumns, sheetHeight: height, sheetRows, sheetWidth: width, size };
@@ -67,25 +60,25 @@ export function toEquipmentGrid(
  * @param cell - Cell as `[row, column]`.
  * @returns Its rectangle in sheet pixels.
  */
-export function toCellRect(grid: IEquipmentGrid, cell: TEquipmentCell): IEquipmentRect {
+export function toCellRect(grid: IEquipmentGrid, cell: TEquipmentCell): Rect<number> {
   const [row, column] = cell;
 
   return { x: column * grid.size, y: row * grid.size, width: grid.size, height: grid.size };
 }
 
 /**
- * Where a declared rectangle sits on the sheet.
+ * Where a rectangle of cells sits on the sheet.
  *
- * @param grid - Lattice the rectangle is measured against, of which only the cell's side is asked.
- * @param sprite - Rectangle in cells.
+ * @param cellSize - Cell side in sheet pixels.
+ * @param cells - Rectangle in cells.
  * @returns Its rectangle in sheet pixels.
  */
-export function toSpriteRect(grid: Pick<IEquipmentGrid, "size">, sprite: EquipmentSprite): IEquipmentRect {
+export function toSheetRect(cellSize: number, cells: Rect<number>): Rect<number> {
   return {
-    x: sprite.x * grid.size,
-    y: sprite.y * grid.size,
-    width: sprite.w * grid.size,
-    height: sprite.h * grid.size,
+    x: cells.x * cellSize,
+    y: cells.y * cellSize,
+    width: cells.width * cellSize,
+    height: cells.height * cellSize,
   };
 }
 
@@ -95,14 +88,14 @@ export function toSpriteRect(grid: Pick<IEquipmentGrid, "size">, sprite: Equipme
  * @param grid - Lattice to measure.
  * @returns Rectangles in sheet pixels, in no particular order.
  */
-export function toOutsideSheetRects(grid: IEquipmentGrid): Array<IEquipmentRect> {
+export function toOutsideSheetRects(grid: IEquipmentGrid): Array<Rect<number>> {
   // The picture's own edge, not the last cell boundary. A sheet whose width is not a whole number of cells ends part
   // way through one, and the remainder of that cell is as uncovered as the columns past it.
   const { sheetWidth, sheetHeight } = grid;
   const width: number = grid.columns * grid.size;
   const height: number = grid.rows * grid.size;
 
-  const rects: Array<IEquipmentRect> = [];
+  const rects: Array<Rect<number>> = [];
 
   if (width > sheetWidth) {
     rects.push({ x: sheetWidth, y: 0, width: width - sheetWidth, height });
@@ -151,11 +144,11 @@ export function isCellWithin(grid: IEquipmentGrid, cell: TEquipmentCell): boolea
  * Whether a declared rectangle leaves the image.
  *
  * @param grid - Lattice the rectangle is measured against.
- * @param sprite - Rectangle in cells.
+ * @param cells - Rectangle in cells.
  * @returns Whether any part of it falls outside the sheet.
  */
-export function isSpriteOutsideSheet(grid: IEquipmentGrid, sprite: EquipmentSprite): boolean {
-  return sprite.x + sprite.w > grid.sheetColumns || sprite.y + sprite.h > grid.sheetRows;
+export function isOutsideSheet(grid: IEquipmentGrid, cells: Rect<number>): boolean {
+  return cells.x + cells.width > grid.sheetColumns || cells.y + cells.height > grid.sheetRows;
 }
 
 /**

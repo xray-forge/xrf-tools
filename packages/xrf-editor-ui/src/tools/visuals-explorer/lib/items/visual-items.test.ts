@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
-import { EEquipmentItemKind } from "@xrf/ipc/types/xrf-sprite";
+import { EItemCategory } from "@xrf/ipc/types/xrf-item";
 import { XrayAsset } from "@xrf/ipc/types/xrf-vfs";
 import { ITreeNode } from "@xrf/ui/tree";
 
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockItem } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
 
 import { IVisualItem, listVisualItems, toVisualItemTree } from "./visual-items";
 
@@ -15,16 +15,16 @@ const VISUALS: Array<XrayAsset> = [
 
 describe("listVisualItems", () => {
   it("lists the sections naming a model by name, marking a model the roots do not hold", () => {
-    const items: Array<IVisualItem> = listVisualItems(
+    const items: ReadonlyArray<IVisualItem> = listVisualItems(
       [
-        mockEquipmentSprite("wpn_pm", { visual: "meshes\\wpn\\wpn_pm.ogf" }),
-        mockEquipmentSprite("wpn_ak74", { visual: AK74 }),
-        mockEquipmentSprite("sheet_only"),
+        mockItem("wpn_pm", { visual: "meshes\\wpn\\wpn_pm.ogf" }),
+        mockItem("wpn_ak74", { visual: AK74 }),
+        mockItem("no_model"),
       ],
       VISUALS
     );
 
-    expect(items.map((it: IVisualItem) => [it.sprite.section, it.isModelFound])).toEqual([
+    expect(items.map((it: IVisualItem) => [it.section, it.isModelFound])).toEqual([
       ["wpn_ak74", true],
       ["wpn_pm", false],
     ]);
@@ -32,12 +32,12 @@ describe("listVisualItems", () => {
 });
 
 describe("toVisualItemTree", () => {
-  it("groups items by kind, leaving out the kinds there are none of", () => {
-    const items: Array<IVisualItem> = listVisualItems(
+  it("groups items by category, leaving out the categories there are none of", () => {
+    const items: ReadonlyArray<IVisualItem> = listVisualItems(
       [
-        mockEquipmentSprite("medkit", { kind: EEquipmentItemKind.CONSUMABLE, visual: "meshes\\medkit.ogf" }),
-        mockEquipmentSprite("wpn_ak74", { kind: EEquipmentItemKind.WEAPON, visual: AK74 }),
-        mockEquipmentSprite("wpn_ak74u", { kind: EEquipmentItemKind.WEAPON, visual: AK74 }),
+        mockItem("medkit", { category: EItemCategory.MEDICINE, visual: "meshes\\medkit.ogf" }),
+        mockItem("wpn_ak74", { category: EItemCategory.RIFLES, visual: AK74 }),
+        mockItem("wpn_ak74u", { category: EItemCategory.RIFLES, visual: AK74 }),
       ],
       VISUALS
     );
@@ -48,8 +48,8 @@ describe("toVisualItemTree", () => {
         group.children?.map((node: ITreeNode<IVisualItem>) => node.label),
       ])
     ).toEqual([
-      ["Weapons", ["wpn_ak74", "wpn_ak74u"]],
-      ["Food and medicine", ["medkit"]],
+      ["Medicine", ["medkit"]],
+      ["Rifles", ["wpn_ak74", "wpn_ak74u"]],
     ]);
   });
 });

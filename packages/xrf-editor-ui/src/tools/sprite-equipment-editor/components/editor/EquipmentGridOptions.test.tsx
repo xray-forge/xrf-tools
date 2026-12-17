@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import { act } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { Injectable } from "@wirestate/core";
-import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { Nullable } from "@xrf/types";
 
 import { AssetService } from "@/core/assets/services";
@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("EquipmentGridOptions", () => {
-  it("sets the cells back to the engine's size from the heading, only while they are off it", async () => {
+  it("sets the cells back to the sheet's size from the heading, only while they are off it", async () => {
     const { getByRole, queryByRole } = renderWithProviders(<EquipmentGridOptions />, {
       bindings: [
         AssetService,
@@ -45,7 +45,7 @@ describe("EquipmentGridOptions", () => {
         { token: SpriteEquipmentEditorService, type: "Instance", value: TestSpriteEquipmentEditorService },
       ],
     });
-    const reset: { name: string } = { name: `Grid: Reset to the engine's ${INVENTORY_ICON_GRID_SQUARE_BASE}px` };
+    const reset: { name: string } = { name: `Grid: Reset to the sheet's ${VANILLA_ICON_CELL_SIZE}px` };
     const service: SpriteEquipmentEditorService = rendered as SpriteEquipmentEditorService;
 
     await userEvent.click(getByRole("button", { name: "Grid" }));
@@ -54,11 +54,11 @@ describe("EquipmentGridOptions", () => {
 
     await userEvent.click(getByRole("button", { name: "Increase grid size" }));
 
-    expect(getByRole("group", { name: "Cell size" })).toHaveTextContent(`${INVENTORY_ICON_GRID_SQUARE_BASE + 5}px`);
+    expect(getByRole("group", { name: "Cell size" })).toHaveTextContent(`${VANILLA_ICON_CELL_SIZE + 5}px`);
 
     await userEvent.click(getByRole("button", reset));
 
-    expect(service.gridSize).toBe(INVENTORY_ICON_GRID_SQUARE_BASE);
+    expect(service.gridSize).toBe(VANILLA_ICON_CELL_SIZE);
     expect(queryByRole("button", reset)).toBeNull();
 
     act(() => service.setGridVisibility(false));

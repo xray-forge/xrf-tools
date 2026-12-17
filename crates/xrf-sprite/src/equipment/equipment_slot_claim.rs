@@ -1,7 +1,6 @@
 use serde::Serialize;
+use xrf_item::ItemIcon;
 use xrf_ltx::Section;
-
-use crate::equipment::LTX_FIELD_INVENTORY_ICON;
 
 /// How strongly a section claims the slot it names.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -17,16 +16,13 @@ pub enum EquipmentSlotClaim {
 impl EquipmentSlotClaim {
   /// How a section claims its icon, or `None` when it has opted out of having one.
   ///
-  /// One reading of `$inventory_icon` for both readers of a sheet, so the packing rule and the editor's are visibly
-  /// the same question asked at two thresholds rather than two parses that can answer differently. An explicit
-  /// `false` is a refusal, not a weaker claim: a section that has opted out of the packing tools has said something
-  /// about its icon, and reporting it anyway would turn that statement into its opposite.
+  /// An explicit `$inventory_icon = false` is a refusal, not a weaker claim: a section that has opted out of the packing
+  /// tools has said something about its icon, and reporting it anyway would turn that statement into its opposite.
   pub(crate) fn of_section(section: &Section) -> Option<Self> {
-    match section.get(LTX_FIELD_INVENTORY_ICON).map(|value| value.parse::<bool>()) {
-      Some(Ok(false)) => None,
-      Some(Ok(true)) => Some(Self::Declared),
-      // An unparseable marker declares nothing, which is what a section without one also does.
-      Some(Err(_)) | None => Some(Self::Probable),
+    match ItemIcon::read_claim(section) {
+      Some(true) => Some(Self::Declared),
+      Some(false) => None,
+      None => Some(Self::Probable),
     }
   }
 }

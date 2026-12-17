@@ -62,7 +62,7 @@ impl DescriptionSpritePacker {
         Ok(texture_dds) => {
           XrfError::ensure_equal(
             texture_dds.dimensions(),
-            (texture.rect.w, texture.rect.h),
+            (texture.rect.width, texture.rect.height),
             &format!("Size of sprite {}", format_path(&texture_path)),
           )?;
 

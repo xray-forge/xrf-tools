@@ -47,7 +47,7 @@ export function EquipmentSpriteRow({
         ) : null}
 
         <Typography variant={"caption"} color={"text.secondary"}>
-          {`${sprite.x}:${sprite.y}`}
+          {`${sprite.cells.x}:${sprite.cells.y}`}
         </Typography>
       </div>
 

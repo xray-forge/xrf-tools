@@ -6,13 +6,15 @@ use xrf_collections::HashMap;
 use xrf_dds::DdsFile;
 use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_extension::XrayExtension;
+use xrf_item::ItemIconSheet;
 use xrf_job::{JobOutcome, JobScope};
+use xrf_math::Rect;
 use xrf_texture::{ImageFileReader, ImageFileWriter, ImageFit};
 
 use crate::equipment::{EquipmentIconPath, EquipmentSprite, EquipmentSpritePackOptions, EquipmentSpritePackResult};
 use crate::job_phases::SPRITE_PHASE_PACK_EQUIPMENT;
 use crate::report::SpriteNotice;
-use crate::sheet::{SpriteRect, SpriteSheet};
+use crate::sheet::SpriteSheet;
 
 pub struct EquipmentSpritePacker {}
 
@@ -28,12 +30,13 @@ impl EquipmentSpritePacker {
   ///
   /// # Errors
   ///
-  /// Returns an error when no icon is declared or none can be read, when one cannot in strict mode, when the sheet
-  /// would be too large, or when it cannot be written.
+  /// Returns an error when the config declares no usable cell size, when no icon is declared or none can be read, when
+  /// one cannot in strict mode, when the sheet would be too large, or when it cannot be written.
   pub fn pack_sprites(options: EquipmentSpritePackOptions) -> XrfResult<EquipmentSpritePackResult> {
     let started_at: Instant = Instant::now();
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
-    let mut image: RgbaImage = SpriteSheet::create(sprites.iter().map(EquipmentSprite::get_rect))?;
+    let sheet: ItemIconSheet = ItemIconSheet::read(&options.ltx)?;
+    let mut image: RgbaImage = SpriteSheet::create(sprites.iter().map(|sprite| sheet.get_pixels(&sprite.cells)))?;
     let mut packed_count: u32 = 0;
     let mut skipped: Vec<&str> = Vec::new();
     // Variants such as `_nimble`, `_snag` and the `pri_a15_` quest copies inherit their base weapon's
@@ -53,9 +56,9 @@ impl EquipmentSpritePacker {
 
       options.job.set_detail(Some(sprite.section.clone()));
 
-      if let Some(icon) = Self::read_icon(&options, sprite)? {
-        let rect: SpriteRect = sprite.get_rect();
+      let rect: Rect<u32> = sheet.get_pixels(&sprite.cells);
 
+      if let Some(icon) = Self::read_icon(&options, sprite, rect)? {
         image.copy_from(&icon, rect.x, rect.y).map_invalid_err()?;
         Self::claim_slot(&options, &mut drawn, sprite, icon);
         packed_count += 1;
@@ -141,19 +144,19 @@ impl EquipmentSpritePacker {
       icon,
     };
 
-    if let Some(previous) = drawn.get(&(sprite.x, sprite.y))
+    if let Some(previous) = drawn.get(&(sprite.cells.x, sprite.cells.y))
       && previous.icon.as_raw() != claimed.icon.as_raw()
     {
       SpriteNotice::SlotConflict {
-        x: sprite.x,
-        y: sprite.y,
+        x: sprite.cells.x,
+        y: sprite.cells.y,
         previous: String::from(previous.section),
         section: sprite.section.clone(),
       }
       .hand_to(options.listener.as_ref());
     }
 
-    drawn.insert((sprite.x, sprite.y), claimed);
+    drawn.insert((sprite.cells.x, sprite.cells.y), claimed);
   }
 
   /// Refuses a strict run any of whose sections has no icon, naming each one, and any run that read none: writing
@@ -170,12 +173,16 @@ impl EquipmentSpritePacker {
     )))
   }
 
-  /// Reads one section's icon, or notices why it could not and answers none; only resolving its path can fail.
-  fn read_icon(options: &EquipmentSpritePackOptions, sprite: &EquipmentSprite) -> XrfResult<Option<RgbaImage>> {
-    let rect: SpriteRect = sprite.get_rect();
+  /// Reads one section's icon, fitted into `rect`, or notices why it could not and answers none; only resolving its
+  /// path can fail.
+  fn read_icon(
+    options: &EquipmentSpritePackOptions,
+    sprite: &EquipmentSprite,
+    rect: Rect<u32>,
+  ) -> XrfResult<Option<RgbaImage>> {
     let path: PathBuf = EquipmentIconPath::resolve(options, sprite)?;
 
-    match Self::read_icon_from_path(&path, rect.w, rect.h) {
+    match Self::read_icon_from_path(&path, rect.width, rect.height) {
       Ok(icon) => Ok(Some(icon)),
       Err(error) => {
         SpriteNotice::IconUnreadable {

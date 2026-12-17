@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use xrf_game_command::CommandDeclaration;
 use xrf_game_devtools::{DevtoolsItem, DevtoolsItems, DevtoolsItemsPanel, DevtoolsItemsRequest, DevtoolsPanel};
-use xrf_game_presentation::{GameCatalogItem, GameItemCatalog, GameItemCategory};
+use xrf_game_presentation::{GameCatalogItem, GameItemCatalog};
 use xrf_game_server::{GameInventoryGiveArguments, GameInventoryGiveCommand, GameServerLine};
+use xrf_item::{ITEM_CATEGORIES, Item};
 
 use crate::devtools::game_panel_ask::GamePanelAsk;
 use crate::devtools::game_panel_context::GamePanelContext;
@@ -36,10 +37,7 @@ impl GameItemsPanel {
 
   /// Lists `catalog`'s items in `items`, or why there are none.
   fn list(items: &mut DevtoolsItems, catalog: Option<&GameItemCatalog>) {
-    items.categories = GameItemCategory::ALL
-      .iter()
-      .map(|category| String::from(category.get_title()))
-      .collect();
+    items.categories = ITEM_CATEGORIES.iter().map(|entry| String::from(entry.label)).collect();
     items.items = catalog.map_or_else(Vec::new, |catalog| {
       catalog.get_items().iter().map(Self::create_item).collect()
     });
@@ -50,19 +48,21 @@ impl GameItemsPanel {
     };
   }
 
-  fn create_item(item: &GameCatalogItem) -> DevtoolsItem {
+  fn create_item(listed: &GameCatalogItem) -> DevtoolsItem {
+    let item: &Item = &listed.item;
+
     DevtoolsItem {
       section: item.section.clone(),
-      category: GameItemCategory::ALL
+      category: ITEM_CATEGORIES
         .iter()
-        .position(|category| *category == item.category)
+        .position(|entry| entry.category == item.category)
         .unwrap_or_default(),
-      name: item.name.clone(),
-      brief: item.describe_brief(),
-      details: std::iter::once(format!("class {}", item.class))
-        .chain(item.description.iter().cloned())
+      name: listed.name.clone(),
+      brief: listed.describe_brief(),
+      details: std::iter::once(format!("class {}", listed.class))
+        .chain(listed.description.iter().cloned())
         .collect(),
-      cells: [item.picture.width, item.picture.height],
+      cells: [item.icon.cells.columns, item.icon.cells.rows],
       picture: None,
     }
   }
@@ -87,7 +87,7 @@ impl GameItemsPanel {
         continue;
       };
 
-      item.picture = icons.find_uri(&listed.picture).map(String::from);
+      item.picture = icons.find_uri(&listed.item.icon).map(String::from);
       self.pictured.push(row);
     }
   }

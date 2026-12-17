@@ -1,14 +1,12 @@
-//! The item catalog: which sections it lists, on which shelf, by what name, and pictures cut by cells.
+//! The item catalog: which sections it lists, on which shelf, by what name and with which icon.
 
 use xrf_game_config::ConfigFile;
-use xrf_game_overlay::OverlayImage;
+use xrf_item::{ItemCategory, ItemIconSource};
+use xrf_math::Rect;
 use xrf_translation::TranslationTable;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_category::GameItemCategory;
-use crate::catalog::game_item_picture::GameItemPicture;
-use crate::catalog::game_item_pictures::GameItemPictures;
 
 const SYSTEM: &str = "\
 [food_base]
@@ -85,30 +83,30 @@ fn catalog() -> GameItemCatalog {
   strings.insert("st_bread_descr", "%c[d_cyan]Fresh.%c[default]\\nKeeps a day.");
   strings.insert("st_wpn_ak74", "AK-74");
 
-  GameItemCatalog::of_system(&ConfigFile::parse("system.ltx", SYSTEM).unwrap(), &strings)
+  GameItemCatalog::of_system(&ConfigFile::parse("system.ltx", SYSTEM).unwrap(), &strings, &|_| false)
 }
 
 #[test]
 fn lists_spawnable_items_with_a_picture_by_shelf_leaving_out_templates_variants_and_what_is_no_item() {
   let catalog: GameItemCatalog = catalog();
-  let listed: Vec<(&str, GameItemCategory)> = catalog
+  let listed: Vec<(&str, ItemCategory)> = catalog
     .get_items()
     .iter()
-    .map(|item| (item.section.as_str(), item.category))
+    .map(|item| (item.item.section.as_str(), item.item.category))
     .collect();
 
   assert_eq!(
     listed,
     [
-      ("bread", GameItemCategory::Food),
-      ("quest_flash", GameItemCategory::Quest),
-      ("wpn_ak74", GameItemCategory::Rifles),
+      ("bread", ItemCategory::Food),
+      ("quest_flash", ItemCategory::Quest),
+      ("wpn_ak74", ItemCategory::Rifles),
     ]
   );
 }
 
 #[test]
-fn names_and_describes_an_item_in_the_tables_language_and_sizes_its_picture_in_cells() {
+fn names_and_describes_an_item_in_the_tables_language_and_finds_its_icon() {
   let catalog: GameItemCatalog = catalog();
   let bread: &GameCatalogItem = catalog.get("bread").unwrap();
 
@@ -116,12 +114,9 @@ fn names_and_describes_an_item_in_the_tables_language_and_sizes_its_picture_in_c
   assert_eq!(bread.description, ["Fresh.", "Keeps a day."]);
   assert_eq!(bread.describe_brief(), "0.30 kg, 10 RU");
   assert_eq!(
-    bread.picture,
-    GameItemPicture {
-      x: 2,
-      y: 1,
-      width: 1,
-      height: 1
+    bread.item.icon.source,
+    ItemIconSource::Sheet {
+      cells: Rect::new(2, 1, 1, 1)
     }
   );
   assert_eq!(
@@ -134,50 +129,4 @@ fn names_and_describes_an_item_in_the_tables_language_and_sizes_its_picture_in_c
     "an untranslated description shows none"
   );
   assert!(catalog.get("stalker").is_none());
-}
-
-#[test]
-fn sorts_a_section_by_kind_then_weapon_class_then_class() {
-  assert_eq!(
-    GameItemCategory::detect(Some("w_smg"), None, "WP_AK74"),
-    GameItemCategory::Smg
-  );
-  assert_eq!(
-    GameItemCategory::detect(None, Some("sniper_rifle"), "WP_AK74"),
-    GameItemCategory::SniperRifles
-  );
-  assert_eq!(
-    GameItemCategory::detect(None, None, " WP_PM "),
-    GameItemCategory::Pistols
-  );
-  assert_eq!(
-    GameItemCategory::detect(Some("unknown"), None, "NOPE"),
-    GameItemCategory::Other
-  );
-}
-
-#[test]
-fn cuts_a_pictures_cells_at_the_sheets_own_resolution() {
-  // A sheet of 4 by 2 cells, 2 pixels a cell, each pixel's red its column and green its row.
-  let sheet: OverlayImage = OverlayImage {
-    width: 8,
-    height: 4,
-    rgba: (0..4u8)
-      .flat_map(|y| (0..8u8).flat_map(move |x| [x, y, 0, 255]))
-      .collect(),
-  };
-  let picture = |x: u32, y: u32, width: u32| GameItemPicture { x, y, width, height: 1 };
-  let cut: OverlayImage = GameItemPictures::cut(&sheet, 2, &picture(1, 1, 2)).unwrap();
-
-  assert_eq!((cut.width, cut.height), (4, 2));
-  assert_eq!(
-    &cut.rgba[..4],
-    [2, 2, 0, 255],
-    "starts at the second cell's first pixel"
-  );
-  assert_eq!(&cut.rgba[cut.rgba.len() - 4..], [5, 3, 0, 255]);
-  assert!(
-    GameItemPictures::cut(&sheet, 2, &picture(3, 1, 2)).is_none(),
-    "runs off the sheet"
-  );
 }

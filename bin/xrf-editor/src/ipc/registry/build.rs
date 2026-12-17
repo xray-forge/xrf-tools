@@ -53,6 +53,7 @@ pub(crate) fn configure(attributes: tauri_build::Attributes) -> tauri_build::Att
     for_each_dialogs_domain!(inline_plugins),
     for_each_externs_domain!(inline_plugins),
     for_each_gamedata_domain!(inline_plugins),
+    for_each_items_domain!(inline_plugins),
     for_each_levels_domain!(inline_plugins),
     for_each_spawn_domain!(inline_plugins),
     for_each_sprite_equipment_domain!(inline_plugins),

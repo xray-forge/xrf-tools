@@ -9,6 +9,7 @@ use xrf_editor_core::plugins::{AssetsPlugin, JobsPlugin, SessionsPlugin, Transpo
 use xrf_editor_dialogs::plugin::DialogsPlugin;
 use xrf_editor_externs::plugin::ExternsPlugin;
 use xrf_editor_gamedata::plugin::GamedataPlugin;
+use xrf_editor_items::plugin::ItemsPlugin;
 use xrf_editor_levels::plugin::LevelsPlugin;
 use xrf_editor_render::plugin::RenderPlugin;
 use xrf_editor_spawn::plugin::SpawnPlugin;
@@ -30,6 +31,7 @@ pub(crate) fn domain_plugins<R: Runtime>() -> Vec<TauriPlugin<R>> {
     DialogsPlugin::init(),
     ExternsPlugin::init(),
     GamedataPlugin::init(),
+    ItemsPlugin::init(),
     JobsPlugin::init(),
     LevelsPlugin::init(),
     SessionsPlugin::init(),

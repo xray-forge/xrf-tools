@@ -19,12 +19,12 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
       "shading, or the skeleton overlay.",
     "If the model carries motions, open the `Motions` panel: names are grouped into families you can open, " +
       "or filter them. Double click a name, or press `Enter` on it, to pose it, then play, scrub, or step it.",
-    "Open an item by its section in the `Items` panel: it lists what the folder's configs place on the inventory " +
-      "sheet, by kind. A double click shows the item's model as its icon, in the cells the configs give it, with the " +
-      "original icon beside it.",
+    "Open an item by its section in the `Items` panel: it lists the folder's items with an icon and a " +
+      "model, by category. A double click shows the item's model as its icon, in the cells the configs give it, with " +
+      "the icon it has now beside it.",
     "Make an inventory icon in the `Icon` panel: switch `Icon view` on, drag over the model to turn it, or with " +
-      "`Shift` to move the key light, pick a preset and set the size in cells, then save the PNG. `Hold to compare` shows it without its " +
-      "reflections and sharpness.",
+      "`Shift` to move the key light, pick a preset and set the size in cells, then save it. `Hold to " +
+      "compare` shows it without its reflections and sharpness.",
   ],
   nuances: [
     "The camera fits the first model shown and then holds position across model switches; `Reset camera` " +
@@ -74,7 +74,10 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
     "The icon is taken as the model stands: the bones hidden and the motion frame posed are kept, so a weapon opened " +
       "as a model usually wants its scope, silencer and launcher hidden first. One opened from `Items` has nothing " +
       "attached, and the panel's `Addons` fit what its config takes. The icon's settings stay from one model to the " +
-      "next; `Copy settings` copies them as JSON. `Background` is for looking only: the PNG is transparent.",
+      "next; `Copy settings` copies them as JSON. `Background` is for looking only: what is saved is transparent.",
+    "An item's icon comes from the first of three places: the texture its section names in `inv_icon`, the texture " +
+      "`ui\\item_icons\\<section>`, or its cells of the inventory sheet. An icon saved for an open item is offered as " +
+      "that second texture, so putting it there is enough. X-Ray engines read the sheet alone.",
     "Items are read from `configs\\system.ltx` and the inventory sheet of the opened folder, or of `Also search in` " +
       "where the folder has none. DLTX patches are not applied.",
     "A submesh the format cannot express is skipped with a stated reason in Materials; the rest of the model " +

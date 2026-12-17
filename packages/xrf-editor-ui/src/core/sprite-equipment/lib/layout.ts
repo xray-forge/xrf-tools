@@ -1,10 +1,9 @@
 import { EMPTY_ARRAY } from "@xrf/collections";
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 
 import { TEquipmentCell } from "@/core/sprite-equipment/lib/equipment";
-import { IEquipmentGrid, isSpriteOutsideSheet, toEquipmentGrid } from "@/core/sprite-equipment/lib/grid";
-
-/** Nothing occupies most cells, and every caller reads the same array back for them. */
+import { IEquipmentGrid, isOutsideSheet, toEquipmentGrid } from "@/core/sprite-equipment/lib/grid";
 
 /** One sheet as the editor reads it: the lattice, and what every cell of it holds. */
 export interface IEquipmentLayout {
@@ -35,18 +34,20 @@ export function toEquipmentLayout(
 ): IEquipmentLayout {
   const grid: IEquipmentGrid = toEquipmentGrid(width, height, size, sprites);
 
-  // Sparse: a dense row-by-column array of Anomaly's lattice is over thirteen thousand entries to describe two
+  // Sparse: a dense row-by-column array of a large sheet's lattice is over thirteen thousand entries to describe two
   // thousand rectangles, and every empty one of them is allocated and walked.
   const cells: Map<number, Array<EquipmentSprite>> = new Map();
   const outside: Array<EquipmentSprite> = [];
 
   for (const sprite of sprites) {
-    if (isSpriteOutsideSheet(grid, sprite)) {
+    const claimed: Rect<number> = sprite.cells;
+
+    if (isOutsideSheet(grid, claimed)) {
       outside.push(sprite);
     }
 
-    for (let row = sprite.y; row < sprite.y + sprite.h; row++) {
-      for (let column = sprite.x; column < sprite.x + sprite.w; column++) {
+    for (let row = claimed.y; row < claimed.y + claimed.height; row++) {
+      for (let column = claimed.x; column < claimed.x + claimed.width; column++) {
         const key: number = row * grid.columns + column;
         const held: Array<EquipmentSprite> | undefined = cells.get(key);
 

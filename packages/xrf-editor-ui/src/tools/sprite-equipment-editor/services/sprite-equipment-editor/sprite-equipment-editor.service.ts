@@ -9,9 +9,10 @@ import { spriteEquipmentCommands } from "@xrf/ipc/commands/sprite-equipment";
 import { spriteEquipmentBulkRoutes } from "@xrf/ipc/commands/sprite-equipment-bulk";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { EquipmentSpriteMetadata, EquipmentSpriteOpen } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
-import { EquipmentSpritePackResult, INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
 import { Logger } from "@xrf/logging";
 import { clamp } from "@xrf/math";
 import { Nullable } from "@xrf/types";
@@ -27,6 +28,10 @@ import { describeEquipmentSheet } from "@/core/sprite-equipment/lib";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
 import { noop } from "@/lib/callbacks/noop";
 import { RELOAD_EQUIPMENT_SPRITE_KEYBIND_COMMAND } from "@/tools/sprite-equipment-editor/commands";
+
+/** The smallest and largest cells the lattice is drawn with, in sheet pixels. */
+const LEAST_GRID_SIZE: number = 10;
+const MOST_GRID_SIZE: number = 512;
 
 /**
  * The sheet on screen: what the backend answered, and the image decoded from it.
@@ -73,9 +78,6 @@ export class SpriteEquipmentEditorService {
   @Observable()
   public isOccupancyVisible: boolean = true;
 
-  @Observable()
-  public gridSize: number = INVENTORY_ICON_GRID_SQUARE_BASE;
-
   /**
    * Directory the sprite can be rebuilt from, or null when there is nothing to rebuild from.
    */
@@ -86,6 +88,10 @@ export class SpriteEquipmentEditorService {
   @Observable()
   public repackedAt: Nullable<number> = null;
 
+  /** The cell size a person chose in place of the sheet's own, or none. */
+  @Observable()
+  private chosenGridSize: Nullable<number> = null;
+
   /** The failure a person dismissed, shown no longer while it is still the latest. */
   @Observable()
   private dismissed: Nullable<Error> = null;
@@ -94,6 +100,18 @@ export class SpriteEquipmentEditorService {
     private readonly assetService: AssetService = inject(AssetService),
     private readonly packerService: SpriteEquipmentPackerService = inject(SpriteEquipmentPackerService)
   ) {}
+
+  /** Pixels a cell of the open sheet spans, as its configuration declares it. */
+  @Computed()
+  public get cellSize(): number {
+    return this.sprite.value?.cellSize ?? VANILLA_ICON_CELL_SIZE;
+  }
+
+  /** Side of the lattice's cells in sheet pixels: the sheet's own unless another was chosen. */
+  @Computed()
+  public get gridSize(): number {
+    return this.chosenGridSize ?? this.cellSize;
+  }
 
   /**
    * The sheet as the editor shows it: its picture while one is held, loading while the sheet, its picture or a repack
@@ -167,7 +185,13 @@ export class SpriteEquipmentEditorService {
 
   @BoundAction()
   public setGridSize(size: number): void {
-    this.gridSize = Math.round(clamp(size, 10, 100));
+    this.chosenGridSize = Math.round(clamp(size, LEAST_GRID_SIZE, MOST_GRID_SIZE));
+  }
+
+  /** Reads the sheet by its own cells again. */
+  @BoundAction()
+  public resetGridSize(): void {
+    this.chosenGridSize = null;
   }
 
   /**

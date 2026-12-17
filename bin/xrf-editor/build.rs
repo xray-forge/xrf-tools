@@ -33,6 +33,9 @@ mod externs_domains;
 #[path = "crates/xrf-editor-gamedata/src/ipc/domains.rs"]
 mod gamedata_domains;
 #[macro_use]
+#[path = "crates/xrf-editor-items/src/ipc/domains.rs"]
+mod items_domains;
+#[macro_use]
 #[path = "crates/xrf-editor-levels/src/ipc/domains.rs"]
 mod levels_domains;
 #[macro_use]

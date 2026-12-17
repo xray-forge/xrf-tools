@@ -8,7 +8,7 @@ import {
   TEquipmentCell,
   toCellRect,
   toOutsideSheetRects,
-  toSpriteRect,
+  toSheetRect,
 } from "@/core/sprite-equipment/lib";
 
 import { IEquipmentGridPalette, toClaimFill } from "./equipment-grid-palette";
@@ -181,5 +181,5 @@ function toCellViewportRect(frame: IEquipmentGridFrame, cell: TEquipmentCell): I
  * @returns Where that rectangle lands in the viewport.
  */
 function toSpriteViewportRect(frame: IEquipmentGridFrame, sprite: EquipmentSprite): IPanZoomRect {
-  return toViewportRect(frame.transform, toSpriteRect(frame.layout.grid, sprite));
+  return toViewportRect(frame.transform, toSheetRect(frame.layout.grid.size, sprite.cells));
 }

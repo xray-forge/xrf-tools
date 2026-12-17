@@ -1,10 +1,11 @@
 import { useInjection } from "@wirestate/react";
+import { EItemIconSource, ItemIconSource } from "@xrf/ipc/types/xrf-item";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
-import { EquipmentSpriteIcon } from "@/core/sprite-equipment/components/EquipmentSpriteIcon";
+import { VisualItemIcon } from "@/tools/visuals-explorer/components/items/VisualItemIcon";
 import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
@@ -12,8 +13,15 @@ import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-ite
 
 import { VisualIconFrame } from "./VisualIconFrame";
 
+/** What the icon an item has now is called, by where its picture comes from. */
+const ICON_SOURCE_LABELS: Record<ItemIconSource["kind"], string> = {
+  [EItemIconSource.FILE]: "Own icon file",
+  [EItemIconSource.RENDERED]: "Saved render",
+  [EItemIconSource.SHEET]: "Sheet icon",
+};
+
 /**
- * The icon as last taken, with the one the inventory sheet has beside it where the model was opened as an item.
+ * The icon as last taken, with the one the item has now beside it where the model was opened as an item.
  */
 export function VisualIconPicture({
   "data-testid": dataTestId = "visual-icon-picture",
@@ -51,11 +59,11 @@ export function VisualIconPicture({
         <VisualIconFrame
           data-testid={"visual-icon-original"}
           backdrop={backdrop}
-          columns={item.sprite.w}
-          rows={item.sprite.h}
-          caption={"Original"}
+          columns={item.icon.cells.columns}
+          rows={item.icon.cells.rows}
+          caption={ICON_SOURCE_LABELS[item.icon.source.kind]}
         >
-          <EquipmentSpriteIcon className={"block size-full"} sheet={itemsService.picture} sprite={item.sprite} />
+          <VisualItemIcon className={"block size-full"} item={item} />
         </VisualIconFrame>
       ) : null}
     </div>

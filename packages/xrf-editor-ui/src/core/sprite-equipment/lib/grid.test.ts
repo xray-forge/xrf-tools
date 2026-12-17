@@ -1,15 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import {
   IEquipmentGrid,
+  isOutsideSheet,
   isSameCell,
-  isSpriteOutsideSheet,
   toCellAt,
   toCellRect,
   toEquipmentGrid,
   toOutsideSheetRects,
-  toSpriteRect,
+  toSheetRect,
 } from "@/core/sprite-equipment/lib";
 
 describe("toEquipmentGrid", () => {
@@ -38,7 +38,7 @@ describe("toEquipmentGrid", () => {
     // CoC declares rectangles reaching 51 cells against a sheet only 21 wide. The lattice has to hold them, because a
     // rectangle nobody draws is a rectangle nobody can be told about.
     const grid: IEquipmentGrid = toEquipmentGrid(1024, 2048, 50, [
-      mockEquipmentSprite("af_medusa", { x: 48, y: 48, w: 3, h: 3 }),
+      mockEquipmentSprite("af_medusa", { cells: mockRect({ x: 48, y: 48, width: 3, height: 3 }) }),
     ]);
 
     expect(grid).toEqual({
@@ -89,7 +89,7 @@ describe("toCellAt", () => {
   });
 });
 
-describe("toCellRect and toSpriteRect", () => {
+describe("toCellRect and toSheetRect", () => {
   const grid: IEquipmentGrid = toEquipmentGrid(1000, 500, 50, []);
 
   it("places a cell on the sheet", () => {
@@ -97,7 +97,12 @@ describe("toCellRect and toSpriteRect", () => {
   });
 
   it("places a declared rectangle on the sheet", () => {
-    expect(toSpriteRect(grid, mockEquipmentSprite("wpn_ak74", { x: 25, y: 4, w: 5, h: 2 }))).toEqual({
+    expect(
+      toSheetRect(
+        grid.size,
+        mockEquipmentSprite("wpn_ak74", { cells: mockRect({ x: 25, y: 4, width: 5, height: 2 }) }).cells
+      )
+    ).toEqual({
       x: 1250,
       y: 200,
       width: 250,
@@ -113,7 +118,7 @@ describe("toOutsideSheetRects", () => {
 
   it("answers one strip when a single axis overruns", () => {
     const grid: IEquipmentGrid = toEquipmentGrid(1000, 500, 50, [
-      mockEquipmentSprite("over_the_right_edge", { x: 24, y: 0 }),
+      mockEquipmentSprite("over_the_right_edge", { cells: mockRect({ x: 24, y: 0 }) }),
     ]);
 
     expect(toOutsideSheetRects(grid)).toEqual([{ x: 1000, y: 0, width: 250, height: 500 }]);
@@ -122,13 +127,17 @@ describe("toOutsideSheetRects", () => {
   it("claims the part of a cell the picture stops part way through", () => {
     // A 1024 pixel sheet reaches into 21 columns of 50, which end at 1050. The 26 pixels between the picture's edge
     // and that boundary are covered by nothing, and were left untinted while this measured in whole cells.
-    const grid: IEquipmentGrid = toEquipmentGrid(1024, 500, 50, [mockEquipmentSprite("over", { x: 24 })]);
+    const grid: IEquipmentGrid = toEquipmentGrid(1024, 500, 50, [
+      mockEquipmentSprite("over", { cells: mockRect({ x: 24 }) }),
+    ]);
 
     expect(toOutsideSheetRects(grid)[0].x).toBe(1024);
   });
 
   it("answers disjoint strips when both axes overrun", () => {
-    const grid: IEquipmentGrid = toEquipmentGrid(1000, 500, 50, [mockEquipmentSprite("far", { x: 24, y: 12 })]);
+    const grid: IEquipmentGrid = toEquipmentGrid(1000, 500, 50, [
+      mockEquipmentSprite("far", { cells: mockRect({ x: 24, y: 12 }) }),
+    ]);
 
     // Disjoint on purpose: the overlay paints these over the picture, so a bounding box would tint the very image they
     // are meant to lie outside of.
@@ -142,14 +151,16 @@ describe("toOutsideSheetRects", () => {
 describe("outside the sheet", () => {
   // Twenty-one columns and forty-one rows of image, with a rectangle claiming three cells past the right edge.
   const grid: IEquipmentGrid = toEquipmentGrid(1024, 2048, 50, [
-    mockEquipmentSprite("af_medusa", { x: 48, y: 48, w: 3, h: 3 }),
+    mockEquipmentSprite("af_medusa", { cells: mockRect({ x: 48, y: 48, width: 3, height: 3 }) }),
   ]);
 
   it("knows which rectangles leave the image", () => {
-    expect(isSpriteOutsideSheet(grid, mockEquipmentSprite("inside"))).toBe(false);
-    expect(isSpriteOutsideSheet(grid, mockEquipmentSprite("last", { x: 20, y: 40 }))).toBe(false);
+    expect(isOutsideSheet(grid, mockEquipmentSprite("inside").cells)).toBe(false);
+    expect(isOutsideSheet(grid, mockEquipmentSprite("last", { cells: mockRect({ x: 20, y: 40 }) }).cells)).toBe(false);
     // Starting inside and ending outside still leaves it, which is the case a bounds check on the origin misses.
-    expect(isSpriteOutsideSheet(grid, mockEquipmentSprite("straddling", { x: 20, y: 40, w: 2 }))).toBe(true);
+    expect(
+      isOutsideSheet(grid, mockEquipmentSprite("straddling", { cells: mockRect({ x: 20, y: 40, width: 2 }) }).cells)
+    ).toBe(true);
   });
 });
 

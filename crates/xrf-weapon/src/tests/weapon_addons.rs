@@ -1,4 +1,5 @@
 use xrf_ltx::Ltx;
+use xrf_math::Vector2d;
 
 use crate::addon::{
   WeaponAddon, WeaponAddonKind, WeaponAddonSlot, WeaponAddonStatus, WeaponAddons, WeaponBoneVisibility,
@@ -40,11 +41,11 @@ fn read(text: &str, section: &str) -> (WeaponAddons, Vec<String>) {
   (addons, problems)
 }
 
-fn addon(section: &str, x: i32, y: i32) -> WeaponAddon {
+/// An addon placed at `x`, `y` fiftieths of a cell.
+fn addon(section: &str, x: i16, y: i16) -> WeaponAddon {
   WeaponAddon {
     section: String::from(section),
-    x,
-    y,
+    offset: Vector2d::new(f32::from(x) / 50.0, f32::from(y) / 50.0),
   }
 }
 

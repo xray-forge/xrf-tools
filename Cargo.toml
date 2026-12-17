@@ -98,6 +98,7 @@ xrf-editor-core = { path = "bin/xrf-editor/crates/xrf-editor-core" }
 xrf-editor-dialogs = { path = "bin/xrf-editor/crates/xrf-editor-dialogs" }
 xrf-editor-externs = { path = "bin/xrf-editor/crates/xrf-editor-externs" }
 xrf-editor-gamedata = { path = "bin/xrf-editor/crates/xrf-editor-gamedata" }
+xrf-editor-items = { path = "bin/xrf-editor/crates/xrf-editor-items" }
 xrf-editor-levels = { path = "bin/xrf-editor/crates/xrf-editor-levels" }
 xrf-editor-render = { path = "bin/xrf-editor/crates/xrf-editor-render" }
 xrf-editor-spawn = { path = "bin/xrf-editor/crates/xrf-editor-spawn" }
@@ -164,6 +165,7 @@ xrf-ini = { path = "crates/xrf-ini" }
 xrf-ipc = { path = "crates/xrf-ipc" }
 xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
+xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
 xrf-level = { path = "crates/xrf-level" }
 xrf-level-compiler = { path = "crates/xrf-level-compiler" }

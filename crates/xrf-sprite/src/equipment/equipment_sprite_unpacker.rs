@@ -1,12 +1,14 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::{HostDestination, StagedBatch};
+use xrf_item::ItemIconSheet;
 use xrf_job::JobScope;
+use xrf_math::Rect;
 
 use crate::equipment::{EquipmentSprite, EquipmentSpriteUnpackOptions};
 use crate::job_phases::SPRITE_PHASE_UNPACK_EQUIPMENT;
 use crate::report::SpriteNotice;
-use crate::sheet::{SpriteCutter, SpriteRect};
+use crate::sheet::SpriteCutter;
 
 pub struct EquipmentSpriteUnpacker {}
 
@@ -16,10 +18,12 @@ impl EquipmentSpriteUnpacker {
   ///
   /// # Errors
   ///
-  /// Returns an error when a section is no file name, or when an icon cannot be encoded or written.
+  /// Returns an error when the config declares no usable cell size, when a section is no file name, or when an icon
+  /// cannot be encoded or written.
   pub fn unpack_sprites(options: EquipmentSpriteUnpackOptions) -> XrfResult<u32> {
     let mut count: u32 = 0;
     let sprites: Vec<EquipmentSprite> = EquipmentSprite::new_declared_list_from_ltx(&options.ltx);
+    let sheet: ItemIconSheet = ItemIconSheet::read(&options.ltx)?;
 
     // Every name is checked before the first icon is written, so a refused one leaves no partial output behind.
     for sprite in &sprites {
@@ -44,7 +48,7 @@ impl EquipmentSpriteUnpacker {
     for sprite in &sprites {
       options.job.set_detail(Some(sprite.section.clone()));
 
-      if Self::unpack_sprite(&options, &cutter, sprite)? {
+      if Self::unpack_sprite(&options, &cutter, sprite, sheet.get_pixels(&sprite.cells))? {
         count += 1;
       }
 
@@ -57,14 +61,13 @@ impl EquipmentSpriteUnpacker {
     Ok(count)
   }
 
-  /// Cuts one icon out of the sheet, answering whether it did; one outside the sheet is noticed and skipped.
+  /// Cuts one icon out of `rect` of the sheet, answering whether it did; one outside the sheet is noticed and skipped.
   fn unpack_sprite(
     options: &EquipmentSpriteUnpackOptions,
     cutter: &SpriteCutter<'_>,
     sprite: &EquipmentSprite,
+    rect: Rect<u32>,
   ) -> XrfResult<bool> {
-    let rect: SpriteRect = sprite.get_rect();
-
     if !cutter.holds(rect) {
       SpriteNotice::IconOutsideSheet {
         section: sprite.section.clone(),

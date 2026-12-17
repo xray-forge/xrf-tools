@@ -16,6 +16,7 @@ tier = "presentation"
 [dependencies]
 egui = { workspace = true }
 xrf-game-platform = { workspace = true }
+xrf-math = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 
 [lints]

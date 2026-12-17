@@ -31,5 +31,5 @@ export function toEquipmentSpriteRows(layout: Nullable<IEquipmentLayout>, filter
         sprite.section.toLowerCase().includes(needle) ||
         (sprite.origin?.toLowerCase().includes(needle) ?? false)
     )
-    .map((sprite: EquipmentSprite) => ({ sprite, cell: [sprite.y, sprite.x] as TEquipmentCell }));
+    .map((sprite: EquipmentSprite) => ({ sprite, cell: [sprite.cells.y, sprite.cells.x] as TEquipmentCell }));
 }

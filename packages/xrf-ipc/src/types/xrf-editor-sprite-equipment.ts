@@ -43,6 +43,8 @@ export type EquipmentSpriteMetadata = {
   configError: string | null;
   /** Every section occupying a slot on the sheet, in the order the configuration declares them. */
   sprites: Array<EquipmentSprite>;
+  /** Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it. */
+  cellSize: number;
 };
 
 /** Everything one opening of a sheet was asked to read. */
@@ -55,7 +57,7 @@ export type EquipmentSpriteOpen = {
    * unannotated.
    */
   config: AssetSource | null;
-  /** Whether to resolve that configuration with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether to resolve that configuration with the DLTX patch dialect. */
   isDltx: boolean;
 };
 
@@ -72,6 +74,6 @@ export type SpriteEquipmentPackRequest = {
   outputPath: string;
   /** `system.ltx` declaring which icons exist and where they sit. */
   systemLtxPath: string;
-  /** Whether to resolve that config with the Monolith/Anomaly DLTX patch dialect. */
+  /** Whether to resolve that config with the DLTX patch dialect. */
   isDltx: boolean;
 };

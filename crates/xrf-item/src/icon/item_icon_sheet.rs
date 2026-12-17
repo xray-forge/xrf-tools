@@ -1,0 +1,90 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_ltx::{Ltx, Section};
+use xrf_math::Rect;
+use xrf_vfs::{XrayAssetType, XrayLogicalPath};
+
+use crate::icon::ItemCells;
+
+/// The sheet the engine binds every inventory icon from, hardcoded in `UIInventoryUtilities.cpp`.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const INVENTORY_ICON_SHEET_REFERENCE: &str = "ui\\ui_icon_equipment";
+
+/// Pixels a cell spans on the sheet of every X-Ray game (`INV_GRID_WIDTH`), whose engines read no other.
+///
+/// It is no multiple of four, so icon boundaries do not align with the 4x4 blocks of a BC compressed sheet.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const VANILLA_ICON_CELL_SIZE: u32 = 50;
+
+/// How a tree's inventory sheet is laid out.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ItemIconSheet {
+  /// Pixels a cell spans on it.
+  pub cell_size: u32,
+}
+
+impl Default for ItemIconSheet {
+  fn default() -> Self {
+    Self {
+      cell_size: VANILLA_ICON_CELL_SIZE,
+    }
+  }
+}
+
+impl ItemIconSheet {
+  const SECTION: &'static str = "inventory";
+  const KEY: &'static str = "icon_cell_size";
+
+  /// The cells of a sheet a section's icon lies on (`inv_grid_*`), or `None` for a section placing none.
+  pub fn read_cells(section: &Section) -> Option<Rect<u32>> {
+    let cells: ItemCells = ItemCells::read(section)?;
+
+    Some(Rect::new(
+      ItemCells::read_number(section, "inv_grid_x")?,
+      ItemCells::read_number(section, "inv_grid_y")?,
+      cells.columns,
+      cells.rows,
+    ))
+  }
+
+  /// The texture every sheet is, whatever its layout.
+  ///
+  /// # Errors
+  ///
+  /// Never in practice: the sheet's own reference makes a valid path.
+  pub fn locate_texture() -> XrfResult<XrayLogicalPath> {
+    XrayAssetType::Dds
+      .get_rules()
+      .ok_or_else(|| XrfError::invalid("textures have no home"))?
+      .locate(INVENTORY_ICON_SHEET_REFERENCE)
+  }
+
+  /// The pixels `cells` of this sheet span.
+  pub const fn get_pixels(&self, cells: &Rect<u32>) -> Rect<u32> {
+    cells.scaled(self.cell_size)
+  }
+
+  /// Reads the layout a resolved `ltx` declares, the vanilla one where it declares none.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the cell declared is no whole number of pixels, as no icon could then be told from another.
+  pub fn read(ltx: &Ltx) -> XrfResult<Self> {
+    let Some(text) = ltx.section(Self::SECTION).and_then(|section| section.get(Self::KEY)) else {
+      return Ok(Self::default());
+    };
+
+    text
+      .trim()
+      .parse::<u32>()
+      .ok()
+      .filter(|cell_size| *cell_size > 0)
+      .map(|cell_size| Self { cell_size })
+      .ok_or_else(|| {
+        XrfError::invalid(format!(
+          "'{text}' is no size of an icon cell: give [{}] {} a whole number of pixels from 1",
+          Self::SECTION,
+          Self::KEY
+        ))
+      })
+  }
+}

@@ -9,6 +9,7 @@ import { IConfigsCommandSignatures } from "#/commands/configs";
 import { IDialogsCommandSignatures } from "#/commands/dialogs";
 import { IExternsCommandSignatures } from "#/commands/externs";
 import { IGamedataCommandSignatures } from "#/commands/gamedata";
+import { IItemsCommandSignatures } from "#/commands/items";
 import { IJobsCommandSignatures } from "#/commands/jobs";
 import { ILevelsCommandSignatures } from "#/commands/levels";
 import { ILevelsBulkRouteSignatures } from "#/commands/levels-bulk";
@@ -35,6 +36,7 @@ export interface IIpcCommandSignatures
     IDialogsCommandSignatures,
     IExternsCommandSignatures,
     IGamedataCommandSignatures,
+    IItemsCommandSignatures,
     IJobsCommandSignatures,
     ILevelsCommandSignatures,
     IRenderCommandSignatures,

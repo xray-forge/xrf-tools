@@ -5,14 +5,21 @@ import {
   EquipmentSpriteMetadata,
   EquipmentSpriteOpen,
 } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
-import {
-  EEquipmentItemKind,
-  EEquipmentSlotClaim,
-  EquipmentSprite,
-  EquipmentSpritePackResult,
-} from "@xrf/ipc/types/xrf-sprite";
+import { Rect } from "@xrf/ipc/types/xrf-math";
+import { EEquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
+
+/**
+ * A rectangle of one unit at the origin.
+ *
+ * @param overrides - What this case varies.
+ * @returns The rectangle.
+ */
+export function mockRect(overrides: Partial<Rect<number>> = {}): Rect<number> {
+  return { x: 0, y: 0, width: 1, height: 1, ...overrides };
+}
 
 /**
  * One section occupying a slot, measured in grid cells.
@@ -31,15 +38,9 @@ export function mockEquipmentSprite(
   return {
     section,
     claim: EEquipmentSlotClaim.PROBABLE,
-    kind: EEquipmentItemKind.OTHER,
-    visual: null,
-    addons: null,
     customIcon: null,
     origin: null,
-    x: 0,
-    y: 0,
-    w: 1,
-    h: 1,
+    cells: mockRect(),
     ...overrides,
   };
 }
@@ -86,6 +87,7 @@ export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMe
     location: mockEquipmentSheetLocation(open),
     configError: null,
     sprites: [],
+    cellSize: VANILLA_ICON_CELL_SIZE,
     ...overrides,
   };
 }

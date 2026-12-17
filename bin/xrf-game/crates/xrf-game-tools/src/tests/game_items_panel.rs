@@ -3,9 +3,11 @@
 use std::sync::{Arc, Mutex};
 
 use xrf_game_devtools::{DevtoolsItems, DevtoolsItemsRequest};
-use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog, GameItemCategory, GameItemPicture};
+use xrf_game_presentation::{GameCatalogItem, GameFrameTimes, GameItemCatalog};
 use xrf_game_server::GameServerLine;
 use xrf_game_settings::{GameSettings, GameSettingsStore};
+use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconSource};
+use xrf_math::Rect;
 
 use crate::devtools::game_items_panel::GameItemsPanel;
 use crate::devtools::game_panel_ask::GamePanelAsk;
@@ -14,19 +16,23 @@ use crate::tests::fixtures::create_lent;
 
 fn catalog() -> Arc<GameItemCatalog> {
   Arc::new(GameItemCatalog::of(vec![GameCatalogItem {
-    section: String::from("medkit"),
-    category: GameItemCategory::Medicine,
+    item: Item {
+      section: String::from("medkit"),
+      category: ItemCategory::Medicine,
+      icon: ItemIcon {
+        cells: ItemCells { columns: 1, rows: 1 },
+        source: ItemIconSource::Sheet {
+          cells: Rect::new(0, 0, 1, 1),
+        },
+      },
+      visual: None,
+      addons: None,
+    },
     class: String::from("II_MEDKI"),
     name: String::from("Medkit"),
     description: vec![String::from("Heals.")],
     weight: 0.5,
     cost: 300,
-    picture: GameItemPicture {
-      x: 0,
-      y: 0,
-      width: 1,
-      height: 1,
-    },
   }]))
 }
 

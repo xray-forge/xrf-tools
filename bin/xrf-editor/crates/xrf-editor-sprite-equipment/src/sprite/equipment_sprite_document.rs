@@ -8,6 +8,7 @@ use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_error::XrfResult;
+use xrf_item::ItemIconSheet;
 use xrf_ltx::Ltx;
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_sprite::EquipmentSprite;
@@ -16,6 +17,13 @@ use xrf_vfs::{XrayAsset, XrayAssetType, XrayLogicalPath, XraySearch};
 use crate::sprite::{
   EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocuments, EquipmentSpriteMetadata, EquipmentSpriteOpen,
 };
+
+/// What a configuration says of a sheet.
+#[derive(Default)]
+struct EquipmentSheetContent {
+  layout: ItemIconSheet,
+  sprites: Vec<EquipmentSprite>,
+}
 
 /// One opened sheet: what the editor is told about it, and the picture it is drawn from.
 pub struct EquipmentSpriteDocument {
@@ -38,10 +46,10 @@ impl EquipmentSpriteDocument {
       .then(|| assets.search_fresh(&open.roots))
       .transpose()?;
     let (preview, location): (DdsPng, EquipmentSheetLocation) = Self::read_sheet(search.as_ref(), &open.sheet)?;
-    let (sprites, config_error): (Vec<EquipmentSprite>, Option<String>) =
-      match Self::read_sprites(search.as_ref(), &open) {
-        Ok(sprites) => (sprites, None),
-        Err(error) => (Vec::new(), Some(error)),
+    let (content, config_error): (EquipmentSheetContent, Option<String>) =
+      match Self::read_content(search.as_ref(), &open) {
+        Ok(content) => (content, None),
+        Err(error) => (EquipmentSheetContent::default(), Some(error)),
       };
 
     Ok(Self {
@@ -49,7 +57,8 @@ impl EquipmentSpriteDocument {
         open,
         location,
         config_error,
-        sprites,
+        sprites: content.sprites,
+        cell_size: content.layout.cell_size,
       },
       preview: Bytes::from(preview.bytes),
     })
@@ -116,14 +125,19 @@ impl EquipmentSpriteDocument {
     read.and_then(|dds| dds.to_png()).map_err(String::from)
   }
 
-  /// Reads the configuration and lists what it puts on the sheet.
-  fn read_sprites(search: Option<&XraySearch>, open: &EquipmentSpriteOpen) -> Result<Vec<EquipmentSprite>, String> {
+  /// Reads the configuration: how it lays the sheet out, and what it puts there.
+  fn read_content(search: Option<&XraySearch>, open: &EquipmentSpriteOpen) -> Result<EquipmentSheetContent, String> {
     let Some(config) = open.config.as_ref() else {
-      return Ok(Vec::new());
+      return Ok(EquipmentSheetContent::default());
     };
 
     Self::read_config(search, open, config)
-      .map(|ltx| EquipmentSprite::new_list_from_ltx(&ltx))
+      .and_then(|ltx| {
+        Ok(EquipmentSheetContent {
+          layout: ItemIconSheet::read(&ltx)?,
+          sprites: EquipmentSprite::new_list_from_ltx(&ltx),
+        })
+      })
       .map_err(|error| format!("Could not read '{}': {error}", config.label()))
   }
 

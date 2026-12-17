@@ -1,11 +1,10 @@
-use crate::catalog::game_item_category::GameItemCategory;
-use crate::catalog::game_item_picture::GameItemPicture;
+use xrf_item::Item;
 
 /// An item section as the catalog lists it: what shows it to a person, never what plays it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameCatalogItem {
-  pub section: String,
-  pub category: GameItemCategory,
+  /// What its section says of it to whoever shows it: its category, its icon, what fits it.
+  pub item: Item,
   /// The `class` key as the section spells it.
   pub class: String,
   /// Its `inv_name` in the tree's language, else the section.
@@ -15,7 +14,6 @@ pub struct GameCatalogItem {
   /// Kilograms (`inv_weight`).
   pub weight: f32,
   pub cost: u32,
-  pub picture: GameItemPicture,
 }
 
 impl GameCatalogItem {

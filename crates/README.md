@@ -70,6 +70,7 @@ README is also its crate's rustdoc page.
 | -------------------------------------------------- | ----------------------------------------------------------- |
 | [xrf-asset-pipeline](xrf-asset-pipeline/README.md) | Decompile a whole gamedata into rawdata and compile it back |
 | [xrf-gamedata](xrf-gamedata/README.md)             | Validate assembled game data and asset references           |
+| [xrf-item](xrf-item/README.md)                     | Read an inventory item: its sort, icon, model and addons    |
 | [xrf-level-source](xrf-level-source/README.md)     | Open a compiled level for a host as data, part by part      |
 | [xrf-material](xrf-material/README.md)             | Resolve THM dependencies and shader alpha behavior          |
 | [xrf-object-visual](xrf-object-visual/README.md)   | Compile SDK `.object` files into models a renderer draws    |

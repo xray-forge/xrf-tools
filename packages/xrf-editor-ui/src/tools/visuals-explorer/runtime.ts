@@ -10,6 +10,7 @@ import { VisualRenderService } from "@/core/visuals/services/visual-render";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 import { IContainerDefinition } from "@/lib/container/container-definition";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemPicturesService } from "@/tools/visuals-explorer/services/visual-item-pictures";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
@@ -27,6 +28,7 @@ export const container: IContainerDefinition = {
     NativeViewportService,
     VisualRenderService,
     VisualIconService,
+    VisualItemPicturesService,
     VisualItemsService,
     {
       token: NATIVE_VIEWPORT_BEHAVIORS,

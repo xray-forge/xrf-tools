@@ -4,17 +4,16 @@ use xrf_collections::HashMap;
 use xrf_game_config::{ConfigFile, ConfigIssues, ConfigReader, ConfigSource};
 use xrf_game_inventory::ItemConfig;
 use xrf_game_server::GameConfigs;
+use xrf_item::{Item, ItemIconSheet};
 use xrf_spawn::{AlifeClass, ClsId};
 use xrf_translation::TranslationTable;
-use xrf_vfs::XraySearch;
+use xrf_vfs::{XrayLogicalPath, XraySearch};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
-use crate::catalog::game_item_category::GameItemCategory;
-use crate::catalog::game_item_picture::GameItemPicture;
 
 /// Every item section a tree can make, as the developer tools and the player's screens show them: by category, then
-/// name, each with its name and description in the tree's language and its picture's cells on the sheet. Read once per
-/// tree, as its host is built; presentation alone, never read by the loop. It holds no pixels: `GameItemIcons` decodes
+/// name, each with its name and description in the tree's language and where its icon comes from. Read once per tree,
+/// as its host is built; presentation alone, never read by the loop. It holds no pixels: `GameItemIcons` decodes
 /// pictures as screens show them.
 #[derive(Debug, Default)]
 pub struct GameItemCatalog {
@@ -22,6 +21,8 @@ pub struct GameItemCatalog {
   items: Vec<GameCatalogItem>,
   /// Each item's index in `items`, by section.
   sections: HashMap<String, usize>,
+  /// How the tree's inventory sheet is laid out, which the icons lying on it are cut by.
+  sheet: ItemIconSheet,
 }
 
 impl GameItemCatalog {
@@ -39,9 +40,9 @@ impl GameItemCatalog {
   const TEXT_DIRECTORY: &'static str = "configs\\text\\";
 
   /// Reads the catalog of `configs` over `search`: every section the spawn list offers (`$spawn`) whose `class` makes
-  /// an inventory item and that spans inventory cells, a weapon's or ammo's variant naming another `parent_section`
-  /// left out and a quest item listed apart, as OpenXRay's spawner sorts them (`CObjectFactory::init_spawn_data`). A
-  /// string table that does not read is logged and leaves names untranslated.
+  /// an inventory item and that has an icon, a weapon's or ammo's variant naming another `parent_section` left out. A
+  /// string table that does not read is logged and leaves names untranslated, and a sheet's layout that does not is
+  /// logged and leaves the sheet read as every X-Ray one is.
   pub(crate) fn read(configs: &GameConfigs, search: &XraySearch) -> Self {
     let started: Instant = Instant::now();
     let system: &ConfigFile = configs.get_system();
@@ -54,7 +55,15 @@ impl GameItemCatalog {
           TranslationTable::default()
         },
       );
-    let catalog: Self = Self::of_system(system, &strings);
+    let mut catalog: Self = Self::of_system(system, &strings, &|path| {
+      search.find(path.as_str()).is_ok_and(|asset| asset.is_some())
+    });
+
+    catalog.sheet = ItemIconSheet::read(system.get_ltx()).unwrap_or_else(|error| {
+      log::error!("The inventory sheet is read with the cells of an X-Ray one: {error}");
+
+      ItemIconSheet::default()
+    });
 
     log::info!(
       "Item catalog: {} items, {} '{language}' strings, read in {:.1?}",
@@ -66,19 +75,28 @@ impl GameItemCatalog {
     catalog
   }
 
-  /// The catalog of `system`'s item sections, their texts looked up in `strings`.
-  pub(crate) fn of_system(system: &ConfigFile, strings: &TranslationTable) -> Self {
+  /// The catalog of `system`'s item sections, their texts looked up in `strings`, `has_file` saying which files the
+  /// tree holds.
+  pub(crate) fn of_system(
+    system: &ConfigFile,
+    strings: &TranslationTable,
+    has_file: &dyn Fn(&XrayLogicalPath) -> bool,
+  ) -> Self {
     let mut issues: ConfigIssues = ConfigIssues::default();
     let mut items: Vec<GameCatalogItem> = system
       .get_section_names()
-      .filter_map(|name| Self::read_item(system.read_section(name, &mut issues)?, strings))
+      .filter_map(|name| {
+        Self::read_item(system.read_section(name, &mut issues)?, strings, || {
+          Item::read(system.get_ltx(), name, has_file)
+        })
+      })
       .collect();
 
     items.sort_by(|left, right| {
-      (left.category, left.name.to_lowercase(), &left.section).cmp(&(
-        right.category,
+      (left.item.category, left.name.to_lowercase(), &left.item.section).cmp(&(
+        right.item.category,
         right.name.to_lowercase(),
-        &right.section,
+        &right.item.section,
       ))
     });
 
@@ -90,10 +108,19 @@ impl GameItemCatalog {
     let sections: HashMap<String, usize> = items
       .iter()
       .enumerate()
-      .map(|(index, item)| (item.section.clone(), index))
+      .map(|(index, item)| (item.item.section.clone(), index))
       .collect();
 
-    Self { items, sections }
+    Self {
+      items,
+      sections,
+      sheet: ItemIconSheet::default(),
+    }
+  }
+
+  /// How the tree's inventory sheet is laid out.
+  pub(crate) fn get_sheet(&self) -> ItemIconSheet {
+    self.sheet
   }
 
   /// Every item, in listing order.
@@ -120,10 +147,14 @@ impl GameItemCatalog {
   }
 
   /// The item `section` lists, its texts looked up in `strings` (an untranslated name shows the section, an
-  /// untranslated description none, never a string's ID) and its weight, cost and quest flag as the inventory
-  /// reads them (`ItemConfig::read`), so the lists never show a value play reads apart; `None` for one making no
-  /// inventory item, spanning no cell, or a weapon's variant.
-  fn read_item(mut section: ConfigReader<'_, '_>, strings: &TranslationTable) -> Option<GameCatalogItem> {
+  /// untranslated description none, never a string's ID) and its weight and cost as the inventory
+  /// reads them (`ItemConfig::read`), so the lists never show a value play reads apart, the rest
+  /// as `read` does; `None` for one making no inventory item, having no icon, or a weapon's variant.
+  fn read_item(
+    mut section: ConfigReader<'_, '_>,
+    strings: &TranslationTable,
+    read: impl FnOnce() -> Option<Item>,
+  ) -> Option<GameCatalogItem> {
     let class: &str = section.get_text("class")?.trim();
     let kind: AlifeClass = AlifeClass::from_cls_id(&ClsId::from_class_name(class)?);
 
@@ -134,15 +165,10 @@ impl GameItemCatalog {
     section.get_text(Self::SPAWN_KEY)?;
 
     let name: &str = section.get_name();
-    let picture: GameItemPicture = GameItemPicture::read(&mut section)?;
+    let item: Item = read()?;
     let config: ItemConfig = ItemConfig::read(&mut section, kind);
-    let category: GameItemCategory = if config.is_quest {
-      GameItemCategory::Quest
-    } else {
-      GameItemCategory::detect(section.get_text("kind"), section.get_text("weapon_class"), class)
-    };
 
-    if category.is_weapon()
+    if item.category.is_weapon()
       && section
         .get_text("parent_section")
         .is_some_and(|parent| parent.trim() != name)
@@ -151,8 +177,7 @@ impl GameItemCatalog {
     }
 
     Some(GameCatalogItem {
-      section: name.to_owned(),
-      category,
+      item,
       class: class.to_owned(),
       name: section
         .get_text("inv_name")
@@ -166,7 +191,6 @@ impl GameItemCatalog {
         .unwrap_or_default(),
       weight: config.weight,
       cost: config.cost,
-      picture,
     })
   }
 }

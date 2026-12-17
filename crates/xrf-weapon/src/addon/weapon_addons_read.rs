@@ -1,4 +1,5 @@
 use xrf_ltx::{Ltx, Section};
+use xrf_math::Vector2d;
 use xrf_text::read_engine_integer;
 
 use crate::addon::{
@@ -10,6 +11,10 @@ impl WeaponAddons {
   /// The bones a modular weapon shows without a scope, such as its iron sights, and with one, such as its mount.
   const SCOPED_HIDE_BONE: &'static str = "wpn_scoped_hide";
   const SCOPED_UNHIDE_BONE: &'static str = "wpn_scoped_unhide";
+
+  /// What a config counts an addon's offset in: fiftieths of a cell, the pixels of the sheets it was written for, which
+  /// stay so whatever a sheet's pixels are.
+  const OFFSET_UNITS: f32 = 50.0;
 
   /// Reads the addons of the weapon `section` of a resolved `ltx`. What cannot be read is told to `report` by its key
   /// and left out, a status as [`WeaponAddonStatus::Disabled`].
@@ -120,8 +125,10 @@ impl WeaponAddons {
 
     Some(WeaponAddon {
       section: Self::read_text(holder, name, report).map(String::from)?,
-      x: Self::read_number(holder, x, report)?,
-      y: Self::read_number(holder, y, report)?,
+      offset: Vector2d::new(
+        Self::read_number(holder, x, report)? as f32 / Self::OFFSET_UNITS,
+        Self::read_number(holder, y, report)? as f32 / Self::OFFSET_UNITS,
+      ),
     })
   }
 

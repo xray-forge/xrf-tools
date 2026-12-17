@@ -43,6 +43,7 @@ xrf-game-server = { workspace = true }
 xrf-game-settings = { workspace = true }
 xrf-game-state = { workspace = true }
 xrf-game-wire = { workspace = true }
+xrf-item = { workspace = true }
 xrf-logging = { workspace = true }
 xrf-math = { workspace = true }
 xrf-profiler = { workspace = true }

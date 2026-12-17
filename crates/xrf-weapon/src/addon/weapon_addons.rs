@@ -4,7 +4,7 @@ use crate::addon::{WeaponAddonKind, WeaponAddonSlot, WeaponBoneVisibility};
 
 /// The addons a weapon takes, as `CWeapon::Load` reads them.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeaponAddons {
   /// One of every kind, in the order of [`WEAPON_ADDON_KINDS`](crate::WEAPON_ADDON_KINDS).

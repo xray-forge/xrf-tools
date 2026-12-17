@@ -4,11 +4,10 @@ import { Container } from "@wirestate/core";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EWeaponAddonKind, EWeaponAddonStatus } from "@xrf/ipc/types/xrf-weapon";
 
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import {
   mockLoadedVisual,
   mockSelectedVisual,
@@ -20,6 +19,7 @@ import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockWeaponAddonSlot } from "@/tools/visuals-explorer/fixtures/visual-addons.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
+import { mockItem } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
   toUnfinishedVisualIcon,
@@ -65,7 +65,7 @@ describe("VisualIconPanel", () => {
     expect(render.getByText("500 × 200 pixels")).toBeInTheDocument();
   });
 
-  it("shows the sheet's icon beside the model's where the model was opened as an item", async () => {
+  it("shows the item's icon beside the model's where the model was opened as an item", async () => {
     const container: Container = mockVisualIconContainer();
 
     mockIpcCommands({
@@ -78,8 +78,8 @@ describe("VisualIconPanel", () => {
 
     await act(async () =>
       container.get(VisualItemsService).open({
+        ...mockItem("wpn_pm"),
         isModelFound: true,
-        sprite: mockEquipmentSprite("wpn_pm", { w: 2 }),
         visual: "meshes\\wpn\\wpn_pm.ogf",
       })
     );
@@ -106,15 +106,17 @@ describe("VisualIconPanel", () => {
 
     await act(async () =>
       container.get(VisualItemsService).open({
-        isModelFound: true,
-        sprite: mockEquipmentSprite("wpn_ak74", {
+        ...mockItem("wpn_ak74", {
           addons: {
             slots: [
-              mockWeaponAddonSlot(EWeaponAddonKind.SCOPE, { addons: [{ section: "wpn_addon_scope", x: 47, y: 0 }] }),
+              mockWeaponAddonSlot(EWeaponAddonKind.SCOPE, {
+                addons: [{ section: "wpn_addon_scope", offset: { x: 0.94, y: 0 } }],
+              }),
               mockWeaponAddonSlot(EWeaponAddonKind.SILENCER, { status: EWeaponAddonStatus.DISABLED }),
             ],
           },
         }),
+        isModelFound: true,
         visual: "meshes\\wpn\\wpn_ak74.ogf",
       })
     );
@@ -176,7 +178,7 @@ describe("VisualIconPanel", () => {
     act(() =>
       service.setSettings({
         ...service.settings,
-        density: 4 * INVENTORY_ICON_GRID_SQUARE_BASE,
+        density: 4 * VANILLA_ICON_CELL_SIZE,
         look: { ...look, rim: { ...look.rim, color: [0, 0, 1], intensity: 5 } },
         yaw: 10,
       })

@@ -16,4 +16,6 @@ pub struct EquipmentSpriteMetadata {
   pub config_error: Option<String>,
   /// Every section occupying a slot on the sheet, in the order the configuration declares them.
   pub sprites: Vec<EquipmentSprite>,
+  /// Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it.
+  pub cell_size: u32,
 }

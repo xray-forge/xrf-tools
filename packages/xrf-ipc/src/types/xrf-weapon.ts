@@ -1,5 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { Vector2d } from "#/types/xrf-math";
+
 /** Every addon kind, in the order the engine dresses a weapon. */
 export const WEAPON_ADDON_KINDS: Array<WeaponAddonKindEntry> = [
   { bones: ["wpn_scope"], kind: "scope", label: "Scope" },
@@ -11,9 +13,8 @@ export const WEAPON_ADDON_KINDS: Array<WeaponAddonKindEntry> = [
 export type WeaponAddon = {
   /** The item's section (`scope_name`, `silencer_name`, `grenade_launcher_name`). */
   section: string;
-  /** Where its icon lies over the weapon's, from that one's top left corner, in pixels of a sheet with 50 to a cell. */
-  x: number;
-  y: number;
+  /** Where its icon lies over the weapon's, from that one's top left corner, in inventory cells. */
+  offset: Vector2d;
 };
 
 /** A bone of a weapon's model that an addon shows or hides, with every bone under it. */

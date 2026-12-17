@@ -11,6 +11,7 @@ import { Nullable } from "@xrf/types";
 import { AssetService } from "@/core/assets/services";
 import { mockEquipmentSpriteMetadata, mockEquipmentSpriteOpen } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
+import { mockImageLoading } from "@/fixtures/mocks/image.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockInjectedService } from "@/fixtures/utils/container";
 
@@ -34,23 +35,7 @@ function createService(): { service: SpriteEquipmentEditorService; assets: Asset
 
   mockIpcBulkRoutes({ [ESpriteEquipmentBulkRoute.READ_PREVIEW]: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) });
 
-  // jsdom never loads an image, so `onload` would never fire and the decode would hang. Resolving on
-  // assignment keeps the url visible as `src`, which is what these assertions are about.
-  global.Image = class {
-    public onload: Nullable<() => void> = null;
-    public onerror: Nullable<() => void> = null;
-
-    private source: string = "";
-
-    public get src(): string {
-      return this.source;
-    }
-
-    public set src(value: string) {
-      this.source = value;
-      queueMicrotask(() => this.onload?.());
-    }
-  } as unknown as typeof Image;
+  mockImageLoading();
 
   return {
     assets: container.get(AssetService),

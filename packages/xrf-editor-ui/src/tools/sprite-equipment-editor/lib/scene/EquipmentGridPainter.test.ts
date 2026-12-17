@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { EEquipmentSlotClaim } from "@xrf/ipc/types/xrf-sprite";
 
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { toEquipmentLayout } from "@/core/sprite-equipment/lib";
 
 import { IEquipmentGridPalette } from "./equipment-grid-palette";
@@ -68,8 +68,8 @@ describe("paintEquipmentGrid", () => {
       context,
       mockFrame({
         layout: toEquipmentLayout(1000, 500, 50, [
-          mockEquipmentSprite("wpn_ak74", { x: 2, y: 1, w: 3, h: 2 }),
-          mockEquipmentSprite("wpn_pm", { x: 6, y: 0, claim: EEquipmentSlotClaim.DECLARED }),
+          mockEquipmentSprite("wpn_ak74", { cells: mockRect({ x: 2, y: 1, width: 3, height: 2 }) }),
+          mockEquipmentSprite("wpn_pm", { cells: mockRect({ x: 6, y: 0 }), claim: EEquipmentSlotClaim.DECLARED }),
         ]),
       })
     );
@@ -85,7 +85,9 @@ describe("paintEquipmentGrid", () => {
     paintEquipmentGrid(
       context,
       mockFrame({
-        layout: toEquipmentLayout(1000, 500, 50, [mockEquipmentSprite("over_the_edge", { x: 21 })]),
+        layout: toEquipmentLayout(1000, 500, 50, [
+          mockEquipmentSprite("over_the_edge", { cells: mockRect({ x: 21 }) }),
+        ]),
       })
     );
 
@@ -144,7 +146,9 @@ describe("paintEquipmentGrid", () => {
       context,
       mockFrame({
         isOccupancyVisible: false,
-        layout: toEquipmentLayout(1000, 500, 50, [mockEquipmentSprite("wpn_ak74", { x: 2, y: 1, w: 3, h: 2 })]),
+        layout: toEquipmentLayout(1000, 500, 50, [
+          mockEquipmentSprite("wpn_ak74", { cells: mockRect({ x: 2, y: 1, width: 3, height: 2 }) }),
+        ]),
       })
     );
 
@@ -159,7 +163,9 @@ describe("paintEquipmentGrid", () => {
       context,
       mockFrame({
         isOccupancyVisible: false,
-        layout: toEquipmentLayout(1000, 500, 50, [mockEquipmentSprite("over_the_edge", { x: 21 })]),
+        layout: toEquipmentLayout(1000, 500, 50, [
+          mockEquipmentSprite("over_the_edge", { cells: mockRect({ x: 21 }) }),
+        ]),
       })
     );
 

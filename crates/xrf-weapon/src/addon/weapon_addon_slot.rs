@@ -4,7 +4,7 @@ use crate::addon::{WeaponAddon, WeaponAddonBone, WeaponAddonKind, WeaponAddonSta
 
 /// A weapon's place for one kind of addon.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WeaponAddonSlot {
   pub kind: WeaponAddonKind,

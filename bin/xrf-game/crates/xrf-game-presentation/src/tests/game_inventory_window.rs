@@ -4,12 +4,12 @@ use xrf_game_inventory::{InventoryCommand, ItemPlace};
 use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameQuickModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
+use xrf_item::{Item, ItemCategory, ItemCells, ItemIcon, ItemIconSource};
+use xrf_math::Rect;
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_category::GameItemCategory;
 use crate::catalog::game_item_icons::GameItemIcons;
-use crate::catalog::game_item_picture::GameItemPicture;
 use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_player_ask::GamePlayerAsk;
 
@@ -45,19 +45,23 @@ fn inventory() -> GameInventoryModel {
 /// A catalog listing the bread alone.
 fn catalog() -> GameItemCatalog {
   GameItemCatalog::of(vec![GameCatalogItem {
-    section: String::from("bread"),
-    category: GameItemCategory::Food,
+    item: Item {
+      section: String::from("bread"),
+      category: ItemCategory::Food,
+      icon: ItemIcon {
+        cells: ItemCells { columns: 1, rows: 1 },
+        source: ItemIconSource::Sheet {
+          cells: Rect::new(2, 1, 1, 1),
+        },
+      },
+      visual: None,
+      addons: None,
+    },
     class: String::from("II_FOOD"),
     name: String::from("Bread loaf"),
     description: vec![String::from("Fresh.")],
     weight: 0.3,
     cost: 10,
-    picture: GameItemPicture {
-      x: 2,
-      y: 1,
-      width: 1,
-      height: 1,
-    },
   }])
 }
 

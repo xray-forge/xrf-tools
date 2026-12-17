@@ -1,17 +1,17 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::HostFileName;
+use xrf_math::Rect;
 use xrf_xml::XmlElement;
 
 use crate::description::{
   XML_ATTRIBUTE_HEIGHT, XML_ATTRIBUTE_ID, XML_ATTRIBUTE_WIDTH, XML_ATTRIBUTE_X, XML_ATTRIBUTE_Y,
 };
-use crate::sheet::SpriteRect;
 
 /// One sprite a texture description declares.
 pub(crate) struct TextureSpriteDescriptor {
   pub(crate) id: String,
-  pub(crate) rect: SpriteRect,
+  pub(crate) rect: Rect<u32>,
 }
 
 impl TextureSpriteDescriptor {
@@ -19,14 +19,14 @@ impl TextureSpriteDescriptor {
   /// have.
   pub(crate) fn new_optional_from_node(node: &XmlElement) -> Option<Self> {
     let id: &str = node.find_attribute(XML_ATTRIBUTE_ID)?;
-    let rect: SpriteRect = SpriteRect {
+    let rect: Rect<u32> = Rect {
       x: Self::read_pixels(node, XML_ATTRIBUTE_X)?,
       y: Self::read_pixels(node, XML_ATTRIBUTE_Y)?,
-      w: Self::read_pixels(node, XML_ATTRIBUTE_WIDTH)?,
-      h: Self::read_pixels(node, XML_ATTRIBUTE_HEIGHT)?,
+      width: Self::read_pixels(node, XML_ATTRIBUTE_WIDTH)?,
+      height: Self::read_pixels(node, XML_ATTRIBUTE_HEIGHT)?,
     };
 
-    (rect.w > 0 && rect.h > 0).then(|| Self {
+    (rect.width > 0 && rect.height > 0).then(|| Self {
       id: String::from(id),
       rect,
     })

@@ -21,6 +21,7 @@ xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-chunk = { workspace = true }
+xrf-dds = { workspace = true }
 xrf-editable-object = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }
@@ -33,6 +34,7 @@ xrf-ogf = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
 xrf-renderer-host = { workspace = true }
+xrf-texture = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }

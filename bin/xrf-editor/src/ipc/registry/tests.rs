@@ -66,7 +66,7 @@ fn every_job_kind_is_unique_and_carries_its_domains_prefix() {
 #[test]
 fn every_bulk_route_is_served_at_its_plugin_and_name() {
   let routes: TransportRoutes<AppHandle> = transport_routes();
-  let paths: [&str; 8] = [
+  let paths: [&str; 9] = [
     "archives/read_entry",
     "archives/read_texture",
     "assets/read_asset",
@@ -75,6 +75,7 @@ fn every_bulk_route_is_served_at_its_plugin_and_name() {
     "sprite-equipment/read_preview",
     "textures/read_candidate",
     "textures/read_texels",
+    "visuals/capture_icon",
   ];
 
   assert_eq!(routes.len(), paths.len());

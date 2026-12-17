@@ -14,7 +14,7 @@ use xrf_game_server::{
   GameSaveArguments, GameSaveCommand, GameSimulation,
 };
 use xrf_game_state::GameFrame;
-use xrf_game_ui::{UiMainMenu, UiSaves};
+use xrf_game_ui::{UiItemPictureView, UiMainMenu, UiSaves};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
@@ -344,6 +344,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
 
       self.item_icons.update(
         host.map(|host| host.parts.get_items()),
+        UiItemPictureView::get_density(Self::read_view(context.window).get_scale()),
         || host.and_then(|host| host.game.get_file_system().search().ok()),
         self.host.get_images(),
       );

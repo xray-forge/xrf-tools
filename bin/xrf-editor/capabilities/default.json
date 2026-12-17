@@ -25,6 +25,7 @@
     "dialogs:default",
     "externs:default",
     "gamedata:default",
+    "items:default",
     "jobs:default",
     "levels:default",
     "render:default",

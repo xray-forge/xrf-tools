@@ -1,10 +1,10 @@
 use xrf_error::XrfResult;
 use xrf_extension::XrayExtension;
 use xrf_fs::HostRelativePath;
+use xrf_math::Rect;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::description::TextureSpriteDescriptor;
-use crate::sheet::SpriteRect;
 
 /// One sheet a texture description declares, and the sprites on it.
 pub(crate) struct TextureFileDescriptor {
@@ -46,7 +46,7 @@ impl TextureFileDescriptor {
   }
 
   /// Where each sprite sits on the sheet, in sprite order.
-  pub(crate) fn list_rects(&self) -> impl Iterator<Item = SpriteRect> {
+  pub(crate) fn list_rects(&self) -> impl Iterator<Item = Rect<u32>> {
     self.sprites.iter().map(|sprite| sprite.rect)
   }
 }
@@ -54,14 +54,14 @@ impl TextureFileDescriptor {
 #[cfg(test)]
 mod tests {
   use std::path::PathBuf;
+  use xrf_math::Rect;
 
   use crate::description::{TextureFileDescriptor, TextureSpriteDescriptor};
-  use crate::sheet::SpriteRect;
 
   fn sprite_of(id: &str) -> TextureSpriteDescriptor {
     TextureSpriteDescriptor {
       id: String::from(id),
-      rect: SpriteRect { x: 0, y: 0, w: 4, h: 4 },
+      rect: Rect::new(0, 0, 4, 4),
     }
   }
 

@@ -2,6 +2,7 @@ use bytes::Bytes;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
+use xrf_item::ItemIconSheet;
 use xrf_job::ExecutionRequest;
 use xrf_vfs::XrayRoots;
 
@@ -27,6 +28,7 @@ fn document(bytes: &'static [u8]) -> EquipmentSpriteDocument {
       location: EquipmentSheetLocation::of_file("equipment.dds"),
       config_error: None,
       sprites: Vec::new(),
+      cell_size: ItemIconSheet::default().cell_size,
     },
     preview: Bytes::from_static(bytes),
   }

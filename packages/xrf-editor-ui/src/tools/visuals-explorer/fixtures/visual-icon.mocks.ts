@@ -9,6 +9,7 @@ import { VisualRenderService } from "@/core/visuals/services/visual-render";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 import { mockContainer } from "@/fixtures/utils/container";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { VisualItemPicturesService } from "@/tools/visuals-explorer/services/visual-item-pictures";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
@@ -25,6 +26,7 @@ export function mockVisualIconContainer(): Container {
     VisualRenderService,
     VisualIconService,
     VisualsBrowseService,
+    VisualItemPicturesService,
     VisualItemsService,
     {
       factory: (bound: Container) => [bound.get(VisualRenderService), bound.get(VisualIconService)],

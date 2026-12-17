@@ -29,6 +29,7 @@ xrf-editor-core = { workspace = true }
 xrf-editor-dialogs = { workspace = true }
 xrf-editor-externs = { workspace = true }
 xrf-editor-gamedata = { workspace = true }
+xrf-editor-items = { workspace = true }
 xrf-editor-levels = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-editor-spawn = { workspace = true }
@@ -75,6 +76,7 @@ typescript-bindings = [
   "xrf-editor-dialogs/typescript-bindings",
   "xrf-editor-externs/typescript-bindings",
   "xrf-editor-gamedata/typescript-bindings",
+  "xrf-editor-items/typescript-bindings",
   "xrf-editor-levels/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
   "xrf-editor-spawn/typescript-bindings",

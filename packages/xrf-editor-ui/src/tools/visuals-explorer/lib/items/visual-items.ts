@@ -1,44 +1,43 @@
-import { EQUIPMENT_ITEM_KINDS, EquipmentItemKindEntry, EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { Item, ITEM_CATEGORIES, ItemCategoryEntry } from "@xrf/ipc/types/xrf-item";
 import { XrayAsset, XrayLogicalPath } from "@xrf/ipc/types/xrf-vfs";
 import { ITreeNode } from "@xrf/ui/tree";
 
-/** An item of the configs: its place on the inventory sheet, and the model it lies in the world as. */
-export interface IVisualItem {
-  sprite: EquipmentSprite;
+/** An item of the configs that names a model, which its icon can be made from. */
+export interface IVisualItem extends Item {
   visual: XrayLogicalPath;
   /** Whether the browsed roots hold that model. */
   isModelFound: boolean;
 }
 
 /**
- * @param sprites - Every section placed on the inventory sheet.
+ * @param items - Every item of the configs.
  * @param visuals - Every model of the browsed roots.
  * @returns Those naming a model, by section name.
  */
 export function listVisualItems(
-  sprites: ReadonlyArray<EquipmentSprite>,
+  items: ReadonlyArray<Item>,
   visuals: ReadonlyArray<XrayAsset>
-): Array<IVisualItem> {
+): ReadonlyArray<IVisualItem> {
   const held: ReadonlySet<string> = new Set(visuals.map((asset: XrayAsset) => asset.logicalPath));
 
-  return sprites
-    .flatMap((sprite: EquipmentSprite): Array<IVisualItem> =>
-      sprite.visual ? [{ isModelFound: held.has(sprite.visual), sprite, visual: sprite.visual }] : []
+  return items
+    .flatMap((item: Item): Array<IVisualItem> =>
+      item.visual ? [{ ...item, isModelFound: held.has(item.visual), visual: item.visual }] : []
     )
-    .sort((left: IVisualItem, right: IVisualItem) => left.sprite.section.localeCompare(right.sprite.section));
+    .sort((left: IVisualItem, right: IVisualItem) => left.section.localeCompare(right.section));
 }
 
 /**
- * @param items - Items in the order each kind lists them.
- * @returns A row for each kind there are items of, holding theirs, each named by its section.
+ * @param items - Items in the order each category lists them.
+ * @returns A row for each category there are items of, holding theirs, each named by its section.
  */
 export function toVisualItemTree(items: ReadonlyArray<IVisualItem>): Array<ITreeNode<IVisualItem>> {
-  return EQUIPMENT_ITEM_KINDS.map(({ kind, label }: EquipmentItemKindEntry): ITreeNode<IVisualItem> => ({
+  return ITEM_CATEGORIES.map(({ category, label }: ItemCategoryEntry): ITreeNode<IVisualItem> => ({
     children: items
-      .filter((item: IVisualItem) => item.sprite.kind === kind)
-      .map((item: IVisualItem) => ({ id: item.sprite.section, label: item.sprite.section, payload: item })),
+      .filter((item: IVisualItem) => item.category === category)
+      .map((item: IVisualItem) => ({ id: item.section, label: item.section, payload: item })),
     // No section is named with a colon, which an LTX header reads as its parents'.
-    id: `kind:${kind}`,
+    id: `category:${category}`,
     label,
   })).filter((node: ITreeNode<IVisualItem>) => node.children?.length);
 }

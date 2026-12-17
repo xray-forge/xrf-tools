@@ -4,6 +4,14 @@ use crate::item::ui_item_picture::UiItemPicture;
 pub struct UiItemPictureView;
 
 impl UiItemPictureView {
+  /// Points a picture's grid cell is drawn at, before a picture too big for its room is scaled down.
+  pub const CELL: f32 = 24.0;
+
+  /// The pixels a cell is drawn over on a screen of `scale` pixels a point: the most a picture can show.
+  pub fn get_density(scale: f32) -> u32 {
+    (Self::CELL * scale).ceil() as u32
+  }
+
   /// The size `picture` is drawn at with cells of `cell` points, scaled down to fit `room` and keep its shape.
   pub fn get_size(picture: &UiItemPicture, cell: f32, room: egui::Vec2) -> egui::Vec2 {
     let size: egui::Vec2 = egui::vec2(picture.cells[0] as f32, picture.cells[1] as f32) * cell;

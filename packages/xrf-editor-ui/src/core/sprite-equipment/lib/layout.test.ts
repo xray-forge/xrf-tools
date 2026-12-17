@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 
-import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { IEquipmentLayout, toEquipmentLayout } from "@/core/sprite-equipment/lib";
 
 function mockLayout(sprites: Array<EquipmentSprite>): IEquipmentLayout {
@@ -14,7 +14,9 @@ function getSectionsAt(layout: IEquipmentLayout, row: number, column: number): A
 
 describe("toEquipmentLayout", () => {
   it("covers every cell a rectangle spans", () => {
-    const layout: IEquipmentLayout = mockLayout([mockEquipmentSprite("wpn_ak74", { x: 2, y: 1, w: 3, h: 2 })]);
+    const layout: IEquipmentLayout = mockLayout([
+      mockEquipmentSprite("wpn_ak74", { cells: mockRect({ x: 2, y: 1, width: 3, height: 2 }) }),
+    ]);
 
     expect(getSectionsAt(layout, 1, 2)).toEqual(["wpn_ak74"]);
     expect(getSectionsAt(layout, 2, 4)).toEqual(["wpn_ak74"]);
@@ -25,7 +27,7 @@ describe("toEquipmentLayout", () => {
   it("keeps every section sharing a slot, in declaration order", () => {
     // The `_nimble` and `_snag` variants inherit their base weapon's position, so several sections legitimately claim
     // one slot. A cell that answers only the last of them cannot explain what is drawn there.
-    const slot = { x: 2, y: 1, w: 2, h: 2 };
+    const slot = { cells: mockRect({ x: 2, y: 1, width: 2, height: 2 }) };
     const layout: IEquipmentLayout = mockLayout([
       mockEquipmentSprite("wpn_ak74", slot),
       mockEquipmentSprite("wpn_ak74_nimble", slot),
@@ -44,8 +46,8 @@ describe("toEquipmentLayout", () => {
   it("keeps rectangles that leave the sheet rather than discarding them", () => {
     const layout: IEquipmentLayout = mockLayout([
       mockEquipmentSprite("inside"),
-      mockEquipmentSprite("over_the_right_edge", { x: 19, w: 3 }),
-      mockEquipmentSprite("below_the_bottom_edge", { y: 9, h: 3 }),
+      mockEquipmentSprite("over_the_right_edge", { cells: mockRect({ x: 19, width: 3 }) }),
+      mockEquipmentSprite("below_the_bottom_edge", { cells: mockRect({ y: 9, height: 3 }) }),
     ]);
 
     expect(layout.outside.map((it: EquipmentSprite) => it.section)).toEqual([
@@ -61,8 +63,8 @@ describe("toEquipmentLayout", () => {
     // The guarantee the layout exists for. A lattice narrower than its own sprites folds one cell onto another, and
     // a cell then answers with a neighbour's sections instead of its own.
     const layout: IEquipmentLayout = mockLayout([
-      mockEquipmentSprite("wide", { x: 25 }),
-      mockEquipmentSprite("second_row", { x: 5, y: 1 }),
+      mockEquipmentSprite("wide", { cells: mockRect({ x: 25 }) }),
+      mockEquipmentSprite("second_row", { cells: mockRect({ x: 5, y: 1 }) }),
     ]);
 
     expect(layout.grid.columns).toBe(26);

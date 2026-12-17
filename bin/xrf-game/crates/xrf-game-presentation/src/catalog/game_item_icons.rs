@@ -6,10 +6,10 @@ use std::thread;
 use xrf_collections::HashMap;
 use xrf_error::XrfResult;
 use xrf_game_overlay::{OverlayImage, OverlayImageLease, OverlayImages};
+use xrf_item::ItemIcon;
 use xrf_vfs::XraySearch;
 
 use crate::catalog::game_item_catalog::GameItemCatalog;
-use crate::catalog::game_item_picture::GameItemPicture;
 use crate::catalog::game_item_pictures::GameItemPictures;
 
 /// Item pictures as the overlay's screens show them, by URI: a screen asks for a picture's URI as it draws an item, and
@@ -20,11 +20,13 @@ use crate::catalog::game_item_pictures::GameItemPictures;
 pub struct GameItemIcons {
   /// The catalog pictures are decoded for; another one starts over.
   catalog: Option<Arc<GameItemCatalog>>,
+  /// The most pixels a cell of a picture spans, as they are decoded; another density starts over.
+  density: u32,
   /// The worker decoding the catalog's tree's pictures; `None` without a catalog or a tree to read.
   loader: Option<GameItemIconLoader>,
-  icons: HashMap<GameItemPicture, GameItemIcon>,
+  icons: HashMap<ItemIcon, GameItemIcon>,
   /// Pictures asked for since the last update, by screens holding the icons shared.
-  asked: RefCell<Vec<GameItemPicture>>,
+  asked: RefCell<Vec<ItemIcon>>,
   /// Updates so far, the clock a picture's last use is told by.
   updates: u64,
 }
@@ -35,7 +37,7 @@ impl GameItemIcons {
 
   /// The URI `picture` is shown at, `None` while it decodes or where it does not; asks for it either way, so asking
   /// each build a picture is drawn keeps it.
-  pub fn find_uri(&self, picture: &GameItemPicture) -> Option<&str> {
+  pub fn find_uri(&self, picture: &ItemIcon) -> Option<&str> {
     self.asked.borrow_mut().push(picture.clone());
 
     match self.icons.get(picture) {
@@ -44,23 +46,26 @@ impl GameItemIcons {
     }
   }
 
-  /// Updates for a build with `catalog` and its tree's `search`, leasing from `images`: starts over for another
-  /// catalog, leases pictures decoded since, asks those asked for and never seen, and lets go those unasked for long.
+  /// Updates for a build with `catalog` and its tree's `search`, leasing from `images` pictures of at most `density`
+  /// pixels a cell: starts over for another catalog or density, leases pictures decoded since, asks those asked for and
+  /// never seen, and lets go those unasked for long.
   pub(crate) fn update(
     &mut self,
     catalog: Option<&Arc<GameItemCatalog>>,
+    density: u32,
     search: impl FnOnce() -> Option<XraySearch>,
     images: &OverlayImages,
   ) {
     self.updates += 1;
 
-    if self.catalog.as_ref().map(Arc::as_ptr) != catalog.map(Arc::as_ptr) {
+    if self.density != density || self.catalog.as_ref().map(Arc::as_ptr) != catalog.map(Arc::as_ptr) {
       self.catalog = catalog.cloned();
+      self.density = density;
       self.icons.clear();
       self.asked.get_mut().clear();
       self.loader = catalog
-        .and_then(|_| search())
-        .and_then(|search| GameItemIconLoader::start(GameItemPictures::new(search)));
+        .and_then(|catalog| Some(GameItemPictures::new(search()?, catalog.get_sheet(), density)))
+        .and_then(GameItemIconLoader::start);
     }
 
     let Some(loader) = &self.loader else {
@@ -77,7 +82,7 @@ impl GameItemIcons {
         },
         Ok(None) => GameItemIcon::Failed,
         Err(error) => {
-          log::debug!("An item picture does not decode: {error}");
+          log::warn!("An item shows no picture, as it does not decode: {error}");
 
           GameItemIcon::Failed
         }
@@ -119,20 +124,20 @@ enum GameItemIcon {
 
 /// The worker thread decoding pictures in the order asked, ending as it is dropped.
 struct GameItemIconLoader {
-  asks: Sender<GameItemPicture>,
+  asks: Sender<ItemIcon>,
   answers: Receiver<GameItemIconAnswer>,
 }
 
 /// A picture decoded, or why it was not.
 struct GameItemIconAnswer {
-  picture: GameItemPicture,
+  picture: ItemIcon,
   image: XrfResult<OverlayImage>,
 }
 
 impl GameItemIconLoader {
   /// Starts the worker over `pictures`; `None`, logged, when its thread does not start.
   fn start(mut pictures: GameItemPictures) -> Option<Self> {
-    let (asks, asked): (Sender<GameItemPicture>, Receiver<GameItemPicture>) = mpsc::channel();
+    let (asks, asked): (Sender<ItemIcon>, Receiver<ItemIcon>) = mpsc::channel();
     let (answer, answers): (Sender<GameItemIconAnswer>, Receiver<GameItemIconAnswer>) = mpsc::channel();
 
     thread::Builder::new()
@@ -153,7 +158,7 @@ impl GameItemIconLoader {
   }
 
   /// Asks for `picture`; false once the worker stopped.
-  fn ask(&self, picture: GameItemPicture) -> bool {
+  fn ask(&self, picture: ItemIcon) -> bool {
     self.asks.send(picture).is_ok()
   }
 

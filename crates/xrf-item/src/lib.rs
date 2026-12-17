@@ -1,0 +1,13 @@
+#![doc = include_str!("../README.md")]
+
+mod icon;
+mod item;
+
+#[cfg(test)]
+mod tests;
+
+pub use crate::icon::{
+  INVENTORY_ICON_SHEET_REFERENCE, ItemCells, ItemIcon, ItemIconSheet, ItemIconSource, RENDERED_ITEM_ICON_DIRECTORY,
+  VANILLA_ICON_CELL_SIZE,
+};
+pub use crate::item::{ITEM_CATEGORIES, Item, ItemCategory, ItemCategoryEntry};

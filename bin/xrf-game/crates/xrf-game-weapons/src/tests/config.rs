@@ -1,4 +1,5 @@
 use xrf_game_contract::Difficulty;
+use xrf_math::Vector2d;
 use xrf_math::glam::Vec3;
 use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisibility};
 
@@ -183,8 +184,7 @@ fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
       WeaponAddonKind::Scope,
       &vec![WeaponAddon {
         section: String::from("wpn_addon_scope"),
-        x: 47,
-        y: 0,
+        offset: Vector2d::new(0.94, 0.0),
       }]
     )
   );

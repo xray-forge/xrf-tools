@@ -13,6 +13,6 @@ pub(crate) struct SpriteEquipmentPackRequest {
   pub output_path: PathBuf,
   /// `system.ltx` declaring which icons exist and where they sit.
   pub system_ltx_path: PathBuf,
-  /// Whether to resolve that config with the Monolith/Anomaly DLTX patch dialect.
+  /// Whether to resolve that config with the DLTX patch dialect.
   pub is_dltx: bool,
 }

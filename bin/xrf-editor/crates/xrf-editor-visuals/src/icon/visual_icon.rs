@@ -1,11 +1,15 @@
+use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use image::RgbaImage;
+use xrf_dds::ImageFormat;
 use xrf_editor_core::TauriResult;
-use xrf_editor_render::Renderer;
+use xrf_editor_render::{CaptureFile, Renderer};
+use xrf_extension::XrayExtension;
 use xrf_renderer::{CaptureEvent, CaptureShot, ObjectPicture};
 use xrf_renderer_contract::{RenderObjectCapture, RenderViewportId};
+use xrf_texture::ImageFileWriter;
 
 /// An icon of the model a viewport shows, cut out of its background.
 pub struct VisualIcon;
@@ -30,6 +34,21 @@ impl VisualIcon {
     tauri::async_runtime::spawn_blocking(move || Self::receive(&events, Self::STALL))
       .await
       .map_err(|error| format!("The icon was not waited for: {error}"))?
+  }
+
+  /// `icon` as the file `path` names: a `.dds` as the texture an item's icon is read from, anything else as a PNG.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when it cannot be encoded.
+  pub fn encode(icon: &RgbaImage, path: &Path) -> TauriResult<Vec<u8>> {
+    if XrayExtension::Dds.matches_path(path) {
+      ImageFileWriter::encode_dds(icon, ImageFormat::BC7RgbaUnorm, ImageFileWriter::UI_MIPMAPS)
+        .and_then(|texture| texture.write_to_bytes())
+        .map_err(|error| format!("Failed to encode icon '{}': {error}", path.display()))
+    } else {
+      CaptureFile::encode_png(icon, "icon")
+    }
   }
 
   /// Receives the icon from what its capture tells, given up once nothing is told for `stall`.

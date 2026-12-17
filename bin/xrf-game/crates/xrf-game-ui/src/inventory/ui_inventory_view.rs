@@ -14,9 +14,6 @@ impl UiInventoryView {
   /// Height of the item list before it scrolls, in points.
   const LIST_HEIGHT: f32 = 420.0;
 
-  /// Points an item picture's grid cell is drawn at, before a picture too big for its box is scaled down.
-  const CELL: f32 = 24.0;
-
   /// The box a row's picture is fitted into, in points, and so the row's height.
   const PICTURE_WIDTH: f32 = 120.0;
   const ROW: f32 = 48.0;
@@ -87,7 +84,7 @@ impl UiInventoryView {
 
             match &item.picture {
               Some(shown) => {
-                UiItemPictureView::show(ui, shown, Self::CELL, picture);
+                UiItemPictureView::show(ui, shown, UiItemPictureView::CELL, picture);
               }
               None => {
                 ui.allocate_exact_size(picture, egui::Sense::hover());
