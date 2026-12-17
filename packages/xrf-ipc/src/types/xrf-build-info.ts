@@ -11,8 +11,8 @@ export type BuildInfo = {
   /** Branch or tag the build ran from. */
   reference: string | null;
   /**
-   * Whether `git status` reported anything when the build ran: uncommitted changes or untracked files, in whichever
-   * checkout built it.
+   * Whether what the binary was built from differed from `commit`: uncommitted changes or untracked files among its
+   * sources, or no Git to tell.
    */
   isDirty: boolean;
   /** RFC 3339 instant the build script ran. */
