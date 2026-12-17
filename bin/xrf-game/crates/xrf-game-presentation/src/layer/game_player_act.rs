@@ -1,13 +1,12 @@
-use xrf_game_contract::MovementHeading;
-use xrf_game_movement::MovementInput;
+use xrf_game_state::GameControl;
 
-/// Player input effect on play: a loop command or a console line run as a key's.
+/// Player input effect on play: a command for the loop, a console line run as a key's or a window opened.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GamePlayerAct {
-  /// Actor input for the loop, sent as the player's control.
-  Input(MovementInput),
-  /// The heading the view faces, sent as the player's control.
-  Face(MovementHeading),
+  /// The player's control for the loop, which may refuse it.
+  Control(GameControl),
   /// Console line run as a key's, as Escape ends a free camera flight and the noclip key switches the movement.
   RunConsole(String),
+  /// The player's inventory opened over the game played.
+  OpenInventory,
 }

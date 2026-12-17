@@ -569,6 +569,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
       is_held: false,
       is_replaying: false,
       taken: None,
+      inventory: None,
       sensitivity: SENSITIVITY,
       now: Instant::now(),
     };
@@ -602,7 +603,7 @@ fn turns_the_look_a_motion_a_frame_and_a_free_flight_by_the_whole_turn() {
   assert!(
     sent
       .iter()
-      .all(|acts| matches!(acts.as_slice(), [GamePlayerAct::Face(_)])),
+      .all(|acts| matches!(acts.as_slice(), [GamePlayerAct::Control(GameControl::Face(_))])),
     "{sent:?}"
   );
 

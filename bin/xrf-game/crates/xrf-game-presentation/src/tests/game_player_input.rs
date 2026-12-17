@@ -1,8 +1,10 @@
 use std::time::{Duration, Instant};
 
-use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState};
+use xrf_game_contract::{MovementAction, MovementInputKind, MovementInputState, WeaponCommand};
+use xrf_game_inventory::InventoryCommand;
 use xrf_game_movement::{MovementCamera, MovementInput};
-use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformScancode};
+use xrf_game_platform::{PlatformEvent, PlatformEventKind, PlatformMouseButton, PlatformScancode};
+use xrf_game_state::GameControl;
 use xrf_math::glam::Vec3;
 
 use crate::input::game_binding_press::GameBindingPress;
@@ -56,6 +58,7 @@ impl Player {
       is_held: self.is_held,
       is_replaying: self.is_replaying,
       taken: Some(self.taken),
+      inventory: None,
       sensitivity: SENSITIVITY,
       now: self.now,
     };
@@ -63,10 +66,10 @@ impl Player {
     let answer: T = body(&mut self.input, &situation, &mut acts);
 
     for act in &acts {
-      if let GamePlayerAct::Input(input) = act
+      if let GamePlayerAct::Control(control) = act
         && !self.is_refused
       {
-        self.input.note_sent(*input, self.taken.tick);
+        self.input.note_sent(control, self.taken.tick);
       }
     }
 
@@ -122,10 +125,10 @@ fn release() -> GamePlayerAct {
 
 /// Returns the release of every key the input sends at `at`.
 fn release_at(at: Duration) -> GamePlayerAct {
-  GamePlayerAct::Input(MovementInput {
+  GamePlayerAct::Control(GameControl::Input(MovementInput {
     at,
     kind: MovementInputKind::ReleaseAll,
-  })
+  }))
 }
 
 #[test]
@@ -306,13 +309,13 @@ fn releases_the_keys_held_as_the_flight_begins_and_nothing_after() {
 
   assert_eq!(
     pressed,
-    [GamePlayerAct::Input(MovementInput {
+    [GamePlayerAct::Control(GameControl::Input(MovementInput {
       at: Duration::from_secs(1),
       kind: MovementInputKind::Action {
         action: MovementAction::Forward,
         is_pressed: true,
       },
-    })]
+    }))]
   );
   assert!(player.update().is_empty());
 
@@ -334,7 +337,7 @@ fn turns_the_free_camera_not_the_look_while_flying() {
   let turned: Vec<GamePlayerAct> = player.update();
 
   assert!(
-    matches!(turned.as_slice(), [GamePlayerAct::Face(_)]),
+    matches!(turned.as_slice(), [GamePlayerAct::Control(GameControl::Face(_))]),
     "the actor faces the control rotation once it turned: {turned:?}"
   );
 
@@ -430,4 +433,202 @@ fn switches_noclip_through_the_console_line_its_command_holds() {
   player.fly();
 
   assert_eq!(player.take(key("N", true)), (GameInputReply::Handled, Vec::new()));
+}
+
+/// Returns the trigger's mouse button going down or up.
+fn trigger(is_down: bool) -> PlatformEventKind {
+  button(PlatformMouseButton::Left, is_down)
+}
+
+/// Returns the sights' mouse button going down or up.
+fn sights(is_down: bool) -> PlatformEventKind {
+  button(PlatformMouseButton::Right, is_down)
+}
+
+fn button(button: PlatformMouseButton, is_down: bool) -> PlatformEventKind {
+  PlatformEventKind::MouseButton {
+    button,
+    is_down,
+    x: 0.0,
+    y: 0.0,
+  }
+}
+
+fn weapon(command: WeaponCommand) -> GamePlayerAct {
+  GamePlayerAct::Control(GameControl::Weapon(command))
+}
+
+/// A trigger down as a hold begins is let go there, its own release dropped, and one still down as the loop runs again
+/// stays let go until pressed.
+#[test]
+fn a_hold_lets_go_of_the_trigger_until_it_is_pressed_again() {
+  for is_let_go_held in [true, false] {
+    let mut player: Player = Player::new();
+
+    assert_eq!(
+      player.take(trigger(true)).1,
+      [weapon(WeaponCommand::Fire { is_down: true })]
+    );
+    player.is_held = true;
+    assert_eq!(player.update(), [weapon(WeaponCommand::Fire { is_down: false })]);
+    assert!(player.update().is_empty(), "once");
+
+    if is_let_go_held {
+      assert!(player.take(trigger(false)).1.is_empty());
+    }
+
+    player.is_held = false;
+    assert!(player.update().is_empty(), "nothing waits for the loop to run");
+
+    if !is_let_go_held {
+      assert!(player.take(trigger(false)).1.is_empty(), "let go already");
+    }
+
+    assert_eq!(
+      player.take(trigger(true)).1,
+      [weapon(WeaponCommand::Fire { is_down: true })]
+    );
+    assert_eq!(
+      player.take(trigger(false)).1,
+      [weapon(WeaponCommand::Fire { is_down: false })]
+    );
+  }
+}
+
+/// A hold and its end with no frame between them still let the trigger go, though its release came under the hold.
+#[test]
+fn a_release_under_a_hold_no_frame_saw_lets_go_of_the_trigger() {
+  let mut player: Player = Player::new();
+
+  player.take(trigger(true));
+  player.is_held = true;
+  assert_eq!(
+    player.take(trigger(false)).1,
+    [weapon(WeaponCommand::Fire { is_down: false })]
+  );
+  player.is_held = false;
+  assert!(player.update().is_empty());
+}
+
+#[test]
+fn a_hold_drops_every_key_of_the_players_and_their_releases_after_it() {
+  let mut player: Player = Player::new();
+
+  player.is_held = true;
+  player.update();
+
+  for kind in [
+    key("W", true),
+    key("F", true),
+    key("G", true),
+    key("3", true),
+    key("F1", true),
+    key("I", true),
+    key("R", true),
+    key("0", true),
+    trigger(true),
+    sights(true),
+  ] {
+    assert_eq!(
+      player.take(kind.clone()),
+      (GameInputReply::Handled, Vec::new()),
+      "{kind:?}"
+    );
+  }
+
+  // The overlay's own keys are left to it.
+  assert_eq!(player.take(key("F5", true)), (GameInputReply::Unhandled, Vec::new()));
+
+  player.is_held = false;
+  assert!(player.update().is_empty());
+  assert!(player.take(trigger(false)).1.is_empty());
+  assert!(player.take(sights(false)).1.is_empty());
+}
+
+#[test]
+fn the_players_keys_ask_the_loop_and_the_inventory_key_its_window_while_it_runs() {
+  let mut player: Player = Player::new();
+  let inventory = |command: InventoryCommand| GamePlayerAct::Control(GameControl::Inventory(command));
+
+  for (name, act) in [
+    ("F", GamePlayerAct::Control(GameControl::Use)),
+    ("3", inventory(InventoryCommand::Activate { slot: 3 })),
+    ("F1", inventory(InventoryCommand::UseQuick { slot: 1 })),
+    ("R", weapon(WeaponCommand::Reload)),
+    ("I", GamePlayerAct::OpenInventory),
+  ] {
+    assert_eq!(
+      player.take(key(name, true)),
+      (GameInputReply::Handled, vec![act]),
+      "{name}"
+    );
+  }
+}
+
+#[test]
+fn a_focus_lost_lets_go_of_the_sights_once_and_under_a_hold_sends_nothing_more() {
+  let mut player: Player = Player::new();
+  let lost = PlatformEventKind::Focused { is_focused: false };
+  let lowered = || weapon(WeaponCommand::Aim { is_down: false });
+
+  player.take(sights(true));
+  assert_eq!(player.take(lost.clone()).1, [lowered()]);
+  assert!(player.take(lost.clone()).1.is_empty(), "once");
+
+  player.take(sights(true));
+  player.is_held = true;
+  assert_eq!(player.update(), [lowered()]);
+  assert!(player.take(lost).1.is_empty(), "let go as the hold began");
+  player.is_held = false;
+  assert!(player.update().is_empty());
+}
+
+/// A step runs under the hold, from a pause or from running, so its ticks take no key.
+#[test]
+fn a_step_is_a_hold_to_the_keys_and_lets_go_of_nothing_twice() {
+  let mut player: Player = Player::new();
+
+  player.take(trigger(true));
+  player.is_held = true;
+  assert_eq!(player.update().len(), 1);
+
+  for _ in 0..3 {
+    player.step(1, MovementInputState::default());
+    assert!(player.take(trigger(false)).1.is_empty());
+    assert!(player.take(trigger(true)).1.is_empty());
+    assert!(player.update().is_empty());
+  }
+}
+
+#[test]
+fn a_hold_under_a_flight_drops_the_players_keys_and_flies_on() {
+  let mut player: Player = Player::new();
+
+  player.take(trigger(true));
+  player.fly();
+  assert!(player.update().is_empty(), "the flight takes the movement keys alone");
+  player.is_held = true;
+  assert_eq!(player.update(), [weapon(WeaponCommand::Fire { is_down: false })]);
+
+  assert!(player.take(trigger(true)).1.is_empty());
+  assert!(player.take(key("F", true)).1.is_empty());
+  assert!(player.take(key("W", true)).1.is_empty());
+  assert!(
+    player
+      .camera_manager
+      .get_free_flight()
+      .expect("a flight")
+      .get_held()
+      .is_held(MovementAction::Forward)
+  );
+}
+
+#[test]
+fn a_trigger_the_loop_refused_is_not_held() {
+  let mut player: Player = Player::new();
+
+  player.is_refused = true;
+  player.take(trigger(true));
+  player.is_refused = false;
+  assert!(player.take(trigger(false)).1.is_empty());
 }

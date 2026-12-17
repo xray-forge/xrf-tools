@@ -285,8 +285,10 @@ The actor's own view adds a head bob while moving and a short camera animation w
 - The Pause key, the Time menu and the weather panel run these lines. The menu holds its own pause, so closing it does
   not undo yours.
 
-While paused, A-Life, physics and game time stop. Drawing, panels, the console and sound keep running, and held actor
-keys are released. Losing window focus never pauses. Pauses and steps are not recorded. The readout shows
+While paused, A-Life, physics and game time stop. Drawing, panels, the console and sound keep running. The actor's
+movement, use, inventory and weapon keys do nothing, and those held, the trigger and the sights too, are let go until
+pressed again; a click in an open window is taken at the next tick. Losing window focus never pauses. Pauses and steps
+are not recorded. The readout shows
 `Tick 4210 · paused` or `Tick 4203 · stepping to 4210`.
 
 ## Drawing and debug views

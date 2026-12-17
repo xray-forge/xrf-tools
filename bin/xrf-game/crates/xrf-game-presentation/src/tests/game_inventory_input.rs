@@ -3,7 +3,6 @@ use xrf_game_objects::ObjectId;
 use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel};
 
 use crate::input::game_binding_press::GameBindingPress;
-use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 
 /// Creates an inventory holding item 5 in slot 3 and item 6 in the ruck, slot `active_slot` in hand.
@@ -30,16 +29,14 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
 
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, looked),
-    Some(GameInventoryAsk::Control(GameControl::Use)),
+    Some(GameControl::Use),
     "the loop finds what the use meets"
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, looked),
-    Some(GameInventoryAsk::Control(GameControl::Inventory(
-      InventoryCommand::Drop {
-        item: ObjectId::of_index(5).get_raw(),
-      }
-    )))
+    Some(GameControl::Inventory(InventoryCommand::Drop {
+      item: ObjectId::of_index(5).get_raw(),
+    }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Drop, Some(&inventory(0))),
@@ -53,13 +50,12 @@ fn turns_use_drop_and_quick_use_into_the_player_commands() {
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::QuickUse(2), looked),
-    Some(GameInventoryAsk::Control(GameControl::Inventory(
-      InventoryCommand::UseQuick { slot: 2 }
-    )))
+    Some(GameControl::Inventory(InventoryCommand::UseQuick { slot: 2 }))
   );
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Inventory, looked),
-    Some(GameInventoryAsk::OpenInventory)
+    None,
+    "the window is opened here, not asked of the loop"
   );
   assert_eq!(GameInventoryInput::read(GameBindingPress::Noclip, looked), None);
 }

@@ -18,7 +18,6 @@ use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
 use crate::input::game_binding_press::GameBindingPress;
-use crate::input::game_inventory_ask::GameInventoryAsk;
 use crate::input::game_inventory_input::GameInventoryInput;
 use crate::screen::game_screen::GameScreen;
 use crate::screen::game_search_window::GameSearchWindow;
@@ -197,7 +196,7 @@ fn the_use_key_reads_to_use_and_the_players_search_opens_its_window() {
 
   assert_eq!(
     GameInventoryInput::read(GameBindingPress::Use, None),
-    Some(GameInventoryAsk::Control(GameControl::Use)),
+    Some(GameControl::Use),
     "a use for the loop to resolve, not a search opened here"
   );
   assert_eq!(
