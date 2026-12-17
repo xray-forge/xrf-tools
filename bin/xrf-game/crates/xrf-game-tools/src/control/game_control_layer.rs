@@ -14,7 +14,7 @@ use xrf_game_presentation::{
   GameConsoleRequestId, GameConsoleSource, GameLayer, GameLayerContext, GameQuitReason, GameScreenshotAnswer,
   GameScreenshotAsk, GameScreenshotKind, GameScreenshotPlace, GameSoundRead,
 };
-use xrf_game_server::GameSimulation;
+use xrf_game_server::{GameFlowStage, GameSimulation};
 use xrf_game_state::GameState;
 use xrf_game_wire::{
   GameCaptureMode, GameConsoleResult, GameDescription, GameRequest, GameRequestKind, GameResponse, GameWaitRequest,
@@ -42,7 +42,8 @@ use crate::read::status::game_status_shown::GameStatusShown;
 pub struct GameControlLayer {
   /// Request source and answer sink.
   endpoint: GameEndpoint,
-  /// Whether a game was started at launch, which readiness then waits for; else the first frame drawn is ready.
+  /// Whether a game was started at launch, which readiness then waits to be played with its level drawn whole; else the
+  /// first frame drawn is ready.
   is_starting: bool,
   /// The reads it answers.
   reads: GameReads,
@@ -70,7 +71,7 @@ impl GameControlLayer {
   /// Answer to requests unanswered when play ends.
   const ENDED: &'static str = "the game ended before it answered";
 
-  /// Creates a handler for `endpoint`, ready once a game started at launch stands ready when `is_starting`, its waits
+  /// Creates a handler for `endpoint`, ready once a game started at launch is played when `is_starting`, its waits
   /// watching `log`, its reads reading the tools' state `tools`.
   pub(crate) fn new(
     endpoint: GameEndpoint,
@@ -93,8 +94,9 @@ impl GameControlLayer {
 
   /// Settles one frame in the type's order.
   fn serve(&mut self, context: &mut GameLayerContext<'_>) {
+    // A load whose view gave way is played before its level is whole, so the flow alone does not say so.
     let is_ready: bool = if self.is_starting {
-      context.view.is_ready()
+      context.server.get_stage() == GameFlowStage::Playing && context.view.is_ready()
     } else {
       context.view.count_drawn() > 0
     };

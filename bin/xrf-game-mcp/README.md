@@ -71,7 +71,7 @@ bridge checks a start's values against their bounds alone; which options go toge
 
 | Tool                 | Does                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------- |
-| `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s for it to stand ready.                 |
+| `game_start`         | Starts a game (`GameLaunch`) and waits up to 300 s until it plays or its menu shows.      |
 | `game_verify_replay` | Replays a recording fast-forwarded to its end, headless by default; answers its verdict.  |
 | `game_attach`        | Attaches to a `--listen` game by its `attach.json`, checked by a `describe`.              |
 | `game_detach`        | Leaves an attached game running, releasing its requests and input; quits a started one.   |

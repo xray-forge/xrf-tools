@@ -277,11 +277,12 @@ impl McpTools {
       {
         "name": "game_start",
         "description": "Start the native game on an X-Ray game tree and wait until it stands ready, up to 300 s: with \
-          `spawn` a new game starts from that spawn at once and is ready once its level shows, with `load` the game \
-          opens from that save file alike; without either the game opens on its menu, and game_console `start <spawn>` \
-          starts one later. A first run compiles shaders for a while, and a game not ready by then is stopped. One \
-          game at a time. The answer names the run's level, `development` or `release`: a release run refuses the \
-          development commands and options and lists no tool for them. Unset, each option is the game's default: the \
+          `spawn` a new game starts from that spawn at once, with `load` the game opens from that save file, and \
+          either is ready once it is played, its level drawn whole, so the next call needs no game_wait; without \
+          either the game opens on its menu, and game_console `start <spawn>` starts one later. A first run compiles \
+          shaders for a while, and a game not ready by then is stopped. One game at a time. The answer names the \
+          run's level, `development` or `release`: a release run refuses the development commands and options and \
+          lists no tool for them. Unset, each option is the game's default: the \
           player walks (`mode` `walk`), a new seed is made from the clock and logged, the game runs, the settings \
           file's preset and values hold, the build's level holds, and the window's keyboard and mouse play. Pass \
           `window_input` `off` when testing, checking, measuring or capturing: input reaching the focused window has moved the player in earlier runs, and off only this bridge's input plays. \

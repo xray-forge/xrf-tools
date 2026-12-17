@@ -151,9 +151,10 @@ impl GameBridge {
     }
   }
 
-  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the level of the game
-  /// its spawn starts shown, or its first frame drawn with none started. Which options go together is the game's to
-  /// judge: one refusing its command line exits before standing ready, saying why on standard error.
+  /// Starts the game as `launch` asks and waits up to [`Self::READY_WAIT`] for it to stand ready: the game its
+  /// spawn, save or replay starts played with its level drawn whole, or its first frame drawn with none started. Which
+  /// options go together is the game's to judge: one refusing its command line exits before standing ready, saying why
+  /// on standard error.
   ///
   /// # Errors
   ///

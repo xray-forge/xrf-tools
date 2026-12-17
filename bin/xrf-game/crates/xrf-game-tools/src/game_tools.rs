@@ -58,7 +58,7 @@ impl GameTools {
     )))
   }
 
-  /// Creates the control endpoint's layer for `endpoint`, ready once a game started at launch stands ready when
+  /// Creates the control endpoint's layer for `endpoint`, ready once a game started at launch is played when
   /// `is_starting`, its waits watching `log` (`GameControlLayer`).
   pub fn create_control(&self, endpoint: GameEndpoint, is_starting: bool, log: GameWaitLog) -> GameControlLayer {
     GameControlLayer::new(endpoint, is_starting, log, Rc::clone(&self.state))

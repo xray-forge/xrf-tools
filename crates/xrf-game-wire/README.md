@@ -46,10 +46,10 @@ game's log file holds every record; its standard error says only why a command l
   request, as `a 'pose' request is not one this game takes: unknown variant ...`.
 - **Event** (`GameEvent`):
   `{"event":"ready","level":"<level>","description_digest":"<16 hex digits>","development":true}`, sent once the
-  renderer reports every sector, particle and texture of the started game's level settled, so a capture after it shows
-  the whole level. A game started with no spawn opens on its menu and sends `{"event":"ready","level":null,...}` once
-  its first frame is drawn. `description_digest` is its description's (`GameDescriptionDigest`), `development` whether
-  the run is a development one; both are always written.
+  game started at launch is played and the renderer reports every sector, particle and texture of its level settled, so a
+  request after it acts on a game in play and a capture shows the whole level. A game started with no spawn opens on its
+  menu and sends `{"event":"ready","level":null,...}` once its first frame is drawn. `description_digest` is its
+  description's (`GameDescriptionDigest`), `development` whether the run is a development one; both are always written.
 
 The game's input ending quits it, so a dead bridge never leaves a game holding its executable; an attached connection
 ending is a leave, never a quit.
