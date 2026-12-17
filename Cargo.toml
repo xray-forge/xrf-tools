@@ -317,6 +317,14 @@ opt-level = 3
 [profile.release.package.xrf-audio]
 opt-level = 3
 
+# The codecs archives are read through, at level 3 likewise: an LZO entry decompresses 1.15 to 1.23 times as fast,
+# an LZ4 one up to 1.39 times. LZHUF gains 1.04 times at most, and what they share in `xrf-lz77` is inlined into them.
+[profile.release.package.xrf-lz4]
+opt-level = 3
+
+[profile.release.package.xrf-lzo]
+opt-level = 3
+
 # Keep development builds fast. Line tables keep panics and backtraces readable; full debug information for a debugger
 # lives in the `debugging` profile, as it slows every compile and link and doubles the target directory.
 [profile.dev]
