@@ -3,13 +3,11 @@ import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
-import { toSheetRect } from "@/core/sprite-equipment/lib";
+import { IEquipmentSheetLayer, IEquipmentSheetPicture, toSeenLayers } from "@/core/sprite-equipment/lib";
 
 interface IEquipmentSpriteIconProps extends BaseComponentProps {
   /** The whole sheet, or none while it is read, which leaves the icon's place empty. */
-  sheet: Nullable<HTMLImageElement>;
-  /** Side of its cells in pixels. */
-  cellSize: number;
+  sheet: Nullable<IEquipmentSheetPicture>;
   /** Where on it the icon is. */
   cells: Rect<number>;
   /** What the icon shows, for assistive technology. */
@@ -24,11 +22,11 @@ export function EquipmentSpriteIcon({
   id,
   className,
   sheet,
-  cellSize,
   cells,
   label,
 }: IEquipmentSpriteIconProps): ReactElement {
-  const { height, width, x, y }: Rect<number> = toSheetRect(cellSize, cells);
+  const { height, width, x, y }: Rect<number> = cells;
+  const seen = sheet && toSeenLayers(sheet, cells);
 
   return (
     <svg
@@ -41,7 +39,17 @@ export function EquipmentSpriteIcon({
     >
       {/* The inner one crops to the icon: the outer is cropped to its box, whose sides would show the icons beside. */}
       <svg width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
-        {sheet ? <image href={sheet.src} width={sheet.naturalWidth} height={sheet.naturalHeight} /> : null}
+        {sheet && seen?.isImageSeen ? (
+          <image
+            href={sheet.image.src}
+            width={sheet.image.naturalWidth / sheet.cellSize}
+            height={sheet.image.naturalHeight / sheet.cellSize}
+          />
+        ) : null}
+
+        {seen?.layers.map((layer: IEquipmentSheetLayer) => (
+          <image key={layer.image.src} href={layer.image.src} {...layer.cells} />
+        ))}
       </svg>
     </svg>
   );

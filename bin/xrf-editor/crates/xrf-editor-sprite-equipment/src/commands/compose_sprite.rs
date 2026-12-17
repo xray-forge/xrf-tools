@@ -84,7 +84,7 @@ pub(crate) async fn sprite_equipment_compose_sprite(
         opening.commit(draft)?;
         log::info!(
           "Made an equipment sheet of {} slots, {}x{}",
-          metadata.pictures.len(),
+          metadata.entries.len(),
           metadata.width,
           metadata.height
         );

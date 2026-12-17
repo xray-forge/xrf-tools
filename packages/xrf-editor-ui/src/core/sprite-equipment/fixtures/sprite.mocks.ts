@@ -1,6 +1,7 @@
 import { EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import {
   EEquipmentSheetSource,
+  EquipmentDraftEntry,
   EquipmentSheetDraftMetadata,
   EquipmentSheetLocation,
   EquipmentSpriteMetadata,
@@ -140,6 +141,22 @@ export function mockEquipmentSheetPicture(
 }
 
 /**
+ * One slot of a sheet made anew, its image asked for by the name of its item unless the case varies it.
+ *
+ * @param section - The item in the slot, and the one it shows.
+ * @param overrides - What this case varies of what it shows.
+ * @param imageId - What to ask its image by.
+ * @returns The slot as it crosses IPC.
+ */
+export function mockEquipmentDraftEntry(
+  section: string,
+  overrides: Partial<EquipmentSheetPicture> = {},
+  imageId: string = section
+): EquipmentDraftEntry {
+  return { imageId, picture: mockEquipmentSheetPicture(section, overrides) };
+}
+
+/**
  * A sheet made anew, as fine as the one it was made for.
  *
  * @param sheetId - The open sheet it was made for.
@@ -154,7 +171,8 @@ export function mockEquipmentSheetDraft(
     cellSize: VANILLA_ICON_CELL_SIZE,
     density: VANILLA_ICON_CELL_SIZE,
     height: 500,
-    pictures: [],
+    entries: [],
+    groundId: "ground",
     sheetId,
     width: 1000,
     ...overrides,

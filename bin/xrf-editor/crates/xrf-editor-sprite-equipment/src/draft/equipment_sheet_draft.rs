@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use bytes::Bytes;
-use xrf_dds::DdsPng;
+use uuid::Uuid;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::session::SessionId;
@@ -9,16 +9,15 @@ use xrf_error::XrfResult;
 use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree};
 use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
-use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures};
+use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, ItemIconPictures};
 
-use crate::draft::EquipmentSheetDraftMetadata;
+use crate::draft::{EquipmentDraftEntry, EquipmentDraftImages, EquipmentSheetDraftMetadata};
 
-/// A sheet made from its items and not yet saved.
+/// A sheet made from its items and not yet saved. Drafts made of each other share every image they have in common.
 pub struct EquipmentSheetDraft {
   pub metadata: EquipmentSheetDraftMetadata,
-  /// The sheet as a PNG, served to the page as it is held.
-  pub preview: Bytes,
   sheet: EquipmentSheet,
+  images: EquipmentDraftImages,
 }
 
 impl EquipmentSheetDraft {
@@ -45,7 +44,7 @@ impl EquipmentSheetDraft {
       &mut |item| renders.draw(item, icons),
     )?;
 
-    Self::new(sheet_id, density, tree.list.cell_size, sheet)
+    Self::new(sheet_id, tree.list.cell_size, sheet)
   }
 
   /// This sheet with the slots of the item `section` made again as the configs of `tree`, its trees as they now stand,
@@ -65,35 +64,60 @@ impl EquipmentSheetDraft {
       .into_iter()
       .filter(|slot| slot.items.iter().any(|item| is_drawn_alike(item)))
       .collect();
-    let sheet: EquipmentSheet = Self::create_composer(tree, density, JobHandle::default()).recompose(
-      self.sheet.clone(),
-      &slots,
-      &|item| renders.find_model(item),
-      &mut |item| renders.draw(item, icons),
-    )?;
+    let entries: Vec<EquipmentSheetEntry> = Self::create_composer(tree, density, JobHandle::default())
+      .compose_entries(&slots, &|item| renders.find_model(item), &mut |item| {
+        renders.draw(item, icons)
+      })?;
+    let (mut sheet, mut images) = (self.sheet.clone(), self.images.clone());
 
-    Self::new(sheet_id, density, tree.list.cell_size, sheet)
+    for entry in entries {
+      images.insert(&entry)?;
+      sheet.replace(entry)?;
+    }
+
+    Ok(Self::assemble(sheet_id, tree.list.cell_size, sheet, images))
   }
 
-  /// The draft of `sheet`, made for the open sheet `sheet_id` with `density` pixels a cell, where the configuration
-  /// reads `cell_size`.
+  /// The draft of `sheet`, made for the open sheet `sheet_id`, where the configuration reads `cell_size` pixels a cell.
   ///
   /// # Errors
   ///
-  /// Returns an error when its picture cannot be encoded.
-  pub(crate) fn new(sheet_id: SessionId, density: u32, cell_size: u32, sheet: EquipmentSheet) -> XrfResult<Self> {
-    Ok(Self {
+  /// Returns an error when one of its images cannot be encoded.
+  pub(crate) fn new(sheet_id: SessionId, cell_size: u32, sheet: EquipmentSheet) -> XrfResult<Self> {
+    let images: EquipmentDraftImages = EquipmentDraftImages::encode(&sheet)?;
+
+    Ok(Self::assemble(sheet_id, cell_size, sheet, images))
+  }
+
+  fn assemble(sheet_id: SessionId, cell_size: u32, sheet: EquipmentSheet, images: EquipmentDraftImages) -> Self {
+    Self {
       metadata: EquipmentSheetDraftMetadata {
         sheet_id,
-        density,
+        density: sheet.density,
         cell_size,
-        width: sheet.image.width(),
-        height: sheet.image.height(),
-        pictures: sheet.pictures.clone(),
+        width: sheet.ground.width(),
+        height: sheet.ground.height(),
+        ground_id: images.ground.id,
+        entries: sheet
+          .iter_laid()
+          .map(|entry| EquipmentDraftEntry {
+            image_id: images.of_slot(&entry.picture.cells).id,
+            picture: entry.picture.clone(),
+          })
+          .collect(),
       },
-      preview: Bytes::from(DdsPng::encode(&sheet.image)?.bytes),
       sheet,
-    })
+      images,
+    }
+  }
+
+  /// The image `image_id` names, as a PNG.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when none of its images has that id.
+  pub fn read_image(&self, image_id: Uuid) -> XrfResult<Bytes> {
+    Ok(self.images.require(image_id)?.preview.clone())
   }
 
   /// Writes the sheet to `path`, a `.dds` or a `.png`, through `assets`, so a tree it lands in reads it at once.

@@ -1,6 +1,6 @@
-use image::{GenericImageView, RgbaImage};
+use image::{GenericImage, GenericImageView, RgbaImage};
 use xrf_dds::DdsFile;
-use xrf_error::{XrfError, XrfResult};
+use xrf_error::{MapXrfErr, XrfError, XrfResult};
 use xrf_item::{ItemIconSheet, ItemIconSource};
 use xrf_math::Rect;
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -51,6 +51,31 @@ impl ItemIconPictures {
       }
       ItemIconSource::Model => Err(XrfError::not_found("The tree holds no picture of it, only its model's")),
     }
+  }
+
+  /// What the inventory sheet shows in `cells`, transparent wherever they lie off it, and all of it where the tree holds
+  /// no sheet.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the sheet does not read or decode.
+  pub fn read_slot(&mut self, cells: &Rect<u32>) -> XrfResult<RgbaImage> {
+    let rect: Rect<u32> = self.layout.get_pixels(cells);
+    let mut slot: RgbaImage = RgbaImage::new(rect.width, rect.height);
+
+    if !self.has_sheet()? {
+      return Ok(slot);
+    }
+
+    let sheet: &RgbaImage = self.read_sheet()?;
+
+    if let Some(held) = rect.intersect(&Rect::new(0, 0, sheet.width(), sheet.height())) {
+      slot
+        .copy_from(&*sheet.view(held.x, held.y, held.width, held.height), 0, 0)
+        .map_invalid_err()?;
+    }
+
+    Ok(slot)
   }
 
   /// Whether the tree holds an inventory sheet.

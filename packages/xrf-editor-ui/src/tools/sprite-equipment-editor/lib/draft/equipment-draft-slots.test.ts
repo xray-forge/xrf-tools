@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
-import { EquipmentSheetPicture, SheetSlotContent } from "@xrf/ipc/types/xrf-sprite";
+import { EquipmentDraftEntry } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { SheetSlotContent } from "@xrf/ipc/types/xrf-sprite";
 
-import { mockEquipmentSheetPicture, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentDraftEntry, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 
 import {
   describeEquipmentDraftSlot,
@@ -13,7 +14,7 @@ import {
 } from "./equipment-draft-slots";
 
 function mockSlot(content: SheetSlotContent, sections: Array<string> = ["wpn_ak74", "wpn_pm"]): IEquipmentDraftSlot {
-  return toEquipmentDraftSlots([mockEquipmentSheetPicture(sections[0], { content, sections })])[0];
+  return toEquipmentDraftSlots([mockEquipmentDraftEntry(sections[0], { content, sections })])[0];
 }
 
 const DRAWN: SheetSlotContent = { kind: "shown", section: "wpn_pm", source: "model", unlike: [] };
@@ -48,12 +49,12 @@ describe("toEquipmentDraftSlots", () => {
 
 describe("toEquipmentDraftTree", () => {
   it("lists what is worth a look first, and no group without a slot", () => {
-    const pictures: Array<EquipmentSheetPicture> = [
-      mockEquipmentSheetPicture("wpn_pm"),
-      mockEquipmentSheetPicture("wpn_ak74", { cells: mockRect({ x: 3 }), content: FAILED }),
+    const entries: Array<EquipmentDraftEntry> = [
+      mockEquipmentDraftEntry("wpn_pm"),
+      mockEquipmentDraftEntry("wpn_ak74", { cells: mockRect({ x: 3 }), content: FAILED }),
     ];
 
-    expect(toEquipmentDraftTree(toEquipmentDraftSlots(pictures)).map(({ label }) => label)).toEqual([
+    expect(toEquipmentDraftTree(toEquipmentDraftSlots(entries)).map(({ label }) => label)).toEqual([
       "Failed",
       "Drawn from models",
     ]);
@@ -63,12 +64,21 @@ describe("toEquipmentDraftTree", () => {
 describe("findEquipmentDraftSlot", () => {
   it("finds a slot by any of its cells and by none beside it", () => {
     const slots: Array<IEquipmentDraftSlot> = toEquipmentDraftSlots([
-      mockEquipmentSheetPicture("wpn_ak74", { cells: mockRect({ height: 2, width: 3, x: 2, y: 1 }) }),
+      mockEquipmentDraftEntry("wpn_ak74", { cells: mockRect({ height: 2, width: 3, x: 2, y: 1 }) }),
     ]);
 
     expect(findEquipmentDraftSlot(slots, [2, 4])).toBe(slots[0]);
     expect(findEquipmentDraftSlot(slots, [2, 5])).toBeNull();
     expect(findEquipmentDraftSlot(slots, [0, 2])).toBeNull();
+  });
+
+  it("finds the one seen where slots lie over each other", () => {
+    const slots: Array<IEquipmentDraftSlot> = toEquipmentDraftSlots([
+      mockEquipmentDraftEntry("wpn_ak74"),
+      mockEquipmentDraftEntry("wpn_pm"),
+    ]);
+
+    expect(findEquipmentDraftSlot(slots, [0, 0])).toBe(slots[1]);
   });
 });
 

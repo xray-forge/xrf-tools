@@ -22,8 +22,8 @@ import { mockIconSettings, mockItem } from "@/core/icons/fixtures/item.mocks";
 import { DEFAULT_ICON_SETTINGS } from "@/core/icons/lib/icon-settings";
 import { JobsService } from "@/core/jobs/services/jobs.service";
 import {
+  mockEquipmentDraftEntry,
   mockEquipmentSheetDraft,
-  mockEquipmentSheetPicture,
   mockEquipmentSprite,
   mockEquipmentSpriteMetadata,
   mockEquipmentSpriteOpen,
@@ -66,7 +66,7 @@ function mockServices(visual: string | null = "meshes\\item.ogf"): IMockedServic
     [ESpriteEquipmentCommand.CLOSE_DRAFT]: undefined,
     [ESpriteEquipmentCommand.COMPOSE_SPRITE]: ({ request }: { request: SpriteEquipmentComposeRequest }) => ({
       draft: mockEquipmentSheetDraft(request.sheetId, {
-        pictures: [mockEquipmentSheetPicture("wpn_ak74_quest", { cells: RIFLE.cells })],
+        entries: [mockEquipmentDraftEntry("wpn_ak74_quest", { cells: RIFLE.cells })],
       }),
       outcome: EJobOutcome.COMPLETED,
       sessionId: request.sessionId,
@@ -75,7 +75,7 @@ function mockServices(visual: string | null = "meshes\\item.ogf"): IMockedServic
   });
   mockIpcBulkRoutes({
     [EItemsBulkRoute.DRAW_ICON]: new Uint8Array([0x89, 0x50]),
-    [ESpriteEquipmentBulkRoute.READ_DRAFT]: new Uint8Array([0x89, 0x50]),
+    [ESpriteEquipmentBulkRoute.READ_DRAFT_IMAGE]: new Uint8Array([0x89, 0x50]),
   });
   mockImageLoading();
 
@@ -192,7 +192,7 @@ describe("EquipmentIconService", () => {
     ];
 
     expect(request.section).toBe("wpn_ak74");
-    expect(draft.draft?.width).toBe(2000);
+    await waitFor(() => expect(draft.draft?.width).toBe(2000));
   });
 
   it("draws what is saved on the new sheet though another item is picked at once", async () => {

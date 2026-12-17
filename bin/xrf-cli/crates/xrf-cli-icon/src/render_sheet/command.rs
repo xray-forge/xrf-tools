@@ -10,8 +10,8 @@ use xrf_icon_renderer::{IconQuality, ItemRenders, ItemTree, OffscreenRenderer};
 use xrf_item::{Item, ItemIconSheet, VANILLA_ICON_CELL_SIZE};
 use xrf_output::OutputOptions;
 use xrf_sprite::{
-  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent, ShownPictureSource,
-  SlotKeptReason,
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent,
+  ShownPictureSource, SlotKeptReason,
 };
 
 use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
@@ -45,7 +45,7 @@ impl RenderSheetCommand {
   fn print_notices(sheet: &EquipmentSheet, output: &OutputOptions) -> usize {
     let mut failed: usize = 0;
 
-    for picture in &sheet.pictures {
+    for EquipmentSheetEntry { picture, .. } in &sheet.entries {
       match &picture.content {
         SheetSlotContent::Shown { section, unlike, .. } if !unlike.is_empty() => xrf_output::warning!(
           output,
@@ -80,7 +80,11 @@ impl RenderSheetCommand {
   /// Prints how many slots of `sheet` show what.
   fn print_counts(sheet: &EquipmentSheet, output: &OutputOptions) {
     let print = |origin: &str, is_counted: &dyn Fn(&SheetSlotContent) -> bool| {
-      let count: usize = sheet.pictures.iter().filter(|it| is_counted(&it.content)).count();
+      let count: usize = sheet
+        .entries
+        .iter()
+        .filter(|it| is_counted(&it.picture.content))
+        .count();
 
       if count > 0 {
         xrf_output::info!(output, "{count} slots {origin}");
@@ -181,7 +185,7 @@ impl GenericCommand for RenderSheetCommand {
     let failed: usize = Self::print_notices(&sheet, &output);
 
     for section in &selection.sections {
-      let is_shown: bool = sheet.pictures.iter().any(|picture| match &picture.content {
+      let is_shown: bool = sheet.entries.iter().any(|entry| match &entry.picture.content {
         SheetSlotContent::Shown { section: shown, .. } => shown == section,
         SheetSlotContent::Kept { .. } => false,
       });
@@ -211,7 +215,7 @@ impl GenericCommand for RenderSheetCommand {
       );
     }
 
-    let (width, height): (u32, u32) = sheet.image.dimensions();
+    let (width, height): (u32, u32) = sheet.ground.dimensions();
 
     context.set_result(|| IconRenderSheetReport::new(destination, density, sheet))?;
 

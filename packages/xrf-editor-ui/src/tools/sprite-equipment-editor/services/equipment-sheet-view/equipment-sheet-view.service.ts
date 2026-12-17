@@ -1,9 +1,9 @@
 import { inject, Injectable } from "@wirestate/core";
-import { BoundAction, Computed, Observable, RefObservable } from "@wirestate/mobx";
-import { EquipmentSheetDraftMetadata } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
-import { Nullable } from "@xrf/types";
+import { BoundAction, comparer, Computed, Observable, RefObservable } from "@wirestate/mobx";
+import { Rect } from "@xrf/ipc/types/xrf-math";
+import { Maybe, Nullable } from "@xrf/types";
 
-import { isCellInRect, TEquipmentCell } from "@/core/sprite-equipment/lib";
+import { IEquipmentSheetPicture, isCellInRect, TEquipmentCell } from "@/core/sprite-equipment/lib";
 import {
   findEquipmentDraftSlot,
   IEquipmentDraftSlot,
@@ -15,12 +15,6 @@ import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
-
-/** A sheet's picture and the pixels its cells span on it. */
-export interface IEquipmentSheetPicture {
-  image: HTMLImageElement;
-  cellSize: number;
-}
 
 /**
  * Which of the open sheet and the one made anew is on screen, and which slot of them is being looked at.
@@ -35,9 +29,9 @@ export class EquipmentSheetViewService {
   @Observable()
   public isCompared: boolean = false;
 
-  /** The slot last picked from a list, which tells apart slots lying over each other. */
+  /** The cells of the slot last picked from a list, which tell it apart from those lying over it, drawn again or not. */
   @RefObservable()
-  private picked: Nullable<IEquipmentDraftSlot> = null;
+  private picked: Nullable<Rect<number>> = null;
 
   public constructor(
     private readonly draftService: EquipmentDraftService = inject(EquipmentDraftService),
@@ -50,16 +44,13 @@ export class EquipmentSheetViewService {
   public get current(): Nullable<IEquipmentSheetPicture> {
     const sprite: Nullable<IOpenEquipmentSprite> = this.editorService.spriteImage.value;
 
-    return sprite && { cellSize: this.editorService.cellSize, image: sprite.image };
+    return sprite && { cellSize: this.editorService.cellSize, image: sprite.image, layers: [] };
   }
 
   /** The new sheet's picture. */
   @Computed()
   public get next(): Nullable<IEquipmentSheetPicture> {
-    const draft: Nullable<EquipmentSheetDraftMetadata> = this.draftService.draft;
-    const image: Nullable<HTMLImageElement> = this.draftService.picture.value;
-
-    return draft && image && { cellSize: draft.density, image };
+    return this.draftService.draft && this.draftService.picture.value;
   }
 
   /** Whether it is the new sheet that is on screen. */
@@ -77,22 +68,25 @@ export class EquipmentSheetViewService {
   /** The slots of the new sheet. */
   @Computed()
   public get slots(): Array<IEquipmentDraftSlot> {
-    return toEquipmentDraftSlots(this.draftService.draft?.pictures ?? []);
+    return toEquipmentDraftSlots(this.draftService.draft?.entries ?? []);
   }
 
   /** The slot of the new sheet under the cell being explained. */
   @Computed()
   public get selectedSlot(): Nullable<IEquipmentDraftSlot> {
-    const { picked, slots } = this;
+    const { slots } = this;
     const cell: Nullable<TEquipmentCell> = this.gridService.selectedCell;
 
     if (!cell) {
       return null;
     }
 
-    return picked && slots.includes(picked) && isCellInRect(picked.picture.cells, cell)
-      ? picked
-      : findEquipmentDraftSlot(slots, cell);
+    const picked: Maybe<IEquipmentDraftSlot> = slots.find(
+      ({ picture }: IEquipmentDraftSlot) =>
+        comparer.structural(picture.cells, this.picked) && isCellInRect(picture.cells, cell)
+    );
+
+    return picked ?? findEquipmentDraftSlot(slots, cell);
   }
 
   /**
@@ -116,7 +110,7 @@ export class EquipmentSheetViewService {
    */
   @BoundAction()
   public selectSlot(slot: IEquipmentDraftSlot): void {
-    this.picked = slot;
+    this.picked = slot.picture.cells;
     this.gridService.revealCell([slot.picture.cells.y, slot.picture.cells.x]);
   }
 }

@@ -1,6 +1,8 @@
 use serde::Serialize;
+use uuid::Uuid;
 use xrf_editor_core::session::SessionId;
-use xrf_sprite::EquipmentSheetPicture;
+
+use crate::draft::EquipmentDraftEntry;
 
 /// Everything the editor is told about one draft.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
@@ -16,6 +18,8 @@ pub struct EquipmentSheetDraftMetadata {
   pub cell_size: u32,
   pub width: u32,
   pub height: u32,
-  /// What became of each slot, in the order the configuration declares their first items.
-  pub pictures: Vec<EquipmentSheetPicture>,
+  /// What to ask the image lying under every slot by, as large as the sheet.
+  pub ground_id: Uuid,
+  /// Every slot, from the lowest to the topmost where they lie over each other.
+  pub entries: Vec<EquipmentDraftEntry>,
 }

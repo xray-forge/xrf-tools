@@ -1,3 +1,4 @@
+import { EquipmentDraftEntry } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import {
   EquipmentSheetPicture,
   ESheetSlotContent,
@@ -94,11 +95,11 @@ export const NOTEWORTHY_EQUIPMENT_DRAFT_GROUPS: ReadonlyArray<string> = EQUIPMEN
 ).map((it: IEquipmentDraftStatusEntry) => toStatusId(it.status));
 
 /**
- * @param pictures - What became of each slot, as the backend answered.
+ * @param entries - Every slot of a new sheet, as the backend answered.
  * @returns The slots as the editor shows them, in the same order.
  */
-export function toEquipmentDraftSlots(pictures: ReadonlyArray<EquipmentSheetPicture>): Array<IEquipmentDraftSlot> {
-  return pictures.map((picture: EquipmentSheetPicture) => {
+export function toEquipmentDraftSlots(entries: ReadonlyArray<EquipmentDraftEntry>): Array<IEquipmentDraftSlot> {
+  return entries.map(({ picture }: EquipmentDraftEntry) => {
     const { height, width, x, y } = picture.cells;
 
     return { id: `${x}:${y}:${width}x${height}`, picture, section: toSection(picture), status: toStatus(picture) };
@@ -132,15 +133,15 @@ export function toEquipmentDraftGroup(slot: IEquipmentDraftSlot): string {
 }
 
 /**
- * @param slots - Slots of a new sheet.
+ * @param slots - Slots of a new sheet, from the lowest to the topmost.
  * @param cell - Cell to look under.
- * @returns The first slot covering the cell, or null where none does.
+ * @returns The slot seen in the cell, or null where none covers it.
  */
 export function findEquipmentDraftSlot(
   slots: ReadonlyArray<IEquipmentDraftSlot>,
   cell: TEquipmentCell
 ): Nullable<IEquipmentDraftSlot> {
-  return slots.find((slot: IEquipmentDraftSlot) => isCellInRect(slot.picture.cells, cell)) ?? null;
+  return slots.filter((slot: IEquipmentDraftSlot) => isCellInRect(slot.picture.cells, cell)).at(-1) ?? null;
 }
 
 /**

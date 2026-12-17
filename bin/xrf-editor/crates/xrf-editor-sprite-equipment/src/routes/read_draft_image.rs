@@ -4,18 +4,17 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::transport::TransportResponse;
 
 use crate::draft::EquipmentSheetDrafts;
-use crate::request::SpriteEquipmentReadDraftRequest;
+use crate::request::SpriteEquipmentReadDraftImageRequest;
 
-/// The draft `session_id` holds, as the PNG it is shown by, served as held.
-pub(crate) async fn sprite_equipment_read_draft(
+/// One image of the draft `session_id` holds, as a PNG, served as held.
+pub(crate) async fn sprite_equipment_read_draft_image(
   app: AppHandle,
-  request: SpriteEquipmentReadDraftRequest,
+  request: SpriteEquipmentReadDraftImageRequest,
 ) -> TauriResult<TransportResponse> {
   let preview: Bytes = app
     .state::<EquipmentSheetDrafts>()
     .require(request.session_id)?
-    .preview
-    .clone();
+    .read_image(request.image_id)?;
 
   Ok(TransportResponse::png(preview))
 }

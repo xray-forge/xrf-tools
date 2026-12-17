@@ -2,6 +2,7 @@
 
 mod equipment_sheet;
 mod equipment_sheet_composer;
+mod equipment_sheet_entry;
 mod equipment_sheet_picture;
 mod equipment_sheet_slot;
 mod item_icon_pictures;
@@ -15,6 +16,7 @@ mod tests;
 
 pub use equipment_sheet::EquipmentSheet;
 pub use equipment_sheet_composer::EquipmentSheetComposer;
+pub use equipment_sheet_entry::EquipmentSheetEntry;
 pub use equipment_sheet_picture::EquipmentSheetPicture;
 pub use equipment_sheet_slot::EquipmentSheetSlot;
 pub use item_icon_pictures::ItemIconPictures;

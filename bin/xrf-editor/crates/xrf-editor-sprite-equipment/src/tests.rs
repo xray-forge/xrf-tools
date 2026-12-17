@@ -1,14 +1,17 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use bytes::Bytes;
 use image::{Rgba, RgbaImage};
+use uuid::Uuid;
 use xrf_dds::DdsFile;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
 use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet};
 use xrf_job::ExecutionRequest;
-use xrf_sprite::EquipmentSheet;
+use xrf_math::Rect;
+use xrf_sprite::{EquipmentSheet, EquipmentSheetEntry, EquipmentSheetPicture, SheetSlotContent, SlotKeptReason};
 use xrf_testing::GeneratedResources;
 use xrf_vfs::XrayRoots;
 
@@ -111,13 +114,39 @@ fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
   EquipmentSheetDraft::new(
     SessionId::generate(),
     cell_size,
-    cell_size,
     EquipmentSheet {
-      image: RgbaImage::from_pixel(cell_size, cell_size, colour),
-      pictures: Vec::new(),
+      density: cell_size,
+      ground: Arc::new(RgbaImage::new(cell_size, cell_size)),
+      entries: vec![EquipmentSheetEntry {
+        picture: EquipmentSheetPicture {
+          cells: Rect::new(0, 0, 1, 1),
+          sections: Vec::new(),
+          content: SheetSlotContent::Kept {
+            reason: SlotKeptReason::Disputed,
+            is_blank: false,
+          },
+        },
+        image: Arc::new(RgbaImage::from_pixel(cell_size, cell_size, colour)),
+      }],
     },
   )
   .unwrap()
+}
+
+#[test]
+fn a_draft_serves_its_ground_and_each_entry_by_an_id_of_its_own() {
+  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]));
+  let read = |id: Uuid| {
+    image::load_from_memory(&draft.read_image(id).unwrap())
+      .unwrap()
+      .to_rgba8()
+      .get_pixel(0, 0)
+      .to_owned()
+  };
+
+  assert_eq!(read(draft.metadata.ground_id), Rgba([0; 4]));
+  assert_eq!(read(draft.metadata.entries[0].image_id), Rgba([255, 0, 0, 255]));
+  assert!(draft.read_image(Uuid::new_v4()).is_err());
 }
 
 #[test]
@@ -155,6 +184,9 @@ fn a_draft_is_written_as_the_file_it_is_named() {
       .get_pixel(0, 0),
     &Rgba([255, 0, 0, 255])
   );
-  assert_eq!(xrf_fs::read(&picture).unwrap(), draft.preview);
+  assert_eq!(
+    xrf_fs::read(&picture).unwrap(),
+    draft.read_image(draft.metadata.entries[0].image_id).unwrap()
+  );
   assert!(draft.save(&directory.join("sheet.tga"), &assets).is_err());
 }

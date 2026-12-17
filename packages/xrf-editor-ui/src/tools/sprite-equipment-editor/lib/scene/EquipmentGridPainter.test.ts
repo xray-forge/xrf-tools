@@ -1,11 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { EEquipmentSlotClaim } from "@xrf/ipc/types/xrf-sprite";
 
-import {
-  mockEquipmentSheetPicture,
-  mockEquipmentSprite,
-  mockRect,
-} from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import { mockEquipmentDraftEntry, mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { toEquipmentLayout } from "@/core/sprite-equipment/lib";
 import { toEquipmentDraftSlots } from "@/tools/sprite-equipment-editor/lib/draft";
 
@@ -97,8 +93,8 @@ describe("paintEquipmentGrid", () => {
       mockFrame({
         layout: toEquipmentLayout(1000, 500, 50, [mockEquipmentSprite("wpn_ak74")]),
         slots: toEquipmentDraftSlots([
-          mockEquipmentSheetPicture("wpn_ak74"),
-          mockEquipmentSheetPicture("wpn_pm", {
+          mockEquipmentDraftEntry("wpn_ak74"),
+          mockEquipmentDraftEntry("wpn_pm", {
             content: { isBlank: false, kind: "kept", reason: { kind: "disputed" } },
           }),
         ]),

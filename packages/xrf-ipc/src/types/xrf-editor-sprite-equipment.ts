@@ -12,6 +12,13 @@ export const SPRITE_EQUIPMENT_JOB_COMPOSE = "sprite-equipment.compose" as const;
 /** Packing loose inventory icons into an equipment sprite sheet. */
 export const SPRITE_EQUIPMENT_JOB_PACK = "sprite-equipment.pack" as const;
 
+/** One slot of a draft, and the image it shows. */
+export type EquipmentDraftEntry = {
+  /** What to ask its image by; another once it is drawn again. */
+  imageId: string;
+  picture: EquipmentSheetPicture;
+};
+
 /** Everything the editor is told about one draft. */
 export type EquipmentSheetDraftMetadata = {
   /** The open sheet it was made for. */
@@ -25,8 +32,10 @@ export type EquipmentSheetDraftMetadata = {
   cellSize: number;
   width: number;
   height: number;
-  /** What became of each slot, in the order the configuration declares their first items. */
-  pictures: Array<EquipmentSheetPicture>;
+  /** What to ask the image lying under every slot by, as large as the sheet. */
+  groundId: string;
+  /** Every slot, from the lowest to the topmost where they lie over each other. */
+  entries: Array<EquipmentDraftEntry>;
 };
 
 /** How making a sheet ended. */

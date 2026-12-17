@@ -1,9 +1,11 @@
 use serde::Deserialize;
+use uuid::Uuid;
 use xrf_editor_core::session::SessionId;
 
-/// Which held draft to read the picture of.
+/// Which image of which held draft to read.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct SpriteEquipmentReadDraftRequest {
+pub(crate) struct SpriteEquipmentReadDraftImageRequest {
   pub session_id: SessionId,
+  pub image_id: Uuid,
 }

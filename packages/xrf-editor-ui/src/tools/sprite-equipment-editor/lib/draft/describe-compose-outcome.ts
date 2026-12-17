@@ -30,6 +30,6 @@ export function describeComposeOutcome(sheet: string, outcome: IJobOutcome<Equip
   return {
     details: ["Nothing is written until it is saved.", sheet].join("\n"),
     severity: ENotificationSeverity.SUCCESS,
-    title: `Made a sheet of ${formatCount(result?.draft?.pictures.length ?? 0)} icon(s)`,
+    title: `Made a sheet of ${formatCount(result?.draft?.entries.length ?? 0)} icon(s)`,
   };
 }

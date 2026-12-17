@@ -3,3 +3,4 @@ export * from "./equipment";
 export * from "./grid";
 export * from "./layout";
 export * from "./sheet";
+export * from "./sheet-picture";

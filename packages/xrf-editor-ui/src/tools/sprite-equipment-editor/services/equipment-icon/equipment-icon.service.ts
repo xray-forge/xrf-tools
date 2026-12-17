@@ -238,7 +238,7 @@ export class EquipmentIconService {
       this.forget(section);
     }
 
-    yield* call(flowResult(this.draftService.redraw(section)));
+    this.draftService.redraw(section);
   }
 
   /** Forgets what is changed of one item. */

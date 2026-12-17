@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use image::{Rgba, RgbaImage};
 use xrf_dds::ImageFormat;
@@ -13,8 +14,8 @@ use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
 
 use crate::composition::tests::fixtures::{read_items, read_ltx};
 use crate::composition::{
-  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent, ShownPictureSource,
-  SlotKeptReason,
+  EquipmentSheet, EquipmentSheetComposer, EquipmentSheetEntry, EquipmentSheetPicture, EquipmentSheetSlot,
+  ItemIconPictures, SheetSlotContent, ShownPictureSource, SlotKeptReason,
 };
 
 const FILE: Rgba<u8> = Rgba([255, 0, 0, 255]);
@@ -92,10 +93,12 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
     })
     .expect("a sheet");
 
-    assert_eq!(sheet.image.dimensions(), (density * 8, density));
+    let image: RgbaImage = sheet.flatten().expect("an image");
+
+    assert_eq!(image.dimensions(), (density * 8, density));
     assert_eq!(
       (0..8)
-        .map(|column| *sheet.image.get_pixel(column * density + density / 2, density / 2))
+        .map(|column| *image.get_pixel(column * density + density / 2, density / 2))
         .collect::<Vec<_>>(),
       [
         FILE,
@@ -117,9 +120,9 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
 
     assert_eq!(
       sheet
-        .pictures
+        .entries
         .into_iter()
-        .map(|picture| picture.content)
+        .map(|entry| entry.picture.content)
         .collect::<Vec<_>>(),
       [
         shown("own", ShownPictureSource::File),
@@ -149,39 +152,75 @@ fn composes_the_slots_given_again_and_leaves_every_other() {
     .into_iter()
     .filter(|slot| slot.items.iter().any(|item| item.section == "drawn"))
     .collect();
-  let composer = || EquipmentSheetComposer {
+  let mut again: EquipmentSheet = sheet.clone();
+  let entries: Vec<EquipmentSheetEntry> = EquipmentSheetComposer {
     pictures: ItemIconPictures::new(open_tree("again"), ItemIconSheet { cell_size: CELL }),
     density: CELL,
     job: JobHandle::default(),
-  };
-  let again: EquipmentSheet = composer()
-    .recompose(sheet.clone(), &slots, &|item| item.visual.clone(), &mut |_| {
-      Ok(RgbaImage::from_pixel(CELL, CELL, BAKED))
-    })
-    .expect("a sheet");
-  let cell: Rect<u32> = slots[0].cells.scaled(CELL);
+  }
+  .compose_entries(&slots, &|item| item.visual.clone(), &mut |_| {
+    Ok(RgbaImage::from_pixel(CELL, CELL, BAKED))
+  })
+  .expect("its entry");
 
-  for (x, y, pixel) in again.image.enumerate_pixels() {
+  for entry in entries.clone() {
+    again.replace(entry).expect("a slot of it");
+  }
+
+  let cell: Rect<u32> = slots[0].cells.scaled(CELL);
+  let before: RgbaImage = sheet.flatten().expect("an image");
+
+  for (x, y, pixel) in again.flatten().expect("an image").enumerate_pixels() {
     let is_inside: bool = (cell.x..cell.x + cell.width).contains(&x) && (cell.y..cell.y + cell.height).contains(&y);
 
     assert_eq!(
       *pixel,
-      if is_inside { BAKED } else { *sheet.image.get_pixel(x, y) },
+      if is_inside { BAKED } else { *before.get_pixel(x, y) },
       "{x}:{y}"
     );
   }
 
-  assert_eq!(again.pictures, sheet.pictures);
+  again.entries.clear();
+  assert!(again.replace(entries[0].clone()).is_err());
+}
 
-  let empty: EquipmentSheet = EquipmentSheet {
-    pictures: Vec::new(),
-    ..sheet
+#[test]
+fn lays_a_kept_picture_under_a_new_one_it_shares_cells_with() {
+  let entry = |colour: Rgba<u8>, content: SheetSlotContent, x: u32| EquipmentSheetEntry {
+    picture: EquipmentSheetPicture {
+      cells: Rect::new(x, 0, 2, 1),
+      sections: Vec::new(),
+      content,
+    },
+    image: Arc::new(RgbaImage::from_pixel(2, 1, colour)),
+  };
+  let sheet: EquipmentSheet = EquipmentSheet {
+    density: 1,
+    ground: Arc::new(RgbaImage::new(3, 1)),
+    entries: vec![
+      entry(
+        DRAWN,
+        SheetSlotContent::Shown {
+          section: String::from("drawn"),
+          source: ShownPictureSource::Model,
+          unlike: Vec::new(),
+        },
+        0,
+      ),
+      entry(
+        PAINTED,
+        SheetSlotContent::Kept {
+          reason: SlotKeptReason::Disputed,
+          is_blank: false,
+        },
+        1,
+      ),
+    ],
   };
 
-  assert!(
-    composer()
-      .recompose(empty, &slots, &|_| None, &mut |_| Err(XrfError::invalid("unasked")))
-      .is_err()
+  assert_eq!(
+    sheet.flatten().expect("an image").pixels().copied().collect::<Vec<_>>(),
+    [DRAWN, DRAWN, PAINTED]
   );
 }
 

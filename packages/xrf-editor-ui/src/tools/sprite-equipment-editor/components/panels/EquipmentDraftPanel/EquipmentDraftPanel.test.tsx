@@ -11,8 +11,8 @@ import { Nullable } from "@xrf/types";
 
 import { AssetService } from "@/core/assets/services";
 import {
+  mockEquipmentDraftEntry,
   mockEquipmentSheetDraft,
-  mockEquipmentSheetPicture,
   mockEquipmentSpriteMetadata,
 } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { SpriteEquipmentPackerService } from "@/core/sprite-equipment/services/sprite-equipment-packer.service";
@@ -77,13 +77,13 @@ describe("EquipmentDraftPanel", () => {
       [ESpriteEquipmentCommand.COMPOSE_SPRITE]: ({ request }: { request: SpriteEquipmentComposeRequest }) => ({
         draft: mockEquipmentSheetDraft(request.sheetId, {
           density: request.density,
-          pictures: [mockEquipmentSheetPicture("wpn_ak74")],
+          entries: [mockEquipmentDraftEntry("wpn_ak74")],
         }),
         outcome: EJobOutcome.COMPLETED,
         sessionId: request.sessionId,
       }),
     });
-    mockIpcBulkRoutes({ [ESpriteEquipmentBulkRoute.READ_DRAFT]: new Uint8Array([0x89, 0x50]) });
+    mockIpcBulkRoutes({ [ESpriteEquipmentBulkRoute.READ_DRAFT_IMAGE]: new Uint8Array([0x89, 0x50]) });
     mockImageLoading();
 
     const { findByRole, findByText, getByRole, queryByRole } = renderPanel(mockEquipmentSpriteMetadata());

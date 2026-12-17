@@ -19,10 +19,10 @@ impl IconRenderSheetReport {
   pub(crate) fn new(destination: &Path, density: u32, sheet: EquipmentSheet) -> Self {
     Self {
       destination: xrf_fs::format_portable_path(destination),
-      width: sheet.image.width(),
-      height: sheet.image.height(),
+      width: sheet.ground.width(),
+      height: sheet.ground.height(),
       density,
-      slots: sheet.pictures,
+      slots: sheet.entries.into_iter().map(|entry| entry.picture).collect(),
     }
   }
 }

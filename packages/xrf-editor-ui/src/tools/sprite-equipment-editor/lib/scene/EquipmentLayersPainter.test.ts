@@ -1,0 +1,48 @@
+import { describe, expect, it, jest } from "@jest/globals";
+
+import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+
+import { IEquipmentLayersFrame, paintEquipmentLayers } from "./EquipmentLayersPainter";
+
+/** Two layers of one cell twice as fine as the content, the second past the right edge until the view moves. */
+function mockFrame(scale: number): IEquipmentLayersFrame {
+  return {
+    cellSize: 50,
+    picture: {
+      cellSize: 100,
+      image: new Image(1000, 100),
+      layers: [
+        { cells: mockRect(), image: new Image(100, 100) },
+        { cells: mockRect({ x: 9 }), image: new Image(100, 100) },
+      ],
+    },
+    transform: { offsetX: 10, offsetY: 0, scale },
+    viewport: { height: 100, width: 400 },
+  };
+}
+
+function mockContext(): CanvasRenderingContext2D {
+  return { clearRect: jest.fn(), drawImage: jest.fn() } as unknown as CanvasRenderingContext2D;
+}
+
+describe("paintEquipmentLayers", () => {
+  it("draws each layer on screen in its cells, in place of what was there", () => {
+    const context: CanvasRenderingContext2D = mockContext();
+    const frame: IEquipmentLayersFrame = mockFrame(1);
+
+    paintEquipmentLayers(context, frame);
+
+    expect(jest.mocked(context.clearRect).mock.calls).toEqual([[10, 0, 50, 50]]);
+    expect(jest.mocked(context.drawImage).mock.calls).toEqual([[frame.picture.layers[0].image, 10, 0, 50, 50]]);
+  });
+
+  it("smooths an image until its own pixels are larger than the screen's", () => {
+    const context: CanvasRenderingContext2D = mockContext();
+
+    paintEquipmentLayers(context, mockFrame(2));
+    expect(context.imageSmoothingEnabled).toBe(true);
+
+    paintEquipmentLayers(context, mockFrame(3));
+    expect(context.imageSmoothingEnabled).toBe(false);
+  });
+});

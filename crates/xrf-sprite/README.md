@@ -81,7 +81,7 @@ replaces nothing.
 **Unpacking** writes one `<section>.dds` per declared icon and skips an icon outside the sheet. It ignores
 `$inventory_icon_path`.
 
-**Composing** starts from the sheet the tree holds and gives each slot the picture of one of its items: the item's own
+**Composing** gives each slot of a sheet the picture of one of its items: the item's own
 file, else the one rendered from its model, else what the caller draws of that model. This crate draws no models, so it
 asks the caller which model an item has and for its picture (`xrf-cli-icon` gives it
 [xrf-icon-renderer](../xrf-icon-renderer/README.md)). Every picture is fitted to the density asked, whatever it was made
@@ -91,8 +91,10 @@ at.
   model more than half of them have, by one of their commonest category. Where none is so common, the slot keeps what
   it showed.
 - A slot whose picture cannot be had keeps what it showed too, as does all that no item claims.
-- `EquipmentSheet::pictures` says of every slot whose picture it shows and where that came from, or why it was kept
-  (`SheetSlotContent`).
+- `EquipmentSheet` holds an image for each slot (`entries`) and what no slot covers (`ground`), sharing both between
+  clones, so `compose_entries` and `replace` change one slot without the rest. `flatten` makes them one image and
+  `encode` a file.
+- Each entry says whose picture it shows and where that came from, or why it was kept (`SheetSlotContent`).
 
 ## XML description sheets
 

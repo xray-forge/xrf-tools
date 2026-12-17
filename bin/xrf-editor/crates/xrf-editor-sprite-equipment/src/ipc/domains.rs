@@ -16,7 +16,7 @@ macro_rules! for_each_sprite_equipment_domain {
         save_draft => crate::commands::save_draft::sprite_equipment_save_draft,
       }
       @bulk {
-        read_draft(sessionId: "SessionId") => crate::routes::read_draft::sprite_equipment_read_draft,
+        read_draft_image(sessionId: "SessionId", imageId: "string") => crate::routes::read_draft_image::sprite_equipment_read_draft_image,
         read_preview(sessionId: "SessionId") => crate::routes::read_preview::sprite_equipment_read_preview,
       }
       @jobs {

@@ -18,7 +18,6 @@ import { IconSettingsReference } from "@/core/icons/components/IconSettingsRefer
 import { IconViewControls } from "@/core/icons/components/IconViewControls";
 import { IIconSettings, TIconLook } from "@/core/icons/lib/icon-settings";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
-import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
@@ -36,13 +35,12 @@ export function EquipmentIconPanel({
 }: BaseComponentProps): ReactElement {
   const editorService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
-  const draftService: EquipmentDraftService = useInjection(EquipmentDraftService);
   const iconService: EquipmentIconService = useInjection(EquipmentIconService);
 
   const { defaults, hasModel, isChanged, item, sprite } = iconService;
   const settings: Nullable<IIconSettings> = hasModel ? iconService.settings : null;
   const { error } = iconService.reading;
-  const isBusy: boolean = iconService.saving.isLoading || draftService.isBusy;
+  const isBusy: boolean = iconService.saving.isLoading || iconService.reading.isLoading;
 
   const onLookChange = useCallback((look: TIconLook) => iconService.change({ look }), [iconService]);
 

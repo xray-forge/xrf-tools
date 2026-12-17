@@ -8,13 +8,15 @@ import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
 import { ReactElement, useCallback, useEffect, useState } from "react";
 
-import { describeEquipmentSheet, IEquipmentLayout, toCellAt } from "@/core/sprite-equipment/lib";
+import {
+  describeEquipmentSheet,
+  IEquipmentLayout,
+  IEquipmentSheetPicture,
+  toCellAt,
+} from "@/core/sprite-equipment/lib";
 import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
-import {
-  EquipmentSheetViewService,
-  IEquipmentSheetPicture,
-} from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
+import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
@@ -22,6 +24,7 @@ import {
 
 import { EquipmentGridCanvas } from "./EquipmentGridCanvas";
 import { EquipmentGridMoveOver } from "./EquipmentGridMoveOver";
+import { EquipmentLayersCanvas } from "./EquipmentLayersCanvas";
 import { IEquipmentGridHover, useEquipmentGridHover } from "./use-equipment-grid-hover";
 
 /**
@@ -40,6 +43,7 @@ export function EquipmentSpriteViewer({
   const [controller] = useState<PanZoomController>(() => new PanZoomController());
 
   const sprite: Nullable<IOpenEquipmentSprite> = spriteEquipmentService.spriteImage.value;
+  const cellSize: number = spriteEquipmentService.cellSize;
   const isLoading: boolean = spriteEquipmentService.spriteImage.isLoading;
   const isGridVisible: boolean = spriteEquipmentService.isGridVisible;
   const isOccupancyVisible: boolean = spriteEquipmentService.isOccupancyVisible;
@@ -59,24 +63,30 @@ export function EquipmentSpriteViewer({
   const renderOverlay = useCallback(
     (view: IImageViewportView): Nullable<ReactElement> =>
       layout ? (
-        <EquipmentGridCanvas
-          view={view}
-          layout={layout}
-          slots={slots}
-          isGridVisible={isGridVisible}
-          isOccupancyVisible={isOccupancyVisible}
-          hoveredCell={hover.hoveredCell}
-          selectedCell={gridService.selectedCell}
-          selectedSlot={viewService.selectedSlot}
-        />
+        <>
+          {picture?.layers.length ? <EquipmentLayersCanvas view={view} picture={picture} cellSize={cellSize} /> : null}
+
+          <EquipmentGridCanvas
+            view={view}
+            layout={layout}
+            slots={slots}
+            isGridVisible={isGridVisible}
+            isOccupancyVisible={isOccupancyVisible}
+            hoveredCell={hover.hoveredCell}
+            selectedCell={gridService.selectedCell}
+            selectedSlot={viewService.selectedSlot}
+          />
+        </>
       ) : null,
     [
+      cellSize,
       gridService.selectedCell,
       viewService.selectedSlot,
       hover.hoveredCell,
       isGridVisible,
       isOccupancyVisible,
       layout,
+      picture,
       slots,
     ]
   );
@@ -97,7 +107,7 @@ export function EquipmentSpriteViewer({
     );
   }
 
-  const scale: number = spriteEquipmentService.cellSize / picture.cellSize;
+  const scale: number = cellSize / picture.cellSize;
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("relative flex h-full min-h-0 w-full min-w-0", className)}>

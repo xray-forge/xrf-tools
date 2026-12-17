@@ -15,7 +15,6 @@ import { EquipmentSpriteIcon } from "@/core/sprite-equipment/components/Equipmen
 import { EquipmentDraftService } from "@/tools/sprite-equipment-editor/services/equipment-draft";
 import { EquipmentIconService } from "@/tools/sprite-equipment-editor/services/equipment-icon";
 import { EquipmentSheetViewService } from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
-import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
 /**
  * Why changing how an item is drawn shows nowhere else for now.
@@ -44,13 +43,11 @@ export function EquipmentIconPictures({
   id,
   className,
 }: BaseComponentProps): ReactElement {
-  const editorService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const draftService: EquipmentDraftService = useInjection(EquipmentDraftService);
   const viewService: EquipmentSheetViewService = useInjection(EquipmentSheetViewService);
   const iconService: EquipmentIconService = useInjection(EquipmentIconService);
 
   const { item, settings } = iconService;
-  const { shown } = viewService;
   const sprite: Nullable<EquipmentSprite> = iconService.sprite;
   const overruled: Nullable<string> = item && describeOverruled(item.item);
 
@@ -66,8 +63,7 @@ export function EquipmentIconPictures({
           >
             <EquipmentSpriteIcon
               className={"block size-full"}
-              sheet={shown?.image ?? null}
-              cellSize={shown?.cellSize ?? editorService.cellSize}
+              sheet={viewService.shown}
               cells={sprite.cells}
               label={`${sprite.section} on the sheet`}
             />
