@@ -205,6 +205,10 @@ fn holds_the_game_until_the_view_of_a_save_in_place_releases_it() {
     "the loop runs under the view"
   );
 
+  server.release(GameLoadId::new(u64::MAX));
+
+  assert_eq!(server.get_stage(), GameFlowStage::Loading, "another load's release");
+
   server.release(load);
 
   assert_eq!(server.get_stage(), GameFlowStage::Playing);

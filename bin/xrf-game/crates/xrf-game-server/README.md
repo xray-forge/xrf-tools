@@ -13,7 +13,7 @@ control endpoint's wire or the game's root, as its tier says ([crate tiers](../.
 | `flow/`    | The server, its notices and flow stage, and the running game's simulation with its event log and history.  |
 | `host/`    | The tree: mounted with its target engine, its configs and materials, read once for every game and level.   |
 | `level/`   | A level opened from the tree: its data, start and weather, and the source its visuals are read through.    |
-| `load/`    | A load's progress, hold, thread and parts: an opening, a level change, a save put in place (`restore/`).   |
+| `load/`    | A load, its progress, thread and parts: an opening, a level change, a save put in place (`restore/`).      |
 | `read/`    | Reads of the running game asked between two ticks, their reports, the panels' read and the A-Life history. |
 | `save/`    | The run's saves, the save job and its frame, the save answers; the save file itself (`file/`).             |
 | `session/` | A game's session opened from a load's request (`read/`), its recording and replay (`record/`), its levels. |
