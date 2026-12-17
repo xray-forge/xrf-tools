@@ -10,7 +10,6 @@ use xrf_game_save::{SaveFile, SaveRead};
 use xrf_game_state::{GameCommand, GameControl, GameControlCommand, GameEvent, GameFrame, GameState};
 
 use crate::console::game_server_game::GameServerGame;
-use crate::flow::game_level_entered::GameLevelEntered;
 use crate::read::events::game_alife_history::GameAlifeHistory;
 use crate::save::file::game_save_context::GameSaveContext;
 use crate::save::file::game_save_load::GameSaveLoad;
@@ -31,8 +30,6 @@ pub struct GameSimulation {
   player: ObjectId,
   /// The game's level as the load or the level change named it.
   level: String,
-  /// Levels the game's level came after (`GameFrame::level_entered`), so a frame entering another is told apart.
-  entered: u32,
   /// Reads the levels the game moves to.
   levels: GameLevelLoader,
   /// Seed the game was created with, kept so it is read without asking the loop.
@@ -66,13 +63,11 @@ impl GameSimulation {
     } = session;
     let seed: u64 = state.world.random.get_seed();
     let player: ObjectId = state.world.player;
-    let entered: u32 = state.level.entered;
 
     Ok(Self {
       game_loop: state.start_loop(tick, loop_session)?,
       player,
       level,
-      entered,
       levels,
       seed,
       recording,
@@ -82,40 +77,9 @@ impl GameSimulation {
     })
   }
 
-  /// Takes the game's level, `name`, which the loop entered after `entered` levels.
-  pub(crate) fn set_level(&mut self, name: String, entered: u32) {
+  /// Takes the game's level, `name`, which the loop entered.
+  pub(crate) fn set_level(&mut self, name: String) {
     self.level = name;
-    self.entered = entered;
-  }
-
-  /// Takes the levels the loop entered, `entered`, as passed though no level was taken for them: a level that did not
-  /// load is not read again, nor a restored save's own level.
-  pub(crate) fn pass_level(&mut self, entered: u32) {
-    self.entered = entered;
-  }
-
-  /// Returns the level the latest frame stands on when it is not the game's level; `None` while the game's level is the
-  /// loop's, or for a level the graph does not name.
-  pub(crate) fn find_level_entered(&self) -> Option<GameLevelEntered> {
-    let frame: Arc<LoopFrame<GameFrame>> = self.get_latest()?;
-
-    if frame.state.level_entered == self.entered {
-      return None;
-    }
-
-    let graph_level: u8 = frame.state.graph_level?;
-    let name: &str = self
-      .levels
-      .get_graph()
-      .get_levels()
-      .iter()
-      .find(|level| level.id == graph_level)
-      .map(|level| level.name.as_str())?;
-
-    Some(GameLevelEntered {
-      name: name.to_owned(),
-      entered: frame.state.level_entered,
-    })
   }
 
   /// Takes the verdict of a replay that reached its recording's end and was asked to end the run there
@@ -260,7 +224,6 @@ impl GameSimulation {
           backup_reason,
         },
         heading: state.get_player_heading(),
-        entered: state.level.entered,
       })
     })
   }
@@ -333,11 +296,6 @@ impl GameSimulation {
   /// Returns the game's level as the load or the level change named it.
   pub fn get_level(&self) -> &str {
     &self.level
-  }
-
-  /// Returns how many levels the game's level came after.
-  pub(crate) fn get_entered(&self) -> u32 {
-    self.entered
   }
 
   /// Returns the reader of the levels the game moves to.

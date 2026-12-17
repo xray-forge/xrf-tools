@@ -26,9 +26,9 @@ use crate::session::game_load_request::GameLoadRequest;
 use crate::session::game_load_source::GameLoadSource;
 use crate::session::game_session::GameSession;
 
-/// Writes the tree named `name`, which mounts as a run's host, holding the configs and a material library of none, and
-/// no spawn or level: a game started on it fails once its host is built, and a level change on it reads nothing.
-fn hosted_tree(name: &str) -> PathBuf {
+/// Writes the tree named `name`, which mounts as a run's host, holding the configs, a material library of none and the
+/// level files `levels`, by path, and no spawn: a game started on it fails once its host is built.
+fn hosted_tree(name: &str, levels: &[(&str, Vec<u8>)]) -> PathBuf {
   let mut materials: ChunkWriter = ChunkWriter::new();
 
   GameMtlFile::new(Vec::new(), Vec::new())
@@ -38,9 +38,13 @@ fn hosted_tree(name: &str) -> PathBuf {
   GeneratedTree::fill(
     &format!("game/server-{name}/tree"),
     &[
-      ("configs/system.ltx", Vec::new()),
-      (GameMtlFile::FILE_NAME, materials.into_bytes()),
-    ],
+      &[
+        ("configs/system.ltx", Vec::new()),
+        (GameMtlFile::FILE_NAME, materials.into_bytes()),
+      ],
+      levels,
+    ]
+    .concat(),
   )
   .expect("the tree is written")
 }
@@ -57,19 +61,20 @@ pub fn create_server<P: GameLoadParts>(tree: PathBuf) -> GameServer<P> {
 }
 
 /// Creates a server of parts `P` on the tree `name` playing the travel test game, settled on the test graph's first
-/// level, its levels read from the tree: a start built the run's host before failing on the missing spawn, and the
-/// game opened with that host, its notices taken.
+/// level, its levels read from the tree, which holds none: a start built the run's host before failing on the missing
+/// spawn, and the game opened with that host, its notices taken.
 pub fn create_played_server<P: GameLoadParts<Start = (), Level = ()>>(name: &str) -> GameServer<P> {
-  create_played_server_with(name, |_| {})
+  create_played_server_with(name, &[], |_| {})
 }
 
-/// Creates a server playing the travel test game as [`create_played_server`] does, its session changed by `change`
-/// before its loop starts.
+/// Creates a server playing the travel test game as [`create_played_server`] does, its tree holding the level files
+/// `levels`, by path, and its session changed by `change` before its loop starts.
 pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>>(
   name: &str,
+  levels: &[(&str, Vec<u8>)],
   change: impl FnOnce(&mut GameSession),
 ) -> GameServer<P> {
-  let mut server: GameServer<P> = create_server(hosted_tree(name));
+  let mut server: GameServer<P> = create_server(hosted_tree(name, levels));
   let request: GameLoadRequest = server.create_request("all", GameLoadSource::new_game(Some(7), GameRules::default()));
 
   server.start(request, false).expect("the load starts");
@@ -86,7 +91,6 @@ pub(crate) fn create_played_server_with<P: GameLoadParts<Start = (), Level = ()>
     Arc::clone(&host.game),
     Arc::clone(&state.static_data.graph),
     Arc::default(),
-    Arc::new(create_test_pool(1)),
   );
   let mut session: GameSession = GameSession {
     save_context: Arc::new(save_context(&state.static_data)),

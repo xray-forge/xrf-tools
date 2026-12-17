@@ -28,7 +28,9 @@ test names it, and `pub(crate)` otherwise; a type none of them names but a publi
 - It opens each game on a thread of its own, together with the parts `P` (`GameLoadParts`) a run showing the game reads
   beside the load; a run with no view loads `()`.
 - It holds a load unsettled until the server's part ended and its view released it, in either order.
-- It moves the game played between levels (`travel`), and follows a replay's levels in its pump.
+- It moves the game played between levels (`travel`). A replay's loop waits at the tick that enters a level, and the
+  pump reads that level by the same `GameTravel` and supplies it, with a view or without one; a level that does not
+  read faults the replay's loop, which ends the run.
 - It puts a save a load read in place of the game settled on the save's spawn and level, or opens it from its spawn.
 - It stops a game by joining its loop.
 - It tells its owner what happened in notices (`GameServerNotice`), taken after each line's effects and once a frame
@@ -75,7 +77,7 @@ run's build, on a `GameSessionReadContext` (the pool it reads on and the observe
 the level the caller presents it by (`GameLevelSession`). The recording opens first, so one that does not read or write
 stops the read before any of the simulation's level files is read; the start then reads beside the level's physics and
 AI map. The read's error is told before the level's. Tests open a session over the same read with fixture parts. Later
-levels are read by `GameLevelLoader`, whether the game travels or a replay enters them.
+levels are read by `GameTravel` when the game or its replay enters them, their simulated part by `GameLevelLoader`.
 
 `GameRecorder` writes a session's commands, digests and loads; `GameReplay` reads one back and `GameReplayCheck`
 compares each `GameStateDigest`, ending in a `GameReplayVerdict`. The header names the state's fields, each digest line

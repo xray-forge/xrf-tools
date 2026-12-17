@@ -2,7 +2,6 @@
 //! it gives whoever shows the game, and the stage the flow stands at.
 
 pub(crate) mod game_flow_stage;
-pub(crate) mod game_level_entered;
 pub(crate) mod game_server;
 pub(crate) mod game_server_entered;
 pub(crate) mod game_server_notice;

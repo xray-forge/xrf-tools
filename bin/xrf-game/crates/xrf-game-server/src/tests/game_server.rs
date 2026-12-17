@@ -3,8 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use xrf_game_movement::MovementMode;
-use xrf_game_state::fixtures::fixture_states::{NEXT_LEVEL, next_level};
-use xrf_game_state::{GameCommand, GamePauseReason, GameRules, GameWorldCommand};
+use xrf_game_state::{GamePauseReason, GameRules};
 
 use crate::console::game_server_effect::GameServerEffect;
 use crate::fixtures::fixture_game_server::{create_played_server, create_server, wait_failure};
@@ -50,15 +49,6 @@ fn wait_load_pause<P: GameLoadParts>(server: &GameServer<P>, is_held: bool) {
     );
     std::thread::sleep(Duration::from_millis(1));
   }
-}
-
-/// Enters the test graph's next level in `server`'s loop with no level change, as a replay enters a level inside it.
-fn enter_in_loop<P: GameLoadParts>(server: &GameServer<P>) {
-  simulation(server)
-    .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-      next_level(Some(NEXT_LEVEL), None),
-    ))))
-    .expect("a live loop takes it");
 }
 
 /// Starts a new game from spawn `all` on `server`, returning its load and the notice of it.
@@ -238,45 +228,4 @@ fn holds_a_travel_and_its_loop_until_it_settles_or_fails() {
   assert_eq!(server.get_stage(), GameFlowStage::Playing);
   assert_eq!(simulation(&server).get_level(), "zaton");
   wait_load_pause(&server, false);
-}
-
-#[test]
-fn takes_a_level_the_loop_entered_as_the_games_with_no_view() {
-  let mut server: GameServer<()> = create_played_server("follow-headless");
-  let deadline: Instant = Instant::now() + WAIT;
-
-  enter_in_loop(&server);
-
-  while simulation(&server).get_entered() == 0 {
-    assert!(Instant::now() < deadline, "the server never followed the level");
-    server.wait(WAIT);
-    server.pump().expect("the game runs on");
-  }
-
-  assert_eq!(simulation(&server).get_level(), "jupiter");
-  assert!(server.take_notices().is_empty(), "nothing reads a level no view shows");
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-
-  server.pump().expect("the game runs on");
-
-  assert!(server.take_notices().is_empty(), "the level is followed once");
-}
-
-#[test]
-fn reads_a_level_the_loop_entered_for_a_view_under_a_load() {
-  let mut server: GameServer<ShownParts> = create_played_server("follow-shown");
-
-  enter_in_loop(&server);
-
-  // The tree holds no level: the change fails, the level passed so it is not read again.
-  let failure: String = wait_failure(&mut server);
-
-  assert!(failure.starts_with("The level did not load: "), "{failure}");
-  assert_eq!(simulation(&server).get_entered(), 1);
-  assert_eq!(
-    simulation(&server).get_level(),
-    "zaton",
-    "a level not shown is not the game's"
-  );
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
 }

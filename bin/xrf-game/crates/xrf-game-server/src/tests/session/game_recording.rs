@@ -13,8 +13,8 @@ use xrf_game_loop::{
 use xrf_game_movement::MovementMode;
 use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
 use xrf_game_state::fixtures::fixture_states::{
-  NEXT_LEVEL, STEP, give_travel_graph, load_next_level, next_level, player_control, player_id, press,
-  record as fixture_record, static_data_mut, walking_state,
+  NEXT_LEVEL, STEP, give_travel_graph, next_level, player_control, player_id, press, record as fixture_record,
+  static_data_mut, walking_state,
 };
 use xrf_game_state::fixtures::fixture_walks::{WALK_TICKS, Walked, commands_at, walk, walking_stepper};
 use xrf_game_state::{
@@ -160,13 +160,10 @@ fn read_lines(file: &Path) -> Lines {
         assert_eq!(read, recorded_header());
         lines.fields = read.fields;
       }
-      GameRecordingLine::Command { tick, command } => lines
-        .log
-        .push(
-          tick,
-          GameRecordedLevel::build_command(command, &mut load_next_level).expect("a level built"),
-        )
-        .expect("in order"),
+      GameRecordingLine::Command { tick, command } => match GameRecordedLevel::read_command(command) {
+        Ok(command) => lines.log.push(tick, command).expect("in order"),
+        Err(level) => lines.log.push_awaited(tick, level).expect("in order"),
+      },
       GameRecordingLine::Digest { tick, digest, fields } => {
         let recorded: GameRecordedDigest = GameRecordedDigest::read(digest, &fields).expect("the fields read");
 
@@ -245,10 +242,7 @@ fn records_a_walk_to_a_file_and_replays_it_to_every_digest() {
   assert_eq!(recorded.log.len(), commands);
   assert_eq!(recorded.digests.len() as u64, WALK_TICKS / GameStateDigest::INTERVAL);
 
-  let LoopSession { replay, observer, .. } = replayed
-    .into_session(load_next_level, None, &save_codec())
-    .expect("a session")
-    .session;
+  let LoopSession { replay, observer, .. } = replayed.into_session(None, &save_codec()).expect("a session").session;
   let replay: LoopReplay<GameState> = replay.expect("a replay's commands");
 
   assert!(observer.is_some());
@@ -345,7 +339,7 @@ fn records_a_load_with_its_save_and_replays_it_where_it_was_taken() {
   assert_eq!(read.list_spans(), [0..LOADED_AT, SAVED_AT..WALK_TICKS]);
   assert_eq!(read.get_end(), WALK_TICKS);
 
-  let GameReplaySession { session, verdict } = read.into_session(load_next_level, None, &codec).expect("a session");
+  let GameReplaySession { session, verdict } = read.into_session(None, &codec).expect("a session");
   let LoopSession { replay, observer, .. } = session;
   let mut replay: LoopReplay<GameState> = replay.expect("a replay");
   let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("its check");
@@ -456,13 +450,13 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
   assert!(
     GameReplay::read(&file)
       .expect("the recording reads back")
-      .into_session(load_next_level, None, &codec)
+      .into_session(None, &codec)
       .is_err(),
     "a replay from a save opens from it, never from a new game"
   );
 
   let started: Vec<u8> = read.take_saved().expect("the save it started from");
-  let GameReplaySession { session, verdict } = read.into_session(load_next_level, None, &codec).expect("a session");
+  let GameReplaySession { session, verdict } = read.into_session(None, &codec).expect("a session");
   let LoopSession { replay, observer, .. } = session;
   let mut replay: LoopReplay<GameState> = replay.expect("a replay");
   let mut observer: Box<dyn LoopObserver<GameState>> = observer.expect("its check");
@@ -503,7 +497,7 @@ fn records_a_session_from_a_save_with_the_state_it_started_from_and_replays_it_f
 }
 
 #[test]
-fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
+fn records_a_level_change_by_name_and_replays_it_on_the_level_supplied_at_its_tick() {
   const ENTERED_AT: u64 = 120;
   const LEVEL_TICKS: u64 = 300;
   let file: PathBuf = recording_file("levels");
@@ -514,11 +508,15 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
 
     LoopStepper::new(STEP, state)
   };
+  let enter_next_level = || {
+    GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(next_level(
+      Some(NEXT_LEVEL),
+      None,
+    ))))
+  };
   let commands_at = |tick: u64| -> Vec<GameCommand> {
     if tick == ENTERED_AT {
-      vec![GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(
-        next_level(Some(NEXT_LEVEL), None),
-      )))]
+      vec![enter_next_level()]
     } else {
       commands_at(tick)
     }
@@ -539,22 +537,14 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
     assert_eq!(stepper.get_state().level.graph_level, Some(NEXT_LEVEL));
   }
 
-  // Kept by the level's name, which the replay's loader is asked for as the replay opens.
+  // Kept by the level's name, which the replay asks for at the tick that enters it.
   let text: String = std::fs::read_to_string(&file).expect("the recording reads");
-  let mut asked: Vec<String> = Vec::new();
 
   assert!(text.contains(r#"{"replace_level":{"level":"jupiter"}}"#), "{text}");
 
   let LoopSession { replay, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
-    .into_session(
-      |name| {
-        asked.push(name.to_owned());
-        load_next_level(name)
-      },
-      None,
-      &save_codec(),
-    )
+    .into_session(None, &save_codec())
     .expect("a session")
     .session;
   let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");
@@ -562,10 +552,18 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
     GameReplayCheck::new(read_lines(&file).digests, LEVEL_TICKS, recorded_header().fields);
   let mut replayed: LoopStepper<GameState> = create();
 
-  assert_eq!(asked, ["jupiter"]);
-
   for tick in 0..log.get_end() {
-    replayed.step(log.take_at(tick)).expect("a step");
+    let mut commands: Vec<GameCommand> = log.take_at(tick).collect();
+    let awaited: Option<String> = log.take_awaited(tick);
+
+    assert_eq!(awaited.as_deref(), (tick == ENTERED_AT).then_some("jupiter"));
+
+    if awaited.is_some() {
+      commands.push(enter_next_level());
+      commands.extend(log.take_at(tick));
+    }
+
+    replayed.step(commands).expect("a step");
     check.compare(replayed.get_time().tick, replayed.get_state());
   }
 
@@ -573,18 +571,6 @@ fn records_a_level_change_by_name_and_replays_it_on_the_level_built_again() {
   assert_eq!(check.get_parted_at(), None);
   assert_eq!(check.count_matched() as u64, LEVEL_TICKS / GameStateDigest::INTERVAL);
   assert_eq!(replayed.get_state().level.entered, 1);
-
-  // A level the loader cannot build leaves no session.
-  assert!(
-    GameReplay::read(&file)
-      .expect("the recording reads back")
-      .into_session(
-        |_| Err(xrf_error::XrfError::not_found("no such level")),
-        None,
-        &save_codec()
-      )
-      .is_err()
-  );
 
   std::fs::remove_file(&file).expect("the recording is removed");
 }
@@ -602,7 +588,7 @@ fn records_a_replay_again_line_for_line_to_its_end() {
   let recorder: GameRecorder = recorder(&again);
   let LoopSession { replay, observer, .. } = GameReplay::read(&file)
     .expect("the recording reads back")
-    .into_session(load_next_level, Some(recorder), &save_codec())
+    .into_session(Some(recorder), &save_codec())
     .expect("a session")
     .session;
   let mut log: LoopReplay<GameState> = replay.expect("a replay's commands");

@@ -32,14 +32,9 @@ impl GameRestore {
     }
   }
 
-  /// Follows the restore in `simulation`: a save put in place is told in `notices` and answered to its asker, the
-  /// levels its game entered taken as passed, so its own level is not followed as a change; one the loop refused is
+  /// Follows the restore: a save put in place is told in `notices` and answered to its asker; one the loop refused is
   /// answered why. Returns `None` until the loop answers, else whether the save is in place or why not.
-  pub(crate) fn advance<P: GameLoadParts>(
-    &self,
-    simulation: &mut GameSimulation,
-    notices: &mut Vec<GameServerNotice<P>>,
-  ) -> Option<Result<(), String>> {
+  pub(crate) fn advance<P: GameLoadParts>(&self, notices: &mut Vec<GameServerNotice<P>>) -> Option<Result<(), String>> {
     let restored: Result<GameSaveRestored, String> = match self.restored.try_recv() {
       Ok(restored) => restored.map_err(|error| error.to_string()),
       Err(TryRecvError::Empty) => return None,
@@ -47,12 +42,7 @@ impl GameRestore {
     };
 
     match restored {
-      Ok(GameSaveRestored {
-        loaded,
-        heading,
-        entered,
-      }) => {
-        simulation.pass_level(entered);
+      Ok(GameSaveRestored { loaded, heading }) => {
         notices.push(GameServerNotice::Restored(heading));
         self.answer(Ok(GameLoadOutcome::Loaded(loaded)));
 

@@ -9,8 +9,9 @@ use crate::snapshot::loop_status::LoopStatus;
 use crate::snapshot::published_frame::PublishedFrame;
 use crate::timing::loop_timings::LoopTimings;
 
-/// Simulation output for presentation to sample: the last two frames, shared rather than copied, plus loop status, pace
-/// and tick costs. Locks are held only to clone two handles or copy a few span costs.
+/// Simulation output for presentation to sample: the last two frames, shared rather than copied, plus loop status,
+/// pace, the command its replay waits for and tick costs. Locks are held only to clone two handles or copy a few span
+/// costs.
 #[derive(Debug)]
 pub struct LoopSnapshots<F> {
   /// The time between the loop's ticks.
@@ -18,6 +19,7 @@ pub struct LoopSnapshots<F> {
   frames: Mutex<[Option<PublishedFrame<F>>; 2]>,
   status: Mutex<LoopStatus>,
   pace: Mutex<LoopPace>,
+  awaited: Mutex<Option<String>>,
   timings: Mutex<LoopTimings>,
 }
 
@@ -36,6 +38,7 @@ impl<F> LoopSnapshots<F> {
       frames: Mutex::new([None, None]),
       status: Mutex::new(LoopStatus::Running),
       pace: Mutex::new(LoopPace::Running),
+      awaited: Mutex::new(None),
       timings: Mutex::new(LoopTimings::default()),
     }
   }
@@ -113,6 +116,12 @@ impl<F> LoopSnapshots<F> {
     self.pace.lock().unwrap_or_else(PoisonError::into_inner).is_paused()
   }
 
+  /// Returns the name of the command the loop's replay waits to be supplied (`GameLoop::supply`), standing at the tick
+  /// that takes it; `None` while it waits for none.
+  pub fn get_awaited(&self) -> Option<String> {
+    self.awaited.lock().unwrap_or_else(PoisonError::into_inner).clone()
+  }
+
   /// Returns the loop's own time at `tick`: that many steps from its start.
   pub fn get_time_of(&self, tick: u64) -> Duration {
     let nanoseconds: u128 = self.step.as_nanos() * u128::from(tick);
@@ -131,6 +140,11 @@ impl<F> LoopSnapshots<F> {
     *self.pace.lock().unwrap_or_else(PoisonError::into_inner) = pace;
   }
 
+  /// Publishes the command the replay waits for, or that it waits for none.
+  pub(crate) fn set_awaited(&self, awaited: Option<String>) {
+    *self.awaited.lock().unwrap_or_else(PoisonError::into_inner) = awaited;
+  }
+
   /// Publishes tick costs by copying into the previous values, so ticks do not allocate.
   pub(crate) fn set_timings(&self, timings: &LoopTimings) {
     self
@@ -140,8 +154,10 @@ impl<F> LoopSnapshots<F> {
       .clone_from(timings);
   }
 
-  /// Records that the loop stopped stepping, unless a fault was recorded first.
+  /// Records that the loop stopped stepping, unless a fault was recorded first; it waits for no command from then.
   pub(crate) fn end(&self, status: LoopStatus) {
+    self.set_awaited(None);
+
     let mut current = self.status.lock().unwrap_or_else(PoisonError::into_inner);
 
     if *current == LoopStatus::Running {

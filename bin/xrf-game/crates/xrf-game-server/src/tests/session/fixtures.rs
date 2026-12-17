@@ -93,18 +93,11 @@ impl OpeningTree {
       has_collision,
       has_level,
     } = files;
-    let floor: LevelCformGeometry = floor_geometry();
     let mut materials: ChunkWriter = ChunkWriter::new();
-    let mut collision: ChunkWriter = ChunkWriter::new();
 
     GameMtlFile::new(Vec::new(), Vec::new())
       .write(&mut materials)
       .expect("the material library writes");
-    LevelCformFile {
-      header: LevelCformHeader::of(&floor).expect("the floor's header"),
-    }
-    .write_with_geometry(&floor, &mut collision)
-    .expect("the floor's collision form writes");
 
     let collision_path: String = format!("levels/{LEVEL_NAME}/{}", LevelCformFile::FILE_NAME);
     let level_path: String = format!("levels/{LEVEL_NAME}/level");
@@ -115,7 +108,7 @@ impl OpeningTree {
     ];
 
     if has_collision {
-      files.push((&collision_path, collision.into_bytes()));
+      files.push((&collision_path, collision_bytes()));
     }
 
     if has_level {
@@ -270,6 +263,20 @@ pub(crate) fn replay(file: &Path) -> GameRecordingRequest {
 /// Returns the digest of `session`'s state at the tick it opened on.
 pub(crate) fn digest(session: &GameSession) -> String {
   GameStateDigest::of(session.tick, &session.state).to_string()
+}
+
+/// The collision form of the fixtures' floor.
+pub(crate) fn collision_bytes() -> Vec<u8> {
+  let floor: LevelCformGeometry = floor_geometry();
+  let mut collision: ChunkWriter = ChunkWriter::new();
+
+  LevelCformFile {
+    header: LevelCformHeader::of(&floor).expect("the floor's header"),
+  }
+  .write_with_geometry(&floor, &mut collision)
+  .expect("the floor's collision form writes");
+
+  collision.into_bytes()
 }
 
 /// The smallest `level` a read takes: a header, a shader table of one entry and an empty run of visuals.

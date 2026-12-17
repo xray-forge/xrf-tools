@@ -63,7 +63,7 @@ fn parted() -> GameReplayVerdict {
 /// Creates a server on the tree `name` running the test replay, which ends the run at its end when `is_exit_at_end`,
 /// its loop faulting at tick `fault` when given.
 fn replaying(name: &str, is_exit_at_end: bool, fault: Option<u64>) -> GameServer<()> {
-  create_played_server_with(name, |session: &mut GameSession| {
+  create_played_server_with(name, &[], |session: &mut GameSession| {
     let verdict: GameReplayVerdictSlot = GameReplayVerdictSlot::default();
 
     session.recording = Some(GameRecordingRequest::Replay {

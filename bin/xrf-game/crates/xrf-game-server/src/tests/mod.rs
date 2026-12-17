@@ -14,6 +14,7 @@ mod game_level_played;
 mod game_load_progress;
 mod game_panel_read;
 mod game_replay;
+mod game_replay_levels;
 mod game_restore;
 mod game_save_job;
 mod game_save_load;

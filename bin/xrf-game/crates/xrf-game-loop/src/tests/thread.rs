@@ -993,6 +993,166 @@ fn replays_the_loads_its_recording_took_where_it_took_them_and_refuses_its_own()
   assert_eq!(witnessed.log.len(), 1);
 }
 
+/// Returns the log of three commands, one at tick 3 and two at tick 6, the one at tick 3 and the first at tick 6 held
+/// or awaited as `is_awaited` asks.
+fn log_of_three(is_awaited: bool) -> LoopCommandLog<TestCommand> {
+  let mut log: LoopCommandLog<TestCommand> = LoopCommandLog::default();
+  let mut push = |tick: u64, name: &str, command: TestCommand| {
+    if is_awaited {
+      log.push_awaited(tick, String::from(name)).expect("in order");
+    } else {
+      log.push(tick, command).expect("in order");
+    }
+  };
+
+  push(3, "speed", TestCommand::SetSpeed(1.5));
+  push(6, "four", TestCommand::Add(4.0));
+  log.push(6, TestCommand::SetSpeed(0.5)).expect("in order");
+  log.end_at(12);
+
+  log
+}
+
+/// Waits until the loop's replay waits for a command, returning its name.
+fn wait_awaited(thread: &GameLoop<TestState>) -> String {
+  let deadline: Instant = Instant::now() + WAIT;
+
+  loop {
+    if let Some(name) = thread.get_snapshots().get_awaited() {
+      return name;
+    }
+
+    assert!(Instant::now() < deadline, "the replay never waited for a command");
+    std::thread::sleep(Duration::from_millis(1));
+  }
+}
+
+/// A replay stands at each tick that takes a command its log does not hold, answering meanwhile, and steps to the
+/// values of the same session with every command logged once each is supplied.
+#[test]
+fn waits_at_its_tick_for_a_command_its_log_does_not_hold() {
+  let logged: Watched = Watched::start(Some(log_of_three(false).into()), None);
+  let awaiting: Watched = Watched::start(Some(log_of_three(true).into()), None);
+  let thread: &GameLoop<TestState> = &awaiting.thread;
+
+  assert_eq!(wait_awaited(thread), "speed");
+  assert_eq!(read_tick(thread), 3);
+  std::thread::sleep(Duration::from_millis(30));
+  assert_eq!(read_tick(thread), 3, "it steps no further without the command");
+  assert!(thread.is_replaying());
+  // The tick that waits has told nothing of itself yet.
+  assert_eq!(awaiting.read().values.len(), 3);
+
+  let speed: LoopAnswer<String> = thread
+    .supply(TestCommand::SetSpeed(1.5))
+    .recv_timeout(WAIT)
+    .expect("the command is answered");
+
+  assert_eq!(
+    speed,
+    LoopAnswer {
+      tick: 3,
+      outcome: LoopOutcome::Taken
+    }
+  );
+  assert_eq!(wait_awaited(thread), "four");
+  assert_eq!(read_tick(thread), 6);
+
+  thread.supply(TestCommand::Add(4.0));
+  wait_past(thread, 12);
+  wait_past(&logged.thread, 12);
+
+  assert_eq!(thread.get_snapshots().get_awaited(), None);
+  assert_eq!(awaiting.read().values[..12], logged.read().values[..12]);
+  assert_eq!(
+    awaiting.read().log.len(),
+    3,
+    "the observer sees each command at its tick"
+  );
+}
+
+#[test]
+fn takes_a_command_supplied_under_a_pause_once_it_is_let_go() {
+  let watched: Watched = Watched::start(Some(log_of_three(true).into()), None);
+
+  wait_awaited(&watched.thread);
+  assert_eq!(pause_at(&watched.thread, DEVELOPER), 3, "a waiting loop takes a pause");
+
+  let answer: Receiver<LoopAnswer<String>> = watched.thread.supply(TestCommand::Refuse);
+
+  assert_eq!(read_tick(&watched.thread), 3);
+  assert_eq!(answer.try_recv(), Err(TryRecvError::Empty));
+
+  // Its one tick takes the command, refused as a logged one is, and the replay goes on to the next it waits for.
+  step(&watched.thread, DEVELOPER, 1);
+  assert_eq!(
+    answer.recv_timeout(WAIT).expect("the command is answered").outcome,
+    LoopOutcome::Refused(String::from(TestState::REFUSAL))
+  );
+  assert_eq!(wait_still(&watched.thread), 4);
+  resume(&watched.thread, DEVELOPER);
+  assert_eq!(wait_awaited(&watched.thread), "four");
+}
+
+#[test]
+fn keeps_a_step_over_the_ticks_it_waits_at() {
+  let watched: Watched = Watched::start(Some(log_of_three(true).into()), Some(DEVELOPER));
+
+  step(&watched.thread, DEVELOPER, 5);
+  wait_awaited(&watched.thread);
+  watched.thread.supply(TestCommand::SetSpeed(1.5));
+
+  assert_eq!(wait_still(&watched.thread), 5);
+  assert_eq!(
+    watched.thread.get_snapshots().get_awaited(),
+    None,
+    "the next tick is not due"
+  );
+}
+
+#[test]
+fn stops_while_it_waits_for_a_command_and_answers_one_no_replay_waits_for_by_nobody() {
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    replay: Some(log_of_three(true).into()),
+    ..LoopSession::default()
+  });
+
+  wait_awaited(&thread);
+
+  let snapshots = Arc::clone(thread.get_snapshots());
+
+  drop(thread);
+
+  assert_eq!(snapshots.get_status(), LoopStatus::Stopped);
+  assert_eq!(snapshots.get_awaited(), None);
+  assert_eq!(
+    start().supply(TestCommand::Add(1.0)).recv_timeout(WAIT),
+    Err(RecvTimeoutError::Disconnected)
+  );
+}
+
+#[test]
+fn faults_where_it_stands_when_a_command_cannot_be_supplied() {
+  let thread: GameLoop<TestState> = start_session(LoopSession {
+    replay: Some(log_of_three(true).into()),
+    ..LoopSession::default()
+  });
+
+  wait_awaited(&thread);
+  thread.fault(&XrfError::not_found("no such command"));
+
+  assert!(
+    matches!(thread.get_snapshots().get_status(), LoopStatus::Faulted { tick: 3, message } if message.contains("no such command"))
+  );
+  assert!(thread.get_snapshots().get_status().check().is_err());
+
+  let deadline: Instant = Instant::now() + WAIT;
+
+  while thread.snapshot(|_| ()).recv_timeout(WAIT).is_ok() {
+    assert!(Instant::now() < deadline, "a faulted loop's thread never ended");
+  }
+}
+
 #[test]
 fn round_trips_after_every_step_before_its_frame_and_observer_see_the_state() {
   let witnessed: Arc<Mutex<Witnessed>> = Arc::new(Mutex::new(Witnessed::default()));

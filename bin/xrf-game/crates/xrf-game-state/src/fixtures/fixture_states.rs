@@ -541,13 +541,6 @@ pub fn give_travel_graph(state: &mut GameState) {
   assert!(state.teleport_player(), "the player's record");
 }
 
-/// Builds level `name` as a replay's loader does: the next level of the test graph.
-pub fn load_next_level(name: &str) -> XrfResult<GameLevelEntry> {
-  assert_eq!(name, "jupiter", "the level the recording entered");
-
-  Ok(next_level(Some(NEXT_LEVEL), None))
-}
-
 /// Creates the next level's state, entered as the level is built beside the loop.
 pub fn next_level(graph_level: Option<u8>, navigation_grid: Option<NavigationGrid>) -> GameLevelEntry {
   GameLevelEntry {

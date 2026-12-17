@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use xrf_error::{XrfError, XrfResult};
 
 use crate::record::loop_logged_command::LoopLoggedCommand;
+use crate::record::loop_logged_source::LoopLoggedSource;
 
 /// A session's commands with the ticks that took them, in order. Since steps read no clock, the start state plus this
 /// log determines the outcome, and replaying it reaches the same state. The log ends at the first tick it says nothing
@@ -29,6 +30,20 @@ impl<C> LoopCommandLog<C> {
   ///
   /// Returns an invalid error for a tick before the last recorded one.
   pub fn push(&mut self, tick: u64, command: C) -> XrfResult<()> {
+    self.push_source(tick, LoopLoggedSource::Logged(command))
+  }
+
+  /// Records that `tick` took a command the log does not hold, as `push` does: its replay asks for it by `name` once
+  /// the tick is due.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error for a tick before the last recorded one.
+  pub fn push_awaited(&mut self, tick: u64, name: String) -> XrfResult<()> {
+    self.push_source(tick, LoopLoggedSource::Awaited(name))
+  }
+
+  fn push_source(&mut self, tick: u64, source: LoopLoggedSource<C>) -> XrfResult<()> {
     if let Some(last) = self.commands.back()
       && tick < last.tick
     {
@@ -38,7 +53,7 @@ impl<C> LoopCommandLog<C> {
       )));
     }
 
-    self.commands.push_back(LoopLoggedCommand { tick, command });
+    self.commands.push_back(LoopLoggedCommand { tick, source });
     self.end_at(tick + 1);
 
     Ok(())
@@ -63,14 +78,30 @@ impl<C> LoopCommandLog<C> {
     self.commands.is_empty()
   }
 
-  /// Takes the commands for `tick` in order, plus any untaken ones from earlier ticks.
+  /// Takes the commands for `tick` in order, plus any untaken ones from earlier ticks, up to one the log does not hold
+  /// (`take_awaited`).
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = C> + '_ {
     std::iter::from_fn(move || {
-      if self.commands.front()?.tick > tick {
-        return None;
-      }
+      let next: LoopLoggedCommand<C> = self
+        .commands
+        .pop_front_if(|next| next.tick <= tick && matches!(next.source, LoopLoggedSource::Logged(_)))?;
 
-      self.commands.pop_front().map(|logged| logged.command)
+      match next.source {
+        LoopLoggedSource::Logged(command) => Some(command),
+        LoopLoggedSource::Awaited(_) => None,
+      }
     })
+  }
+
+  /// Takes the name of the next command when `tick` takes it and the log does not hold it; `None` otherwise.
+  pub fn take_awaited(&mut self, tick: u64) -> Option<String> {
+    let next: LoopLoggedCommand<C> = self
+      .commands
+      .pop_front_if(|next| next.tick <= tick && matches!(next.source, LoopLoggedSource::Awaited(_)))?;
+
+    match next.source {
+      LoopLoggedSource::Awaited(name) => Some(name),
+      LoopLoggedSource::Logged(_) => None,
+    }
   }
 }

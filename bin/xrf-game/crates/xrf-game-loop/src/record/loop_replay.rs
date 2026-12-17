@@ -75,13 +75,20 @@ impl<S: LoopState> LoopReplay<S> {
     self.parts.len() <= 1 && tick >= self.get_part_end()
   }
 
-  /// Takes the commands for `tick` in the part replaying, plus any untaken ones from its earlier ticks.
+  /// Takes the commands for `tick` in the part replaying, plus any untaken ones from its earlier ticks, up to one its
+  /// log does not hold (`take_awaited`).
   pub fn take_at(&mut self, tick: u64) -> impl Iterator<Item = S::Command> + '_ {
     self
       .parts
       .front_mut()
       .into_iter()
       .flat_map(move |part| part.log.take_at(tick))
+  }
+
+  /// Takes the name of the next command in the part replaying when `tick` takes it and its log does not hold it; `None`
+  /// otherwise.
+  pub fn take_awaited(&mut self, tick: u64) -> Option<String> {
+    self.parts.front_mut()?.log.take_awaited(tick)
   }
 
   /// Takes the load the session took at `tick`, the end of the part replaying, moving on to the part it starts; `None`

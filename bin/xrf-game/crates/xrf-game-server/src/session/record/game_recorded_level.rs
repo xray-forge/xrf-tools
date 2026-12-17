@@ -1,13 +1,12 @@
 use std::convert::Infallible;
 
 use serde::{Deserialize, Serialize};
-use xrf_error::XrfResult;
-use xrf_game_state::{GameCommand, GameLevelEntry};
+use xrf_game_state::GameCommand;
 
-/// Command as a recording keeps it: a level replacement by its level's name, which a replay builds again.
+/// Command as a recording keeps it: a level replacement by its level's name, which a replay reads again.
 pub(crate) type GameRecordedCommand = GameCommand<GameRecordedLevel>;
 
-/// Level a recorded level replacement entered, by its game graph name; a replay builds it again.
+/// Level a recorded level replacement entered, by its game graph name; a replay reads it again.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct GameRecordedLevel {
@@ -26,15 +25,12 @@ impl GameRecordedLevel {
     recorded
   }
 
-  /// Returns the game command `recorded` keeps, building a level entered with `load`.
+  /// Returns the game command `recorded` keeps.
   ///
   /// # Errors
   ///
-  /// Returns `load`'s error for a level that does not build.
-  pub(crate) fn build_command(
-    recorded: GameRecordedCommand,
-    load: &mut impl FnMut(&str) -> XrfResult<GameLevelEntry>,
-  ) -> XrfResult<GameCommand> {
-    recorded.try_map_level(|level| load(&level.level).map(Box::new))
+  /// Returns the name of the level a level replacement enters, which only a level read again makes a command of.
+  pub(crate) fn read_command(recorded: GameRecordedCommand) -> Result<GameCommand, String> {
+    recorded.try_map_level(|level| Err(level.level))
   }
 }

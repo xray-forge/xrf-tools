@@ -11,7 +11,8 @@ use crate::thread::loop_pause_reason::LoopPauseReason;
 /// its clock's rate.
 pub struct LoopSession<S: LoopState> {
   /// Recorded session to replay: until it ends each tick takes the logged commands and drops live ones, and each load
-  /// it logged is taken where it was; afterwards live commands play on.
+  /// it logged is taken where it was; afterwards live commands play on. At a command its log does not hold it waits to
+  /// be supplied it (`LoopSnapshots::get_awaited`, `GameLoop::supply`).
   pub replay: Option<LoopReplay<S>>,
   pub observer: Option<Box<dyn LoopObserver<S>>>,
   /// Check that takes the state out and puts it back after each step, before its frame is published and the observer

@@ -6,7 +6,7 @@ use std::path::Path;
 
 use xrf_error::{XrfError, XrfResult};
 use xrf_game_loop::{LoopCommandLog, LoopLoggedRestore, LoopObserver, LoopReplay, LoopSession};
-use xrf_game_state::{GameCommand, GameLevelEntry, GameState};
+use xrf_game_state::{GameCommand, GameState};
 use xrf_text::UrlBase64;
 
 use crate::save::file::game_save_codec::GameSaveCodec;
@@ -192,17 +192,16 @@ impl GameReplay {
   }
 
   /// Converts the replay into a loop session that checks each digest on the way and takes each load where it was
-  /// taken, as `codec` loads the save the recording kept, building each level it enters with `load` now, as the loop
-  /// thread that replays it builds none, with the verdict its check sets at the end. With `recorder`, the replay is
-  /// recorded again to its end, and a digest that parts from the recording is expected rather than an error.
+  /// taken, as `codec` loads the save the recording kept, with the verdict its check sets at the end. The loop waits to
+  /// be supplied each level it enters, by name. With `recorder`, the replay is recorded again to its end, and a digest
+  /// that parts from the recording is expected rather than an error.
   ///
   /// # Errors
   ///
-  /// Returns `load`'s error for a level that does not build, an error for commands out of tick order, or an internal
-  /// one for a recording from a save whose save no one took (`take_saved`), as the replay would not start from it.
+  /// Returns an error for commands out of tick order, or an internal one for a recording from a save whose save no one
+  /// took (`take_saved`), as the replay would not start from it.
   pub(crate) fn into_session(
     self,
-    mut load: impl FnMut(&str) -> XrfResult<GameLevelEntry>,
     recorder: Option<GameRecorder>,
     codec: &GameSaveCodec,
   ) -> XrfResult<GameReplaySession> {
@@ -214,12 +213,12 @@ impl GameReplay {
 
     let loads: usize = self.loads.len();
     let mut digests: Vec<BTreeMap<u64, GameRecordedDigest>> = Vec::with_capacity(loads + 1);
-    let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands, &mut load)?);
+    let mut replay: LoopReplay<GameState> = LoopReplay::from(Self::create_log(self.first.commands)?);
 
     digests.push(self.first.digests);
 
     for GameRecordedLoad { tick, save, after } in self.loads {
-      let log: LoopCommandLog<GameCommand> = Self::create_log(after.commands, &mut load)?;
+      let log: LoopCommandLog<GameCommand> = Self::create_log(after.commands)?;
 
       replay.then(tick, Self::create_restore(tick, after.start, save, codec), log)?;
       digests.push(after.digests);
@@ -251,19 +250,19 @@ impl GameReplay {
     })
   }
 
-  /// Returns the loop's log of a part's `commands`, building each level one enters with `load`.
+  /// Returns the loop's log of a part's `commands`, each level one enters awaited by its name.
   ///
   /// # Errors
   ///
-  /// Returns `load`'s error for a level that does not build, or an error for commands out of tick order.
-  fn create_log(
-    commands: Vec<(u64, GameRecordedCommand)>,
-    load: &mut impl FnMut(&str) -> XrfResult<GameLevelEntry>,
-  ) -> XrfResult<LoopCommandLog<GameCommand>> {
+  /// Returns an error for commands out of tick order.
+  fn create_log(commands: Vec<(u64, GameRecordedCommand)>) -> XrfResult<LoopCommandLog<GameCommand>> {
     let mut log: LoopCommandLog<GameCommand> = LoopCommandLog::default();
 
     for (tick, command) in commands {
-      log.push(tick, GameRecordedLevel::build_command(command, &mut *load)?)?;
+      match GameRecordedLevel::read_command(command) {
+        Ok(command) => log.push(tick, command)?,
+        Err(level) => log.push_awaited(tick, level)?,
+      }
     }
 
     Ok(log)

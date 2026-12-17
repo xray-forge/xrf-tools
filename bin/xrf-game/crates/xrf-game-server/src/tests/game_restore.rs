@@ -7,8 +7,7 @@ use std::time::Instant;
 use xrf_game_console::{ConsoleAnswer, ConsoleReply};
 use xrf_game_loop::LoopPace;
 use xrf_game_save::{SaveListing, SaveName};
-use xrf_game_state::fixtures::fixture_states::{LEVEL, next_level};
-use xrf_game_state::{GameCommand, GameLevelEntry, GamePauseReason, GameRules, GameWorldCommand};
+use xrf_game_state::{GamePauseReason, GameRules};
 use xrf_logging::{LogFilter, LogLevels};
 
 use crate::console::commands::save::game_save_command::GameSaveCommand;
@@ -286,50 +285,6 @@ fn puts_a_save_in_place_of_a_paused_game_which_stays_paused_at_its_tick() {
     }
   );
   assert_eq!(simulation(&server).get_latest().expect("its frame").tick, tick);
-}
-
-/// Loads a save taken before the loop of a server of parts `P` entered the level again, and asserts that its count of
-/// levels entered is taken over rather than followed as a level change.
-fn assert_level_kept<P: GameLoadParts<Start = (), Level = ()>>(name: &str) {
-  let (mut server, _): (GameServer<P>, u64) = create_saved_server(name);
-  let mut entry: GameLevelEntry = next_level(Some(LEVEL), None);
-
-  entry.level.name = String::from("zaton");
-
-  simulation(&server)
-    .send(GameCommand::World(GameWorldCommand::ReplaceLevel(Box::new(entry))))
-    .expect("a live loop takes it");
-
-  let deadline: Instant = Instant::now() + WAIT;
-
-  // Followed by a run with no view, and read for one that shows it, which the tree holds no level for.
-  while simulation(&server).get_entered() == 0 {
-    assert!(Instant::now() < deadline, "the server never followed the level");
-    server.wait(WAIT);
-    server.pump().expect("the game runs on");
-  }
-
-  server.take_notices();
-
-  let (load, _answer) = restore(&mut server);
-
-  server.release(load);
-  wait_restored(&mut server);
-
-  assert_eq!(simulation(&server).get_entered(), 0, "the save's own count");
-  assert_eq!(server.get_stage(), GameFlowStage::Playing);
-
-  server.pump().expect("the game runs on");
-
-  assert!(server.take_notices().is_empty(), "its own level is no level change");
-  assert_eq!(simulation(&server).get_entered(), 0);
-  assert_eq!(simulation(&server).get_level(), "zaton");
-}
-
-#[test]
-fn never_follows_the_level_of_a_save_in_place_as_a_level_change() {
-  assert_level_kept::<()>("restore-level-headless");
-  assert_level_kept::<ShownParts>("restore-level-shown");
 }
 
 #[test]

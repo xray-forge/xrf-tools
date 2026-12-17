@@ -3,9 +3,11 @@ use std::sync::mpsc::Sender;
 use xrf_error::XrfError;
 
 use crate::loop_stepper::LoopStepper;
+use crate::state::loop_state::LoopState;
 use crate::thread::loop_loaded::LoopLoaded;
 use crate::thread::loop_pace_taken::LoopPaceTaken;
 use crate::thread::loop_pause_reason::LoopPauseReason;
+use crate::thread::loop_sent_command::LoopSentCommand;
 use crate::thread::loop_step_taken::LoopStepTaken;
 
 /// Snapshot reader, reading the state between ticks and replying on its own channel.
@@ -23,7 +25,7 @@ pub(crate) type LoopLoad<S> = Box<dyn FnOnce(Result<&mut LoopStepper<S>, XrfErro
 
 /// Request to the loop itself rather than its state, taken between ticks, paused or not. Each pace change replies with
 /// the new pace, published first.
-pub(crate) enum LoopControl<S> {
+pub(crate) enum LoopControl<S: LoopState> {
   /// Holds the loop for the reason until released, ending a step the same reason asked; commands wait.
   Pause {
     reason: LoopPauseReason,
@@ -46,4 +48,6 @@ pub(crate) enum LoopControl<S> {
   Subscribe(LoopModelRefresh<S>),
   /// Replaces the state between ticks and moves the loop to `tick`, the tick it was saved at.
   Restore { tick: u64, load: LoopLoad<S> },
+  /// Hands the replay the command it waits for.
+  Supply(LoopSentCommand<S>),
 }

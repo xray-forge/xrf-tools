@@ -48,7 +48,8 @@ const PAUSED_WAIT: Duration = Duration::from_millis(10);
 /// back until its end. Each tick it sleeps until due, takes loop controls and commands, steps, publishes the frame,
 /// refreshes its subscribed models and queues events. Named holds pause it, steps advance it a number of ticks under
 /// them, and snapshots and subscriptions read it between ticks. A step fault stops it with a logged status. Sessions
-/// can replay recorded commands, be witnessed and start held. Dropping it stops and joins the thread.
+/// can replay recorded commands, waiting to be supplied those their log does not hold, be witnessed and start held.
+/// Dropping it stops and joins the thread.
 pub struct GameLoop<S: LoopState> {
   sender: Sender<LoopSentCommand<S>>,
   control: Sender<LoopControl<S>>,
@@ -118,6 +119,8 @@ impl<S: LoopState> GameLoop<S> {
         is_fast_forward,
         observer,
         round_trip,
+        commands: LoopTickCommands::default(),
+        is_awaiting: false,
         subscriptions: Vec::new(),
         times: LoopTickTimes::new(S::SYSTEMS.len()),
         window,
@@ -192,6 +195,32 @@ impl<S: LoopState> GameLoop<S> {
     })?;
 
     Ok(answer)
+  }
+
+  /// Supplies `command` to the replay waiting for it (`LoopSnapshots::get_awaited`): the tick the loop stands at takes
+  /// it, once no hold keeps the loop still, and replies as `send_answered` does. No reply comes if the thread stops
+  /// first or the replay waits for none.
+  pub fn supply(&self, command: S::Command) -> Receiver<LoopAnswer<S::Error>> {
+    let (reply, answer) = mpsc::channel::<LoopAnswer<S::Error>>();
+
+    self.send_control(LoopControl::Supply(LoopSentCommand {
+      command,
+      reply: Some(reply),
+    }));
+
+    answer
+  }
+
+  /// Faults the loop where it stands for `error`, for a replay whose awaited command cannot be supplied.
+  pub fn fault(&self, error: &XrfError) {
+    let tick: u64 = self.snapshots.get_latest().map_or(0, |frame| frame.tick);
+
+    log::error!("Game loop faulted at tick {tick} and steps no further: {error}");
+    self.snapshots.end(LoopStatus::Faulted {
+      tick,
+      message: error.to_string(),
+    });
+    self.is_stopping.store(true, Ordering::Release);
   }
 
   /// Sends `sent` unless replaying or stopped.
@@ -372,6 +401,10 @@ struct LoopThread<S: LoopState> {
   observer: Option<Box<dyn LoopObserver<S>>>,
   /// Check taking the state out and putting it back after each step.
   round_trip: Option<Box<dyn LoopRoundTrip<S>>>,
+  /// Commands the next tick takes, kept across ticks, so a tick allocates nothing for them once these have grown.
+  commands: LoopTickCommands<S>,
+  /// Whether the replay waits to be supplied the next command of the tick it stands at.
+  is_awaiting: bool,
   /// Refreshes of the models subscribed to, in arrival order; one whose handle dropped goes the next time it runs.
   subscriptions: Vec<LoopModelRefresh<S>>,
   /// Current tick's times, overwritten each tick.
@@ -398,11 +431,8 @@ impl<S: LoopState> LoopThread<S> {
       log::debug!("Game loop runs at normal priority");
     }
 
-    // Kept across ticks, so a tick allocates nothing for its commands once these have grown.
-    let mut commands: LoopTickCommands<S> = LoopTickCommands::default();
-
     while !is_stopping.load(Ordering::Acquire) {
-      if self.is_held() {
+      if self.is_held() || self.is_awaiting {
         match controls.recv_timeout(PAUSED_WAIT) {
           Ok(control) => self.take(control, outlets),
           Err(RecvTimeoutError::Timeout) => {}
@@ -457,17 +487,24 @@ impl<S: LoopState> LoopThread<S> {
 
       let from: u64 = self.stepper.get_time().tick;
 
-      self.gather(from, receiver, &mut commands);
+      if let Some(awaited) = self.gather(from, receiver) {
+        log::info!("Game loop waits at tick {from} for '{awaited}', which its replay takes there");
+        self.is_awaiting = true;
+        outlets.snapshots.set_awaited(Some(awaited));
+        outlets.wake();
+
+        continue;
+      }
 
       if let Some(observer) = &mut self.observer {
-        observer.on_commands(from, &commands.commands);
+        observer.on_commands(from, &self.commands.commands);
       }
 
       let LoopTickCommands {
         commands: taken,
         outcomes,
         ..
-      } = &mut commands;
+      } = &mut self.commands;
       let stepping: Instant = Instant::now();
       let spans: LoopSpans<'_> = LoopSpans::timed(&mut self.times.spans);
       let stepped: XrfResult<Vec<S::Event>> = self
@@ -475,7 +512,7 @@ impl<S: LoopState> LoopThread<S> {
         .step_answered(taken.drain(..), spans, |outcome| outcomes.push(outcome));
 
       self.times.step = stepping.elapsed();
-      commands.answer(from);
+      self.commands.answer(from);
 
       match stepped {
         Ok(events) => outlets.events.push(from, events),
@@ -558,18 +595,20 @@ impl<S: LoopState> LoopThread<S> {
     log::info!("Game loop stopped at tick {}", self.stepper.get_time().tick);
   }
 
-  /// Collects the commands `tick` takes into `commands` with their reply channels: live arrivals, or while replaying,
-  /// the log's commands for the tick with no reply, dropping live ones so their receivers get no answer.
-  fn gather(&mut self, tick: u64, receiver: &Receiver<LoopSentCommand<S>>, commands: &mut LoopTickCommands<S>) {
+  /// Collects the commands `tick` takes with their reply channels: live arrivals, or while replaying, the log's
+  /// commands for the tick with no reply, dropping live ones so their receivers get no answer. Returns the name of one
+  /// the log does not hold, at which it stops, gathering on from there once the one supplied was added; `None` once the
+  /// tick has them all.
+  fn gather(&mut self, tick: u64, receiver: &Receiver<LoopSentCommand<S>>) -> Option<String> {
     if let Some(replay) = &mut self.replay {
       if !replay.is_ended(tick) {
         receiver.try_iter().for_each(drop);
 
         for command in replay.take_at(tick) {
-          commands.push(command, None);
+          self.commands.push(LoopSentCommand { command, reply: None });
         }
 
-        return;
+        return replay.take_awaited(tick);
       }
 
       log::info!("Game loop replayed its recorded session to tick {tick} and takes live commands from here");
@@ -577,9 +616,11 @@ impl<S: LoopState> LoopThread<S> {
       self.replayed.store(tick, Ordering::Release);
     }
 
-    for LoopSentCommand { command, reply } in receiver.try_iter() {
-      commands.push(command, reply);
+    for sent in receiver.try_iter() {
+      self.commands.push(sent);
     }
+
+    None
   }
 
   /// Puts in place each load the replay's recording took where the part replaying ends, at the tick the loop stands
@@ -750,14 +791,23 @@ impl<S: LoopState> LoopThread<S> {
 
         (loaded.answer)();
       }
+      // One no replay waits for is dropped, its sender answered by nobody.
+      LoopControl::Supply(sent) => {
+        if self.is_awaiting {
+          self.commands.push(sent);
+          self.is_awaiting = false;
+          outlets.snapshots.set_awaited(None);
+          // The tick falls due a step from now, the time waited given up.
+          self.clock.slip(tick, Instant::now());
+        }
+      }
     }
 
     outlets.wake();
   }
 }
 
-/// Commands one tick takes, with optional reply channels and the state's outcomes; reused across ticks and emptied
-/// each.
+/// Commands one tick takes, with optional reply channels and the state's outcomes; emptied by each tick.
 struct LoopTickCommands<S: LoopState> {
   commands: Vec<S::Command>,
   replies: Vec<Option<Sender<LoopAnswer<S::Error>>>>,
@@ -775,8 +825,8 @@ impl<S: LoopState> Default for LoopTickCommands<S> {
 }
 
 impl<S: LoopState> LoopTickCommands<S> {
-  /// Adds `command`, replied on `reply` when given.
-  fn push(&mut self, command: S::Command, reply: Option<Sender<LoopAnswer<S::Error>>>) {
+  /// Adds a command, its sender answered once the tick took it.
+  fn push(&mut self, LoopSentCommand { command, reply }: LoopSentCommand<S>) {
     self.commands.push(command);
     self.replies.push(reply);
   }

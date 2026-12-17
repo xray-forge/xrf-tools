@@ -66,16 +66,3 @@ fn lists_the_tree_stage_only_for_the_runs_first_load() {
     ]
   );
 }
-
-#[test]
-fn lists_a_level_changes_collision_only_when_the_game_enters_it() {
-  assert_eq!(
-    GameLoadStage::list_travel(true),
-    [GameLoadStage::Level, GameLoadStage::Physics]
-  );
-  assert_eq!(
-    GameLoadStage::list_travel(false),
-    [GameLoadStage::Level],
-    "a replay entered it already"
-  );
-}

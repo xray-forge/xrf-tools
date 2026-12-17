@@ -1,6 +1,6 @@
 //! A session opened from a tree a test writes, its recordings written, read back and replayed, and the level it plays.
 
-mod fixtures;
+pub(crate) mod fixtures;
 mod game_level;
 mod game_opening;
 mod game_recording;

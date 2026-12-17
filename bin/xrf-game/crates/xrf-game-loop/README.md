@@ -43,10 +43,12 @@ Named holds (`LoopPauseReason`) pause the loop. Holds are a set, so releasing tw
 | `resume(reason)`      | Releases that hold. With no holds left, ticking resumes one tick from now; the held time is dropped. |
 | `step(reason, ticks)` | Runs that many ticks despite all holds, then holds for `reason`. Releasing `reason` ends it early.   |
 | `snapshot`            | Reads the state between ticks, held or not, for status, console reads, level changes and saves.      |
+| `supply(command)`     | Hands a replay the command it waits for (see Recording and replay).                                  |
+| `fault(error)`        | Stops the loop as faulted, for a replay whose awaited command cannot be supplied.                    |
 | `subscribe(read)`     | Keeps a model of the state fresh until the returned handle drops (see Subscribed models).            |
 
-Each call replies on a channel once taken. `LoopSession::paused_by` starts the loop held at its first tick, so a replay
-can be stepped from the start. Dropping the loop stops and joins its thread.
+Each call but `fault` replies on a channel once taken. `LoopSession::paused_by` starts the loop held at its first tick,
+so a replay can be stepped from the start. Dropping the loop stops and joins its thread.
 
 ## Recording and replay
 
@@ -59,6 +61,10 @@ it was saved at and what it makes of the state) with the log after it. `GameLoop
   where a part ends its load is put in place before the next tick's commands, as the recording took it; afterwards
   live commands play. A replay refuses a load of its own. `is_replaying` says whether a command sent now would be
   dropped, `is_replayed(tick)` whether a step was replayed, both set by the loop thread.
+- **Awaited commands:** a command too large to keep in a log is logged by name (`push_awaited`). At the tick that takes
+  it the loop stands still before the step, publishes the name (`LoopSnapshots::get_awaited`) and wakes its runner. It
+  answers snapshots, pauses and a stop meanwhile, and steps on from that tick once `supply` hands the command over, so
+  the wait changes no tick. A command that cannot be supplied ends the replay with `fault`.
 - **Sending:** live commands go through `GameLoop::send` or `send_answered` only. Both refuse at once with `LoopError`
   (`Replaying { end }` or `Stopped`). `send_answered` also receives a `LoopAnswer` with the taking tick and the
   outcome; `send`, used for player input, gets no answer. Every refusal is logged.

@@ -6,42 +6,28 @@ use xrf_game_archive::StateHasher;
 use xrf_game_collision::Obstacles;
 use xrf_game_graph::{GameGraph, GameGraphLevel};
 use xrf_game_navigation::NavigationGrid;
-use xrf_game_state::{GameLadders, GameLevelEntry, GameLevelMap, GameLevelState};
+use xrf_game_state::{GameLadders, GameLevelMap, GameLevelState};
 use xrf_gamemtl::GameMtlFile;
-use xrf_job::parallel::ThreadPool;
 use xrf_level::{LevelAiFile, LevelAiNodes, LevelCformGeometry};
 use xrf_physics::{PhysicsLevel, PhysicsWorld};
 
 use crate::host::game_file_system::GameFileSystem;
 use crate::host::game_host::GameHost;
-use crate::level::game_level::GameLevel;
 
 /// Reads the simulated part of a level by name, beside the loop: its physics world and navigation grid, on the game
-/// graph level of that name, with its ladders from the spawn, and the visuals the caches read through on it. A game's
-/// start reads its first level's parts under its own load stages; a level change and a replay that changes levels
-/// read every later one here. Cheap to clone, so a travel thread takes its own.
+/// graph level of that name, with its ladders from the spawn. A game's start reads its first level's parts under its
+/// own load stages; a level change, live or replayed, reads every later one here. Cheap to clone, so a travel thread
+/// takes its own.
 #[derive(Clone)]
 pub(crate) struct GameLevelLoader {
   host: Arc<GameHost>,
   graph: Arc<GameGraph>,
   ladders: Arc<GameLadders>,
-  /// The game's pool, which a level opened for its visuals alone fans its reads out on.
-  pool: Arc<ThreadPool>,
 }
 
 impl GameLevelLoader {
-  pub(crate) fn new(
-    host: Arc<GameHost>,
-    graph: Arc<GameGraph>,
-    ladders: Arc<GameLadders>,
-    pool: Arc<ThreadPool>,
-  ) -> Self {
-    Self {
-      host,
-      graph,
-      ladders,
-      pool,
-    }
+  pub(crate) fn new(host: Arc<GameHost>, graph: Arc<GameGraph>, ladders: Arc<GameLadders>) -> Self {
+    Self { host, graph, ladders }
   }
 
   pub(crate) fn get_host(&self) -> &Arc<GameHost> {
@@ -71,22 +57,6 @@ impl GameLevelLoader {
         levels.join(", ")
       ))
     })
-  }
-
-  /// Opens level `name` and reads its state at once, ready for the loop to enter: for a replay, which builds each
-  /// level it enters as its file is read, before any is drawn. A travel that draws the level enters the state read by
-  /// [`Self::read_state`] with the visuals of the level it opened for the world (`GameLevelEntry::new`).
-  ///
-  /// # Errors
-  ///
-  /// Returns an error for a level the graph or the tree lacks, or a collision or AI map that does not read.
-  pub(crate) fn load(&self, name: &str) -> XrfResult<GameLevelEntry> {
-    let tree: &GameFileSystem = self.host.get_file_system();
-    let (opened, level): (XrfResult<GameLevel>, XrfResult<GameLevelState>) =
-      xrf_job::parallel::join(|| GameLevel::open(tree, name, &self.pool), || self.read_state(name));
-    let level: GameLevelState = level?;
-
-    Ok(GameLevelEntry::new(level, opened?.create_visuals(tree)))
   }
 
   /// Reads level `name`'s physics world and navigation grid at once.

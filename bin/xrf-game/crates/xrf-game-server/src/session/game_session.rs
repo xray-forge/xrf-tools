@@ -69,12 +69,8 @@ impl GameSession {
       map,
     } = read;
     let GameSessionParts { camera, visuals, build } = parts;
-    let levels: GameLevelLoader = GameLevelLoader::new(
-      Arc::clone(&host),
-      Arc::clone(&start.graph),
-      Arc::clone(&start.ladders),
-      Arc::clone(pool),
-    );
+    let levels: GameLevelLoader =
+      GameLevelLoader::new(Arc::clone(&host), Arc::clone(&start.graph), Arc::clone(&start.ladders));
     let mut state: GameState = GameState::of_start(
       start,
       GameStateParts {
@@ -135,7 +131,7 @@ impl GameSession {
     }
 
     let spans: Option<Vec<Range<u64>>> = replay.as_ref().map(GameReplay::list_spans);
-    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &levels, &codec)?;
+    let (mut loop_session, replay_verdict) = Self::open_loop_session(request, recorder, replay, &codec)?;
 
     loop_session.round_trip = Self::create_round_trip(request, spans.as_deref(), codec)?;
 
@@ -179,24 +175,23 @@ impl GameSession {
     Ok(header.moment.tick)
   }
 
-  /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests with
-  /// each level it enters built by `levels`, recorded again by `recorder` when given; live and recorded by `recorder`;
-  /// or live and unwatched. The replay takes its loads as `codec` reads them. It starts under the
-  /// developer pause and fast-forwards its replay when the request says so.
+  /// Creates the loop session `request` asks for, with a replay's verdict: `replay` checked against its digests,
+  /// recorded again by `recorder` when given; live and recorded by `recorder`; or live and unwatched. The replay takes
+  /// its loads as `codec` reads them. It starts under the developer pause and fast-forwards its replay when the request
+  /// says so.
   ///
   /// # Errors
   ///
-  /// Returns an error for a level the replay enters that does not build.
+  /// Returns an error for a replay whose commands are out of tick order.
   fn open_loop_session(
     request: &GameLoadRequest,
     recorder: Option<GameRecorder>,
     replay: Option<GameReplay>,
-    levels: &GameLevelLoader,
     codec: &GameSaveCodec,
   ) -> XrfResult<(LoopSession<GameState>, Option<GameReplayVerdictSlot>)> {
     let (session, verdict): (LoopSession<GameState>, Option<GameReplayVerdictSlot>) = match (replay, recorder) {
       (Some(replay), recorder) => {
-        let GameReplaySession { session, verdict } = replay.into_session(|name| levels.load(name), recorder, codec)?;
+        let GameReplaySession { session, verdict } = replay.into_session(recorder, codec)?;
 
         (session, Some(verdict))
       }

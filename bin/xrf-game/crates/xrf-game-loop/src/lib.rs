@@ -19,7 +19,6 @@ pub use crate::model::loop_model::LoopModel;
 pub use crate::model::loop_model_read::LoopModelRead;
 pub use crate::model::loop_subscription::LoopSubscription;
 pub use crate::record::loop_command_log::LoopCommandLog;
-pub use crate::record::loop_logged_command::LoopLoggedCommand;
 pub use crate::record::loop_logged_restore::{LoopLoggedLoad, LoopLoggedRestore};
 pub use crate::record::loop_observer::LoopObserver;
 pub use crate::record::loop_replay::LoopReplay;

@@ -123,7 +123,6 @@ impl GameRunning {
   ) {
     let GameServerEntered {
       name,
-      entered,
       level,
       environment,
     } = entered;
@@ -132,7 +131,7 @@ impl GameRunning {
     view.hide();
     self.show(view, simulation, Arc::new(level), environment.as_deref());
 
-    log::info!("Showing level '{name}', entered {entered} levels after the first");
+    log::info!("Showing level '{name}'");
   }
 
   /// Shows `source` in `view` with providers over the frames of `simulation`'s loop, and starts the weather of
