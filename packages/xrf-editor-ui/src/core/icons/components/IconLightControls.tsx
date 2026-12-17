@@ -5,41 +5,38 @@ import { EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement } from "react";
 
-import {
-  DEFAULT_VISUAL_ICON_SETTINGS,
-  TVisualIconLight,
-  TVisualIconLightRole,
-  VISUAL_ICON_LIMITS,
-} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { IconColorRow } from "@/core/icons/components/IconColorRow";
+import { ICON_LIMITS, TIconLight, TIconLightRole } from "@/core/icons/lib/icon-settings";
 
-import { VisualIconColorRow } from "./VisualIconColorRow";
-
-interface IVisualIconLightControlsProps extends BaseComponentProps {
+interface IIconLightControlsProps extends BaseComponentProps {
   title: string;
   /** What this light is for. */
   caption: string;
   /** Which of the look's lights it is. */
-  role: TVisualIconLightRole;
-  light: TVisualIconLight;
-  onChange: (light: TVisualIconLight) => void;
+  role: TIconLightRole;
+  light: TIconLight;
+  /** What its colour goes back to. */
+  fallback: TIconLight;
+  onChange: (light: TIconLight) => void;
 }
 
 /**
  * One light of an icon: how strong it is, where it stands about the picture, and its colour.
  */
-export function VisualIconLightControls({
-  "data-testid": dataTestId = "visual-icon-light-controls",
+export function IconLightControls({
+  "data-testid": dataTestId = "icon-light-controls",
   id,
   className,
   title,
   caption,
   role,
   light,
+  fallback,
   onChange,
-}: IVisualIconLightControlsProps): ReactElement {
+}: IIconLightControlsProps): ReactElement {
   const onSet = usePartialChange(light, onChange);
 
-  const limits = VISUAL_ICON_LIMITS.look[role];
+  const limits = ICON_LIMITS.look[role];
   const isOff: boolean = light.intensity === 0;
 
   return (
@@ -72,11 +69,7 @@ export function VisualIconLightControls({
         onChange={(elevation) => onSet({ elevation })}
       />
 
-      <VisualIconColorRow
-        value={light.color}
-        fallback={DEFAULT_VISUAL_ICON_SETTINGS.look[role].color}
-        onChange={(color) => onSet({ color })}
-      />
+      <IconColorRow value={light.color} fallback={fallback.color} onChange={(color) => onSet({ color })} />
     </EditorPanelSection>
   );
 }

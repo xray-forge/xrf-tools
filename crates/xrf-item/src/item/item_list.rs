@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde::Serialize;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
 use xrf_ltx::{Ltx, LtxDialect, LtxResolution, SYSTEM_LTX_LOGICAL_PATH};
 use xrf_ltx_project::{LtxProject, LtxProjectOptions};
 use xrf_vfs::{XrayLogicalPath, XraySearch};
@@ -44,17 +44,20 @@ impl ItemList {
     root: impl AsRef<Path>,
     dialect: Arc<dyn LtxDialect>,
   ) -> XrfResult<Arc<LtxResolution>> {
-    let project: LtxProject = LtxProject::open_lean_at_search_opt(
-      root,
-      search,
-      None,
-      LtxProjectOptions {
-        dialect,
-        ..LtxProjectOptions::default()
-      },
-    )?;
+    Self::open_configs(search, root, dialect)?.read_resolution(&XrayLogicalPath::new(SYSTEM_LTX_LOGICAL_PATH)?)
+  }
 
-    project.read_resolution(&XrayLogicalPath::new(SYSTEM_LTX_LOGICAL_PATH)?)
+  /// The same with where each field was written, for a caller that writes into them.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::read_configs`].
+  pub fn explain_configs(
+    search: &XraySearch,
+    root: impl AsRef<Path>,
+    dialect: Arc<dyn LtxDialect>,
+  ) -> XrfResult<LtxResolution> {
+    Self::open_configs(search, root, dialect)?.resolve_explained(&XrayLogicalPath::new(SYSTEM_LTX_LOGICAL_PATH)?)
   }
 
   /// The items a resolved `ltx` declares, `search` saying which icons its tree holds.
@@ -70,5 +73,30 @@ impl ItemList {
       sheet: ItemIconSheet::locate_texture()?,
       cell_size: ItemIconSheet::read(ltx)?.cell_size,
     })
+  }
+
+  /// The item the section `name` declares.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when no section of that name has an icon.
+  pub fn require(&self, name: &str) -> XrfResult<&Item> {
+    self
+      .items
+      .iter()
+      .find(|item| item.section == name)
+      .ok_or_else(|| XrfError::not_found(format!("The configs declare no item '{name}' with an icon")))
+  }
+
+  fn open_configs(search: &XraySearch, root: impl AsRef<Path>, dialect: Arc<dyn LtxDialect>) -> XrfResult<LtxProject> {
+    LtxProject::open_lean_at_search_opt(
+      root,
+      search,
+      None,
+      LtxProjectOptions {
+        dialect,
+        ..LtxProjectOptions::default()
+      },
+    )
   }
 }

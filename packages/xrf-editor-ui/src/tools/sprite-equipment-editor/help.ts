@@ -10,6 +10,7 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Use the grid and zoom controls to inspect the sheet. Select a cell to see the sections using it.",
     "Open `New sheet` to draw every item from its model. Compare the new sheet with the open one slot by slot, then " +
       "save it as a `.dds` or a `.png`.",
+    "Pick an item and open `Icon` to turn and light its model. Save it into the item's configs once it looks right.",
     "After editing loose icons outside the application, use `Repack sprite` and confirm the displayed source and output.",
   ],
   nuances: [
@@ -17,6 +18,9 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
       "saved, discarded or made again, and nothing is written before it is saved.",
     "Each slot of a new sheet shows the look most of its items share. Where there is none, or no item has a model, it " +
       "keeps the old picture and the panel says why.",
+    "An icon's settings are written beside the item, or into the section it already names. The game, the next new " +
+      "sheets and the items inheriting from it are drawn by them. A new sheet on screen has the item drawn again.",
+    "A picture file of the item's own is shown in place of its model, whatever the settings say.",
     "A finer new sheet needs its cell size in the configs, and only engines that read it can show the sheet.",
     "Opening reads the sprite and configuration without writing either file.",
     "Repack looks for a sibling directory named after the sprite without its extension: " +
@@ -25,7 +29,10 @@ export const SPRITE_EQUIPMENT_EDITOR_HELP: IToolHelp = {
     "Several sections can share one cell, so cell details may list more than one item.",
   ],
   limitations: [
-    "Single icons cannot be painted or replaced here, nor their configuration coordinates edited. Make those changes in the source files.",
+    "Single icons cannot be painted or replaced here, nor their configuration coordinates edited. Make those changes " +
+      "in the source files.",
+    "Archived configs and `DLTX` patches cannot be saved into. Settings saved into a built game folder are lost with " +
+      "the next build, so save them into the configs it is built from.",
     "Repack overwrites the open DDS and has no undo. Use the equipment sprite packer to choose another output path.",
   ],
   relatedTools: [EToolId.SPRITE_EQUIPMENT_PACKER, EToolId.CONFIGS_EXPLORER],

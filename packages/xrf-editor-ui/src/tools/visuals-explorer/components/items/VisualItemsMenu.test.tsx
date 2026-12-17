@@ -9,10 +9,10 @@ import { EItemCategory, EItemIconSource, ItemList } from "@xrf/ipc/types/xrf-ite
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 
 import { createRoots } from "@/core/assets/lib/roots";
+import { mockItem, mockItemList } from "@/core/icons/fixtures/item.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
-import { mockItem, mockItemList } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
 import { VisualItemsMenu } from "./VisualItemsMenu";

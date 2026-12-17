@@ -1,10 +1,6 @@
 import { clamp, toDegrees, toRadians, wrap } from "@xrf/math";
 
-import {
-  IVisualIconSettings,
-  TVisualIconLight,
-  VISUAL_ICON_LIMITS,
-} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { ICON_LIMITS, IIconSettings, TIconLight } from "@/core/icons/lib/icon-settings";
 
 /** Degrees the model turns a css pixel dragged. */
 const TURN_SPEED: number = 0.4;
@@ -25,12 +21,8 @@ function toHalfTurn(degrees: number): number {
  * @param y - Css pixels dragged down since.
  * @returns The yaw and the pitch the drag leaves.
  */
-export function dragVisualIconTurn(
-  from: IVisualIconSettings,
-  x: number,
-  y: number
-): Pick<IVisualIconSettings, "pitch" | "yaw"> {
-  const { max, min } = VISUAL_ICON_LIMITS.pitch;
+export function dragIconTurn(from: IIconSettings, x: number, y: number): Pick<IIconSettings, "pitch" | "yaw"> {
+  const { max, min } = ICON_LIMITS.pitch;
 
   return {
     pitch: Math.round(clamp(from.pitch + y * TURN_SPEED, min, max)),
@@ -47,7 +39,7 @@ export function dragVisualIconTurn(
  * @param y - Css pixels dragged down since.
  * @returns The light where the drag leaves it.
  */
-export function dragVisualIconLight(from: TVisualIconLight, x: number, y: number): TVisualIconLight {
+export function dragIconLight(from: TIconLight, x: number, y: number): TIconLight {
   const angle: number = toRadians(from.angle);
   const reach: number = Math.cos(toRadians(Math.max(from.elevation, 0)));
   const across: number = Math.cos(angle) * reach + x / LIGHT_REACH;

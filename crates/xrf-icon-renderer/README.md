@@ -22,6 +22,8 @@ settings give the same picture in each.
 | `ModelFiles`        | The tree models are read from                                                            |
 | `ItemTree`          | Such a tree with the items its configs declare                                           |
 | `ItemRenders`       | Which of its items are drawn and how, as its configs or a caller say; draws one by one   |
+| `ItemIconSettings`  | An item, how its configs draw it and how any of its kind is drawn                        |
+| `ItemRenderEdit`    | The edit of an item's configs that has it drawn as asked, planned and not yet written    |
 
 An icon is as large as the item's cells times `IconQuality::density`, so one model gives icons of any resolution. Its
 quality is the best unless asked otherwise and never the renderer's own settings, so the same icon comes out of a game
@@ -33,9 +35,9 @@ on one that has not.
 
 ## How configs draw an item
 
-An item starts from its category's view (`IconView::of_category`) and the neutral look. An outfit or helmet is seen from
-its front, which faces up where its model lies on its back: `ModelRest` tells by the model's bounds. A section it names in
-`inv_icon_render` changes any part of that, and several items may name one:
+An item starts from its category's view (`IconView::of_category`) and the neutral look. An outfit or helmet is seen
+from its front, which faces up where its model lies on its back: `ModelRest` tells by the model's bounds. A section it
+names in `inv_icon_render` changes any part of that, and several items may name one:
 
 ```ini
 [wpn_ak74]
@@ -56,10 +58,15 @@ rim_intensity = 5
 | `key_*`, `fill_*`, `rim_*`                         | A light's `angle`, `elevation`, `intensity` and `color`                      |
 | The rest of `RenderObjectLook`, such as `contrast` | One value of the look, over the preset wherever the two stand in the section |
 
-`inv_icon_render = none` keeps an item from being drawn so, and `IconRenderConfig::read_item` then answers none. It refuses a section the configs lack, an unknown key, and a value of the wrong kind or past
-its bounds, naming the section and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
+`inv_icon_render = none` keeps an item from being drawn so, and `IconRenderConfig::read_item` then answers none. It
+refuses a section the configs lack, an unknown key, and a value of the wrong kind or past its bounds, naming the section
+and the item. A new setting of `IconView` or `RenderObjectLook` is a key of the section
 with no more code: both describe themselves (`xrf-setting-schema`). `write_section` writes the section back, only what
 its look's preset does not say already.
+
+`ItemRenderEdit::plan` saves such settings. It rewrites the section the item names where no other item is drawn by it,
+and adds `icon_<section>` beside the item otherwise. It refuses a section that inherits fields or is something else too,
+and a file that is not Windows-1251. An item inheriting from the changed one follows it unless it names its own.
 
 What is not drawn: an artefact's particles, and anything its item's model does not hold, such as a suit as it is worn.
 

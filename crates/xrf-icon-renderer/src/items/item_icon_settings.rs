@@ -1,0 +1,16 @@
+use serde::Serialize;
+use xrf_item::Item;
+
+use crate::settings::IconRenderConfig;
+
+/// An item and how its icon is drawn from a model.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemIconSettings {
+  pub item: Item,
+  /// As its configs say; the standard where they say nothing, or keep it from being drawn.
+  pub configured: IconRenderConfig,
+  /// As any item of its category and model is drawn unless its configs say otherwise.
+  pub standard: IconRenderConfig,
+}

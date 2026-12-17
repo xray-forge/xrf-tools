@@ -1,5 +1,4 @@
 import { useInjection } from "@wirestate/react";
-import { Nullable } from "@xrf/types";
 import { EditorPanelEmpty } from "@xrf/ui/editor/panel";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { List } from "@xrf/ui/list";
@@ -7,7 +6,7 @@ import { cn } from "@xrf/ui/theme";
 import { ReactElement, useCallback, useMemo, useState } from "react";
 
 import { EditorSearchHeader } from "@/core/shell/chrome/EditorSearchHeader";
-import { isSameCell, TEquipmentCell } from "@/core/sprite-equipment/lib";
+import { isSameCell } from "@/core/sprite-equipment/lib";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
 
 import { IEquipmentSpriteRow, toEquipmentSpriteRows } from "./equipment-sprite-rows";
@@ -25,7 +24,7 @@ export function EquipmentSpritesPanel({
 
   const [query, setQuery] = useState<string>("");
 
-  const selectedCell: Nullable<TEquipmentCell> = gridService.selectedCell;
+  const { selectedCell, selectedSprite } = gridService;
   const rows: Array<IEquipmentSpriteRow> = useMemo(
     () => toEquipmentSpriteRows(gridService.layout, query),
     [gridService.layout, query]
@@ -50,8 +49,10 @@ export function EquipmentSpritesPanel({
           <EquipmentSpriteRow
             key={row.sprite.section}
             sprite={row.sprite}
-            isSelected={isSameCell(selectedCell, row.cell)}
-            onReveal={() => gridService.revealCell(row.cell)}
+            isSelected={
+              selectedSprite ? selectedSprite.section === row.sprite.section : isSameCell(selectedCell, row.cell)
+            }
+            onReveal={() => gridService.revealSprite(row.sprite)}
           />
         ))}
       </List>

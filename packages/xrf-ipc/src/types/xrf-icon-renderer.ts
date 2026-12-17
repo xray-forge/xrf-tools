@@ -1,5 +1,6 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
+import { Item } from "#/types/xrf-item";
 import { RenderObjectLook } from "#/types/xrf-renderer-contract";
 import { SettingNode } from "#/types/xrf-setting-schema";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
@@ -183,4 +184,13 @@ export type IconView = {
   fieldOfView: number | null;
   /** The share of the picture kept empty along each edge. */
   margin: number | null;
+};
+
+/** An item and how its icon is drawn from a model. */
+export type ItemIconSettings = {
+  item: Item;
+  /** As its configs say; the standard where they say nothing, or keep it from being drawn. */
+  configured: IconRenderConfig;
+  /** As any item of its category and model is drawn unless its configs say otherwise. */
+  standard: IconRenderConfig;
 };

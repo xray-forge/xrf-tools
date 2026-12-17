@@ -3,15 +3,8 @@ import { describe, expect, it } from "@jest/globals";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
   IVisualIconSettings,
-  toVisualIconColor,
   toVisualIconSettings,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
-
-describe("toVisualIconColor", () => {
-  it("holds each channel to what the renderer draws", () => {
-    expect(toVisualIconColor([4, 0.5, -1])).toEqual([1, 0.5, 0]);
-  });
-});
 
 describe("toVisualIconSettings", () => {
   it("reads back what was stored", () => {

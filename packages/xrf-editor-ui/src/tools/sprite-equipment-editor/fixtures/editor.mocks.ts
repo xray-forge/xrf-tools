@@ -9,6 +9,9 @@ import {
   SpriteEquipmentEditorService,
 } from "@/tools/sprite-equipment-editor/services/sprite-equipment-editor";
 
+/** Cells on each side of a shown sheet. */
+const SHOWN_CELLS: number = 20;
+
 /**
  * Puts a sheet and its decoded picture on the editor as a restore would, the opening owned so a close releases it.
  *
@@ -22,7 +25,10 @@ export function mockShownEquipmentSprite(
   metadata: EquipmentSpriteMetadata = mockEquipmentSpriteMetadata(),
   sessionId: string = "fixture-session"
 ): IOpenEquipmentSprite {
-  const shown: IOpenEquipmentSprite = { sessionId, metadata, image: new Image() };
+  const side: number = SHOWN_CELLS * metadata.cellSize;
+  const shown: IOpenEquipmentSprite = { sessionId, metadata, image: new Image(side, side) };
+
+  shown.image.src = "blob:sheet";
 
   mockHeldSessionRoot(service.sprite, { revision: 0, sessionId, value: metadata });
   mockCommandAnswer(service.picture, AsyncState.ready(shown));

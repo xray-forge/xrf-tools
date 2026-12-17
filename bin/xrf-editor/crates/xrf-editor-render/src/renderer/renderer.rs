@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use xrf_editor_core::TauriResult;
@@ -30,6 +30,8 @@ pub struct Renderer {
   last_id: Arc<AtomicU32>,
   /// The number the last retain was taken under, none before the first.
   last_retain: Arc<AtomicU32>,
+  /// Whose turn it is to draw an icon, over everything `attach_icons` opened.
+  icon_turn: Arc<Mutex<()>>,
 }
 
 impl Renderer {
@@ -39,6 +41,7 @@ impl Renderer {
       queue,
       last_id: Arc::new(AtomicU32::new(0)),
       last_retain: Arc::new(AtomicU32::new(0)),
+      icon_turn: Arc::default(),
     }
   }
 
@@ -75,20 +78,22 @@ impl Renderer {
     Some(id)
   }
 
-  /// Opens what draws icons one after another in `world`, in a viewport of its own no window shows, let go as it is
-  /// dropped. Each icon is waited for, so it is asked off the application's pool (`ExecutionState::run_waiting`).
+  /// Opens what draws icons one after another in `world` with the shaders of `search`, the tree their models are of, in
+  /// a viewport of its own no window shows, let go as it is dropped. Any open side by side take turns, an icon each.
+  /// Each icon is waited for, so it is asked off the application's pool (`ExecutionState::run_waiting`).
   ///
   /// # Errors
   ///
   /// Returns an error once every viewport number was handed.
-  pub fn attach_icons(&self, world: &WorldState) -> XrfResult<IconRenderer> {
+  pub fn attach_icons(&self, world: &WorldState, search: &XraySearch) -> XrfResult<IconRenderer> {
     let viewport: RenderViewportId = self
       .number_viewport()
       .ok_or_else(|| XrfError::internal("No viewport number is left to draw icons in"))?;
 
-    log::info!("Attached viewport {viewport} to draw icons");
+    log::debug!("Attached viewport {viewport} to draw icons");
+    self.override_shaders(search);
 
-    Ok(IconRenderer::attach(self.get_queue(), world.share(), viewport))
+    Ok(IconRenderer::attach(self.get_queue(), world.share(), viewport).with_turn(Arc::clone(&self.icon_turn)))
   }
 
   /// Stops drawing a viewport, letting go of its swapchain on the render thread. `RenderViewports` detaches the world

@@ -1,21 +1,17 @@
 use std::path::Path;
-use std::sync::Arc;
 
 use bytes::Bytes;
 use xrf_dds::DdsPng;
-use xrf_dltx::DltxDialect;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::session::SessionId;
-use xrf_editor_render::{Renderer, WorldState};
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree, ModelFiles};
-use xrf_item::ItemIconSheet;
+use xrf_icon_renderer::{IconQuality, IconRenderer, ItemRenders, ItemTree};
+use xrf_item::{Item, ItemIconRender, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_sprite::{EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures};
 
 use crate::draft::EquipmentSheetDraftMetadata;
-use crate::sprite::EquipmentSpriteOpen;
 
 /// A sheet made from its items and not yet saved.
 pub struct EquipmentSheetDraft {
@@ -26,49 +22,54 @@ pub struct EquipmentSheetDraft {
 }
 
 impl EquipmentSheetDraft {
-  /// Makes the sheet of the trees `open` reads for the open sheet `sheet_id`, `density` pixels a cell, as the game
-  /// would show their items: a picture of their own, else their model as their configs say it is drawn.
+  /// Makes the sheet of `tree` for the open sheet `sheet_id`, `density` pixels a cell, as the game would show its items:
+  /// a picture of their own, else their model as their configs say it is drawn.
   ///
-  /// Waits for `renderer` to draw each model, so it runs off the application's pool.
+  /// Waits for `icons` to draw each model, so it runs off the application's pool.
   ///
   /// # Errors
   ///
-  /// Returns an error when the open sheet is not its trees' inventory sheet, the trees' configs do not resolve, the
-  /// sheet would be too large or the renderer cannot draw; a cancelled one where `job` is stopped.
+  /// Returns an error when the sheet would be too large or the renderer cannot draw; a cancelled one where `job` is
+  /// stopped.
   pub fn compose(
-    open: &EquipmentSpriteOpen,
     sheet_id: SessionId,
     density: u32,
-    assets: &AssetMountState,
-    renderer: &Renderer,
-    world: &WorldState,
+    tree: &ItemTree,
+    icons: &mut IconRenderer,
     job: JobHandle,
   ) -> XrfResult<Self> {
-    open.require_items()?;
-
-    let tree: ItemTree = ItemTree::read(
-      ModelFiles::open(Arc::clone(assets.get_host()), open.roots.clone())?,
-      DltxDialect::select(open.is_dltx),
-    )?;
-    let renders: ItemRenders<'_> = ItemRenders::of_configs(&tree, IconQuality::of_density(density));
-    let composer: EquipmentSheetComposer = EquipmentSheetComposer {
-      pictures: ItemIconPictures::new(
-        tree.files.get_search().clone(),
-        ItemIconSheet {
-          cell_size: tree.list.cell_size,
-        },
-      ),
-      density,
-      job,
-    };
-
-    renderer.override_shaders(tree.files.get_search());
-
-    let mut icons: IconRenderer = renderer.attach_icons(world)?;
-    let sheet: EquipmentSheet = composer.compose(
+    let renders: ItemRenders<'_> = ItemRenders::of_configs(tree, IconQuality::of_density(density));
+    let sheet: EquipmentSheet = Self::create_composer(tree, density, job).compose(
       &EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items),
       &|item| renders.find_model(item),
-      &mut |item| renders.draw(item, &mut icons),
+      &mut |item| renders.draw(item, icons),
+    )?;
+
+    Self::new(sheet_id, density, tree.list.cell_size, sheet)
+  }
+
+  /// This sheet with the slots of the item `section` made again as the configs of `tree`, its trees as they now stand,
+  /// say it is drawn, and those of every other item drawn by the same section of them.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::compose`], and an error when the tree has no such item or places one where this sheet has no slot.
+  pub fn redraw(&self, tree: &ItemTree, section: &str, icons: &mut IconRenderer) -> XrfResult<Self> {
+    let EquipmentSheetDraftMetadata { sheet_id, density, .. } = self.metadata;
+    let renders: ItemRenders<'_> = ItemRenders::of_configs(tree, IconQuality::of_density(density));
+    let render: &ItemIconRender = &tree.list.require(section)?.icon_render;
+    let is_drawn_alike = |item: &Item| {
+      item.section == section || (matches!(render, ItemIconRender::Section { .. }) && item.icon_render == *render)
+    };
+    let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&tree.configs.ltx, &tree.list.items)
+      .into_iter()
+      .filter(|slot| slot.items.iter().any(|item| is_drawn_alike(item)))
+      .collect();
+    let sheet: EquipmentSheet = Self::create_composer(tree, density, JobHandle::default()).recompose(
+      self.sheet.clone(),
+      &slots,
+      &|item| renders.find_model(item),
+      &mut |item| renders.draw(item, icons),
     )?;
 
     Self::new(sheet_id, density, tree.list.cell_size, sheet)
@@ -107,5 +108,18 @@ impl EquipmentSheetDraft {
     writes.publish(assets, None)?;
 
     Ok(())
+  }
+
+  fn create_composer(tree: &ItemTree, density: u32, job: JobHandle) -> EquipmentSheetComposer {
+    EquipmentSheetComposer {
+      pictures: ItemIconPictures::new(
+        tree.files.get_search().clone(),
+        ItemIconSheet {
+          cell_size: tree.list.cell_size,
+        },
+      ),
+      density,
+      job,
+    }
   }
 }

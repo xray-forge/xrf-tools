@@ -14,6 +14,7 @@ import {
 } from "@xrf/ipc/testing";
 import { ERenderViewportEvent, RenderViewOptions } from "@xrf/ipc/types/xrf-renderer-contract";
 
+import { toUnfinishedIcon } from "@/core/icons/lib/icon-settings";
 import { getMockViewportEvents } from "@/core/render/fixtures/render-viewport";
 import { mockRenderLoadReport } from "@/core/render/fixtures/render.mocks";
 import { NativeViewportService } from "@/core/render/services/native-viewport";
@@ -27,7 +28,7 @@ import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { mockSessionRead } from "@/fixtures/mocks/session.mocks";
 import { flush } from "@/fixtures/utils/promise";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
-import { IVisualIconSettings, toUnfinishedVisualIcon } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
@@ -137,7 +138,7 @@ describe("VisualIconService", () => {
 
   it("shows the icon without its finishing effects while compared, and takes no picture for it", async () => {
     const { service, viewport } = await mockIcon();
-    const settings: IVisualIconSettings = toUnfinishedVisualIcon(service.settings);
+    const settings: IVisualIconSettings = toUnfinishedIcon(service.settings);
 
     service.setSettings(settings);
     service.setShown(true);

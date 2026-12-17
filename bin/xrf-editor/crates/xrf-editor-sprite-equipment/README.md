@@ -18,12 +18,12 @@ One type to a file, grouped by concern:
     what the editor is told about it.
 - `draft/`: a sheet made anew from the items of an open one, and held apart from it.
   - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet, its preview and what became of each slot;
-    `compose` draws it and `save` writes it.
+    `compose` draws it, `redraw` draws one item of it again and `save` writes it.
   - `EquipmentSheetDrafting`: how making one ended, with the draft unless it was stopped.
   - `EquipmentSheetDrafts`: the drafts held, each by the tool that made it.
 - `request/`: the requests of the commands and the route, one to a file.
 - `commands/`: opening, restoring, reloading and closing a sheet, and packing every declared inventory icon into one
-  sheet, and making, saving and closing a draft.
+  sheet, and making, redrawing, saving and closing a draft.
 - `routes/`: `read_preview` and `read_draft`, the bulk routes serving an open sheet and a draft as PNG.
 - `plugin` and `ipc`: `SpriteEquipmentPlugin` and its command domain.
 - `tests`: the crate's tests.

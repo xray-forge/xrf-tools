@@ -4,6 +4,7 @@ import { EditorToolbarLocation } from "@xrf/ui/editor/toolbar";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement, useCallback, useMemo, useState } from "react";
 
+import { IconDragArea } from "@/core/icons/components/IconDragArea";
 import { SessionTool } from "@/core/session/components/SessionTool";
 import { VisualPreviewLayout } from "@/core/visuals/components/preview/VisualPreviewLayout";
 import { IOpenVisual } from "@/core/visuals/services";
@@ -15,7 +16,6 @@ import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-
 
 import { VISUALS_EXPLORER_PANELS } from "./components/panels";
 import { VisualsMenu } from "./components/tree";
-import { VisualIconDragArea } from "./components/VisualIconDragArea";
 import { VisualsExplorerOpenForm } from "./components/VisualsExplorerOpenForm";
 
 /**
@@ -74,7 +74,11 @@ export function VisualsExplorerTool({
           subtitle={location ? <EditorToolbarLocation location={location} /> : undefined}
           name={visualsService.sourceLabel}
           panels={VISUALS_EXPLORER_PANELS}
-          overlay={iconService.isShown ? <VisualIconDragArea /> : undefined}
+          overlay={
+            iconService.isShown ? (
+              <IconDragArea settings={iconService.settings} onChange={iconService.changeSettings} />
+            ) : undefined
+          }
           unavailableReason={iconService.isShown ? "The icon view sets its own" : undefined}
           tree={isBrowsing ? <VisualsMenu /> : undefined}
           isLoading={visualsService.visual.isLoading}

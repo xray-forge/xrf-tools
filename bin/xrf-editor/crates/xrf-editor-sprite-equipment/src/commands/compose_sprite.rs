@@ -10,6 +10,7 @@ use xrf_editor_core::jobs::{JobRegistry, JobStart};
 use xrf_editor_core::session::SessionOpening;
 use xrf_editor_render::{Renderer, WorldState};
 use xrf_error::XrfError;
+use xrf_icon_renderer::{IconRenderer, ItemTree};
 use xrf_job::{JobOutcome, JobProgress};
 
 use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSheetDrafting, EquipmentSheetDrafts};
@@ -64,8 +65,9 @@ pub(crate) async fn sprite_equipment_compose_sprite(
       &execution,
       start,
       move |job| -> TauriResult<EquipmentSheetDrafting> {
-        let composed = EquipmentSheetDraft::compose(&open, sheet_id, density.get(), &assets, &renderer, &world, job);
-
+        let tree: ItemTree = open.read_items(&assets)?;
+        let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
+        let composed = EquipmentSheetDraft::compose(sheet_id, density.get(), &tree, &mut icons, job);
         let draft: EquipmentSheetDraft = match composed {
           Ok(draft) => draft,
           Err(XrfError::Cancelled { .. }) => {

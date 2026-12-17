@@ -1,12 +1,13 @@
 use std::sync::Arc;
 
 use xrf_error::XrfResult;
-use xrf_item::ItemList;
+use xrf_item::{Item, ItemList};
 use xrf_ltx::{LtxDialect, LtxResolution};
 use xrf_vfs::XrayLogicalPath;
 
+use crate::items::ItemIconSettings;
 use crate::scene::ModelFiles;
-use crate::settings::ModelRest;
+use crate::settings::{IconRenderConfig, ModelRest};
 
 /// A tree whose items are drawn: its files, the configs declaring the items, and the items.
 pub struct ItemTree {
@@ -27,6 +28,23 @@ impl ItemTree {
     let list: ItemList = ItemList::of_configs(&configs.ltx, files.get_search())?;
 
     Ok(Self { files, configs, list })
+  }
+
+  /// How the item the section `name` declares is drawn.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when there is no such item, or its configs are wrong about how it is drawn.
+  pub fn read_icon(&self, name: &str) -> XrfResult<ItemIconSettings> {
+    let item: &Item = self.list.require(name)?;
+    let find_rest = |path: &XrayLogicalPath| self.find_rest(path);
+    let standard: IconRenderConfig = IconRenderConfig::of_item(item, &find_rest);
+
+    Ok(ItemIconSettings {
+      configured: IconRenderConfig::read_item(&self.configs.ltx, item, &find_rest)?.unwrap_or_else(|| standard.clone()),
+      item: item.clone(),
+      standard,
+    })
   }
 
   /// How the model at `path` rests, which turns an outfit or a helmet.

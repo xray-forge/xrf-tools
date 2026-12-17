@@ -3,7 +3,7 @@ import { EItemCategory } from "@xrf/ipc/types/xrf-item";
 import { XrayAsset } from "@xrf/ipc/types/xrf-vfs";
 import { ITreeNode } from "@xrf/ui/tree";
 
-import { mockItem } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
+import { mockItem } from "@/core/icons/fixtures/item.mocks";
 
 import { IVisualItem, listVisualItems, toVisualItemTree } from "./visual-items";
 

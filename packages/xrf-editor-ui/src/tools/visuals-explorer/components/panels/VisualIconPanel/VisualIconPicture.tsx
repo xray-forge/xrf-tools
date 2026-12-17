@@ -5,13 +5,13 @@ import { BaseComponentProps } from "@xrf/ui/element-types";
 import { cn } from "@xrf/ui/theme";
 import { ReactElement } from "react";
 
+import { IconFrame } from "@/core/icons/components/IconFrame";
+import { IconPicture } from "@/core/icons/components/IconPicture";
 import { VisualItemIcon } from "@/tools/visuals-explorer/components/items/VisualItemIcon";
 import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
-
-import { VisualIconFrame } from "./VisualIconFrame";
 
 /** What the icon an item has now is called, by where its picture comes from. */
 const ICON_SOURCE_LABELS: Record<ItemIconSource["kind"], string> = {
@@ -34,30 +34,21 @@ export function VisualIconPicture({
 
   const { backdrop } = iconService;
   const { columns, density, rows }: IVisualIconSettings = iconService.settings;
-  const { error, isLoading, value: icon } = iconService.icon;
-  const url: Nullable<string> = (iconService.isCompared ? iconService.unfinished : null) ?? icon;
   const item: Nullable<IVisualItem> = itemsService.item;
 
   return (
     <div data-testid={dataTestId} id={id} className={cn("flex flex-wrap items-start gap-2", className)}>
-      <VisualIconFrame
+      <IconPicture
         backdrop={backdrop}
         columns={columns}
         rows={rows}
-        caption={error ? error.message : `${columns * density} × ${rows * density} pixels`}
-        isFailed={error !== null}
-      >
-        {url ? (
-          <img
-            className={cn("block size-full object-contain", isLoading ? "opacity-60" : null)}
-            src={url}
-            alt={"The model's icon"}
-          />
-        ) : null}
-      </VisualIconFrame>
+        density={density}
+        picture={iconService.shownIcon}
+        label={"The model's icon"}
+      />
 
       {item ? (
-        <VisualIconFrame
+        <IconFrame
           data-testid={"visual-icon-original"}
           backdrop={backdrop}
           columns={item.icon.cells.columns}
@@ -65,7 +56,7 @@ export function VisualIconPicture({
           caption={ICON_SOURCE_LABELS[item.icon.source.kind]}
         >
           <VisualItemIcon className={"block size-full"} item={item} />
-        </VisualIconFrame>
+        </IconFrame>
       ) : null}
     </div>
   );

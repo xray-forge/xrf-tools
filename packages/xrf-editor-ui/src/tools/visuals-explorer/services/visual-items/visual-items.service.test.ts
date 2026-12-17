@@ -23,15 +23,15 @@ import {
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Nullable } from "@xrf/types";
 
+import { mockIconSettings, mockItem, mockItemList } from "@/core/icons/fixtures/item.mocks";
+import { TIconLook } from "@/core/icons/lib/icon-settings";
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
-import { mockItem, mockItemList } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
   getDefaultVisualIconSettings,
-  TVisualIconLook,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
@@ -66,7 +66,7 @@ describe("VisualItemsService", () => {
     const container: Container = mockVisualIconContainer();
     const service: VisualItemsService = container.get(VisualItemsService);
     const iconService: VisualIconService = container.get(VisualIconService);
-    const look: TVisualIconLook = { ...DEFAULT_VISUAL_ICON_SETTINGS.look, contrast: 1.3 };
+    const look: TIconLook = { ...DEFAULT_VISUAL_ICON_SETTINGS.look, contrast: 1.3 };
     const view: IconView = { ...DEFAULT_ICON_VIEW, yaw: -68 };
 
     mockIpcCommands({
@@ -74,7 +74,8 @@ describe("VisualItemsService", () => {
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
         mockSelectedVisual({ source })
       ),
-      [EVisualsCommand.READ_ICON_RENDER]: () => ({ hiddenBones: [], look: ICON_PRESETS[0].look, view, visual: null }),
+      [EItemsCommand.READ_ICON]: () =>
+        mockIconSettings(ITEM, { hiddenBones: [], look: ICON_PRESETS[0].look, view, visual: null }),
     });
 
     await container.get(VisualsBrowseService).open("C:\\gamedata");
@@ -104,8 +105,8 @@ describe("VisualItemsService", () => {
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
         mockSelectedVisual({ source })
       ),
-      [EVisualsCommand.READ_ICON_RENDER]: () => render,
-      [EVisualsCommand.WRITE_ICON_SECTION]: write,
+      [EItemsCommand.READ_ICON]: () => mockIconSettings(ITEM, render),
+      [EItemsCommand.WRITE_ICON_SECTION]: write,
     });
 
     await container.get(VisualsBrowseService).open("C:\\gamedata");
@@ -127,7 +128,7 @@ describe("VisualItemsService", () => {
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
         mockSelectedVisual({ source })
       ),
-      [EVisualsCommand.READ_ICON_RENDER]: () => {
+      [EItemsCommand.READ_ICON]: () => {
         throw new Error("no icon is drawn by a 'yaww'");
       },
     });
@@ -175,6 +176,7 @@ describe("VisualItemsService", () => {
 
     mockIpcCommands({
       [EItemsCommand.LIST_ITEMS]: () => lists.shift() as ItemList,
+      [EItemsCommand.READ_ICON]: () => mockIconSettings(ITEM),
       [EVisualsCommand.OPEN_BROWSE]: mockSessionResponse(({ roots }: { roots: XrayRoots }) => roots),
       [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
         mockSelectedVisual({ source })

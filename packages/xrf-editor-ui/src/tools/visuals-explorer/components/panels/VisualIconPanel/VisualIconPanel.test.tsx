@@ -8,6 +8,8 @@ import { ICON_PRESETS } from "@xrf/ipc/types/xrf-icon-renderer";
 import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EWeaponAddonKind, EWeaponAddonStatus } from "@xrf/ipc/types/xrf-weapon";
 
+import { mockItem } from "@/core/icons/fixtures/item.mocks";
+import { toUnfinishedIcon } from "@/core/icons/lib/icon-settings";
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
 import {
   mockLoadedVisual,
@@ -20,11 +22,7 @@ import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
 import { mockWeaponAddonSlot } from "@/tools/visuals-explorer/fixtures/visual-addons.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
-import { mockItem } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
-import {
-  DEFAULT_VISUAL_ICON_SETTINGS,
-  toUnfinishedVisualIcon,
-} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
@@ -155,7 +153,7 @@ describe("VisualIconPanel", () => {
 
     const button: HTMLElement = render.getByRole("button", { name: "Hold to compare" });
 
-    act(() => service.setSettings(toUnfinishedVisualIcon(service.settings)));
+    act(() => service.setSettings(toUnfinishedIcon(service.settings)));
     expect(button).toBeDisabled();
 
     act(() => service.setSettings(DEFAULT_VISUAL_ICON_SETTINGS));
@@ -204,12 +202,12 @@ describe("VisualIconPanel", () => {
     fireEvent.click(render.getByRole("button", { name: "Light" }));
 
     expect(service.backdrop).toBe(EPictureBackdrop.LIGHT);
-    expect(render.getByTestId("visual-icon-frame").firstElementChild).toHaveStyle({
+    expect(render.getByTestId("icon-picture").firstElementChild).toHaveStyle({
       backgroundColor: PICTURE_BACKDROP_COLORS[EPictureBackdrop.LIGHT],
     });
     expect(service.settings).toEqual(DEFAULT_VISUAL_ICON_SETTINGS);
 
     fireEvent.click(render.getByRole("button", { name: "Grid" }));
-    expect(render.getByTestId("visual-icon-frame").firstElementChild).toHaveClass("checkerboard");
+    expect(render.getByTestId("icon-picture").firstElementChild).toHaveClass("checkerboard");
   });
 });

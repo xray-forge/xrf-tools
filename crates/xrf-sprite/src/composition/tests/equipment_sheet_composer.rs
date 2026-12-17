@@ -6,6 +6,7 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_item::{Item, ItemIconSheet};
 use xrf_job::JobHandle;
 use xrf_ltx::Ltx;
+use xrf_math::Rect;
 use xrf_testing::GeneratedResources;
 use xrf_texture::ImageFileWriter;
 use xrf_vfs::{XrayMountMode, XrayRoots, XraySearch, XrayVfsHost};
@@ -136,6 +137,52 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
       ]
     );
   }
+}
+
+#[test]
+fn composes_the_slots_given_again_and_leaves_every_other() {
+  let sheet: EquipmentSheet =
+    compose("again", CELL, JobHandle::default(), |text| XrfError::invalid(text)).expect("a sheet");
+  let ltx: Ltx = read_ltx(ITEMS);
+  let items: Vec<Item> = read_items(&ltx);
+  let slots: Vec<EquipmentSheetSlot<'_>> = EquipmentSheetSlot::list(&ltx, &items)
+    .into_iter()
+    .filter(|slot| slot.items.iter().any(|item| item.section == "drawn"))
+    .collect();
+  let composer = || EquipmentSheetComposer {
+    pictures: ItemIconPictures::new(open_tree("again"), ItemIconSheet { cell_size: CELL }),
+    density: CELL,
+    job: JobHandle::default(),
+  };
+  let again: EquipmentSheet = composer()
+    .recompose(sheet.clone(), &slots, &|item| item.visual.clone(), &mut |_| {
+      Ok(RgbaImage::from_pixel(CELL, CELL, BAKED))
+    })
+    .expect("a sheet");
+  let cell: Rect<u32> = slots[0].cells.scaled(CELL);
+
+  for (x, y, pixel) in again.image.enumerate_pixels() {
+    let is_inside: bool = (cell.x..cell.x + cell.width).contains(&x) && (cell.y..cell.y + cell.height).contains(&y);
+
+    assert_eq!(
+      *pixel,
+      if is_inside { BAKED } else { *sheet.image.get_pixel(x, y) },
+      "{x}:{y}"
+    );
+  }
+
+  assert_eq!(again.pictures, sheet.pictures);
+
+  let empty: EquipmentSheet = EquipmentSheet {
+    pictures: Vec::new(),
+    ..sheet
+  };
+
+  assert!(
+    composer()
+      .recompose(empty, &slots, &|_| None, &mut |_| Err(XrfError::invalid("unasked")))
+      .is_err()
+  );
 }
 
 #[test]

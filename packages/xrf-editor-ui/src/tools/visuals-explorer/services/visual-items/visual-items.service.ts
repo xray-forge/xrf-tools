@@ -4,11 +4,9 @@ import { AsyncState } from "@xrf/async";
 import { EMPTY_ARRAY } from "@xrf/collections";
 import { LatestFlow, TFlow } from "@xrf/flow";
 import { itemsCommands } from "@xrf/ipc/commands/items";
-import { visualsCommands } from "@xrf/ipc/commands/visuals";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { IconRenderConfig } from "@xrf/ipc/types/xrf-icon-renderer";
+import { IconRenderConfig, ItemIconSettings } from "@xrf/ipc/types/xrf-icon-renderer";
 import { EItemIconRender, ItemList } from "@xrf/ipc/types/xrf-item";
-import { RenderObjectLook } from "@xrf/ipc/types/xrf-renderer-contract";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
@@ -16,6 +14,7 @@ import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
 import { describeRoots } from "@/core/assets/lib/roots";
+import { toIconRender } from "@/core/icons/lib/icon-settings";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import {
@@ -185,15 +184,15 @@ export class VisualItemsService {
    */
   public async writeSection(): Promise<string> {
     const { item, render } = this;
-    const { fieldOfView, look, margin, pitch, roll, yaw } = this.iconService.settings;
     const bare: ReadonlySet<string> = selectBareBones(item?.addons ?? null);
 
-    return visualsCommands.writeIconSection(`icon_${item?.section ?? "item"}`, {
-      hiddenBones: [...this.visualsService.hiddenBones].filter((bone: string) => !bare.has(bone)),
-      look: look as RenderObjectLook,
-      view: { fieldOfView, margin, pitch, roll, yaw },
-      visual: item ? (render?.visual ?? null) : null,
-    });
+    return itemsCommands.writeIconSection(
+      `icon_${item?.section ?? "item"}`,
+      toIconRender(this.iconService.settings, {
+        hiddenBones: [...this.visualsService.hiddenBones].filter((bone: string) => !bare.has(bone)),
+        visual: item ? (render?.visual ?? null) : null,
+      })
+    );
   }
 
   /** Reads how an item just opened is drawn, by its configs or else by its kind and model, latest wins. */
@@ -207,15 +206,15 @@ export class VisualItemsService {
       return;
     }
 
-    const completion: TCommandCompletion<IconRenderConfig> = yield* this.reporter.run({
-      command: () => visualsCommands.readIconRender(roots, item.section),
+    const completion: TCommandCompletion<ItemIconSettings> = yield* this.reporter.run({
+      command: () => itemsCommands.readIcon({ isDltx: false, roots, section: item.section }),
       failure: "Could not read how the item's icon is drawn",
       name: "Read icon render",
       subject: item.section,
     });
 
     if (completion.error === null) {
-      this.render = completion.result;
+      this.render = completion.result.configured;
     }
   }
 

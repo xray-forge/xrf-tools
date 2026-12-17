@@ -1,5 +1,3 @@
-use std::fmt::Write;
-
 use serde::{Deserialize, Serialize};
 use xrf_error::{XrfError, XrfResult};
 use xrf_item::{Item, ItemIconRender};
@@ -120,38 +118,38 @@ impl IconRenderConfig {
     Ok(())
   }
 
-  /// Its section named `name`, as [`Self::read_item`] reads it back whatever the item: the view whole, and of the look
-  /// what its preset does not say already.
+  /// Its section named `name`, holding [`Self::list_fields`].
   pub fn write_section(&self, name: &str) -> String {
+    self
+      .list_fields()
+      .into_iter()
+      .fold(format!("[{name}]\n"), |text, (key, value)| {
+        format!("{text}{key} = {value}\n")
+      })
+  }
+
+  /// The fields of a section saying it, as [`Self::read_item`] reads it back whatever the item: the view whole, and of
+  /// the look what its preset does not say already.
+  pub fn list_fields(&self) -> Vec<(String, String)> {
     let preset: IconPreset = IconPreset::ALL
       .into_iter()
       .min_by_key(|preset| SettingSection::list_changes(&self.look, &preset.get_look()).len())
       .unwrap_or_default();
-    let mut text: String = format!("[{name}]\n");
-    let mut write = |key: &str, value: &str| {
-      // Writing into a string never fails.
-      let _ = writeln!(text, "{key} = {value}");
-    };
+    let mut fields: Vec<(String, String)> = Vec::new();
 
     if let Some(visual) = &self.visual {
-      write(Self::VISUAL, visual.as_str());
+      fields.push((String::from(Self::VISUAL), visual.to_string()));
     }
 
     if !self.hidden_bones.is_empty() {
-      write(Self::HIDE_BONES, &self.hidden_bones.join(", "));
+      fields.push((String::from(Self::HIDE_BONES), self.hidden_bones.join(", ")));
     }
 
-    for (key, value) in SettingSection::list(&self.view) {
-      write(&key, &value);
-    }
+    fields.extend(SettingSection::list(&self.view));
+    fields.push((String::from(Self::LOOK), String::from(preset.get_name())));
+    fields.extend(SettingSection::list_changes(&self.look, &preset.get_look()));
 
-    write(Self::LOOK, preset.get_name());
-
-    for (key, value) in SettingSection::list_changes(&self.look, &preset.get_look()) {
-      write(&key, &value);
-    }
-
-    text
+    fields
   }
 
   /// The icon's settings, drawn at `quality`.

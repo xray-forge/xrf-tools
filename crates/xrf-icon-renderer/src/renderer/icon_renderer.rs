@@ -22,6 +22,8 @@ pub struct IconRenderer {
   world: Arc<Mutex<World>>,
   viewport: RenderViewportId,
   sink: IconRendererSink,
+  /// Held while an icon is drawn, by every icon renderer sharing it.
+  turn: Arc<Mutex<()>>,
 }
 
 impl IconRenderer {
@@ -48,11 +50,21 @@ impl IconRenderer {
       world,
       viewport,
       sink,
+      turn: Arc::default(),
     };
 
     renderer.lock_world().attach(viewport, Box::new(renderer.sink.clone()));
 
     renderer
+  }
+
+  /// Draws each icon in turn with whatever else shares `turn`. A renderer captures one thing at a time and refuses a
+  /// second, so a host drawing icons from several places at once gives them all one.
+  #[must_use]
+  pub fn with_turn(mut self, turn: Arc<Mutex<()>>) -> Self {
+    self.turn = turn;
+
+    self
   }
 
   /// Draws the icon of `model` over `cells`, waiting for it. The model is let go once drawn, so nothing of it stays on
@@ -65,6 +77,8 @@ impl IconRenderer {
   pub fn render(&mut self, model: &IconModel, settings: &IconSettings, cells: ItemCells) -> XrfResult<RgbaImage> {
     let scene: ModelScene = ModelScene::new(Arc::clone(model.get_scene()), Arc::clone(model.get_vfs()), 0.0)
       .with_texture_lod(settings.quality.texture_lod);
+    let turn: Arc<Mutex<()>> = Arc::clone(&self.turn);
+    let _turn: MutexGuard<'_, ()> = turn.lock().unwrap_or_else(PoisonError::into_inner);
 
     {
       let mut world: MutexGuard<'_, World> = self.lock_world();

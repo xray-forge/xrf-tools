@@ -14,12 +14,10 @@ macro_rules! for_each_visuals_domain {
         open_browse => crate::commands::open_browse::visuals_open_browse,
         open_model => crate::commands::open_model::visuals_open_model,
         open_motion => crate::commands::open_motion::visuals_open_motion,
-        read_icon_render => crate::commands::read_icon_render::visuals_read_icon_render,
         restore_browse => crate::commands::restore_browse::visuals_restore_browse,
         restore_model => crate::commands::restore_model::visuals_restore_model,
         save_icon => crate::commands::save_icon::visuals_save_icon,
         show_model => crate::commands::show_model::visuals_show_model,
-        write_icon_section => crate::commands::write_icon_section::visuals_write_icon_section,
       }
       @bulk {
         capture_icon(viewport: "RenderViewportId", capture: "RenderObjectCapture") => crate::routes::capture_icon::visuals_capture_icon,

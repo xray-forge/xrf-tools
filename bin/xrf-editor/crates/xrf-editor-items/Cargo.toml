@@ -2,7 +2,7 @@
 name = "xrf-editor-items"
 version = "0.1.0"
 publish = false
-description = "XRF development tools: the inventory items a tree's configs declare, and where their icons come from"
+description = "XRF development tools: the inventory items a tree's configs declare, where their icons come from and how they are drawn"
 authors = ["Neloreck"]
 edition.workspace = true
 rust-version.workspace = true
@@ -10,11 +10,16 @@ rust-version.workspace = true
 build = "../xrf-editor-core/build.rs"
 
 [dependencies]
+bytes = { workspace = true }
 log = { workspace = true }
+serde = { workspace = true }
 specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
+xrf-editor-render = { workspace = true }
+xrf-dltx = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
 xrf-vfs = { workspace = true }
@@ -31,6 +36,8 @@ typescript-bindings = [
   "specta",
   "tauri-specta",
   "xrf-editor-core/typescript-bindings",
+  "xrf-editor-render/typescript-bindings",
+  "xrf-icon-renderer/typescript-bindings",
   "xrf-item/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]

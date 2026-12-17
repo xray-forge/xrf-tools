@@ -60,6 +60,9 @@ export class EquipmentDraftService {
 
   public readonly saving: CommandOperation<null> = new CommandOperation(this.log);
 
+  /** Drawing one item of the new sheet again. */
+  public readonly redrawing: CommandOperation<IHeldEquipmentDraft> = new CommandOperation(this.log);
+
   /** Pixels a person chose a cell to have, or none for as many as on the open sheet. */
   @Observable()
   private chosenDensity: Nullable<number> = null;
@@ -100,7 +103,7 @@ export class EquipmentDraftService {
   /** Whether the new sheet can be neither saved, let go nor made again for now. */
   @Computed()
   public get isBusy(): boolean {
-    return this.compose.isRunning || this.saving.isLoading;
+    return this.compose.isRunning || this.saving.isLoading || this.redrawing.isLoading;
   }
 
   /** Whether the new sheet held was made for another sheet than the open one, or for it as it was read before. */
@@ -189,6 +192,36 @@ export class EquipmentDraftService {
     });
 
     this.hold(completion?.result ?? null);
+  }
+
+  /**
+   * Draws an item of the new sheet again as its configs now say, with those its configs draw alike; nothing where there
+   * is no new sheet.
+   *
+   * @param section - The section declaring the item.
+   */
+  @LatestFlow()
+  public *redraw(section: string): TFlow {
+    const { draftId } = this;
+
+    if (!draftId || this.compose.isRunning) {
+      return;
+    }
+
+    const completion: TCommandCompletion<IHeldEquipmentDraft> = yield* this.redrawing.run({
+      command: () =>
+        this.session.open(async (sessionId: SessionId) => ({
+          metadata: await spriteEquipmentCommands.redrawDraft({ draftId, section, sessionId }),
+          sessionId,
+        })),
+      failure: "Could not draw the item on the new sheet again",
+      name: "Redraw equipment sheet item",
+      subject: section,
+    });
+
+    if (completion.error === null) {
+      this.held = completion.result;
+    }
   }
 
   /** Asks where to keep the new sheet and writes it there; the open sheet is read again where that replaced it. */

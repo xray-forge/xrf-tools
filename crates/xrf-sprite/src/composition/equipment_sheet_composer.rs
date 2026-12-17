@@ -49,50 +49,87 @@ impl EquipmentSheetComposer {
 
     for slot in slots {
       self.job.check_cancelled()?;
-
-      let rect: Rect<u32> = slot.cells.scaled(self.density);
-      let content: SheetSlotContent = match slot.choose(find_model) {
-        SlotChoice::Item { item, unlike } => {
-          let source: ShownPictureSource = ShownPictureSource::from(&item.icon.source);
-          let picture: XrfResult<RgbaImage> = match source {
-            ShownPictureSource::File | ShownPictureSource::Rendered => self.pictures.read(&item.icon.source),
-            ShownPictureSource::Model => draw(item),
-          };
-
-          match picture {
-            Ok(picture) => {
-              Self::place(&mut image, picture, rect, &item.section)?;
-
-              SheetSlotContent::Shown {
-                section: item.section.clone(),
-                source,
-                unlike: Self::list_sections(&unlike),
-              }
-            }
-            Err(error @ XrfError::Internal { .. }) => return Err(error),
-            Err(error) => Self::keep(
-              &image,
-              rect,
-              SlotKeptReason::Failed {
-                section: item.section.clone(),
-                error: error.to_string(),
-              },
-            ),
-          }
-        }
-        SlotChoice::Disputed => Self::keep(&image, rect, SlotKeptReason::Disputed),
-        SlotChoice::Unpictured => Self::keep(&image, rect, SlotKeptReason::Unpictured),
-      };
-
-      pictures.push(EquipmentSheetPicture {
-        cells: slot.cells,
-        sections: Self::list_sections(&slot.items),
-        content,
-      });
+      pictures.push(self.fill(&mut image, slot, find_model, draw)?);
       working.advance();
     }
 
     Ok(EquipmentSheet { image, pictures })
+  }
+
+  /// Composes `slots` of `sheet` again, one this made at the same density, for a change reaching no other of its slots.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::compose`], and an error when the sheet has no such slot.
+  pub fn recompose(
+    mut self,
+    mut sheet: EquipmentSheet,
+    slots: &[EquipmentSheetSlot<'_>],
+    find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>,
+    draw: &mut dyn FnMut(&Item) -> XrfResult<RgbaImage>,
+  ) -> XrfResult<EquipmentSheet> {
+    for slot in slots {
+      self.job.check_cancelled()?;
+
+      let index: usize = sheet
+        .pictures
+        .iter()
+        .position(|picture| picture.cells == slot.cells)
+        .ok_or_else(|| XrfError::invalid(format!("The sheet has no slot of {:?}", slot.cells)))?;
+
+      sheet.pictures[index] = self.fill(&mut sheet.image, slot, find_model, draw)?;
+    }
+
+    Ok(sheet)
+  }
+
+  /// Puts into `slot` of `image` the picture it shows, or leaves what is there, and answers which.
+  fn fill(
+    &mut self,
+    image: &mut RgbaImage,
+    slot: &EquipmentSheetSlot<'_>,
+    find_model: &dyn Fn(&Item) -> Option<XrayLogicalPath>,
+    draw: &mut dyn FnMut(&Item) -> XrfResult<RgbaImage>,
+  ) -> XrfResult<EquipmentSheetPicture> {
+    let rect: Rect<u32> = slot.cells.scaled(self.density);
+    let content: SheetSlotContent = match slot.choose(find_model) {
+      SlotChoice::Item { item, unlike } => {
+        let source: ShownPictureSource = ShownPictureSource::from(&item.icon.source);
+        let picture: XrfResult<RgbaImage> = match source {
+          ShownPictureSource::File | ShownPictureSource::Rendered => self.pictures.read(&item.icon.source),
+          ShownPictureSource::Model => draw(item),
+        };
+
+        match picture {
+          Ok(picture) => {
+            Self::place(image, picture, rect, &item.section)?;
+
+            SheetSlotContent::Shown {
+              section: item.section.clone(),
+              source,
+              unlike: Self::list_sections(&unlike),
+            }
+          }
+          Err(error @ XrfError::Internal { .. }) => return Err(error),
+          Err(error) => Self::keep(
+            image,
+            rect,
+            SlotKeptReason::Failed {
+              section: item.section.clone(),
+              error: error.to_string(),
+            },
+          ),
+        }
+      }
+      SlotChoice::Disputed => Self::keep(image, rect, SlotKeptReason::Disputed),
+      SlotChoice::Unpictured => Self::keep(image, rect, SlotKeptReason::Unpictured),
+    };
+
+    Ok(EquipmentSheetPicture {
+      cells: slot.cells,
+      sections: Self::list_sections(&slot.items),
+      content,
+    })
   }
 
   /// What a slot left as it was holds: `rect` of the image as it stands.

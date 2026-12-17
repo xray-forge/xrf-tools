@@ -130,7 +130,10 @@ export type ItemIcon = {
 export enum EItemIconRender {
   /** Its configs say nothing, so it is drawn as its category is. */
   CATEGORY = "category",
-  /** As the section `name` says; whether the configs hold it is not looked up. */
+  /**
+   * As the section `name` says, spelled in lower case as section names are kept; whether the configs hold it is not
+   * looked up.
+   */
   SECTION = "section",
   /** Never (`none`): it keeps the picture it has. */
   NEVER = "never",
@@ -140,7 +143,10 @@ export enum EItemIconRender {
 export type ItemIconRender =
   /** Its configs say nothing, so it is drawn as its category is. */
   | { kind: "category" }
-  /** As the section `name` says; whether the configs hold it is not looked up. */
+  /**
+   * As the section `name` says, spelled in lower case as section names are kept; whether the configs hold it is not
+   * looked up.
+   */
   | { kind: "section"; name: string }
   /** Never (`none`): it keeps the picture it has. */
   | { kind: "never" };

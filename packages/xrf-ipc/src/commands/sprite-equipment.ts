@@ -7,10 +7,12 @@ import { IIpcCommandSignature } from "#/signature";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
   EquipmentSheetDrafting,
+  EquipmentSheetDraftMetadata,
   EquipmentSpriteMetadata,
   SpriteEquipmentComposeRequest,
   SpriteEquipmentOpenRequest,
   SpriteEquipmentPackRequest,
+  SpriteEquipmentRedrawRequest,
 } from "#/types/xrf-editor-sprite-equipment";
 import { JobProgress } from "#/types/xrf-job";
 import { SessionId, SessionSnapshot } from "#/types/xrf-session";
@@ -23,6 +25,7 @@ export enum ESpriteEquipmentCommand {
   COMPOSE_SPRITE = "plugin:sprite-equipment|compose_sprite",
   OPEN_SPRITE = "plugin:sprite-equipment|open_sprite",
   PACK_SPRITE = "plugin:sprite-equipment|pack_sprite",
+  REDRAW_DRAFT = "plugin:sprite-equipment|redraw_draft",
   RELOAD_SPRITE = "plugin:sprite-equipment|reload_sprite",
   RESTORE_SPRITE = "plugin:sprite-equipment|restore_sprite",
   SAVE_DRAFT = "plugin:sprite-equipment|save_draft",
@@ -48,6 +51,12 @@ export const spriteEquipmentCommands = {
   /** Draw every declared inventory icon into one equipment sprite sheet. */
   packSprite: (request: SpriteEquipmentPackRequest, jobId: string, progress: Channel<JobProgress>) =>
     __TAURI_INVOKE<EquipmentSpritePackResult>(ESpriteEquipmentCommand.PACK_SPRITE, { request, jobId, progress }),
+  /**
+   * Draw one item of a draft again as its configs now say, and every other they draw with it, held as a draft of its own;
+   * nothing is written.
+   */
+  redrawDraft: (request: SpriteEquipmentRedrawRequest) =>
+    __TAURI_INVOKE<EquipmentSheetDraftMetadata>(ESpriteEquipmentCommand.REDRAW_DRAFT, { request }),
   /**
    * Read the sheet `previous_id` holds again, as it was asked for, into the new handle `session_id`; the previous handle
    * is left as it is, for the page to close once the reload is shown, and a failed reload leaves it untouched.
@@ -84,6 +93,7 @@ export interface ISpriteEquipmentCommandSignatures {
     typeof spriteEquipmentCommands.packSprite,
     ["request", "jobId", "progress"]
   >;
+  [ESpriteEquipmentCommand.REDRAW_DRAFT]: IIpcCommandSignature<typeof spriteEquipmentCommands.redrawDraft, ["request"]>;
   [ESpriteEquipmentCommand.RELOAD_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.reloadSprite,
     ["sessionId", "previousId"]

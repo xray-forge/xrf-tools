@@ -6,6 +6,12 @@ macro_rules! for_each_items_domain {
     $consumer! {
       items => "items" {
         list_items => crate::commands::list_items::items_list_items,
+        read_icon => crate::commands::read_icon::items_read_icon,
+        save_icon_render => crate::commands::save_icon_render::items_save_icon_render,
+        write_icon_section => crate::commands::write_icon_section::items_write_icon_section,
+      }
+      @bulk {
+        draw_icon(item: "ItemRequest", render: "IconRenderConfig", density: "number") => crate::routes::draw_icon::items_draw_icon,
       }
     }
   };

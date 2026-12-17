@@ -11,7 +11,7 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 - `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
   sheet.
 - `EquipmentSheetComposer::compose` makes an inventory sheet of a tree from the picture each of its items is shown by,
-  models drawn by whoever calls it.
+  models drawn by whoever calls it; `recompose` draws some of its slots again.
 - `ItemIconPictures::read` reads the picture a tree holds of an item, a file or its cells of the sheet.
 - `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
 - `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it. What

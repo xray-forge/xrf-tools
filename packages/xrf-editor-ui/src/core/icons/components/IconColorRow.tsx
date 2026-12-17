@@ -3,26 +3,26 @@ import { EditorPopoverVectorRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ReactElement, useCallback } from "react";
 
-import { toVisualIconColor, TVisualIconColor } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { TIconColor, toIconColor } from "@/core/icons/lib/icon-settings";
 
-interface IVisualIconColorRowProps extends BaseComponentProps {
-  value: TVisualIconColor;
+interface IIconColorRowProps extends BaseComponentProps {
+  value: TIconColor;
   /** What it goes back to. */
-  fallback: TVisualIconColor;
-  onChange: (value: TVisualIconColor) => void;
+  fallback: TIconColor;
+  onChange: (value: TIconColor) => void;
 }
 
 /**
  * The colour of one of an icon's lights.
  */
-export function VisualIconColorRow({
-  "data-testid": dataTestId = "visual-icon-color-row",
+export function IconColorRow({
+  "data-testid": dataTestId = "icon-color-row",
   id,
   className,
   value,
   fallback,
   onChange,
-}: IVisualIconColorRowProps): ReactElement {
+}: IIconColorRowProps): ReactElement {
   const onReset = useCallback(() => onChange(fallback), [fallback, onChange]);
 
   return (
@@ -35,7 +35,7 @@ export function VisualIconColorRow({
       isColor
       onReset={comparer.structural(value, fallback) ? undefined : onReset}
       resetLabel={"Reset to the default colour"}
-      onChange={(chosen) => onChange(toVisualIconColor(chosen))}
+      onChange={(chosen) => onChange(toIconColor(chosen))}
     />
   );
 }

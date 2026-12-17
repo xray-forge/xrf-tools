@@ -10,7 +10,7 @@ import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/sur
 /** Css pixels an icon is shown high at most, so the settings under it keep their room. */
 const MOST_HEIGHT: number = 200;
 
-interface IVisualIconFrameProps extends BaseComponentProps {
+interface IIconFrameProps extends BaseComponentProps {
   backdrop: EPictureBackdrop;
   /** The icon's size in inventory cells. */
   columns: number;
@@ -24,8 +24,8 @@ interface IVisualIconFrameProps extends BaseComponentProps {
 /**
  * Where an icon is shown: at the size the inventory shows it, or smaller for one taller than its panel has room for.
  */
-export function VisualIconFrame({
-  "data-testid": dataTestId = "visual-icon-frame",
+export function IconFrame({
+  "data-testid": dataTestId = "icon-frame",
   id,
   className,
   backdrop,
@@ -34,7 +34,7 @@ export function VisualIconFrame({
   caption,
   isFailed = false,
   children,
-}: IVisualIconFrameProps): ReactElement {
+}: IIconFrameProps): ReactElement {
   const color: Optional<string> =
     backdrop === EPictureBackdrop.CHECKERBOARD ? undefined : PICTURE_BACKDROP_COLORS[backdrop];
   const width: number = columns * Math.min(VANILLA_ICON_CELL_SIZE, MOST_HEIGHT / rows);

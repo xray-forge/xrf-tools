@@ -10,6 +10,7 @@ import { IDialogsCommandSignatures } from "#/commands/dialogs";
 import { IExternsCommandSignatures } from "#/commands/externs";
 import { IGamedataCommandSignatures } from "#/commands/gamedata";
 import { IItemsCommandSignatures } from "#/commands/items";
+import { IItemsBulkRouteSignatures } from "#/commands/items-bulk";
 import { IJobsCommandSignatures } from "#/commands/jobs";
 import { ILevelsCommandSignatures } from "#/commands/levels";
 import { ILevelsBulkRouteSignatures } from "#/commands/levels-bulk";
@@ -54,6 +55,7 @@ export interface IIpcBulkRouteSignatures
   extends
     IArchivesBulkRouteSignatures,
     IAssetsBulkRouteSignatures,
+    IItemsBulkRouteSignatures,
     ILevelsBulkRouteSignatures,
     ISpriteEquipmentBulkRouteSignatures,
     ITexturesBulkRouteSignatures,

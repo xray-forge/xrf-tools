@@ -14,6 +14,8 @@ runs, is [xrf-ltx-project](../xrf-ltx-project/README.md).
 
 - `LtxDocument` is one file as written: statements with spans, for formatting or inspection. It performs no I/O and
   applies no dialect.
+- `LtxSourceEditor` changes the text of one file: it sets fields and adds sections, leaving every other line,
+  comment and column as it was written.
 - `Ltx` and `Section` are a resolved config. Read it with `section`, `get_from`, `iter` and `len`; sections and fields
   keep their written order.
 - `LtxResolution` is what resolving one root answers: the `Ltx`, field `provenance` when asked for, and the dialect's
@@ -96,7 +98,7 @@ A config passes through these stages in order:
 | Module     | Answers                                                                                      |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | `syntax`   | What the characters and reserved names mean                                                  |
-| `document` | One file as written: the scan, the statements, and canonical rendering                       |
+| `document` | One file as written: the scan, the statements, canonical rendering, and edits in place       |
 | `source`   | Where a document comes from, so a dialect never knows whether it is on disk or in an archive |
 | `dialect`  | Which rules turn documents into a resolved config; standard LTX here, DLTX in `xrf-dltx`     |
 | `ltx`      | The resolved config and what a caller can do with it                                         |

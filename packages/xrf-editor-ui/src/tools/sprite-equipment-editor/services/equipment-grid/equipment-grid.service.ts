@@ -1,5 +1,7 @@
 import { inject, Injectable } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
+import { EMPTY_ARRAY } from "@xrf/collections";
+import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 import {
@@ -18,6 +20,10 @@ import { SpriteEquipmentEditorService } from "@/tools/sprite-equipment-editor/se
 export class EquipmentGridService {
   @Observable()
   private picked: Nullable<TEquipmentCell> = null;
+
+  /** The item last picked by itself, which tells apart those sharing a slot. */
+  @Observable()
+  private pickedSection: Nullable<string> = null;
 
   public constructor(
     private readonly editorService: SpriteEquipmentEditorService = inject(SpriteEquipmentEditorService)
@@ -39,6 +45,20 @@ export class EquipmentGridService {
     return layout && this.picked && isCellWithin(layout.grid, this.picked) ? this.picked : null;
   }
 
+  /** The items in the cell being explained, in the order the configuration declares them. */
+  @Computed()
+  public get selectedSprites(): ReadonlyArray<EquipmentSprite> {
+    const { layout, selectedCell } = this;
+
+    return layout && selectedCell ? layout.at(selectedCell) : EMPTY_ARRAY;
+  }
+
+  /** The one of them picked by itself, or null where only their cell was. */
+  @Computed()
+  public get selectedSprite(): Nullable<EquipmentSprite> {
+    return this.selectedSprites.find((it: EquipmentSprite) => it.section === this.pickedSection) ?? null;
+  }
+
   /**
    * Explains a cell, or stops explaining it when it is the one already open.
    *
@@ -47,6 +67,7 @@ export class EquipmentGridService {
   @BoundAction()
   public selectCell(cell: Nullable<TEquipmentCell>): void {
     this.picked = isSameCell(this.picked, cell) ? null : cell;
+    this.pickedSection = null;
   }
 
   /**
@@ -57,10 +78,23 @@ export class EquipmentGridService {
   @BoundAction()
   public revealCell(cell: TEquipmentCell): void {
     this.picked = cell;
+    this.pickedSection = null;
+  }
+
+  /**
+   * Explains the slot of one item, and picks the item among those sharing it.
+   *
+   * @param sprite - The item and its slot.
+   */
+  @BoundAction()
+  public revealSprite(sprite: EquipmentSprite): void {
+    this.picked = [sprite.cells.y, sprite.cells.x];
+    this.pickedSection = sprite.section;
   }
 
   @BoundAction()
   public clearSelection(): void {
     this.picked = null;
+    this.pickedSection = null;
   }
 }

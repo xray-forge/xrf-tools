@@ -12,6 +12,7 @@ import { RenderObjectCapture, RenderViewportId } from "@xrf/ipc/types/xrf-render
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
+import { ICON_EDIT_REST, toUnfinishedIcon } from "@/core/icons/lib/icon-settings";
 import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/command-reporter";
 import { toFormatFilters } from "@/core/path/file-filters";
 import { askToSave } from "@/core/path/native-dialog";
@@ -31,15 +32,8 @@ import { VisualRenderService } from "@/core/visuals/services/visual-render";
 import { VisualViewService } from "@/core/visuals/services/visual-view";
 import { noop } from "@/lib/callbacks/noop";
 import { toVisualIconCapture } from "@/tools/visuals-explorer/lib/icon/visual-icon-capture";
-import {
-  IVisualIconSettings,
-  toUnfinishedVisualIcon,
-  toVisualIconSettings,
-} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { IVisualIconSettings, toVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
-
-/** Milliseconds an edit rests before its icon is taken: a capture is too slow to follow a drag. */
-const ICON_REST: number = 250;
 
 /** The sphere a model was measured within, and how it stood. */
 interface IMeasuredModel {
@@ -119,6 +113,12 @@ export class VisualIconService implements INativeViewportBehavior {
     return this.storedBackdrop.value;
   }
 
+  /** The icon on screen: without its finishing effects while they are judged, else as last taken. */
+  @Computed()
+  public get shownIcon(): AsyncState<string> {
+    return this.isCompared && this.unfinished ? AsyncState.ready(this.unfinished) : this.icon;
+  }
+
   /** Whether the icon on screen can be saved: the model is drawn and measured as it stands. */
   @Computed()
   public get canSave(): boolean {
@@ -128,7 +128,7 @@ export class VisualIconService implements INativeViewportBehavior {
   /** Whether the icon has finishing effects to be shown without. */
   @Computed()
   public get canCompare(): boolean {
-    return this.isShown && !comparer.structural(this.settings, toUnfinishedVisualIcon(this.settings));
+    return this.isShown && !comparer.structural(this.settings, toUnfinishedIcon(this.settings));
   }
 
   /** How the model stands for its icon; null with the icon view off, no model open, or its motion playing. */
@@ -158,7 +158,7 @@ export class VisualIconService implements INativeViewportBehavior {
   @Computed()
   private get unfinishedCapture(): Nullable<RenderObjectCapture> {
     return this.canCompare && this.measured
-      ? toVisualIconCapture(toUnfinishedVisualIcon(this.settings), this.measured.fit)
+      ? toVisualIconCapture(toUnfinishedIcon(this.settings), this.measured.fit)
       : null;
   }
 
@@ -225,6 +225,14 @@ export class VisualIconService implements INativeViewportBehavior {
   @BoundAction()
   public setSettings(settings: IVisualIconSettings): void {
     this.storedSettings.set(settings);
+  }
+
+  /**
+   * @param change - What changes of how the icon is drawn, the rest staying as it is.
+   */
+  @BoundAction()
+  public changeSettings(change: Partial<IVisualIconSettings>): void {
+    this.setSettings({ ...this.settings, ...change });
   }
 
   /**
@@ -323,7 +331,7 @@ export class VisualIconService implements INativeViewportBehavior {
     this.icon = this.icon.asLoading();
 
     try {
-      yield* call(new Promise<void>((resolve) => setTimeout(resolve, ICON_REST)));
+      yield* call(new Promise<void>((resolve) => setTimeout(resolve, ICON_EDIT_REST)));
 
       const icon: Nullable<Blob> = yield* call(this.draw(shot.capture));
 

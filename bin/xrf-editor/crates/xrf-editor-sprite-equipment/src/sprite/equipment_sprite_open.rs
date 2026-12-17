@@ -1,6 +1,10 @@
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
-use xrf_editor_core::assets::AssetSource;
+use xrf_dltx::DltxDialect;
+use xrf_editor_core::assets::{AssetMountState, AssetSource};
 use xrf_error::{XrfError, XrfResult};
+use xrf_icon_renderer::{ItemTree, ModelFiles};
 use xrf_item::INVENTORY_ICON_SHEET_REFERENCE;
 use xrf_vfs::XrayRoots;
 
@@ -41,5 +45,19 @@ impl EquipmentSpriteOpen {
         sheet.label()
       ))),
     }
+  }
+
+  /// The items lying on the sheet, read from the trees as their files stand in `assets`.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::require_items`], and an error when the trees cannot be opened or their configs do not resolve.
+  pub fn read_items(&self, assets: &AssetMountState) -> XrfResult<ItemTree> {
+    self.require_items()?;
+
+    ItemTree::read(
+      ModelFiles::open(Arc::clone(assets.get_host()), self.roots.clone())?,
+      DltxDialect::select(self.is_dltx),
+    )
   }
 }

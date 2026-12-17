@@ -1,31 +1,35 @@
-import { useInjection } from "@wirestate/react";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { cn } from "@xrf/ui/theme";
 import { PointerEvent, ReactElement, useCallback, useRef } from "react";
 
-import { dragVisualIconLight, dragVisualIconTurn } from "@/tools/visuals-explorer/lib/icon/visual-icon-drag";
-import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
-import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
+import { dragIconLight, dragIconTurn } from "@/core/icons/lib/icon-drag";
+import { IIconSettings } from "@/core/icons/lib/icon-settings";
 
 /** A drag under way: where it began, what it began with, and whether it moves the light rather than the model. */
 interface IIconDrag {
   x: number;
   y: number;
-  from: IVisualIconSettings;
+  from: IIconSettings;
   isLight: boolean;
 }
 
+interface IIconDragAreaProps extends BaseComponentProps {
+  settings: IIconSettings;
+  /** Told what a drag changes of them. */
+  onChange: (change: Partial<IIconSettings>) => void;
+}
+
 /**
- * Covers the viewport while it shows an icon: a drag turns the model, and with Shift moves the key light over it.
+ * Covers where an icon is shown: a drag turns the model, and with Shift moves the key light over it.
  */
-export function VisualIconDragArea({
-  "data-testid": dataTestId = "visual-icon-drag-area",
+export function IconDragArea({
+  "data-testid": dataTestId = "icon-drag-area",
   id,
   className,
-}: BaseComponentProps): ReactElement {
-  const iconService: VisualIconService = useInjection(VisualIconService);
-
+  settings,
+  onChange,
+}: IIconDragAreaProps): ReactElement {
   const dragRef = useRef<Nullable<IIconDrag>>(null);
 
   const onPointerDown = useCallback(
@@ -35,14 +39,14 @@ export function VisualIconDragArea({
       }
 
       dragRef.current = {
-        from: iconService.settings,
+        from: settings,
         isLight: event.shiftKey,
         x: event.clientX,
         y: event.clientY,
       };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
-    [iconService]
+    [settings]
   );
 
   const onPointerMove = useCallback(
@@ -57,13 +61,11 @@ export function VisualIconDragArea({
       const y: number = event.clientY - drag.y;
       const { look } = drag.from;
 
-      iconService.setSettings(
-        drag.isLight
-          ? { ...drag.from, look: { ...look, key: dragVisualIconLight(look.key, x, y) } }
-          : { ...drag.from, ...dragVisualIconTurn(drag.from, x, y) }
+      onChange(
+        drag.isLight ? { look: { ...look, key: dragIconLight(look.key, x, y) } } : dragIconTurn(drag.from, x, y)
       );
     },
-    [iconService]
+    [onChange]
   );
 
   // Letting go, a cancel and a lost capture all end in this one.

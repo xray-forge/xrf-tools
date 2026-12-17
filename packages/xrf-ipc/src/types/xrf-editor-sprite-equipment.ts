@@ -119,3 +119,13 @@ export type SpriteEquipmentPackRequest = {
   /** Whether to resolve that config with the DLTX patch dialect. */
   isDltx: boolean;
 };
+
+/** Which item of which draft to draw again. */
+export type SpriteEquipmentRedrawRequest = {
+  /** The handle the draft with the item drawn again is held under. */
+  sessionId: SessionId;
+  /** The draft it is drawn again in, which stays as it was. */
+  draftId: SessionId;
+  /** The section declaring the item. */
+  section: string;
+};

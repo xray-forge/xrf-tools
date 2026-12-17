@@ -9,7 +9,7 @@ mod settings;
 #[cfg(test)]
 mod tests;
 
-pub use crate::items::{ItemRenders, ItemTree};
+pub use crate::items::{ItemIconSettings, ItemRenderEdit, ItemRenders, ItemTree};
 pub use crate::picture::{IconFingerprint, IconPicture};
 pub use crate::renderer::{IconRenderer, OffscreenRenderer};
 pub use crate::scene::{IconModel, ModelFiles, ModelScene, SceneModel};

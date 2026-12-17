@@ -1,0 +1,48 @@
+use std::sync::Arc;
+
+use tauri::State;
+use xrf_editor_core::TauriResult;
+use xrf_editor_core::assets::AssetMountState;
+use xrf_editor_core::execution::ExecutionState;
+use xrf_editor_core::session::{SessionOpening, SessionSnapshot};
+use xrf_editor_render::{Renderer, WorldState};
+use xrf_icon_renderer::{IconRenderer, ItemTree};
+
+use crate::draft::{EquipmentSheetDraft, EquipmentSheetDraftMetadata, EquipmentSheetDrafts};
+use crate::request::SpriteEquipmentRedrawRequest;
+use crate::sprite::{EquipmentSpriteDocuments, EquipmentSpriteOpen};
+
+/// Draw one item of a draft again as its configs now say, and every other they draw with it, held as a draft of its own;
+/// nothing is written.
+#[cfg_attr(feature = "typescript-bindings", specta::specta)]
+#[tauri::command(rename = "redraw_draft")]
+pub(crate) async fn sprite_equipment_redraw_draft(
+  assets: State<'_, AssetMountState>,
+  documents: State<'_, EquipmentSpriteDocuments>,
+  drafts: State<'_, EquipmentSheetDrafts>,
+  execution: State<'_, ExecutionState>,
+  renderer: State<'_, Renderer>,
+  world: State<'_, WorldState>,
+  request: SpriteEquipmentRedrawRequest,
+) -> TauriResult<EquipmentSheetDraftMetadata> {
+  let draft: Arc<SessionSnapshot<EquipmentSheetDraft>> = drafts.require(request.draft_id)?;
+  let open: EquipmentSpriteOpen = documents.require(draft.metadata.sheet_id)?.metadata.open.clone();
+  let opening: SessionOpening<EquipmentSheetDraft> = drafts.begin_open(request.session_id)?;
+  let assets: AssetMountState = AssetMountState::clone(&assets);
+  let renderer: Renderer = Renderer::clone(&renderer);
+  let world: WorldState = WorldState::clone(&world);
+
+  execution
+    .run_waiting("Drawing an item of an equipment sheet again", move || {
+      let tree: ItemTree = open.read_items(&assets)?;
+      let mut icons: IconRenderer = renderer.attach_icons(&world, tree.files.get_search())?;
+      let redrawn: EquipmentSheetDraft = draft.redraw(&tree, &request.section, &mut icons)?;
+      let metadata: EquipmentSheetDraftMetadata = redrawn.metadata.clone();
+
+      opening.commit(redrawn)?;
+      log::info!("Drew '{}' of an equipment sheet again", request.section);
+
+      Ok(metadata)
+    })
+    .await?
+}
