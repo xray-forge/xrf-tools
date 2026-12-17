@@ -336,3 +336,20 @@ fn extract_directory_reports_a_prefix_that_matches_nothing() {
 
   assert!(ArchiveUnpacker::extract_directory(&project, "meshes", directory.join("out")).is_err());
 }
+
+#[test]
+fn a_file_extracted_failing_its_checksum_is_removed() {
+  let directory: PathBuf = create_temporary_directory("extract-damaged");
+  let project: ArchiveProject = create_project(
+    &directory,
+    &[Entry::damaged("configs\\system.ltx", b"[section]\r\nvalue = 1\r\n")],
+  );
+  let target: PathBuf = directory.join("system.ltx");
+
+  let error: String = ArchiveUnpacker::extract_file(&project, "configs\\system.ltx", &target)
+    .expect_err("the damaged entry fails the extract")
+    .to_string();
+
+  assert!(error.contains("CRC"), "{error}");
+  assert!(!target.exists(), "{error}");
+}

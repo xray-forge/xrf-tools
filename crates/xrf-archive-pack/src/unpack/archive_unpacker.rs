@@ -134,9 +134,13 @@ impl ArchiveUnpacker {
     }
 
     // One entry, so only its volume is opened, for the length of this call.
-    project
-      .open_volume_of(descriptor)?
-      .write_verified(&mut Self::create_target(destination.as_ref())?, descriptor)?;
+    let volume: ArchiveOpenVolumes<'_> = project.open_volume_of(descriptor)?;
+
+    TreeWriter::write_file(
+      destination.as_ref(),
+      Self::create_target(destination.as_ref())?,
+      |target| volume.write_verified(target, descriptor),
+    )?;
 
     Ok(ArchiveExtractResult {
       name: descriptor.name.to_string(),

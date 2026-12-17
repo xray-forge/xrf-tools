@@ -1,5 +1,5 @@
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
@@ -21,7 +21,7 @@ impl TreeWriter {
   /// # Errors
   ///
   /// Returns an already-exists error naming the files found unforced, and whatever creating a directory or file, or
-  /// `write`, answers with.
+  /// `write`, answers with. A file whose `write` failed is removed first ([`Self::write_file`]).
   pub(crate) fn write<T, F>(
     destination: &HostDestination,
     entries: &[TreeEntry<T>],
@@ -69,10 +69,8 @@ impl TreeWriter {
           // host stores in the same file as a later one is passed over. Both are counted anyway, so the progress total
           // stays the entry count the caller selected.
           if !entry.is_directory && written_by.get(&Self::format_host_key(&entry.relative)) == Some(&index) {
-            let written: u64 = write(
-              &entry.source,
-              &mut Self::create_file(destination, &prepared, &entry.relative)?,
-            )?;
+            let (path, file): (PathBuf, File) = Self::create_file(destination, &prepared, &entry.relative)?;
+            let written: u64 = Self::write_file(&path, file, |target| write(&entry.source, target))?;
 
             files.fetch_add(1, Ordering::Relaxed);
             bytes.fetch_add(written, Ordering::Relaxed);
@@ -122,12 +120,38 @@ impl TreeWriter {
     if cfg!(windows) { path.to_lowercase() } else { path }
   }
 
-  /// Opens one entry's file, reusing the parent directory the preparation phase already verified.
+  /// Writes the file just opened at `path` through `write`, and removes it when `write` fails: a payload that failed its
+  /// checksum or its copy leaves a file of the right length, or none of it, either taken for a whole one later.
+  ///
+  /// # Errors
+  ///
+  /// Returns what `write` answers with, or an IO error naming both that and the file when it cannot be removed.
+  pub(crate) fn write_file<T>(path: &Path, file: File, write: impl FnOnce(&mut File) -> XrfResult<T>) -> XrfResult<T> {
+    let mut file: File = file;
+    let written: XrfResult<T> = write(&mut file);
+
+    // Closed before it is removed, which Windows refuses for an open file.
+    drop(file);
+
+    written.map_err(|error| match xrf_fs::remove_file(path) {
+      Ok(()) => error,
+      Err(removal) => XrfError::io(
+        format!(
+          "{error}; the partly written '{}' could not be removed: {removal}",
+          path.display()
+        ),
+        removal.kind(),
+      ),
+    })
+  }
+
+  /// Opens one entry's file, reusing the parent directory the preparation phase already verified, and returns its host
+  /// path beside it.
   fn create_file(
     destination: &HostDestination,
     prepared: &HashMap<PathBuf, PathBuf>,
     relative: &HostRelativePath,
-  ) -> XrfResult<File> {
+  ) -> XrfResult<(PathBuf, File)> {
     let verified: Option<(&PathBuf, &OsStr)> = relative
       .as_path()
       .parent()
@@ -135,8 +159,12 @@ impl TreeWriter {
       .zip(relative.file_name());
 
     match verified {
-      Some((parent, name)) => destination.create_file_in(parent, name),
-      None => destination.create_file(relative),
+      Some((parent, name)) => Ok((parent.join(name), destination.create_file_in(parent, name)?)),
+      None => {
+        let file: File = destination.create_file(relative)?;
+
+        Ok((destination.resolve_file(relative)?, file))
+      }
     }
   }
 

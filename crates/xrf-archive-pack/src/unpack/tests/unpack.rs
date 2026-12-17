@@ -140,3 +140,27 @@ fn an_entry_naming_a_volume_outside_its_project_is_refused() {
 
   assert!(matches!(error, XrfError::Invalid { .. }), "{error}");
 }
+
+#[test]
+fn a_file_failing_its_checksum_is_not_left_behind() {
+  // Every byte is copied out before the checksum is known, so what failed would otherwise lie there at its full length,
+  // looking whole.
+  let directory: PathBuf = create_temporary_directory("damaged");
+  let project: ArchiveProject = create_project(
+    &directory,
+    &[
+      Entry::stored("configs\\game.ltx", b"[game]"),
+      Entry::damaged("configs\\system.ltx", b"[section]\r\nvalue = 1\r\n"),
+    ],
+  );
+  let out: PathBuf = directory.join("out");
+
+  let error: String = unpack_with(ONE, &project, &out)
+    .err()
+    .expect("the damaged entry fails the unpack")
+    .to_string();
+
+  assert!(error.contains("CRC"), "{error}");
+  assert!(out.join("configs").is_dir(), "its directory is still prepared");
+  assert!(!out.join("configs").join("system.ltx").exists(), "{error}");
+}

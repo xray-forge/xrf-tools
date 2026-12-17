@@ -115,7 +115,8 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
   untrusted destination, `ArchiveExtractOptions::with_link_policy(HostLinkPolicy::Refuse)` refuses them
   (`xrf_fs::HostLinkPolicy`).
 - Every file written from an archive is held to the checksum its volume recorded, however it is stored.
-- Extraction can leave completed files behind after a failure or cancellation.
+- Extraction can leave completed files behind after a failure or cancellation, never the one that failed: a file whose
+  copy or checksum failed is removed before the error is returned, since it can lie there at its full length.
 
 ## Build a patch
 

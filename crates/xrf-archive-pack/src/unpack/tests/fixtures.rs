@@ -19,6 +19,8 @@ pub(crate) struct Entry {
   contents: &'static [u8],
   /// Stored LZO compressed, the way real archives hold most of their payload.
   is_compressed: bool,
+  /// Its row records a checksum its contents do not have, as a volume damaged after packing reads.
+  is_damaged: bool,
 }
 
 impl Entry {
@@ -27,6 +29,7 @@ impl Entry {
       name,
       contents,
       is_compressed: false,
+      is_damaged: false,
     }
   }
 
@@ -35,6 +38,17 @@ impl Entry {
       name,
       contents,
       is_compressed: true,
+      is_damaged: false,
+    }
+  }
+
+  /// Stored as it is, under a checksum it fails only once all of it has been copied out.
+  pub(crate) fn damaged(name: &'static str, contents: &'static [u8]) -> Self {
+    Self {
+      name,
+      contents,
+      is_compressed: false,
+      is_damaged: true,
     }
   }
 }
@@ -60,8 +74,9 @@ pub(crate) fn create_project(directory: &Path, entries: &[Entry]) -> ArchiveProj
 
     payload.extend_from_slice(&stored);
 
+    let crc: u32 = ArchiveFileDescriptor::crc_of(entry.contents);
     let descriptor: ArchiveFileDescriptor = ArchiveFileDescriptor::new(
-      ArchiveFileDescriptor::crc_of(entry.contents),
+      if entry.is_damaged { !crc } else { crc },
       entry.name.into(),
       offset,
       stored.len() as u64,
