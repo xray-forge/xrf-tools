@@ -1,3 +1,10 @@
+# Every x86-64 build needs a CPU with AVX2 and FMA, most of Intel's since 2013 and AMD's since 2015, as the game's Jolt
+# library does already. glam then rounds its quaternion products and four-lane cross products once, as it does on ARM. For an older CPU, repeat this table's key on the command
+# line, the last `target-cpu` being the one taken:
+# `--config "target.'cfg(target_arch = \"x86_64\")'.rustflags=['-Ctarget-cpu=x86-64']"`.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-Ctarget-cpu=x86-64-v3"]
+
 # `intel_tex_2` (pulled in by `image_dds` for BCn/ASTC encoding) links a prebuilt C++ static archive
 # but never emits `cargo:rustc-link-lib=stdc++`, so `__gxx_personality_v0` stays undefined.
 # GNU ld collected the reference with `--gc-sections`; rust-lld (default linker on
