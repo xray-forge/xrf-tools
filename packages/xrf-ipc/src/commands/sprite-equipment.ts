@@ -6,7 +6,9 @@ import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
 import { SessionRestore } from "#/types/xrf-editor-core";
 import {
+  EquipmentSheetDrafting,
   EquipmentSpriteMetadata,
+  SpriteEquipmentComposeRequest,
   SpriteEquipmentOpenRequest,
   SpriteEquipmentPackRequest,
 } from "#/types/xrf-editor-sprite-equipment";
@@ -16,18 +18,30 @@ import { EquipmentSpritePackResult } from "#/types/xrf-sprite";
 
 /** The wire name of every command of the `sprite-equipment` plugin. */
 export enum ESpriteEquipmentCommand {
+  CLOSE_DRAFT = "plugin:sprite-equipment|close_draft",
   CLOSE_SPRITE = "plugin:sprite-equipment|close_sprite",
+  COMPOSE_SPRITE = "plugin:sprite-equipment|compose_sprite",
   OPEN_SPRITE = "plugin:sprite-equipment|open_sprite",
   PACK_SPRITE = "plugin:sprite-equipment|pack_sprite",
   RELOAD_SPRITE = "plugin:sprite-equipment|reload_sprite",
   RESTORE_SPRITE = "plugin:sprite-equipment|restore_sprite",
+  SAVE_DRAFT = "plugin:sprite-equipment|save_draft",
 }
 
 /** Commands */
 export const spriteEquipmentCommands = {
+  /** Close the drafts `session_ids` name, made or being made, saved or not. */
+  closeDraft: (sessionIds: Array<SessionId>) =>
+    __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_DRAFT, { sessionIds }),
   /** Close the sheets `session_ids` name, committed or opening; a closed one answers no read. */
   closeSprite: (sessionIds: Array<SessionId>) =>
     __TAURI_INVOKE<void>(ESpriteEquipmentCommand.CLOSE_SPRITE, { sessionIds }),
+  /**
+   * Make an open sheet anew from the items it shows, their models drawn, and hold it as a draft; nothing is written. A
+   * run stopped holds none.
+   */
+  composeSprite: (request: SpriteEquipmentComposeRequest, jobId: string, progress: Channel<JobProgress>) =>
+    __TAURI_INVOKE<EquipmentSheetDrafting>(ESpriteEquipmentCommand.COMPOSE_SPRITE, { request, jobId, progress }),
   /** Open an equipment sheet with the configuration naming what sits on it, read on the pool. */
   openSprite: (request: SpriteEquipmentOpenRequest) =>
     __TAURI_INVOKE<SessionSnapshot<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.OPEN_SPRITE, { request }),
@@ -46,13 +60,24 @@ export const spriteEquipmentCommands = {
   /** The sheet `tool` holds in the asking window, the newest it opened, for a page attaching to it after a reload. */
   restoreSprite: (tool: string) =>
     __TAURI_INVOKE<SessionRestore<EquipmentSpriteMetadata>>(ESpriteEquipmentCommand.RESTORE_SPRITE, { tool }),
+  /** Write the draft `session_id` holds to a file, a texture or a PNG as it is named, in place of one that is there. */
+  saveDraft: (sessionId: SessionId, path: string) =>
+    __TAURI_INVOKE<null>(ESpriteEquipmentCommand.SAVE_DRAFT, { sessionId, path }),
 };
 
 /** What each command of the `sprite-equipment` plugin takes and resolves to, keyed by its wire name. */
 export interface ISpriteEquipmentCommandSignatures {
+  [ESpriteEquipmentCommand.CLOSE_DRAFT]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.closeDraft,
+    ["sessionIds"]
+  >;
   [ESpriteEquipmentCommand.CLOSE_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.closeSprite,
     ["sessionIds"]
+  >;
+  [ESpriteEquipmentCommand.COMPOSE_SPRITE]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.composeSprite,
+    ["request", "jobId", "progress"]
   >;
   [ESpriteEquipmentCommand.OPEN_SPRITE]: IIpcCommandSignature<typeof spriteEquipmentCommands.openSprite, ["request"]>;
   [ESpriteEquipmentCommand.PACK_SPRITE]: IIpcCommandSignature<
@@ -66,5 +91,9 @@ export interface ISpriteEquipmentCommandSignatures {
   [ESpriteEquipmentCommand.RESTORE_SPRITE]: IIpcCommandSignature<
     typeof spriteEquipmentCommands.restoreSprite,
     ["tool"]
+  >;
+  [ESpriteEquipmentCommand.SAVE_DRAFT]: IIpcCommandSignature<
+    typeof spriteEquipmentCommands.saveDraft,
+    ["sessionId", "path"]
   >;
 }

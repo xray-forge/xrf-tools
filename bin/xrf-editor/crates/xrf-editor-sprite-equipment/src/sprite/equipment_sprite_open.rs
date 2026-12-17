@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 use xrf_editor_core::assets::AssetSource;
+use xrf_error::{XrfError, XrfResult};
+use xrf_item::INVENTORY_ICON_SHEET_REFERENCE;
 use xrf_vfs::XrayRoots;
 
 use crate::sprite::EquipmentSheetSource;
@@ -23,5 +25,21 @@ impl EquipmentSpriteOpen {
   /// Whether anything this open reads lies in the roots rather than in a file named by its path.
   pub fn reads_roots(&self) -> bool {
     matches!(self.sheet, EquipmentSheetSource::Asset { .. }) || matches!(self.config, Some(AssetSource::Asset { .. }))
+  }
+
+  /// Requires the sheet to be the inventory's of the trees searched, whose items then say what lies on it: a loose file
+  /// comes with no models.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error where it is any other.
+  pub fn require_items(&self) -> XrfResult {
+    match &self.sheet {
+      EquipmentSheetSource::Asset { reference } if reference == INVENTORY_ICON_SHEET_REFERENCE => Ok(()),
+      sheet => Err(XrfError::invalid(format!(
+        "'{}' was not opened as the inventory sheet of a gamedata folder, so there are no items to make it from",
+        sheet.label()
+      ))),
+    }
   }
 }

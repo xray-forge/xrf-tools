@@ -1,11 +1,18 @@
+use std::path::PathBuf;
+
 use bytes::Bytes;
+use image::{Rgba, RgbaImage};
+use xrf_dds::DdsFile;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_core::session::{SessionId, SessionScope, SessionScopes};
-use xrf_item::ItemIconSheet;
+use xrf_item::{INVENTORY_ICON_SHEET_REFERENCE, ItemIconSheet};
 use xrf_job::ExecutionRequest;
+use xrf_sprite::EquipmentSheet;
+use xrf_testing::GeneratedResources;
 use xrf_vfs::XrayRoots;
 
+use crate::draft::EquipmentSheetDraft;
 use crate::sprite::{
   EquipmentSheetLocation, EquipmentSheetSource, EquipmentSpriteDocument, EquipmentSpriteDocuments,
   EquipmentSpriteMetadata, EquipmentSpriteOpen,
@@ -29,6 +36,7 @@ fn document(bytes: &'static [u8]) -> EquipmentSpriteDocument {
       config_error: None,
       sprites: Vec::new(),
       cell_size: ItemIconSheet::default().cell_size,
+      can_compose: false,
     },
     preview: Bytes::from_static(bytes),
   }
@@ -94,4 +102,59 @@ fn a_failed_reload_leaves_the_previous_sheet_and_binds_no_handle() {
   assert_eq!(opened.metadata.location.path.as_deref(), Some("equipment.dds"));
   assert!(documents.require(reload).is_err());
   assert_eq!(scopes.list(&tool), vec![first], "the given-up reload is unbound");
+}
+
+/// A draft of one cell in `colour`.
+fn draft(colour: Rgba<u8>) -> EquipmentSheetDraft {
+  let cell_size: u32 = ItemIconSheet::default().cell_size;
+
+  EquipmentSheetDraft::new(
+    SessionId::generate(),
+    cell_size,
+    cell_size,
+    EquipmentSheet {
+      image: RgbaImage::from_pixel(cell_size, cell_size, colour),
+      pictures: Vec::new(),
+    },
+  )
+  .unwrap()
+}
+
+#[test]
+fn only_the_inventory_sheet_of_a_tree_can_be_made_from_items() {
+  let of_sheet = |sheet: EquipmentSheetSource| EquipmentSpriteOpen {
+    sheet,
+    ..open_of("equipment.dds")
+  };
+  let of_asset = |reference: &str| {
+    of_sheet(EquipmentSheetSource::Asset {
+      reference: reference.into(),
+    })
+  };
+
+  assert!(of_asset(INVENTORY_ICON_SHEET_REFERENCE).require_items().is_ok());
+  assert!(of_asset("ui\\ui_icons_npc").require_items().is_err());
+  assert!(open_of("ui_icon_equipment.dds").require_items().is_err());
+}
+
+#[test]
+fn a_draft_is_written_as_the_file_it_is_named() {
+  let directory: PathBuf = GeneratedResources::create_dir("equipment-sheet-draft").unwrap();
+  let assets: AssetMountState = AssetMountState::new();
+  let draft: EquipmentSheetDraft = draft(Rgba([255, 0, 0, 255]));
+  let (texture, picture) = (directory.join("sheet.dds"), directory.join("sheet.png"));
+
+  draft.save(&texture, &assets).unwrap();
+  draft.save(&picture, &assets).unwrap();
+
+  assert_eq!(
+    DdsFile::read_from_path(&texture)
+      .unwrap()
+      .decode_rgba(0)
+      .unwrap()
+      .get_pixel(0, 0),
+    &Rgba([255, 0, 0, 255])
+  );
+  assert_eq!(xrf_fs::read(&picture).unwrap(), draft.preview);
+  assert!(draft.save(&directory.join("sheet.tga"), &assets).is_err());
 }

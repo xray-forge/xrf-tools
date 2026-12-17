@@ -5,16 +5,22 @@ macro_rules! for_each_sprite_equipment_domain {
   ($consumer:ident) => {
     $consumer! {
       sprite_equipment => "sprite-equipment" {
+        close_draft => crate::commands::close_draft::sprite_equipment_close_draft,
         close_sprite => crate::commands::close_sprite::sprite_equipment_close_sprite,
+        compose_sprite => crate::commands::compose_sprite::sprite_equipment_compose_sprite,
         open_sprite => crate::commands::open_sprite::sprite_equipment_open_sprite,
         pack_sprite => crate::commands::pack_sprite::sprite_equipment_pack_sprite,
         reload_sprite => crate::commands::reload_sprite::sprite_equipment_reload_sprite,
         restore_sprite => crate::commands::restore_sprite::sprite_equipment_restore_sprite,
+        save_draft => crate::commands::save_draft::sprite_equipment_save_draft,
       }
       @bulk {
+        read_draft(sessionId: "SessionId") => crate::routes::read_draft::sprite_equipment_read_draft,
         read_preview(sessionId: "SessionId") => crate::routes::read_preview::sprite_equipment_read_preview,
       }
       @jobs {
+        /// Making an equipment sprite sheet from its items, their models drawn.
+        SPRITE_EQUIPMENT_JOB_COMPOSE => "compose",
         /// Packing loose inventory icons into an equipment sprite sheet.
         SPRITE_EQUIPMENT_JOB_PACK => "pack",
       }

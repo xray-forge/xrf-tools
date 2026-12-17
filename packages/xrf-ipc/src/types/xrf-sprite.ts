@@ -3,6 +3,14 @@
 import { JobOutcome } from "#/types/xrf-job";
 import { Rect } from "#/types/xrf-math";
 
+/** What became of one slot of a composed sheet. */
+export type EquipmentSheetPicture = {
+  cells: Rect<number>;
+  /** Every item in the slot, in the order the configs declare them. */
+  sections: Array<string>;
+  content: SheetSlotContent;
+};
+
 /** How strongly a section claims the slot it names. */
 export enum EEquipmentSlotClaim {
   /** The section resolves `$inventory_icon = true`, so the packing tools act on it. */
@@ -36,3 +44,56 @@ export type EquipmentSpritePackResult = {
   packedCount: number;
   skippedCount: number;
 };
+
+/** Every `kind` the `SheetSlotContent` union is told apart by, so a switch or a comparison names one. */
+export enum ESheetSlotContent {
+  /** The picture of one of its items. */
+  SHOWN = "shown",
+  /** Nothing, so it keeps what it showed, if anything. */
+  KEPT = "kept",
+}
+
+/** What a slot of a composed sheet was given. */
+export type SheetSlotContent =
+  /** The picture of one of its items. */
+  | {
+      kind: "shown";
+      section: string;
+      source: ShownPictureSource;
+      /** The others in the slot whose own pictures are of something else. */
+      unlike: Array<string>;
+    }
+  /** Nothing, so it keeps what it showed, if anything. */
+  | { kind: "kept"; reason: SlotKeptReason; isBlank: boolean };
+
+/** Where the picture of an item on a composed sheet came from. */
+export enum EShownPictureSource {
+  /** The texture the item names for itself. */
+  FILE = "file",
+  /** The texture rendered from its model that the tree already held. */
+  RENDERED = "rendered",
+  /** Its model, drawn for this sheet. */
+  MODEL = "model",
+}
+
+/** Every `EShownPictureSource` as the spelling it crosses IPC as, for a value no member has narrowed. */
+export type ShownPictureSource = `${EShownPictureSource}`;
+
+/** Every `kind` the `SlotKeptReason` union is told apart by, so a switch or a comparison names one. */
+export enum ESlotKeptReason {
+  /** None of its items has a picture besides the sheet's. */
+  UNPICTURED = "unpictured",
+  /** Its items' pictures are of different things, and no one of them is of most. */
+  DISPUTED = "disputed",
+  /** The picture of `section`, the item chosen, could not be had. */
+  FAILED = "failed",
+}
+
+/** Why a slot of a composed sheet keeps what it showed. */
+export type SlotKeptReason =
+  /** None of its items has a picture besides the sheet's. */
+  | { kind: "unpictured" }
+  /** Its items' pictures are of different things, and no one of them is of most. */
+  | { kind: "disputed" }
+  /** The picture of `section`, the item chosen, could not be had. */
+  | { kind: "failed"; section: string; error: string };

@@ -59,15 +59,15 @@ fn open_tree(name: &str) -> XraySearch {
     .expect("the tree opens")
 }
 
-/// The sheet of [`ITEMS`] at `density`, `hollow` failing as `failure` says.
-fn compose(name: &str, density: u32, failure: fn(&str) -> XrfError) -> XrfResult<EquipmentSheet> {
+/// The sheet of [`ITEMS`] at `density` as `job`, `hollow` failing as `failure` says.
+fn compose(name: &str, density: u32, job: JobHandle, failure: fn(&str) -> XrfError) -> XrfResult<EquipmentSheet> {
   let ltx: Ltx = read_ltx(ITEMS);
   let items: Vec<Item> = read_items(&ltx);
 
   EquipmentSheetComposer {
     pictures: ItemIconPictures::new(open_tree(name), ItemIconSheet { cell_size: CELL }),
     density,
-    job: JobHandle::default(),
+    job,
   }
   .compose(
     &EquipmentSheetSlot::list(&ltx, &items),
@@ -86,8 +86,10 @@ fn compose(name: &str, density: u32, failure: fn(&str) -> XrfError) -> XrfResult
 #[test]
 fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
   for density in [CELL, CELL * 2] {
-    let sheet: EquipmentSheet =
-      compose(&format!("pictures-{density}"), density, |text| XrfError::invalid(text)).expect("a sheet");
+    let sheet: EquipmentSheet = compose(&format!("pictures-{density}"), density, JobHandle::default(), |text| {
+      XrfError::invalid(text)
+    })
+    .expect("a sheet");
 
     assert_eq!(sheet.image.dimensions(), (density * 8, density));
     assert_eq!(
@@ -139,7 +141,19 @@ fn gives_each_slot_its_item_s_picture_and_keeps_the_rest_of_the_sheet() {
 #[test]
 fn stops_where_what_draws_the_models_fails() {
   assert!(matches!(
-    compose("internal", CELL, |text| XrfError::internal(text)),
+    compose("internal", CELL, JobHandle::default(), |text| XrfError::internal(text)),
     Err(XrfError::Internal { .. })
+  ));
+}
+
+#[test]
+fn stops_once_it_is_cancelled() {
+  let job: JobHandle = JobHandle::inert();
+
+  job.cancel();
+
+  assert!(matches!(
+    compose("cancelled", CELL, job, |text| XrfError::invalid(text)),
+    Err(XrfError::Cancelled { .. })
   ));
 }

@@ -63,7 +63,7 @@ impl MapCaptureJob {
     let renderer: Renderer = renderer.clone();
 
     registry
-      .run(
+      .run_waiting(
         execution,
         start,
         move |job| -> TauriResult<CaptureOutcome> {

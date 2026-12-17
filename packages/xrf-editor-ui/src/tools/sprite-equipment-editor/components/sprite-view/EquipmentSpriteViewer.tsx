@@ -1,15 +1,20 @@
 import { useInjection } from "@wirestate/react";
-import { IPanZoomPoint } from "@xrf/math";
+import { IPanZoomPoint, PAN_ZOOM_FIT } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { CircularProgress } from "@xrf/ui/feedback";
-import { IImageViewportView, ImageViewport } from "@xrf/ui/media/image-viewport";
+import { IImageViewportView, ImageViewport, PanZoomController } from "@xrf/ui/media/image-viewport";
 import { cn } from "@xrf/ui/theme";
 import { Typography } from "@xrf/ui/typography";
-import { ReactElement, useCallback } from "react";
+import { ReactElement, useCallback, useEffect, useState } from "react";
 
 import { describeEquipmentSheet, IEquipmentLayout, toCellAt } from "@/core/sprite-equipment/lib";
+import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import { EquipmentGridService } from "@/tools/sprite-equipment-editor/services/equipment-grid";
+import {
+  EquipmentSheetViewService,
+  IEquipmentSheetPicture,
+} from "@/tools/sprite-equipment-editor/services/equipment-sheet-view";
 import {
   IOpenEquipmentSprite,
   SpriteEquipmentEditorService,
@@ -29,11 +34,19 @@ export function EquipmentSpriteViewer({
 }: BaseComponentProps): ReactElement {
   const spriteEquipmentService: SpriteEquipmentEditorService = useInjection(SpriteEquipmentEditorService);
   const gridService: EquipmentGridService = useInjection(EquipmentGridService);
+  const viewService: EquipmentSheetViewService = useInjection(EquipmentSheetViewService);
+
+  // Held here rather than by the viewport, which would fit the picture again as the new sheet takes the open one's place.
+  const [controller] = useState<PanZoomController>(() => new PanZoomController());
 
   const sprite: Nullable<IOpenEquipmentSprite> = spriteEquipmentService.spriteImage.value;
   const isLoading: boolean = spriteEquipmentService.spriteImage.isLoading;
   const isGridVisible: boolean = spriteEquipmentService.isGridVisible;
   const isOccupancyVisible: boolean = spriteEquipmentService.isOccupancyVisible;
+
+  const picture: Nullable<IEquipmentSheetPicture> = viewService.shown;
+  const slots: Nullable<ReadonlyArray<IEquipmentDraftSlot>> = viewService.isDraftShown ? viewService.slots : null;
+  const openingId: Nullable<string> = sprite?.sessionId ?? null;
 
   const layout: Nullable<IEquipmentLayout> = gridService.layout;
   const hover: IEquipmentGridHover = useEquipmentGridHover(layout);
@@ -49,16 +62,28 @@ export function EquipmentSpriteViewer({
         <EquipmentGridCanvas
           view={view}
           layout={layout}
+          slots={slots}
           isGridVisible={isGridVisible}
           isOccupancyVisible={isOccupancyVisible}
           hoveredCell={hover.hoveredCell}
           selectedCell={gridService.selectedCell}
+          selectedSlot={viewService.selectedSlot}
         />
       ) : null,
-    [gridService.selectedCell, hover.hoveredCell, isGridVisible, isOccupancyVisible, layout]
+    [
+      gridService.selectedCell,
+      viewService.selectedSlot,
+      hover.hoveredCell,
+      isGridVisible,
+      isOccupancyVisible,
+      layout,
+      slots,
+    ]
   );
 
-  if (!sprite || !layout) {
+  useEffect(() => controller.set(PAN_ZOOM_FIT), [controller, openingId]);
+
+  if (!sprite || !picture || !layout) {
     return (
       <div data-testid={dataTestId} id={id} className={cn("flex h-full w-full items-center justify-center", className)}>
         {isLoading ? (
@@ -72,13 +97,17 @@ export function EquipmentSpriteViewer({
     );
   }
 
+  const scale: number = spriteEquipmentService.cellSize / picture.cellSize;
+
   return (
     <div data-testid={dataTestId} id={id} className={cn("relative flex h-full min-h-0 w-full min-w-0", className)}>
       <ImageViewport
-        src={sprite.image.src}
+        src={picture.image.src}
         alt={describeEquipmentSheet(sprite.metadata.open.sheet)}
-        width={sprite.image.width}
-        height={sprite.image.height}
+        controller={controller}
+        // Laid out in the open sheet's pixels, so a slot stays in its place whichever sheet is shown.
+        width={picture.image.width * scale}
+        height={picture.image.height * scale}
         renderOverlay={renderOverlay}
         onContentPointerMove={hover.onPointerMove}
         onContentClick={onClick}

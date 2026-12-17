@@ -2,6 +2,8 @@ import { Injectable, OnDeactivation } from "@wirestate/core";
 import { Logger } from "@xrf/logging";
 import { Nullable } from "@xrf/types";
 
+import { urlToImage } from "@/core/assets/lib/url-to-image";
+
 /**
  * Owns the lifetime of every object url an editor hands to the webview.
  */
@@ -44,6 +46,23 @@ export class AssetService {
     this.loose.add(url);
 
     return url;
+  }
+
+  /**
+   * Decodes a picture from a url of its own.
+   *
+   * @param blob - The encoded picture.
+   * @returns The decoded picture, whose `src` the caller must release.
+   */
+  public async createImage(blob: Blob): Promise<HTMLImageElement> {
+    const url: string = this.create(blob);
+
+    try {
+      return await urlToImage(url);
+    } catch (error) {
+      this.release(url);
+      throw error;
+    }
   }
 
   /**

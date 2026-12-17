@@ -119,8 +119,12 @@ export function ImageViewport({
     element.style.transform = `translate(${transform.offsetX}px, ${transform.offsetY}px) scale(${transform.scale})`;
     element.style.backgroundSize = checkerboard.backgroundSize;
     element.style.backgroundPosition = checkerboard.backgroundPosition;
-    // Nearest neighbour only above one to one, where the texels themselves are what is being looked at.
-    element.style.imageRendering = transform.scale > 1 ? "pixelated" : "auto";
+
+    // Nearest neighbour only above one to one, where the texels themselves are what is being looked at. Counted in the
+    // picture's own texels, which are finer than the content where that is laid out smaller than it.
+    const texelScale: number = element.naturalWidth > 0 ? width / element.naturalWidth : 1;
+
+    element.style.imageRendering = transform.scale * texelScale > 1 ? "pixelated" : "auto";
   }, [controller, height, measured, width]);
 
   const subscribe = useCallback((listener: () => void): (() => void) => controller.subscribe(listener), [controller]);
@@ -258,6 +262,7 @@ export function ImageViewport({
           alt={alt}
           src={src}
           draggable={false}
+          onLoad={place}
         />
 
         {renderOverlay ? (

@@ -54,6 +54,7 @@ impl EquipmentSpriteDocument {
 
     Ok(Self {
       metadata: EquipmentSpriteMetadata {
+        can_compose: open.require_items().is_ok(),
         open,
         location,
         config_error,

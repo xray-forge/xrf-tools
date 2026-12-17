@@ -10,7 +10,7 @@ import { JobKind } from "@xrf/ipc/types/xrf-editor-core";
 import { GAMEDATA_JOB_COMPILE, GAMEDATA_JOB_DECOMPILE, GAMEDATA_JOB_VERIFY } from "@xrf/ipc/types/xrf-editor-gamedata";
 import { LEVELS_JOB_BUILD, LEVELS_JOB_CAPTURE_MAP, LEVELS_JOB_DECOMPILE } from "@xrf/ipc/types/xrf-editor-levels";
 import { SPAWN_JOB_BUILD, SPAWN_JOB_PACK, SPAWN_JOB_UNPACK } from "@xrf/ipc/types/xrf-editor-spawn";
-import { SPRITE_EQUIPMENT_JOB_PACK } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
+import { SPRITE_EQUIPMENT_JOB_COMPOSE, SPRITE_EQUIPMENT_JOB_PACK } from "@xrf/ipc/types/xrf-editor-sprite-equipment";
 import {
   TEXTURES_JOB_BUILD,
   TEXTURES_JOB_COMPARE_ENCODINGS,
@@ -128,6 +128,11 @@ export const JOB_KINDS: Readonly<Record<JobKind, IJobKindDescriptor>> = {
     kind: TRANSLATIONS_JOB_VERIFY,
     source: EToolId.TRANSLATIONS_VERIFIER,
     label: "Translation check",
+  },
+  [SPRITE_EQUIPMENT_JOB_COMPOSE]: {
+    kind: SPRITE_EQUIPMENT_JOB_COMPOSE,
+    source: EToolId.SPRITE_EQUIPMENT_EDITOR,
+    label: "Equipment sheet from models",
   },
   [SPRITE_EQUIPMENT_JOB_PACK]: {
     kind: SPRITE_EQUIPMENT_JOB_PACK,

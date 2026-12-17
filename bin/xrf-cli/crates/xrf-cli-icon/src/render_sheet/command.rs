@@ -1,55 +1,40 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use image::RgbaImage;
-use xrf_cli_core::arguments::{LtxDialectArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
-use xrf_collections::HashMap;
 use xrf_error::{XrfError, XrfResult};
-use xrf_extension::XrayExtension;
 use xrf_fs::{StagedFile, WrittenFiles, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, OffscreenRenderer};
+use xrf_icon_renderer::{ItemRenders, ItemTree, OffscreenRenderer};
 use xrf_item::{Item, ItemIconSheet, VANILLA_ICON_CELL_SIZE};
 use xrf_output::OutputOptions;
 use xrf_sprite::{
   EquipmentSheet, EquipmentSheetComposer, EquipmentSheetSlot, ItemIconPictures, SheetSlotContent, ShownPictureSource,
   SlotKeptReason,
 };
-use xrf_texture::ImageFileWriter;
-use xrf_vfs::XrayMountMode;
 
-use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection};
+use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
 use crate::icon_rendering::IconRendering;
-use crate::item_tree::ItemTree;
 use crate::render_sheet::report::IconRenderSheetReport;
 
 #[derive(Default)]
 pub(crate) struct RenderSheetCommand;
 
 impl RenderSheetCommand {
-  /// `sheet` as the file `path` names: a PNG, or the texture a sheet is.
-  fn encode(sheet: &RgbaImage, path: &Path) -> XrfResult<Vec<u8>> {
-    if XrayExtension::Dds.matches_path(path) {
-      ImageFileWriter::encode_dds(sheet, EquipmentSheet::FORMAT, ImageFileWriter::UI_MIPMAPS)?.write_to_bytes()
-    } else {
-      IconPicture::encode_png(sheet)
-    }
-  }
-
-  /// How each of `items` that a model draws is drawn, by section. All are read before anything is drawn, so a section
-  /// that is wrong stops the run at once.
+  /// How each of `items` that a model draws is drawn. All are read before anything is drawn, so a section that is wrong
+  /// stops the run at once.
   fn read_renders<'a>(
     matches: &ArgMatches,
-    tree: &ItemTree,
-    items: &[&'a Item],
-  ) -> XrfResult<HashMap<&'a str, IconRenderConfig>> {
-    let mut renders: HashMap<&str, IconRenderConfig> = HashMap::default();
+    tree: &'a ItemTree,
+    items: &[&Item],
+    density: u32,
+  ) -> XrfResult<ItemRenders<'a>> {
+    let mut renders: ItemRenders<'a> = ItemRenders::new(tree, density);
 
     for item in items {
       if let Some(render) = ItemRenderArguments::read(matches, tree, item)? {
-        renders.insert(&item.section, render);
+        renders.insert(item, render);
       }
     }
 
@@ -154,10 +139,7 @@ impl GenericCommand for RenderSheetCommand {
           .action(ArgAction::SetTrue),
       );
 
-    LtxDialectArgument::declare(XrayRootsArguments::declare_source(
-      ItemRenderArguments::declare(ItemSelection::declare(command), None),
-      XrayMountMode::ContainingInstallation,
-    ))
+    ItemTreeArguments::declare(ItemRenderArguments::declare(ItemSelection::declare(command), None))
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {
@@ -165,19 +147,10 @@ impl GenericCommand for RenderSheetCommand {
     let output: OutputOptions = context.get_output().clone();
     let destination: &PathBuf = matches.get_one::<PathBuf>("dest").expect("Expected a destination");
 
-    if !IconPicture::is_supported(destination) {
-      return Err(
-        XrfError::invalid(format!(
-          "A sheet is written as .dds or .png, not '{}'",
-          format_path(destination)
-        ))
-        .into(),
-      );
-    }
-
+    EquipmentSheet::require_format(destination)?;
     WrittenFiles::of_path(destination).ensure_free(matches.get_flag("force"))?;
 
-    let tree: ItemTree = ItemTree::open(matches)?;
+    let tree: ItemTree = ItemTreeArguments::open(matches)?;
     let layout: ItemIconSheet = ItemIconSheet {
       cell_size: tree.list.cell_size,
     };
@@ -186,7 +159,7 @@ impl GenericCommand for RenderSheetCommand {
     let selection: ItemSelection = ItemSelection::of(matches);
     let selected: Vec<&Item> =
       selection.select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;
-    let renders: HashMap<&str, IconRenderConfig> = Self::read_renders(matches, &tree, &selected)?;
+    let renders: ItemRenders<'_> = Self::read_renders(matches, &tree, &selected, density)?;
 
     ItemRenderArguments::warn_of_unused(matches, selected.iter().copied(), &output);
     xrf_output::info!(
@@ -201,24 +174,9 @@ impl GenericCommand for RenderSheetCommand {
       density,
       job: CliJob::for_output(&output),
     };
-    let sheet: EquipmentSheet = composer.compose(
-      &slots,
-      &|item| {
-        let render: &IconRenderConfig = renders.get(item.section.as_str())?;
-
-        render.visual.clone().or_else(|| item.visual.clone())
-      },
-      &mut |item| {
-        let render: &IconRenderConfig = renders
-          .get(item.section.as_str())
-          .ok_or_else(|| XrfError::internal("an item not to be drawn was chosen"))?;
-        let model: IconModel = IconModel::read_item(item, render, &tree.files)?;
-
-        renderer
-          .get_icons()
-          .render(&model, &render.to_settings(density), item.icon.cells)
-      },
-    )?;
+    let sheet: EquipmentSheet = composer.compose(&slots, &|item| renders.find_model(item), &mut |item| {
+      renders.draw(item, renderer.get_icons())
+    })?;
     let failed: usize = Self::print_notices(&sheet, &output);
 
     for section in &selection.sections {
@@ -239,7 +197,7 @@ impl GenericCommand for RenderSheetCommand {
       return Err(XrfError::invalid(format!("{failed} pictures could not be had, so no sheet was written")).into());
     }
 
-    StagedFile::write_creating_directories(destination, &Self::encode(&sheet.image, destination)?)?;
+    StagedFile::write_creating_directories(destination, &sheet.encode(destination)?)?;
 
     Self::print_counts(&sheet, &output);
 

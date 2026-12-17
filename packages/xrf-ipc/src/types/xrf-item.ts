@@ -4,8 +4,14 @@ import { Rect } from "#/types/xrf-math";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
 import { WeaponAddons } from "#/types/xrf-weapon";
 
+/** Its field giving the pixels a cell spans on the sheet, [`VANILLA_ICON_CELL_SIZE`] where it is absent. */
+export const ICON_CELL_SIZE_FIELD = "icon_cell_size" as const;
+
 /** The sheet the engine binds every inventory icon from, hardcoded in `UIInventoryUtilities.cpp`. */
 export const INVENTORY_ICON_SHEET_REFERENCE = "ui\\ui_icon_equipment" as const;
+
+/** The system config's section saying how the inventory is laid out. */
+export const INVENTORY_SECTION = "inventory" as const;
 
 /** Every category, in the order the lists of items show them. */
 export const ITEM_CATEGORIES: Array<ItemCategoryEntry> = [

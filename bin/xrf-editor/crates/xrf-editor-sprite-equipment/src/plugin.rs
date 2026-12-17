@@ -2,9 +2,10 @@ use tauri::plugin::TauriPlugin;
 use tauri::{Manager, Runtime};
 use xrf_editor_core::session::SessionScopes;
 
+use crate::draft::EquipmentSheetDrafts;
 use crate::sprite::EquipmentSpriteDocuments;
 
-/// The `sprite-equipment` plugin: equipment sheets opened, previewed, reloaded and packed.
+/// The `sprite-equipment` plugin: equipment sheets opened, previewed, reloaded, made from their items and packed.
 pub struct SpriteEquipmentPlugin;
 
 impl SpriteEquipmentPlugin {
@@ -14,6 +15,10 @@ impl SpriteEquipmentPlugin {
       .setup(|application, _| {
         application.manage(EquipmentSpriteDocuments::new(
           "equipment sprite",
+          &application.state::<SessionScopes>(),
+        ));
+        application.manage(EquipmentSheetDrafts::new(
+          "equipment sheet draft",
           &application.state::<SessionScopes>(),
         ));
 

@@ -3,7 +3,7 @@ import { Logger } from "@xrf/logging";
 import { Maybe } from "@xrf/types";
 
 import { SessionScopeService } from "#/session/session-scope.service";
-import { IScopedSession, ISessionIdentity } from "#/session/session.types";
+import { IScopedSession, ISessionOpening } from "#/session/session.types";
 import { SessionId } from "#/types/xrf-session";
 
 /**
@@ -42,20 +42,21 @@ export class Session implements IScopedSession {
    *
    * @param session - Identity to take over, or nothing when the backend holds none.
    */
-  public adopt(session: Maybe<ISessionIdentity>): void {
-    if (session) {
+  public adopt(session: Maybe<ISessionOpening>): void {
+    if (session?.sessionId) {
       this.owned.add(session.sessionId);
     }
   }
 
   /**
-   * Allocates an identity before dispatch and releases superseded results.
+   * Allocates an identity before dispatch and releases superseded results. One that answers holding nothing supersedes
+   * none: what was held before it stays.
    *
    * @param command - Command taking the new identity first, or an adapter for a request object.
    * @param args - Remaining command arguments.
    * @returns The command result; the caller's flow controls whether it reaches the view.
    */
-  public async open<T extends ISessionIdentity, Args extends Array<unknown>>(
+  public async open<T extends ISessionOpening, Args extends Array<unknown>>(
     command: (sessionId: SessionId, ...args: Args) => Promise<T>,
     ...args: Args
   ): Promise<T> {
@@ -77,6 +78,12 @@ export class Session implements IScopedSession {
       throw error;
     } finally {
       this.pending.delete(sessionId);
+    }
+
+    if (response.sessionId === null) {
+      this.owned.delete(sessionId);
+
+      return response;
     }
 
     if (revision === this.revision) {

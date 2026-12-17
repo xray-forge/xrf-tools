@@ -4,6 +4,7 @@ use xrf_math::Rect;
 use crate::composition::SheetSlotContent;
 
 /// What became of one slot of a composed sheet.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EquipmentSheetPicture {

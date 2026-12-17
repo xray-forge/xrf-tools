@@ -7,6 +7,7 @@ use xrf_job::JobOutcome;
 
 use crate::jobs::job_registry::JobRegistry;
 use crate::jobs::job_result::JobResult;
+use crate::tauri_result::TauriResult;
 
 /// A registered job, and the leases it holds, for as long as this is alive.
 pub(crate) struct JobRegistration {
@@ -35,6 +36,23 @@ impl JobRegistration {
       error,
       value: None,
     });
+  }
+
+  /// Concludes the job as `answer` ended it and releases its leases, handing the answer on; `get_outcome` reads whether
+  /// it is a cancelled run's.
+  pub(super) fn settle<T: Serialize, E: Display>(
+    mut self,
+    answer: Result<T, E>,
+    get_outcome: fn(&T) -> JobOutcome,
+  ) -> TauriResult<T> {
+    let answer: TauriResult<T> = answer.map_err(|error| error.to_string());
+    let cancelled: bool = answer
+      .as_ref()
+      .is_ok_and(|value| get_outcome(value) == JobOutcome::Cancelled);
+
+    self.conclude_with(&answer, cancelled);
+
+    answer
   }
 
   /// Record the result a `Result` describes, which is what a command has in hand.

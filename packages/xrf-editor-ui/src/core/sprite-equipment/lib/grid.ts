@@ -152,6 +152,17 @@ export function isOutsideSheet(grid: IEquipmentGrid, cells: Rect<number>): boole
 }
 
 /**
+ * @param cells - Rectangle in cells.
+ * @param cell - Cell to look for.
+ * @returns Whether the rectangle covers the cell.
+ */
+export function isCellInRect(cells: Rect<number>, cell: TEquipmentCell): boolean {
+  const [row, column]: TEquipmentCell = cell;
+
+  return column >= cells.x && column < cells.x + cells.width && row >= cells.y && row < cells.y + cells.height;
+}
+
+/**
  * Whether two cells name the same place.
  *
  * Cells are tuples built fresh on every lookup, so a consumer holding one in state compares by value or re-renders on

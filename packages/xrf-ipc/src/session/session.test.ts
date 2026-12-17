@@ -33,6 +33,18 @@ describe("Session", () => {
     expect(release).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps what it holds where an opening is stopped holding nothing", async () => {
+    const release = jest.fn<(ids: Array<string>) => Promise<void>>().mockResolvedValue(undefined);
+    const session = new Session(release, new SessionScopeService("test"));
+    const held = await session.open(async (sessionId) => ({ sessionId }));
+
+    await session.open(async () => ({ sessionId: null }));
+    expect(release).not.toHaveBeenCalled();
+
+    await session.close();
+    expect(release.mock.calls).toEqual([[[held.sessionId]]]);
+  });
+
   it("leaves its openings to the scope's release, and closes one published after it", async () => {
     const release = jest.fn<(ids: Array<string>) => Promise<void>>().mockResolvedValue(undefined);
     const scopeService: SessionScopeService = new SessionScopeService("test");

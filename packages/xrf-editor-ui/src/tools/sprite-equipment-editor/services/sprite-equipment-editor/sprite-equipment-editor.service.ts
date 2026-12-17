@@ -17,7 +17,6 @@ import { Logger } from "@xrf/logging";
 import { clamp } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
-import { urlToImage } from "@/core/assets/lib/url-to-image";
 import { AssetService } from "@/core/assets/services";
 import { KeybindCommand } from "@/core/commands";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
@@ -376,13 +375,11 @@ export class SpriteEquipmentEditorService {
     const { sessionId, value: metadata } = response;
 
     const preview: ArrayBuffer = await fetchBulk(spriteEquipmentBulkRoutes.readPreview(sessionId));
-    const url: string = this.assetService.create(new Blob([preview], { type: "image/png" }));
 
-    try {
-      return { sessionId, metadata, image: await urlToImage(url) };
-    } catch (error) {
-      this.assetService.release(url);
-      throw error;
-    }
+    return {
+      sessionId,
+      metadata,
+      image: await this.assetService.createImage(new Blob([preview], { type: "image/png" })),
+    };
   }
 }

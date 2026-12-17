@@ -8,7 +8,6 @@ import { XrayLogicalPath, XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
-import { urlToImage } from "@/core/assets/lib/url-to-image";
 import { AssetService } from "@/core/assets/services";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
 
@@ -69,15 +68,14 @@ export class VisualItemPicturesService {
         return;
       }
 
-      const url: string = this.assetService.create(new Blob([png], { type: "image/png" }));
-      const image: HTMLImageElement = await urlToImage(url);
+      const image: HTMLImageElement = await this.assetService.createImage(new Blob([png], { type: "image/png" }));
 
       if (this.pictures.get(texture) === asked) {
         runInAction(() => {
           this.pictures = new Map(this.pictures).set(texture, { image });
         });
       } else {
-        this.assetService.release(url);
+        this.assetService.release(image.src);
       }
     } catch (error: unknown) {
       this.log.warn("Failed to read an item's picture:", texture, transformError(error));

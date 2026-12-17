@@ -5,7 +5,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use xrf_editor_core::TauriResult;
-use xrf_error::XrfResult;
+use xrf_error::{XrfError, XrfResult};
+use xrf_icon_renderer::IconRenderer;
 use xrf_renderer::{CaptureEvent, EmbeddedShaders, RecordEvent, RenderCommand, RenderQueue, RenderWait, SequenceEvent};
 use xrf_renderer_contract::{
   RenderCaptureCopy, RenderDeviceReport, RenderEventSink, RenderFrameReport, RenderLevelHit, RenderLibraries,
@@ -17,6 +18,7 @@ use xrf_renderer_host::ShaderOverrides;
 use xrf_vfs::XraySearch;
 
 use crate::renderer::{RenderAnswer, RenderPickRequest};
+use crate::world::WorldState;
 
 /// The renderer as the application calls it: each call a command on the render thread's queue, numbering the
 /// viewports it attaches and answering a question through a channel of its own, a viewport's waited on for
@@ -66,15 +68,27 @@ impl Renderer {
     host: Arc<dyn RenderWindowHost>,
     sink: Box<dyn RenderEventSink>,
   ) -> Option<RenderViewportId> {
-    let last: u32 = self
-      .last_id
-      .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| last.checked_add(1))
-      .ok()?;
-    let id: RenderViewportId = RenderViewportId(last + 1);
+    let id: RenderViewportId = self.number_viewport()?;
 
     self.queue.send(RenderCommand::Attach { id, host, sink });
 
     Some(id)
+  }
+
+  /// Opens what draws icons one after another in `world`, in a viewport of its own no window shows, let go as it is
+  /// dropped. Each icon is waited for, so it is asked off the application's pool (`ExecutionState::run_waiting`).
+  ///
+  /// # Errors
+  ///
+  /// Returns an error once every viewport number was handed.
+  pub fn attach_icons(&self, world: &WorldState) -> XrfResult<IconRenderer> {
+    let viewport: RenderViewportId = self
+      .number_viewport()
+      .ok_or_else(|| XrfError::internal("No viewport number is left to draw icons in"))?;
+
+    log::info!("Attached viewport {viewport} to draw icons");
+
+    Ok(IconRenderer::attach(self.get_queue(), world.share(), viewport))
   }
 
   /// Stops drawing a viewport, letting go of its swapchain on the render thread. `RenderViewports` detaches the world
@@ -284,6 +298,15 @@ impl Renderer {
   /// Applies settings to every viewport, now and in every thread started later.
   pub fn configure(&self, settings: RenderSettings) {
     self.queue.send(RenderCommand::Settings { settings });
+  }
+
+  /// The number the next viewport is attached under; none once every number was handed.
+  fn number_viewport(&self) -> Option<RenderViewportId> {
+    self
+      .last_id
+      .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| last.checked_add(1))
+      .ok()
+      .map(|last| RenderViewportId(last + 1))
   }
 
   /// Sends the command `ask` makes around a reply channel, answering the channel's other end.

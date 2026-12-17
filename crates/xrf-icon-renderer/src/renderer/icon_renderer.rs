@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use image::RgbaImage;
 use xrf_error::XrfResult;
-use xrf_item::ItemCells;
+use xrf_item::{Item, ItemCells};
 use xrf_renderer::{CaptureEvent, RenderCommand, RenderQueue};
 use xrf_renderer_contract::RenderViewportId;
 use xrf_renderer_host::OffscreenWindowHost;
@@ -12,8 +12,8 @@ use xrf_world::{World, WorldModelPose};
 
 use crate::picture::IconPicture;
 use crate::renderer::icon_renderer_sink::IconRendererSink;
-use crate::scene::{IconModel, ModelScene};
-use crate::settings::IconSettings;
+use crate::scene::{IconModel, ModelFiles, ModelScene};
+use crate::settings::{IconRenderConfig, IconSettings};
 
 /// Draws icons one after another through a running renderer, in a viewport of its own no window shows: what the
 /// renderer's other viewports draw goes on meanwhile. Its viewport goes as this is dropped.
@@ -91,6 +91,26 @@ impl IconRenderer {
     self.lock_world().show_level(self.viewport, None);
 
     icon
+  }
+
+  /// Draws the icon of `item` over its cells, `density` pixels each, from its model among `files` as `render` says,
+  /// waiting for it.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::render`], and an error when the model does not read.
+  pub fn render_item(
+    &mut self,
+    item: &Item,
+    render: &IconRenderConfig,
+    density: u32,
+    files: &ModelFiles,
+  ) -> XrfResult<RgbaImage> {
+    self.render(
+      &IconModel::read_item(item, render, files)?,
+      &render.to_settings(density),
+      item.icon.cells,
+    )
   }
 
   fn lock_world(&self) -> MutexGuard<'_, World> {

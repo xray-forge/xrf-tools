@@ -364,4 +364,17 @@ describe("ImageViewport annotation", () => {
 
     expect(readTransform(render)).toEqual(FITTED);
   });
+
+  it("smooths a picture finer than the content it is laid out as until its own texels are seen", () => {
+    const { render } = renderViewport();
+    const picture: HTMLImageElement = render.getByAltText("texture") as HTMLImageElement;
+
+    fireEvent.click(render.getByLabelText("Actual size"));
+    fireEvent.click(render.getByLabelText("Zoom in"));
+    expect(picture.style.imageRendering).toBe("pixelated");
+
+    Object.defineProperty(picture, "naturalWidth", { value: WIDTH * 4 });
+    fireEvent.load(picture);
+    expect(picture.style.imageRendering).toBe("auto");
+  });
 });

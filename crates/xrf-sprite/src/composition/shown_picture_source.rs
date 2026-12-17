@@ -2,6 +2,7 @@ use serde::Serialize;
 use xrf_item::ItemIconSource;
 
 /// Where the picture of an item on a composed sheet came from.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShownPictureSource {

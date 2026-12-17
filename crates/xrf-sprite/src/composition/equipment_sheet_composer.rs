@@ -24,7 +24,7 @@ pub struct EquipmentSheetComposer {
   pub pictures: ItemIconPictures,
   /// Pixels a cell of the new sheet spans.
   pub density: u32,
-  /// Where progress goes.
+  /// Where progress goes and cancellation comes from.
   pub job: JobHandle,
 }
 
@@ -35,7 +35,8 @@ impl EquipmentSheetComposer {
   /// # Errors
   ///
   /// Returns an error when no slot is given, the sheet would be too large, or the one the tree holds does not decode;
-  /// and an internal error of `draw`, as that is no item's fault.
+  /// an internal error of `draw`, as that is no item's fault; and a cancelled one where the job is stopped between two
+  /// slots.
   pub fn compose(
     mut self,
     slots: &[EquipmentSheetSlot<'_>],
@@ -47,6 +48,8 @@ impl EquipmentSheetComposer {
     let working: JobScope = self.job.enter(SPRITE_PHASE_COMPOSE_EQUIPMENT, Some(slots.len() as u64));
 
     for slot in slots {
+      self.job.check_cancelled()?;
+
       let rect: Rect<u32> = slot.cells.scaled(self.density);
       let content: SheetSlotContent = match slot.choose(find_model) {
         SlotChoice::Item { item, unlike } => {
@@ -135,6 +138,8 @@ impl EquipmentSheetComposer {
 
     // Each slot by itself after the whole, or its edges would take some of its neighbours' colour.
     for slot in slots {
+      self.job.check_cancelled()?;
+
       if let Ok(picture) = self.pictures.read(&ItemIconSource::Sheet { cells: slot.cells }) {
         Self::place(
           &mut image,

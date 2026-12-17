@@ -1,4 +1,5 @@
 import { EventType } from "@wirestate/core";
+import { Nullable } from "@xrf/types";
 
 import { SessionId } from "#/types/xrf-session";
 import { XrayRevision } from "#/types/xrf-vfs";
@@ -6,6 +7,11 @@ import { XrayRevision } from "#/types/xrf-vfs";
 /** Identifies the native opening that owns a value. */
 export interface ISessionIdentity {
   sessionId: SessionId;
+}
+
+/** What opening answers: the identity it holds, or none where it was stopped and holds nothing. */
+export interface ISessionOpening {
+  sessionId: Nullable<SessionId>;
 }
 
 /** Identifies an opening and the project revision a value was read from it at, as every snapshot does. */

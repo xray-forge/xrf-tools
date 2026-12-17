@@ -7,7 +7,7 @@ mod item;
 mod tests;
 
 pub use crate::icon::{
-  INVENTORY_ICON_SHEET_REFERENCE, ItemCells, ItemIcon, ItemIconRender, ItemIconSheet, ItemIconSource,
-  RENDERED_ITEM_ICON_DIRECTORY, VANILLA_ICON_CELL_SIZE,
+  ICON_CELL_SIZE_FIELD, INVENTORY_ICON_SHEET_REFERENCE, INVENTORY_SECTION, ItemCells, ItemIcon, ItemIconRender,
+  ItemIconSheet, ItemIconSource, RENDERED_ITEM_ICON_DIRECTORY, VANILLA_ICON_CELL_SIZE,
 };
 pub use crate::item::{ITEM_CATEGORIES, Item, ItemCategory, ItemCategoryEntry, ItemList};

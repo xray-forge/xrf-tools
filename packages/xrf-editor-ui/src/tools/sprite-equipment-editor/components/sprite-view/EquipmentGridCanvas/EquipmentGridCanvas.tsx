@@ -7,6 +7,7 @@ import { Theme, useTheme } from "@xrf/ui/theme/styles";
 import { ReactElement, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 
 import { IEquipmentLayout, TEquipmentCell } from "@/core/sprite-equipment/lib";
+import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 import {
   IEquipmentGridPalette,
   paintEquipmentGrid,
@@ -17,10 +18,12 @@ import {
 interface IEquipmentGridCanvasProps extends BaseComponentProps {
   view: IImageViewportView;
   layout: IEquipmentLayout;
+  slots: Nullable<ReadonlyArray<IEquipmentDraftSlot>>;
   isGridVisible: boolean;
   isOccupancyVisible: boolean;
   hoveredCell: Nullable<TEquipmentCell>;
   selectedCell: Nullable<TEquipmentCell>;
+  selectedSlot: Nullable<IEquipmentDraftSlot>;
 }
 
 /**
@@ -32,10 +35,12 @@ export function EquipmentGridCanvas({
   className,
   view,
   layout,
+  slots,
   isGridVisible,
   isOccupancyVisible,
   hoveredCell,
   selectedCell,
+  selectedSlot,
 }: IEquipmentGridCanvasProps): ReactElement {
   const theme: Theme = useTheme();
   const canvasRef = useRef<Nullable<HTMLCanvasElement>>(null);
@@ -56,10 +61,12 @@ export function EquipmentGridCanvas({
       layout,
       palette,
       selectedCell,
+      selectedSlot,
+      slots,
       transform: toPanZoomTransform(view.controller.get(), view.content, view.viewport),
       viewport: view.viewport,
     });
-  }, [hoveredCell, isGridVisible, isOccupancyVisible, layout, palette, selectedCell, view]);
+  }, [hoveredCell, isGridVisible, isOccupancyVisible, layout, palette, selectedCell, selectedSlot, slots, view]);
 
   // Layout rather than passive, so the overlay is painted in the same frame that placed the picture under it and the
   // two never disagree for a frame after a resize or a reopen.

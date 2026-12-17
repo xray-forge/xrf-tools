@@ -15,6 +15,14 @@ pub const INVENTORY_ICON_SHEET_REFERENCE: &str = "ui\\ui_icon_equipment";
 #[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
 pub const VANILLA_ICON_CELL_SIZE: u32 = 50;
 
+/// The system config's section saying how the inventory is laid out.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const INVENTORY_SECTION: &str = "inventory";
+
+/// Its field giving the pixels a cell spans on the sheet, [`VANILLA_ICON_CELL_SIZE`] where it is absent.
+#[cfg_attr(feature = "typescript-bindings", xrf_ipc::constant)]
+pub const ICON_CELL_SIZE_FIELD: &str = "icon_cell_size";
+
 /// How a tree's inventory sheet is laid out.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ItemIconSheet {
@@ -31,9 +39,6 @@ impl Default for ItemIconSheet {
 }
 
 impl ItemIconSheet {
-  const SECTION: &'static str = "inventory";
-  const KEY: &'static str = "icon_cell_size";
-
   /// The cells of a sheet a section's icon lies on (`inv_grid_*`), or `None` for a section placing none.
   pub fn read_cells(section: &Section) -> Option<Rect<u32>> {
     let cells: ItemCells = ItemCells::read(section)?;
@@ -69,7 +74,10 @@ impl ItemIconSheet {
   ///
   /// Returns an error when the cell declared is no whole number of pixels, as no icon could then be told from another.
   pub fn read(ltx: &Ltx) -> XrfResult<Self> {
-    let Some(text) = ltx.section(Self::SECTION).and_then(|section| section.get(Self::KEY)) else {
+    let Some(text) = ltx
+      .section(INVENTORY_SECTION)
+      .and_then(|section| section.get(ICON_CELL_SIZE_FIELD))
+    else {
       return Ok(Self::default());
     };
 
@@ -81,9 +89,8 @@ impl ItemIconSheet {
       .map(|cell_size| Self { cell_size })
       .ok_or_else(|| {
         XrfError::invalid(format!(
-          "'{text}' is no size of an icon cell: give [{}] {} a whole number of pixels from 1",
-          Self::SECTION,
-          Self::KEY
+          "'{text}' is no size of an icon cell: give [{INVENTORY_SECTION}] {ICON_CELL_SIZE_FIELD} a whole number of pixels \
+           from 1"
         ))
       })
   }

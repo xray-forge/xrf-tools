@@ -184,18 +184,39 @@ impl JobRegistry {
     F: FnOnce(JobHandle) -> Result<T, E> + Send + 'static,
   {
     let kind: JobKind = start.kind;
-    let (job, mut registration): (JobHandle, JobRegistration) = self.register(start)?;
+    let (job, registration): (JobHandle, JobRegistration) = self.register(start)?;
 
     execution
       .run_blocking(&format!("Job {kind}"), move || {
-        let result: TauriResult<T> = work(job).map_err(|error| error.to_string());
-        let cancelled: bool = result
-          .as_ref()
-          .is_ok_and(|value| get_outcome(value) == JobOutcome::Cancelled);
+        registration.settle(work(job), get_outcome)
+      })
+      .await?
+  }
 
-        registration.conclude_with(&result, cancelled);
+  /// Runs `work` as [`Self::run`] does, outside the pool ([`ExecutionState::run_waiting`]): for a job that waits on the
+  /// render thread again and again.
+  ///
+  /// # Errors
+  ///
+  /// As [`Self::run`].
+  pub async fn run_waiting<T, E, F>(
+    self: &Arc<Self>,
+    execution: &ExecutionState,
+    start: JobStart,
+    work: F,
+    get_outcome: fn(&T) -> JobOutcome,
+  ) -> TauriResult<T>
+  where
+    T: Serialize + Send + 'static,
+    E: Display,
+    F: FnOnce(JobHandle) -> Result<T, E> + Send + 'static,
+  {
+    let kind: JobKind = start.kind;
+    let (job, registration): (JobHandle, JobRegistration) = self.register(start)?;
 
-        result
+    execution
+      .run_waiting(&format!("Job {kind}"), move || {
+        registration.settle(work(job), get_outcome)
       })
       .await?
   }

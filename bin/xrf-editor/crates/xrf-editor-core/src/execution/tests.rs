@@ -71,3 +71,21 @@ fn bounds_every_concurrent_job_to_one_shared_budget() {
     workers.len()
   );
 }
+
+/// A run that waits neither holds a worker of the shared pool nor fans out on a pool the plan knows nothing of.
+#[test]
+fn gives_work_that_waits_one_worker_of_its_own() {
+  let execution: ExecutionState = new_state_bounded_to(3);
+  let (width, is_shared): (usize, bool) = tauri::async_runtime::block_on(execution.run_waiting("Waiting", || {
+    (
+      parallel::current_num_threads(),
+      thread::current()
+        .name()
+        .is_some_and(|name| name.starts_with("xrf-worker")),
+    )
+  }))
+  .expect("the work answers");
+
+  assert_eq!(width, 1);
+  assert!(!is_shared, "work that waits holds no worker of the shared pool");
+}

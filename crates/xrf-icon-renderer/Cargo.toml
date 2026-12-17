@@ -12,6 +12,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true, optional = true }
 xrf-chunk = { workspace = true }
+xrf-collections = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-environment = { workspace = true }
 xrf-error = { workspace = true }

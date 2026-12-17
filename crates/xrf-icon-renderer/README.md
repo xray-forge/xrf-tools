@@ -19,6 +19,8 @@ settings give the same picture in each.
 | `IconRenderer`      | Draws one icon after another through a renderer its host gives it, in no window          |
 | `OffscreenRenderer` | A renderer with no window, for a host that runs none                                     |
 | `ModelFiles`        | The tree models are read from                                                            |
+| `ItemTree`          | Such a tree with the items its configs declare                                           |
+| `ItemRenders`       | Which of its items are drawn and how, as its configs or a caller say; draws one by one   |
 
 An icon is as large as the item's cells times `IconSettings::density`, so one model gives icons of any resolution. A
 host that already shows the model in a viewport captures it there and reads the picture with `IconPicture`. One that runs

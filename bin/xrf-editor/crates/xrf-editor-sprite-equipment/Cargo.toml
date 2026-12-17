@@ -18,10 +18,11 @@ tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"] }
 xrf-editor-core = { workspace = true }
+xrf-editor-render = { workspace = true }
 xrf-dds = { workspace = true }
 xrf-dltx = { workspace = true }
 xrf-error = { workspace = true }
-xrf-fs = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-item = { workspace = true }
 xrf-job = { workspace = true }
@@ -31,9 +32,12 @@ xrf-sprite = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+image = { workspace = true }
 # The mock runtime, which dispatches a command the way a webview would without one.
 tauri = { workspace = true, features = ["test"] }
 xrf-editor-core = { workspace = true, features = ["fixtures"] }
+xrf-fs = { workspace = true }
+xrf-testing = { workspace = true }
 
 [features]
 # Emits TypeScript mirrors and command bindings. Nothing in a normal build turns this on.
@@ -41,6 +45,7 @@ typescript-bindings = [
   "specta",
   "tauri-specta",
   "xrf-editor-core/typescript-bindings",
+  "xrf-editor-render/typescript-bindings",
   "xrf-ipc",
   "xrf-item/typescript-bindings",
   "xrf-job/typescript-bindings",

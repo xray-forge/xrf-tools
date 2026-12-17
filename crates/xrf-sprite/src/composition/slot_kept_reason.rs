@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 /// Why a slot of a composed sheet keeps what it showed.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SlotKeptReason {

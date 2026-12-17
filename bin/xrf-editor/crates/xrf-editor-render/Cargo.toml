@@ -24,6 +24,7 @@ xrf-directories = { workspace = true }
 xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
 xrf-fs = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-job = { workspace = true }
 xrf-material = { workspace = true }
 xrf-profiler = { workspace = true }

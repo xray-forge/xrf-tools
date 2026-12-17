@@ -18,8 +18,7 @@ All need a GPU and no display.
 
 - `icon_group.rs`: `IconGroup`, the domain as the binary registers it.
 - `icon_rendering.rs`: the renderer a command draws with.
-- `item_tree.rs`: the tree a command draws the items of.
-- `arguments/`: the flags that decide a picture.
+- `arguments/`: the flags that decide a picture, and the tree a command draws the items of.
 - One directory per command (`render/`, `render_items/`, `render_sheet/`), each holding `command.rs` and its result,
   `report.rs`.
 

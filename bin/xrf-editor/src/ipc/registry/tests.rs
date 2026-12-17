@@ -66,12 +66,13 @@ fn every_job_kind_is_unique_and_carries_its_domains_prefix() {
 #[test]
 fn every_bulk_route_is_served_at_its_plugin_and_name() {
   let routes: TransportRoutes<AppHandle> = transport_routes();
-  let paths: [&str; 9] = [
+  let paths: [&str; 10] = [
     "archives/read_entry",
     "archives/read_texture",
     "assets/read_asset",
     "assets/read_texture",
     "levels/read_screenshot",
+    "sprite-equipment/read_draft",
     "sprite-equipment/read_preview",
     "textures/read_candidate",
     "textures/read_texels",

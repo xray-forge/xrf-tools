@@ -1,12 +1,42 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { AssetSource } from "#/types/xrf-editor-core";
+import { JobOutcome } from "#/types/xrf-job";
 import { SessionId } from "#/types/xrf-session";
-import { EquipmentSprite } from "#/types/xrf-sprite";
+import { EquipmentSheetPicture, EquipmentSprite } from "#/types/xrf-sprite";
 import { XrayAsset, XrayRoots } from "#/types/xrf-vfs";
+
+/** Making an equipment sprite sheet from its items, their models drawn. */
+export const SPRITE_EQUIPMENT_JOB_COMPOSE = "sprite-equipment.compose" as const;
 
 /** Packing loose inventory icons into an equipment sprite sheet. */
 export const SPRITE_EQUIPMENT_JOB_PACK = "sprite-equipment.pack" as const;
+
+/** Everything the editor is told about one draft. */
+export type EquipmentSheetDraftMetadata = {
+  /** The open sheet it was made for. */
+  sheetId: SessionId;
+  /** Pixels a grid cell spans on it. */
+  density: number;
+  /**
+   * Pixels a grid cell spans as the configuration declares it: where `density` is another, the configuration has to
+   * change with the sheet.
+   */
+  cellSize: number;
+  width: number;
+  height: number;
+  /** What became of each slot, in the order the configuration declares their first items. */
+  pictures: Array<EquipmentSheetPicture>;
+};
+
+/** How making a sheet ended. */
+export type EquipmentSheetDrafting = {
+  /** The handle the draft is held under; none where the run was stopped, which lets go of no draft held before it. */
+  sessionId: SessionId | null;
+  outcome: JobOutcome;
+  /** The sheet made; none where the run was stopped. */
+  draft: EquipmentSheetDraftMetadata | null;
+};
 
 /** Where an opened sheet turned out to be, and whether anything can write there. */
 export type EquipmentSheetLocation = {
@@ -45,6 +75,8 @@ export type EquipmentSpriteMetadata = {
   sprites: Array<EquipmentSprite>;
   /** Pixels a grid cell spans on the sheet, as the configuration declares it or as every X-Ray engine reads it. */
   cellSize: number;
+  /** Whether a new sheet can be made from the items it shows. */
+  canCompose: boolean;
 };
 
 /** Everything one opening of a sheet was asked to read. */
@@ -59,6 +91,16 @@ export type EquipmentSpriteOpen = {
   config: AssetSource | null;
   /** Whether to resolve that configuration with the DLTX patch dialect. */
   isDltx: boolean;
+};
+
+/** Which open sheet to make anew, and how. */
+export type SpriteEquipmentComposeRequest = {
+  /** The handle the draft is held under. */
+  sessionId: SessionId;
+  /** The open sheet whose items are shown. */
+  sheetId: SessionId;
+  /** Pixels a grid cell of the new sheet spans. */
+  density: number;
 };
 
 /** The complete identity and inputs of one sprite opening. */

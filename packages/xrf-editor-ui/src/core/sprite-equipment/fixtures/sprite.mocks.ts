@@ -1,6 +1,7 @@
 import { EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import {
   EEquipmentSheetSource,
+  EquipmentSheetDraftMetadata,
   EquipmentSheetLocation,
   EquipmentSpriteMetadata,
   EquipmentSpriteOpen,
@@ -8,7 +9,12 @@ import {
 import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EJobOutcome } from "@xrf/ipc/types/xrf-job";
 import { Rect } from "@xrf/ipc/types/xrf-math";
-import { EEquipmentSlotClaim, EquipmentSprite, EquipmentSpritePackResult } from "@xrf/ipc/types/xrf-sprite";
+import {
+  EEquipmentSlotClaim,
+  EquipmentSheetPicture,
+  EquipmentSprite,
+  EquipmentSpritePackResult,
+} from "@xrf/ipc/types/xrf-sprite";
 import { Nullable } from "@xrf/types";
 
 /**
@@ -88,6 +94,7 @@ export function mockEquipmentSpriteMetadata(overrides: Partial<EquipmentSpriteMe
     configError: null,
     sprites: [],
     cellSize: VANILLA_ICON_CELL_SIZE,
+    canCompose: true,
     ...overrides,
   };
 }
@@ -109,6 +116,47 @@ export function mockEquipmentSpritePackResult(
     savedHeight: 512,
     packedCount: 12,
     skippedCount: 2,
+    ...overrides,
+  };
+}
+
+/**
+ * What became of one slot of a sheet made anew: drawn from its item's model, unless the case varies it.
+ *
+ * @param section - The item in the slot, and the one it shows.
+ * @param overrides - What this case varies.
+ * @returns The slot as it crosses IPC.
+ */
+export function mockEquipmentSheetPicture(
+  section: string,
+  overrides: Partial<EquipmentSheetPicture> = {}
+): EquipmentSheetPicture {
+  return {
+    cells: mockRect(),
+    content: { kind: "shown", section, source: "model", unlike: [] },
+    sections: [section],
+    ...overrides,
+  };
+}
+
+/**
+ * A sheet made anew, as fine as the one it was made for.
+ *
+ * @param sheetId - The open sheet it was made for.
+ * @param overrides - What this case varies.
+ * @returns The draft as it crosses IPC.
+ */
+export function mockEquipmentSheetDraft(
+  sheetId: string,
+  overrides: Partial<EquipmentSheetDraftMetadata> = {}
+): EquipmentSheetDraftMetadata {
+  return {
+    cellSize: VANILLA_ICON_CELL_SIZE,
+    density: VANILLA_ICON_CELL_SIZE,
+    height: 500,
+    pictures: [],
+    sheetId,
+    width: 1000,
     ...overrides,
   };
 }

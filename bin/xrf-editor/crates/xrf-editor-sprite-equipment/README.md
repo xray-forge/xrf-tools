@@ -1,8 +1,8 @@
 # xrf-editor-sprite-equipment
 
 Equipment sprite sheets in XRF Editor: the inventory icon sheet (such as `ui\ui_icon_equipment`)
-opened as a session with the configuration naming what sits on it, edited, previewed and reloaded, and packed back into
-a texture as a job.
+opened as a session with the configuration naming what sits on it, previewed and reloaded, packed back into a texture
+as a job, and made anew from its items' models as a draft that is written only when asked.
 
 ## Layout
 
@@ -16,17 +16,23 @@ One type to a file, grouped by concern:
     its engine reference names in the roots), and where it was found and whether it is writable.
   - `EquipmentSpriteDocument` and `EquipmentSpriteMetadata`: one opened sheet with the picture it is drawn from, and
     what the editor is told about it.
+- `draft/`: a sheet made anew from the items of an open one, and held apart from it.
+  - `EquipmentSheetDraft` and `EquipmentSheetDraftMetadata`: the sheet, its preview and what became of each slot;
+    `compose` draws it and `save` writes it.
+  - `EquipmentSheetDrafting`: how making one ended, with the draft unless it was stopped.
+  - `EquipmentSheetDrafts`: the drafts held, each by the tool that made it.
 - `request/`: the requests of the commands and the route, one to a file.
 - `commands/`: opening, restoring, reloading and closing a sheet, and packing every declared inventory icon into one
-  sheet.
-- `routes/`: `read_preview`, the bulk route serving an open sheet as the PNG it is drawn from.
+  sheet, and making, saving and closing a draft.
+- `routes/`: `read_preview` and `read_draft`, the bulk routes serving an open sheet and a draft as PNG.
 - `plugin` and `ipc`: `SpriteEquipmentPlugin` and its command domain.
 - `tests`: the crate's tests.
 
 ## In the application
 
-`SpriteEquipmentPlugin` manages `EquipmentSpriteDocuments`. The `sprite-equipment` domain serves the bulk route
-`read_preview` and runs the job `sprite-equipment.pack`.
+`SpriteEquipmentPlugin` manages `EquipmentSpriteDocuments` and `EquipmentSheetDrafts`. The `sprite-equipment` domain
+serves the bulk routes `read_preview` and `read_draft` and runs the jobs `sprite-equipment.pack` and
+`sprite-equipment.compose`, which draws with the application's renderer.
 
 ## Checks
 

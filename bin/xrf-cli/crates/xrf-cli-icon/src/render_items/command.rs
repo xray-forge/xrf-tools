@@ -4,20 +4,17 @@ use std::time::Instant;
 use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use image::RgbaImage;
-use xrf_cli_core::arguments::{LtxDialectArgument, XrayRootsArguments};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_cli_core::terminal::CliJob;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::{StagedBatch, WrittenFiles, create_dir_all, format_path};
-use xrf_icon_renderer::{IconModel, IconPicture, IconRenderConfig, IconSettings, OffscreenRenderer};
+use xrf_icon_renderer::{IconPicture, IconRenderConfig, IconSettings, ItemTree, OffscreenRenderer};
 use xrf_item::Item;
 use xrf_job::JobScope;
 use xrf_output::OutputOptions;
-use xrf_vfs::XrayMountMode;
 
-use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection};
+use crate::arguments::{IconPictureArguments, ItemRenderArguments, ItemSelection, ItemTreeArguments};
 use crate::icon_rendering::IconRendering;
-use crate::item_tree::ItemTree;
 use crate::render_items::report::IconRenderItemsReport;
 use crate::render_items::skipped_item::SkippedItem;
 
@@ -67,9 +64,9 @@ impl GenericCommand for RenderItemsCommand {
           .action(ArgAction::SetTrue),
       );
 
-    LtxDialectArgument::declare(XrayRootsArguments::declare_source(
-      ItemRenderArguments::declare(ItemSelection::declare(command), Some(IconSettings::DEFAULT_DENSITY)),
-      XrayMountMode::ContainingInstallation,
+    ItemTreeArguments::declare(ItemRenderArguments::declare(
+      ItemSelection::declare(command),
+      Some(IconSettings::DEFAULT_DENSITY),
     ))
   }
 
@@ -80,7 +77,7 @@ impl GenericCommand for RenderItemsCommand {
     let format: &String = matches
       .get_one::<String>("format")
       .expect("Expected the format to default");
-    let tree: ItemTree = ItemTree::open(matches)?;
+    let tree: ItemTree = ItemTreeArguments::open(matches)?;
     let selected: Vec<&Item> =
       ItemSelection::of(matches).select(&tree.list.items, |item| ItemRenderArguments::has_model(matches, item))?;
 
@@ -129,11 +126,7 @@ impl GenericCommand for RenderItemsCommand {
     create_dir_all(destination)?;
 
     for ((item, render), name) in renders.into_iter().zip(names) {
-      let drawn: XrfResult<RgbaImage> = IconModel::read_item(item, &render, &tree.files).and_then(|model| {
-        renderer
-          .get_icons()
-          .render(&model, &render.to_settings(density), item.icon.cells)
-      });
+      let drawn: XrfResult<RgbaImage> = renderer.get_icons().render_item(item, &render, density, &tree.files);
 
       working.advance();
 

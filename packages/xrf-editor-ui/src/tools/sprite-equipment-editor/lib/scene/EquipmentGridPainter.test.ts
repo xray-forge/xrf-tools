@@ -1,8 +1,13 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { EEquipmentSlotClaim } from "@xrf/ipc/types/xrf-sprite";
 
-import { mockEquipmentSprite, mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
+import {
+  mockEquipmentSheetPicture,
+  mockEquipmentSprite,
+  mockRect,
+} from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { toEquipmentLayout } from "@/core/sprite-equipment/lib";
+import { toEquipmentDraftSlots } from "@/tools/sprite-equipment-editor/lib/draft";
 
 import { IEquipmentGridPalette } from "./equipment-grid-palette";
 import { IEquipmentGridFrame, paintEquipmentGrid } from "./EquipmentGridPainter";
@@ -12,6 +17,9 @@ const PALETTE: IEquipmentGridPalette = {
   hover: "hover",
   line: "line",
   declared: "declared",
+  disputed: "disputed",
+  failed: "failed",
+  kept: "kept",
   probable: "probable",
   outside: "outside",
   outsideEdge: "outside-edge",
@@ -53,6 +61,8 @@ function mockFrame(overrides: Partial<IEquipmentGridFrame> = {}): IEquipmentGrid
     layout: toEquipmentLayout(1000, 500, 50, []),
     palette: PALETTE,
     selectedCell: null,
+    selectedSlot: null,
+    slots: null,
     transform: { offsetX: 0, offsetY: 0, scale: 1 },
     viewport: { width: 1000, height: 500 },
     ...overrides,
@@ -77,6 +87,25 @@ describe("paintEquipmentGrid", () => {
     expect(context.fillRect).toHaveBeenCalledWith(100, 50, 150, 100);
     expect(context.fillRect).toHaveBeenCalledWith(300, 0, 50, 50);
     expect(fills).toEqual(["probable", "declared"]);
+  });
+
+  it("shades the slots of a new sheet that are worth a look, in place of the claims", () => {
+    const fills: Array<string> = [];
+
+    paintEquipmentGrid(
+      mockContext(fills),
+      mockFrame({
+        layout: toEquipmentLayout(1000, 500, 50, [mockEquipmentSprite("wpn_ak74")]),
+        slots: toEquipmentDraftSlots([
+          mockEquipmentSheetPicture("wpn_ak74"),
+          mockEquipmentSheetPicture("wpn_pm", {
+            content: { isBlank: false, kind: "kept", reason: { kind: "disputed" } },
+          }),
+        ]),
+      })
+    );
+
+    expect(fills).toEqual(["disputed"]);
   });
 
   it("outlines a claim that leaves the picture, and shades the region it reaches into", () => {

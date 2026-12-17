@@ -1,12 +1,11 @@
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use xrf_error::XrfResult;
-use xrf_icon_renderer::{IconRenderConfig, ModelRest};
+use xrf_icon_renderer::{IconRenderConfig, ItemTree};
 use xrf_item::{Item, ItemIconRender};
 use xrf_output::OutputOptions;
 use xrf_vfs::XrayLogicalPath;
 
 use crate::arguments::{IconPictureArguments, IconViewArguments};
-use crate::item_tree::ItemTree;
 
 /// `--use-config` with the flags of a view and a picture: how the items of a tree are drawn from their models.
 pub(crate) struct ItemRenderArguments;
@@ -46,7 +45,7 @@ impl ItemRenderArguments {
   ///
   /// Returns an error for a flag no icon is drawn by, or a section of the configs that is missing or wrong.
   pub(crate) fn read(matches: &ArgMatches, tree: &ItemTree, item: &Item) -> XrfResult<Option<IconRenderConfig>> {
-    let find_rest = |path: &XrayLogicalPath| ModelRest::find(path, tree.files.get_search());
+    let find_rest = |path: &XrayLogicalPath| tree.find_rest(path);
     let config: Option<IconRenderConfig> = if matches.get_flag(Self::USE_CONFIG) {
       IconRenderConfig::read_item(&tree.configs.ltx, item, &find_rest)?
     } else {

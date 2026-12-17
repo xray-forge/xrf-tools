@@ -1,4 +1,4 @@
-import { EquipmentSprite } from "@xrf/ipc/types/xrf-sprite";
+import { Rect } from "@xrf/ipc/types/xrf-math";
 import { IPanZoomRect, IPanZoomSize, IPanZoomTransform, toViewportRect } from "@xrf/math";
 import { Nullable } from "@xrf/types";
 
@@ -10,8 +10,9 @@ import {
   toOutsideSheetRects,
   toSheetRect,
 } from "@/core/sprite-equipment/lib";
+import { IEquipmentDraftSlot } from "@/tools/sprite-equipment-editor/lib/draft";
 
-import { IEquipmentGridPalette, toClaimFill } from "./equipment-grid-palette";
+import { IEquipmentGridPalette, toClaimFill, toDraftFill } from "./equipment-grid-palette";
 import { fillRect, strokeRect, toHairline } from "./EquipmentGridPainter.utils";
 
 /** Below this many viewport pixels a cell is narrower than the lines around it, so the lattice stops being drawn. */
@@ -21,6 +22,8 @@ const MINIMUM_LEGIBLE_CELL: number = 4;
 export interface IEquipmentGridFrame {
   /** The lattice and its sprites. */
   layout: IEquipmentLayout;
+  /** The slots of the new sheet on screen, shaded in place of the claims; none while it is the open sheet's. */
+  slots: Nullable<ReadonlyArray<IEquipmentDraftSlot>>;
   /** Where the sheet sits in the viewport. */
   transform: IPanZoomTransform;
   /** Viewport size in css pixels. */
@@ -28,10 +31,12 @@ export interface IEquipmentGridFrame {
   palette: IEquipmentGridPalette;
   /** Whether the lattice lines are drawn at all. Selection is shown either way. */
   isGridVisible: boolean;
-  /** Whether the claimed slots are shaded. The region past the picture is marked either way. */
+  /** Whether the slots are shaded. The region past the picture is marked either way. */
   isOccupancyVisible: boolean;
   hoveredCell: Nullable<TEquipmentCell>;
   selectedCell: Nullable<TEquipmentCell>;
+  /** The slot of the new sheet the selected cell is in, marked whole in place of the cell. */
+  selectedSlot: Nullable<IEquipmentDraftSlot>;
 }
 
 /**
@@ -61,7 +66,8 @@ function paintOutsideSheet(context: CanvasRenderingContext2D, frame: IEquipmentG
 }
 
 /**
- * Shades what the configuration claims, then outlines whatever claims more than the picture holds.
+ * Shades what the configuration claims, or what became of each slot of a new sheet, then outlines whatever claims more
+ * than the picture holds.
  *
  * A declared slot is shaded more strongly than a probable one, so an inference never reads as something authored.
  *
@@ -78,12 +84,22 @@ function paintOccupancy(context: CanvasRenderingContext2D, frame: IEquipmentGrid
     return;
   }
 
-  for (const sprite of layout.sprites) {
-    fillRect(context, toSpriteViewportRect(frame, sprite), toClaimFill(palette, sprite));
+  if (frame.slots) {
+    for (const slot of frame.slots) {
+      const fill: Nullable<string> = toDraftFill(palette, slot.status);
+
+      if (fill) {
+        fillRect(context, toCellsViewportRect(frame, slot.picture.cells), fill);
+      }
+    }
+  } else {
+    for (const sprite of layout.sprites) {
+      fillRect(context, toCellsViewportRect(frame, sprite.cells), toClaimFill(palette, sprite));
+    }
   }
 
   for (const sprite of layout.outside) {
-    strokeRect(context, toSpriteViewportRect(frame, sprite), palette.outsideEdge, 1);
+    strokeRect(context, toCellsViewportRect(frame, sprite.cells), palette.outsideEdge, 1);
   }
 }
 
@@ -150,12 +166,18 @@ function paintHoveredCell(context: CanvasRenderingContext2D, frame: IEquipmentGr
 }
 
 /**
- * Marks the cell whose sprites are being shown.
+ * Marks the cell whose sprites are being shown, or the slot being looked at, whose picture stays clear.
  *
  * @param context - Context to draw into.
  * @param frame - What to draw.
  */
 function paintSelectedCell(context: CanvasRenderingContext2D, frame: IEquipmentGridFrame): void {
+  if (frame.selectedSlot) {
+    strokeRect(context, toCellsViewportRect(frame, frame.selectedSlot.picture.cells), frame.palette.selectedEdge, 2);
+
+    return;
+  }
+
   if (!frame.selectedCell) {
     return;
   }
@@ -177,9 +199,9 @@ function toCellViewportRect(frame: IEquipmentGridFrame, cell: TEquipmentCell): I
 
 /**
  * @param frame - Frame being drawn.
- * @param sprite - Rectangle in cells.
+ * @param cells - Rectangle in cells.
  * @returns Where that rectangle lands in the viewport.
  */
-function toSpriteViewportRect(frame: IEquipmentGridFrame, sprite: EquipmentSprite): IPanZoomRect {
-  return toViewportRect(frame.transform, toSheetRect(frame.layout.grid.size, sprite.cells));
+function toCellsViewportRect(frame: IEquipmentGridFrame, cells: Rect<number>): IPanZoomRect {
+  return toViewportRect(frame.transform, toSheetRect(frame.layout.grid.size, cells));
 }

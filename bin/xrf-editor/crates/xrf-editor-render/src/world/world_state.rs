@@ -25,6 +25,11 @@ impl WorldState {
     Arc::clone(&self.world) as Arc<Mutex<dyn RenderWorld>>
   }
 
+  /// The same world, for what shows it models of its own.
+  pub(crate) fn share(&self) -> Arc<Mutex<World>> {
+    Arc::clone(&self.world)
+  }
+
   /// The world, locked for a command.
   pub fn lock(&self) -> MutexGuard<'_, World> {
     xrf_profiler::scope!("lock world");
