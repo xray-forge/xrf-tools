@@ -132,22 +132,30 @@ export function toVisualIconColor(color: ReadonlyArray<number>): TVisualIconColo
   return [clamp(red, min, max), clamp(green, min, max), clamp(blue, min, max)];
 }
 
-/** The renderer's own default: light no pale paper or plastic washes out in, and no dark metal sinks in. */
-const STANDARD_LOOK: TVisualIconLook = RENDER_DEFAULT_OBJECT_LOOK as TVisualIconLook;
+/** The renderer's own default: white light, under which a texture keeps its own colours. */
+const NEUTRAL_LOOK: TVisualIconLook = RENDER_DEFAULT_OBJECT_LOOK as TVisualIconLook;
 
-/** Blackened metal and dark wood: harder light and a brighter edge, which would bleach anything pale. */
+/** An orange edge and richer colours, which set grey metal off and redden skin or cloth. */
+const WARM_LOOK: TVisualIconLook = {
+  ...NEUTRAL_LOOK,
+  rim: { ...NEUTRAL_LOOK.rim, color: [1, 0.7, 0.4], intensity: 2.4 },
+  saturation: 1.35,
+};
+
+/** Blackened metal and dark wood: the warm look under harder light, with a brighter edge, which would bleach anything pale. */
 const DARK_METAL_LOOK: TVisualIconLook = {
-  ...STANDARD_LOOK,
+  ...WARM_LOOK,
   ambientIntensity: 1,
   contrast: 1.1,
-  key: { ...STANDARD_LOOK.key, intensity: 2.4 },
-  rim: { ...STANDARD_LOOK.rim, intensity: 3.6 },
+  key: { ...WARM_LOOK.key, intensity: 2.4 },
+  rim: { ...WARM_LOOK.rim, intensity: 3.6 },
   saturation: 1.25,
 };
 
 /** The looks offered to start from. */
 export const VISUAL_ICON_PRESETS: ReadonlyArray<IVisualIconPreset> = [
-  { id: "standard", label: "Standard", look: STANDARD_LOOK },
+  { id: "neutral", label: "Neutral", look: NEUTRAL_LOOK },
+  { id: "warm", label: "Warm", look: WARM_LOOK },
   { id: "dark-metal", label: "Dark metal", look: DARK_METAL_LOOK },
 ];
 
@@ -156,7 +164,7 @@ export const DEFAULT_VISUAL_ICON_SETTINGS: IVisualIconSettings = {
   columns: 5,
   density: 2 * INVENTORY_ICON_GRID_SQUARE_BASE,
   fieldOfView: 24,
-  look: STANDARD_LOOK,
+  look: NEUTRAL_LOOK,
   margin: 0.04,
   pitch: 14,
   roll: 0,

@@ -57,14 +57,14 @@ describe("VisualIconPanel", () => {
     act(() => service.setShown(true));
 
     fireEvent.click(render.getByRole("button", { name: "Dark metal" }));
-    expect(service.settings.look).toEqual(VISUAL_ICON_PRESETS[1].look);
+    expect(service.settings.look).toEqual(VISUAL_ICON_PRESETS[2].look);
     expect(render.getByRole("button", { name: "Dark metal" })).toHaveAttribute("aria-pressed", "true");
 
     act(() => service.setSettings({ ...service.settings, look: { ...service.settings.look, contrast: 1 } }));
     expect(render.getByRole("button", { name: "Dark metal" })).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(render.getByRole("button", { name: "Reset icon" }));
-    expect(render.getByRole("button", { name: "Standard" })).toHaveAttribute("aria-pressed", "true");
+    expect(render.getByRole("button", { name: "Neutral" })).toHaveAttribute("aria-pressed", "true");
     expect(render.getByRole("button", { name: "Reset icon" })).toBeDisabled();
   });
 

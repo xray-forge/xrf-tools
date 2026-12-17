@@ -21,8 +21,8 @@ export const RENDER_DEFAULT_OBJECT_LOOK: RenderObjectLook = {
   key: { angle: 125.0, color: [1.0, 1.0, 1.0], elevation: 36.0, intensity: 1.5 },
   occlusionRadius: 0.06,
   occlusionStrength: 1.0,
-  rim: { angle: -35.0, color: [1.0, 0.7, 0.4], elevation: 5.0, intensity: 2.4 },
-  saturation: 1.35,
+  rim: { angle: -35.0, color: [1.0, 1.0, 1.0], elevation: 5.0, intensity: 1.8 },
+  saturation: 1.0,
 };
 
 /** What every viewport draws with until the settings set it. */

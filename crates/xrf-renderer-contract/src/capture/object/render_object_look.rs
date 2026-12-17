@@ -43,8 +43,9 @@ pub struct RenderObjectLook {
 }
 
 impl Default for RenderObjectLook {
-  /// A product shot's: a key light from the top left, a warm rim from the bottom right, neither so bright that pale
-  /// paper or plastic washes out, nor the contrast so high that dark metal sinks.
+  /// A product shot's: a white key light from the top left, a white rim from the bottom right, neither so bright that
+  /// pale paper or plastic washes out, nor the contrast so high that dark metal sinks. Nothing in it tints the object,
+  /// whose textures keep their own colours.
   fn default() -> Self {
     Self {
       key: RenderObjectLight {
@@ -63,8 +64,8 @@ impl Default for RenderObjectLook {
       rim: RenderObjectLight {
         angle: -35.0,
         elevation: 5.0,
-        intensity: 2.4,
-        color: [1.0, 0.7, 0.4],
+        intensity: 1.8,
+        color: [1.0; 3],
       },
       ambient_intensity: 0.8,
       ambient_color: [1.0; 3],
@@ -74,7 +75,7 @@ impl Default for RenderObjectLook {
       color_space: RenderColorSpace::Linear,
       display_transform: RenderDisplayTransform::Agx,
       contrast: 1.0,
-      saturation: 1.35,
+      saturation: 1.0,
     }
   }
 }
