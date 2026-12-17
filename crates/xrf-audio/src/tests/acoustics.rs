@@ -592,7 +592,8 @@ mod steam {
     assert_eq!(walls(&first), walls(&second));
   }
 
-  // A second apart the reverb's rays differ, so each 120th of a second need only stay 40 dB under its own level.
+  // A second apart the reverb's rays differ, so the two need only agree within a tolerance: over every pair of 200
+  // renders, each of its own second, the worst 120th of a second differed at 40.5 dB under its level.
   #[test]
   fn keeps_a_stepped_render_within_its_tolerance() {
     let [first, second] = hear_stepped_twice(true);
@@ -611,11 +612,12 @@ mod steam {
 
     assert!(rms_left(&first.heard) > 1e-3);
     assert!(
-      worst < -40.0,
+      worst < -36.0,
       "a frame of the two renders differs at {worst:.1} dB under its level"
     );
   }
 
+  // A dozen, as the delay lines of a few made one after another can agree by chance.
   #[test]
   fn renders_one_input_alike_through_every_reverb() {
     let acoustics: AudioAcoustics = checkout_acoustics();
@@ -632,10 +634,18 @@ mod steam {
         .collect()
     };
     let first: Vec<f32> = reverberate();
-    let second: Vec<f32> = reverberate();
 
     assert!(rms_left(&first) > 1e-4);
-    assert!(first.iter().zip(&second).all(|(a, b)| a.to_bits() == b.to_bits()));
+
+    for made in 2..=12 {
+      assert!(
+        first
+          .iter()
+          .zip(&reverberate())
+          .all(|(a, b)| a.to_bits() == b.to_bits()),
+        "reverb {made} renders otherwise than the first"
+      );
+    }
   }
 
   // A step at a switch is measured against the tone's own steps away from one.

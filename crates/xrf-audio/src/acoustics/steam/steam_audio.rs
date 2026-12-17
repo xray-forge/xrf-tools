@@ -3,7 +3,6 @@
   reason = "calls Steam Audio's air absorption model, which audionimbus exposes as unsafe"
 )]
 
-use std::cell::Cell;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
@@ -13,6 +12,7 @@ use xrf_collections::HashMap;
 use crate::acoustics::steam::mixer_reverb::MixerReverb;
 use crate::acoustics::steam::steam_allocator::SteamAllocator;
 use crate::acoustics::steam::steam_library::SteamLibrary;
+use crate::acoustics::steam::steam_random::SteamRandom;
 use crate::acoustics::steam::steam_space::SteamSpace;
 use crate::acoustics::steam::voice_effects::VoiceEffects;
 use crate::mixer::audio_mixer::AudioMixer;
@@ -79,19 +79,9 @@ impl SteamAudio {
     VoiceEffects::new(&self.context, &Self::get_audio_settings(rate), self.get_hrtf(rate)?)
   }
 
-  /// The listener's reverb at `rate`.
+  /// The listener's reverb at `rate`, rendering as every other made at that rate does.
   pub(crate) fn create_reverb(&self, rate: u32) -> Result<MixerReverb, String> {
-    thread_local! {
-      static IS_REVERB_MADE: Cell<bool> = const { Cell::new(false) };
-    }
-
-    // The first parametric reverb made on a thread renders the same input differently from every one made after it
-    // there, so one is made and let go first, and every reverb renders alike.
-    if !IS_REVERB_MADE.replace(true) {
-      drop(MixerReverb::new(&self.context, &Self::get_audio_settings(rate)));
-    }
-
-    MixerReverb::new(&self.context, &Self::get_audio_settings(rate))
+    SteamRandom::restart_for(|| MixerReverb::new(&self.context, &Self::get_audio_settings(rate)))
   }
 
   /// How much of each band the air lets through between `source` and `listener`, in the game's space, by its default
