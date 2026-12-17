@@ -301,6 +301,28 @@ fn reports_an_installation_with_no_fsgame_as_an_error_rather_than_an_empty_plan(
 }
 
 #[test]
+fn an_installation_holds_archives_of_one_format_across_every_directory_it_declares() {
+  let mixed: PathBuf = install("mixed_formats", &["db\\base.db0", "db\\textures\\textures.xrfdb"]);
+  let error: String = XrayMountPlan::from_fsgame(&mixed)
+    .expect_err("two formats are one set")
+    .to_string();
+
+  assert!(
+    error.contains("base.db0") && error.contains("textures.xrfdb"),
+    "{error}"
+  );
+
+  // Roots a caller lists side by side are ranked by that list, so each is judged on its own.
+  let packed: PathBuf = install("packed_anew", &["db\\base.xrfdb"]);
+  let original: PathBuf = install("packed_originally", &["db\\base.db0"]);
+  let layered: XrfResult<XraySearchPlan> = XraySearchPlan::new()
+    .with_root("packed", &packed)
+    .and_then(|plan| plan.with_root("original", &original));
+
+  assert_eq!(layered.expect("the roots plan").count_sources(), 2);
+}
+
+#[test]
 fn plans_an_enhanced_edition_from_the_fsgame_named_for_its_game() {
   let root: PathBuf = install_named(
     "enhanced_edition",

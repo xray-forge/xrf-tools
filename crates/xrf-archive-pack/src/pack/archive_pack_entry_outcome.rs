@@ -10,9 +10,9 @@
 /// and because a variant nobody can construct without that source cannot be reported without it either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArchivePackEntryOutcome<'e> {
-  /// LZO payload, smaller than the file by more than the margin xrCompress requires.
+  /// Smaller than the file by more than its volume's format requires.
   Compressed,
-  /// Written as read, because the engine does not expect this kind of file compressed.
+  /// Written as read, because the engine does not expect this kind of file compressed or the run stores everything.
   Stored,
   /// Written as read after compression saved nothing worth the round trip, `VFS (R)` in xrCompress.
   Reverted,

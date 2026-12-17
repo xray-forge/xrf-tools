@@ -87,8 +87,10 @@ export function PatcherConfirmSummary({
           <EditorPanelProperty
             label={"Volumes"}
             value={
-              `${config.mode === EArchivePackMode.STORE ? "Stored" : "Compressed"}, up to ` +
-              `${bytesToWholeMegabytes(config.maxVolumeSize)} MB each`
+              `${config.mode === EArchivePackMode.STORE ? "Stored" : "Compressed"}, ` +
+              (config.maxVolumeSize === null
+                ? "of any size"
+                : `up to ${bytesToWholeMegabytes(config.maxVolumeSize)} MB each`)
             }
             isInline
           />

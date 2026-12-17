@@ -14,7 +14,8 @@ pub struct XrayRootProbe {
   pub kind: XrayRootKind,
   /// Which of the well-known entries sit directly beneath the path.
   pub evidence: Vec<String>,
-  /// How many sources the path plans into, or zero when it plans into none.
+  /// How many sources the path plans into: zero where it plans into none, or cannot be planned, which opening it
+  /// explains.
   pub mounts: usize,
 }
 
@@ -51,7 +52,7 @@ impl XrayRootProbe {
 
     let Ok(plan) = kind.plan(path) else {
       return Self {
-        kind: XrayRootKind::Unrecognized,
+        kind,
         evidence,
         mounts: 0,
       };

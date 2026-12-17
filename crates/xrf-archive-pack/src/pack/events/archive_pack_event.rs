@@ -28,12 +28,12 @@ pub enum ArchivePackEvent<'e> {
   Entry {
     name: &'e str,
     outcome: ArchivePackEntryOutcome<'e>,
-    size_real: u32,
-    size_compressed: u32,
+    size_real: u64,
+    size_compressed: u64,
   },
   /// A volume was opened. It comes before the file is created: from then on the path exists and has replaced whatever
   /// stood there, so a run that fails inside the volume has already named it.
   VolumeOpened { path: &'e Path },
-  /// A volume was closed once its descriptor table was written, at `size` bytes holding `entries` rows.
+  /// A volume was closed once its file list was written, at `size` bytes holding `entries` rows.
   VolumeClosed { path: &'e Path, size: u64, entries: usize },
 }

@@ -22,7 +22,7 @@ pub struct ArchivePatchConfig {
   /// actually changed in my game".
   pub target: Option<PathBuf>,
   pub destination: PathBuf,
-  /// Base name of the volumes, which become `<name>.db0`, `<name>.db1` and so on.
+  /// Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several.
   pub name: String,
   /// Logical prefixes the comparison is restricted to, or the whole of both worlds when empty.
   pub include: Vec<String>,

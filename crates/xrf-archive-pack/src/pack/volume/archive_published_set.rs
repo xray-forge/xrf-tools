@@ -1,6 +1,7 @@
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use xrf_archive::ArchiveVolumeFormat;
 use xrf_error::XrfResult;
 use xrf_fs::{DirEntry, ReadDir, format_path};
 
@@ -14,9 +15,13 @@ use crate::pack::config::ArchivePackConfig;
 ///
 /// Scoped to the configured extension. A `gamedata.xdb0` beside a `gamedata.db0` is a merged mount the engine will
 /// read oddly, but it is not something packing would overwrite, so refusing it here would refuse a set this run never
-/// touches.
+/// touches. A volume of the other format is different: nothing reads a directory holding both, so one is kept aside for
+/// the run to refuse.
+#[derive(Default)]
 pub(crate) struct ArchivePublishedSet {
   volumes: Vec<PathBuf>,
+  /// The first volume by name that is not of the configured format, of whatever set.
+  other_format: Option<PathBuf>,
 }
 
 impl ArchivePublishedSet {
@@ -29,11 +34,13 @@ impl ArchivePublishedSet {
     let prefix: String = config.single_volume_name();
     let entries: ReadDir = match xrf_fs::read_dir(&config.destination) {
       Ok(entries) => entries,
-      Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Self { volumes: Vec::new() }),
+      Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Self::default()),
       Err(error) => return Err(error.into()),
     };
 
+    let format: ArchiveVolumeFormat = config.volume_settings.volume_extension.get_format();
     let mut volumes: Vec<PathBuf> = Vec::new();
+    let mut other_format: Option<PathBuf> = None;
 
     for entry in entries {
       let entry: DirEntry = entry?;
@@ -46,12 +53,17 @@ impl ArchivePublishedSet {
 
       if Self::is_volume_named(&entry.file_name().to_string_lossy(), &prefix) {
         volumes.push(entry.path());
+      } else if ArchiveVolumeFormat::of_path(entry.path()).is_some_and(|found| found != format) {
+        let path: PathBuf = entry.path();
+
+        // The first by name, since a listing comes in whatever order the host keeps.
+        other_format = Some(other_format.map_or_else(|| path.clone(), |found| found.min(path.clone())));
       }
     }
 
     volumes.sort();
 
-    Ok(Self { volumes })
+    Ok(Self { volumes, other_format })
   }
 
   pub(crate) fn is_empty(&self) -> bool {
@@ -60,6 +72,11 @@ impl ArchivePublishedSet {
 
   pub(crate) fn get_volumes(&self) -> &[PathBuf] {
     &self.volumes
+  }
+
+  /// A volume of another format than the configured one, where the destination holds any.
+  pub(crate) fn get_other_format(&self) -> Option<&Path> {
+    self.other_format.as_deref()
   }
 
   /// Delete every volume of the set, reporting nothing.

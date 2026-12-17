@@ -61,8 +61,10 @@ export function PackerConfirmSummary({
         label={"Volumes"}
         value={
           <>
-            <span className={"monospace"}>{volumeName}</span>, splitting every{" "}
-            {bytesToWholeMegabytes(config.maxVolumeSize)} MB
+            <span className={"monospace"}>{volumeName}</span>,{" "}
+            {config.maxVolumeSize === null
+              ? "never split"
+              : `splitting every ${bytesToWholeMegabytes(config.maxVolumeSize)} MB`}
           </>
         }
         isInline

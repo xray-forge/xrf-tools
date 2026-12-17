@@ -1,20 +1,18 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use xrf_archive::ArchiveCompressor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_fs::format_path;
+use xrf_job::parallel::in_place_scope;
 use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobOutcome, JobScope};
 
-use crate::pack::config::ArchivePackConfig;
+use crate::pack::config::{ArchivePackConfig, ArchiveVolumeExtension, ArchiveVolumeSettings};
 use crate::pack::events::{ArchivePackEmitter, ArchivePackEvent};
 use crate::pack::source::{
   ArchivePackEntry, ArchivePackNameTable, ArchivePackPayloads, ArchivePackSource, ArchivePackSourceCollector,
 };
-use crate::pack::volume::{
-  ArchiveDescriptorTable, ArchivePreparedEntry, ArchivePublishedSet, ArchiveVolumeLayout, ArchiveVolumeWriter,
-};
+use crate::pack::volume::{ArchivePublishedSet, ArchiveSetFormat, ArchiveVolumeWriter, DbSetFormat, XrfdbSetFormat};
 use crate::pack::{ArchivePackOptions, ArchivePackResult};
 use crate::path::is_inside_directory;
 
@@ -22,11 +20,17 @@ use crate::path::is_inside_directory;
 pub struct ArchivePacker;
 
 impl ArchivePacker {
-  /// Entries compressed ahead of the writer at once: enough to keep every worker busy, few enough to hold little
-  /// compressed text while the writer catches up.
-  const PREPARED_WINDOW: usize = 256;
+  /// Entries encoded ahead of the writer at once, where they are too small for [`Self::WINDOW_SIZE`] to say.
+  const WINDOW_ENTRIES: usize = 4096;
 
-  /// Pack the configured source into `<name>.db<N>` volumes and report what was written.
+  /// Unpacked bytes those entries may hold in memory, while as many wait to be placed. A larger entry is encoded on its
+  /// own.
+  ///
+  /// Packing takes as long at any size from 16 to 128 MB, and the allocator keeps for reuse much of what a window frees:
+  /// a whole gamedata packed into `.db` volumes peaks at 1.5 times the memory with windows of 128 MB as with these.
+  const WINDOW_SIZE: u64 = 32 * xrf_units::BYTES_PER_MEGABYTE;
+
+  /// Pack the configured source into the volumes of one set and report what was written.
   pub fn pack(config: &ArchivePackConfig) -> XrfResult<ArchivePackResult> {
     Self::pack_opt(config, ArchivePackOptions::default())
   }
@@ -69,9 +73,20 @@ impl ArchivePacker {
   ///
   /// # Errors
   ///
-  /// Returns an invalid error naming every volume that would be replaced, and any error listing the destination.
+  /// Returns an invalid error naming every volume that would be replaced, one naming a volume of the other format
+  /// whether or not replacing was allowed, and any error listing the destination.
   pub(crate) fn guard_destination(config: &ArchivePackConfig, is_forced: bool) -> XrfResult<ArchivePublishedSet> {
     let published: ArchivePublishedSet = ArchivePublishedSet::read(config)?;
+
+    if let Some(volume) = published.get_other_format() {
+      return Err(XrfError::invalid(format!(
+        "Destination '{}' holds '{}', a volume of another format than '{}'. Archives of two formats in one directory \
+         cannot be read, so neither could this set. Pack it into a directory of its own.",
+        format_path(&config.destination),
+        Self::describe_volume_name(volume),
+        config.single_volume_name(),
+      )));
+    }
 
     if !published.is_empty() && !is_forced {
       return Err(Self::describe_refusal(config, &published));
@@ -172,38 +187,41 @@ impl ArchivePacker {
     Ok(result)
   }
 
-  /// Reads and compresses a window's text on every worker, one answer per entry in order, `None` for the entries
-  /// stored as read, which are read as they are placed.
-  ///
-  /// Only text is prepared ahead: compressing is a pack's cost, while reading a window of textures ahead would hold
-  /// them all at once for nothing. A worker builds its compressor, a large zeroed table, on its first text.
-  fn prepare_text(
-    config: &ArchivePackConfig,
+  /// Takes the entries to encode together off the front of `remaining`, or `None` once nothing is left.
+  fn take_window<'e>(
+    payloads: &ArchivePackPayloads<'_>,
+    remaining: &mut &'e [ArchivePackEntry],
+  ) -> Option<&'e [ArchivePackEntry]> {
+    let mut size: u64 = 0;
+    let count: usize = remaining
+      .iter()
+      .take(Self::WINDOW_ENTRIES)
+      .take_while(|entry| {
+        // One that cannot be measured counts for nothing here and fails where it is read.
+        size += payloads.read_size(entry).unwrap_or(0);
+
+        size <= Self::WINDOW_SIZE
+      })
+      .count()
+      .max(1);
+    let (window, rest): (&[ArchivePackEntry], &[ArchivePackEntry]) = remaining.split_at_checked(count)?;
+
+    *remaining = rest;
+
+    Some(window)
+  }
+
+  /// Reads and encodes a window on every worker, one answer per entry in order.
+  fn encode_window<F: ArchiveSetFormat>(
+    format: &F,
     payloads: &ArchivePackPayloads<'_>,
     window: &[ArchivePackEntry],
-  ) -> Vec<Option<XrfResult<ArchivePreparedEntry>>> {
-    if !window
-      .iter()
-      .any(|entry| ArchivePreparedEntry::is_compressed_kind(config, entry))
-    {
-      return window.iter().map(|_| None).collect();
-    }
-
+  ) -> Vec<XrfResult<F::Entry>> {
     window
       .par_iter()
-      .map_init(
-        || None,
-        |compressor: &mut Option<ArchiveCompressor>, entry| {
-          ArchivePreparedEntry::is_compressed_kind(config, entry).then(|| {
-            ArchivePreparedEntry::read_coded(
-              config,
-              payloads,
-              entry,
-              compressor.get_or_insert_with(ArchiveCompressor::new),
-            )
-          })
-        },
-      )
+      .map_init(F::Encoder::default, |encoder, entry| {
+        format.encode(encoder, &entry.name, payloads.read(entry)?)
+      })
       .collect()
   }
 
@@ -220,43 +238,93 @@ impl ArchivePacker {
     emitter: &ArchivePackEmitter<'_>,
     write_phase: &'static str,
   ) -> XrfResult<ArchivePackResult> {
-    // Both are measured before anything is created, because an unsatisfiable cap is a property of the archive rather
-    // than of the file that would first overflow, and refusing it must leave no destination behind.
-    let descriptors: ArchiveDescriptorTable = ArchiveDescriptorTable::of_directories(names.get_directories())?;
-    let layout: ArchiveVolumeLayout = ArchiveVolumeLayout::new(&config.volume_settings, &descriptors)?;
+    let settings: &ArchiveVolumeSettings = &config.volume_settings;
+    let directories: &[String] = names.get_directories();
 
+    // A format is measured before anything is created, because an unsatisfiable cap is a property of the archive rather
+    // than of the file that would first overflow, and refusing it must leave no destination behind.
+    match settings.volume_extension {
+      ArchiveVolumeExtension::Db | ArchiveVolumeExtension::Xdb => Self::write_set_as(
+        &DbSetFormat::new(settings, directories)?,
+        config,
+        names,
+        payloads,
+        job,
+        emitter,
+        write_phase,
+      ),
+      ArchiveVolumeExtension::Xrfdb => Self::write_set_as(
+        &XrfdbSetFormat::new(settings, directories)?,
+        config,
+        names,
+        payloads,
+        job,
+        emitter,
+        write_phase,
+      ),
+    }
+  }
+
+  /// [`Self::write_set`] in the format it chose.
+  fn write_set_as<F: ArchiveSetFormat>(
+    format: &F,
+    config: &ArchivePackConfig,
+    names: &ArchivePackNameTable,
+    payloads: &ArchivePackPayloads<'_>,
+    job: &JobHandle,
+    emitter: &ArchivePackEmitter<'_>,
+    write_phase: &'static str,
+  ) -> XrfResult<ArchivePackResult> {
     xrf_fs::create_dir_all(&config.destination)?;
 
-    let mut writer: ArchiveVolumeWriter<'_> =
-      ArchiveVolumeWriter::open(config, emitter, payloads, layout, descriptors)?;
+    let mut writer: ArchiveVolumeWriter<'_, F> = ArchiveVolumeWriter::open(config, emitter, payloads, format)?;
 
     {
       let writing: JobScope = job.enter(write_phase, Some(names.get_files().len() as u64));
 
-      for window in names.get_files().chunks(Self::PREPARED_WINDOW) {
-        let prepared: Vec<Option<XrfResult<ArchivePreparedEntry>>> = Self::prepare_text(config, payloads, window);
+      let mut remaining: &[ArchivePackEntry] = names.get_files();
+      let mut window: Option<&[ArchivePackEntry]> = Self::take_window(payloads, &mut remaining);
+      let mut encoded: Vec<XrfResult<F::Entry>> = match window {
+        Some(window) => Self::encode_window(format, payloads, window),
+        None => Vec::new(),
+      };
 
-        for (entry, prepared) in window.iter().zip(prepared) {
-          // Between entries: a half-written payload would leave the descriptor table describing bytes that are not
-          // there.
-          if job.is_cancelled() {
-            let mut abandoned: ArchivePackResult = writer.abandon();
+      while let Some(placed) = window {
+        let next: Option<&[ArchivePackEntry]> = Self::take_window(payloads, &mut remaining);
+        let mut ahead: Vec<XrfResult<F::Entry>> = Vec::new();
 
-            abandoned.outcome = JobOutcome::Cancelled;
+        // One window is placed, in order and on this thread, while the workers encode the next.
+        let outcome: XrfResult<JobOutcome> = in_place_scope(|scope| {
+          if let Some(next) = next {
+            let ahead: &mut Vec<XrfResult<F::Entry>> = &mut ahead;
 
-            return Ok(abandoned);
+            scope.spawn(move |_| *ahead = Self::encode_window(format, payloads, next));
           }
 
-          job.set_detail(Some(entry.name.clone()));
+          for (entry, encoded) in placed.iter().zip(encoded) {
+            // Between entries: a half-written payload would leave the file list describing bytes that are not there.
+            if job.is_cancelled() {
+              return Ok(JobOutcome::Cancelled);
+            }
 
-          let prepared: ArchivePreparedEntry = match prepared {
-            Some(prepared) => prepared?,
-            None => ArchivePreparedEntry::read(payloads, entry)?,
-          };
+            job.set_detail(Some(entry.name.clone()));
+            writer.write_entry(entry, &encoded?)?;
+            writing.advance();
+          }
 
-          writer.write_entry(entry, prepared)?;
-          writing.advance();
+          Ok(JobOutcome::Completed)
+        });
+
+        if outcome? == JobOutcome::Cancelled {
+          let mut abandoned: ArchivePackResult = writer.abandon();
+
+          abandoned.outcome = JobOutcome::Cancelled;
+
+          return Ok(abandoned);
         }
+
+        window = next;
+        encoded = ahead;
       }
     }
 
@@ -310,13 +378,7 @@ impl ArchivePacker {
     let names: Vec<String> = published
       .get_volumes()
       .iter()
-      .map(|volume| {
-        volume
-          .file_name()
-          .unwrap_or(volume.as_os_str())
-          .to_string_lossy()
-          .into_owned()
-      })
+      .map(|volume| Self::describe_volume_name(volume))
       .collect();
 
     XrfError::invalid(format!(
@@ -327,6 +389,14 @@ impl ArchivePacker {
       config.single_volume_name(),
       names.join(", ")
     ))
+  }
+
+  fn describe_volume_name(volume: &Path) -> String {
+    volume
+      .file_name()
+      .unwrap_or(volume.as_os_str())
+      .to_string_lossy()
+      .into_owned()
   }
 
   /// What a run that stopped has to say for itself.

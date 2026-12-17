@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use xrf_archive_pack::{ArchivePackHeader, ArchivePackMode, ArchiveVolumeExtension, ArchiveVolumeSettings};
 use xrf_error::XrfResult;
+use xrf_output::OutputOptions;
 
 /// The volumes a pack or a patch was asked to write: where, under what name and header, how stored, how large, and
 /// whether a set already there may be replaced.
@@ -11,7 +12,8 @@ pub(crate) struct ArchiveVolumeRequest {
   /// The header entries named, merged over the default header, or none where none was named.
   pub header: Option<ArchivePackHeader>,
   pub is_stored: bool,
-  pub is_xdb: bool,
+  /// The extension named, or none for the default.
+  pub extension: Option<ArchiveVolumeExtension>,
   /// The volume cap in bytes, where one was named.
   pub max_volume_size: Option<u64>,
   pub is_oversized_allowed: bool,
@@ -33,16 +35,29 @@ impl ArchiveVolumeRequest {
       settings.mode = ArchivePackMode::Store;
     }
 
-    if self.is_xdb {
-      settings.volume_extension = ArchiveVolumeExtension::Xdb;
+    // Both before the size they decide the bounds of, which is the order `with_max_volume_size` reads them in.
+    if let Some(extension) = self.extension {
+      settings.volume_extension = extension;
     }
 
-    // Before the size it lifts the bound for, which is the order `with_max_volume_size` reads them in.
     settings = settings.with_oversized_volumes(self.is_oversized_allowed);
 
     match self.max_volume_size {
       Some(size) => settings.with_max_volume_size(size),
       None => Ok(settings),
+    }
+  }
+
+  /// Says which entries of the header the volumes will not hold, where there are any.
+  pub(crate) fn warn_of_unstored_header(output: &OutputOptions, settings: &ArchiveVolumeSettings) {
+    let keys: Vec<&str> = settings.list_unstored_header_keys();
+
+    if !keys.is_empty() {
+      xrf_output::warning!(
+        output,
+        "An .xrfdb volume records where it mounts and nothing else of the header, so these entries are left out: {}.",
+        keys.join(", ")
+      );
     }
   }
 }

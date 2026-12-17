@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use xrf_fs::format_path;
 use xrf_output::{OutputKind, OutputOptions};
-use xrf_units::format_bytes;
 
 use crate::pack::events::ArchivePackPrinter;
 use crate::patch::compare::ArchivePatchChange;
@@ -50,7 +49,7 @@ impl ArchivePatchPrinter {
           output,
           "Patch '{}', volume cap {}, {} scope prefix(es), {} ignored prefix(es), {} excluded extension(s)",
           config.name,
-          format_bytes(config.volume_settings.max_volume_size),
+          ArchivePackPrinter::describe_volume_cap(&config.volume_settings),
           config.include.len(),
           config.ignore.len(),
           config.exclude_extensions.len()

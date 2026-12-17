@@ -29,6 +29,7 @@ xrf-chunk = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
+xrf-job = { workspace = true, features = ["testing"] }
 xrf-bench = { workspace = true }
 xrf-testing = { workspace = true }
 

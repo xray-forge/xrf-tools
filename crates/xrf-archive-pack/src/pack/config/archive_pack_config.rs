@@ -14,7 +14,7 @@ pub struct ArchivePackConfig {
   /// Root the archived names are relative to, normally a `gamedata` directory.
   pub source: PathBuf,
   pub destination: PathBuf,
-  /// Base name of the volumes, which become `<name>.db0`, `<name>.db1` and so on.
+  /// Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several.
   pub name: String,
   pub include_files: Vec<String>,
   pub include_directories: Vec<ArchivePackDirectory>,
@@ -89,13 +89,18 @@ mod tests {
     config.volume_settings.volume_extension = ArchiveVolumeExtension::Xdb;
 
     assert_eq!(config.volume_name(0), "levels.xdb0");
+
+    config.volume_settings.volume_extension = ArchiveVolumeExtension::Xrfdb;
+
+    assert_eq!(config.volume_name(1), "levels.xrfdb1");
+    assert_eq!(config.single_volume_name(), "levels.xrfdb");
   }
 
   #[test]
   fn refuses_a_volume_size_no_set_can_be_written_at() {
     let mut config: ArchivePackConfig = ArchivePackConfig::new("gamedata", "db", "configs");
 
-    config.volume_settings.max_volume_size = ArchiveVolumeSettings::VOLUME_SIZE_HARD_MAX + 1;
+    config.volume_settings.max_volume_size = Some(ArchiveVolumeSettings::VOLUME_SIZE_HARD_MAX + 1);
 
     assert!(
       config.validate_for_packing().is_err(),
@@ -114,17 +119,20 @@ mod tests {
     .expect("a configuration without the field parses");
 
     assert!(!config.volume_settings.is_with_oversized_volumes);
-    assert_eq!(config.volume_settings.max_volume_size, 1024);
+    assert_eq!(config.volume_settings.max_volume_size, Some(1024));
     assert_eq!(config.volume_settings.header, None);
   }
 
   #[test]
   fn writes_the_volume_settings_beside_its_own_fields() {
     // Flattened, so the wire names `maxVolumeSize` where it always did rather than under a nested object.
-    let json: serde_json::Value =
-      serde_json::to_value(ArchivePackConfig::new("gamedata", "db", "configs")).expect("a configuration serializes");
+    let mut config: ArchivePackConfig = ArchivePackConfig::new("gamedata", "db", "configs");
 
-    assert_eq!(json["maxVolumeSize"], ArchiveVolumeSettings::VOLUME_SIZE_MAX);
+    config.volume_settings.max_volume_size = Some(1024);
+
+    let json: serde_json::Value = serde_json::to_value(config).expect("a configuration serializes");
+
+    assert_eq!(json["maxVolumeSize"], 1024);
     assert_eq!(json["mode"], "Compress");
     assert!(json.get("volumeSettings").is_none(), "{json}");
   }

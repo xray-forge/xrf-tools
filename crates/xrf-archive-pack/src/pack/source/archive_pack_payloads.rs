@@ -30,4 +30,13 @@ impl ArchivePackPayloads<'_> {
       ))),
     }
   }
+
+  /// One entry's size in bytes without reading it, or `None` where its source cannot say.
+  pub(crate) fn read_size(&self, entry: &ArchivePackEntry) -> Option<u64> {
+    match (self, &entry.origin) {
+      (Self::Host, ArchivePackOrigin::Host(path)) => xrf_fs::metadata(path).ok().map(|metadata| metadata.len()),
+      (Self::Mounted(search), ArchivePackOrigin::Mounted) => search.read_size(&entry.name),
+      _ => None,
+    }
+  }
 }

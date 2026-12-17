@@ -71,8 +71,8 @@ them under no lock.
 
 ### VFS snapshot
 
-`XrayVfs` holds the mounted sources (a loose directory, or a `.db` volume set at a logical base) in priority order, the
-revisions of what they hold, and what it keeps after parsing.
+`XrayVfs` holds the mounted sources (a loose directory, or an archive volume set at a logical base) in priority order,
+the revisions of what they hold, and what it keeps after parsing.
 
 - It is read only through a search, which shares it behind an `Arc`, so a snapshot in use never changes.
 - `commit` and `apply` return the next snapshot instead.
@@ -91,9 +91,13 @@ revisions of what they hold, and what it keeps after parsing.
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Auto` (default)         | An installation if it holds an fsgame file; one volume if it is one; a volume set if it holds volumes directly; else a loose root. Never searches upward |
 | `Directory`              | A loose root                                                                                                                                             |
-| `Volumes`                | Every `.db`/`.xdb` volume beneath it, recursively                                                                                                        |
+| `Volumes`                | Every archive volume beneath it, recursively                                                                                                             |
 | `Installation`           | An installation; an fsgame file is required                                                                                                              |
 | `ContainingInstallation` | The nearest installation above it, or a loose root when there is none                                                                                    |
+
+A path mounts archives of one format only. An installation's archive directories, or the volumes beneath a path, that
+hold both `.db` and `.xrfdb` volumes are refused with one of each named. Roots listed beside each other are separate
+paths, so they may differ.
 
 ### fsgame files
 
@@ -378,8 +382,8 @@ Sources: the [search](src/search/xray_search.rs), [search plan](src/search/xray_
 
 ## Related crates
 
-- [xrf-archive](../xrf-archive/README.md) — the `.db` volume format, which the archive source reads; it lives below
-  this crate.
+- [xrf-archive](../xrf-archive/README.md) — the `.db` and `.xrfdb` volume formats, which the archive source reads; it
+  lives below this crate.
 - [xrf-archive-pack](../xrf-archive-pack/README.md) — packing and extraction.
 - [xrf-ltx](../xrf-ltx/README.md), [xrf-gamedata](../xrf-gamedata/README.md) — config and gamedata projects over a
   search.

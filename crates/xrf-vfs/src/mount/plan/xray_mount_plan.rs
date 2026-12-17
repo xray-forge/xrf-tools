@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject};
+use xrf_archive::{ArchiveDataRoot, ArchiveDescriptor, ArchiveProject, ArchiveVolumeFormat};
 use xrf_error::XrfResult;
 use xrf_fs::format_path;
 
@@ -53,23 +53,24 @@ impl XrayMountPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when the mount cannot be planned at the root base.
+  /// Returns an error when the mount cannot be planned at the root base, and an invalid error when the directory holds
+  /// volumes of two formats.
   pub(crate) fn volumes(path: impl AsRef<Path>) -> XrfResult<Self> {
-    Self::new().with_kind(path, "", "volumes", XraySourceKind::Archive)
+    Self::new()
+      .with_kind(path, "", "volumes", XraySourceKind::Archive)?
+      .ensure_single_format()
   }
 
   /// Plans every volume beneath a path, one archive mount each, highest priority first.
   ///
   /// # Errors
   ///
-  /// Returns an error when a descendant of the path cannot be walked, or a mount cannot be planned at the root base.
+  /// Returns an error when a descendant of the path cannot be walked, or a mount cannot be planned at the root base,
+  /// and an invalid error when the volumes are of two formats.
   pub(crate) fn nested_volumes(path: impl AsRef<Path>) -> XrfResult<Self> {
-    Self::new().with_volumes_beneath(path.as_ref(), "volumes")
-  }
-
-  /// Appends one archive mount per volume beneath `path`, highest priority first.
-  fn with_volumes_beneath(self, path: &Path, origin: &str) -> XrfResult<Self> {
-    self.with_volumes(ArchiveProject::discover_volumes(path)?, origin)
+    Self::new()
+      .with_volumes(ArchiveProject::discover_volumes(path)?, "volumes")?
+      .ensure_single_format()
   }
 
   /// Appends one archive mount per volume, given in merge order, highest priority first.
@@ -87,12 +88,17 @@ impl XrayMountPlan {
   ///
   /// # Errors
   ///
-  /// Returns an error when the installation holds no fsgame file, or it cannot be read, decoded, or parsed.
+  /// Returns an error when the installation holds no fsgame file, or it cannot be read, decoded, or parsed, and what
+  /// [`Self::from_fsgame_file`] returns.
   pub(crate) fn from_fsgame(install: impl AsRef<Path>) -> XrfResult<Self> {
     Self::from_fsgame_file(&FsgameFile::read(install)?)
   }
 
   /// Plans mounts from a parsed fsgame file and the current filesystem contents.
+  ///
+  /// # Errors
+  ///
+  /// Returns an invalid error when the directories it declares hold, between them, volumes of two formats.
   pub(crate) fn from_fsgame_file(fsgame: &FsgameFile) -> XrfResult<Self> {
     let mut plan: Self = Self {
       data_root: fsgame.find_data_root(),
@@ -160,7 +166,41 @@ impl XrayMountPlan {
       }
     }
 
-    Ok(plan)
+    plan.ensure_single_format()
+  }
+
+  /// Refuses a plan whose archive mounts hold volumes of two formats. Decided while planning, since a mount that fails
+  /// is skipped and reported, and half an installation would go on being read.
+  fn ensure_single_format(self) -> XrfResult<Self> {
+    let volumes: Vec<PathBuf> = self
+      .mounts
+      .iter()
+      .filter(|mount| mount.kind == XraySourceKind::Archive)
+      .flat_map(|mount| Self::list_volumes(&mount.path))
+      .collect();
+
+    ArchiveVolumeFormat::ensure_single(volumes.iter().map(PathBuf::as_path))?;
+
+    Ok(self)
+  }
+
+  /// The volumes an archive mount at `path` opens: that volume, or those directly in that directory. None for a
+  /// directory that cannot be listed, which opening it reports.
+  fn list_volumes(path: &Path) -> Vec<PathBuf> {
+    if path.is_file() {
+      return vec![path.to_path_buf()];
+    }
+
+    let mut volumes: Vec<PathBuf> = xrf_fs::read_dir(path)
+      .into_iter()
+      .flat_map(Iterator::flatten)
+      .map(|entry| entry.path())
+      .filter(|path| Self::is_volume(path))
+      .collect();
+
+    volumes.sort();
+
+    volumes
   }
 
   /// Appends a directory mount.

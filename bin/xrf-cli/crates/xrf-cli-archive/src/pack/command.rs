@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use xrf_archive::ArchiveVolumeFormat;
 use xrf_archive_pack::{
   ArchivePackConfig, ArchivePackDirectory, ArchivePackOptions, ArchivePackPrinter, ArchivePackResult, ArchivePacker,
   ArchiveVolumeExtension, ArchiveVolumeSettings,
@@ -38,7 +39,7 @@ impl GenericCommand for PackCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Pack a directory into *.db archive volumes")
+      .about("Pack a directory into *.db, *.xdb or *.xrfdb archive volumes")
       .arg(
         Arg::new("config")
           .help("Path to a packing configuration describing what to include, as *.ltx or *.json")
@@ -135,25 +136,30 @@ impl GenericCommand for PackCommand {
 
     let settings: &ArchiveVolumeSettings = &config.volume_settings;
 
-    if settings.max_volume_size > ArchiveVolumeSettings::VOLUME_SIZE_MAX {
+    if settings.volume_extension.get_format() == ArchiveVolumeFormat::Db
+      && let Some(maximum) = settings.get_volume_cap()
+      && maximum > ArchiveVolumeSettings::VOLUME_SIZE_MAX
+    {
       xrf_output::warning!(
         output,
         "Volumes are capped at {}, past the {} MB no unmodified engine mounts. These volumes load only in \
          a fork that raised XRP_MAX_SIZE.",
-        xrf_units::format_bytes(settings.max_volume_size),
+        xrf_units::format_bytes(maximum),
         ArchiveVolumeSettings::VOLUME_SIZE_MAX / xrf_units::BYTES_PER_MEGABYTE
       );
     }
 
     // A headerless archive is not neutral to the engine: unless it is named `xdb`, the loader assumes it
     // is an encrypted Shadow of Chernobyl archive and decrypts it into nonsense.
-    if settings.header.is_none() && settings.volume_extension != ArchiveVolumeExtension::Xdb {
+    if settings.header.is_none() && settings.volume_extension == ArchiveVolumeExtension::Db {
       xrf_output::warning!(
         output,
         "No [header] section configured: the engine will read these volumes as encrypted ShoC archives. \
          Supply a header naming an entry_point, with --header or in --config, or pass --xdb."
       );
     }
+
+    ArchiveVolumeRequest::warn_of_unstored_header(&output, settings);
 
     let is_forced: bool = volumes.is_forced;
 

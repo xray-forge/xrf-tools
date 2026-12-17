@@ -5,7 +5,7 @@ use xrf_output::{OutputKind, OutputOptions};
 use xrf_units::{format_bytes, format_bytes_pair};
 
 use crate::pack::ArchivePackEntryOutcome;
-use crate::pack::config::ArchivePackMode;
+use crate::pack::config::{ArchivePackMode, ArchiveVolumeSettings};
 use crate::pack::events::{ArchivePackEvent, ArchivePackListener};
 
 /// What a person reads of a packing run: one verbose line per setting block, directory, omission, placed entry and
@@ -40,7 +40,7 @@ impl ArchivePackPrinter {
           ArchivePackMode::Compress => "compress",
           ArchivePackMode::Store => "store",
         },
-        format_bytes(config.volume_settings.max_volume_size),
+        Self::describe_volume_cap(&config.volume_settings),
         if config.is_with_skip_list { "on" } else { "off" },
         config.exclude_extensions.len()
       ),
@@ -86,31 +86,38 @@ impl ArchivePackPrinter {
     }
   }
 
+  /// The volume cap a set is written within, in words.
+  pub(crate) fn describe_volume_cap(settings: &ArchiveVolumeSettings) -> String {
+    settings
+      .get_volume_cap()
+      .map_or_else(|| String::from("none"), format_bytes)
+  }
+
   fn print_entry(
     output: &OutputOptions,
     name: &str,
     outcome: ArchivePackEntryOutcome<'_>,
-    size_real: u32,
-    size_compressed: u32,
+    size_real: u64,
+    size_compressed: u64,
   ) {
     match outcome {
       ArchivePackEntryOutcome::Compressed => {
-        let (real, compressed): (String, String) = format_bytes_pair(u64::from(size_real), u64::from(size_compressed));
+        let (real, compressed): (String, String) = format_bytes_pair(size_real, size_compressed);
 
         xrf_output::verbose!(
           output,
           "Compressed: {name}, {real} -> {compressed} ({:.1}%)",
-          100.0 * f64::from(size_compressed) / f64::from(size_real)
+          100.0 * size_compressed as f64 / size_real as f64
         );
       }
       ArchivePackEntryOutcome::Stored => {
-        xrf_output::verbose!(output, "Stored: {name}, {}", format_bytes(u64::from(size_real)));
+        xrf_output::verbose!(output, "Stored: {name}, {}", format_bytes(size_real));
       }
       ArchivePackEntryOutcome::Reverted => {
         xrf_output::verbose!(
           output,
           "Reverted: {name}, {} (compression saved nothing)",
-          format_bytes(u64::from(size_real))
+          format_bytes(size_real)
         );
       }
       ArchivePackEntryOutcome::Empty => {

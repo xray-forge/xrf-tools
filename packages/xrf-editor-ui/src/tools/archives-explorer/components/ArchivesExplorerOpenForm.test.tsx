@@ -85,11 +85,13 @@ describe("ArchivesExplorerOpenForm", () => {
       multiple: false,
     });
 
-    // Both stems unindexed and at every index a set is published with, and nothing past the last.
+    // Every stem unindexed and at every index a set is published with, and nothing past the last.
     const extensions: Maybe<Array<string>> = jest.mocked(open).mock.calls[0][0]?.filters?.[0].extensions;
 
-    expect(extensions).toHaveLength(202);
-    expect(extensions).toEqual(expect.arrayContaining(["db", "db0", "db10", "db99", "xdb", "xdb0", "xdb99"]));
+    expect(extensions).toHaveLength(303);
+    expect(extensions).toEqual(
+      expect.arrayContaining(["db", "db0", "db10", "db99", "xdb", "xdb99", "xrfdb", "xrfdb0"])
+    );
     expect(extensions).not.toContain("db100");
   });
 

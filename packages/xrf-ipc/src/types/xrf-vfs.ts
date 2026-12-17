@@ -160,7 +160,10 @@ export type XrayRootProbe = {
   kind: XrayRootKind;
   /** Which of the well-known entries sit directly beneath the path. */
   evidence: Array<string>;
-  /** How many sources the path plans into, or zero when it plans into none. */
+  /**
+   * How many sources the path plans into: zero where it plans into none, or cannot be planned, which opening it
+   * explains.
+   */
   mounts: number;
 };
 
@@ -176,7 +179,7 @@ export type XrayRoots = {
 export enum EXraySourceKind {
   /** Loose files under a directory. */
   DIRECTORY = "directory",
-  /** Entries inside a set of `.db` archive volumes. */
+  /** Entries inside a set of archive volumes. */
   ARCHIVE = "archive",
 }
 

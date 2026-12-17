@@ -7,7 +7,7 @@ use crate::pack::config::ArchivePackHeaderEntry;
 /// The `[header]` chunk 666 carries into every volume, held as the entries it is written from.
 ///
 /// Every surface chooses a header as entries and the text exists only where a volume is laid out ([`Self::to_text`]),
-/// so the format has one writer and [`Self::require_loadable`] judges exactly what the engine will be handed.
+/// so the format has one writer and `require_loadable` judges exactly what the engine will be handed.
 #[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -34,6 +34,28 @@ impl ArchivePackHeader {
   /// The entries in the order they are written.
   pub fn entries(&self) -> &[ArchivePackHeaderEntry] {
     &self.0
+  }
+
+  /// Where the archive mounts, as the header names it.
+  pub(crate) fn find_entry_point(&self) -> Option<&str> {
+    self
+      .0
+      .iter()
+      .find(|entry| entry.key == Self::KEY_ENTRY_POINT)
+      .map(|entry| entry.value.as_str())
+  }
+
+  /// Keys an `.xrfdb` volume has no place for, which records where it mounts and nothing else. The default header's
+  /// own entries are left out: nobody chose them.
+  pub(crate) fn list_unstored_keys(&self) -> Vec<&str> {
+    let default: Self = Self::default();
+
+    self
+      .0
+      .iter()
+      .filter(|entry| entry.key != Self::KEY_ENTRY_POINT && !default.0.contains(entry))
+      .map(|entry| entry.key.as_str())
+      .collect()
   }
 
   /// This header with `overrides` applied by key, keeping the order its own entries were written in.
@@ -95,17 +117,16 @@ impl ArchivePackHeader {
       }
     }
 
-    let Some(entry_point) = self.0.iter().find(|entry| entry.key == Self::KEY_ENTRY_POINT) else {
+    let Some(entry_point) = self.find_entry_point() else {
       return Ok(());
     };
 
-    if !ArchiveMetadata::is_mountable_entry_point(&entry_point.value) {
+    if !ArchiveMetadata::is_mountable_entry_point(entry_point) {
       return Err(XrfError::invalid(format!(
-        "Archive header entry point '{}' is neither 'gamedata' nor an alias followed by a path ending in a separator, \
-         such as '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and reads the path \
-         after the alias's first '\\', so the engine stops on load or reads past the value, and it joins that path to \
-         every entry name as it stands, so one without a trailing separator runs into the names.",
-        entry_point.value
+        "Archive header entry point '{entry_point}' is neither 'gamedata' nor an alias followed by a path ending in \
+         a separator, such as '$fs_root$\\gamedata\\'. 'CLocatorAPI::LoadArchive' asserts on the leading '$' and \
+         reads the path after the alias's first '\\', so the engine stops on load or reads past the value, and it \
+         joins that path to every entry name as it stands, so one without a trailing separator runs into the names."
       )));
     }
 

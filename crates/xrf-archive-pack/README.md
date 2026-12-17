@@ -1,9 +1,9 @@
 # xrf-archive-pack
 
-Packs, unpacks and patches X-Ray `.db` archive volumes.
+Packs, unpacks and patches X-Ray archive volumes: the engine's `.db` and these tools' `.xrfdb`.
 
-- Reading the volume format is [xrf-archive](../xrf-archive/README.md)'s job; resolving engine paths across loose files
-  and archives is [xrf-vfs](../xrf-vfs/README.md)'s.
+- Reading both volume formats, and the byte layout of `.xrfdb`, is [xrf-archive](../xrf-archive/README.md)'s job;
+  resolving engine paths across loose files and archives is [xrf-vfs](../xrf-vfs/README.md)'s.
 - This crate writes: volumes from a directory tree, files out of a volume set or a mounted search, and patch volumes
   holding what one tree changed against another.
 
@@ -64,8 +64,8 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 **Selection.**
 
 - The include, exclude and skip rules decide what is packed; `files_skipped` counts what they left out.
-- `is_with_skip_list` (on by default) applies xrCompress's built-in skip list, widened from `.db` to every extension the
-  engine mounts as a volume (`.db*` and `.xdb*`, as `ArchiveDescriptor::is_volume_path` tests).
+- `is_with_skip_list` (on by default) applies xrCompress's built-in skip list, widened from `.db` to every
+  extension of a volume (`.db*`, `.xdb*` and `.xrfdb*`, as `ArchiveDescriptor::is_volume_path` tests).
 - A run that selects no files is refused.
 
 **Destination.**
@@ -74,17 +74,24 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
   volumes beside the source, such as `db` next to `gamedata`. A source inside the destination is fine.
 - A destination already holding volumes of the same name is refused unless `ArchivePackOptions::with_force` allows it;
   `ArchivePacker::list_published_volumes` checks before starting.
+- A destination holding any volume of the other format is refused whatever is allowed: nothing reads a directory of
+  both.
 - An unforced run starts with none of its volumes present, so a failure or cancellation removes every volume it wrote.
 - A forced run cannot roll back or remove leftover volumes from a longer earlier set;
   `ArchivePackResult::volumes_opened` lists what it left on disk.
 
 **Compression and naming.**
 
-- In the default `ArchivePackMode::Compress`, only `ltx`, `xml` and `script` files are LZO-compressed, as xrCompress
-  does, and only when it saves enough. `Store` stores everything.
-- A file whose payload equals one already in the same volume costs only a descriptor row (`files_aliased`).
-- A set of one volume is named `<name>.db`; a larger one `<name>.db0`, `<name>.db1`, and so on (`.xdb` with
-  `ArchiveVolumeExtension::Xdb`).
+- `ArchiveVolumeExtension` picks the format. `Db`, the default, and `Xdb` are the engine's; `Xrfdb` is read by these
+  tools and the native game alone.
+- In the default `ArchivePackMode::Compress`, a `.db` set compresses only `ltx`, `xml` and `script` files, with LZO as
+  xrCompress does, and an `.xrfdb` set any file, with LZ4; either way only when it saves enough. `Store` stores
+  everything.
+- A file whose payload equals one already in the same volume costs only a row in the file list (`files_aliased`).
+- A set of one volume is named `<name>.db`; a larger one `<name>.db0`, `<name>.db1`, and so on, with `.xdb` or `.xrfdb`
+  in its place for the others.
+- Entries are read and encoded on the Rayon pool ahead of the writer, 32 MB at a time, and placed in order on the calling
+  thread, so the volumes are the same bytes on any number of workers.
 
 ### Unpacking and extraction
 
@@ -107,6 +114,7 @@ println!("packed {} files; unpacked {} volumes", packed.files_total, unpacked.ar
 - `unpack` and `extract_directory` follow existing symlinks, junctions and reparse points under the destination. For an
   untrusted destination, `ArchiveExtractOptions::with_link_policy(HostLinkPolicy::Refuse)` refuses them
   (`xrf_fs::HostLinkPolicy`).
+- Every file written from an archive is held to the checksum its volume recorded, however it is stored.
 - Extraction can leave completed files behind after a failure or cancellation.
 
 ## Build a patch
@@ -163,11 +171,15 @@ that is `gamedata` or an alias followed by a path ending in a separator, such as
 (`ArchiveMetadata::is_mountable_entry_point`); otherwise the engine stops on load, reads past the value, or joins the
 path's last directory onto every entry name.
 
+An `.xrfdb` volume records where it mounts, which the header's `entry_point` decides (`gamedata\` without a header), and
+no other entry of it. `ArchiveVolumeSettings::list_unstored_header_keys` names the ones left out.
+
 **Size cap.** `max_volume_size` caps each finished volume, counting chunk headers, header text, payloads and the
 descriptor table. Unlike xrCompress's `XRP_TARGET_SIZE`, the next file or the final table cannot push past it.
 
-- It defaults to `ArchivePackConfig::VOLUME_SIZE_MAX`, the engine's `XRP_MAX_SIZE`, and may not go below
-  `VOLUME_SIZE_MIN`.
+- Without one, `get_volume_cap` answers `ArchiveVolumeSettings::VOLUME_SIZE_MAX` for a `.db` set, the engine's
+  `XRP_MAX_SIZE`, and nothing for an `.xrfdb` set, which is then always one volume. `with_max_volume_size` refuses a cap
+  below `VOLUME_SIZE_MIN`, and for `.db` one above the engine's.
 - For an engine fork with a higher limit, call `with_oversized_volumes(true)` before `with_max_volume_size`.
   `VOLUME_SIZE_HARD_MAX`, the most a volume's 32-bit sizes and offsets declare, still applies.
 - A cap too small for the headers, directory rows and one entry is rejected before writing.

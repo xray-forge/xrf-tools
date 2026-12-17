@@ -3,11 +3,10 @@ use xrf_error::{XrfError, XrfResult};
 use xrf_text::XrayEncoding;
 
 use crate::pack::config::ArchiveVolumeSettings;
-use crate::pack::volume::ArchiveDescriptorTable;
+use crate::pack::volume::db::ArchiveDescriptorTable;
 
-/// What every volume of one archive set costs before it holds anything, and the size it must close within.
+/// What every volume of one archive set costs before it holds anything.
 pub(crate) struct ArchiveVolumeLayout {
-  maximum: u64,
   /// `[header]` text as chunk 666 carries it, encoded once because every volume of the set repeats it.
   header: Option<Vec<u8>>,
   opening: u64,
@@ -27,7 +26,6 @@ impl ArchiveVolumeLayout {
       .transpose()?;
 
     let layout: Self = Self {
-      maximum: settings.max_volume_size,
       opening: header
         .as_ref()
         .map_or(0, |header| CHUNK_HEADER_SIZE + header.len() as u64)
@@ -43,11 +41,12 @@ impl ArchiveVolumeLayout {
       descriptors.get_size() + ArchiveDescriptorTable::ROW_SIZE_MIN,
     );
 
-    if smallest > layout.maximum {
+    if let Some(maximum) = settings.get_volume_cap()
+      && smallest > maximum
+    {
       return Err(XrfError::invalid(format!(
         "A volume of this archive needs {smallest} bytes for its chunk headers, header text and directory rows before \
-         it can hold even one entry, past the configured maximum volume size of {} bytes",
-        layout.maximum
+         it can hold even one entry, past the configured maximum volume size of {maximum} bytes"
       )));
     }
 
@@ -75,10 +74,6 @@ impl ArchiveVolumeLayout {
   pub(crate) fn get_header(&self) -> Option<&[u8]> {
     self.header.as_deref()
   }
-
-  pub(crate) fn get_maximum(&self) -> u64 {
-    self.maximum
-  }
 }
 
 #[cfg(test)]
@@ -87,12 +82,12 @@ mod tests {
 
   use super::{ArchiveVolumeLayout, CHUNK_HEADER_SIZE};
   use crate::pack::config::{ArchivePackHeader, ArchiveVolumeSettings};
-  use crate::pack::volume::ArchiveDescriptorTable;
+  use crate::pack::volume::db::ArchiveDescriptorTable;
 
   fn layout_of(max_volume_size: u64, header: Option<ArchivePackHeader>) -> Result<ArchiveVolumeLayout, XrfError> {
     let settings: ArchiveVolumeSettings = ArchiveVolumeSettings {
       header,
-      max_volume_size,
+      max_volume_size: Some(max_volume_size),
       ..ArchiveVolumeSettings::default()
     };
 
@@ -142,10 +137,12 @@ mod tests {
       ArchiveDescriptorTable::of_directories(&[String::from("configs")]).expect("directories encode");
     let settings: ArchiveVolumeSettings = ArchiveVolumeSettings {
       header: None,
-      max_volume_size: ArchiveVolumeLayout::get_closed_size(
-        CHUNK_HEADER_SIZE,
-        table.get_size() + ArchiveDescriptorTable::ROW_SIZE_MIN,
-      ) - 1,
+      max_volume_size: Some(
+        ArchiveVolumeLayout::get_closed_size(
+          CHUNK_HEADER_SIZE,
+          table.get_size() + ArchiveDescriptorTable::ROW_SIZE_MIN,
+        ) - 1,
+      ),
       ..ArchiveVolumeSettings::default()
     };
 

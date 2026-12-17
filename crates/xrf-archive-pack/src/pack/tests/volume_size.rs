@@ -18,7 +18,7 @@ use crate::pack::tests::fixtures::{
 fn assert_pack_rejects_invalid_volume_size(scope: &str, max_volume_size: u64) {
   let (mut config, destination) = create_config(scope, &[("configs\\system.ltx", CONFIG)]);
 
-  config.volume_settings.max_volume_size = max_volume_size;
+  config.volume_settings.max_volume_size = Some(max_volume_size);
 
   assert!(matches!(ArchivePacker::pack(&config), Err(XrfError::Invalid { .. })));
   assert!(!destination.exists(), "an invalid configuration creates no destination");
@@ -32,7 +32,7 @@ fn splits_volumes_at_the_configured_size() {
   let (result, destination) = pack(
     "splits_volumes_at_the_configured_size",
     &borrow_files(&files),
-    |config| config.volume_settings.max_volume_size = MAX_VOLUME_SIZE,
+    |config| config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE),
   );
   let project: ArchiveProject = open(&destination);
 
@@ -42,6 +42,14 @@ fn splits_volumes_at_the_configured_size() {
   // A real set keeps its indices, starting at zero.
   assert_eq!(result.volumes[0].file_name().expect("name"), "packed.db0");
   assert_eq!(result.volumes[1].file_name().expect("name"), "packed.db1");
+
+  // Each volume lists the whole tree's directories, so any one of them opens alone.
+  assert!(
+    open(&result.volumes[1])
+      .find_file("textures\\")
+      .expect("directory row")
+      .is_directory
+  );
 
   // The cap is a maximum on the file, not on the position reached before the next entry: two 4096-byte payloads
   // sit inside 8192 bytes only until the chunk headers and the descriptor table land on top of them.
@@ -69,10 +77,10 @@ fn places_an_entry_by_the_size_it_is_stored_at() {
   let scope: &str = "places_an_entry_by_the_size_it_is_stored_at";
 
   let (compressed, compressed_destination) = pack(&format!("{scope}/compress"), &borrowed, |config| {
-    config.volume_settings.max_volume_size = MAX_VOLUME_SIZE;
+    config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE);
   });
   let (stored, _) = pack(&format!("{scope}/store"), &borrowed, |config| {
-    config.volume_settings.max_volume_size = MAX_VOLUME_SIZE;
+    config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE);
     config.volume_settings.mode = ArchivePackMode::Store;
   });
 
@@ -110,7 +118,7 @@ fn keeps_a_cap_its_descriptors_and_header_nearly_fill() {
   let (result, destination) = pack(
     "keeps_a_cap_its_descriptors_and_header_nearly_fill",
     &borrow_files(&files),
-    |config| config.volume_settings.max_volume_size = MAX_VOLUME_SIZE,
+    |config| config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE),
   );
   let project: ArchiveProject = open(&destination);
 
@@ -150,7 +158,7 @@ fn refuses_an_entry_no_volume_of_that_size_could_hold() {
 
   // Room for the chunks every volume carries, and none for this entry. Isolating it would publish a volume eight
   // times the advertised cap, so the pack is refused instead.
-  config.volume_settings.max_volume_size = 512;
+  config.volume_settings.max_volume_size = Some(512);
 
   assert!(matches!(ArchivePacker::pack(&config), Err(XrfError::Invalid { .. })));
 }
@@ -171,7 +179,7 @@ fn an_alias_stays_inside_the_volume_holding_its_payload() {
   let (result, destination) = pack(
     "an_alias_stays_inside_the_volume_holding_its_payload",
     &files,
-    |config| config.volume_settings.max_volume_size = MAX_VOLUME_SIZE,
+    |config| config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE),
   );
   let project: ArchiveProject = open(&destination);
 
@@ -216,7 +224,7 @@ fn an_alias_whose_row_does_not_fit_is_written_again_in_the_next_volume() {
   let (result, destination) = pack(
     "an_alias_whose_row_does_not_fit_is_written_again_in_the_next_volume",
     &borrow_files(&files),
-    |config| config.volume_settings.max_volume_size = MAX_VOLUME_SIZE,
+    |config| config.volume_settings.max_volume_size = Some(MAX_VOLUME_SIZE),
   );
   let project: ArchiveProject = open(&destination);
 

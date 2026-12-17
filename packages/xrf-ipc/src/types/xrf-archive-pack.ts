@@ -24,7 +24,7 @@ export type ArchivePackConfig = {
   /** Root the archived names are relative to, normally a `gamedata` directory. */
   source: string;
   destination: string;
-  /** Base name of the volumes, which become `<name>.db0`, `<name>.db1` and so on. */
+  /** Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several. */
   name: string;
   includeFiles: Array<string>;
   includeDirectories: Array<ArchivePackDirectory>;
@@ -45,7 +45,7 @@ export type ArchivePackDirectory = {
  * The `[header]` chunk 666 carries into every volume, held as the entries it is written from.
  *
  * Every surface chooses a header as entries and the text exists only where a volume is laid out ([`Self::to_text`]),
- * so the format has one writer and [`Self::require_loadable`] judges exactly what the engine will be handed.
+ * so the format has one writer and `require_loadable` judges exactly what the engine will be handed.
  */
 export type ArchivePackHeader = Array<ArchivePackHeaderEntry>;
 
@@ -57,7 +57,10 @@ export type ArchivePackHeaderEntry = {
 
 /** How file payloads are stored in the archive. */
 export enum EArchivePackMode {
-  /** Compress what the engine expects to be compressed and store the rest. */
+  /**
+   * Compress what it pays for and store the rest: in a `.db` volume only what the engine expects compressed, in an
+   * `.xrfdb` one any file.
+   */
   COMPRESS = "Compress",
   /** Store everything, the `-store` flag of xrCompress. */
   STORE = "Store",
@@ -157,7 +160,7 @@ export type ArchivePatchConfig = {
    */
   target: string | null;
   destination: string;
-  /** Base name of the volumes, which become `<name>.db0`, `<name>.db1` and so on. */
+  /** Base name of the volumes, which become `<name>.db`, or `<name>.db0`, `<name>.db1` and so on for several. */
   name: string;
   /** Logical prefixes the comparison is restricted to, or the whole of both worlds when empty. */
   include: Array<string>;
@@ -291,10 +294,13 @@ export type ArchiveUnpackResult = {
   unpackDuration: number;
 };
 
-/** Extension the produced volumes carry, which also decides how the engine treats a missing header. */
+/** Extension the produced volumes carry, which decides their format and how the engine treats a missing header. */
 export enum EArchiveVolumeExtension {
   DB = "Db",
+  /** A `.db` volume the engine reads as plain without a header. */
   XDB = "Xdb",
+  /** Compressed throughout and of any size, which only these tools and the native game read. */
+  XRFDB = "Xrfdb",
 }
 
 /** Every `EArchiveVolumeExtension` as the spelling it crosses IPC as, for a value no member has narrowed. */
@@ -308,16 +314,23 @@ export type ArchiveVolumeExtension = `${EArchiveVolumeExtension}`;
  * the generated types name these fields beside the configuration's own.
  */
 export type ArchiveVolumeSettings = {
-  /** `[header]` written into every volume as chunk 666, or none for volumes without one. */
+  /**
+   * `[header]` written into every volume as chunk 666, or none for volumes without one. An `.xrfdb` volume keeps only
+   * where it mounts ([`Self::list_unstored_header_keys`]).
+   */
   header: ArchivePackHeader | null;
   mode: ArchivePackMode;
   /**
    * Hard maximum for a produced volume file, counting every byte it holds: chunk headers, header text, payloads as
    * they are actually stored, and the descriptor table written last. Packing refuses a cap it cannot keep rather
    * than exceeding it, which is stricter than the target xrCompress tests before each file and routinely overshoots.
+   * None leaves it to the format ([`Self::get_volume_cap`]).
    */
-  maxVolumeSize: number;
-  /** Let `max_volume_size` exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. */
+  maxVolumeSize: number | null;
+  /**
+   * Let `max_volume_size` exceed [`Self::VOLUME_SIZE_MAX`], for an engine fork that raised `XRP_MAX_SIZE`. It says
+   * nothing of `.xrfdb` volumes, which that limit does not hold for.
+   */
   isWithOversizedVolumes?: boolean;
   volumeExtension: ArchiveVolumeExtension;
 };

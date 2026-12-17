@@ -5,9 +5,9 @@ use xrf_archive_pack::{ArchivePatchResult, ArchivePatcher};
 use xrf_cli_core::command::{CommandContext, CommandInput, CommandResult, GenericCommand};
 use xrf_output::OutputOptions;
 
-use crate::ArchiveVolumeArguments;
 use crate::pack_patch::archive_patch_request::ArchivePatchRequest;
 use crate::pack_patch::archive_patch_summary::ArchivePatchSummary;
+use crate::{ArchiveVolumeArguments, ArchiveVolumeRequest};
 
 /// Options a configuration file also carries, so naming both would leave the winner unstated.
 const SELECTION_ARGUMENTS: [&str; 4] = ["include", "ignore", "exclude-extension", ArchiveVolumeArguments::HEADER];
@@ -26,7 +26,7 @@ impl GenericCommand for PackPatchCommand {
 
   fn declare(&self, command: Command) -> Command {
     let command: Command = command
-      .about("Pack what a gamedata tree changes about an installation into overriding *.db archive volumes")
+      .about("Pack what a gamedata tree changes about an installation into overriding archive volumes: *.db, *.xdb or *.xrfdb")
       .arg(
         Arg::new("target")
           .help("Tree the patch delivers; omit to use the loose gamedata of the input itself")
@@ -89,6 +89,10 @@ impl GenericCommand for PackPatchCommand {
     let request: ArchivePatchRequest = ArchivePatchRequest::of(matches, output.clone())?;
 
     ArchivePatchSummary::describe_inputs(&output, &request.config, request.is_dry_run);
+
+    if !request.is_dry_run {
+      ArchiveVolumeRequest::warn_of_unstored_header(&output, &request.config.volume_settings);
+    }
 
     // Which door runs is this flag's whole meaning, so it is spelled here rather than carried into the crate: the
     // patcher makes "does this write" a method name.

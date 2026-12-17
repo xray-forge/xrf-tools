@@ -3,8 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use xrf_archive_pack::ArchiveVolumeSettings;
-use xrf_cli_core::command::CommandResult;
 use xrf_cli_core::command::command_testing::run_command;
+use xrf_cli_core::command::{CommandResult, GenericCommand};
 use xrf_error::XrfResult;
 use xrf_testing::GeneratedResources;
 
@@ -107,6 +107,38 @@ fn refuses_a_mistyped_cap_even_with_the_flag() -> CommandResult {
 
   assert!(error.contains("stray digit"), "{error}");
   assert!(!destination.exists(), "a refused request writes nothing");
+
+  remove_roots(&source)
+}
+
+/// The engine's maximum is not this format's, so no flag is needed to pass it, and none that speaks of the engine may
+/// stand beside it.
+#[test]
+fn an_xrfdb_set_takes_any_size_and_no_engine_flag() -> CommandResult {
+  let (source, destination) = create_roots("xrfdb-any-size")?;
+  let arguments: Vec<String> = vec![
+    String::from("pack"),
+    source.display().to_string(),
+    String::from("--dest"),
+    destination.display().to_string(),
+    String::from("--max-size"),
+    megabytes_past(ArchiveVolumeSettings::VOLUME_SIZE_HARD_MAX).to_string(),
+    String::from("--silent"),
+    String::from("--xrfdb"),
+  ];
+
+  for flag in ["--xdb", "--oversized-volumes"] {
+    let conflicting: Vec<String> = arguments.iter().cloned().chain([String::from(flag)]).collect();
+
+    assert!(
+      PackCommand.init().try_get_matches_from(conflicting).is_err(),
+      "{flag} beside --xrfdb"
+    );
+  }
+
+  run_command(&PackCommand, &arguments)?;
+
+  assert!(destination.join("gamedata.xrfdb").is_file(), "the set is published");
 
   remove_roots(&source)
 }

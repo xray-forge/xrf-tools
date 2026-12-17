@@ -5,22 +5,26 @@ use crate::pack::source::{ArchivePackEntry, ArchivePackPayloads};
 use crate::pack::volume::{ArchiveAlias, ArchiveAliasCandidate};
 
 /// Payloads already written to the current volume, so an identical file costs a descriptor row and nothing else.
-#[derive(Default)]
-pub(crate) struct ArchiveAliasTable<'e> {
+pub(crate) struct ArchiveAliasTable<'e, L> {
   /// Keyed by size and checksum, which several distinct payloads may share, so each key keeps every candidate.
-  candidates: HashMap<(u32, u32), Vec<ArchiveAliasCandidate<'e>>>,
+  candidates: HashMap<(u64, u32), Vec<ArchiveAliasCandidate<'e, L>>>,
 }
 
-impl<'e> ArchiveAliasTable<'e> {
+impl<'e, L: Copy> ArchiveAliasTable<'e, L> {
+  pub(crate) fn new() -> Self {
+    Self {
+      candidates: HashMap::default(),
+    }
+  }
+
   /// Find an identical payload already in this volume, confirming the match byte for byte.
   pub(crate) fn find(
     &self,
     payloads: &ArchivePackPayloads<'_>,
     contents: &[u8],
-    size_real: u32,
     crc: u32,
-  ) -> XrfResult<Option<ArchiveAliasCandidate<'e>>> {
-    let Some(candidates) = self.candidates.get(&(size_real, crc)) else {
+  ) -> XrfResult<Option<ArchiveAliasCandidate<'e, L>>> {
+    let Some(candidates) = self.candidates.get(&(contents.len() as u64, crc)) else {
       return Ok(None);
     };
 
@@ -34,7 +38,7 @@ impl<'e> ArchiveAliasTable<'e> {
   }
 
   /// Record a payload just written for `source`, so a later identical file can point at it.
-  pub(crate) fn record(&mut self, source: &'e ArchivePackEntry, size_real: u32, crc: u32, alias: ArchiveAlias) {
+  pub(crate) fn record(&mut self, source: &'e ArchivePackEntry, size_real: u64, crc: u32, alias: ArchiveAlias<L>) {
     self
       .candidates
       .entry((size_real, crc))
@@ -42,7 +46,7 @@ impl<'e> ArchiveAliasTable<'e> {
       .push(ArchiveAliasCandidate { source, alias });
   }
 
-  /// Forget everything, because the volume the offsets addressed is closed.
+  /// Forget everything, because the volume the locations were in is closed.
   pub(crate) fn reset(&mut self) {
     self.candidates.clear();
   }
@@ -69,23 +73,17 @@ mod tests {
     ArchivePackEntry::of_host(name, path)
   }
 
-  fn alias(offset: u32) -> ArchiveAlias {
+  fn alias(location: u32) -> ArchiveAlias<u32> {
     ArchiveAlias {
-      offset,
+      location,
       size_compressed: 17,
     }
   }
 
   /// The alias a lookup found, with the match itself proven by the name it points back to.
-  fn find(
-    table: &ArchiveAliasTable<'_>,
-    contents: &[u8],
-    size_real: u32,
-    crc: u32,
-    source: &str,
-  ) -> Option<ArchiveAlias> {
+  fn find(table: &ArchiveAliasTable<'_, u32>, contents: &[u8], crc: u32, source: &str) -> Option<ArchiveAlias<u32>> {
     table
-      .find(&ArchivePackPayloads::Host, contents, size_real, crc)
+      .find(&ArchivePackPayloads::Host, contents, crc)
       .expect("lookup")
       .map(|candidate| {
         assert_eq!(
@@ -101,13 +99,13 @@ mod tests {
   fn an_identical_payload_points_at_the_copy_already_written() {
     let scope: &str = "an_identical_payload_points_at_the_copy_already_written";
     let first: ArchivePackEntry = write(scope, "first.bin", FIRST);
-    let mut table: ArchiveAliasTable<'_> = ArchiveAliasTable::default();
+    let mut table: ArchiveAliasTable<'_, u32> = ArchiveAliasTable::new();
 
     table.record(&first, 17, 42, alias(64));
 
-    assert_eq!(find(&table, FIRST, 17, 42, "first.bin"), Some(alias(64)));
-    assert_eq!(find(&table, FIRST, 17, 43, "first.bin"), None, "a different checksum");
-    assert_eq!(find(&table, FIRST, 18, 42, "first.bin"), None, "a different size");
+    assert_eq!(find(&table, FIRST, 42, "first.bin"), Some(alias(64)));
+    assert_eq!(find(&table, FIRST, 43, "first.bin"), None, "a different checksum");
+    assert_eq!(find(&table, &FIRST[1..], 42, "first.bin"), None, "a different size");
   }
 
   #[test]
@@ -117,21 +115,21 @@ mod tests {
     let scope: &str = "a_key_two_payloads_share_is_resolved_by_the_bytes";
     let first: ArchivePackEntry = write(scope, "first.bin", FIRST);
     let second: ArchivePackEntry = write(scope, "second.bin", SECOND);
-    let mut table: ArchiveAliasTable<'_> = ArchiveAliasTable::default();
+    let mut table: ArchiveAliasTable<'_, u32> = ArchiveAliasTable::new();
 
     table.record(&first, 17, 42, alias(64));
 
     assert_eq!(
-      find(&table, SECOND, 17, 42, "first.bin"),
+      find(&table, SECOND, 42, "first.bin"),
       None,
       "the key matches and the bytes do not, so nothing is shared"
     );
 
     table.record(&second, 17, 42, alias(128));
 
-    assert_eq!(find(&table, FIRST, 17, 42, "first.bin"), Some(alias(64)));
+    assert_eq!(find(&table, FIRST, 42, "first.bin"), Some(alias(64)));
     assert_eq!(
-      find(&table, SECOND, 17, 42, "second.bin"),
+      find(&table, SECOND, 42, "second.bin"),
       Some(alias(128)),
       "a candidate behind the first is still reachable"
     );
@@ -141,12 +139,12 @@ mod tests {
   fn a_new_volume_shares_nothing_with_the_one_before_it() {
     let scope: &str = "a_new_volume_shares_nothing_with_the_one_before_it";
     let first: ArchivePackEntry = write(scope, "first.bin", FIRST);
-    let mut table: ArchiveAliasTable<'_> = ArchiveAliasTable::default();
+    let mut table: ArchiveAliasTable<'_, u32> = ArchiveAliasTable::new();
 
     table.record(&first, 17, 42, alias(64));
     table.reset();
 
-    // An offset addresses one volume, so a surviving entry would point into the wrong file.
-    assert_eq!(find(&table, FIRST, 17, 42, "first.bin"), None);
+    // A location addresses one volume, so a surviving entry would point into the wrong file.
+    assert_eq!(find(&table, FIRST, 42, "first.bin"), None);
   }
 }

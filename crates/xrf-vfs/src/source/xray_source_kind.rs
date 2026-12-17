@@ -7,7 +7,7 @@ use serde::Serialize;
 pub enum XraySourceKind {
   /// Loose files under a directory.
   Directory,
-  /// Entries inside a set of `.db` archive volumes.
+  /// Entries inside a set of archive volumes.
   Archive,
 }
 

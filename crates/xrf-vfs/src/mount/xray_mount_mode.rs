@@ -255,6 +255,30 @@ mod tests {
   }
 
   #[test]
+  fn volumes_of_two_formats_are_refused_however_they_are_reached() {
+    let flat: PathBuf = volumes("mixed_flat", &["base.db0", "textures.xrfdb"]);
+    let nested: PathBuf = volumes("mixed_nested", &["base.db0", "textures/textures.xrfdb"]);
+
+    for (root, mode) in [
+      (&flat, XrayMountMode::Auto),
+      (&flat, XrayMountMode::Volumes),
+      (&nested, XrayMountMode::Volumes),
+    ] {
+      let error: String = mode.plan(root).expect_err("two formats are one set").to_string();
+
+      assert!(
+        error.contains("base.db0") && error.contains("textures.xrfdb"),
+        "{error}"
+      );
+    }
+
+    assert!(
+      XrayMountMode::Auto.plan(flat.join("textures.xrfdb")).is_ok(),
+      "one volume of them is a set of its own"
+    );
+  }
+
+  #[test]
   fn containing_installation_searches_upwards() {
     let root: PathBuf = install("containing");
     let configs: PathBuf = root.join("gamedata").join("configs");

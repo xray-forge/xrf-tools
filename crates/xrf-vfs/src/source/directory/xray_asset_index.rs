@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use std::ops::Bound;
 use std::path::Path;
 
+use xrf_archive::ArchiveVolumeFormat;
 use xrf_error::XrfResult;
 
 use crate::path::{
@@ -71,8 +72,8 @@ impl XrayAssetIndex {
   }
 
   /// Whether the engine registers a normalized path as a loose file, as `CLocatorAPI::ProcessOne` decides it: not
-  /// under or at a name `ignore_name` drops, and not a volume, which it opens as an archive when the extension `strext`
-  /// finds after the path's last dot starts with `.db` or `.xdb`.
+  /// under or at a name `ignore_name` drops, and not a volume, which is opened as an archive. It looks for the
+  /// extension after the path's last dot, as `strext` does, wherever that dot stands.
   ///
   /// `ignore_name` also lists `Thumbs.db` and `.VC.db`, but compares them with the lowercased path, so they never match;
   /// both are volumes by extension anyway.
@@ -84,7 +85,7 @@ impl XrayAssetIndex {
     });
     let is_volume: bool = logical_path
       .rsplit_once('.')
-      .is_some_and(|(_, extension)| extension.starts_with("db") || extension.starts_with("xdb"));
+      .is_some_and(|(_, extension)| ArchiveVolumeFormat::of_extension(extension).is_some());
 
     !is_ignored && !is_volume
   }
@@ -260,6 +261,7 @@ mod tests {
     for path in [
       "patch.db0",
       "mods\\extra.xdb1",
+      "mods\\extra.xrfdb",
       "bin\\xrgame.pdb",
       "bin\\xrgame.ipdb",
       "bin\\xrgame.iobj",

@@ -1,4 +1,4 @@
-//! Writing a source tree into the `.db` volume set the engine mounts.
+//! Writing a source tree into a volume set, `.db` or `.xrfdb`.
 //!
 //! The run is grouped by the question each part answers:
 //!

@@ -44,7 +44,7 @@ impl VerifyCommand {
     let outcomes: Vec<XrfResult> = match project.open_volumes() {
       Ok(volumes) => entries
         .par_iter()
-        .map(|entry| volumes.read_bytes(entry).map(drop))
+        .map(|entry| volumes.read_verified(entry).map(drop))
         .collect(),
       // A set that will not open has verified nothing, however few entries it names.
       Err(error) => {
@@ -95,7 +95,9 @@ impl GenericCommand for VerifyCommand {
   }
 
   fn declare(&self, command: Command) -> Command {
-    JobsArgument::declare(command.about("Read every archive payload and verify decompression and CRC checks"))
+    JobsArgument::declare(
+      command.about("Read every archive payload and check that it decompresses to the contents its CRC was taken of"),
+    )
   }
 
   fn execute(&self, matches: &ArgMatches, context: &mut CommandContext) -> CommandResult {

@@ -10,3 +10,4 @@ mod payload;
 mod publication;
 mod selection;
 mod volume_size;
+mod xrfdb;

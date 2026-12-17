@@ -9,15 +9,12 @@ use xrf_chunk::FormatWidth;
 use xrf_error::XrfResult;
 use xrf_lzhuf::LzhufEncoder;
 
-use crate::pack::volume::DescriptorName;
+use crate::pack::volume::db::{DbPayloadLocation, DescriptorName};
 
 /// Archive descriptor rows encoded as chunk 1.
+#[derive(Clone)]
 pub(crate) struct ArchiveDescriptorTable {
   rows: Vec<u8>,
-  /// Length of the directory rows every volume of the set repeats, which [`Self::reset`] rewinds to.
-  directories_size: usize,
-  /// File rows, as opposed to those directory rows.
-  entries: usize,
 }
 
 impl ArchiveDescriptorTable {
@@ -26,50 +23,37 @@ impl ArchiveDescriptorTable {
 
   /// Seed a table with the zero-payload rows that let any single volume list the whole tree.
   pub(crate) fn of_directories(directories: &[String]) -> XrfResult<Self> {
-    let mut table: Self = Self {
-      rows: Vec::new(),
-      directories_size: 0,
-      entries: 0,
-    };
+    let mut table: Self = Self { rows: Vec::new() };
 
     for directory in directories {
       // `CLocatorAPI` recognizes archive directories by this delimiter, not by their zero payload.
-      table.push_row(&DescriptorName::encode(&format!("{directory}\\"))?, 0, 0, 0, 0);
+      table.push_entry(
+        &DescriptorName::encode(&format!("{directory}\\"))?,
+        &DbPayloadLocation {
+          size_real: 0,
+          size_compressed: 0,
+          crc: 0,
+          offset: 0,
+        },
+      );
     }
-
-    table.directories_size = table.rows.len();
 
     Ok(table)
   }
 
-  /// Drop the file rows, leaving the directory rows the next volume of the set repeats.
-  pub(crate) fn reset(&mut self) {
-    self.rows.truncate(self.directories_size);
-    self.entries = 0;
-  }
-
-  /// Record one file: its sizes, checksum, name, and the payload's absolute offset in this volume.
-  pub(crate) fn push_entry(
-    &mut self,
-    name: &DescriptorName,
-    size_real: u32,
-    size_compressed: u32,
-    crc: u32,
-    offset: u32,
-  ) {
-    self.push_row(name, size_real, size_compressed, crc, offset);
-
-    self.entries += 1;
+  /// Append one row, whether it names a directory or a file.
+  pub(crate) fn push_entry(&mut self, name: &DescriptorName, location: &DbPayloadLocation) {
+    self.rows.extend_from_slice(&name.declared_size.to_le_bytes());
+    self.rows.extend_from_slice(&location.size_real.to_le_bytes());
+    self.rows.extend_from_slice(&location.size_compressed.to_le_bytes());
+    self.rows.extend_from_slice(&location.crc.to_le_bytes());
+    self.rows.extend_from_slice(&name.encoded);
+    self.rows.extend_from_slice(&location.offset.to_le_bytes());
   }
 
   /// Bytes the plain table occupies, which is what a volume reserves for its descriptor chunk.
   pub(crate) fn get_size(&self) -> u64 {
     self.rows.len() as u64
-  }
-
-  /// Files recorded so far, which is what says whether closing this volume could free any room.
-  pub(crate) fn get_entries(&self) -> usize {
-    self.entries
   }
 
   /// Write the table as chunk 1 and report the bytes it took.
@@ -107,16 +91,6 @@ impl ArchiveDescriptorTable {
       Ok((CHUNK_ID_FILE_DESCRIPTORS, Cow::Borrowed(&self.rows)))
     }
   }
-
-  /// Append one row, whether it names a directory or a file.
-  fn push_row(&mut self, name: &DescriptorName, size_real: u32, size_compressed: u32, crc: u32, offset: u32) {
-    self.rows.extend_from_slice(&name.declared_size.to_le_bytes());
-    self.rows.extend_from_slice(&size_real.to_le_bytes());
-    self.rows.extend_from_slice(&size_compressed.to_le_bytes());
-    self.rows.extend_from_slice(&crc.to_le_bytes());
-    self.rows.extend_from_slice(&name.encoded);
-    self.rows.extend_from_slice(&offset.to_le_bytes());
-  }
 }
 
 #[cfg(test)]
@@ -125,22 +99,28 @@ mod tests {
 
   use xrf_archive::{CHUNK_HEADER_SIZE, CHUNK_ID_COMPRESSED_MASK};
 
-  use super::{ArchiveDescriptorTable, DescriptorName};
+  use super::{ArchiveDescriptorTable, DbPayloadLocation, DescriptorName};
+
+  const LOCATION: DbPayloadLocation = DbPayloadLocation {
+    size_real: 1,
+    size_compressed: 1,
+    crc: 1,
+    offset: 0,
+  };
 
   fn table_of(directories: &[&str]) -> ArchiveDescriptorTable {
     ArchiveDescriptorTable::of_directories(&directories.iter().map(|name| String::from(*name)).collect::<Vec<_>>())
       .expect("directories encode")
   }
 
-  fn push(table: &mut ArchiveDescriptorTable, name: &str) {
-    table.push_entry(&DescriptorName::encode(name).expect("name encodes"), 1, 1, 1, 0);
-  }
-
   fn fill(directories: &[&str], entries: usize) -> ArchiveDescriptorTable {
     let mut table: ArchiveDescriptorTable = table_of(directories);
 
     for index in 0..entries {
-      push(&mut table, &format!("configs\\entry_{index}.ltx"));
+      table.push_entry(
+        &DescriptorName::encode(&format!("configs\\entry_{index}.ltx")).expect("name encodes"),
+        &LOCATION,
+      );
     }
 
     table
@@ -151,7 +131,7 @@ mod tests {
     let mut table: ArchiveDescriptorTable = table_of(&[]);
     let name: DescriptorName = DescriptorName::encode("configs\\system.ltx").expect("name encodes");
 
-    table.push_entry(&name, 1, 1, 1, 0);
+    table.push_entry(&name, &LOCATION);
 
     assert_eq!(table.get_size(), name.get_row_size());
     assert_eq!(name.get_row_size(), "configs\\system.ltx".len() as u64 + 18);
@@ -162,7 +142,7 @@ mod tests {
     let name: DescriptorName = DescriptorName::encode("a").expect("name encodes");
     let mut table: ArchiveDescriptorTable = table_of(&[]);
 
-    table.push_entry(&name, 1, 1, 1, 0);
+    table.push_entry(&name, &LOCATION);
 
     // `archive_file_header` reads this field as the bytes following it, so it must exclude its own two.
     let declared: u16 = u16::from_le_bytes(table.rows[..2].try_into().expect("size field"));
@@ -173,22 +153,6 @@ mod tests {
       name.get_row_size(),
       "and a one-character name is the cheapest row"
     );
-  }
-
-  #[test]
-  fn resetting_keeps_the_directory_rows_every_volume_repeats() {
-    let mut table: ArchiveDescriptorTable = fill(&["configs", "textures"], 0);
-    let directories: u64 = table.get_size();
-
-    push(&mut table, "configs\\system.ltx");
-
-    assert_eq!(table.get_entries(), 1);
-    assert!(table.get_size() > directories);
-
-    table.reset();
-
-    assert_eq!(table.get_entries(), 0);
-    assert_eq!(table.get_size(), directories, "the next volume still lists the tree");
   }
 
   #[test]
