@@ -42,7 +42,7 @@ xrf-ipc = { workspace = true, optional = true }
 xrf-job = { workspace = true }
 xrf-level = { workspace = true }
 # The details step's GPU backend, traced on D3D12 through the DXC the editor bundles for the renderer.
-xrf-level-compiler = { workspace = true, features = ["gpu"] }
+xrf-level-compiler = { workspace = true }
 xrf-level-presentation = { workspace = true }
 xrf-level-rawdata = { workspace = true }
 xrf-level-source = { workspace = true }

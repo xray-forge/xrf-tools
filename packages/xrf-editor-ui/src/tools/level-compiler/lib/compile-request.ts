@@ -5,8 +5,8 @@ import {
   LevelCompileStep,
   LightQuality,
   RayBackend,
-  RayGpu,
 } from "@xrf/ipc/types/xrf-level-compiler";
+import { RenderGpu } from "@xrf/ipc/types/xrf-renderer-core";
 import { Nullable } from "@xrf/types";
 
 import { ELevelCompilerField } from "@/core/level/lib/compiler/level-compiler-field";
@@ -26,7 +26,7 @@ export interface ICompileChoice {
   /** What traces the light, details and AI cover rays. */
   rayBackend: RayBackend;
   /** GPU the rays trace on; null for the automatic one. */
-  rayGpu: Nullable<RayGpu>;
+  rayGpu: Nullable<RenderGpu>;
   /** AI map covers: traced against `build.cform`, or none. */
   aiCovers: AiMapCovers;
   /** Light step quality: `build.prj`'s own sky and sun, or a cheap draft. */

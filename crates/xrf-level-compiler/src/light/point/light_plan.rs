@@ -9,6 +9,7 @@ use crate::light::point::light_term::LightTerm;
 use crate::light::source::light_roles::LightRoles;
 use crate::light::source::light_source::LightSource;
 use crate::light::source::light_sources::LightSources;
+use crate::ray::gpu::ray_gpu_plan::RayGpuPlan;
 use crate::ray::ray_group::RayGroup;
 
 /// [`LightPoint`] split in two for a few points: their shadow rays described, then what each lets through turned into
@@ -165,8 +166,7 @@ impl LightPlan {
   }
 }
 
-#[cfg(feature = "gpu")]
-impl crate::ray::gpu::ray_gpu_plan::RayGpuPlan for LightPlan {
+impl RayGpuPlan for LightPlan {
   fn get_origins(&self) -> impl Iterator<Item = Vec3> {
     self.points.iter().map(|point| point.lifted)
   }

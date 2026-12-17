@@ -9,16 +9,16 @@ use crate::ai::cover::trace::ai_cover_aim::AiCoverAim;
 use crate::ai::cover::trace::ai_cover_query::AiCoverQuery;
 use crate::ai::cover::trace::ai_cover_ray::AiCoverRay;
 use crate::ai::cover::trace::ai_cover_tracing::AiCoverTracing;
+use crate::ai::cover::trace::gpu::ai_cover_gpu::AiCoverGpu;
 use crate::ray::ray_device::RayDevice;
 use crate::ray::ray_rules::RayRules;
 use crate::ray::ray_scene::RayScene;
 
 /// What traces the corner nodes' rays ([`RayRules::COVERS`]): the CPU, each node whole on a thread; or a GPU
-/// (`AiCoverGpu`, with the `gpu` feature), nodes in batches.
+/// (`AiCoverGpu`), nodes in batches.
 pub(crate) struct AiCoverBackend<'a> {
   scene: RayScene<'a>,
-  #[cfg(feature = "gpu")]
-  gpu: Option<crate::ai::cover::trace::gpu::ai_cover_gpu::AiCoverGpu>,
+  gpu: Option<AiCoverGpu>,
 }
 
 impl<'a> AiCoverBackend<'a> {
@@ -27,43 +27,20 @@ impl<'a> AiCoverBackend<'a> {
   ///
   /// # Errors
   ///
-  /// Returns an error for the GPU backend where this build has none, no GPU traces rays, or the GPU refuses the ray
+  /// Returns an error for the GPU backend where no GPU traces rays, or the GPU refuses the ray
   /// model or the cover shader.
   pub(crate) fn start(rays: &AiCoverTracing<'a>) -> XrfResult<Self> {
     let what: &str = "the AI map's cover rays";
 
-    #[cfg(feature = "gpu")]
-    {
-      Ok(Self {
-        scene: rays.scene,
-        gpu: RayDevice::start_gpu(
-          &rays.tracing,
-          rays.scene,
-          what,
-          crate::ai::cover::trace::gpu::ai_cover_gpu::AiCoverGpu::new,
-        )?,
-      })
-    }
-
-    #[cfg(not(feature = "gpu"))]
-    {
-      RayDevice::start(&rays.tracing, rays.scene, what)?;
-
-      Ok(Self { scene: rays.scene })
-    }
+    Ok(Self {
+      scene: rays.scene,
+      gpu: RayDevice::start_gpu(&rays.tracing, rays.scene, what, AiCoverGpu::new)?,
+    })
   }
 
   /// The name of the GPU tracing, none for the CPU.
   pub(crate) fn get_name(&self) -> Option<String> {
-    #[cfg(feature = "gpu")]
-    {
-      self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
-    }
-
-    #[cfg(not(feature = "gpu"))]
-    {
-      None
-    }
+    self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
   }
 
   /// The covers of each of the corner nodes `corners` of `nodes`, in their order, each counted to `scope`.
@@ -78,7 +55,6 @@ impl<'a> AiCoverBackend<'a> {
     job: &JobHandle,
     scope: &JobScope,
   ) -> XrfResult<Vec<AiNodeCovers>> {
-    #[cfg(feature = "gpu")]
     if let Some(gpu) = &self.gpu {
       return gpu.trace_corners(nodes, corners, job, scope);
     }

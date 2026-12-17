@@ -45,13 +45,9 @@ impl RayRules {
   };
 
   /// The rules' bits, `RULE_*` in `shadow_rays.wgsl`.
-  #[cfg(feature = "gpu")]
   const RULE_BOTH_SIDES: u32 = 1;
-  #[cfg(feature = "gpu")]
   const RULE_SQUARED_ALPHA: u32 = 2;
-  #[cfg(feature = "gpu")]
   const RULE_SKIPPING: u32 = 4;
-  #[cfg(feature = "gpu")]
   const RULE_CPU_TEST: u32 = 8;
 
   /// How much of a shadow ray passes a face stopping `opacity` of it.
@@ -90,7 +86,6 @@ impl RayRules {
   }
 
   /// The rules as the shader reads them.
-  #[cfg(feature = "gpu")]
   pub(crate) fn get_bits(self) -> u32 {
     let mut bits: u32 = 0;
 

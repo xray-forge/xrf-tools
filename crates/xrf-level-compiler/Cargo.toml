@@ -9,9 +9,9 @@ rust-version.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
-bytemuck = { workspace = true, optional = true, features = ["extern_crate_alloc"] }
+bytemuck = { workspace = true, features = ["extern_crate_alloc"] }
 log = { workspace = true }
-pollster = { workspace = true, optional = true }
+pollster = { workspace = true }
 serde = { workspace = true }
 specta = { workspace = true, optional = true }
 uuid = { workspace = true }
@@ -26,7 +26,7 @@ xrf-level = { workspace = true }
 xrf-math = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-profiler = { workspace = true }
-xrf-renderer-core = { workspace = true, optional = true }
+xrf-renderer-core = { workspace = true }
 xrf-report = { workspace = true }
 xrf-shaders = { workspace = true }
 xrf-thm = { workspace = true }
@@ -52,10 +52,6 @@ name = "light"
 harness = false
 
 [features]
-# The GPU backend of the ray layer (`src/ray/gpu/`): the light baker's lightmap and implicit map shadow rays, the
-# detail lighter's shadow rays and the AI map's corner rays traced with hardware ray queries on a D3D12 or Vulkan
-# device. Off by default, so a build without it links no graphics code.
-gpu = ["dep:bytemuck", "dep:pollster", "dep:xrf-renderer-core"]
 # Emits TypeScript mirrors of the compile's request and report and the types they hold. Nothing in a normal build turns
 # this on.
 typescript-bindings = [
@@ -63,6 +59,7 @@ typescript-bindings = [
   "xrf-collections/typescript-bindings",
   "xrf-job/typescript-bindings",
   "xrf-level/typescript-bindings",
+  "xrf-renderer-core/typescript-bindings",
   "xrf-report/typescript-bindings",
 ]
 

@@ -9,6 +9,7 @@ use xrf_math::{Vector2d, Vector3d};
 
 use crate::compile::compile_pipeline::CompilePipeline;
 use crate::geometry::surface::geometry_normals::GeometryNormals;
+use crate::light::gpu::light_gpu::LightGpu;
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::lit::light_chart_lighter::LightChartLighter;
 use crate::light::lightmap::lit::light_texel_point::LightTexelPoint;
@@ -81,10 +82,9 @@ impl ImplicitLighter<'_> {
   /// # Errors
   ///
   /// Returns an error when the GPU refuses a batch, or the job is cancelled.
-  #[cfg(feature = "gpu")]
   pub(crate) fn light_on_gpu(
     &self,
-    gpu: &crate::light::gpu::light_gpu::LightGpu,
+    gpu: &LightGpu,
     name: String,
     base: Vec<[u8; 4]>,
     width: u32,

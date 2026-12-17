@@ -6,5 +6,4 @@ pub(crate) mod ai_cover_query;
 pub(crate) mod ai_cover_ray;
 pub(crate) mod ai_cover_sector;
 pub(crate) mod ai_cover_tracing;
-#[cfg(feature = "gpu")]
 pub(crate) mod gpu;

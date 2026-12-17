@@ -1,6 +1,7 @@
 // Auto-generated rust bindings. Do not edit it manually.
 
 import { LevelAiGraphStats } from "#/types/xrf-level";
+import { RenderGpu } from "#/types/xrf-renderer-core";
 import { Report } from "#/types/xrf-report";
 
 /** Which covers the AI map compiler computes. */
@@ -103,7 +104,7 @@ export type LevelCompileRequest = {
   /** DXC's `dxcompiler.dll`, with which the GPU backend traces on D3D12; Vulkan alone without it. */
   dxc: string | null;
   /** The GPU the GPU backend traces on; the high-performance one without it. */
-  gpu: RayGpu | null;
+  gpu: RenderGpu | null;
   /** The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`. */
   aiCovers: AiMapCovers;
   /**
@@ -219,12 +220,3 @@ export enum ERayBackend {
 
 /** Every `ERayBackend` as the spelling it crosses IPC as, for a value no member has narrowed. */
 export type RayBackend = `${ERayBackend}`;
-
-/**
- * The GPU the GPU backend traces on, by its PCI vendor and device ids: the renderer's `RenderGpu`,
- * spelled again here so a request names one in a build without the `gpu` feature, which links no graphics code.
- */
-export type RayGpu = {
-  vendor: number;
-  device: number;
-};

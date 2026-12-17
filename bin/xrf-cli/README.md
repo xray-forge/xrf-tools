@@ -18,11 +18,16 @@ This package is the binary alone. Every command builds on `xrf-cli-core`, and ea
 - `docs`: the `docs` domain. `docs generate` writes the Markdown reference of every command into a directory, and with
   `--check` fails when the pages there have drifted from it. It reads every group, so it lives with the binary.
 
+## GPU
+
+`level compile` and `gamedata compile` trace light, detail and AI map rays with GPU ray queries where the machine has
+them, on D3D12 where DXC's `dxcompiler.dll` sits beside the CLI and on Vulkan otherwise, and on the CPU elsewhere. No
+other command starts one.
+
 ## Features
 
-- `gpu` (default): `level compile --backend gpu` traces the light, details and AI map rays with GPU ray queries, on
-  D3D12 where DXC's `dxcompiler.dll` sits beside the CLI and on Vulkan otherwise. Build with `--no-default-features`
-  for a CLI that links no graphics code.
+A normal build has every command. These two are for profiling:
+
 - `tracy`: records every crate's zones in a Tracy capture; build with the `tracy` profile.
 - `tracy-memory`: `tracy` plus every allocation and its call stack, for finding what holds memory; not for timing.
 

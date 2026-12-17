@@ -3,6 +3,7 @@ use xrf_job::parallel::prelude::*;
 use xrf_job::{JobHandle, JobScope};
 use xrf_level::LevelLightRole;
 
+use crate::light::gpu::light_gpu::LightGpu;
 use crate::light::implicit::implicit_lighter::ImplicitLighter;
 use crate::light::implicit::implicit_map::ImplicitMap;
 use crate::light::lightmap::chart::light_chart::LightChart;
@@ -16,11 +17,10 @@ use crate::ray::ray_tracing::RayTracing;
 
 /// What lights the light step's points through the level's ray model, for the lightmaps, the implicit maps and the
 /// placements' vertices: the CPU, a run of points on each thread, every light first tested against the face that last
-/// stopped it; or a GPU (`LightGpu`, with the `gpu` feature), points in batches. Started from a lighter's own ray scene
+/// stopped it; or a GPU (`LightGpu`), points in batches. Started from a lighter's own ray scene
 /// and lights, it lights with that lighter alone.
 pub(crate) struct LightBackend {
-  #[cfg(feature = "gpu")]
-  gpu: Option<crate::light::gpu::light_gpu::LightGpu>,
+  gpu: Option<LightGpu>,
 }
 
 impl LightBackend {
@@ -32,39 +32,21 @@ impl LightBackend {
   ///
   /// # Errors
   ///
-  /// Returns an error for the GPU backend where this build has none, no GPU traces rays, or the GPU refuses the ray
+  /// Returns an error for the GPU backend where no GPU traces rays, or the GPU refuses the ray
   /// model or the light shader.
   pub(crate) fn start(tracing: &RayTracing<'_>, lighter: &LightChartLighter<'_>) -> XrfResult<Self> {
     let what: &str = "the light step's shadow rays";
 
-    #[cfg(feature = "gpu")]
-    {
-      Ok(Self {
-        gpu: RayDevice::start_gpu(tracing, lighter.rays, what, |scene| {
-          crate::light::gpu::light_gpu::LightGpu::new(scene, lighter.lights)
-        })?,
-      })
-    }
-
-    #[cfg(not(feature = "gpu"))]
-    {
-      RayDevice::start(tracing, lighter.rays, what)?;
-
-      Ok(Self {})
-    }
+    Ok(Self {
+      gpu: RayDevice::start_gpu(tracing, lighter.rays, what, |scene| {
+        LightGpu::new(scene, lighter.lights)
+      })?,
+    })
   }
 
   /// The name of the GPU lighting, none for the CPU.
   pub(crate) fn get_name(&self) -> Option<String> {
-    #[cfg(feature = "gpu")]
-    {
-      self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
-    }
-
-    #[cfg(not(feature = "gpu"))]
-    {
-      None
-    }
+    self.gpu.as_ref().map(|gpu| gpu.get_name().to_owned())
   }
 
   /// Every one of `charts` lit and bordered by `lighter`, the one the backend was started with, each counted to `job`
@@ -81,7 +63,6 @@ impl LightBackend {
   ) -> XrfResult<Vec<LitChart>> {
     let scope: JobScope = job.enter(Self::PROGRESS_CHARTS, Some(charts.len() as u64));
 
-    #[cfg(feature = "gpu")]
     if let Some(gpu) = &self.gpu {
       return gpu.light_charts(lighter, charts, job, &scope);
     }
@@ -115,7 +96,6 @@ impl LightBackend {
     height: u32,
     faces: &[u32],
   ) -> XrfResult<ImplicitMap> {
-    #[cfg(feature = "gpu")]
     if let Some(gpu) = &self.gpu {
       return implicit.light_on_gpu(gpu, name, base, width, height, faces);
     }
@@ -134,7 +114,6 @@ impl LightBackend {
     lighter: &LightChartLighter<'_>,
     samples: &[LightSamplePoint],
   ) -> XrfResult<Vec<LightColor>> {
-    #[cfg(feature = "gpu")]
     if let Some(gpu) = &self.gpu {
       return gpu.light_samples(samples);
     }

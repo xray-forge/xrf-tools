@@ -354,7 +354,7 @@ shaders (`EXPERIMENTAL_RAY_QUERY`), with the adapter's own limits, for a tool tr
   high-performance one.
 - Its `name` gives the adapter and backend, as a report names the GPU that traced.
 
-`xrf-level-compiler`'s `gpu` feature traces the lightmaps, the details' light and the AI map's covers on it.
+`xrf-level-compiler` traces the lightmaps, the details' light and the AI map's covers on it.
 
 ## Generated files
 

@@ -193,14 +193,12 @@ impl ShadowMaterials {
   }
 
   /// Each ray model face's part, an alpha face's index among [`Self::get_alpha_faces`].
-  #[cfg(feature = "gpu")]
   pub(crate) fn get_faces(&self) -> &[ShadowFace] {
     &self.faces
   }
 
   /// Each face dimming through alpha: its texture's index among [`Self::get_textures`], and its corners' texture
   /// coordinates.
-  #[cfg(feature = "gpu")]
   pub fn get_alpha_faces(&self) -> impl Iterator<Item = (u32, [Vector2d; 3])> {
     self.alpha_faces.iter().map(|face| (face.texture, face.coordinates))
   }

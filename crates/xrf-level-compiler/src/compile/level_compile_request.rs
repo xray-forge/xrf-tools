@@ -2,13 +2,13 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use xrf_level::LevelAiIdentity;
+use xrf_renderer_core::RenderGpu;
 
 use crate::ai::ai_map_covers::AiMapCovers;
 use crate::compile::level_compile_settings::LevelCompileSettings;
 use crate::compile::level_compile_step::LevelCompileStep;
 use crate::light::bake::light_quality::LightQuality;
 use crate::ray::ray_backend::RayBackend;
-use crate::ray::ray_gpu::RayGpu;
 use crate::ray::ray_tracing::RayTracing;
 
 /// A level's compile, as a front-end asks for it: the level's directory the build wrote into, the steps to run, and
@@ -35,7 +35,7 @@ pub struct LevelCompileRequest {
   /// DXC's `dxcompiler.dll`, with which the GPU backend traces on D3D12; Vulkan alone without it.
   pub dxc: Option<PathBuf>,
   /// The GPU the GPU backend traces on; the high-performance one without it.
-  pub gpu: Option<RayGpu>,
+  pub gpu: Option<RenderGpu>,
   /// The covers the AI step computes: full ones traced against `build.cform`, or none, needing no `build.cform`.
   pub ai_covers: AiMapCovers,
   /// The identity of the AI map the level was decompiled from, which the AI step keeps while the graph is unchanged and

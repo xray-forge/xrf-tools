@@ -27,7 +27,6 @@ impl RayGroup {
   }
 
   /// Whether the group is traced as a packet rather than a single ray.
-  #[cfg(feature = "gpu")]
   pub(crate) fn is_packet(&self) -> bool {
     matches!(self, Self::Directional { .. })
   }

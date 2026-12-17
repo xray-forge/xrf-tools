@@ -74,7 +74,6 @@ pub use crate::light::vertex::light_models::LightModels;
 pub use crate::light::vertex::light_models_input::LightModelsInput;
 pub use crate::light::vertex::light_vertices::LightVertices;
 pub use crate::ray::ray_backend::RayBackend;
-pub use crate::ray::ray_gpu::RayGpu;
 pub use crate::ray::ray_rules::RayRules;
 pub use crate::ray::ray_scene::RayScene;
 pub use crate::ray::ray_tracing::RayTracing;

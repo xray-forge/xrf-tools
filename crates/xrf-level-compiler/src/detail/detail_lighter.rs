@@ -9,6 +9,7 @@ use crate::detail::detail_slot_counts::DetailSlotCounts;
 use crate::detail::detail_slot_lighter::DetailSlotLighter;
 use crate::detail::detail_slot_outcome::DetailSlotOutcome;
 use crate::detail::detail_slot_stage::DetailSlotStage;
+use crate::detail::gpu::detail_gpu_lighting::DetailGpuLighting;
 use crate::light::source::light_sources::LightSources;
 use crate::ray::ray_device::RayDevice;
 
@@ -83,13 +84,9 @@ impl DetailLighter {
     job: &JobHandle,
     scope: &JobScope,
   ) -> XrfResult<Vec<DetailSlotOutcome>> {
-    #[cfg(feature = "gpu")]
     if let Some(tracer) = device.get_gpu() {
-      return crate::detail::gpu::detail_gpu_lighting::DetailGpuLighting { tracer }.light(details, lighter, job, scope);
+      return DetailGpuLighting { tracer }.light(details, lighter, job, scope);
     }
-
-    #[cfg(not(feature = "gpu"))]
-    let _ = device;
 
     Self::light_on_cpu(lighter, details, job, scope)
   }

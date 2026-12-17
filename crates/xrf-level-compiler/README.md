@@ -34,7 +34,7 @@ request's `LevelCompileSettings`:
 - `gamedata` and `textures`: the game data holding `gamemtl.xr` and `shaders_xrlc.xr`, and the textures roots searched
   before the game data's own `textures`;
 - `is_forced`: whether existing outputs may be replaced;
-- `backend`, `dxc` and `gpu`: what traces the rays (`RayBackend`, DXC's library, `RayGpu`);
+- `backend`, `dxc` and `gpu`: what traces the rays (`RayBackend`, DXC's library, `xrf-renderer-core`'s `RenderGpu`);
 - `ai_covers` (`AiMapCovers`) and `light_quality` (`LightQuality`).
 
 Before any step runs, it refuses:
@@ -191,16 +191,15 @@ one step and 99.97% exact on either backend.
   `RayGpuTracer` answers batches of rays for the detail lighter; the light step and the covers have shaders of their
   own.
 - `RayDevice` starts each compiler's device from `LevelCompileRequest::get_tracing`, falling back to the CPU under
-  `Auto` and refusing `Gpu` where the build has no GPU backend.
+  `Auto`.
 
 | Backend (`RayBackend`) | Traces                                                                     |
 | ---------------------- | -------------------------------------------------------------------------- |
-| `Auto`, the default    | the GPU where this build and the machine can, the CPU otherwise            |
-| `Gpu`                  | with hardware ray queries; refused where the build or the machine cannot   |
+| `Auto`, the default    | the GPU where the machine can, the CPU otherwise                           |
+| `Gpu`                  | with hardware ray queries; refused where the machine cannot                |
 | `Cpu`                  | on the installed rayon pool; the reference the SDK's runs are matched with |
 
-The GPU backend is the `gpu` feature, off by default, so a build without it links no graphics code; the CLI and the
-editor turn it on. It starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan,
+The GPU backend starts an `xrf-renderer-core` `RayQueryDevice`: D3D12 where DXC's library is given, else Vulkan,
 on the requested GPU or the high-performance one. The ray model is uploaded once as two geometries: opaque faces, which
 end a ray, and alpha faces, which the shader dims the light through (`ray/gpu/ray_scene.wgsl`). Faces passing light
 are left out.
@@ -239,7 +238,6 @@ what its shadow ray lets through. Its variants (`LightPointVariant`) are the two
 
 ```bash
 cargo test -p xrf-level-compiler
-cargo test -p xrf-level-compiler --features gpu
 ```
 
 The tests run no SDK compiler; comparisons with SDK runs read the output those runs left. The GPU tests compare each

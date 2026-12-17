@@ -9,5 +9,4 @@ pub(crate) mod detail_slot_lighter;
 pub(crate) mod detail_slot_outcome;
 pub(crate) mod detail_slot_stage;
 pub(crate) mod detail_step;
-#[cfg(feature = "gpu")]
 pub(crate) mod gpu;

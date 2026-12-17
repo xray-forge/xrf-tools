@@ -35,10 +35,5 @@ xrf-editable-level = { workspace = true }
 xrf-testing = { workspace = true }
 xrf-cli-core = { workspace = true, features = ["testing"] }
 
-[features]
-# `level compile --backend gpu`: the light step's, the details' and the AI map's rays traced with GPU ray
-# queries. The binary turns it on by default.
-gpu = ["xrf-level-compiler/gpu"]
-
 [lints]
 workspace = true

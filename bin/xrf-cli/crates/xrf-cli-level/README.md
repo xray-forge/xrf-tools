@@ -22,11 +22,6 @@ tally and the `albedo` survey. `albedo` is a report rather than a check: outlier
 - `level_assets.rs`: where the selected level's files come from, so a command reads the same level loose or archived.
 - `tests`: the level selection and `albedo` tests.
 
-## Features
-
-- `gpu`: lets `level compile --backend gpu` trace the light, details and AI map rays with GPU ray queries. The binary
-  turns it on by default.
-
 ## Checks
 
 Run `cargo test -p xrf-cli-level` from the repository root.
