@@ -84,7 +84,6 @@ impl LoopModelRead<GameState> for GameSearchModelRead {
     let record: &ObjectRecord = objects.get_records().get(holder)?;
 
     Some(GameSearchModel {
-      holder,
       name: if record.name.is_empty() {
         record.section.clone()
       } else {

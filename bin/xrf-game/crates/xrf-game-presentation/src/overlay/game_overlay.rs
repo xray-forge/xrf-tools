@@ -3,9 +3,7 @@ use std::time::{Duration, Instant};
 
 use xrf_error::XrfResult;
 use xrf_game_command::{CommandDeclaration, CommandRefusal};
-use xrf_game_inventory::InventoryCommand;
-use xrf_game_loop::{LoopFrame, LoopModel, LoopPace};
-use xrf_game_objects::ObjectId;
+use xrf_game_loop::{LoopFrame, LoopPace};
 use xrf_game_overlay::{
   OverlayBuild, OverlayCopy, OverlayFrame, OverlayHold, OverlayHolds, OverlayHost, OverlayTaken, OverlayToast,
   OverlayView,
@@ -15,10 +13,8 @@ use xrf_game_server::{
   GameFlowStage, GameLoadArguments, GameLoadCommand, GamePauseArguments, GamePauseCommand, GameRunHost,
   GameSaveArguments, GameSaveCommand, GameSimulation,
 };
-use xrf_game_state::{
-  GameConditionModel, GameControl, GameFrame, GameInventoryModel, GameSearchModel, GameWeaponModel,
-};
-use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiSaves, UiSearch};
+use xrf_game_state::GameFrame;
+use xrf_game_ui::{UiMainMenu, UiSaves};
 use xrf_world::WorldHostCamera;
 
 use crate::catalog::game_item_icons::GameItemIcons;
@@ -26,8 +22,6 @@ use crate::console::commands::menu::game_menu_command::{GameMenuArguments, GameM
 use crate::console::commands::screenshot::game_screenshot_command::GameScreenshotCommand;
 use crate::console::flight::game_console_shown::GameConsoleShown;
 use crate::console::flight::game_console_source::GameConsoleSource;
-use crate::hud::game_hud::GameHud;
-use crate::hud::game_hud_frame::GameHudFrame;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::layer::game_input_reply::GameInputReply;
 use crate::layer::game_layer::GameLayer;
@@ -39,22 +33,20 @@ use crate::overlay::game_overlay_content::GameOverlayContent;
 use crate::overlay::game_overlay_lent::GameOverlayLent;
 use crate::overlay::game_overlay_tools::GameOverlayTools;
 use crate::play::game_running::GameRunning;
-use crate::screen::game_inventory_window::GameInventoryWindow;
 use crate::screen::game_main_menu::GameMainMenu;
 use crate::screen::game_player_ask::GamePlayerAsk;
+use crate::screen::game_player_frame::GamePlayerFrame;
 use crate::screen::game_player_overlay::GamePlayerOverlay;
-use crate::screen::game_screen::GameScreen;
-use crate::screen::game_search_window::GameSearchWindow;
 use crate::screenshot::game_screenshot_kind::GameScreenshotKind;
 use crate::view::game_view_target::GameViewTarget;
 
 /// The overlay as the game runs it, above every other layer: the one egui host (`OverlayHost`) showing toasts, the
-/// window input notice, the paused banner, the loading view, the main menu, the player's HUD (`GameHud`) and screens,
-/// the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what the developer tools it
-/// is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a development run's, a
-/// release run's `()`. It takes keyboard and mouse while anything holds them: the player's screen
-/// (`GameRunning::get_screen`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the tools', each read from its
-/// owner when asked. It builds about 30 times a second, sooner after input.
+/// window input notice, the paused banner, the loading view, the main menu, the player's HUD and screens
+/// (`GamePlayerScreens`), the player's keys beside the bindings (quick save and load, the screenshot, Pause), and what
+/// the developer tools it is assembled with lend through their hooks (`GameOverlayTools`), naming none of them: a
+/// development run's, a release run's `()`. It takes keyboard and mouse while anything holds them: the player's screen
+/// (`GamePlayerScreens::is_open`), the main menu (`GameLayerContext::is_menu_open`) or a hold of the tools', each read
+/// from its owner when asked. It builds about 30 times a second, sooner after input.
 pub struct GameOverlay {
   host: OverlayHost,
   /// The tools lent each phase; `()` for none.
@@ -144,7 +136,7 @@ impl GameOverlay {
       is_screen: context
         .flow
         .get_running()
-        .is_some_and(|running| running.get_screen().is_some()),
+        .is_some_and(|running| running.get_screens().is_open()),
       is_menu: context.is_menu_open(),
     };
 
@@ -185,24 +177,10 @@ impl GameOverlay {
   /// Closes the player's screen open over the game, letting input go back to the game.
   fn close_screen(&mut self, context: &mut GameLayerContext<'_>) {
     if let Some(running) = context.flow.get_running_mut() {
-      running.close_screen();
+      running.get_screens_mut().close();
     }
 
     self.is_changed = true;
-  }
-
-  /// Returns the command `ask` asks of the player: its inventory window's as it showed `inventory`, or its search
-  /// window's over the holder `searched`; `None` for closing, which is the window's, and for a window that showed
-  /// nothing.
-  fn read_window_ask(
-    ask: GamePlayerAsk,
-    inventory: Option<&GameInventoryModel>,
-    searched: Option<ObjectId>,
-  ) -> Option<InventoryCommand> {
-    match ask {
-      GamePlayerAsk::Inventory(action) => GameInventoryWindow::read(action, inventory?),
-      GamePlayerAsk::Search(action) => GameSearchWindow::read(action, searched?),
-    }
   }
 
   /// Reads the overlay view of `window`.
@@ -298,11 +276,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
     let is_menu: bool = context.is_menu_open();
 
     if let Some(running) = context.flow.get_running_mut() {
-      let is_gone: bool = running.is_screen_gone();
-
-      if is_menu || is_gone {
-        running.close_screen();
-      }
+      running.get_screens_mut().settle(is_menu);
     }
 
     if self.read_holds(context) == self.held {
@@ -399,57 +373,20 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       self.main_menu.close_saves();
     }
 
-    // The player's HUD over the actor's own view, never over the menu or a view taken elsewhere, its crosshair opened
-    // through the lens the world is drawn with: the firearm in hand from the frame, the rest from the models the
-    // running game subscribes to.
-    let half_width_tangent: f32 = Self::get_half_width_tangent(context.window);
     let pace: Option<LoopPace> = simulation.map(GameSimulation::get_pace);
-    let is_actor_view: bool = context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor;
     let latest: Option<Arc<LoopFrame<GameFrame>>> = simulation
       .and_then(|simulation| simulation.get_loop().get_snapshots().read(now))
       .map(|frames| frames.latest);
-    let weapon: Option<Arc<LoopModel<Option<GameWeaponModel>>>> =
-      running.and_then(|running| running.get_hud_models().get_weapon());
-    let condition: Option<Arc<LoopModel<Option<GameConditionModel>>>> =
-      running.and_then(|running| running.get_hud_models().get_condition());
-    let carried: Option<Arc<LoopModel<GameInventoryModel>>> =
-      running.and_then(|running| running.get_hud_models().get_inventory());
-    let searched: Option<Arc<LoopModel<Option<GameSearchModel>>>> = running.and_then(GameRunning::get_search);
-    let carried_model: Option<&GameInventoryModel> = carried.as_ref().map(|carried| &carried.model);
-    let searched_model: Option<&GameSearchModel> = searched.as_ref().and_then(|searched| searched.model.as_ref());
-    let hud: Option<UiHud> = running.filter(|_| !is_menu && is_actor_view).and_then(|running| {
-      GameHud::create(
-        GameHudFrame {
-          hand: latest.as_deref().and_then(|frame| frame.state.hand.as_ref()),
-          weapon: weapon.as_ref().and_then(|weapon| weapon.model.as_ref()),
-          condition: condition.as_ref().and_then(|condition| condition.model.as_ref()),
-          quick: carried_model.map_or(&[], |carried| &carried.quick),
-        },
-        (running.get_crosshair(), half_width_tangent),
-      )
+    let mut player: Option<GamePlayerOverlay> = running.and_then(|running| {
+      running.get_screens().create_overlay(GamePlayerFrame {
+        hand: latest.as_deref().and_then(|frame| frame.state.hand.as_ref()),
+        is_menu,
+        is_actor_view: context.flow.get_camera_manager().get_view_target() == GameViewTarget::Actor,
+        half_width_tangent: Self::get_half_width_tangent(context.window),
+        catalog: host.map(|host| host.get_items().as_ref()),
+        icons: &self.item_icons,
+      })
     });
-    // The open window over the models it shows, whatever the view, as the key that opened it is the player's: the
-    // inventory, or a holder searched while its model is not refused.
-    let screen: Option<GameScreen> = running.filter(|_| !is_menu).and_then(GameRunning::get_screen);
-    let inventory: Option<UiInventory> =
-      carried_model
-        .filter(|_| screen == Some(GameScreen::Inventory))
-        .map(|carried| {
-          GameInventoryWindow::create(carried, host.map(|host| host.get_items().as_ref()), &self.item_icons)
-        });
-    let search: Option<UiSearch> = match screen {
-      Some(GameScreen::Search { .. }) => searched_model
-        .zip(carried_model)
-        .map(|(searched, carried)| GameSearchWindow::create(searched, carried)),
-      _ => None,
-    };
-    let mut overlay: Option<GamePlayerOverlay> =
-      (hud.is_some() || inventory.is_some() || search.is_some()).then(|| GamePlayerOverlay {
-        hud,
-        inventory,
-        search,
-        asked: Vec::new(),
-      });
 
     let (main_menu, saves): (Option<&mut UiMainMenu>, Option<&mut UiSaves>) = match is_menu {
       true => {
@@ -467,7 +404,7 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
         tools: self.tools.lend(),
         main_menu,
         saves,
-        player: overlay.as_mut(),
+        player: player.as_mut(),
       }
       .build(
         &mut self.host,
@@ -482,22 +419,14 @@ impl GameLayer<GameLayerContext<'_>> for GameOverlay {
       )
     };
 
-    // What the window was clicked for, read against the inventory or the holder it showed, sent as the player's
-    // commands, refused only as every player command is, or by the inventory, which the loop logs; its close button
-    // closes it.
-    if let Some(overlay) = overlay {
-      let searched: Option<ObjectId> = searched_model.map(|searched| searched.holder);
-
-      if overlay.asked.iter().any(|ask| ask.is_close()) {
-        self.close_screen(context);
-      }
-
-      for command in overlay
-        .asked
-        .into_iter()
-        .filter_map(|ask| Self::read_window_ask(ask, carried_model, searched))
-      {
-        context.send_player(GameControl::Inventory(command));
+    // What the player's window was clicked for; a command is refused only as every player command is, or by the state,
+    // which the loop logs.
+    for ask in player.into_iter().flat_map(|player| player.asked) {
+      match ask {
+        GamePlayerAsk::Control(control) => {
+          context.send_player(control);
+        }
+        GamePlayerAsk::Close => self.close_screen(context),
       }
     }
 

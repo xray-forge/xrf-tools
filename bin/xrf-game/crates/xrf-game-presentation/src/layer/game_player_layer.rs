@@ -16,7 +16,6 @@ use crate::layer::game_player_act::GamePlayerAct;
 use crate::layer::game_player_input::GamePlayerInput;
 use crate::layer::game_player_situation::GamePlayerSituation;
 use crate::layer::game_player_taken::GamePlayerTaken;
-use crate::screen::game_screen::GameScreen;
 use crate::view::game_camera_manager::GameCameraManager;
 
 /// Game itself as the bottom layer, taking what no layer above kept through `GamePlayerInput`. Each frame it checks the
@@ -68,9 +67,8 @@ impl GamePlayerLayer {
         GamePlayerAct::OpenInventory => {
           if context.server.get_stage() == GameFlowStage::Playing
             && let Some(running) = context.flow.get_running_mut()
-            && let Some(simulation) = context.server.get_simulation()
           {
-            running.open_screen(GameScreen::Inventory, simulation);
+            running.get_screens_mut().open_inventory();
           }
         }
       }

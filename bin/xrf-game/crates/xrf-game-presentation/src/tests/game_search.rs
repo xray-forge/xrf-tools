@@ -1,77 +1,20 @@
-//! Searching boxes and bodies: what the search read offers, the search screen's close rule, the use key and the search
-//! its use tells opening the window, and the window's commands.
+//! Searching boxes and bodies: what the search read offers, and the search window and what its clicks ask.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use xrf_game_inventory::{
-  HolderSearch, Inventory, InventoryCommand, InventoryConfig, ItemConfig, ItemConfigs, ItemPlace,
-};
-use xrf_game_loop::{LoopModel, LoopModelRead};
-use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectPlace, ObjectRecord, ObjectRegistry};
-use xrf_game_state::fixtures::fixture_states::{player_id, record, state, static_data_mut};
-use xrf_game_state::{GameEvent, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState};
+use xrf_game_inventory::{Inventory, InventoryCommand, ItemPlace};
+use xrf_game_loop::LoopModelRead;
+use xrf_game_objects::{ObjectBox, ObjectCreature, ObjectId, ObjectRegistry};
+use xrf_game_state::fixtures::fixture_states::player_id;
+use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel, GameSearchModel, GameSearchModelRead, GameState};
 use xrf_game_ui::{UiSearch, UiSearchAction};
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
 
-use crate::screen::game_screen::GameScreen;
+use crate::screen::game_player_ask::GamePlayerAsk;
 use crate::screen::game_search_window::GameSearchWindow;
-
-/// A rifle for slot 3.
-const RIFLE: &str = "wpn_test";
-
-/// The test game knowing `RIFLE`, its player alive and online; stalker 0, standing on the player, alive.
-fn game() -> GameState {
-  let mut game: GameState = state();
-  let rifle: ItemConfig = ItemConfig {
-    slot: Some(InventoryConfig::RIFLE_SLOT),
-    ..ItemConfig::default()
-  };
-
-  static_data_mut(&mut game).items = Arc::new(ItemConfigs::new([(String::from(RIFLE), ClsId::WpAk74, rifle)]));
-
-  let objects: &mut ObjectRegistry = &mut game.world.objects;
-
-  objects.set_creature(player_id(), ObjectCreature { health: 1.0 });
-  objects.set_creature(ObjectId::of_index(0), ObjectCreature { health: 1.0 });
-  objects.bring_online(player_id(), 0);
-
-  game
-}
-
-/// Creates an online object of `section` and `class` `ahead` metres along +Z of the player, on its level.
-fn create(game: &mut GameState, (section, class): (&str, ClsId), ahead: f32) -> ObjectId {
-  let objects: &mut ObjectRegistry = &mut game.world.objects;
-  let standing: ObjectPlace = objects.get_place(player_id()).expect("the player stands somewhere");
-  let id: ObjectId = objects
-    .create(
-      ObjectRecord {
-        section: String::from(section),
-        ..record(
-          String::from("holder"),
-          class,
-          standing.position + Vec3::Z * ahead,
-          ObjectRecord::NO_SPAWN_ID,
-        )
-      },
-      standing.level,
-    )
-    .expect("an id");
-
-  objects.bring_online(id, 0);
-
-  id
-}
-
-/// Creates a rifle and hands it to `holder`.
-fn rifle_in(game: &mut GameState, holder: ObjectId) -> ObjectId {
-  let rifle: ObjectId = create(game, (RIFLE, ClsId::WpAk74), 0.0);
-
-  game.world.objects.transfer(rifle, Some(holder), 0);
-
-  rifle
-}
+use crate::tests::fixtures::{RIFLE, armed_game, create, inventory_box, rifle_in};
 
 /// Creates a stalker of `health` `ahead` metres along +Z.
 fn stalker(game: &mut GameState, health: f32, ahead: f32) -> ObjectId {
@@ -82,18 +25,9 @@ fn stalker(game: &mut GameState, health: f32, ahead: f32) -> ObjectId {
   id
 }
 
-/// Creates an inventory box with `row` `ahead` metres along +Z.
-fn inventory_box(game: &mut GameState, row: ObjectBox, ahead: f32) -> ObjectId {
-  let id: ObjectId = create(game, ("inventory_box", ClsId::SInvBox), ahead);
-
-  game.world.objects.set_box(id, row);
-
-  id
-}
-
 #[test]
 fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
-  let mut game: GameState = game();
+  let mut game: GameState = armed_game();
   let open: ObjectId = inventory_box(&mut game, ObjectBox::default(), 1.0);
   let closed: ObjectId = inventory_box(
     &mut game,
@@ -143,7 +77,7 @@ fn offers_open_boxes_and_dead_bodies_within_reach_with_what_they_hold() {
 
 #[test]
 fn offers_a_holder_without_asking_the_search_guard_which_is_asked_as_an_item_moves() {
-  let mut game: GameState = game();
+  let mut game: GameState = armed_game();
   let open: ObjectId = inventory_box(&mut game, ObjectBox::default(), 1.0);
   let asked: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
   let counted: Arc<AtomicUsize> = Arc::clone(&asked);
@@ -173,40 +107,11 @@ fn offers_a_holder_without_asking_the_search_guard_which_is_asked_as_an_item_mov
 }
 
 #[test]
-fn keeps_a_search_screen_open_until_its_read_refuses_the_holder() {
-  let holder: ObjectId = ObjectId::of_index(3);
-  let latest = |model: Option<GameSearchModel>| LoopModel { tick: 1, model };
-  let screen: GameScreen = GameScreen::Search { holder };
-
-  assert!(screen.is_open_over(Some(&latest(Some(searchable(holder, Vec3::Z))))));
-  assert!(!screen.is_open_over(Some(&latest(None))));
-  assert!(screen.is_open_over(None), "open until the loop took its subscription");
-  assert!(GameScreen::Inventory.is_open_over(None));
-}
-
-#[test]
-fn the_players_search_alone_opens_its_window() {
-  let holder: ObjectId = ObjectId::of_index(3);
-  let other: ObjectId = ObjectId::of_index(0);
-  let told = |owner: ObjectId| GameEvent::Search(HolderSearch { owner, holder });
-
-  assert_eq!(
-    GameScreen::find_opened(&told(player_id()), player_id()),
-    Some(GameScreen::Search { holder })
-  );
-  assert_eq!(
-    GameScreen::find_opened(&told(other), player_id()),
-    None,
-    "another creature's search opens nothing"
-  );
-}
-
-#[test]
-fn turns_the_windows_clicks_into_searches_of_its_holder() {
-  let holder: ObjectId = ObjectId::of_index(3);
+fn shows_both_sides_and_turns_each_click_into_a_search_of_its_holder() {
   let searched: GameSearchModel = GameSearchModel {
+    name: String::from("box"),
+    position: Vec3::Z,
     items: vec![item(12, None), item(14, None)],
-    ..searchable(holder, Vec3::Z)
   };
   let carried: GameInventoryModel = GameInventoryModel {
     items: vec![item(13, Some(ItemPlace::Ruck))],
@@ -215,35 +120,31 @@ fn turns_the_windows_clicks_into_searches_of_its_holder() {
     ..GameInventoryModel::default()
   };
   let window: UiSearch = GameSearchWindow::create(&searched, &carried);
-  let read = |action: UiSearchAction| GameSearchWindow::read(action, searched.holder);
 
   assert_eq!(window.title, "box");
   assert_eq!(window.weight, "0.5 of 50.0 kg");
   assert_eq!(window.carried.iter().map(|item| item.id).collect::<Vec<_>>(), [13]);
   assert_eq!(window.searched.iter().map(|item| item.id).collect::<Vec<_>>(), [12, 14]);
-  assert_eq!(
-    read(UiSearchAction::Take { item: 14 }),
-    Some(InventoryCommand::Take { item: 14 })
-  );
-  assert_eq!(
-    read(UiSearchAction::TakeAll),
-    Some(InventoryCommand::TakeAll { holder: 3 }),
-    "one command, whatever the window shows"
-  );
-  assert_eq!(
-    read(UiSearchAction::Put { item: 13 }),
-    Some(InventoryCommand::Put { holder: 3, item: 13 })
-  );
-  assert_eq!(read(UiSearchAction::Close), None);
-}
 
-fn searchable(holder: ObjectId, position: Vec3) -> GameSearchModel {
-  GameSearchModel {
-    holder,
-    name: String::from("box"),
-    position,
-    items: Vec::new(),
+  for (action, command) in [
+    (UiSearchAction::Take { item: 14 }, InventoryCommand::Take { item: 14 }),
+    (UiSearchAction::TakeAll, InventoryCommand::TakeAll { holder: 3 }),
+    (
+      UiSearchAction::Put { item: 13 },
+      InventoryCommand::Put { holder: 3, item: 13 },
+    ),
+  ] {
+    assert_eq!(
+      GameSearchWindow::read(action, ObjectId::of_index(3)),
+      GamePlayerAsk::Control(GameControl::Inventory(command)),
+      "{action:?}"
+    );
   }
+
+  assert_eq!(
+    GameSearchWindow::read(UiSearchAction::Close, ObjectId::of_index(3)),
+    GamePlayerAsk::Close
+  );
 }
 
 fn item(id: u64, place: Option<ItemPlace>) -> GameItemModel {

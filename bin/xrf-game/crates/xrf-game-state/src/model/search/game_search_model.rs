@@ -1,4 +1,3 @@
-use xrf_game_objects::ObjectId;
 use xrf_math::glam::Vec3;
 
 use crate::model::inventory::game_item_model::GameItemModel;
@@ -8,7 +7,6 @@ use crate::model::inventory::game_item_model::GameItemModel;
 /// as items move.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GameSearchModel {
-  pub holder: ObjectId,
   /// Its record's name, else its section, which titles the search window.
   pub name: String,
   /// Where it stands in engine space.

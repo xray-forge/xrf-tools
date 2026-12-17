@@ -2,8 +2,9 @@
 //! their place beside what the tools lend, and all of it with no tools, through the seam's do-nothing hooks alone.
 
 use xrf_game_devtools::{DevtoolsBuild, DevtoolsLayer};
+use xrf_game_objects::ObjectId;
 use xrf_game_overlay::{OverlayBuild, OverlayHolds, OverlayHost, OverlayLoading};
-use xrf_game_presentation::{GameOverlayContent, GameOverlayTools, GamePlayerOverlay};
+use xrf_game_presentation::{GameOverlayContent, GameOverlayTools, GamePlayerOverlay, GamePlayerWindow};
 use xrf_game_ui::{UiHud, UiInventory, UiMainMenu, UiMainMenuItem, UiSearch};
 use xrf_renderer_contract::RenderUiOverlayVertex;
 
@@ -223,11 +224,14 @@ fn builds_the_hud_the_inventory_and_the_search_window_with_no_tools() {
     ..GamePlayerOverlay::default()
   };
   let mut inventory: GamePlayerOverlay = GamePlayerOverlay {
-    inventory: Some(UiInventory::default()),
+    window: Some(GamePlayerWindow::Inventory(UiInventory::default())),
     ..GamePlayerOverlay::default()
   };
   let mut search: GamePlayerOverlay = GamePlayerOverlay {
-    search: Some(UiSearch::default()),
+    window: Some(GamePlayerWindow::Search {
+      holder: ObjectId::of_index(3),
+      search: UiSearch::default(),
+    }),
     ..GamePlayerOverlay::default()
   };
 

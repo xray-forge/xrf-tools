@@ -138,7 +138,10 @@ impl UiInventoryView {
           .on_hover_text(format!("Put in quick slot {slot}"))
           .clicked()
         {
-          clicked = Some(UiInventoryAction::SetQuick { slot, item: item.id });
+          clicked = Some(UiInventoryAction::SetQuick {
+            slot,
+            section: item.section.clone(),
+          });
         }
       }
     }

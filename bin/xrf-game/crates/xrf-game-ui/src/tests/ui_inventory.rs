@@ -62,9 +62,15 @@ fn shows_use_and_quick_slot_buttons_for_eatables_alone_drop_for_all_and_emptying
 }
 
 #[test]
-fn answers_each_click_with_the_item_or_slot_it_names() {
+fn answers_each_click_with_the_item_section_or_slot_it_names() {
   assert_eq!(click(show, "Use"), [UiInventoryAction::Use { item: 13 }]);
-  assert_eq!(click(show, "3"), [UiInventoryAction::SetQuick { slot: 3, item: 13 }]);
+  assert_eq!(
+    click(show, "3"),
+    [UiInventoryAction::SetQuick {
+      slot: 3,
+      section: String::from("bread")
+    }]
+  );
   assert_eq!(click(show, "x"), [UiInventoryAction::ClearQuick { slot: 2 }]);
   assert_eq!(click(show, "Close window"), [UiInventoryAction::Close]);
 }

@@ -18,7 +18,7 @@ files, which are `play/` here while the root's `run/` keeps the assembly.
 | `console/`    | The game console over the server's, presentation's own commands, the lends a line runs against, lines in flight. |
 | `read/`       | The camera's readings.                                                                                           |
 | `input/`      | Key bindings, the player's actions, window input and the window takeover, the background pause.                  |
-| `screen/`     | The player's screens: main menu, saves, inventory and search windows, and the player's overlay.                  |
+| `screen/`     | The main menu, its saves, and the player's screens over the game: the HUD, the one open, its window and clicks.  |
 | `overlay/`    | The one egui host over the view, with the player's half and the hooks the tools lend theirs through.             |
 | `load/`       | The parts read beside the server's loads and the loading view.                                                   |
 | `screenshot/` | Screenshots as play asks for them: kind, place, ask, answer and the taker the root assembles.                    |

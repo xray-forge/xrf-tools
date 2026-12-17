@@ -1,35 +1,71 @@
-use xrf_game_inventory::HolderSearch;
-use xrf_game_loop::LoopModel;
-use xrf_game_objects::ObjectId;
-use xrf_game_state::{GameEvent, GameSearchModel};
+use std::sync::Arc;
 
-/// A player's screen taking clicks over the game, one at a time, as X-Ray's actor menu shows one mode at a time.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+use xrf_game_inventory::HolderSearch;
+use xrf_game_loop::{GameLoop, LoopModel, LoopSubscription};
+use xrf_game_objects::ObjectId;
+use xrf_game_state::{GameInventoryModel, GameSearchModel, GameSearchModelRead, GameState};
+
+use crate::screen::game_inventory_window::GameInventoryWindow;
+use crate::screen::game_player_frame::GamePlayerFrame;
+use crate::screen::game_player_window::GamePlayerWindow;
+use crate::screen::game_search_window::GameSearchWindow;
+
+/// A player's screen open over the game with what it needs while it is, one at a time, as X-Ray's actor menu shows one
+/// mode at a time.
+#[derive(Debug)]
 pub(crate) enum GameScreen {
-  /// The player's own inventory, opened by its `inventory` key.
+  /// The player's own inventory.
   Inventory,
-  /// A box or a body searched beside the player's inventory, opened as the loop tells the player's use key met it
-  /// (X-Ray's dead body search mode).
-  Search { holder: ObjectId },
+  /// A box or a body searched beside the player's inventory (X-Ray's dead body search mode), its model subscribed to
+  /// while it is searched.
+  Search {
+    holder: ObjectId,
+    model: LoopSubscription<Option<GameSearchModel>>,
+  },
 }
 
 impl GameScreen {
-  /// Returns the screen `event` opens for `player`: the search window over the holder the player's use met; `None` for
-  /// any other event, another creature's search among them.
-  pub(crate) fn find_opened(event: &GameEvent, player: ObjectId) -> Option<Self> {
-    match event {
-      GameEvent::Search(HolderSearch { owner, holder }) if *owner == player => Some(Self::Search { holder: *holder }),
-      _ => None,
+  /// Creates the screen of `search`, subscribing to its holder in `game_loop`.
+  pub(crate) fn search(search: HolderSearch, game_loop: &GameLoop<GameState>) -> Self {
+    let HolderSearch { owner, holder } = search;
+
+    Self::Search {
+      holder,
+      model: game_loop.subscribe(GameSearchModelRead { owner, holder }),
     }
   }
 
-  /// Returns whether the screen may stay open beside `searched`, the latest model of the holder its search subscribed
-  /// to: the inventory always, a search screen until its read refuses the holder, out of reach (X-Ray's
-  /// `CUIActorMenu::CheckDistance`) or by the search rule, and while the loop has yet to take the subscription.
-  pub(crate) fn is_open_over(self, searched: Option<&LoopModel<Option<GameSearchModel>>>) -> bool {
+  /// Returns whether the screen can no longer stay open: a search once its read refuses the holder, out of reach
+  /// (X-Ray's `CUIActorMenu::CheckDistance`) or by the search rule; one whose subscription the loop has yet to take
+  /// stays.
+  pub(crate) fn is_gone(&self) -> bool {
     match self {
-      Self::Inventory => true,
-      Self::Search { .. } => searched.is_none_or(|searched| searched.model.is_some()),
+      Self::Inventory => false,
+      Self::Search { model, .. } => model.get_latest().is_some_and(|latest| latest.model.is_none()),
+    }
+  }
+
+  /// Creates the screen's window beside what the player `carried`, items pictured as `frame` lends them; `None` while
+  /// a search has no model of its holder.
+  pub(crate) fn create_window(
+    &self,
+    carried: &GameInventoryModel,
+    frame: GamePlayerFrame<'_>,
+  ) -> Option<GamePlayerWindow> {
+    match self {
+      Self::Inventory => Some(GamePlayerWindow::Inventory(GameInventoryWindow::create(
+        carried,
+        frame.catalog,
+        frame.icons,
+      ))),
+      Self::Search { holder, model } => {
+        let latest: Arc<LoopModel<Option<GameSearchModel>>> = model.get_latest()?;
+
+        Some(GamePlayerWindow::Search {
+          holder: *holder,
+          search: GameSearchWindow::create(latest.model.as_ref()?, carried),
+        })
+      }
     }
   }
 }

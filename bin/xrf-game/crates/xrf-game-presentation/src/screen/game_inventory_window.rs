@@ -1,13 +1,14 @@
 use xrf_game_inventory::{InventoryCommand, QuickSlots};
-use xrf_game_state::{GameInventoryModel, GameItemModel};
+use xrf_game_state::{GameControl, GameInventoryModel, GameItemModel};
 use xrf_game_ui::{UiInventory, UiInventoryAction, UiInventoryItem, UiInventoryQuick, UiItemPicture};
 
 use crate::catalog::game_catalog_item::GameCatalogItem;
 use crate::catalog::game_item_catalog::GameItemCatalog;
 use crate::catalog::game_item_icons::GameItemIcons;
+use crate::screen::game_player_ask::GamePlayerAsk;
 
-/// The player's inventory window over its model: `xrf-game-ui`'s model of it, and the inventory command each click
-/// asks for.
+/// The player's inventory window over its model: `xrf-game-ui`'s model of it, and what each click asks of the
+/// game.
 pub(crate) struct GameInventoryWindow;
 
 impl GameInventoryWindow {
@@ -38,25 +39,18 @@ impl GameInventoryWindow {
     }
   }
 
-  /// The command `action` asks of the player's inventory as the window showed `inventory`; `None` for closing, which is
-  /// the window's, and for a quick slot set from an item no longer held.
-  pub(crate) fn read(action: UiInventoryAction, inventory: &GameInventoryModel) -> Option<InventoryCommand> {
-    match action {
-      UiInventoryAction::Use { item } => Some(InventoryCommand::Use { item }),
-      UiInventoryAction::Drop { item } => Some(InventoryCommand::Drop { item }),
-      UiInventoryAction::SetQuick { slot, item } => {
-        inventory
-          .items
-          .iter()
-          .find(|held| held.id.get_raw() == item)
-          .map(|held| InventoryCommand::SetQuick {
-            slot,
-            section: Some(held.section.clone()),
-          })
-      }
-      UiInventoryAction::ClearQuick { slot } => Some(InventoryCommand::SetQuick { slot, section: None }),
-      UiInventoryAction::Close => None,
-    }
+  /// What `action` asks of the player's inventory.
+  pub(crate) fn read(action: UiInventoryAction) -> GamePlayerAsk {
+    GamePlayerAsk::Control(GameControl::Inventory(match action {
+      UiInventoryAction::Use { item } => InventoryCommand::Use { item },
+      UiInventoryAction::Drop { item } => InventoryCommand::Drop { item },
+      UiInventoryAction::SetQuick { slot, section } => InventoryCommand::SetQuick {
+        slot,
+        section: Some(section),
+      },
+      UiInventoryAction::ClearQuick { slot } => InventoryCommand::SetQuick { slot, section: None },
+      UiInventoryAction::Close => return GamePlayerAsk::Close,
+    }))
   }
 
   /// The row of `item`, named, pictured and described as `catalog` lists its section, else by its section alone.

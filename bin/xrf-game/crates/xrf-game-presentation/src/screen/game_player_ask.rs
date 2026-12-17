@@ -1,18 +1,11 @@
-use xrf_game_ui::{UiInventoryAction, UiSearchAction};
+use xrf_game_state::GameControl;
 
-/// A click in one of the player's screens, which the game turns into commands after the build that took it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a click in one of the player's windows asks of the game, whole as the window is read: nothing more is looked up
+/// to carry it out.
+#[derive(Clone, Debug, PartialEq)]
 pub enum GamePlayerAsk {
-  Inventory(UiInventoryAction),
-  Search(UiSearchAction),
-}
-
-impl GamePlayerAsk {
-  /// Returns whether it asks its screen closed, by the window's close button.
-  pub(crate) fn is_close(self) -> bool {
-    matches!(
-      self,
-      Self::Inventory(UiInventoryAction::Close) | Self::Search(UiSearchAction::Close)
-    )
-  }
+  /// Tell the player's creature `control`.
+  Control(GameControl),
+  /// Close the window's screen, by its close button.
+  Close,
 }

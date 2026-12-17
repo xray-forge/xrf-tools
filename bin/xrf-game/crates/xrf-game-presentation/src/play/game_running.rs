@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use xrf_audio::AudioServer;
 use xrf_game_contract::MovementHeading;
-use xrf_game_loop::{LoopEvent, LoopModel, LoopSubscription};
+use xrf_game_loop::LoopEvent;
 use xrf_game_objects::ObjectId;
 use xrf_game_platform::PlatformEvent;
 use xrf_game_server::{GameServerEntered, GameServerOpened, GameSimulation};
 use xrf_game_settings::{GameAudioSettings, GameInputSettings, GameSettings};
-use xrf_game_state::{GameEvent, GameSearchModel, GameSearchModelRead};
+use xrf_game_state::GameEvent;
 use xrf_game_weapons::WeaponEventKind;
 use xrf_level_source::LevelEnvironment;
 use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
@@ -15,8 +15,6 @@ use xrf_world::{WorldHostCamera, WorldLevelSource, WorldOneShotSounds};
 use crate::console::context::game_console_game::GameConsoleGame;
 use crate::console::context::game_console_music::GameConsoleMusic;
 use crate::console::context::game_console_weather::GameConsoleWeather;
-use crate::hud::game_crosshair_config::GameCrosshairConfig;
-use crate::hud::game_hud_models::GameHudModels;
 use crate::input::game_binding_press::GameBindingPress;
 use crate::input::game_bindings::GameBindings;
 use crate::input::game_controls::GameControls;
@@ -24,7 +22,7 @@ use crate::load::game_presentation_host::GamePresentationHost;
 use crate::load::game_presentation_load::GamePresentationLoad;
 use crate::load::game_presentation_start::GamePresentationStart;
 use crate::render::game_view::GameView;
-use crate::screen::game_screen::GameScreen;
+use crate::screen::game_player_screens::GamePlayerScreens;
 use crate::sound::game_sound_cues::GameSoundCues;
 use crate::view::camera_effects::game_camera_effects::GameCameraEffects;
 use crate::view::game_camera_manager::GameCameraManager;
@@ -38,7 +36,7 @@ use crate::weather::game_weather_names::GameWeatherNames;
 
 /// Running game on the main thread as presentation shows it, beside the server's simulation of it, which each call
 /// needing the loop is lent: level weather, key bindings (tree controls with player bindings over them), event
-/// playback (the sounds the loop chose, the player's shots and the search screen), the HUD and the player's screens,
+/// playback (the sounds the loop chose, the player's shots and the search screen), the player's HUD and screens,
 /// and the host kept for later levels. The server joins the loop before it is dropped.
 pub struct GameRunning {
   /// Weather of the shown level, owned by presentation, not the loop.
@@ -58,15 +56,8 @@ pub struct GameRunning {
   object_visuals: Arc<GameObjectVisuals>,
   /// The player's first-person hands and weapon, shared with both world providers.
   player_hud: Arc<GamePlayerHud>,
-  /// The HUD's crosshair, drawn by the overlay.
-  crosshair: GameCrosshairConfig,
-  /// The player's screen open over the game, such as the inventory window; presentation's, never the loop's, and
-  /// closed with the running game.
-  screen: Option<GameScreen>,
-  /// The models the HUD shows, subscribed to for as long as the game runs.
-  hud_models: GameHudModels,
-  /// The holder the open search screen searches, subscribed to while it is open; `None` with no search screen.
-  search: Option<LoopSubscription<Option<GameSearchModel>>>,
+  /// The player's HUD and the screen open over the game.
+  screens: GamePlayerScreens,
 }
 
 impl GameRunning {
@@ -101,7 +92,7 @@ impl GameRunning {
     camera_manager.get_control_rotation().face(heading);
     camera_manager.set_effects(GameCameraEffects::new(camera_effects));
 
-    let hud_models: GameHudModels = GameHudModels::subscribe(simulation.get_loop(), simulation.get_player());
+    let screens: GamePlayerScreens = GamePlayerScreens::new(crosshair, simulation.get_loop(), simulation.get_player());
     let mut running: Self = Self {
       weather: GameWeather::new(GameWeatherNames::default()),
       sound_cues,
@@ -112,10 +103,7 @@ impl GameRunning {
       camera_manager: Arc::clone(camera_manager),
       object_visuals: Arc::new(object_visuals),
       player_hud: Arc::new(GamePlayerHud::new(weapons, hands)),
-      crosshair,
-      screen: None,
-      hud_models,
-      search: None,
+      screens,
     };
 
     running.show(view, simulation, Arc::new(level), environment.as_deref());
@@ -215,50 +203,14 @@ impl GameRunning {
     &self.object_visuals
   }
 
-  pub(crate) fn get_crosshair(&self) -> &GameCrosshairConfig {
-    &self.crosshair
+  /// Returns the player's HUD and screens.
+  pub(crate) fn get_screens(&self) -> &GamePlayerScreens {
+    &self.screens
   }
 
-  /// Returns the player's screen open over the game; `None` with none.
-  pub(crate) fn get_screen(&self) -> Option<GameScreen> {
-    self.screen
-  }
-
-  /// Opens the player's `screen` over the game: a search screen subscribes to the holder it searches in the loop of
-  /// `simulation`, and any other screen lets that subscription go.
-  pub(crate) fn open_screen(&mut self, screen: GameScreen, simulation: &GameSimulation) {
-    self.search = match screen {
-      GameScreen::Search { holder } => Some(simulation.get_loop().subscribe(GameSearchModelRead {
-        owner: simulation.get_player(),
-        holder,
-      })),
-      GameScreen::Inventory => None,
-    };
-    self.screen = Some(screen);
-  }
-
-  /// Closes the player's screen open over the game, letting a search screen's subscription go.
-  pub(crate) fn close_screen(&mut self) {
-    self.search = None;
-    self.screen = None;
-  }
-
-  /// Returns the models the HUD shows.
-  pub(crate) fn get_hud_models(&self) -> &GameHudModels {
-    &self.hud_models
-  }
-
-  /// Returns the latest model of the holder the open search screen searches; `None` with no search screen or until the
-  /// loop took its subscription.
-  pub(crate) fn get_search(&self) -> Option<Arc<LoopModel<Option<GameSearchModel>>>> {
-    self.search.as_ref()?.get_latest()
-  }
-
-  /// Returns whether the screen open can no longer stay open: a search screen whose holder its read refuses.
-  pub(crate) fn is_screen_gone(&self) -> bool {
-    self
-      .screen
-      .is_some_and(|screen| !screen.is_open_over(self.get_search().as_deref()))
+  /// Returns the player's HUD and screens to open or close one.
+  pub(crate) fn get_screens_mut(&mut self) -> &mut GamePlayerScreens {
+    &mut self.screens
   }
 
   /// Returns the shown level weather as presentation last asked it.
@@ -302,10 +254,8 @@ impl GameRunning {
 
       // A replayed use searched its holder as the session was recorded, whose window's commands the recording keeps, so
       // only live play opens one.
-      if !simulation.get_loop().is_replayed(told.tick)
-        && let Some(screen) = GameScreen::find_opened(&told.event, player)
-      {
-        self.open_screen(screen, simulation);
+      if !simulation.get_loop().is_replayed(told.tick) {
+        self.screens.take_event(&told.event, simulation.get_loop(), player);
       }
 
       match told.event {
