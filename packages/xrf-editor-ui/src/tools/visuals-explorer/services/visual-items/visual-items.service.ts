@@ -11,6 +11,7 @@ import { SYSTEM_LTX_LOGICAL_PATH } from "@xrf/ipc/types/xrf-ltx";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { INVENTORY_ICON_SHEET_REFERENCE } from "@xrf/ipc/types/xrf-sprite";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
+import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
 import { Logger } from "@xrf/logging";
 import { Maybe, Nullable } from "@xrf/types";
 
@@ -21,6 +22,12 @@ import { CommandReporter, TCommandCompletion } from "@/core/operations/lib/comma
 import { SessionRootResource } from "@/core/session/lib/session-root-resource";
 import { describeEquipmentSheet } from "@/core/sprite-equipment/lib";
 import { toVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import {
+  IVisualAddon,
+  listVisualAddons,
+  selectBareBones,
+  selectFittedBones,
+} from "@/tools/visuals-explorer/lib/items/visual-addons";
 import { IVisualItem, listVisualItems } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
@@ -82,6 +89,14 @@ export class VisualItemsService {
     return source?.kind === EAssetSource.ASSET && source.logicalPath === this.opened?.visual ? this.opened : null;
   }
 
+  /** The addons the item on screen can be shown with, none for one that is no weapon. */
+  @Computed()
+  public get addons(): ReadonlyArray<IVisualAddon> {
+    const addons: Maybe<WeaponAddons> = this.item?.sprite.addons;
+
+    return addons ? listVisualAddons(addons, this.visualsService.bones, this.visualsService.hiddenBones) : EMPTY_ARRAY;
+  }
+
   /** Reads the items of what is browsed, unless they are read already; one that failed is read again. */
   @BoundAction()
   public async read(): Promise<void> {
@@ -115,15 +130,21 @@ export class VisualItemsService {
   }
 
   /**
-   * Opens an item's model as its icon, in the cells the configs give it.
+   * Opens an item's model as its icon, in the cells the configs give it, a weapon with nothing attached.
    *
    * @param item - Item to open.
    */
   @BoundAction()
   public async open(item: IVisualItem): Promise<void> {
+    const { addons } = item.sprite;
+
     this.opened = item;
 
-    await this.visualsService.openAsset(item.visual, this.browseService.rootPaths);
+    await this.visualsService.openAsset(
+      item.visual,
+      this.browseService.rootPaths,
+      addons ? selectBareBones(addons) : undefined
+    );
 
     // One that failed, or that another model has taken the place of, leaves the icon as it was.
     if (this.item === item) {
@@ -132,6 +153,17 @@ export class VisualItemsService {
       this.iconService.setSettings(toVisualIconSettings({ ...this.iconService.settings, columns, rows }));
       this.iconService.setShown(true);
     }
+  }
+
+  /**
+   * Fits an addon to the weapon on screen, or takes it off.
+   *
+   * @param addon - Addon of it.
+   * @param isFitted - Whether the weapon is to have it.
+   */
+  @BoundAction()
+  public setAddonFitted(addon: IVisualAddon, isFitted: boolean): void {
+    this.visualsService.setHiddenBones(selectFittedBones(this.visualsService.hiddenBones, addon.slot, isFitted));
   }
 
   /** Reads the sheet's picture, in the flow that adopted it, so a newer sheet cancels it. */

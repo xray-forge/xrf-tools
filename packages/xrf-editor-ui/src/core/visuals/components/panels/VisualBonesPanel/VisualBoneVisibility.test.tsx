@@ -82,6 +82,15 @@ describe("VisualBoneVisibility", () => {
     expect(render.getByRole("button", { name: "magazin" })).toBeInTheDocument();
   });
 
+  it("offers nothing for hidden bones the visual has none of", async () => {
+    const { render, service } = await renderVisibility(["wpn_body"]);
+
+    act(() => service.setHiddenBones(new Set(["wpn_scope"])));
+
+    expect(render.queryByRole("button", { name: "wpn_scope" })).toBeNull();
+    expect(render.queryByRole("button", { name: "Show all" })).toBeNull();
+  });
+
   it("says how to hide a bone while none is selected", async () => {
     const { render } = await renderVisibility();
 

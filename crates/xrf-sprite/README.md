@@ -11,7 +11,8 @@ It sits above [xrf-texture](../xrf-texture/README.md), which reads, fits and wri
 - `EquipmentSpritePacker::pack_sprites` and `EquipmentSpriteUnpacker::unpack_sprites` pack and unpack the inventory icon
   sheet.
 - `EquipmentGridVerifier::find_overlaps` finds overlapping inventory rectangles in resolved LTX.
-- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it.
+- `EquipmentSprite::new_list_from_ltx` lists every section on the sheet, for showing it rather than writing it, a
+  weapon's with the addons it takes ([xrf-weapon](../xrf-weapon/README.md)).
 - `DescriptionSpritePacker::pack_xml_descriptions` and `DescriptionSpriteUnpacker::unpack_xml_descriptions` pack and
   unpack the sheets an XML description lays out, both from a `DescriptionSpriteOptions`.
 

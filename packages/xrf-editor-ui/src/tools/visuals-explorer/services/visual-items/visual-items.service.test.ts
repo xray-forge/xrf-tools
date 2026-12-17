@@ -31,6 +31,7 @@ describe("VisualItemsService", () => {
 
     expect(isComputedProp(service, "items")).toBe(true);
     expect(isComputedProp(service, "item")).toBe(true);
+    expect(isComputedProp(service, "addons")).toBe(true);
   });
 
   it("shows an item opened as its icon, in its own cells", async () => {

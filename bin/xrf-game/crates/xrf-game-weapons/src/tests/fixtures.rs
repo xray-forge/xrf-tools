@@ -29,7 +29,11 @@ misfire_start_prob = 0.01
 misfire_end_prob = 0.2
 condition_shot_dec = 0.001
 scope_status = 2
+scopes_sect = scope_ak74
 silencer_status = 2
+silencer_name = wpn_addon_silencer
+silencer_x = 227
+silencer_y = 12
 grenade_launcher_status = 0
 zoom_enabled = true
 zoom_rotate_time = 0.2
@@ -70,6 +74,11 @@ cam_max_angle = 2
 cam_max_angle_horz = 50
 cam_step_angle_horz = 1
 zoom_cam_dispersion = 0.25
+
+[scope_ak74]
+scope_name = wpn_addon_scope
+scope_x = 47
+scope_y = 0
 
 [wpn_ak74_snd_shoot]
 snd_1_layer = weapons\\ak74_shot, 1.0, 0

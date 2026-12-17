@@ -1,0 +1,1 @@
+mod weapon_addons;

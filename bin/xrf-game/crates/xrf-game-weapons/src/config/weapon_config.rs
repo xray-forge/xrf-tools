@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
+use xrf_weapon::{WeaponAddons, WeaponBoneVisibility};
+
 use crate::config::camera_recoil::CameraRecoil;
-use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_kind::WeaponKind;
 use crate::config::weapon_light::WeaponLight;
@@ -36,11 +37,8 @@ pub struct WeaponConfig {
   /// empty after its first cartridge (`bas_state_reload`).
   pub is_tri_state_reload: bool,
   pub is_empty_close: bool,
-  pub scope_status: WeaponAddonStatus,
-  pub silencer_status: WeaponAddonStatus,
-  pub grenade_launcher_status: WeaponAddonStatus,
-  /// Whether its scopes draw as models of their own over the scope bone (`modular_attachments`).
-  pub is_modular_attachments: bool,
+  /// The addons it takes, and the bones of its model they show.
+  pub addons: WeaponAddons,
   /// Whether it aims down the sights (`zoom_enabled`).
   pub is_zoom_enabled: bool,
   /// Seconds the hands take toward the sights and back, about two fifths of the way in that time
@@ -103,5 +101,12 @@ impl WeaponConfig {
     } else {
       self.condition_queue_shot_dec
     }
+  }
+
+  /// The addon bones of its first-person model shown or hidden, in the order `CWeapon::UpdateHUDAddonsVisibility` sets
+  /// them.
+  pub fn list_addon_bones(&self) -> Vec<WeaponBoneVisibility> {
+    // todo: Weapons carry no attached addons yet, so every attachable addon counts as detached.
+    self.addons.list_bones(|_| false)
   }
 }

@@ -5,13 +5,20 @@ import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { INVENTORY_ICON_GRID_SQUARE_BASE } from "@xrf/ipc/types/xrf-sprite";
+import { EWeaponAddonKind, EWeaponAddonStatus } from "@xrf/ipc/types/xrf-weapon";
 
 import { EPictureBackdrop, PICTURE_BACKDROP_COLORS } from "@/core/render/lib/surface/picture-backdrop";
 import { mockEquipmentSprite } from "@/core/sprite-equipment/fixtures/sprite.mocks";
-import { mockLoadedVisual, mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
+import {
+  mockLoadedVisual,
+  mockSelectedVisual,
+  mockVisualBone,
+  mockVisualDescription,
+} from "@/core/visuals/fixtures/visual.mocks";
 import { VisualLoadService } from "@/core/visuals/services/visual-load";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { renderWithProviders } from "@/fixtures/utils/render";
+import { mockWeaponAddonSlot } from "@/tools/visuals-explorer/fixtures/visual-addons.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
@@ -20,6 +27,7 @@ import {
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
+import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
 
 import { VisualIconPanel } from "./VisualIconPanel";
 
@@ -78,6 +86,47 @@ describe("VisualIconPanel", () => {
 
     expect(render.getByTestId("visual-icon-original")).toBeInTheDocument();
     expect(render.getByRole("img", { name: "wpn_pm" })).toBeInTheDocument();
+  });
+
+  it("opens a weapon without the addons it takes, and fits each by its switch", async () => {
+    const container: Container = mockVisualIconContainer();
+
+    mockIpcCommands({
+      [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(({ source }: { source: AssetSource }) =>
+        mockSelectedVisual({
+          description: mockVisualDescription({
+            bones: ["wpn_scope", "wpn_silencer"].map((name: string) => mockVisualBone({ name })),
+          }),
+          source,
+        })
+      ),
+    });
+
+    const render: RenderResult = renderWithProviders(<VisualIconPanel />, { container });
+
+    await act(async () =>
+      container.get(VisualItemsService).open({
+        isModelFound: true,
+        sprite: mockEquipmentSprite("wpn_ak74", {
+          addons: {
+            slots: [
+              mockWeaponAddonSlot(EWeaponAddonKind.SCOPE, { addons: [{ section: "wpn_addon_scope", x: 47, y: 0 }] }),
+              mockWeaponAddonSlot(EWeaponAddonKind.SILENCER, { status: EWeaponAddonStatus.DISABLED }),
+            ],
+          },
+        }),
+        visual: "meshes\\wpn\\wpn_ak74.ogf",
+      })
+    );
+
+    const { hiddenBoneIndices: bare } = container.get(VisualsService);
+
+    expect(bare).toEqual(new Set([0, 1]));
+    expect(render.getByText("Fits wpn_addon_scope")).toBeInTheDocument();
+    expect(render.queryByLabelText("Silencer")).toBeNull();
+
+    fireEvent.click(render.getByLabelText("Scope"));
+    expect(container.get(VisualsService).hiddenBoneIndices).toEqual(new Set([1]));
   });
 
   it("marks the preset a look is, none once it is changed, and resets to the default", () => {

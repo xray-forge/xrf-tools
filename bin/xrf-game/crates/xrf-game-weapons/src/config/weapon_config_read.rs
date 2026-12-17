@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use xrf_game_config::ConfigReader;
 use xrf_ltx::Ltx;
 use xrf_math::glam::Vec3;
+use xrf_weapon::WeaponAddons;
 
 use crate::config::camera_recoil::CameraRecoil;
-use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_kind::WeaponKind;
@@ -85,10 +85,9 @@ impl WeaponConfig {
       condition_queue_shot_dec: section.read_or("condition_queue_shot_dec", condition_shot_dec),
       is_tri_state_reload: kind != WeaponKind::Magazined && section.read_or("tri_state_reload", false),
       is_empty_close: kind != WeaponKind::Magazined && section.read_or("bas_state_reload", false),
-      scope_status: Self::read_addon_status(section, "scope_status"),
-      silencer_status: Self::read_addon_status(section, "silencer_status"),
-      grenade_launcher_status: Self::read_addon_status(section, "grenade_launcher_status"),
-      is_modular_attachments: section.read_or("modular_attachments", false),
+      addons: WeaponAddons::read(ltx, section.get_name(), &mut |key, problem| {
+        section.push_key(key, problem);
+      }),
       is_zoom_enabled: section.require_or("zoom_enabled", false),
       zoom_rotate_time: section.require_or("zoom_rotate_time", Self::FALLBACK_ZOOM_ROTATE_TIME),
       hud_fov: Self::read_hud_fov(section),
@@ -156,16 +155,6 @@ impl WeaponConfig {
     }
 
     parsed
-  }
-
-  fn read_addon_status(section: &mut ConfigReader<'_, '_>, key: &str) -> WeaponAddonStatus {
-    let number: i32 = section.require_or(key, 0);
-
-    WeaponAddonStatus::from_number(number).unwrap_or_else(|| {
-      section.push_key(key, format!("{number} is no addon status: give 0, 1 or 2"));
-
-      WeaponAddonStatus::Disabled
-    })
   }
 
   fn read_sounds(section: &str, ltx: &Ltx) -> BTreeMap<String, WeaponSound> {

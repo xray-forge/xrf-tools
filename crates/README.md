@@ -76,6 +76,7 @@ README is also its crate's rustdoc page.
 | [xrf-sprite](xrf-sprite/README.md)                 | Pack, unpack and check UI and inventory sprite sheets       |
 | [xrf-texture](xrf-texture/README.md)               | Build texture recipes and bump pairs, read and fit images   |
 | [xrf-visual](xrf-visual/README.md)                 | Prepare OGF geometry and animation data for viewers         |
+| [xrf-weapon](xrf-weapon/README.md)                 | Read the addons a weapon takes and the bones that show them |
 
 ### Rendering
 

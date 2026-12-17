@@ -1,5 +1,6 @@
 import { inject, Injectable, OnProvision } from "@wirestate/core";
 import { BoundAction, Computed, Observable } from "@wirestate/mobx";
+import { EMPTY_SET } from "@xrf/collections";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
 import { SelectedObjectDescription } from "@xrf/ipc/types/xrf-editor-visuals";
 import { Vector3d } from "@xrf/ipc/types/xrf-math";
@@ -23,6 +24,7 @@ interface IVisualOpenAttempt {
   source: AssetSource;
   roots: Array<Nullable<string>>;
   asset: Nullable<string>;
+  hiddenBones: ReadonlySet<string>;
 }
 
 /**
@@ -42,7 +44,7 @@ export class VisualsService extends VisualInspectionService {
    * Bones the viewport collapses, by name.
    */
   @Observable()
-  public hiddenBones: ReadonlySet<string> = new Set();
+  public hiddenBones: ReadonlySet<string> = EMPTY_SET;
 
   /**
    * @returns How the model stands, which here is whichever motion the motions panel is playing.
@@ -169,7 +171,17 @@ export class VisualsService extends VisualInspectionService {
   /** Brings every collapsed bone back, which is what a model looks like before anything is turned off. */
   @BoundAction()
   public showAllBones(): void {
-    this.hiddenBones = new Set();
+    this.hiddenBones = EMPTY_SET;
+  }
+
+  /**
+   * Collapses these bones and no others.
+   *
+   * @param names - Bone names to collapse; one the model has no bone of hides nothing.
+   */
+  @BoundAction()
+  public setHiddenBones(names: ReadonlySet<string>): void {
+    this.hiddenBones = names;
   }
 
   /**
@@ -190,10 +202,15 @@ export class VisualsService extends VisualInspectionService {
    *
    * @param logicalPath - Engine identity of the visual, as the listing reported it.
    * @param roots - Roots searched ahead of the project's own, usually the browsed one.
+   * @param hiddenBones - Names of the bones it opens without.
    */
   @BoundAction()
-  public async openAsset(logicalPath: string, roots: Array<Nullable<string>>): Promise<void> {
-    await this.open({ kind: EAssetSource.ASSET, logicalPath }, roots);
+  public async openAsset(
+    logicalPath: string,
+    roots: Array<Nullable<string>>,
+    hiddenBones?: ReadonlySet<string>
+  ): Promise<void> {
+    await this.open({ kind: EAssetSource.ASSET, logicalPath }, roots, null, hiddenBones);
   }
 
   /**
@@ -204,7 +221,7 @@ export class VisualsService extends VisualInspectionService {
     const attempt: Nullable<IVisualOpenAttempt> = this.attempt;
 
     if (attempt) {
-      await this.open(attempt.source, attempt.roots, attempt.asset);
+      await this.open(attempt.source, attempt.roots, attempt.asset, attempt.hiddenBones);
     }
   }
 
@@ -222,14 +239,17 @@ export class VisualsService extends VisualInspectionService {
    * @param source - Visual source to open.
    * @param roots - Roots searched ahead of the project's own.
    * @param asset - Asset the roots is centred on, whose own tree is searched first.
+   * @param hiddenBones - Names of the bones it opens without, none of them another model's.
    */
   private async open(
     source: AssetSource,
     roots: Array<Nullable<string>> = [],
-    asset: Nullable<string> = null
+    asset: Nullable<string> = null,
+    hiddenBones: ReadonlySet<string> = EMPTY_SET
   ): Promise<void> {
     // Recorded before the read rather than after it, so a retry repeats the request even when the read never returns.
-    this.attempt = { asset, roots, source };
+    this.attempt = { asset, hiddenBones, roots, source };
+    this.hiddenBones = hiddenBones;
 
     // A motion belongs to the skeleton it was baked against, and the backend has just parked a different selection.
     this.motionService.clear();

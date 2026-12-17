@@ -33,6 +33,7 @@ export function mockEquipmentSprite(
     claim: EEquipmentSlotClaim.PROBABLE,
     kind: EEquipmentItemKind.OTHER,
     visual: null,
+    addons: null,
     customIcon: null,
     origin: null,
     x: 0,

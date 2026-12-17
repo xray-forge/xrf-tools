@@ -17,7 +17,7 @@ fn resolved(source: &str) -> Ltx {
 fn sprite_for(source: &str, section: &str) -> Option<EquipmentSprite> {
   let ltx: Ltx = resolved(source);
 
-  EquipmentSprite::new_optional_from_section(section, &ltx[section])
+  EquipmentSprite::new_optional_from_section(&ltx, (section, &ltx[section]))
 }
 
 #[test]
@@ -306,5 +306,19 @@ fn sorts_an_item_by_its_kind_before_its_class() {
     kind_of("kind = i_quest\nclass = E_HLMET\n"),
     EquipmentItemKind::Helmet,
     "Expect a kind that places nothing to leave the class to answer"
+  );
+}
+
+#[test]
+fn carries_the_addons_of_a_weapon_alone() {
+  assert_eq!(item_with("class = II_MEDKI\n").addons, None);
+
+  let weapon: EquipmentSprite = item_with(
+    "scope_status = 2\nscopes_sect = scope_item\n\n[scope_item]\nscope_name = scope\nscope_x = 1\nscope_y = 2\n",
+  );
+
+  assert_eq!(
+    weapon.addons.expect("expect a weapon's addons").slots[0].addons[0].section,
+    "scope"
   );
 }

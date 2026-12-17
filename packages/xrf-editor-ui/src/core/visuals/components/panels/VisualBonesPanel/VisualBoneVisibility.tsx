@@ -1,5 +1,6 @@
 import { useInjection } from "@wirestate/react";
 import { EMPTY_SET } from "@xrf/collections";
+import { VisualBone } from "@xrf/ipc/types/xrf-visual";
 import { Nullable } from "@xrf/types";
 import { Chip } from "@xrf/ui/badge";
 import { EditorIconAction } from "@xrf/ui/editor/icon-action";
@@ -24,7 +25,10 @@ export function VisualBoneVisibility(): Nullable<ReactElement> {
   const selected: Nullable<string> = boneControls?.highlightedBone ?? null;
 
   // Addon bones carry their own switch, so listing them again as chips would offer the same action twice.
-  const others: Array<string> = [...hidden].filter((name: string) => !addons.includes(name));
+  const collapsed: Array<string> = bones
+    .map((bone: VisualBone) => bone.name)
+    .filter((name: string) => hidden.has(name));
+  const others: Array<string> = collapsed.filter((name: string) => !addons.includes(name));
 
   if (!bones.length || !boneControls) {
     return null;
@@ -49,7 +53,7 @@ export function VisualBoneVisibility(): Nullable<ReactElement> {
             />
           ) : null}
 
-          {hidden.size ? (
+          {collapsed.length ? (
             <EditorIconAction
               label={"Show all"}
               description={"Shows every bone hidden again"}

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use xrf_game_archive::StateHasher;
 use xrf_math::glam::Vec3;
 use xrf_spawn::ClsId;
+use xrf_weapon::WeaponAddonKind;
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -131,7 +132,9 @@ fn moves_with_each_field_of_a_concern_row() {
     &[
       DigestChange::new("rounds", |weapon| weapon.rounds = 29),
       DigestChange::new("ammo type", |weapon| weapon.ammo_type = 1),
-      DigestChange::new("addon flags", |weapon| weapon.addon_flags = ObjectWeapon::ADDON_SCOPE),
+      DigestChange::new("addon flags", |weapon| {
+        weapon.addon_flags = WeaponAddonKind::Scope.get_flag();
+      }),
     ],
   );
   assert_each_change_digests_apart(

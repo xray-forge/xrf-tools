@@ -9742,6 +9742,7 @@ dependencies = [
  "xrf-game-archive",
  "xrf-math",
  "xrf-spawn",
+ "xrf-weapon",
 ]
 
 [[package]]
@@ -10095,6 +10096,7 @@ dependencies = [
  "xrf-math",
  "xrf-random",
  "xrf-spawn",
+ "xrf-weapon",
 ]
 
 [[package]]
@@ -10978,6 +10980,7 @@ dependencies = [
  "xrf-texture",
  "xrf-units",
  "xrf-vfs",
+ "xrf-weapon",
  "xrf-xml",
 ]
 
@@ -11127,6 +11130,17 @@ dependencies = [
  "xrf-spawn",
  "xrf-testing",
  "xrf-vfs",
+]
+
+[[package]]
+name = "xrf-weapon"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "specta",
+ "xrf-ipc",
+ "xrf-ltx",
+ "xrf-text",
 ]
 
 [[package]]

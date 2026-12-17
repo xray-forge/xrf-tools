@@ -1,20 +1,9 @@
 import { VisualBone } from "@xrf/ipc/types/xrf-visual";
+import { WEAPON_ADDON_KINDS, WeaponAddonKindEntry } from "@xrf/ipc/types/xrf-weapon";
 import { Optional } from "@xrf/types";
 
-/**
- * Bones a weapon hides when its addon is absent.
- *
- * Engine names rather than a convention: `CWeapon` looks these four up by name and hides the ones whose addon status
- * says the part is not attached (`xray-16/src/xrGame/Weapon.cpp:35-38`). Two of them are the grenade launcher:
- * `wpn_launcher` is the current name and `wpn_grenade_launcher` the shadow-of-chernobyl one, and the engine checks
- * both, so a viewer that knew only one would miss half the roster.
- */
-export const ADDON_BONE_NAMES: ReadonlyArray<string> = [
-  "wpn_scope",
-  "wpn_silencer",
-  "wpn_launcher",
-  "wpn_grenade_launcher",
-];
+/** Every bone a weapon's addon hangs from, which the engine hides while the addon is not attached. */
+const ADDON_BONE_NAMES: ReadonlyArray<string> = WEAPON_ADDON_KINDS.flatMap((it: WeaponAddonKindEntry) => it.bones);
 
 /**
  * How many bones the engine's visibility mask reaches.
@@ -74,7 +63,7 @@ export function selectHiddenBoneIndices(bones: Array<VisualBone>, hidden: Readon
  * The addon bones this visual actually carries, in engine order.
  *
  * @param bones - Bones as the visual lists them.
- * @returns Names of `ADDON_BONE_NAMES` present in this skeleton.
+ * @returns Their names.
  */
 export function selectAddonBones(bones: Array<VisualBone>): Array<string> {
   const present: Set<string> = new Set(bones.map((bone: VisualBone) => bone.name));

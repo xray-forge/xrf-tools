@@ -19,6 +19,7 @@ xrf-error = { workspace = true }
 xrf-game-archive = { workspace = true }
 xrf-math = { workspace = true }
 xrf-spawn = { workspace = true }
+xrf-weapon = { workspace = true }
 
 [lints]
 workspace = true

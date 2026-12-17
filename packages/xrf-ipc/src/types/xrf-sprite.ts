@@ -2,6 +2,7 @@
 
 import { JobOutcome } from "#/types/xrf-job";
 import { XrayLogicalPath } from "#/types/xrf-vfs";
+import { WeaponAddons } from "#/types/xrf-weapon";
 
 /** Every item kind, in the order they are listed. */
 export const EQUIPMENT_ITEM_KINDS: Array<EquipmentItemKindEntry> = [
@@ -73,6 +74,8 @@ export type EquipmentSprite = {
   kind: EquipmentItemKind;
   /** The model the section lies in the world as, where it names one; whether a tree holds it is not looked up. */
   visual: XrayLogicalPath | null;
+  /** The addons a weapon takes; none for an item that is no weapon. */
+  addons: WeaponAddons | null;
   /** Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source. */
   customIcon: string | null;
   /** Engine identity of the config whose header declared the section, where the resolution stamped one. */

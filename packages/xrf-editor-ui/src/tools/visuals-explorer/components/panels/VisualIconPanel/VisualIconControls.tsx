@@ -19,6 +19,7 @@ import {
   VISUAL_ICON_PRESETS,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 
+import { VisualIconAddons } from "./VisualIconAddons";
 import { VisualIconColorRow } from "./VisualIconColorRow";
 import { VisualIconLightControls } from "./VisualIconLightControls";
 
@@ -48,7 +49,7 @@ interface IVisualIconControlsProps extends BaseComponentProps {
 }
 
 /**
- * Everything an icon is made by, each value with its way back to the default.
+ * Everything an icon is made by, each value with its way back to the default, under the addons the weapon is shown with.
  */
 export function VisualIconControls({
   "data-testid": dataTestId = "visual-icon-controls",
@@ -82,6 +83,8 @@ export function VisualIconControls({
   return (
     <SliderReferenceContext.Provider value={DEFAULT_REFERENCE}>
       <div data-testid={dataTestId} id={id} className={className}>
+        <VisualIconAddons />
+
         <EditorPanelSection title={"Size"}>
           <EditorPopoverSliderRow
             label={"Cells wide"}

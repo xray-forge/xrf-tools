@@ -224,24 +224,20 @@ describe("VisualsService bone visibility", () => {
     expect(service.hiddenBoneIndices).toEqual(new Set());
   });
 
-  it("keeps a hidden name the next model does not have, and hides nothing with it", async () => {
-    // The same rule the mark follows: a name is resolved against the open model, so stepping from a scoped weapon to
-    // one without a scope leaves the selection standing and harmless.
+  it("opens the next model with only the bones hidden it was asked to open without", async () => {
     const { service } = mockInjectedService(VisualsService, [VisualLoadService, VisualMotionService]);
 
     await openWeapon(service);
     service.toggleBoneVisibility("wpn_scope");
+    await service.openAsset("meshes\\wpn_ak74.ogf", [], new Set(["wpn_silencer"]));
 
-    const { selected } = mockOpenableVisual("C:\\gamedata\\other.ogf");
+    expect(service.hiddenBoneIndices).toEqual(new Set([3]));
 
-    mockIpcCommands({
-      [EVisualsCommand.OPEN_MODEL]: mockSessionResponse(selected),
-    });
+    await service.retry();
+    expect(service.hiddenBoneIndices).toEqual(new Set([3]));
 
-    await service.openFile("C:\\gamedata\\other.ogf");
-
-    expect(service.hiddenBones.has("wpn_scope")).toBe(true);
-    expect(service.hiddenBoneIndices).toEqual(new Set());
+    await openWeapon(service);
+    expect(service.hiddenBones.size).toBe(0);
   });
 });
 

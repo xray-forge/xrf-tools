@@ -5,6 +5,7 @@ use xrf_game_archive::{
   StateReadNote, StateReader, StateWriter,
 };
 use xrf_math::glam::Vec3;
+use xrf_weapon::WeaponAddonKind;
 
 use crate::id::id_map::IdMap;
 use crate::id::object_id::ObjectId;
@@ -74,7 +75,7 @@ fn registry() -> ObjectRegistry {
     ObjectWeapon {
       rounds: 12,
       ammo_type: 1,
-      addon_flags: ObjectWeapon::ADDON_SCOPE,
+      addon_flags: WeaponAddonKind::Scope.get_flag(),
     },
   ));
   assert!(registry.set_box(

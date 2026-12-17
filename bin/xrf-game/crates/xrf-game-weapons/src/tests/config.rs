@@ -1,10 +1,9 @@
 use xrf_game_contract::Difficulty;
 use xrf_math::glam::Vec3;
+use xrf_weapon::{WeaponAddon, WeaponAddonKind, WeaponAddonStatus, WeaponBoneVisibility};
 
 use crate::config::ammo_config::AmmoConfig;
-use crate::config::weapon_addon_status::WeaponAddonStatus;
 use crate::config::weapon_ballistics::WeaponBallistics;
-use crate::config::weapon_bone_visibility::WeaponBoneVisibility;
 use crate::config::weapon_config::WeaponConfig;
 use crate::config::weapon_configs::WeaponConfigs;
 use crate::config::weapon_kind::WeaponKind;
@@ -46,8 +45,6 @@ fn a_rifle_reads_its_rates_modes_magazine_and_flash() {
   assert_eq!(rifle.magazine_size, 30);
   assert_eq!(rifle.ammo_classes, ["ammo_5.45x39_fmj", "ammo_5.45x39_ap"]);
   assert_eq!(rifle.condition_queue_shot_dec, rifle.condition_shot_dec);
-  assert_eq!(rifle.scope_status, WeaponAddonStatus::Attachable);
-  assert_eq!(rifle.grenade_launcher_status, WeaponAddonStatus::Disabled);
   assert!(rifle.is_zoom_enabled);
   // A line the classes load is kept; any other `snd_*` key is not.
   assert_eq!(
@@ -173,66 +170,31 @@ fn a_cycled_down_weapon_opens_at_the_burst_rate() {
   assert_eq!(rifle.get_shot_time(-1, 2), rifle.shot_time);
 }
 
-fn shown(bone: &'static str) -> WeaponBoneVisibility {
-  WeaponBoneVisibility { bone, is_visible: true }
-}
-
-fn hidden(bone: &'static str) -> WeaponBoneVisibility {
-  WeaponBoneVisibility {
-    bone,
-    is_visible: false,
-  }
-}
-
-// A disabled addon's bone is hidden, a permanent one's shown, and an attachable one's hidden while weapons carry no
-// attached addons.
+// What fits comes from the config's other sections, and an attachable addon's bone is hidden while weapons carry none.
 #[test]
-fn a_rifle_hides_the_bones_of_addons_it_does_not_carry() {
+fn a_rifle_reads_the_addons_it_takes_and_hides_those_it_does_not_carry() {
   let configs: WeaponConfigs = configs();
   let rifle: &WeaponConfig = configs.get(RIFLE).expect("read");
-  let permanent: WeaponConfig = WeaponConfig {
-    scope_status: WeaponAddonStatus::Permanent,
-    grenade_launcher_status: WeaponAddonStatus::Permanent,
-    ..rifle.clone()
-  };
-
-  assert!(!rifle.is_modular_attachments);
-  assert_eq!(
-    rifle.list_addon_bones(),
-    [hidden("wpn_scope"), hidden("wpn_silencer"), hidden("wpn_launcher")]
-  );
-  assert_eq!(
-    permanent.list_addon_bones(),
-    [shown("wpn_scope"), hidden("wpn_silencer"), shown("wpn_launcher")]
-  );
-}
-
-// A modular rifle always hides its scope bone, and without a scope shows what it shows unscoped.
-#[test]
-fn a_modular_rifle_hides_its_scope_bone_and_swaps_its_scoped_pair() {
-  let modular: WeaponConfig = WeaponConfig {
-    is_modular_attachments: true,
-    ..configs().get(RIFLE).expect("read").clone()
-  };
-  let fixed: WeaponConfig = WeaponConfig {
-    scope_status: WeaponAddonStatus::Permanent,
-    ..modular.clone()
-  };
+  let [scope, silencer, launcher] = rifle.addons.slots.as_array().expect("one of every kind");
 
   assert_eq!(
-    modular.list_addon_bones(),
-    [
-      hidden("wpn_scope"),
-      shown("wpn_scoped_hide"),
-      hidden("wpn_scoped_unhide"),
-      hidden("wpn_silencer"),
-      hidden("wpn_launcher"),
-    ]
+    (scope.kind, &scope.addons),
+    (
+      WeaponAddonKind::Scope,
+      &vec![WeaponAddon {
+        section: String::from("wpn_addon_scope"),
+        x: 47,
+        y: 0,
+      }]
+    )
   );
-  assert_eq!(
-    fixed.list_addon_bones()[..2],
-    [hidden("wpn_scope"), hidden("wpn_silencer")]
-  );
+  assert_eq!(silencer.addons.len(), 1);
+  assert_eq!(launcher.status, WeaponAddonStatus::Disabled);
+  assert!(rifle.list_addon_bones().contains(&WeaponBoneVisibility {
+    bone: "wpn_scope",
+    is_visible: false,
+  }));
+  assert!(rifle.list_addon_bones().iter().all(|it| !it.is_visible));
 }
 
 // Hit power lists the master's first, a missing difficulty taking the master's; the round's keys scale the weapon's.

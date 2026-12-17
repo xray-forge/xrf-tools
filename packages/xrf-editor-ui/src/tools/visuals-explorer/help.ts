@@ -71,8 +71,9 @@ export const VISUALS_EXPLORER_HELP: IToolHelp = {
     "Hiding a bone hides everything parented to it, the way the engine collapses an unattached addon; the " +
       "panel offers dedicated switches for addon bones such as `wpn_scope`. Bones past the engine's 64-bone " +
       "visibility mask are flagged: hiding them is viewer-only state.",
-    "The icon is taken as the model stands: the bones hidden and the motion frame posed are kept, so a weapon's " +
-      "icon usually wants its scope, silencer and launcher hidden first. Its settings stay from one model to the " +
+    "The icon is taken as the model stands: the bones hidden and the motion frame posed are kept, so a weapon opened " +
+      "as a model usually wants its scope, silencer and launcher hidden first. One opened from `Items` has nothing " +
+      "attached, and the panel's `Addons` fit what its config takes. The icon's settings stay from one model to the " +
       "next; `Copy settings` copies them as JSON. `Background` is for looking only: the PNG is transparent.",
     "Items are read from `configs\\system.ltx` and the inventory sheet of the opened folder, or of `Also search in` " +
       "where the folder has none. DLTX patches are not applied.",

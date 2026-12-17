@@ -1,5 +1,6 @@
 use xrf_math::glam::Vec3;
 use xrf_spawn::{AlifeClass, ClsId, SpawnPlacedObjects};
+use xrf_weapon::WeaponAddonKind;
 
 use crate::id::object_id::ObjectId;
 use crate::id::object_table::ObjectTable;
@@ -425,7 +426,7 @@ fn releases_an_object_with_what_it_holds_and_hands_its_slot_out_a_generation_on(
     ObjectWeapon {
       rounds: 30,
       ammo_type: 1,
-      addon_flags: ObjectWeapon::ADDON_SILENCER,
+      addon_flags: WeaponAddonKind::Silencer.get_flag(),
     },
   );
   registry.set_box(id(0), ObjectBox::default());

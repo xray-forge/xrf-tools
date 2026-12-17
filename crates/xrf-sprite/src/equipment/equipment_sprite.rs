@@ -4,6 +4,7 @@ use xrf_extension::XrayExtension;
 use xrf_fs::HostFileName;
 use xrf_ltx::{Ltx, Section};
 use xrf_vfs::{XrayAssetType, XrayLogicalPath};
+use xrf_weapon::WeaponAddons;
 
 use crate::equipment::{
   EquipmentGridRect, EquipmentItemKind, EquipmentSlotClaim, INVENTORY_ICON_GRID_SQUARE_BASE,
@@ -21,6 +22,8 @@ pub struct EquipmentSprite {
   pub kind: EquipmentItemKind,
   /// The model the section lies in the world as, where it names one; whether a tree holds it is not looked up.
   pub visual: Option<XrayLogicalPath>,
+  /// The addons a weapon takes; none for an item that is no weapon.
+  pub addons: Option<WeaponAddons>,
   /// Where the section reads its icon from, when it overrides the default of `<section>.dds` beside the source.
   pub custom_icon: Option<String>,
   /// Engine identity of the config whose header declared the section, where the resolution stamped one.
@@ -36,7 +39,7 @@ impl EquipmentSprite {
   pub fn new_list_from_ltx(ltx: &Ltx) -> Vec<Self> {
     ltx
       .iter()
-      .filter_map(|(name, section)| Self::new_optional_from_section(name, section))
+      .filter_map(|(name, section)| Self::new_optional_from_section(ltx, (name, section)))
       .collect()
   }
 
@@ -57,8 +60,8 @@ impl EquipmentSprite {
   /// Placement alone qualifies a section, and it is enough on every real tree: of the grid-complete sections in vanilla
   /// Call of Pripyat and in Anomaly, not one is an abstract base — every one resolves a `class` or a `$spawn` somewhere
   /// in its chain. Resolved lookups see inherited fields, so an upgrade or `_nimble` variant reports at its base
-  /// weapon's slot, which is where the engine draws it.
-  pub(crate) fn new_optional_from_section(name: &str, section: &Section) -> Option<Self> {
+  /// weapon's slot, which is where the engine draws it. A weapon's scopes are sections of their own, read from `ltx`.
+  pub(crate) fn new_optional_from_section(ltx: &Ltx, (name, section): (&str, &Section)) -> Option<Self> {
     let claim: EquipmentSlotClaim = EquipmentSlotClaim::of_section(section)?;
     let rect: EquipmentGridRect = EquipmentGridRect::new_optional_from_section(section)?;
 
@@ -71,6 +74,7 @@ impl EquipmentSprite {
         .map(str::trim)
         .filter(|visual| !visual.is_empty())
         .and_then(|visual| XrayAssetType::Ogf.get_rules()?.locate(visual).ok()),
+      addons: WeaponAddons::read_declared(ltx, name),
       custom_icon: section.get(LTX_FIELD_INVENTORY_ICON_PATH).map(Into::into),
       origin: section.get_origin().map(Into::into),
       x: rect.x,

@@ -22,6 +22,7 @@ xrf-spawn = { workspace = true }
 xrf-texture = { workspace = true }
 xrf-units = { workspace = true }
 xrf-vfs = { workspace = true }
+xrf-weapon = { workspace = true }
 xrf-xml = { workspace = true }
 
 [dev-dependencies]
@@ -37,6 +38,7 @@ typescript-bindings = [
   "xrf-job/typescript-bindings",
   "xrf-ltx/typescript-bindings",
   "xrf-vfs/typescript-bindings",
+  "xrf-weapon/typescript-bindings",
 ]
 
 [[bench]]

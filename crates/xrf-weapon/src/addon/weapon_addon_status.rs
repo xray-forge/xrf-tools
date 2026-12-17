@@ -1,5 +1,9 @@
-/// Whether a firearm takes an addon, `ALife::EWeaponAddonStatus`.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+use serde::Serialize;
+
+/// Whether a weapon takes an addon, `ALife::EWeaponAddonStatus`.
+#[cfg_attr(feature = "typescript-bindings", derive(specta::Type))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum WeaponAddonStatus {
   /// None fits (`eAddonDisabled`, 0).
   #[default]
