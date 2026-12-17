@@ -1,5 +1,6 @@
 use xrf_renderer_contract::{RenderAppliedHeightFog, RenderFogSettings, RenderLighting, RenderViewOptions};
 use xrf_renderer_core::{GraphColorAttachment, GraphDeclaration, GraphTexture, GraphTextureDescriptor};
+use xrf_visual::HemiEstimator;
 
 use crate::feature::view::record::view_record::ViewRecord;
 use crate::feature::view::view_feature::ViewFeature;
@@ -10,9 +11,9 @@ use crate::feature::weather::fog::fog_scattering_uniform::FogScatteringUniform;
 use crate::frame::targets::view_targets::ViewTargets;
 use crate::scene::level::level_time::LevelTime;
 
-/// The camera hemi under which the height fog is gone and over which it is whole, about the engine's indoors at `0.05`
-/// (`CGamePersistent::WeathersUpdate`).
-const INDOOR_HEMI_FADE: (f32, f32) = (0.03, 0.1);
+/// The camera hemi under which the height fog is gone and the one at which it is whole, the whole sky open, about the
+/// engine's indoors at `0.05` (`CGamePersistent::WeathersUpdate`).
+const INDOOR_HEMI_FADE: (f32, f32) = (0.03, HemiEstimator::OPEN_SKY);
 
 /// The weather's fog past the engine's own: the height fog as applied this frame, and its scattering's three stages
 /// over the scene.

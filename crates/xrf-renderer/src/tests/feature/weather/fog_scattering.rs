@@ -2,6 +2,7 @@
 
 use xrf_math::glam::{Mat4, Vec2, Vec3, Vec4};
 use xrf_renderer_contract::{RenderFog, RenderFogMode, RenderFogSettings, RenderLighting, RenderViewOptions};
+use xrf_visual::HemiEstimator;
 
 use crate::feature::image::exposure::adaptation::exposure_decisions::ExposureDecisions;
 use crate::feature::weather::fog::fog_feature::FogFeature;
@@ -131,8 +132,8 @@ fn scatters_only_a_height_fog_drawn_lit_and_solid() {
   assert!(FogScatteringUniform::for_view(&unfogged, fog.as_ref(), size, 0.0).is_none());
 }
 
-// The applied height fog says how much of it the camera sees where it stands: whole outdoors and where the level gives
-// no hemi, none indoors.
+// The applied height fog says how much of it the camera sees where it stands: whole under an open sky and where the
+// level gives no hemi, none indoors.
 #[test]
 fn reports_the_height_fog_faded_indoors() {
   let share = |camera_hemi: Option<f32>| {
@@ -149,9 +150,9 @@ fn reports_the_height_fog_faded_indoors() {
   };
 
   assert_eq!(share(None), Some(1.0));
-  assert_eq!(share(Some(0.5)), Some(1.0));
+  assert_eq!(share(Some(HemiEstimator::OPEN_SKY)), Some(1.0));
   assert_eq!(share(Some(0.0)), Some(0.0));
-  assert!(share(Some(0.065)).is_some_and(|it| it > 0.0 && it < 1.0));
+  assert!(share(Some(0.055)).is_some_and(|it| it > 0.0 && it < 1.0));
 }
 
 // A quarter, a half, then the frame's own size, rounding up; the strength held to one.

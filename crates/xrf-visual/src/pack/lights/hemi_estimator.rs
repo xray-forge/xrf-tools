@@ -44,9 +44,6 @@ const SKY_DIRECTIONS: [[f32; 3]; SKY_SAMPLES] = [
 /// How far a sky sample reaches before it counts as open (`calc_sky_hemi_value`).
 const SKY_RANGE: f32 = 50.0;
 
-/// `ps_r2_dhemi_sky_scale`: what one open sample adds to the faces it points toward.
-const SKY_SCALE: f32 = 0.08;
-
 /// `ps_r2_dhemi_light_scale`: what a light's reach is weighted by.
 const LIGHT_SCALE: f32 = 0.2;
 
@@ -73,6 +70,10 @@ pub struct HemiEstimator {
 }
 
 impl HemiEstimator {
+  /// `ps_r2_dhemi_sky_scale`: what one open sample adds to the faces it points toward, and the sky's share with every
+  /// sample open.
+  pub const OPEN_SKY: f32 = 0.08;
+
   /// An estimator over the collision form, lit by the level's compiled lights, of which only the point ones count.
   pub fn new(tracer: Arc<BvhTracer>, lights: &[LevelLight]) -> Self {
     Self {
@@ -116,14 +117,14 @@ impl HemiEstimator {
         .tracer
         .is_blocked(&Ray::new(Vec3::from(position), Vec3::from(*direction), SKY_RANGE))
       {
-        cube.accumulate(direction, SKY_SCALE);
+        cube.accumulate(direction, Self::OPEN_SKY);
         open += 1;
       }
     }
 
     HemiEstimate {
       cube,
-      sky: open as f32 / SKY_SAMPLES as f32 * SKY_SCALE,
+      sky: open as f32 / SKY_SAMPLES as f32 * Self::OPEN_SKY,
     }
   }
 
