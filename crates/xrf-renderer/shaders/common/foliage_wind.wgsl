@@ -8,6 +8,19 @@
 // The flow field's cells a unit of its coordinates, and its gust layer's, stretched along the wind's `x`.
 const FLOW_CELLS: f32 = 12.0;
 const GUST_CELLS: vec2<f32> = vec2<f32>(4.0, 10.0);
+// The gust layer's finer octave: its cells to the broad one's at a place, and the whole number of them it drifts by, so
+// its drift too comes back to the lattice's repeat.
+const GUST_OCTAVE: f32 = 2.03;
+const GUST_OCTAVE_DRIFT: f32 = 2.0;
+// The cells the flow field's noise repeats over, powers of two, as a mask: every layer's drift over
+// `FoliageWind::FLOW_REPEAT` units is a whole number of them, so the drift is taken within it.
+const FLOW_MASK: vec2<u32> = vec2<u32>(511u, 255u);
+// The flow field's units a metre where the branches read it, broad and in detail, and where the grass does. The
+// branches' two reads drift alike, by `FoliageWind::TREES_FLOW`, as the detail is tossed by a fifth of the way; the
+// grass's drifts by `FoliageWind::GRASS_FLOW`.
+const TREES_FLOW: f32 = 0.02;
+const TREES_DETAIL_FLOW: f32 = 0.1;
+const GRASS_FLOW: f32 = 0.018;
 
 // The gusts' two layers: the share of their spacing a cell of each stands along the wind, which
 // `FoliageWind::GUST_PACE` moves it by, and across it.
@@ -23,9 +36,10 @@ const GUST_DRIVEN: f32 = 1.5;
 const GUST_TILT: f32 = 1.1;
 
 // What a tree's or a tuft's motion reads: the wind's way across the ground in `xy`, its speed in `z` and that speed's
-// root in `w`; the grass's drift speed, turbulence, push and wave; the branches' drift speed, the trunks' swing speed
-// and bend; how far the fields have drifted, `xy` across the ground and `z` the trunks' clock; and the gusts' strength,
-// the metres apart they stand, and the cells their broad and their smaller layer have moved downwind.
+// root in `w`; the grass's turbulence, push and wave in `yzw`; the trunks' swing speed and bend in `yz`; how far the
+// flow field that moves it has drifted in `xy`, in the field's units within its repeat, and the trunks' clock in `z`;
+// and the gusts' strength, the metres apart they stand, and the cells their broad and their smaller layer have moved
+// downwind.
 struct FoliageSetup {
   wind: vec4<f32>,
   grass: vec4<f32>,
@@ -53,11 +67,6 @@ fn foliage_gradient(cell: vec2<f32>, cell_mask: vec2<u32>) -> vec2<f32> {
   return vec2<f32>(cos(angle), sin(angle));
 }
 
-// Gradient noise at a point and its slope there, which never repeats.
-fn foliage_noise(at: vec2<f32>) -> vec3<f32> {
-  return foliage_noise_within(at, vec2<u32>(0xffffffffu));
-}
-
 // Gradient noise at a point and its slope there, repeating over the cells `cell_mask` holds: quintic, so the slope
 // is smooth across cells.
 fn foliage_noise_within(at: vec2<f32>, cell_mask: vec2<u32>) -> vec3<f32> {
@@ -81,11 +90,14 @@ fn foliage_noise_within(at: vec2<f32>, cell_mask: vec2<u32>) -> vec3<f32> {
   return vec3<f32>(value, slope);
 }
 
-// The flow field at a point, each channel from nothing to one around a half: `xy` how far it tosses across the
-// ground, the slopes of rolling bumps; `z` its gusts, a broad noise stretched along `x`.
-fn foliage_flow(at: vec2<f32>) -> vec3<f32> {
-  let bumps: vec3<f32> = foliage_noise(at * FLOW_CELLS);
-  let gust: f32 = foliage_noise(at * GUST_CELLS).x + 0.5 * foliage_noise(at * GUST_CELLS * 2.03 + 17.0).x;
+// The flow field at a place once it has drifted so far, both in its units, each channel from nothing to one around a
+// half: `xy` how far it tosses across the ground, the slopes of rolling bumps; `z` its gusts, a broad noise stretched
+// along `x`.
+fn foliage_flow(place: vec2<f32>, drift: vec2<f32>) -> vec3<f32> {
+  let bumps: vec3<f32> = foliage_noise_within((place - drift) * FLOW_CELLS, FLOW_MASK);
+  let broad: f32 = foliage_noise_within((place - drift) * GUST_CELLS, FLOW_MASK).x;
+  let fine_at: vec2<f32> = (place * GUST_OCTAVE - drift * GUST_OCTAVE_DRIFT) * GUST_CELLS + 17.0;
+  let gust: f32 = broad + 0.5 * foliage_noise_within(fine_at, FLOW_MASK).x;
 
   return vec3<f32>(saturate(bumps.yz * 0.25 + 0.5), saturate(gust * 0.7 + 0.5));
 }
@@ -104,9 +116,8 @@ fn foliage_trunk(foot: f32, height: f32, setup: FoliageSetup) -> vec3<f32> {
 // A branch's or a leaf's move at a place on the ground, a height over its tree's foot and its texture's `v`: tossed by
 // the flow field, pushed downwind by its gusts, as much as its height down the texture lets it, over its trunk's swing.
 fn foliage_branches(at: vec2<f32>, foot: f32, height: f32, v: f32, setup: FoliageSetup) -> vec3<f32> {
-  let offset: vec2<f32> = -setup.anim.xy * setup.trees.x;
-  let flow: vec3<f32> = foliage_flow((at + offset) * 0.02);
-  let detail: vec3<f32> = foliage_flow((at + offset * 0.2) * 0.1);
+  let flow: vec3<f32> = foliage_flow(at * TREES_FLOW, setup.anim.xy);
+  let detail: vec3<f32> = foliage_flow(at * TREES_DETAIL_FLOW, setup.anim.xy);
   var motion: vec3<f32> = vec3<f32>(flow.x, detail.y, flow.y) * 2.0 - 1.0;
   let trunk: vec3<f32> = foliage_trunk(foot, height, setup);
 
@@ -166,7 +177,7 @@ fn foliage_grass(at: vec2<f32>, height: f32, setup: FoliageSetup) -> vec3<f32> {
 // A waving tuft's vertex tossed by the flow field, pushed downwind and lifted by its gusts.
 fn foliage_tossed(at: vec2<f32>, height: f32, setup: FoliageSetup) -> vec3<f32> {
   let limit: f32 = saturate(height * height - 0.01) * saturate(1.0 - height * 0.1);
-  let flow: vec3<f32> = foliage_flow((at - setup.anim.xy * setup.grass.x) * 0.018);
+  let flow: vec3<f32> = foliage_flow(at * GRASS_FLOW, setup.anim.xy);
   let toss: vec2<f32> = (flow.xy * 2.0 - 1.0) * setup.grass.y;
   let push: vec2<f32> = flow.z * setup.wind.xy * setup.grass.z;
 

@@ -76,8 +76,8 @@ impl WindUniform {
     self.foliage_wind = foliage.wind;
     self.foliage_grass = foliage.grass;
     self.foliage_trees = foliage.trees;
-    self.foliage_anim = foliage.anim;
-    self.foliage_previous_anim = foliage.previous_anim;
+    self.foliage_anim = foliage.trees_anim;
+    self.foliage_previous_anim = foliage.previous_trees_anim;
     self.foliage_flora = foliage.flora;
     self.foliage_previous_wind = foliage.previous_wind;
     self.foliage_gusts = foliage.gusts;
