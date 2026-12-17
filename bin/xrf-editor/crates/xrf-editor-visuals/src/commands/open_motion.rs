@@ -28,7 +28,7 @@ pub(crate) async fn visuals_open_motion(
   let current: Arc<SessionSnapshot<SelectedVisual>> = models.require(session_id)?;
 
   // Refused before the pose is reserved, so a model with nothing to animate leaves no opening behind.
-  if current.motions.is_none() {
+  if current.model.motions.is_none() {
     return Err(String::from("The open visual carries no bind pose to animate"));
   }
 
@@ -40,6 +40,7 @@ pub(crate) async fn visuals_open_motion(
       // Posed inside the roots the open used, so the animation files are looked for where the model's own references
       // were.
       let pose: VisualMotionPose = current
+        .model
         .motions
         .as_ref()
         .ok_or_else(|| String::from("The open visual carries no bind pose to animate"))?

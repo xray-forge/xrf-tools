@@ -8247,6 +8247,7 @@ dependencies = [
  "xrf-cli-externs",
  "xrf-cli-gamedata",
  "xrf-cli-gamemtl",
+ "xrf-cli-icon",
  "xrf-cli-level",
  "xrf-cli-ltx",
  "xrf-cli-object",
@@ -8400,6 +8401,30 @@ dependencies = [
  "xrf-fs",
  "xrf-gamemtl",
  "xrf-output",
+]
+
+[[package]]
+name = "xrf-cli-icon"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "image",
+ "serde",
+ "xrf-cli-core",
+ "xrf-directories",
+ "xrf-error",
+ "xrf-fs",
+ "xrf-icon-renderer",
+ "xrf-item",
+ "xrf-job",
+ "xrf-ltx",
+ "xrf-ogf",
+ "xrf-output",
+ "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-setting-schema",
+ "xrf-units",
+ "xrf-vfs",
 ]
 
 [[package]]
@@ -8950,16 +8975,13 @@ name = "xrf-editor-items"
 version = "0.1.0"
 dependencies = [
  "log",
- "serde",
  "specta",
  "tauri",
  "tauri-specta",
  "xrf-editor-core",
- "xrf-error",
  "xrf-item",
  "xrf-job",
  "xrf-ltx",
- "xrf-ltx-project",
  "xrf-testing",
  "xrf-vfs",
 ]
@@ -9205,13 +9227,11 @@ dependencies = [
  "tauri-specta",
  "xrf-chunk",
  "xrf-collections",
- "xrf-dds",
  "xrf-editable-object",
  "xrf-editor-core",
  "xrf-editor-render",
- "xrf-environment",
- "xrf-error",
  "xrf-extension",
+ "xrf-icon-renderer",
  "xrf-job",
  "xrf-material",
  "xrf-math",
@@ -9220,9 +9240,7 @@ dependencies = [
  "xrf-ogf",
  "xrf-renderer",
  "xrf-renderer-contract",
- "xrf-renderer-host",
  "xrf-testing",
- "xrf-texture",
  "xrf-vfs",
  "xrf-visual",
  "xrf-world",
@@ -10219,6 +10237,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "xrf-icon-renderer"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "log",
+ "serde",
+ "specta",
+ "xrf-dds",
+ "xrf-environment",
+ "xrf-error",
+ "xrf-extension",
+ "xrf-ipc",
+ "xrf-item",
+ "xrf-job",
+ "xrf-material",
+ "xrf-math",
+ "xrf-ogf",
+ "xrf-renderer",
+ "xrf-renderer-contract",
+ "xrf-renderer-host",
+ "xrf-setting-schema",
+ "xrf-testing",
+ "xrf-texture",
+ "xrf-vfs",
+ "xrf-visual",
+ "xrf-weapon",
+ "xrf-world",
+]
+
+[[package]]
 name = "xrf-ini"
 version = "0.1.0"
 dependencies = [
@@ -10281,6 +10329,7 @@ dependencies = [
  "xrf-error",
  "xrf-ipc",
  "xrf-ltx",
+ "xrf-ltx-project",
  "xrf-math",
  "xrf-vfs",
  "xrf-weapon",

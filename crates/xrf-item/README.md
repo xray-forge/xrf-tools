@@ -43,6 +43,11 @@ the first of these the item has:
 The sheet has 50 pixels a cell unless `icon_cell_size` of the `[inventory]` section says otherwise
 (`ItemIconSheet::read`). X-Ray engines always read 50, so a sheet of another size is for the native game alone.
 
+## Items of a tree
+
+`ItemList::read(&search, root, dialect)` resolves `system.ltx` of a tree and answers every item it declares, with the
+sheet those without a picture of their own lie on.
+
 ## Sorts of items
 
 `ItemCategory` is read from the section's `kind`, then its `weapon_class`, then its `class`. A quest item is `Quest`

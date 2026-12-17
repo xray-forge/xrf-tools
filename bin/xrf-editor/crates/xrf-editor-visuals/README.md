@@ -11,13 +11,13 @@ One type to a file, grouped by what is opened:
 
 - `model/`: the opened model.
   - `VisualModels`: the open models, each held by the tool that opened it.
-  - `SelectedVisual` and `SelectedVisualDescription`: one opened model (the visual packed for the renderer and what
-    posing needs of it) and what the viewer shows of it, both made once at the open.
-  - `VisualRenderSource`: the open model as the native renderer draws it, a scene of one object and no level.
+  - `SelectedVisual` and `SelectedVisualDescription`: one opened model, ready for the renderer, and what the viewer
+    shows of it, both made once at the open. The model itself and the scene it is drawn as are
+    [`xrf-icon-renderer`](../../../../crates/xrf-icon-renderer/README.md)'s `SceneModel` and `ModelScene`.
 - `pose/`: `VisualPoses` and `PosedVisualMotion`, the motions viewers pose their models by, each baked for an open
   model and held as the viewer's own opening, since playback is view state, not part of the model.
 - `browse/`: `VisualBrowses`, the roots each model browser lists, held apart from any model it opens.
-- `icon/`: `VisualIcon`, the icon of the model a viewport shows, taken by the renderer and cut out of its background.
+- `icon/`: `VisualIcon`, the icon of the model a viewport shows, taken through that viewport.
 - `commands/`: opening, restoring and closing a browse and a model; listing, opening, describing and closing a model's
   motions; showing a model in a viewport; measuring the model as it stands; and saving its icon.
 - `routes/`: the icon as a PNG for the page.

@@ -73,6 +73,7 @@ xrf-cli-dialog = { path = "bin/xrf-cli/crates/xrf-cli-dialog" }
 xrf-cli-externs = { path = "bin/xrf-cli/crates/xrf-cli-externs" }
 xrf-cli-gamedata = { path = "bin/xrf-cli/crates/xrf-cli-gamedata" }
 xrf-cli-gamemtl = { path = "bin/xrf-cli/crates/xrf-cli-gamemtl" }
+xrf-cli-icon = { path = "bin/xrf-cli/crates/xrf-cli-icon" }
 xrf-cli-level = { path = "bin/xrf-cli/crates/xrf-cli-level" }
 xrf-cli-ltx = { path = "bin/xrf-cli/crates/xrf-cli-ltx" }
 xrf-cli-object = { path = "bin/xrf-cli/crates/xrf-cli-object" }
@@ -165,6 +166,7 @@ xrf-ini = { path = "crates/xrf-ini" }
 xrf-ipc = { path = "crates/xrf-ipc" }
 xrf-ipc-derive = { path = "crates/xrf-ipc-derive" }
 xrf-ipc-typescript = { path = "crates/xrf-ipc-typescript" }
+xrf-icon-renderer = { path = "crates/xrf-icon-renderer" }
 xrf-item = { path = "crates/xrf-item" }
 xrf-job = { path = "crates/xrf-job" }
 xrf-level = { path = "crates/xrf-level" }

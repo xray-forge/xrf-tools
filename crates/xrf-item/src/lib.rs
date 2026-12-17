@@ -10,4 +10,4 @@ pub use crate::icon::{
   INVENTORY_ICON_SHEET_REFERENCE, ItemCells, ItemIcon, ItemIconSheet, ItemIconSource, RENDERED_ITEM_ICON_DIRECTORY,
   VANILLA_ICON_CELL_SIZE,
 };
-pub use crate::item::{ITEM_CATEGORIES, Item, ItemCategory, ItemCategoryEntry};
+pub use crate::item::{ITEM_CATEGORIES, Item, ItemCategory, ItemCategoryEntry, ItemList};

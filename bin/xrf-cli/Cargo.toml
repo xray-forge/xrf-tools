@@ -21,6 +21,7 @@ xrf-cli-dialog = { workspace = true }
 xrf-cli-externs = { workspace = true }
 xrf-cli-gamedata = { workspace = true }
 xrf-cli-gamemtl = { workspace = true }
+xrf-cli-icon = { workspace = true }
 xrf-cli-level = { workspace = true }
 xrf-cli-ltx = { workspace = true }
 xrf-cli-object = { workspace = true }

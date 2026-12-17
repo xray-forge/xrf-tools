@@ -4,6 +4,7 @@ import { Container } from "@wirestate/core";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
+import { ICON_PRESETS } from "@xrf/ipc/types/xrf-icon-renderer";
 import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { EWeaponAddonKind, EWeaponAddonStatus } from "@xrf/ipc/types/xrf-weapon";
 
@@ -23,7 +24,6 @@ import { mockItem } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
 import {
   DEFAULT_VISUAL_ICON_SETTINGS,
   toUnfinishedVisualIcon,
-  VISUAL_ICON_PRESETS,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
@@ -137,7 +137,7 @@ describe("VisualIconPanel", () => {
     act(() => service.setShown(true));
 
     fireEvent.click(render.getByRole("button", { name: "Dark metal" }));
-    expect(service.settings.look).toEqual(VISUAL_ICON_PRESETS[2].look);
+    expect(service.settings.look).toEqual(ICON_PRESETS[2].look);
     expect(render.getByRole("button", { name: "Dark metal" })).toHaveAttribute("aria-pressed", "true");
 
     act(() => service.setSettings({ ...service.settings, look: { ...service.settings.look, contrast: 1 } }));

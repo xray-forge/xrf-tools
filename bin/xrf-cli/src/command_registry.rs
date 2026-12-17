@@ -5,6 +5,7 @@ use xrf_cli_dialog::DialogGroup;
 use xrf_cli_externs::ExternsGroup;
 use xrf_cli_gamedata::GamedataGroup;
 use xrf_cli_gamemtl::GameMtlGroup;
+use xrf_cli_icon::IconGroup;
 use xrf_cli_level::LevelGroup;
 use xrf_cli_ltx::LtxGroup;
 use xrf_cli_object::ObjectGroup;
@@ -32,6 +33,7 @@ impl CommandRegistry {
       ExternsGroup::declare(),
       GamedataGroup::declare(),
       GameMtlGroup::declare(),
+      IconGroup::declare(),
       LevelGroup::declare(),
       LtxGroup::declare(),
       ObjectGroup::declare(),

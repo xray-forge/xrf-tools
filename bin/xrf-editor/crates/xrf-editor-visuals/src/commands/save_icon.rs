@@ -6,6 +6,7 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetWrites};
 use xrf_editor_core::execution::ExecutionState;
 use xrf_editor_render::Renderer;
+use xrf_icon_renderer::IconPicture;
 use xrf_renderer_contract::{RenderObjectCapture, RenderViewportId};
 
 use crate::icon::VisualIcon;
@@ -30,7 +31,10 @@ pub(crate) async fn visuals_save_icon(
     .run_blocking("Saving a model's icon", move || -> TauriResult {
       let mut writes: AssetWrites = AssetWrites::default();
 
-      writes.stage_bytes(&path, &VisualIcon::encode(&icon, &path)?)?;
+      writes.stage_bytes(
+        &path,
+        &IconPicture::encode(&icon, &path).map_err(|error| error.to_string())?,
+      )?;
       writes.publish(&assets, None)?;
       log::info!("Saved a model's icon: {}", path.display());
 

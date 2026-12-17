@@ -5,16 +5,17 @@ import { EItemsCommand } from "@xrf/ipc/commands/items";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
 import { AssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { ItemList } from "@xrf/ipc/types/xrf-editor-items";
-import { EItemIconSource, ItemIconSource } from "@xrf/ipc/types/xrf-item";
+import { ICON_VIEWS, IconView, IconViewEntry } from "@xrf/ipc/types/xrf-icon-renderer";
+import { EItemCategory, EItemIconSource, ItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
-import { Nullable } from "@xrf/types";
+import { Maybe, Nullable } from "@xrf/types";
 
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 import { mockSelectedVisual } from "@/core/visuals/fixtures/visual.mocks";
 import { mockSessionResponse } from "@/fixtures/mocks/session.mocks";
 import { mockVisualIconContainer } from "@/tools/visuals-explorer/fixtures/visual-icon.mocks";
 import { mockItem, mockItemList } from "@/tools/visuals-explorer/fixtures/visual-items.mocks";
+import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { IVisualItem } from "@/tools/visuals-explorer/lib/items/visual-items";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-browse";
@@ -22,11 +23,12 @@ import { VisualsBrowseService } from "@/tools/visuals-explorer/services/visuals-
 import { VisualItemsService } from "./visual-items.service";
 
 const ITEM: IVisualItem = {
-  ...mockItem("wpn_pm", {
+  ...mockItem("wpn_knife", {
+    category: EItemCategory.MELEE,
     icon: { cells: { columns: 2, rows: 1 }, source: { kind: EItemIconSource.SHEET, cells: mockRect() } },
   }),
   isModelFound: true,
-  visual: "meshes\\wpn\\wpn_pm.ogf",
+  visual: "meshes\\wpn\\wpn_knife.ogf",
 };
 
 describe("VisualItemsService", () => {
@@ -54,11 +56,15 @@ describe("VisualItemsService", () => {
       ),
     });
 
+    iconService.setSettings({ ...DEFAULT_VISUAL_ICON_SETTINGS, density: 200, pitch: 60 });
     await service.open(ITEM);
+
+    const view: Maybe<IconView> = ICON_VIEWS.find((it: IconViewEntry) => it.category === EItemCategory.MELEE)?.view;
 
     expect(service.item).toBe(ITEM);
     expect(iconService.isShown).toBe(true);
-    expect(iconService.settings).toMatchObject({ columns: 2, rows: 1 });
+    expect(iconService.settings).toMatchObject({ ...view, columns: 2, density: 200, rows: 1 });
+    expect(service.iconDefaults).toMatchObject({ ...view, columns: 2, density: 100, rows: 1 });
   });
 
   it("leaves the icon as it was where the item's model did not open", async () => {
@@ -85,7 +91,7 @@ describe("VisualItemsService", () => {
     const save = jest.fn(async (_section: Nullable<string>) => true);
     const rendered: ItemIconSource = {
       kind: EItemIconSource.RENDERED,
-      texture: "textures\\ui\\item_icons\\wpn_pm.dds",
+      texture: "textures\\ui\\item_icons\\wpn_knife.dds",
     };
     const lists: Array<ItemList> = [
       mockItemList([ITEM]),
@@ -111,7 +117,7 @@ describe("VisualItemsService", () => {
 
     await service.saveIcon();
 
-    expect(save).toHaveBeenCalledWith("wpn_pm");
+    expect(save).toHaveBeenCalledWith("wpn_knife");
     expect(service.item?.icon.source).toEqual(rendered);
     expect(lists).toHaveLength(0);
   });

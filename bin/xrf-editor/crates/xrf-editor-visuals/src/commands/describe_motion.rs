@@ -22,7 +22,7 @@ pub(crate) async fn visuals_describe_motion(
 
   models
     .read_on_pool(&execution, session_id, "Describing a visual's motion", move |current| {
-      let Some(motions) = current.motions.as_ref() else {
+      let Some(motions) = current.model.motions.as_ref() else {
         return Err(String::from("The open visual carries no bind pose to animate"));
       };
 

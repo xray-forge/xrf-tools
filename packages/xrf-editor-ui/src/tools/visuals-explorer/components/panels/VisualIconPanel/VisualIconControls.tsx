@@ -1,40 +1,31 @@
 import { comparer } from "@wirestate/mobx";
 import { formatCentimetres, formatDegrees, formatNumber, formatPercent } from "@xrf/format";
+import { ICON_DENSITIES, ICON_PRESETS, IconPresetEntry } from "@xrf/ipc/types/xrf-icon-renderer";
 import { VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 import { usePartialChange } from "@xrf/react/partial-change";
 import { EditorPanelSection } from "@xrf/ui/editor/panel";
 import { EditorPopoverChoiceRow, EditorPopoverSliderRow } from "@xrf/ui/editor/popover-row";
 import { BaseComponentProps } from "@xrf/ui/element-types";
 import { ISliderReferenceSource, SliderReferenceContext } from "@xrf/ui/form/reference-slider";
-import { ReactElement, useCallback } from "react";
+import { ReactElement, useCallback, useMemo } from "react";
 
 import { readRenderFeatureNumber, TRenderFeaturePath } from "@/core/render/lib/settings/schema/render-feature-path";
 import {
-  DEFAULT_VISUAL_ICON_SETTINGS,
-  IVisualIconPreset,
   IVisualIconSettings,
   TVisualIconLook,
-  VISUAL_ICON_DENSITIES,
   VISUAL_ICON_LIMITS,
-  VISUAL_ICON_PRESETS,
 } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 
 import { VisualIconAddons } from "./VisualIconAddons";
 import { VisualIconColorRow } from "./VisualIconColorRow";
 import { VisualIconLightControls } from "./VisualIconLightControls";
 
-/** What each slider is marked by and goes back to. */
-const DEFAULT_REFERENCE: ISliderReferenceSource = {
-  label: "default",
-  resolve: (path: TRenderFeaturePath) => readRenderFeatureNumber(DEFAULT_VISUAL_ICON_SETTINGS, path),
-};
-
-const DENSITY_OPTIONS = VISUAL_ICON_DENSITIES.map((density: number) => ({
+const DENSITY_OPTIONS = ICON_DENSITIES.map((density: number) => ({
   label: String(density),
   value: String(density),
 }));
 
-const PRESET_OPTIONS = VISUAL_ICON_PRESETS.map(({ id, label }: IVisualIconPreset) => ({ label, value: id }));
+const PRESET_OPTIONS = ICON_PRESETS.map(({ label, preset }: IconPresetEntry) => ({ label, value: preset }));
 
 /** Names no preset, so none reads as chosen once a look is changed. */
 const NO_PRESET: string = "";
@@ -45,6 +36,8 @@ function formatStrength(value: number): string {
 
 interface IVisualIconControlsProps extends BaseComponentProps {
   settings: IVisualIconSettings;
+  /** What each value is marked by and goes back to. */
+  defaults: IVisualIconSettings;
   onChange: (settings: IVisualIconSettings) => void;
 }
 
@@ -56,32 +49,40 @@ export function VisualIconControls({
   id,
   className,
   settings,
+  defaults,
   onChange,
 }: IVisualIconControlsProps): ReactElement {
   const { density, look } = settings;
   const preset: string =
-    VISUAL_ICON_PRESETS.find((it: IVisualIconPreset) => comparer.structural(it.look, look))?.id ?? NO_PRESET;
+    ICON_PRESETS.find((it: IconPresetEntry) => comparer.structural(it.look, look))?.preset ?? NO_PRESET;
+  const reference: ISliderReferenceSource = useMemo(
+    () => ({
+      label: "default",
+      resolve: (path: TRenderFeaturePath) => readRenderFeatureNumber(defaults, path),
+    }),
+    [defaults]
+  );
 
   const onSet = usePartialChange(settings, onChange);
   const onLookChange = useCallback((next: TVisualIconLook) => onSet({ look: next }), [onSet]);
   const onSetLook = usePartialChange(look, onLookChange);
 
-  const onDensityReset = useCallback(() => onSet({ density: DEFAULT_VISUAL_ICON_SETTINGS.density }), [onSet]);
-  const onLookReset = useCallback(() => onSet({ look: DEFAULT_VISUAL_ICON_SETTINGS.look }), [onSet]);
+  const onDensityReset = useCallback(() => onSet({ density: defaults.density }), [defaults, onSet]);
+  const onLookReset = useCallback(() => onSet({ look: defaults.look }), [defaults, onSet]);
 
   const onPresetChange = useCallback(
     (chosen: string) => {
-      const next = VISUAL_ICON_PRESETS.find((it: IVisualIconPreset) => it.id === chosen);
+      const next = ICON_PRESETS.find((it: IconPresetEntry) => it.preset === chosen);
 
       if (next) {
-        onSet({ look: next.look });
+        onSet({ look: next.look as TVisualIconLook });
       }
     },
     [onSet]
   );
 
   return (
-    <SliderReferenceContext.Provider value={DEFAULT_REFERENCE}>
+    <SliderReferenceContext.Provider value={reference}>
       <div data-testid={dataTestId} id={id} className={className}>
         <VisualIconAddons />
 
@@ -107,8 +108,8 @@ export function VisualIconControls({
             description={`Pixels a cell is drawn with on each side; the original icons have ${VANILLA_ICON_CELL_SIZE}`}
             options={DENSITY_OPTIONS}
             value={String(density)}
-            onReset={density === DEFAULT_VISUAL_ICON_SETTINGS.density ? undefined : onDensityReset}
-            resetLabel={`Reset to default: ${DEFAULT_VISUAL_ICON_SETTINGS.density}`}
+            onReset={density === defaults.density ? undefined : onDensityReset}
+            resetLabel={`Reset to default: ${defaults.density}`}
             onChange={(chosen) => onSet({ density: Number(chosen) })}
           />
 
@@ -163,8 +164,8 @@ export function VisualIconControls({
             description={"Every light and tone below at once; the dark metal one bleaches pale items"}
             options={PRESET_OPTIONS}
             value={preset}
-            onReset={comparer.structural(look, DEFAULT_VISUAL_ICON_SETTINGS.look) ? undefined : onLookReset}
-            resetLabel={`Reset to default: ${VISUAL_ICON_PRESETS[0].label}`}
+            onReset={comparer.structural(look, defaults.look) ? undefined : onLookReset}
+            resetLabel={`Reset to default: ${ICON_PRESETS[0].label}`}
             onChange={onPresetChange}
           />
 
@@ -266,7 +267,7 @@ export function VisualIconControls({
 
           <VisualIconColorRow
             value={look.ambientColor}
-            fallback={DEFAULT_VISUAL_ICON_SETTINGS.look.ambientColor}
+            fallback={defaults.look.ambientColor}
             onChange={(ambientColor) => onSetLook({ ambientColor })}
           />
         </EditorPanelSection>

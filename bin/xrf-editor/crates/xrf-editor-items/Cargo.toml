@@ -11,15 +11,12 @@ build = "../xrf-editor-core/build.rs"
 
 [dependencies]
 log = { workspace = true }
-serde = { workspace = true }
 specta = { workspace = true, optional = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true, optional = true }
 xrf-editor-core = { workspace = true }
-xrf-error = { workspace = true }
 xrf-item = { workspace = true }
 xrf-ltx = { workspace = true }
-xrf-ltx-project = { workspace = true }
 xrf-vfs = { workspace = true }
 
 [dev-dependencies]
@@ -35,7 +32,6 @@ typescript-bindings = [
   "tauri-specta",
   "xrf-editor-core/typescript-bindings",
   "xrf-item/typescript-bindings",
-  "xrf-ltx/typescript-bindings",
   "xrf-vfs/typescript-bindings",
 ]
 

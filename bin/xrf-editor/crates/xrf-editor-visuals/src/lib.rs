@@ -16,7 +16,7 @@ pub use browse::VisualBrowses;
 pub use icon::VisualIcon;
 pub use model::{
   SelectedObject, SelectedObjectBone, SelectedObjectDescription, SelectedObjectProvenance, SelectedObjectSurface,
-  SelectedVisual, SelectedVisualDescription, VisualModels, VisualRenderSource,
+  SelectedVisual, SelectedVisualDescription, VisualModels,
 };
 pub use pose::{PosedVisualMotion, VisualPoses};
 pub use request::VisualsMeasureModelRequest;

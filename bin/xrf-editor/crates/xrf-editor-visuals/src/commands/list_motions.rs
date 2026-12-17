@@ -23,7 +23,7 @@ pub(crate) async fn visuals_list_motions(
 
   models
     .read_on_pool(&execution, session_id, "Listing a visual's motions", move |current| {
-      let Some(motions) = current.motions.as_ref() else {
+      let Some(motions) = current.model.motions.as_ref() else {
         // No bind pose means nothing to pose, so the names would be unplayable even where they exist.
         return Ok(Vec::new());
       };

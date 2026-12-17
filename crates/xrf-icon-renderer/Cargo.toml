@@ -1,0 +1,47 @@
+[package]
+name = "xrf-icon-renderer"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+image = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+specta = { workspace = true, optional = true }
+xrf-dds = { workspace = true }
+xrf-environment = { workspace = true }
+xrf-error = { workspace = true }
+xrf-extension = { workspace = true }
+xrf-ipc = { workspace = true, optional = true }
+xrf-item = { workspace = true }
+xrf-material = { workspace = true }
+xrf-math = { workspace = true }
+xrf-ogf = { workspace = true }
+xrf-renderer = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-setting-schema = { workspace = true }
+xrf-texture = { workspace = true }
+xrf-vfs = { workspace = true }
+xrf-visual = { workspace = true }
+xrf-weapon = { workspace = true }
+xrf-world = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+xrf-job = { workspace = true }
+xrf-testing = { workspace = true }
+
+[features]
+# Emits TypeScript mirrors of the settings and their tables. Nothing in a normal build turns this on.
+typescript-bindings = [
+  "specta",
+  "xrf-ipc",
+  "xrf-item/typescript-bindings",
+  "xrf-renderer-contract/typescript-bindings",
+  "xrf-setting-schema/typescript-bindings",
+]
+
+[lints]
+workspace = true

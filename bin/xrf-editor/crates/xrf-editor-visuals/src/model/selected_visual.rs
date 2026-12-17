@@ -3,24 +3,20 @@ use std::sync::Arc;
 use xrf_collections::HashMap;
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::{AssetMountState, AssetSource, AssetTextureDescriptor};
-use xrf_material::{XrayMaterialDescriptor, XrayMaterialResolver, XraySurfaceResolver, XrayTextureScope};
+use xrf_icon_renderer::SceneModel;
+use xrf_material::{XrayMaterialDescriptor, XrayMaterialResolver, XrayTextureScope};
 use xrf_math::Sphere;
 use xrf_ogf::OgfFile;
 use xrf_vfs::{XrayRoots, XraySearch};
-use xrf_visual::{
-  VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker, VisualRestPose, VisualSurfaces,
-};
+use xrf_visual::{VisualDependencies, VisualRestPose};
 
 use crate::model::{SelectedObject, SelectedObjectDescription, SelectedVisualDescription};
 use crate::pose::PosedVisualMotion;
 
-/// One opened model: the visual packed for the renderer, what posing needs of it, and its description, made once at
-/// the open and shared by every answer.
+/// One opened model: what a scene draws it by, and its description, made once at the open and shared by every answer.
 pub struct SelectedVisual {
   pub description: Arc<SelectedVisualDescription>,
-  pub package: VisualPackage,
-  /// What posing needs from the file, or `None` when the visual carries no bind pose.
-  pub motions: Option<VisualMotions>,
+  pub model: Arc<SceneModel>,
 }
 
 impl SelectedVisual {
@@ -33,37 +29,33 @@ impl SelectedVisual {
   pub fn read(assets: &AssetMountState, source: AssetSource, roots: XrayRoots) -> TauriResult<Self> {
     let roots: XrayRoots = roots.centred_on(source.physical_path());
     let search: XraySearch = assets.search_fresh(&roots)?;
-    // One parse feeds the package and the posing skeleton, sparing a second read of a file that may sit in a volume.
-    let (package, motions, object): (VisualPackage, Option<VisualMotions>, Option<SelectedObjectDescription>) =
-      if SelectedObject::is_object(&source) {
-        let (visual, object) = SelectedObject::read(&source, &search)?;
+    let (model, object): (SceneModel, Option<SelectedObjectDescription>) = if SelectedObject::is_object(&source) {
+      let (visual, object) = SelectedObject::read(&source, &search)?;
 
-        (visual.package, visual.motions, Some(object))
-      } else {
-        let file: Arc<OgfFile> = Self::read_file(&source, &search)?;
+      (
+        SceneModel::of_package(source.label(), visual.package, visual.motions, &search, &roots),
+        Some(object),
+      )
+    } else {
+      let file: Arc<OgfFile> = Self::read_file(&source, &search)?;
 
-        (VisualPacker::pack(&file), VisualMotions::of(&file), None)
-      };
-    let dependencies: VisualDependencies = VisualDependencies::resolve(&package.description, &search);
+      (SceneModel::of_file(source.label(), &file, &search, &roots), None)
+    };
     let description: SelectedVisualDescription = SelectedVisualDescription {
-      textures: Self::describe_textures(&search, &dependencies),
-      materials: Self::describe_materials(&search, &dependencies),
-      surfaces: VisualSurfaces::describe(
-        &XraySurfaceResolver::open(&search, XrayTextureScope::shared()),
-        &package.description,
-      ),
+      textures: Self::describe_textures(&search, &model.dependencies),
+      materials: Self::describe_materials(&search, &model.dependencies),
+      surfaces: model.surfaces.clone(),
       textures_ltx: XrayMaterialResolver::find_textures_ltx(&search),
       object,
-      description: package.description.clone(),
-      dependencies,
+      description: model.package.description.clone(),
+      dependencies: model.dependencies.clone(),
       source,
       roots,
     };
 
     Ok(Self {
       description: Arc::new(description),
-      motions,
-      package,
+      model: Arc::new(model),
     })
   }
 
@@ -77,6 +69,7 @@ impl SelectedVisual {
   pub fn measure(&self, posed: Option<(&PosedVisualMotion, u32)>, hidden_bones: &[u32]) -> Option<Sphere> {
     let pose: Option<VisualRestPose> = posed.and_then(|(motion, frame)| {
       let names: Vec<String> = self
+        .model
         .package
         .description
         .bones
@@ -87,7 +80,7 @@ impl SelectedVisual {
       motion.stand_at(names, frame)
     });
 
-    VisualExtent::measure(&self.package, pose.as_ref(), hidden_bones)
+    self.model.measure(pose.as_ref(), hidden_bones)
   }
 
   /// Reads a visual, whichever way its source names it: a file from disk, an asset served as it was parsed where the

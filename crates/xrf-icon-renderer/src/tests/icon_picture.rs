@@ -9,7 +9,7 @@ use image::RgbaImage;
 use xrf_error::XrfError;
 use xrf_renderer::CaptureEvent;
 
-use crate::icon::VisualIcon;
+use crate::picture::IconPicture;
 
 const STALL: Duration = Duration::from_millis(1);
 
@@ -25,10 +25,14 @@ fn says_why_an_icon_never_came() {
     if is_gone {
       drop(sender);
 
-      return VisualIcon::receive(&heard, STALL).expect_err("no picture came");
+      return IconPicture::receive(&heard, STALL, || None)
+        .expect_err("no picture came")
+        .to_string();
     }
 
-    let error: String = VisualIcon::receive(&heard, STALL).expect_err("no picture came");
+    let error: String = IconPicture::receive(&heard, STALL, || None)
+      .expect_err("no picture came")
+      .to_string();
 
     drop(sender);
 
@@ -45,9 +49,21 @@ fn says_why_an_icon_never_came() {
 }
 
 #[test]
+fn a_renderer_that_fails_is_told_of_before_the_wait_runs_out() {
+  let (sender, heard): (Sender<CaptureEvent>, Receiver<CaptureEvent>) = channel();
+  let error: String = IconPicture::receive(&heard, Duration::from_secs(60), || Some(String::from("no GPU")))
+    .expect_err("no picture came")
+    .to_string();
+
+  drop(sender);
+
+  assert!(error.contains("no GPU"), "{error}");
+}
+
+#[test]
 fn an_icon_is_the_file_its_name_asks_for() {
   let icon: RgbaImage = RgbaImage::new(8, 4);
-  let encode = |name: &str| VisualIcon::encode(&icon, Path::new(name)).expect("the icon encodes");
+  let encode = |name: &str| IconPicture::encode(&icon, Path::new(name)).expect("the icon encodes");
 
   assert!(encode("wpn_pm.DDS").starts_with(b"DDS "));
   assert!(encode("wpn_pm.png").starts_with(b"\x89PNG"));

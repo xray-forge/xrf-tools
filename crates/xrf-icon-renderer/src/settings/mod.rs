@@ -1,0 +1,15 @@
+//! What decides a model's icon beside the model itself: how it is turned, and how it is lit.
+
+#[cfg(feature = "typescript-bindings")]
+mod icon_constants;
+mod icon_preset;
+mod icon_preset_entry;
+mod icon_settings;
+mod icon_view;
+mod icon_view_entry;
+
+pub use icon_preset::IconPreset;
+pub use icon_preset_entry::IconPresetEntry;
+pub use icon_settings::IconSettings;
+pub use icon_view::IconView;
+pub use icon_view_entry::IconViewEntry;

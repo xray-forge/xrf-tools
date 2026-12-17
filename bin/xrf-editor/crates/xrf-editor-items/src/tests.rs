@@ -7,13 +7,12 @@ use tauri::{App, Manager};
 use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::execution::ExecutionState;
-use xrf_item::{Item, ItemIconSource};
+use xrf_item::{Item, ItemIconSource, ItemList};
 use xrf_job::ExecutionRequest;
 use xrf_testing::GeneratedTree;
 use xrf_vfs::{XrayMountMode, XrayRoot, XrayRoots};
 
 use crate::commands::list_items::items_list_items;
-use crate::item::ItemList;
 use crate::plugin::ItemsPlugin;
 
 const SYSTEM: &str = "[inventory]\nicon_cell_size = 128\n\

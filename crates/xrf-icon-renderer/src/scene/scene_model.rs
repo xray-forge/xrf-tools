@@ -1,0 +1,109 @@
+use xrf_error::{XrfError, XrfResult};
+use xrf_material::{XraySurfaceDescriptor, XraySurfaceResolver, XrayTextureScope};
+use xrf_math::Sphere;
+use xrf_ogf::OgfFile;
+use xrf_vfs::{XrayLogicalPath, XrayRoots, XraySearch};
+use xrf_visual::{
+  VisualBone, VisualDependencies, VisualExtent, VisualMotions, VisualPackage, VisualPacker, VisualRestPose,
+  VisualSurfaces,
+};
+
+/// A model with everything a scene draws it by, read once.
+pub struct SceneModel {
+  /// What it is called in the log.
+  pub label: String,
+  /// Where its textures and motions are looked for.
+  pub roots: XrayRoots,
+  pub package: VisualPackage,
+  pub surfaces: Vec<XraySurfaceDescriptor>,
+  /// What posing needs from the file, or `None` when the model carries no bind pose.
+  pub motions: Option<VisualMotions>,
+  pub dependencies: VisualDependencies,
+}
+
+impl SceneModel {
+  /// Reads the model a tree holds at `path`, through a `search` of `roots`.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error when the tree holds no such model or it cannot be read.
+  pub fn read(path: &XrayLogicalPath, search: &XraySearch, roots: &XrayRoots) -> XrfResult<Self> {
+    let asset = search
+      .find(path.as_str())?
+      .ok_or_else(|| XrfError::not_found(format!("The tree holds no model '{path}'")))?;
+    let file = search.read_parsed(&asset, OgfFile::read_from_bytes)?;
+
+    Ok(Self::of_file(path.as_str(), &file, search, roots))
+  }
+
+  /// The model `file` holds, its references resolved through a `search` of `roots`.
+  pub fn of_file(label: &str, file: &OgfFile, search: &XraySearch, roots: &XrayRoots) -> Self {
+    Self::of_package(label, VisualPacker::pack(file), VisualMotions::of(file), search, roots)
+  }
+
+  /// A model packed already, its references resolved through a `search` of `roots`.
+  pub fn of_package(
+    label: &str,
+    package: VisualPackage,
+    motions: Option<VisualMotions>,
+    search: &XraySearch,
+    roots: &XrayRoots,
+  ) -> Self {
+    Self {
+      label: String::from(label),
+      roots: roots.clone(),
+      surfaces: VisualSurfaces::describe(
+        &XraySurfaceResolver::open(search, XrayTextureScope::shared()),
+        &package.description,
+      ),
+      dependencies: VisualDependencies::resolve(&package.description, search),
+      package,
+      motions,
+    }
+  }
+
+  /// The sphere it is drawn within, in renderer space, standing in `pose` or as bound without one, less what hangs from
+  /// `hidden_bones`; none where nothing of it is drawn.
+  pub fn measure(&self, pose: Option<&VisualRestPose>, hidden_bones: &[u32]) -> Option<Sphere> {
+    VisualExtent::measure(&self.package, pose, hidden_bones)
+  }
+
+  /// Whether the model has a bone named `name`.
+  pub fn has_bone(&self, name: &str) -> bool {
+    self.package.description.bones.iter().any(|bone| bone.name == name)
+  }
+
+  /// The bones `is_hidden` names, by index, each with every bone under it.
+  pub fn list_hidden_bones(&self, is_hidden: impl Fn(&str) -> bool) -> Vec<u32> {
+    Self::spread_hidden(&self.package.description.bones, is_hidden)
+  }
+
+  /// The bones of `bones` that `is_hidden` names, by index, each with every bone under it.
+  pub(crate) fn spread_hidden(bones: &[VisualBone], is_hidden: impl Fn(&str) -> bool) -> Vec<u32> {
+    let mut hidden: Vec<bool> = bones.iter().map(|bone| is_hidden(&bone.name)).collect();
+
+    // A file may list a bone before its parent, so what hides is carried down until nothing more does.
+    loop {
+      let newly: Vec<usize> = (0..bones.len())
+        .filter(|index| !hidden[*index])
+        .filter(|index| {
+          bones[*index]
+            .parent_index
+            .is_some_and(|parent| hidden.get(parent as usize).copied().unwrap_or(false))
+        })
+        .collect();
+
+      if newly.is_empty() {
+        break;
+      }
+
+      for index in newly {
+        hidden[index] = true;
+      }
+    }
+
+    (0..bones.len() as u32)
+      .filter(|index| hidden[*index as usize])
+      .collect()
+  }
+}

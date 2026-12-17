@@ -2,7 +2,7 @@
 
 import { invoke as __TAURI_INVOKE } from "#/invoke";
 import { IIpcCommandSignature } from "#/signature";
-import { ItemList } from "#/types/xrf-editor-items";
+import { ItemList } from "#/types/xrf-item";
 import { XrayRoots } from "#/types/xrf-vfs";
 
 /** The wire name of every command of the `items` plugin. */

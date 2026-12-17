@@ -5,10 +5,11 @@ use xrf_editor_core::TauriResult;
 use xrf_editor_core::assets::AssetMountState;
 use xrf_editor_core::session::{SessionId, SessionSnapshot};
 use xrf_editor_render::{Renderer, TextureReloads, ViewportShows};
+use xrf_icon_renderer::ModelScene;
 use xrf_renderer_contract::RenderViewportId;
 use xrf_world::WorldLevelSource;
 
-use crate::model::{SelectedVisual, VisualModels, VisualRenderSource};
+use crate::model::{SelectedVisual, VisualModels};
 
 /// Draw the open model in a viewport, `detail` down its collapse chain, its textures read by the renderer with its
 /// tree's shader overrides; no session
@@ -43,9 +44,9 @@ pub(crate) async fn visuals_show_model(
         visual.description.source.label()
       );
 
-      Some(Arc::new(VisualRenderSource::new(
-        visual,
-        AssetMountState::clone(&assets),
+      Some(Arc::new(ModelScene::new(
+        Arc::clone(&visual.model),
+        Arc::clone(assets.get_host()),
         detail,
       )))
     }

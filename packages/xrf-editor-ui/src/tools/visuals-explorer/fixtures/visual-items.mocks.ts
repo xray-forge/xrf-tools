@@ -1,5 +1,4 @@
-import { ItemList } from "@xrf/ipc/types/xrf-editor-items";
-import { EItemCategory, EItemIconSource, Item, VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
+import { EItemCategory, EItemIconSource, Item, ItemList, VANILLA_ICON_CELL_SIZE } from "@xrf/ipc/types/xrf-item";
 
 import { mockRect } from "@/core/sprite-equipment/fixtures/sprite.mocks";
 

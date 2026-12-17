@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use xrf_editor_core::assets::AssetMountState;
-use xrf_editor_core::session::SessionSnapshot;
 use xrf_environment::WeatherDescriptor;
 use xrf_error::{XrfError, XrfResult};
 use xrf_material::{XraySurfaceDescriptor, XrayTextureScope};
@@ -11,24 +9,25 @@ use xrf_renderer_contract::{
   RenderSpawnObject, StaticObjectHemisphere,
 };
 use xrf_renderer_host::TextureResolver;
+use xrf_vfs::XrayVfsHost;
 use xrf_visual::{AnimatedSkeleton, LightsDescription, SectorPackage, VisualPackage, VisualPoser};
 use xrf_world::{WorldLevelSource, WorldLevelWeather};
 
-use crate::model::SelectedVisual;
+use crate::scene::SceneModel;
 
-/// The open model as the native renderer draws it: a scene of one object and no level, its textures read from the
-/// roots it was opened in, and its skin kept for the renderer to pose by the motions it plays.
-pub struct VisualRenderSource {
-  visual: Arc<SessionSnapshot<SelectedVisual>>,
-  assets: AssetMountState,
+/// A scene of one model at the origin and no level: its textures read from the roots it was read in, and its skin kept
+/// for the renderer to pose by the motions it plays.
+pub struct ModelScene {
+  model: Arc<SceneModel>,
+  vfs: Arc<XrayVfsHost>,
   /// How far down each submesh's collapse chain to draw: zero its finest level, one its coarsest.
   detail: f32,
   /// Where each texture reference resolved once asked for, in the shared scope.
   textures: TextureResolver,
 }
 
-impl VisualRenderSource {
-  /// The one object an asset scene stands: the open model at the origin.
+impl ModelScene {
+  /// The one object the scene stands: the model at the origin.
   const MODEL_OBJECT: u32 = 0;
 
   /// Where it stands, sixteen floats column by column.
@@ -36,31 +35,30 @@ impl VisualRenderSource {
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
   ];
 
-  /// The model `visual` holds, drawn `detail` down its collapse chain.
-  pub fn new(visual: Arc<SessionSnapshot<SelectedVisual>>, assets: AssetMountState, detail: f32) -> Self {
-    let textures: TextureResolver =
-      TextureResolver::new(visual.description.roots.clone(), XrayTextureScope::shared(), []);
+  /// The scene of `model`, its files read through `vfs`, drawn `detail` down its collapse chain.
+  pub fn new(model: Arc<SceneModel>, vfs: Arc<XrayVfsHost>, detail: f32) -> Self {
+    let textures: TextureResolver = TextureResolver::new(model.roots.clone(), XrayTextureScope::shared(), []);
 
     Self {
-      visual,
-      assets,
+      model,
+      vfs,
       detail,
       textures,
     }
   }
 }
 
-impl RenderAssetSource for VisualRenderSource {
+impl RenderAssetSource for ModelScene {
   fn get_texture_scope(&self) -> &str {
     self.textures.get_scope_key()
   }
 
   fn read_texture(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    self.textures.read(self.assets.get_host(), reference)
+    self.textures.read(&self.vfs, reference)
   }
 
   fn read_texture_sequence(&self, reference: &str) -> XrfResult<Option<Vec<u8>>> {
-    self.textures.read_sequence(self.assets.get_host(), reference)
+    self.textures.read_sequence(&self.vfs, reference)
   }
 
   fn forget_textures(&self, names: &[String]) {
@@ -68,11 +66,11 @@ impl RenderAssetSource for VisualRenderSource {
   }
 
   fn get_texture_stamp(&self, reference: &str) -> Option<u64> {
-    self.textures.get_stamp(self.assets.get_host(), reference)
+    self.textures.get_stamp(&self.vfs, reference)
   }
 }
 
-impl RenderLevelSource for VisualRenderSource {
+impl RenderLevelSource for ModelScene {
   fn get_sector_count(&self) -> u32 {
     0
   }
@@ -82,7 +80,7 @@ impl RenderLevelSource for VisualRenderSource {
   }
 }
 
-impl WorldLevelSource for VisualRenderSource {
+impl WorldLevelSource for ModelScene {
   fn pack_sector(&self, sector: u32) -> XrfResult<SectorPackage> {
     Err(XrfError::not_found(format!("A model has no sector {sector}")))
   }
@@ -101,7 +99,7 @@ impl WorldLevelSource for VisualRenderSource {
 
   fn read_spawn(&self) -> XrfResult<RenderLevelSpawn> {
     Ok(RenderLevelSpawn {
-      visuals: vec![self.visual.description.source.label().to_owned()],
+      visuals: vec![self.model.label.clone()],
       objects: vec![RenderSpawnObject {
         index: Self::MODEL_OBJECT,
         group: RenderSpawnCategory::Props.into(),
@@ -112,9 +110,9 @@ impl WorldLevelSource for VisualRenderSource {
     })
   }
 
-  /// Returns the viewed visual under each name, posed as the viewer poses it.
+  /// Returns the model under each name, posed as its viewport poses it.
   fn read_spawn_models(&self, names: &[String], _: Option<&str>) -> XrfResult<RenderSpawnModels> {
-    let package: &VisualPackage = &self.visual.package;
+    let package: &VisualPackage = &self.model.package;
     let skeleton: Option<RenderModelSkeleton> = RenderModelSkeleton::of_visual(&package.description);
 
     Ok(RenderSpawnModels {
@@ -131,7 +129,7 @@ impl WorldLevelSource for VisualRenderSource {
           } else {
             VisualPoser::pose(package, None)
           },
-          surfaces: self.visual.description.surfaces.clone(),
+          surfaces: self.model.surfaces.clone(),
           skeleton: skeleton.clone(),
         })
         .collect(),
@@ -153,17 +151,13 @@ impl WorldLevelSource for VisualRenderSource {
   }
 
   fn read_animations(&self, _: &str) -> XrfResult<Arc<AnimatedSkeleton>> {
-    let Some(motions) = self.visual.motions.as_ref() else {
-      return Err(XrfError::not_found("The open visual carries no bind pose to animate"));
+    let Some(motions) = self.model.motions.as_ref() else {
+      return Err(XrfError::not_found("The model carries no bind pose to animate"));
     };
-    // Read inside the roots the open used, so the animation files are looked for where the model's own references were.
-    let search = self
-      .assets
-      .search(&self.visual.description.roots)
-      .map_err(XrfError::invalid)?;
 
-    Ok(Arc::new(
-      motions.read_skeleton(&search, &self.visual.description.dependencies)?,
-    ))
+    Ok(Arc::new(motions.read_skeleton(
+      &self.vfs.search(&self.model.roots)?,
+      &self.model.dependencies,
+    )?))
   }
 }

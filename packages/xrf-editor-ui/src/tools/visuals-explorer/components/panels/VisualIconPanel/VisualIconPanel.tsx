@@ -17,7 +17,7 @@ import { ReactElement, useCallback } from "react";
 
 import { EPictureBackdrop } from "@/core/render/lib/surface/picture-backdrop";
 import { EditorPanel } from "@/core/shell/chrome/EditorPanel";
-import { DEFAULT_VISUAL_ICON_SETTINGS } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import { IVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import { VisualIconService } from "@/tools/visuals-explorer/services/visual-icon";
 import { VisualItemsService } from "@/tools/visuals-explorer/services/visual-items";
 import { VisualsService } from "@/tools/visuals-explorer/services/visuals";
@@ -48,7 +48,9 @@ export function VisualIconPanel({
   const { isShown, settings } = iconService;
   const section: Nullable<string> = itemsService.item?.section ?? null;
 
-  const onReset = useCallback(() => iconService.setSettings(DEFAULT_VISUAL_ICON_SETTINGS), [iconService]);
+  const defaults: IVisualIconSettings = itemsService.iconDefaults;
+
+  const onReset = useCallback(() => iconService.setSettings(defaults), [defaults, iconService]);
 
   const onCopyFailed = useCallback(
     (error: unknown) => iconService.log.warn("Could not copy the icon's settings:", error),
@@ -76,7 +78,7 @@ export function VisualIconPanel({
           label={"Reset icon"}
           description={"Back to the default turn, light and size"}
           icon={<RestartAltIcon />}
-          isDisabled={comparer.structural(settings, DEFAULT_VISUAL_ICON_SETTINGS)}
+          isDisabled={comparer.structural(settings, defaults)}
           onClick={onReset}
         />
       }
@@ -148,6 +150,7 @@ export function VisualIconPanel({
           <VisualIconControls
             className={"min-h-0 grow overflow-y-auto"}
             settings={settings}
+            defaults={defaults}
             onChange={iconService.setSettings}
           />
         ) : null}

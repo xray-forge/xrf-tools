@@ -2,9 +2,6 @@
 
 mod commands;
 pub mod ipc;
-mod item;
 pub mod plugin;
 #[cfg(test)]
 mod tests;
-
-pub use item::ItemList;

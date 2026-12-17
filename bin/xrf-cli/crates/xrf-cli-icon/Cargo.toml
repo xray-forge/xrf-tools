@@ -1,0 +1,33 @@
+[package]
+name = "xrf-cli-icon"
+version = "0.1.0"
+publish = false
+description = "XRF command line: the icon commands, drawing inventory icons from models"
+authors = ["Neloreck"]
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+clap = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+xrf-cli-core = { workspace = true }
+xrf-directories = { workspace = true }
+xrf-error = { workspace = true }
+xrf-fs = { workspace = true }
+xrf-icon-renderer = { workspace = true }
+xrf-item = { workspace = true }
+xrf-job = { workspace = true }
+xrf-ogf = { workspace = true }
+xrf-output = { workspace = true }
+xrf-renderer-contract = { workspace = true }
+xrf-renderer-host = { workspace = true }
+xrf-setting-schema = { workspace = true }
+xrf-units = { workspace = true }
+xrf-vfs = { workspace = true }
+
+[dev-dependencies]
+xrf-ltx = { workspace = true }
+
+[lints]
+workspace = true

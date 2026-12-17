@@ -1,0 +1,20 @@
+# xrf-cli-icon
+
+The `icon` commands of `xrf-cli`, drawing inventory icons from the models items lie in the world as. `render` draws one
+model into one file, turned and lit by its flags. `render-items` draws every item a tree's configs declare into
+`<section>.dds`, each kind of item from its own side and every weapon bare of addons: the files a tree holds under
+`textures\ui\item_icons`, where the native game and the editor look for an item's rendered icon. Drawing is
+`xrf-icon-renderer`'s work and items are `xrf-item`'s; this crate owns the arguments, what is written and the reports.
+
+Both need a GPU and no display.
+
+## Layout
+
+- `icon_group.rs`: `IconGroup`, the domain as the binary registers it.
+- `icon_rendering.rs`: the renderer a command draws with.
+- `arguments/`: the flags that decide a picture.
+- One directory per command (`render/`, `render_items/`), each holding `command.rs` and its result, `report.rs`.
+
+## Checks
+
+Run `cargo test -p xrf-cli-icon` from the repository root.

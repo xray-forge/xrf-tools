@@ -5,7 +5,7 @@ import { EMPTY_ARRAY } from "@xrf/collections";
 import { LatestFlow, TFlow } from "@xrf/flow";
 import { itemsCommands } from "@xrf/ipc/commands/items";
 import { AssetSource, EAssetSource } from "@xrf/ipc/types/xrf-editor-core";
-import { ItemList } from "@xrf/ipc/types/xrf-editor-items";
+import { ItemList } from "@xrf/ipc/types/xrf-item";
 import { SessionId, SessionSnapshot } from "@xrf/ipc/types/xrf-session";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 import { WeaponAddons } from "@xrf/ipc/types/xrf-weapon";
@@ -15,7 +15,11 @@ import { Maybe, Nullable } from "@xrf/types";
 import { describeRoots } from "@/core/assets/lib/roots";
 import { CommandOperation } from "@/core/operations/lib/command-operation";
 import { TCommandCompletion } from "@/core/operations/lib/command-reporter";
-import { toVisualIconSettings } from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
+import {
+  getDefaultVisualIconSettings,
+  IVisualIconSettings,
+  toVisualIconSettings,
+} from "@/tools/visuals-explorer/lib/icon/visual-icon-settings";
 import {
   IVisualAddon,
   listVisualAddons,
@@ -80,6 +84,12 @@ export class VisualItemsService {
       : null;
   }
 
+  /** What the icon on screen goes back to. */
+  @Computed()
+  public get iconDefaults(): IVisualIconSettings {
+    return getDefaultVisualIconSettings(this.item);
+  }
+
   /** The addons the item on screen can be shown with, none for one that is no weapon. */
   @Computed()
   public get addons(): ReadonlyArray<IVisualAddon> {
@@ -97,7 +107,8 @@ export class VisualItemsService {
   }
 
   /**
-   * Opens an item's model as its icon, in the cells the configs give it, a weapon with nothing attached.
+   * Opens an item's model as its icon, in the cells the configs give it and from the side its kind is seen, a weapon
+   * with nothing attached.
    *
    * @param item - Item to open.
    */
@@ -115,9 +126,10 @@ export class VisualItemsService {
 
     // One that failed, or that another model has taken the place of, leaves the icon as it was.
     if (this.opened === item && this.item) {
-      const { columns, rows } = item.icon.cells;
+      const { density, look } = this.iconService.settings;
 
-      this.iconService.setSettings(toVisualIconSettings({ ...this.iconService.settings, columns, rows }));
+      // A look and a density suit a run of items, a view only its own kind.
+      this.iconService.setSettings(toVisualIconSettings({ ...getDefaultVisualIconSettings(item), density, look }));
       this.iconService.setShown(true);
     }
   }

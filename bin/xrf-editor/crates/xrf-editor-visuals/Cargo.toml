@@ -21,11 +21,9 @@ xrf-collections = { workspace = true }
 xrf-editor-core = { workspace = true }
 xrf-editor-render = { workspace = true }
 xrf-chunk = { workspace = true }
-xrf-dds = { workspace = true }
 xrf-editable-object = { workspace = true }
-xrf-environment = { workspace = true }
-xrf-error = { workspace = true }
 xrf-extension = { workspace = true }
+xrf-icon-renderer = { workspace = true }
 xrf-material = { workspace = true }
 xrf-math = { workspace = true }
 xrf-object-rawdata = { workspace = true }
@@ -33,8 +31,6 @@ xrf-object-visual = { workspace = true }
 xrf-ogf = { workspace = true }
 xrf-renderer = { workspace = true }
 xrf-renderer-contract = { workspace = true }
-xrf-renderer-host = { workspace = true }
-xrf-texture = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-visual = { workspace = true }
 xrf-world = { workspace = true }
@@ -54,7 +50,7 @@ typescript-bindings = [
   "xrf-collections/typescript-bindings",
   "xrf-editor-core/typescript-bindings",
   "xrf-editor-render/typescript-bindings",
-  "xrf-environment/typescript-bindings",
+  "xrf-icon-renderer/typescript-bindings",
   "xrf-material/typescript-bindings",
   "xrf-math/typescript-bindings",
   "xrf-object-rawdata/typescript-bindings",

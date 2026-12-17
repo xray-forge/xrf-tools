@@ -5,8 +5,7 @@ import { EAssetsCommand } from "@xrf/ipc/commands/assets";
 import { EItemsCommand } from "@xrf/ipc/commands/items";
 import { EVisualsCommand } from "@xrf/ipc/commands/visuals";
 import { mockIpcCommands, resetMockInvoke } from "@xrf/ipc/testing";
-import { ItemList } from "@xrf/ipc/types/xrf-editor-items";
-import { EItemCategory, EItemIconSource } from "@xrf/ipc/types/xrf-item";
+import { EItemCategory, EItemIconSource, ItemList } from "@xrf/ipc/types/xrf-item";
 import { XrayRoots } from "@xrf/ipc/types/xrf-vfs";
 
 import { createRoots } from "@/core/assets/lib/roots";

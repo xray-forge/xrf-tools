@@ -11,6 +11,7 @@ specta = { workspace = true, optional = true }
 xrf-error = { workspace = true }
 xrf-ipc = { workspace = true, optional = true }
 xrf-ltx = { workspace = true }
+xrf-ltx-project = { workspace = true }
 xrf-math = { workspace = true }
 xrf-vfs = { workspace = true }
 xrf-weapon = { workspace = true }

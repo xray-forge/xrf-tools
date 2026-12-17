@@ -1,9 +1,9 @@
 # xrf-cli
 
 The XRF command line: one binary over the workspace crates, its commands grouped by domain (`archive`, `dds`, `dialog`,
-`docs`, `externs`, `gamedata`, `gamemtl`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`, `spawn`, `sprite`, `thm`,
-`translation`). A command parses its arguments, calls a crate, tells a person what happened and deposits a typed result
-for `--json` or `--report`. The binary holds no format or asset rule of its own.
+`docs`, `externs`, `gamedata`, `gamemtl`, `icon`, `level`, `ltx`, `object`, `ogf`, `omf`, `particle`, `spawn`,
+`sprite`, `thm`, `translation`). A command parses its arguments, calls a crate, tells a person what happened and
+deposits a typed result for `--json` or `--report`. The binary holds no format or asset rule of its own.
 
 This package is the binary alone. Every command builds on `xrf-cli-core`, and each domain but `docs` is its own crate,
 `xrf-cli-<domain>`, which the binary registers.
@@ -20,9 +20,9 @@ This package is the binary alone. Every command builds on `xrf-cli-core`, and ea
 
 ## GPU
 
-`level compile` and `gamedata compile` trace light, detail and AI map rays with GPU ray queries where the machine has
-them, on D3D12 where DXC's `dxcompiler.dll` sits beside the CLI and on Vulkan otherwise, and on the CPU elsewhere. No
-other command starts one.
+`icon` draws with the renderer and needs a GPU, but no display. `level compile` and `gamedata compile` trace light,
+detail and AI map rays with GPU ray queries where the machine has them, on D3D12 where DXC's `dxcompiler.dll` sits
+beside the CLI and on Vulkan otherwise, and on the CPU elsewhere. No other command starts one.
 
 ## Features
 
